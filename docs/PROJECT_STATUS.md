@@ -1,3 +1,11 @@
+## Nora production report acceptance (PC-C, 2026-11-29)
+
+Production API and Web run the reviewed reporting changes through #1983 (`7ffefcc83f2538559a89427e1c2cf14a74cf3941`). The final PR passed eight checks and its merge passed four develop checks. Runtime hashes matched all seven API and eight Web overlay files before and after acceptance. Twelve health and access probes passed. This release did not run a database migration.
+
+All 220 versioned questions were asked through production Nora with the system administrator in the all-companies scope. Independent references confirmed **178 of 220**. The other 42 comprised 17 partial results, 10 clarifications, 10 denied reads and five unavailable results. They remain open. One changing call count was rechecked between stable native snapshots. Both receipts were retained. The complete fortnight sales list and statuses, monthly currency totals, verified-payment window, latest registered contract, and distinct finalized contract/hotel count and branch split reconciled. The profit report was validated for its stated scope and cost-coverage limits.
+
+Open topics by question count are registered company ownership (11), tickets and vouchers (8), document readiness and actual handover (6), Visa unit queues and referrals (14), and open tasks (3). Use the recorded business definitions for actual supplier payments, document readiness and registered ownership. Obtain the source of actual passenger handover and the outstanding scope decisions before expanding those metrics. The private row-by-row HTML report, machine-readable comparison, independent query scripts and UI receipts remain in the acceptance workspace on the device running the tests (`release-1983`). Customer records and session evidence are kept outside Git.
+
 ## Nora hotel booking reports (PC-C, 2026-11-29)
 
 The optional Sales contract projection and dashboard use one contract/hotel measure. Nora reports the confirmed contract and distinct hotel pairs in the native actor scope, including branch breakdown. No migration. Release and production acceptance are tracked separately.

@@ -1,4 +1,8 @@
-## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — ACTIVE
+## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
+
+Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
+
+## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — RELEASED (#1983)
 
 Reserve the shared Sales hotel-pair measure in sales-dashboard-activity.public.ts and sales-finalized-hotels.ts, and the opt-in Sales contract list projection in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts with the Nora Web records intent, read model, tests, labels, inventory fingerprints and handoff. Reuse the dashboard definition of a distinct hotel per finalized contract, scoped by native Sales permissions and the current company and branches. Production reporting acceptance. No migration or dependency change.
 
