@@ -1,12 +1,16 @@
-## NORA-REGISTERED-OWNER-COVERAGE-1129 — PC-C — ACTIVE
+## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — ACTIVE
+
+Reserve the shared Sales hotel-pair measure in sales-dashboard-activity.public.ts and sales-finalized-hotels.ts, and the opt-in Sales contract list projection in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts with the Nora Web records intent, read model, tests, labels, inventory fingerprints and handoff. Reuse the dashboard definition of a distinct hotel per finalized contract, scoped by native Sales permissions and the current company and branches. Production reporting acceptance. No migration or dependency change.
+
+## NORA-REGISTERED-OWNER-COVERAGE-1129 — PC-C — RELEASED (#1982)
 
 Reserve the Nora Web latest contract query and ownership breakdown, focused regression tests, labels and covered-source fingerprints. Count explicit registered issuers separately from missing producer evidence. Preserve partially authorized visible totals and prevent disclosure of hidden contract ownership. No changes to permissions, domain tables, money or the handover policy.
 
-## NORA-CONTRACT-RECEIPT-EVIDENCE-1129 — PC-C — ACTIVE
+## NORA-CONTRACT-RECEIPT-EVIDENCE-1129 — PC-C — RELEASED (#1981)
 
 Reserve Nora native report routing and focused acceptance for the latest visible Sales contract and date-bounded confirmed receipts. The Finance reports/sales-receipts producer retains its existing response for unfiltered requests and exposes a bounded read-only, currency-separated view of Sales-confirmed transactions when an explicit interval is supplied. Consumers preserve native actor, company, branch, hidden-record and payment permissions. Scope includes focused tests, bilingual labels and dependent coverage hashes. No migrations, deployment settings, dependency locks or writes to operational records.
 
-## NORA-DOCUMENT-REPORT-EVIDENCE-1129 — PC-C — ACTIVE
+## NORA-DOCUMENT-REPORT-EVIDENCE-1129 — PC-C — RELEASED (#1980)
 
 Reserve the additive, read-only evidence fields on the existing Sales document-readiness endpoint, the Reservations evidence classifier and focused tests, and Nora's owner-record routing, renderer, bilingual labels and access tests. For a current case, readiness requires an active Finance permit and issuance of every required document. Pending handover additionally requires evidence that actual delivery has not been recorded. Unobservable issuance and handover are reported as unknown. Also reserve the read-only Procurement invoice adapter and its tests for Q181/189. Use the existing authorized Requests and invoice-record list. Reserve the dependent atlas and workflow hashes. The active allocation branch remains separate. No migration or workflow write.
 

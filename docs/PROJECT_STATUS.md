@@ -1,3 +1,7 @@
+## Nora hotel booking reports (PC-C, 2026-11-29)
+
+The optional Sales contract projection and dashboard use one contract/hotel measure. Nora reports the confirmed contract and distinct hotel pairs in the native actor scope, including branch breakdown. No migration. Release and production acceptance are tracked separately.
+
 ## مالکیت قابل اثبات در گزارش‌های نورا
 
 پس از انتشار ۱۹۷۹ تمام ۲۲۰ سؤال از چت سرور اصلی اجرا شدند. ۱۷۱ پاسخ همهٔ اجزای مقایسهٔ مستقل را گذراندند، ۴۷ پاسخ ناقص یا خطادار بودند و ۲ مورد به مرجع بیشتر نیاز داشتند. در داده‌های قابل مشاهدهٔ خرید، وجود یک قرارداد خارج از فهرست مجاز فروش باعث حذف تفکیک شرکت برای تمام ردیف‌ها می‌شد. اکنون بخش قابل تطبیق جداگانه نمایش داده می‌شود و بخش نامعلوم همچنان صریحاً ناقص است. برای پرسش آخرین قرارداد ثبت‌شده، فیلتر رسمی مجموعهٔ ثبت‌شده به ترتیب تاریخ ثبت اعمال می‌شود.

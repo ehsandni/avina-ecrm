@@ -59,6 +59,7 @@ const hrefs: Record<RecordSubject, string> = {
   settled: '/sales',
   positiveBalance: '/sales',
   hotelContracts: '/sales',
+  hotelReservations: '/sales',
   visaContracts: '/sales',
   cancelledVisa: '/sales',
   customers: '/customers',
@@ -151,6 +152,9 @@ const sale = z.object({
   contractNumber: id,
   branchId: id,
   settlementStatus: id,
+  bookedHotels: z
+    .array(z.object({ hotelId: id, hotelNameSnapshot: id }))
+    .optional(),
   allocationRows: z.array(z.object({ id })).optional(),
   passengerRows: z.array(z.object({ id, displayName: z.string() })).optional(),
   hasDiscount: z.boolean().optional(),
@@ -178,7 +182,14 @@ async function sales(subject: RecordSubject, read: Read): Promise<Records> {
         : 'VISA_APPLICANTS',
     );
   }
-  if (subject === 'registeredContracts') filter.set('recordSet', 'REGISTERED');
+  if (subject === 'registeredContracts' || subject === 'hotelReservations')
+    filter.set('recordSet', 'REGISTERED');
+  const hotelCutoff =
+    subject === 'hotelReservations' ? new Date().toISOString() : undefined;
+  if (hotelCutoff) {
+    filter.set('reportProjection', 'FINALIZED_HOTELS');
+    filter.set('createdTo', hotelCutoff);
+  }
   if (subject === 'salePassengers')
     filter.set('reportProjection', 'PASSENGER_ROWS');
   if (subject === 'discountContracts')
@@ -203,7 +214,16 @@ async function sales(subject: RecordSubject, read: Read): Promise<Records> {
     all.some((r) => r.hasDiscount === undefined)
   )
     throw new Error('MISSING_DISCOUNT_FIELD');
+  if (
+    hotelCutoff &&
+    all.some((r) => r.confirmedAt === undefined || !r.bookedHotels)
+  )
+    throw new Error('INCOMPLETE_HOTEL_BOOKINGS');
   const matched = all.filter((r) => {
+    if (hotelCutoff)
+      return (
+        !!r.confirmedAt && Date.parse(r.confirmedAt) <= Date.parse(hotelCutoff)
+      );
     if (subject === 'unsettled')
       return ['UNPAID', 'PARTIALLY_SETTLED'].includes(r.settlementStatus);
     if (subject === 'confirmed') return Boolean(r.confirmedAt);
@@ -217,6 +237,12 @@ async function sales(subject: RecordSubject, read: Read): Promise<Records> {
   return {
     hasBranch: true,
     hasCompany: all.every((r) => r.issuerCompany !== undefined),
+    ...(hotelCutoff
+      ? {
+          source: 'sales/contracts (finalized hotels)',
+          observedAt: hotelCutoff,
+        }
+      : {}),
     rows: matched.flatMap((r) => {
       const company = r.issuerCompany
         ? { id: r.issuerCompany.id, name: r.issuerCompany.persianName }
@@ -228,6 +254,20 @@ async function sales(subject: RecordSubject, read: Read): Promise<Records> {
         return items.map((a) => ({
           id: a.id,
           label: r.contractNumber,
+          branch: r.branchId,
+          company,
+        }));
+      }
+      if (subject === 'hotelReservations') {
+        if (
+          !r.bookedHotels ||
+          new Set(r.bookedHotels.map((h) => h.hotelId)).size !==
+            r.bookedHotels.length
+        )
+          throw new Error('INCOMPLETE_HOTEL_BOOKINGS');
+        return r.bookedHotels.map((h) => ({
+          id: r.id + ':' + h.hotelId,
+          label: r.contractNumber + ' — ' + h.hotelNameSnapshot,
           branch: r.branchId,
           company,
         }));
@@ -934,6 +974,10 @@ export async function runOwnerRecordReport(
     if (subject === 'pendingDelivery')
       lines.push('مجوز و صدور مدرک، تحویل واقعی به مسافر را اثبات نمی‌کنند.');
   }
+  if (subject === 'hotelReservations')
+    lines.push(
+      'هر هتل متمایز در هر قرارداد نهایی‌شده یک بار شمرده شد. تعداد اتاق‌ها و تکرار اقامت در همان هتل، شمارش را افزایش نمی‌دهد.',
+    );
   if (subject === 'purchaseInvoices')
     lines.push(
       'مبنا هر فاکتور ثبت‌شده در تب فاکتورهای خرید، در همهٔ وضعیت‌هاست.',

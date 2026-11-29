@@ -281,7 +281,11 @@ export interface SalesPaymentCreateRequest extends SalesPaymentInput {
 
 export interface SalesContractListQuery {
   reportProjection?:
-    'PASSENGER_ROWS' | 'DISCOUNT' | 'FLIGHT_ALLOCATIONS' | 'VISA_APPLICANTS';
+    | 'PASSENGER_ROWS'
+    | 'DISCOUNT'
+    | 'FLIGHT_ALLOCATIONS'
+    | 'VISA_APPLICANTS'
+    | 'FINALIZED_HOTELS';
   /** Include historical cancellations when explicitly requesting the register. */
   recordSet?: 'REGISTERED';
   /** Confirmed contractual sales during fourteen Tehran days through this cutoff. */

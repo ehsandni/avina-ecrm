@@ -217,5 +217,8 @@
   "وضعیت تسویه:": "Settlement status:",
   "ساعت پایان:": "Cutoff time:",
   "مالکیت شرکت نامشخص در منبع —": "Company ownership not established by the source —",
-  "تفکیک شرکت فقط برای رکوردهای دارای شاهد قابل مشاهده است.": "The company breakdown covers only records with visible ownership evidence."
+  "تفکیک شرکت فقط برای رکوردهای دارای شاهد قابل مشاهده است.": "The company breakdown covers only records with visible ownership evidence.",
+  "هر هتل متمایز در هر قرارداد نهایی‌شده یک بار شمرده شد. تعداد اتاق‌ها و تکرار اقامت در همان هتل، شمارش را افزایش نمی‌دهد.": "Each distinct hotel is counted once per finalized contract, regardless of room count or repeat stays.",
+  "رزروهای هتل": "Hotel bookings",
+  "رزرو هتل": "Hotel booking"
 }

@@ -16,6 +16,7 @@ const subjects = {
   positiveBalance: ['قراردادهای با مانده مثبت'],
   cancelled: ['قراردادهای لغوشده', 'قراردادهای لغو شده'],
   hotelContracts: ['قراردادهای دارای خدمت هتل'],
+  hotelReservations: ['رزروهای هتل', 'رزرو هتل'],
   visaContracts: ['قراردادهای دارای خدمت ویزا'],
   cancelledVisa: [
     'قراردادهای لغوشده دارای ویزا',
