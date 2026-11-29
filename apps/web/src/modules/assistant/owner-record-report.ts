@@ -890,6 +890,7 @@ export async function runOwnerRecordReport(
     };
   const data = await loadRecords(subject, read, actor.branchIds);
   const rows = data.rows;
+  const unresolvedIssuers = new Set<Row>();
   if (
     shape === 'company' &&
     !data.hasCompany &&
@@ -899,14 +900,16 @@ export async function runOwnerRecordReport(
   ) {
     const contracts = await sales('registeredContracts', read);
     const issuers = new Map(contracts.rows.map((r) => [r.id, r.company]));
-    if (
-      contracts.hasCompany &&
-      rows.every((r) => r.contractId === null || issuers.has(r.contractId!))
-    ) {
-      for (const row of rows)
-        row.company = row.contractId
-          ? (issuers.get(row.contractId) ?? null)
-          : null;
+    if (contracts.hasCompany) {
+      for (const row of rows) {
+        if (row.contractId && !issuers.has(row.contractId)) {
+          unresolvedIssuers.add(row);
+        } else {
+          row.company = row.contractId
+            ? (issuers.get(row.contractId) ?? null)
+            : null;
+        }
+      }
       data.hasCompany = true;
     }
   }
@@ -971,6 +974,8 @@ export async function runOwnerRecordReport(
           ? 'منبع این پنل شعبهٔ هر رکورد را مشخص نمی‌کند؛ تفکیک شعبه و شمارش موارد بدون شعبه در دسترس نیست.'
           : 'منبع این پنل شرکت هر رکورد را مشخص نمی‌کند؛ رتبه‌بندی شرکت‌ها در دسترس نیست.',
       );
+      if (!branch)
+        lines.push('مالکیت شرکت نامشخص در منبع — ' + fact(rows.length));
       status = 'partial';
     } else {
       const groups = new Map<string, { name: string; count: number }>();
@@ -984,6 +989,7 @@ export async function runOwnerRecordReport(
       }
       if (
         !branch &&
+        !unresolvedIssuers.size &&
         (href === '/sales' ||
           rows.every((r) => r.contractId !== undefined) ||
           !rows.length)
@@ -1014,8 +1020,13 @@ export async function runOwnerRecordReport(
           if (actor.branchIds.includes(entry.id))
             names.set(entry.id, entry.name);
       }
+      if (unresolvedIssuers.size) {
+        status = 'partial';
+        lines.push('تفکیک شرکت فقط برای رکوردهای دارای شاهد قابل مشاهده است.');
+      }
       let missing = 0;
       for (const row of rows) {
+        if (unresolvedIssuers.has(row)) continue;
         const group = branch
           ? row.branch
             ? { id: row.branch, name: row.branch }
@@ -1038,6 +1049,10 @@ export async function runOwnerRecordReport(
       ))
         lines.push(g.name + ' — ' + fact(g.count));
       lines.push((branch ? 'بدون شعبه' : 'بدون شرکت') + ' — ' + fact(missing));
+      if (unresolvedIssuers.size)
+        lines.push(
+          'مالکیت شرکت نامشخص در منبع — ' + fact(unresolvedIssuers.size),
+        );
     }
   }
   if (data.unknown) status = 'partial';

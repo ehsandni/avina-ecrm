@@ -1,3 +1,7 @@
+## NORA-REGISTERED-OWNER-COVERAGE-1129 — PC-C — ACTIVE
+
+Reserve the Nora Web latest contract query and ownership breakdown, focused regression tests, labels and covered-source fingerprints. Count explicit registered issuers separately from missing producer evidence. Preserve partially authorized visible totals and prevent disclosure of hidden contract ownership. No changes to permissions, domain tables, money or the handover policy.
+
 ## NORA-CONTRACT-RECEIPT-EVIDENCE-1129 — PC-C — ACTIVE
 
 Reserve Nora native report routing and focused acceptance for the latest visible Sales contract and date-bounded confirmed receipts. The Finance reports/sales-receipts producer retains its existing response for unfiltered requests and exposes a bounded read-only, currency-separated view of Sales-confirmed transactions when an explicit interval is supplied. Consumers preserve native actor, company, branch, hidden-record and payment permissions. Scope includes focused tests, bilingual labels and dependent coverage hashes. No migrations, deployment settings, dependency locks or writes to operational records.

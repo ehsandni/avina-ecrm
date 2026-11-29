@@ -215,5 +215,7 @@
   "مبلغی در منبع ثبت نشده است.": "No amount has been recorded in this source.",
   "مبنای محاسبه: زمان تأیید مالی هر دریافت": "Calculation uses the financial confirmation time of each receipt.",
   "وضعیت تسویه:": "Settlement status:",
-  "ساعت پایان:": "Cutoff time:"
+  "ساعت پایان:": "Cutoff time:",
+  "مالکیت شرکت نامشخص در منبع —": "Company ownership not established by the source —",
+  "تفکیک شرکت فقط برای رکوردهای دارای شاهد قابل مشاهده است.": "The company breakdown covers only records with visible ownership evidence."
 }
