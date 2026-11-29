@@ -1,3 +1,4 @@
+import { finalizedHotels } from './sales-finalized-hotels';
 import { reservationSnapshot } from './reservation-snapshot.public';
 import { fullySettledStatuses } from '../finance/document-delivery/financial-release.public';
 import type { PackagePublishedSaleV1 } from '@nora/contracts';
@@ -1021,6 +1022,13 @@ export class SalesService {
     return {
       data: details.map((detail, index) => ({
         ...summary(detail),
+        ...(query.reportProjection === 'FINALIZED_HOTELS'
+          ? {
+              bookedHotels: result.data[index]!.confirmedAt
+                ? finalizedHotels(detail.status, detail.hotelSelection)
+                : [],
+            }
+          : {}),
         ...(query.reportProjection === 'FLIGHT_ALLOCATIONS' ||
         query.reportProjection === 'VISA_APPLICANTS'
           ? {

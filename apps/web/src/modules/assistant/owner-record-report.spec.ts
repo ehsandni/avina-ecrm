@@ -513,3 +513,50 @@ it('keeps proven issuer totals visible without assigning inaccessible rows to a 
   expect(result.text).not.toContain('unavailable');
   expect(read).toHaveBeenCalledTimes(2);
 });
+
+it('reads distinct contract/hotel pairs through the native register and retains the observation cutoff', async () => {
+  const question = 'الان تعداد رزروهای هتل چنده؟';
+  const row = {
+    id: 'contract',
+    contractNumber: 'example',
+    branchId: 'west',
+    settlementStatus: 'UNPAID',
+    balances: [],
+    confirmedAt: '2026-01-01T00:00:00.000Z',
+    bookedHotels: [
+      { hotelId: 'a', hotelNameSnapshot: 'نمونه' },
+      { hotelId: 'b', hotelNameSnapshot: 'نمونه' },
+    ],
+  };
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      row,
+      { ...row, id: 'future', confirmedAt: '2999-01-01T00:00:00.000Z' },
+    ],
+    meta: { page: 1, total: 2 },
+  });
+  const req = ownerRecordRequest(question)!;
+  expect(req.subject).toBe('hotelReservations');
+  const result = await runOwnerRecordReport(
+    question,
+    req,
+    actor,
+    context,
+    read,
+  );
+  expect(result.status).toBe('answer');
+  expect(result.text).toContain('۲');
+  expect(result.source).toBe('sales/contracts (finalized hotels)');
+  const query = new URL(read.mock.calls[0]?.[0], 'https://example.invalid')
+    .searchParams;
+  expect(query.get('reportProjection')).toBe('FINALIZED_HOTELS');
+  expect(query.get('recordSet')).toBe('REGISTERED');
+  expect(query.get('createdTo')).toBe(result.observedAt);
+  const noEvidence = vi.fn().mockResolvedValue({
+    data: [{ ...row, bookedHotels: undefined }],
+    meta: { page: 1, total: 1 },
+  });
+  await expect(
+    runOwnerRecordReport(question, req, actor, context, noEvidence),
+  ).rejects.toThrow('INCOMPLETE_HOTEL_BOOKINGS');
+});

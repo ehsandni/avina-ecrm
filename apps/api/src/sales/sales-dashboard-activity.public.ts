@@ -1,3 +1,4 @@
+import { finalizedHotels } from './sales-finalized-hotels';
 import { dashboardDimensionKey } from '../common/dashboard-dimensions';
 import type { Prisma, DatabaseClient } from '@nora/database';
 import type {
@@ -115,32 +116,19 @@ export async function readSalesDashboardActivity(
         dimensionKeys,
       });
     const at = query.dateBasis === 'created' ? r.createdAt : r.confirmedAt;
-    if (
-      !at ||
-      at < query.from ||
-      at >= query.to ||
-      ![
-        'CONFIRMED',
-        'SENT_TO_RESERVATIONS',
-        'IN_PROGRESS',
-        'COMPLETED',
-      ].includes(r.status) ||
-      !r.hotelSelection
-    )
-      continue;
     const stay = r.hotelSelection;
-    // Contract/hotel grain: the same hotel is counted at most once per contract.
-    const seen = new Set<string>();
+    if (!at || at < query.from || at >= query.to || !stay) continue;
+    const pairs = finalizedHotels(r.status, stay);
+    if (!pairs.length) continue;
+    for (const h of pairs) {
+      hotels.push({
+        at,
+        value: '1',
+        dimensions: { hotel: h.hotelNameSnapshot },
+        dimensionKeys: { hotel: dashboardDimensionKey('hotel', h.hotelId) },
+      });
+    }
     for (const h of [stay, ...stay.additionalStays]) {
-      if (!seen.has(h.hotelId)) {
-        hotels.push({
-          at,
-          value: '1',
-          dimensions: { hotel: h.hotelNameSnapshot },
-          dimensionKeys: { hotel: dashboardDimensionKey('hotel', h.hotelId) },
-        });
-        seen.add(h.hotelId);
-      }
       const days =
         (h.checkOutDate.getTime() - h.checkInDate.getTime()) / 86400000;
       if (days > 0 && Number.isInteger(days))
