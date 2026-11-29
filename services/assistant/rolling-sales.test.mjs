@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDataAgent } from './data-agent.mjs';
-import { rollingSalesRequest } from './rolling-sales.mjs';
+import { renderRollingSales, rollingSalesRequest } from './rolling-sales.mjs';
 
 const message = 'فروش دو هفته اخیر چقدر بوده و فهرست قراردادها را بده';
 const id = '11111111-1111-4111-8111-111111111111';
@@ -82,12 +82,32 @@ test('rolling report recognizer preserves explicit filters and guide clauses', (
     'فروش دو هفته اخیر به تفکیک ارز چقدره و شماره و وضعیت قراردادهای همین بازه چیه؟';
   assert.deepEqual(rollingSalesRequest({ message: grouped }), {
     contracts: true,
+    statusList: true,
   });
   assert.deepEqual(rollingSalesRequest({ message: grouped + ' فقط شیراز' }), {
     unsupported: true,
   });
   for (const text of ['فروش هفته گذشته', message + ' و بگو چطور قرارداد بزنم'])
     assert.equal(rollingSalesRequest({ message: text }), null);
+});
+
+test('number and status list includes contracts beyond the detailed preview', () => {
+  const rows = Array.from({ length: 18 }, (_, index) => ({
+    ...result.rows[0],
+    number: 'TEST-' + index,
+  }));
+  const output = renderRollingSales(
+    { ...result, total: rows.length, rows },
+    { contracts: true, statusList: true },
+    id,
+  );
+  assert.equal(output.reportCoverage.listed, rows.length);
+  assert.equal(output.reportCoverage.truncated, false);
+  for (const row of rows)
+    assert.ok(
+      output.reportParts.contracts.includes(row.number + ' | تأییدشده'),
+    );
+  assert.ok(!output.reportParts.contracts.includes('10.15'));
 });
 
 test('unsupported period filters never drop to global SQL or issue an unfiltered native read', async () => {

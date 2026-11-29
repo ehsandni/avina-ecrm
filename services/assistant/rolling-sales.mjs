@@ -40,7 +40,9 @@ export function rollingSalesRequest(request) {
   if (!/فروش/u.test(text) && !contracts) return null;
   if (text.split(/\s+/u).some((word) => !words.has(word)))
     return { unsupported: true };
-  return { contracts };
+  return /شماره و وضعیت قرارداد/u.test(normalized)
+    ? { contracts, statusList: true }
+    : { contracts };
 }
 
 const statusNames = {
@@ -99,7 +101,9 @@ export function renderRollingSales(result, needs, requestId) {
     !currencies(result.totals) ||
     (result.total === result.missingAmounts) !== (result.totals.length === 0) ||
     !Array.isArray(result.rows) ||
-    result.rows.length !== Math.min(10, result.total) ||
+    ![10, 25].some(
+      (limit) => result.rows.length === Math.min(limit, result.total),
+    ) ||
     result.truncated !== result.total > result.rows.length ||
     result.rows.some(
       (r) =>
@@ -132,23 +136,27 @@ export function renderRollingSales(result, needs, requestId) {
         ]
       : []),
   ].join('\n');
+  const listRows = needs.statusList ? result.rows : result.rows.slice(0, 10);
+  const listTruncated = listRows.length < result.total;
   const contracts = needs.contracts
     ? [
         'فهرست قراردادها (' +
-          digits(result.rows.length) +
+          digits(listRows.length) +
           ' از ' +
           digits(result.total) +
           ')',
-        ...result.rows.map(
-          (row) =>
-            clean(row.number) +
-            ' | ' +
-            clean(row.customer) +
-            ' | ' +
-            statusNames[row.status] +
-            ' | ' +
-            (row.amounts.slice(0, 3).map(money).join('، ') || 'مبلغ ثبت نشده') +
-            (row.amounts.length > 3 ? '، …' : ''),
+        ...listRows.map((row) =>
+          needs.statusList
+            ? clean(row.number) + ' | ' + statusNames[row.status]
+            : clean(row.number) +
+              ' | ' +
+              clean(row.customer) +
+              ' | ' +
+              statusNames[row.status] +
+              ' | ' +
+              (row.amounts.slice(0, 3).map(money).join('، ') ||
+                'مبلغ ثبت نشده') +
+              (row.amounts.length > 3 ? '، …' : ''),
         ),
         ...(result.total
           ? []
@@ -165,7 +173,7 @@ export function renderRollingSales(result, needs, requestId) {
       {
         resultId: result.resultId,
         observedAt: result.observedAt,
-        truncated: result.truncated,
+        truncated: needs.contracts && listTruncated,
         sources: ['contracts', 'amounts'],
       },
     ],
@@ -174,12 +182,14 @@ export function renderRollingSales(result, needs, requestId) {
     reportParts,
     reportCoverage: {
       total: result.total,
-      listed: needs.contracts ? result.rows.length : 0,
+      listed: needs.contracts ? listRows.length : 0,
       missingAmounts: result.missingAmounts,
-      truncated: needs.contracts && result.truncated,
+      truncated: needs.contracts && listTruncated,
       currencyTotalsOmitted: result.totals.length > 30,
       rowCurrenciesOmitted:
-        needs.contracts && result.rows.some((row) => row.amounts.length > 3),
+        needs.contracts &&
+        !needs.statusList &&
+        listRows.some((row) => row.amounts.length > 3),
     },
     reportHref: '/sales?salesPeriodAsOf=' + encodeURIComponent(result.end),
   };
