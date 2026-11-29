@@ -111,8 +111,12 @@ export class FinanceInboxController {
   @Get('reports/sales-receipts')
   @RequirePermissions('finance.read')
   @Header('Cache-Control', 'private, no-store')
-  reportSalesReceipts(@Req() request: AuthenticatedRequest) {
-    return this.inbox.salesReceiptRecords(request.actor);
+  reportSalesReceipts(
+    @Req() request: AuthenticatedRequest,
+    @Query('fromUtc') fromUtc?: string,
+    @Query('untilUtc') untilUtc?: string,
+  ) {
+    return this.inbox.salesReceiptRecords(request.actor, { fromUtc, untilUtc });
   }
 
   @Get('inbox/page')

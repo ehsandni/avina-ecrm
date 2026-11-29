@@ -1,12 +1,16 @@
+## NORA-CONTRACT-RECEIPT-EVIDENCE-1129 — PC-C — ACTIVE
+
+Reserve Nora native report routing and focused acceptance for the latest visible Sales contract and date-bounded confirmed receipts. The Finance reports/sales-receipts producer retains its existing response for unfiltered requests and exposes a bounded read-only, currency-separated view of Sales-confirmed transactions when an explicit interval is supplied. Consumers preserve native actor, company, branch, hidden-record and payment permissions. Scope includes focused tests, bilingual labels and dependent coverage hashes. No migrations, deployment settings, dependency locks or writes to operational records.
+
 ## NORA-DOCUMENT-REPORT-EVIDENCE-1129 — PC-C — ACTIVE
 
 Reserve the additive, read-only evidence fields on the existing Sales document-readiness endpoint, the Reservations evidence classifier and focused tests, and Nora's owner-record routing, renderer, bilingual labels and access tests. For a current case, readiness requires an active Finance permit and issuance of every required document. Pending handover additionally requires evidence that actual delivery has not been recorded. Unobservable issuance and handover are reported as unknown. Also reserve the read-only Procurement invoice adapter and its tests for Q181/189. Use the existing authorized Requests and invoice-record list. Reserve the dependent atlas and workflow hashes. The active allocation branch remains separate. No migration or workflow write.
 
-## NORA-ALLOCATION-EVIDENCE-1129 — PC-C — ACTIVE
+## NORA-ALLOCATION-EVIDENCE-1129 — PC-C — RELEASED (#1979)
 
 Reserve the additive Sales contract list projection for native passenger/service allocation IDs in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts; the Nora owner-record intent, record report, focused tests, dependent workflow fingerprints and additive English labels. Consumer is the authenticated ERP reporting planner. Preserve hidden contracts, scoped permissions, legacy list responses and registered ownership. No migration or dependency change.
 
-## NORA-SOURCE-REPORT-EVIDENCE-1129 — PC-C — ACTIVE
+## NORA-SOURCE-REPORT-EVIDENCE-1129 — PC-C — RELEASED (#1978)
 
 Reserve Nora Web report routing in question-plan.ts and planned-conversation.ts, read-only adapters for monthly Sales price and recorded contract cost, their focused tests, the dependent generated coverage fingerprints and additive English report labels. Use only native owner APIs, preserve fiscal and user access guards, and reconcile the authenticated browser results with independent production references. No migration or dependency change. Previous owner report PR #1977 is merged at 1a2264822; its rollout and receipts are tracked separately.
 
