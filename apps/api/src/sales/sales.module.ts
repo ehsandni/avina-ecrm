@@ -6,6 +6,7 @@ import {
 import { WebsiteCheckoutHoldsService } from '../site-commerce/website-checkout-holds.service';
 import { WebsiteCheckoutHoldsController } from '../site-commerce/website-checkout-holds.controller';
 import { SalesDocumentBrandingController } from './sales-document-branding.controller';
+import { WebsiteOrderReportController } from '../site-commerce/website-order-report.controller';
 import { SiteCommerceController } from '../site-commerce/site-commerce.controller';
 import { WebsiteCatalogDispatcher } from '../site-commerce/catalog-dispatcher';
 import { SiteCommerceService } from '../site-commerce/site-commerce.service';
@@ -74,6 +75,7 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
   ],
   controllers: [
     SiteCommerceController,
+    WebsiteOrderReportController,
     WebsiteContractPaymentIntakeController,
     WebsiteContractPaymentListController,
     WebsiteCheckoutHoldsController,

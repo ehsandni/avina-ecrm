@@ -39,13 +39,11 @@ export function summarizeParts(parts: AnswerPart[]) {
   return parts
     .map((part) => {
       const lines = part.text.split('\n');
-      // Keep currency subtotals and precision notices together. The complete
-      // procedure or list of rows is available in the expandable evidence.
+      // The owner reader already limits record lists and labels their coverage.
+      // Only procedures have a separate condensed preview in chat.
       const preview = part.source?.startsWith('/assistant-guides/')
         ? 4
-        : /^فهرست قراردادها/u.test(part.text)
-          ? 4
-          : lines.length;
+        : lines.length;
       return lines.length > preview
         ? [...lines.slice(0, preview), '…'].join('\n')
         : part.text;

@@ -1,6 +1,10 @@
-## NORA-REPORT-COMPLETENESS-1129 — PC-C — ACTIVE
+## NORA-OWNER-REPORT-PARITY-1129 — PC-C — ACTIVE
 
-Base develop 7e2533a45. Reserve the Nora rolling Sales report reader, renderer, their focused tests, and acceptance notes. Preserve the existing permission and business predicates. Reserve the generated workflow coverage inventory fingerprint for this reader.
+Reserve Nora's owner record intent, read-only report adapters, planned-answer.ts and its report-list regression, their targeted tests and inventory fingerprints; verify against the authenticated 220-question production corpus. Messaging and Notifications own new authenticated unread-report GET projections (total, first ten IDs and registered branch totals) for the Nora Web reader. Existing endpoints remain compatible. Reserve an additive human-session order-report projection in Site Commerce and its single controller registration in sales.module.ts. Use the native Sales registered-contract list for its ownership, branch, hidden-record and company checks. Also cover the existing flight management and purchase-rate history readers in Nora. No schema or permission change. Use owner-authorized data and preserve unknown ownership.
+
+## NORA-REPORT-COMPLETENESS-1129 — PC-C — RELEASED
+
+Base develop 7e2533a45. Reserve the Nora rolling Sales report reader, renderer, their focused tests, and acceptance notes. Preserve the existing permission and business predicates. Reserve the generated workflow coverage inventory fingerprint for this reader. PR #1976 merged as 81bfba11d28438767b74bdc9eaf7dc6023234ed2 after all head checks passed. API, isolated reader and assistant were activated on primary ERP. Three live file fingerprints and twelve ingress, health and authentication probes matched. The separate UI summary and other report sources remain in the next work item.
 
 ## LEDGER-VOUCHERS-1128 — PC-D — REVIEW
 

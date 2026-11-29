@@ -49,6 +49,36 @@ export class MessagingRepository {
     private readonly notifications: NotificationsService,
   ) {}
 
+  async unreadReport(userId: string, branchIds: string[]) {
+    // Use the member's read cursor, never the time of the last message in a thread.
+    // Aggregate identifiers only; no message text or attachment enters the report.
+    const [result] = await this.database.client.$queryRaw<
+      {
+        total: number;
+        firstIds: string[];
+        branches: { id: string; count: number }[];
+        unassigned: number;
+      }[]
+    >`
+      WITH unread AS (
+        SELECT m.id, c."branchId" AS branch
+        FROM messaging_messages m
+        JOIN messaging_conversations c ON c.id = m."conversationId"
+        JOIN messaging_members member ON member."conversationId" = c.id
+        WHERE member."userId" = ${userId}::uuid
+          AND c."branchId" = ANY(${branchIds}::uuid[])
+          AND m."senderUserId" <> member."userId"
+          AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
+      )
+      SELECT count(*)::int AS total,
+        ARRAY(SELECT id::text FROM unread ORDER BY id LIMIT 10) AS "firstIds",
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('id', branch, 'count', n) ORDER BY branch)
+          FROM (SELECT branch, count(*)::int AS n FROM unread GROUP BY branch) AS g), '[]'::jsonb) AS branches,
+        0 AS unassigned FROM unread
+    `;
+    return result;
+  }
+
   listConversations(userId: string, branchIds: string[]) {
     return this.database.client.messagingConversation.findMany({
       where: { branchId: { in: branchIds }, members: { some: { userId } } },

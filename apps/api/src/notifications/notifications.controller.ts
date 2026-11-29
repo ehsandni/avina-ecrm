@@ -38,6 +38,15 @@ export class NotificationsController {
     );
   }
 
+  @Get('unread-report')
+  @Header('Cache-Control', 'private, no-store')
+  unreadReport(@Req() request: AuthenticatedRequest) {
+    return this.service.unreadReport(
+      request.actor.userId,
+      request.actor.permissions,
+    );
+  }
+
   @Patch('read-all')
   @Header('Cache-Control', 'private, no-store')
   @Header('Vary', 'Cookie')

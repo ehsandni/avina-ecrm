@@ -57,6 +57,12 @@ export class MessagingController {
     return this.service.contacts(request.actor, query);
   }
 
+  @Get('unread-report')
+  @Header('Cache-Control', 'private, no-store')
+  unreadReport(@Req() request: AuthenticatedRequest) {
+    return this.service.unreadReport(request.actor);
+  }
+
   @Get('conversations')
   @Header('Cache-Control', 'private, no-store')
   conversations(@Req() request: AuthenticatedRequest) {
