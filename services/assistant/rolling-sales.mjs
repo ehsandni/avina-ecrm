@@ -101,7 +101,7 @@ export function renderRollingSales(result, needs, requestId) {
     !currencies(result.totals) ||
     (result.total === result.missingAmounts) !== (result.totals.length === 0) ||
     !Array.isArray(result.rows) ||
-    ![10, 25].some(
+    ![10, 50].some(
       (limit) => result.rows.length === Math.min(limit, result.total),
     ) ||
     result.truncated !== result.total > result.rows.length ||
@@ -147,7 +147,7 @@ export function renderRollingSales(result, needs, requestId) {
           ')',
         ...listRows.map((row) =>
           needs.statusList
-            ? clean(row.number) + ' | ' + statusNames[row.status]
+            ? clean(row.number).slice(0, 40) + ' | ' + statusNames[row.status]
             : clean(row.number) +
               ' | ' +
               clean(row.customer) +
