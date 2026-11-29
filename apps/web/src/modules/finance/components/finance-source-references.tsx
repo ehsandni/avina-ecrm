@@ -120,12 +120,35 @@ export function FinanceContractReadView({ id }: { id: string }) {
     <ReadResult<FinanceContractReadV1>
       path={`/finance/source-contracts/${encodeURIComponent(id)}/read`}
     >
-      {({ contract: c }) => (
+      {({
+        contract: c,
+        financialCompanyName,
+        academySale,
+        salesOriginDetail,
+      }) => (
         <article aria-label="متن قرارداد" className="space-y-5">
           <Facts
             values={[
               ['شماره قرارداد', <bdi key="number">{c.contractNumber}</bdi>],
               ['نسخه قرارداد', String(c.version)],
+              ...(financialCompanyName
+                ? [['شرکت مالی', financialCompanyName] as [string, string]]
+                : []),
+              ...(academySale
+                ? [
+                    [
+                      'تفصیلی فروش جهان آکادمی (تنظیم فعلی)',
+                      salesOriginDetail ? (
+                        <span key="source">
+                          <bdi>{salesOriginDetail.code}</bdi> —{' '}
+                          {salesOriginDetail.title}
+                        </span>
+                      ) : (
+                        'تعیین نشده'
+                      ),
+                    ] as [string, ReactNode],
+                  ]
+                : []),
               ['طرف قرارداد', c.customerNameSnapshot],
               ['وضعیت', states[c.status] ?? c.status],
               ['مبدأ', c.originName],

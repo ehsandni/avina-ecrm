@@ -225,31 +225,35 @@ describe('SystemManagementService', () => {
     expect(result.sequence).toBe('1');
   });
 
-  it('keeps Finance detail numbering private to Accounting', async () => {
-    const transaction = {
-      systemIssuedNumber: { findUnique: vi.fn().mockResolvedValue(null) },
-      systemNumberingScheme: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValue({ code: 'FIN-CODING-001-2', isActive: true }),
-      },
-    };
-    const database = {
-      client: { $transaction: vi.fn((run) => run(transaction)) },
-    };
-    const service = new SystemManagementService(database as never, {} as never);
-    const schemeId = '00000000-0000-4000-8000-000000000005';
-    const input = { idempotencyKey: 'request-0001' };
-    await expect(
-      service.issueNumber(schemeId, input, actor, {}),
-    ).rejects.toMatchObject({ status: 404 });
-    transaction.systemIssuedNumber.findUnique.mockResolvedValue({
-      scheme: { code: 'FIN-CODING-001-2' },
-    });
-    await expect(
-      service.issueNumber(schemeId, input, actor, {}),
-    ).rejects.toMatchObject({ status: 403 });
-  });
+  it.each(['FIN-CODING-001-2', 'SALES-CONTRACT-YY-COMPANY'])(
+    'keeps owner scheme %s private',
+    async (code) => {
+      const transaction = {
+        systemIssuedNumber: { findUnique: vi.fn().mockResolvedValue(null) },
+        systemNumberingScheme: {
+          findUnique: vi.fn().mockResolvedValue({ code, isActive: true }),
+        },
+      };
+      const database = {
+        client: { $transaction: vi.fn((run) => run(transaction)) },
+      };
+      const service = new SystemManagementService(
+        database as never,
+        {} as never,
+      );
+      const schemeId = '00000000-0000-4000-8000-000000000005';
+      const input = { idempotencyKey: 'request-0001' };
+      await expect(
+        service.issueNumber(schemeId, input, actor, {}),
+      ).rejects.toMatchObject({ status: 404 });
+      transaction.systemIssuedNumber.findUnique.mockResolvedValue({
+        scheme: { code },
+      });
+      await expect(
+        service.issueNumber(schemeId, input, actor, {}),
+      ).rejects.toMatchObject({ status: 403 });
+    },
+  );
 
   it('reports a published but unreachable Worker port as UNAVAILABLE', async () => {
     const database = {

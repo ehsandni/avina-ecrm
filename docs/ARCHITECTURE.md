@@ -258,3 +258,7 @@ as a forecast. Six executive views preserve the reference information coverage
 with explicit missing-source states. Deployment, retained audit, data-provider
 policy, company-scoped source contracts and evaluated forecasts remain gates.
 See docs/tasks/EXECUTIVE-ASSISTANT-1011.md and services/assistant/README.md.
+
+## مرجع معماری مالی شش‌مرحله‌ای
+
+مبنای کدینگ، رابطهٔ شرکت تجاری و دفتر، سطوح حساب، منبع آرتیکل و تحویل اسناد عملیاتی در [گزارش مرحلهٔ اول مالی](tasks/FIN-FOUNDATION-01.md) ثبت شده است.

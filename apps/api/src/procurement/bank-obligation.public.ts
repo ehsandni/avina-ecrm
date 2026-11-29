@@ -3,12 +3,12 @@ export function purchaseBankInvoice(
   tx: Prisma.TransactionClient,
   id: string,
   branchId: string,
-  issuer?: string | null,
+  issuers?: string[] | null,
 ) {
   return tx.procurementInvoice.findFirst({
     where: {
       id,
-      ...(issuer ? { issuerLegalEntityId: issuer } : {}),
+      ...(issuers ? { issuerLegalEntityId: { in: issuers } } : {}),
       procurementInvoiceRequestid: { branchId },
     },
     select: { totalAmount: true, currencyCode: true },

@@ -49,7 +49,8 @@ export class FinanceFiscalInterceptor implements NestInterceptor {
     if (
       independent &&
       !request.get('x-finance-company') &&
-      !path.startsWith('/finance/accounting/')
+      !path.startsWith('/finance/accounting/') &&
+      !path.startsWith('/finance/source-contracts/')
     )
       return next.handle();
     const scope = await this.fiscal.resolve(request.actor, {

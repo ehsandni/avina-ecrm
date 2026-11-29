@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type {
   AuthenticatedActor,
+  LegalEntityCode,
   SalesContractCreateRequest,
 } from '@nora/contracts';
 
@@ -63,6 +64,20 @@ export function siteBinding(
   )
     throw new ForbiddenException('اتصال سایت مجاز نیست.');
   return binding;
+}
+
+const siteIssuers: ReadonlyMap<string, LegalEntityCode> = new Map([
+  ['nss', 'NIYAYESH_SEIR_SAHAR'],
+  ['jahan-bastan', 'JAHAN_BASTAN'],
+  ['jahan-academy', 'JAHAN_ACADEMIA'],
+  ['ghestiroo', 'GHESATI_RO'],
+]);
+
+/** Called only after siteBinding authorizes the integration identity and branch. */
+export function siteContractIssuer(site: string) {
+  const issuer = siteIssuers.get(site);
+  if (!issuer) throw new BadRequestException('کد شرکت صادرکننده معتبر نیست.');
+  return issuer;
 }
 
 export function externalOrderId(value: string) {

@@ -1,5 +1,6 @@
 import {
   accountingDetailLevels,
+  isAccountingDetailLevelEnabled,
   accountingDetailTypeIds,
 } from '@nora/contracts';
 import type {
@@ -244,11 +245,7 @@ export async function validateSetupDetail(
   const attrs = v.attributes(account.attributes);
   const levels = level ? [level] : accountingDetailLevels;
   const allowed = levels.some((n) => {
-    if (
-      Array.isArray(attrs.detailLevels) &&
-      !attrs.detailLevels.includes(String(n))
-    )
-      return false;
+    if (!isAccountingDetailLevelEnabled(attrs, n)) return false;
     const types = attrs[`detail${n}TypeIds`];
     const single = attrs[`detail${n}TypeId`];
     if (n > 6 && !accountingDetailTypeIds(attrs, n).includes(detail.typeId))

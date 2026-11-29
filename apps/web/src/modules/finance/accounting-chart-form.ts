@@ -79,6 +79,33 @@ export const chartDetailLevelTitles = {
   12: 'سطح دوازده',
 } as const;
 
+export function chartDetailLevelTitle(
+  attributes: AccountingAttributes,
+  level: ChartDetailLevel,
+) {
+  const titles = attributes.detailLevelTitles;
+  return (
+    (Array.isArray(titles) && titles[level - 4]?.trim()) ||
+    chartDetailLevelTitles[level]
+  );
+}
+
+export function setChartDetailLevelTitle(
+  attributes: AccountingAttributes,
+  level: ChartDetailLevel,
+  value: string,
+) {
+  const previous = attributes.detailLevelTitles;
+  const titles = chartDetailLevels(attributes).map((n) =>
+    n === level
+      ? value
+      : Array.isArray(previous)
+        ? (previous[n - 4] ?? '')
+        : '',
+  );
+  return { ...attributes, detailLevelTitles: titles };
+}
+
 export function chartDetailLevels(attributes: AccountingAttributes) {
   return accountingDetailLevels.filter(
     (level) => level <= accountingDetailLevelLimit(attributes),

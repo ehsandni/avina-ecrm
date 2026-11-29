@@ -1,3 +1,4 @@
+import { salesNumberingScheme } from './sales-numbering.public';
 import { TELEPHONY_LEASE_ACTIVITY } from './system-activity.interceptor';
 import {
   BadRequestException,
@@ -30,7 +31,6 @@ import type {
 } from '@nora/contracts';
 import {
   accessValuesEqual,
-  financeCodingProfile,
   financeCodingProfiles,
   hasAccessControl,
   systemSettingControlId,
@@ -106,6 +106,11 @@ interface BackupRequestWrite {
   reason: string;
   retentionUntil?: string | null;
 }
+
+const reservedNumberingCodes: readonly string[] = [
+  salesNumberingScheme,
+  ...financeCodingProfiles.map((profile) => profile.typeCode),
+];
 
 @Injectable()
 export class SystemManagementService {
@@ -327,7 +332,7 @@ export class SystemManagementService {
     const rows = await this.database.client.systemNumberingScheme.findMany({
       where: {
         code: {
-          notIn: financeCodingProfiles.map((profile) => profile.typeCode),
+          notIn: [...reservedNumberingCodes],
         },
       },
       orderBy: [{ code: 'asc' }, { scopeKey: 'asc' }],
@@ -342,7 +347,7 @@ export class SystemManagementService {
     metadata: AuditMetadata,
   ): Promise<SystemNumberingSchemeV1> {
     const code = validIdentifier(input?.code, 'کد طرح').toUpperCase();
-    if (financeCodingProfile(code)) throw new ForbiddenException();
+    if (reservedNumberingCodes.includes(code)) throw new ForbiddenException();
     const reason = validReason(input?.reason);
     const key = scopeKey(input.scope, input.scopeId);
     const prefix = input.prefix?.trim().toUpperCase();
@@ -440,7 +445,7 @@ export class SystemManagementService {
           where: { schemeId_idempotencyKey: { schemeId, idempotencyKey } },
           include: { scheme: true },
         });
-        if (existing && financeCodingProfile(existing.scheme.code))
+        if (existing && reservedNumberingCodes.includes(existing.scheme.code))
           throw new ForbiddenException();
         if (existing)
           return {
@@ -453,7 +458,11 @@ export class SystemManagementService {
         const scheme = await tx.systemNumberingScheme.findUnique({
           where: { id: schemeId },
         });
-        if (!scheme || !scheme.isActive || financeCodingProfile(scheme.code))
+        if (
+          !scheme ||
+          !scheme.isActive ||
+          reservedNumberingCodes.includes(scheme.code)
+        )
           throw new NotFoundException('طرح شماره‌گذاری فعال یافت نشد.');
         const periodKey = this.periodKey(scheme, date);
         const sequence = await tx.systemNumberingSequence.upsert({
@@ -1047,7 +1056,11 @@ export class SystemManagementService {
     const scheme = await this.database.client.systemNumberingScheme.findUnique({
       where: { id },
     });
-    if (!scheme || !scheme.isActive || financeCodingProfile(scheme.code))
+    if (
+      !scheme ||
+      !scheme.isActive ||
+      reservedNumberingCodes.includes(scheme.code)
+    )
       throw new NotFoundException('طرح شماره‌گذاری فعال یافت نشد.');
     return scheme;
   }

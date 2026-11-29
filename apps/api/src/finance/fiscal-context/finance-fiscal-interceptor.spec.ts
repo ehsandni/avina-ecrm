@@ -57,6 +57,24 @@ describe('Finance HTTP fiscal boundary', () => {
     ).toBe('unscoped');
     expect(f.resolver.resolve).not.toHaveBeenCalled();
   });
+  it('resolves the company on a direct link to a historical contract without a year or client headers', async () => {
+    const f = fixture(
+      '/api/finance/source-contracts/85d3e842-faca-4527-9d36-8123b68754c9/read',
+      'GET',
+      {},
+      { ...scope, period: null },
+    );
+    f.context.switchToHttp().getRequest().get = () => undefined as never;
+    expect(
+      await lastValueFrom(
+        await f.interceptor.intercept(f.context as never, f.handler),
+      ),
+    ).toBe('A');
+    expect(f.resolver.resolve).toHaveBeenCalledWith(
+      { userId: 'actor' },
+      { company: undefined, actorId: undefined },
+    );
+  });
   it('preserves context throughout subscription and resets it after completion', async () => {
     const f = fixture('/api/finance/inbox');
     expect(

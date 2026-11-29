@@ -52,6 +52,7 @@ import {
 import { TourPublicService } from '../ticket-catalog/tour-public.service';
 import { HotelPurchaseRatesPublicService } from '../reservations/hotel-purchase-rates.public';
 import type {
+  LegalEntityCode,
   SalesRoomCategory,
   SalesServicePricingV1,
   SalesAccommodationKind,
@@ -1289,18 +1290,25 @@ export class SalesService {
     idempotencyKey: string | undefined,
     traceId?: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
+    siteIssuerCode?: LegalEntityCode,
   ) {
     if (!has(actor, 'sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
     assertCreateKey(idempotencyKey);
     domainCall(() => validateSalesContract(input));
     const fingerprint = salesFingerprint(input);
-    const existing = await this.repository.findByCreateKey(
-      actor.userId,
-      idempotencyKey,
-    );
-    if (existing) {
-      if (existing.createRequestFingerprint !== fingerprint)
+    const branchId = branch(actor, requestedBranch);
+    const legalEntityId = siteIssuerCode
+      ? await this.companyScope?.siteIssuer(actor, siteIssuerCode)
+      : ((await this.companyScope?.selected(actor, true)) ?? undefined);
+    const replay = (existing: SalesContractRow) => {
+      if (
+        existing.branchId !== branchId ||
+        (existing.legalEntityId &&
+          legalEntityId &&
+          existing.legalEntityId !== legalEntityId) ||
+        existing.createRequestFingerprint !== fingerprint
+      )
         throw new ConflictException({
           code: 'IDEMPOTENCY_CONFLICT',
           message: 'این کلید با درخواست متفاوت استفاده شده است.',
@@ -1309,12 +1317,14 @@ export class SalesService {
         data: presentSalesContract(existing, undefined, this.buyerCrypto),
         meta: { idempotentReplay: true },
       };
-    }
-    // Preserve recorded legacy idempotent replays; enforce terms for new cheque sales.
+    };
+    const existing = await this.repository.findByCreateKey(
+      actor.userId,
+      idempotencyKey,
+    );
+    if (existing) return replay(existing);
+    // Preserve recorded legacy replays. New contracts must satisfy current terms.
     domainCall(() => validateSalesContract(input, true));
-    const branchId = branch(actor, requestedBranch);
-    const legalEntityId =
-      (await this.companyScope?.selected(actor, true)) ?? undefined;
     await assertFloatingFlightAirports(input.services, this.references);
     await assertHotelJourneyAirports(input, this.references);
     let validatedPublishedHotelId: string | undefined;
@@ -1338,16 +1348,33 @@ export class SalesService {
       actor,
     );
     await this.customers.assertPassengers(input.passengers, actor);
-    const row = await this.repository.create(
-      input,
-      customer.displayName,
-      idempotencyKey,
-      fingerprint,
-      {
-        ...this.context(actor, branchId, traceId),
-        ...(legalEntityId ? { legalEntityId } : {}),
-      },
-    );
+    let row: SalesContractRow;
+    try {
+      row = await this.repository.create(
+        input,
+        customer.displayName,
+        idempotencyKey,
+        fingerprint,
+        {
+          ...this.context(actor, branchId, traceId),
+          ...(legalEntityId ? { legalEntityId } : {}),
+        },
+      );
+    } catch (error) {
+      if (
+        !error ||
+        typeof error !== 'object' ||
+        !('code' in error) ||
+        error.code !== 'P2002'
+      )
+        throw error;
+      const winner = await this.repository.findByCreateKey(
+        actor.userId,
+        idempotencyKey,
+      );
+      if (!winner) throw error;
+      return replay(winner);
+    }
     return {
       data: presentSalesContract(row, undefined, this.buyerCrypto),
       meta: { idempotentReplay: false },

@@ -7,10 +7,23 @@ import {
   Prisma,
   type DatabaseClient,
 } from '@nora/database';
-import {
-  allocateSalesContractNumber,
-  retrySalesContractCreate,
-} from '../src/sales/sales-contract-number';
+import { retrySalesContractCreate } from '../src/sales/sales-contract-number';
+
+// Historical migration regression fixture for the original single series.
+async function allocateSalesContractNumber(
+  tx: Prisma.TransactionClient,
+): Promise<string> {
+  // Unlike nextval(), this row update rolls back with the entire contract.
+  const [counter] = await tx.$queryRaw<Array<{ value: number }>>`
+    UPDATE "sales_contract_number_counters"
+    SET "last_number" = "last_number" + 1
+    WHERE "id" = 1 AND "last_number" < 999999
+    RETURNING "last_number" AS value
+  `;
+  if (!counter || !/^[0-9]{6}$/.test(String(counter.value)))
+    throw new Error('Sales contract numbering is unavailable or exhausted.');
+  return String(counter.value);
+}
 
 describe.skipIf(process.env.NORA_RUN_SALES_NUMBER_POSTGRES_TESTS !== '1')(
   'rollback-safe contract numbering on PostgreSQL',

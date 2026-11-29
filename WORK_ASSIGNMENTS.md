@@ -1,3 +1,7 @@
+## FIN-FOUNDATION-01 — PC-D — COMPLETE
+
+Delivered company/year contract numbering, the shared Jahan Bastan and Academy ledger with an explicit sales detail, and configurable subsidiary levels on `finance`. Verified on disposable PostgreSQL and with API and web builds. See [the Phase 01 audit and handoff](docs/tasks/FIN-FOUNDATION-01.md).
+
 ## NORA-SOURCE-REPORT-EVIDENCE-1129 — PC-C — ACTIVE
 
 Reserve Nora Web report routing in question-plan.ts and planned-conversation.ts, read-only adapters for monthly Sales price and recorded contract cost, their focused tests, the dependent generated coverage fingerprints and additive English report labels. Use only native owner APIs, preserve fiscal and user access guards, and reconcile the authenticated browser results with independent production references. No migration or dependency change. Previous owner report PR #1977 is merged at 1a2264822; its rollout and receipts are tracked separately.

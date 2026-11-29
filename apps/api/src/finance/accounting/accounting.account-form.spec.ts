@@ -69,7 +69,21 @@ describe('observed account form rules', () => {
       detail7TypeIds: [type],
       detailLevelLimit: '12',
     };
-    expect(() => validateAccountForm(attrs, true)).not.toThrow();
+    expect(() =>
+      validateAccountForm(
+        { ...attrs, detailLevelTitles: ['', '', '', 'طرف قرارداد'] },
+        true,
+      ),
+    ).not.toThrow();
+    expect(() =>
+      validateAccountForm(
+        { ...attrs, detailLevelTitles: ['x'.repeat(81)] },
+        true,
+      ),
+    ).toThrow();
+    expect(() =>
+      validateAccountForm({ detailLevelTitles: Array(6).fill('x') }, true),
+    ).toThrow();
     expect(() =>
       validateAccountForm({ ...attrs, detailLevelLimit: '8' }, true),
     ).toThrow();

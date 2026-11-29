@@ -56,9 +56,17 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
 
   beforeAll(async () => {
     const fixture = new URL(url!).pathname.slice(1);
-    if (!/^fin_coding_test_\d+$/.test(fixture))
+    const ciFixture =
+      fixture === 'nora_ci' &&
+      process.env.CI === 'true' &&
+      process.env.NORA_RUN_LEDGER_PARITY_POSTGRES_TESTS === '1';
+    if (!/^fin_coding_test_\d+$/.test(fixture) && !ciFixture)
       throw new Error('Fresh FIN-CODING test fixture required');
-    assertAccountingTestDatabase(url!, '55437', fixture);
+    assertAccountingTestDatabase(
+      url!,
+      '55437',
+      ciFixture ? 'fin_coding_test_0' : fixture,
+    );
     db = createDatabaseClient(url);
     await db.branch.create({
       data: { id: branchId, code: branchId, name: 'Synthetic FIN-CODING' },

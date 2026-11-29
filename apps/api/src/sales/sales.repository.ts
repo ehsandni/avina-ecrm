@@ -32,7 +32,7 @@ import { AuditOutcome, Prisma, type SalesContractStatus } from '@nora/database';
 import { DatabaseService } from '../database/database.service';
 import { salesFingerprint, contractPassengerAgeCategory } from './sales.domain';
 import {
-  allocateSalesContractNumber,
+  issueCompanyContractNumber,
   retrySalesContractCreate,
 } from './sales-contract-number';
 
@@ -590,16 +590,24 @@ export class SalesRepository {
     fingerprint: string,
     actor: SalesActorContext,
   ): Promise<SalesContractRow> {
+    const issuerId = actor.legalEntityId;
+    if (!issuerId)
+      throw new BadRequestException('ابتدا شرکت فعال را انتخاب کنید.');
+    const createdAt = new Date();
     const id = await retrySalesContractCreate(() =>
       this.database.client.$transaction(
         async (tx) => {
-          const contractNumber = await allocateSalesContractNumber(tx);
+          const contractNumber = await issueCompanyContractNumber(
+            tx,
+            issuerId,
+            actor.userId,
+            createdAt,
+          );
           const contract = await tx.salesContract.create({
             data: {
               contractNumber,
-              ...(actor.legalEntityId
-                ? { legalEntityId: actor.legalEntityId }
-                : {}),
+              legalEntityId: issuerId,
+              createdAt,
               branchId: actor.branchId,
               ownerUserId: actor.userId,
               assignedUserId: input.assignedUserId ?? null,

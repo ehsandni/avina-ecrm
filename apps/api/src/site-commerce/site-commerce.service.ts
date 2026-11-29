@@ -87,6 +87,7 @@ import {
   assertWebsiteDraft,
   externalOrderId,
   siteBinding,
+  siteContractIssuer,
   stableFingerprint,
 } from './site-commerce.policy';
 
@@ -1602,6 +1603,7 @@ export class SiteCommerceService {
       `site:${site}:${externalId}`,
       undefined,
       checkout?.frozenPackageSales,
+      siteContractIssuer(site),
     );
     // Native Sales create is durable/idempotent; a timeout before this link is safe to retry.
     await this.linkWebsiteOrder(key, fingerprint, created.data);
@@ -1755,6 +1757,9 @@ export class SiteCommerceService {
         scoped,
         key.branchId,
         createKey,
+        undefined,
+        undefined,
+        siteContractIssuer(site),
       );
       contract = created.data;
     }

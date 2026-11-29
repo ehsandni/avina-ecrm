@@ -1,4 +1,10 @@
 {
+  "تفصیلی فروش جهان آکادمی باید فعال باشد.": "The Jahan Academy sales detail must be active.",
+  "تفصیلی فروش جهان آکادمی را در دفتر جهان باستان انتخاب کنید.": "Select the Jahan Academy sales detail in the Jahan Bastan ledger.",
+  "ابتدا انتخاب تفصیلی فروش قبلی جهان آکادمی را بردارید.": "Clear the previous Jahan Academy sales detail first.",
+  "وضعیت انتخاب تفصیلی معتبر نیست.": "Invalid detail assignment.",
+  "برای کد پرسنل، شخص را انتخاب کنید.": "Select a person for a personnel code.",
+  "شماره‌های قرارداد این شرکت برای این سال تکمیل شده است.": "This company has used all contract numbers for the year.",
   "اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره دریافت کنید.": "The data has changed. Generate a new preview.",
   "انتخاب هتل‌های اکسل معتبر نیست.": "The workbook hotel selections are invalid.",
   "برای این نوبت نرخ خرید هتل ثبت شده است.": "Hotel purchase rates are already registered for this departure.",

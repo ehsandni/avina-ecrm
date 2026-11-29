@@ -34,7 +34,10 @@ import {
   TooltipTrigger,
 } from '@/components/ui/overlays';
 import { journalDisplayTotals } from '../accounting-money';
-import { descriptionRows } from '../accounting-chart-form';
+import {
+  descriptionRows,
+  chartDetailLevelTitle,
+} from '../accounting-chart-form';
 import {
   baseFigures,
   journalCurrencyBalances,
@@ -227,33 +230,29 @@ export function AccountingJournalLines({
       ),
     );
   };
-  const account = book.accounts.find(
-    (item) => item.id === selectedRow?.accountId,
-  );
-  const general = book.accounts.find((item) => item.id === account?.parentId);
-  const group = book.accounts.find((item) => item.id === general?.parentId);
+  const accountsById = new Map(book.accounts.map((item) => [item.id, item]));
+  const account = accountsById.get(selectedRow?.accountId ?? '');
+  const general = accountsById.get(account?.parentId ?? '');
+  const group = accountsById.get(general?.parentId ?? '');
   const totals = journalDisplayTotals(rows);
   const td = 'border border-border p-1 align-top';
   const query = search.trim().toLocaleLowerCase();
-  const detailColumns = accountingDetailLevels.filter(
-    (level) =>
-      level <= 6 ||
-      rows.some(
-        (row) =>
-          row[`detail${level}Id`] ||
-          isAccountingDetailLevelEnabled(
-            book.accounts.find((item) => item.id === row.accountId)
-              ?.attributes ?? {},
-            level,
-          ),
-      ),
+  const detailColumns = accountingDetailLevels.filter((level) =>
+    rows.some(
+      (row) =>
+        row[`detail${level}Id`] ||
+        isAccountingDetailLevelEnabled(
+          accountsById.get(row.accountId ?? '')?.attributes ?? {},
+          level,
+        ),
+    ),
   );
   const summary = [
     ['گروه حساب', group?.title ?? ''],
     ['حساب کل', general?.title ?? ''],
     ['حساب معین', account?.title ?? ''],
     ...detailColumns.map((level) => [
-      `عنوان سطح ${level}`,
+      chartDetailLevelTitle(account?.attributes ?? {}, level),
       book.details.find((item) => item.id === selectedRow?.[`detail${level}Id`])
         ?.title ?? '',
     ]),
@@ -584,7 +583,22 @@ export function AccountingJournalLines({
                 'وضعیت مالیاتی',
                 'ردیف',
                 'کد حساب معین',
-                ...detailColumns.map((level) => `سطح ${level}`),
+                ...detailColumns.map((level) => {
+                  const titles = new Set(
+                    rows
+                      .filter((row) => row.accountId)
+                      .map((row) =>
+                        chartDetailLevelTitle(
+                          accountsById.get(row.accountId ?? '')?.attributes ??
+                            {},
+                          level,
+                        ),
+                      ),
+                  );
+                  return titles.size === 1
+                    ? [...titles][0]!
+                    : chartDetailLevelTitle({}, level);
+                }),
                 'شرح',
                 'بدهکار',
                 'بستانکار',
@@ -601,10 +615,10 @@ export function AccountingJournalLines({
                 'شماره پیگیری',
                 'تاریخ پیگیری',
                 'شرح به زبان دوم',
-              ].map((title) => (
+              ].map((title, column) => (
                 <th
                   className="border border-border p-2 text-right font-semibold"
-                  key={title}
+                  key={column}
                 >
                   {title}
                 </th>
@@ -614,9 +628,7 @@ export function AccountingJournalLines({
           <tbody>
             {rows.map((row, index) => {
               const conversion = baseFigures(row, book.book);
-              const chosen = book.accounts.find(
-                (item) => item.id === row.accountId,
-              );
+              const chosen = accountsById.get(row.accountId ?? '');
               const rowText = [
                 chosen?.code,
                 chosen?.title,
@@ -705,7 +717,7 @@ export function AccountingJournalLines({
                     return (
                       <td key={level} className={td}>
                         <SearchCombobox
-                          label={`سطح ${level} ردیف ${index + 1}`}
+                          label={`${chartDetailLevelTitle(attributes, level)} ردیف ${index + 1}`}
                           disabled={readonly || !enabled || !typeIds.length}
                           value={value}
                           options={book.details

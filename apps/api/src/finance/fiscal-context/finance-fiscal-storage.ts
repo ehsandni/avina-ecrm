@@ -9,6 +9,15 @@ import type { FinanceFiscalRequestV1 } from '@nora/contracts';
 import type { Prisma } from '@nora/database';
 const requestStorage = new AsyncLocalStorage<FinanceFiscalRequestV1>();
 export const currentFinanceFiscalRequest = () => requestStorage.getStore();
+export function financeIssuerIds(
+  scope = currentFinanceFiscalRequest(),
+): string[] | null {
+  if (!scope || scope.isAggregate) return null;
+  return (
+    scope.issuerCompanyIds ??
+    (scope.issuerCompanyId ? [scope.issuerCompanyId] : [])
+  );
+}
 /** For Finance-owned writes, hold the same calendar lock as default/closure commands. */
 export async function assertFinanceFiscalWrite(
   tx: Prisma.TransactionClient,

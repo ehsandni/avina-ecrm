@@ -6198,6 +6198,7 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
     const attributes = {
       detailLevelLimit: '12',
       detailLevels: ['7'],
+      detailLevelTitles: ['', '', '', 'طرف قرارداد'],
       detail6Required: false,
       detail7Required: true,
       detail7TypeIds: [type.id],
@@ -6243,6 +6244,21 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
       'journal-document-save',
       document,
     );
+    await expect(
+      (async () => {
+        const invalid = await run<AccountingJournalV1>(
+          'journal-document-save',
+          {
+            ...document,
+            lines: [
+              { ...document.lines[0], detail6Id: detail.id },
+              document.lines[1],
+            ],
+          },
+        );
+        return run('submit', { id: invalid.id }, invalid.version);
+      })(),
+    ).rejects.toThrow('فعال نیست');
     expect(journal.lines[0]).toMatchObject({
       detail6Id: null,
       detail7Id: detail.id,

@@ -16,6 +16,10 @@ export interface FinanceSourceReferencesV1 {
 
 export interface FinanceContractReadV1 {
   contract: SalesContractDetail;
+  financialCompanyName?: string;
+  academySale?: boolean;
+  /** Current approved identity selected by Finance, independent of a historical posting. */
+  salesOriginDetail?: { id: string; code: string; title: string } | null;
 }
 
 export interface FinanceJournalReadV1 {

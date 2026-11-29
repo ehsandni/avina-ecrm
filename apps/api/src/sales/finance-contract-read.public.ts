@@ -83,7 +83,11 @@ export class SalesFinanceContractRead {
       throw new BadRequestException('شناسه قرارداد معتبر نیست.');
     const row = await this.db.client.salesContract.findFirst({
       where: { AND: [visibility, { id }] },
-      include: salesDetailInclude,
+      include: {
+        ...salesDetailInclude,
+        legalEntity: { select: { code: true, persianName: true } },
+        websiteOrder: { select: { siteCode: true } },
+      },
     });
     if (!row) throw new NotFoundException();
     const cityName = async (id: string) => {
@@ -98,7 +102,16 @@ export class SalesFinanceContractRead {
       cityName(row.originId),
       cityName(row.destinationId),
     ]);
+    const academySale =
+      row.legalEntity?.code === 'JAHAN_ACADEMIA' ||
+      (row.legalEntity?.code === 'JAHAN_BASTAN' &&
+        row.websiteOrder?.siteCode === 'jahan-academy');
     return {
+      ...(academySale
+        ? { academySale: true, financialCompanyName: 'جهان باستان' }
+        : row.legalEntity
+          ? { financialCompanyName: row.legalEntity.persianName }
+          : {}),
       contract: {
         ...presentSalesContract(row, undefined, this.crypto),
         originName,

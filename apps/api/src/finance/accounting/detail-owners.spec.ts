@@ -9,22 +9,54 @@ const book = {
 };
 
 describe('personnel detail references', () => {
-  it.each([
-    {
+  it('keeps existing site links readable and prevents new personnel codes for sites', async () => {
+    const id = book.id;
+    const source = {
+      id,
+      version: 1,
+      active: true,
+      code: 'legacy',
+      title: 'Synthetic Site',
+      attributes: { staffKind: 'site' },
+    };
+    const tx = {
+      accountingConfiguration: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([source]),
+      },
+      $queryRaw: vi.fn(),
+    } as never;
+    await expect(
+      saveDetailOwner(
+        tx,
+        book,
+        { ownerKind: 'STAFF', code: '123', attributes: source.attributes },
+        undefined,
+        'fixture',
+      ),
+    ).rejects.toThrow('شخص');
+    const type = { code: financeCodingProfiles[0].typeCode, title: 'پرسنل' };
+    await expect(
+      resolveDetailOwner(tx, book, type, { sourceConfigurationId: id }, null),
+    ).rejects.toThrow('شخص');
+    await expect(
+      resolveDetailOwner(
+        tx,
+        book,
+        type,
+        {},
+        { sourceConfigurationId: id, sourceAccountId: null },
+      ),
+    ).resolves.toMatchObject({ configurationId: id });
+  });
+  it('saves and resolves a person in the selected book', async () => {
+    const input = {
       staffKind: 'person',
       firstName: 'Synthetic',
       lastName: 'Person',
       position: 'Finance',
       title: 'Synthetic Person',
-    },
-    {
-      staffKind: 'site',
-      firstName: 'Synthetic Site',
-      lastName: '',
-      position: 'سایت',
-      title: 'Synthetic Site',
-    },
-  ])('saves and resolves a $staffKind in the selected book', async (input) => {
+    };
     const create = vi.fn();
     const database = {
       accountingConfiguration: {
@@ -47,12 +79,7 @@ describe('personnel detail references', () => {
         ownerKind: 'STAFF',
         code: '00007',
         title: 'Untrusted',
-        attributes: {
-          ...input,
-          ...(input.staffKind === 'site'
-            ? { position: 'Untrusted', lastName: 'Ignored' }
-            : {}),
-        },
+        attributes: input,
       },
       undefined,
       'unused',

@@ -4,9 +4,14 @@ export async function bankContractVisible(
   tx: Prisma.TransactionClient,
   id: string,
   branchId: string,
-  issuerId: string,
+  issuerIds: string[],
 ) {
   return !!(await tx.salesContract.count({
-    where: { id, branchId, legalEntityId: issuerId, financeHiddenAt: null },
+    where: {
+      id,
+      branchId,
+      legalEntityId: { in: issuerIds },
+      financeHiddenAt: null,
+    },
   }));
 }

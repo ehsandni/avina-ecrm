@@ -68,6 +68,7 @@ import {
   paddedDetailCode,
   accountingFinancialEventLabels,
 } from '@nora/contracts';
+import { validateAcademySalesDetail } from './academy-sales-detail';
 import {
   accountingDetailLevels,
   accountingDetailTypeIds,
@@ -4223,6 +4224,20 @@ export class AccountingService {
         where: { id, bookId },
         include: { type: { select: { code: true } } },
       });
+      // Older clients may omit the mark when editing other title fields.
+      if (
+        detailAttrs.academySalesDetail === undefined &&
+        existing &&
+        v.attributes(existing.attributes).academySalesDetail === true
+      )
+        detailAttrs.academySalesDetail = true;
+      if (detailAttrs.academySalesDetail !== undefined) {
+        if (typeof detailAttrs.academySalesDetail !== 'boolean')
+          v.invalid('وضعیت انتخاب تفصیلی معتبر نیست.');
+        if (detailAttrs.academySalesDetail)
+          await validateAcademySalesDetail(tx, bookId, id, p.active !== false);
+        else delete detailAttrs.academySalesDetail;
+      }
       const codingProfile = financeCodingProfile(detailType.code);
       if (
         existing &&
@@ -4686,6 +4701,8 @@ export class AccountingService {
           for (const level of accountingDetailLevels) {
             const detailId = templateDetails[`detail${level}Id`];
             if (!detailId) continue;
+            if (!isAccountingDetailLevelEnabled(attrs, level))
+              v.rule('نوع تفصیلی با سطح حساب ردیف الگو سازگار نیست.');
             const allowed = Array.isArray(attrs[`detail${level}TypeIds`])
               ? (attrs[`detail${level}TypeIds`] as string[])
               : [String(attrs[`detail${level}TypeId`] ?? '')].filter(Boolean);
@@ -6216,7 +6233,7 @@ export class AccountingService {
         )
           v.rule(`تفصیلی سطح ${n} لازم است.`);
         if (id && !journal.reversalOfId) {
-          if (n > 6 && !isAccountingDetailLevelEnabled(attrs, n))
+          if (!isAccountingDetailLevelEnabled(attrs, n))
             v.rule(`تفصیلی سطح ${n} برای این حساب فعال نیست.`);
           const detail = await tx.accountingDetail.findFirst({
             where: { id, bookId: book.id, active: true },

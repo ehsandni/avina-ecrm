@@ -9,6 +9,7 @@ import {
   assertWebsiteDraft,
   externalOrderId,
   siteBinding,
+  siteContractIssuer,
   stableFingerprint,
 } from './site-commerce.policy';
 import { websiteFlightQuotes } from './ticket-quote';
@@ -519,9 +520,14 @@ describe('durable website orders', () => {
       expect(f.sales.confirm).not.toHaveBeenCalled();
     },
   );
+  it('maps the authenticated Academy storefront to its commercial issuer', () => {
+    expect(siteContractIssuer('jahan-academy')).toBe('JAHAN_ACADEMIA');
+    expect(() => siteContractIssuer('unknown')).toThrow();
+  });
   it('creates through native Sales, stamps provenance and replays without creating a second contract', async () => {
     const f = fixture();
     await f.service.draft('nss', 'order-1', draft(), actor);
+    expect(f.sales.create.mock.calls[0]?.[6]).toBe('NIYAYESH_SEIR_SAHAR');
     expect(
       f.sales.create.mock.calls[0]?.[0].services[0].metadata.sourceSite,
     ).toBe('nss');
