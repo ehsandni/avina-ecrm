@@ -26,6 +26,8 @@ import { describeReportSources } from './report-source-discovery';
 import { runNativeReport } from './planned-native-report';
 import { runOperationalPanel } from './planned-operational';
 import { ownerRecordRequest } from './owner-record-intent';
+import { monthlyFinancialIntent } from './monthly-financial-intent';
+import { monthlyFinancialReport } from './monthly-financial-report';
 import { runOwnerRecordReport } from './owner-record-report';
 import {
   standardSalesIntent,
@@ -76,6 +78,7 @@ export async function runPlannedConversation(
   } catch {
     return response(400);
   }
+  const observedTime = new Date();
   let plan = planQuestion(input.message, input.previous);
   if (process.env.NORA_COMPOSITION_ENABLED === 'false') return response(204);
   const useModel =
@@ -417,6 +420,33 @@ export async function runPlannedConversation(
           step.kind === 'rolling-sales' ||
           step.kind === 'records'
         ) {
+          const month =
+            step.kind === 'records' &&
+            monthlyFinancialIntent(question, observedTime);
+          if (month) {
+            if (
+              !canOpen('/sales') ||
+              (first.company?.selection === 'ALL' &&
+                !first.actor.permissions.includes(
+                  'legal-entity.aggregate.read',
+                ))
+            )
+              return [
+                issue(
+                  step,
+                  'denied',
+                  'مجوز مشاهدهٔ این گزارش در حساب فعلی وجود ندارد.',
+                ),
+              ];
+            return [
+              await monthlyFinancialReport(
+                question,
+                month,
+                first.actor.permissions,
+                read,
+              ),
+            ];
+          }
           const records =
             step.kind === 'records' && ownerRecordRequest(question);
           if (records)
