@@ -33,7 +33,7 @@ describe('native contract and money answers', () => {
     });
     const out = await contractReceiptReport(latest, 'latest', now, read);
     expect(read.mock.calls[0]?.[0]).toContain(
-      'sortBy=createdAt&sortDirection=desc',
+      'recordSet=REGISTERED&sortBy=createdAt&sortDirection=desc',
     );
     for (const value of [
       '۱۲۳۴۵۶',

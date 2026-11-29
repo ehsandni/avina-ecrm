@@ -456,3 +456,60 @@ it('shows the allocation row identities rather than a service or contract identi
     result.text.indexOf('allocation-b'),
   );
 });
+
+it('keeps proven issuer totals visible without assigning inaccessible rows to a company', async () => {
+  const q = 'شرکت‌ها رو به ترتیب تعداد بیمه‌نامه‌های مسافرتی مرتب کن';
+  const insurance = (id: string, contractId: string) => ({
+    id,
+    contractId,
+    branchId: 'west',
+    contractNumber: 'Q',
+    policyNumber: null,
+    status: 'ISSUED',
+  });
+  const contract = (
+    id: string,
+    issuerCompany: { id: string; persianName: string } | null,
+  ) => ({
+    id,
+    contractNumber: 'Q',
+    branchId: 'west',
+    settlementStatus: 'UNPAID',
+    issuerCompany,
+    balances: [],
+  });
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({
+      page: 1,
+      count: 3,
+      data: [
+        insurance('p1', 'visible'),
+        insurance('p2', 'no-issuer'),
+        insurance('p3', 'unavailable'),
+      ],
+    })
+    .mockResolvedValueOnce({
+      data: [
+        contract('visible', { id: 'c', persianName: 'شرکت نمونه' }),
+        contract('no-issuer', null),
+      ],
+      meta: { page: 1, total: 2 },
+    });
+  const result = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    actor,
+    context,
+    read,
+  );
+  expect(result.status).toBe('partial');
+  for (const line of [
+    'شرکت نمونه — ۱',
+    'بدون شرکت — ۱',
+    'مالکیت شرکت نامشخص در منبع — ۱',
+  ])
+    expect(result.text).toContain(line);
+  expect(result.text).not.toContain('unavailable');
+  expect(read).toHaveBeenCalledTimes(2);
+});

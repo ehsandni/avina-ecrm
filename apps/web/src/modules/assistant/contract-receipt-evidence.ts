@@ -89,7 +89,7 @@ export async function contractReceiptReport(
     const source = 'sales/contracts';
     const result = list.parse(
       await read(
-        '/sales/contracts?sortBy=createdAt&sortDirection=desc&pageSize=1&page=1&createdTo=' +
+        '/sales/contracts?recordSet=REGISTERED&sortBy=createdAt&sortDirection=desc&pageSize=1&page=1&createdTo=' +
           encodeURIComponent(observedAt),
       ),
     );
