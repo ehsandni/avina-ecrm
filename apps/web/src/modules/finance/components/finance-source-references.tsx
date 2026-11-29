@@ -376,6 +376,36 @@ export function FinanceSourceReferenceLinks({
   if (!references) return null;
   return (
     <div className="relative z-10 flex flex-wrap gap-2">
+      {references.operation && (
+        <span aria-label="وضعیت حسابداری" className="text-muted-foreground">
+          وضعیت حسابداری ·{' '}
+          {
+            (
+              {
+                UNREVIEWED: 'در انتظار بررسی مالی',
+                NEEDS_CONFIGURATION: 'نیازمند تعیین دفتر یا اطلاعات ثبت',
+                REVIEW_POSTING: 'آمادهٔ بررسی برای ثبت',
+                PENDING: 'در انتظار تهیه سند',
+                DRAFT: 'سند در جریان بررسی',
+                POSTED: 'ثبت قطعی',
+                ERROR: 'خطا در تهیه سند',
+                ARCHIVED: 'سابقه بایگانی‌شده',
+                CORRECTION: 'نیازمند تعیین تکلیف اصلاحی',
+                RESTRICTED: 'نیازمند مجوز مشاهده سند',
+                MULTIPLE: 'دارای چند اثر با وضعیت متفاوت',
+              } as const
+            )[references.operation.state]
+          }
+        </span>
+      )}
+      {!references.operation &&
+        references.pendingAccountingEvents?.map((e) => (
+          <span key={e.id} className="text-muted-foreground">
+            {e.state === 'ERROR'
+              ? 'خطا در آماده‌سازی سند'
+              : 'در انتظار تهیه سند حسابداری'}
+          </span>
+        ))}
       {references.contracts.map((c) => (
         <button
           type="button"
@@ -397,7 +427,15 @@ export function FinanceSourceReferenceLinks({
             setTarget({ kind: 'journal', id: j.id, bookId: j.bookId })
           }
         >
-          سند {j.number === null ? 'بدون شماره قطعی' : <bdi>{j.number}</bdi>}
+          سند {j.number === null ? 'بدون شماره قطعی' : <bdi>{j.number}</bdi>} ·{' '}
+          {(
+            {
+              DRAFT: 'پیش‌نویس',
+              POSTED: 'ثبت‌شده',
+              VOID: 'باطل‌شده',
+              CANCELLED: 'لغوشده',
+            } as Record<string, string>
+          )[j.status] ?? j.status}
           {j.documentDate ? (
             <small className="ms-1 font-normal">
               <bdi>({j.documentDate})</bdi>

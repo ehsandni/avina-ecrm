@@ -19,7 +19,10 @@ it.each([
         data: [
           {
             id: 'doc',
-            capabilities: { download: true },
+            type: { code: 'RECEIPT', domain: 'FINANCE' },
+            archiveStatus: 'ACTIVE',
+            isIncomplete: false,
+            capabilities: { download: true, viewFile: true },
             currentVersion: {
               id: 'v1',
               originalFileName: 'receipt.pdf',
@@ -38,9 +41,14 @@ it.each([
     });
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client}>
-        <FinanceRequestReceipts contractId="contract" paymentId="payment" />
+        <FinanceRequestReceipts
+          contractId="contract"
+          paymentId="payment"
+          onSelect={() => {}}
+        />
       </QueryClientProvider>,
     );
+    expect(html.includes('type="radio"')).toBe(scanStatus === 'CLEAN');
     expect(html).toContain('receipt.pdf');
     expect(html).not.toContain('private-other.pdf');
     if (['INFECTED', 'QUARANTINED'].includes(scanStatus))

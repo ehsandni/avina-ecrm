@@ -211,7 +211,7 @@ export class FinancePartnerService implements FinancePartnerExposurePortV1 {
         amount: row.amount.toString(),
         currencyCode: row.currencyCode,
         status: row.status,
-        dueAt: row.dueAt.toISOString(),
+        dueAt: row.dueAt!.toISOString(),
         remainingAmount: row.revisions[0]?.remainingAmount.toString() ?? null,
       })),
       settlements: purchases

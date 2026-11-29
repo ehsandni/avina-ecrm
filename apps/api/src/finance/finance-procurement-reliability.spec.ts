@@ -11,6 +11,7 @@ const actor = {
     'finance.read',
     'finance.payment.create',
     'finance.receipt.approve',
+    'finance.purchase.approve',
   ],
 } as unknown as AuthenticatedActor;
 function fixture(

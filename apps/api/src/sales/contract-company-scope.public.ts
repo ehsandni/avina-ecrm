@@ -80,7 +80,18 @@ export class ContractCompanyScope {
 
   async ids(actor: AuthenticatedActor) {
     const rows = await this.db.client.salesContract.findMany({
-      where: await this.where(actor, false, 'reservationHiddenAt'),
+      where: {
+        AND: [
+          await this.where(
+            actor,
+            false,
+            currentFinanceFiscalRequest()
+              ? 'financeHiddenAt'
+              : 'reservationHiddenAt',
+          ),
+          { branchId: { in: actor.branchIds } },
+        ],
+      },
       select: { id: true },
     });
     return rows.map(({ id }) => id);
@@ -110,8 +121,43 @@ export class ContractCompanyScope {
     actor: AuthenticatedActor,
   ): Promise<Prisma.FinanceOperationalRequestWhereInput> {
     const excluded = await this.excludedReferences(actor);
+    const fiscal = currentFinanceFiscalRequest();
+    const issuers = financeIssuerIds(fiscal);
     return {
       AND: [
+        ...(fiscal && !fiscal.isAggregate
+          ? [
+              {
+                OR: [
+                  {
+                    fiscalPeriod: {
+                      bookId:
+                        fiscal.bookId ?? '00000000-0000-0000-0000-000000000000',
+                    },
+                  },
+                  {
+                    fiscalPeriodId: null,
+                    refundReceipt: {
+                      contract: {
+                        legalEntityId: { in: issuers ?? [] },
+                        financeHiddenAt: null,
+                      },
+                    },
+                  },
+                  {
+                    fiscalPeriodId: null,
+                    payeeDesignations: {
+                      some: {
+                        bookId:
+                          fiscal.bookId ??
+                          '00000000-0000-0000-0000-000000000000',
+                      },
+                    },
+                  },
+                ],
+              },
+            ]
+          : []),
         { reference: { notIn: [...excluded.ids, ...excluded.numbers] } },
         {
           OR: [

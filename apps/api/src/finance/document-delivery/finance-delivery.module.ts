@@ -1,3 +1,10 @@
+import { verifyTransferProofReplay } from '../payments/transfer-proof';
+import {
+  validatePaymentKey,
+  verifyPaymentReplay,
+} from '../payments/payment-replay';
+import { financeIssuerIds } from '../fiscal-context/finance-fiscal-storage';
+import { bankContractVisible } from '../../sales/finance-bank-contract.public';
 import {
   assertPurchaseReturnable,
   verifyBankPayment,
@@ -45,6 +52,35 @@ const brokerPurchaseServices = (snapshot: SalesReservationRequestV1) =>
   snapshot.serviceSelections.filter(
     (service) => service.kind === 'HOTEL' || service.kind === 'TRANSFER',
   );
+
+function supplierPaymentResult(
+  row: Prisma.FinanceSupplierPaymentRevisionGetPayload<object>,
+  accountTitle: string | null,
+  methodName: string | null,
+  purchaseAmount: Prisma.Decimal,
+) {
+  return {
+    id: row.id,
+    version: row.version,
+    status: row.status,
+    bankId: row.bankId,
+    accountId: row.accountId,
+    accountTitle:
+      row.exchangeOfficeName ?? row.payingSupplierName ?? accountTitle,
+    paymentMethodId: row.paymentMethodId,
+    paymentMethodName: methodName,
+    paidAmount: row.cumulativePaid?.toString() ?? '0',
+    remainingAmount:
+      row.remainingAmount?.toString() ?? purchaseAmount.toString(),
+    exchangeRateToIrr: row.exchangeRateToIrr?.toString() ?? null,
+    rialEquivalent: row.rialEquivalent?.toString() ?? null,
+    transferAt: row.transferAt?.toISOString() ?? null,
+    paymentReference: row.paymentReference,
+    reason: row.reason,
+    updatedAt: row.createdAt.toISOString(),
+    updatedByUserId: row.actorUserId,
+  };
+}
 
 @Injectable()
 export class FinanceDeliveryService {
@@ -237,6 +273,7 @@ export class FinanceDeliveryService {
     actorUserId: string,
     branchIds?: readonly string[],
   ) {
+    validatePaymentKey(command?.operationId);
     const paid = command?.status === 'PAID';
     const transferAt = paid ? new Date(command.transferAt ?? '') : null;
     let paidAmount: Prisma.Decimal | null = null;
@@ -257,7 +294,7 @@ export class FinanceDeliveryService {
       (command.reason !== undefined &&
         !isOptionalOperationReason(command.reason)) ||
       (command.reason?.trim().length ?? 0) > 500 ||
-      (!paid && !isOptionalOperationReason(command.reason)) ||
+      (!paid && !command.reason?.trim()) ||
       (paid &&
         ((!command.accountId &&
           !command.payingSupplierId &&
@@ -277,11 +314,55 @@ export class FinanceDeliveryService {
       );
       const purchase = await tx.reservationServicePurchase.findFirst({
         where: { id: purchaseId, intakeId },
-        include: { intake: { select: { branchId: true } } },
+        include: { intake: { select: { branchId: true, contractId: true } } },
       });
       if (!purchase) throw new NotFoundException('خرید خدمت یافت نشد.');
+      const issuers = financeIssuerIds();
+      if (
+        issuers &&
+        !(await bankContractVisible(
+          tx,
+          purchase.intake.contractId,
+          purchase.intake.branchId,
+          issuers,
+        ))
+      )
+        throw new NotFoundException('خرید در شرکت فعال یافت نشد.');
       if (branchIds && !branchIds.includes(purchase.intake.branchId))
         throw new NotFoundException('خرید خدمت در شعب مجاز یافت نشد.');
+      if (command.operationId) {
+        const key = 'supplier-payment:' + command.operationId.toLowerCase();
+        await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+        const row = await tx.financeSupplierPaymentRevision.findUnique({
+          where: { id: command.operationId },
+          include: {
+            brokerTransfer: { select: { receiptId: true } },
+            account: { select: { title: true } },
+            paymentMethod: { select: { name: true } },
+          },
+        });
+        if (row) {
+          await verifyTransferProofReplay(
+            tx,
+            row.id,
+            row.beneficiaryId,
+            command.transferProofId,
+          );
+          verifyPaymentReplay(
+            row,
+            command,
+            paid,
+            actorUserId,
+            row.purchaseId === purchaseId,
+          );
+          return supplierPaymentResult(
+            row,
+            row.account?.title ?? null,
+            row.paymentMethod?.name ?? null,
+            purchase.amount,
+          );
+        }
+      }
       let account: {
         id: string;
         title: string;
@@ -379,6 +460,7 @@ export class FinanceDeliveryService {
       const row = await tx.financeSupplierPaymentRevision.create({
         data: {
           purchaseId,
+          ...(command.operationId ? { id: command.operationId } : {}),
           ...verified,
           version: command.expectedVersion + 1,
           status: nextStatus,
@@ -452,27 +534,12 @@ export class FinanceDeliveryService {
             : `${purchase.supplierBrokerId ?? purchase.supplierOrganizationId ?? purchaseId}:${payingSupplierId ?? ''}`,
           reference: row.paymentReference,
         });
-      return {
-        id: row.id,
-        version: row.version,
-        status: row.status,
-        bankId: row.bankId,
-        accountId: row.accountId,
-        accountTitle:
-          exchangeOfficeName ?? payingSupplierName ?? account?.title ?? null,
-        paymentMethodId: row.paymentMethodId,
-        paymentMethodName: paymentMethod?.name ?? null,
-        paidAmount: row.cumulativePaid?.toString() ?? '0',
-        remainingAmount:
-          row.remainingAmount?.toString() ?? purchase.amount.toString(),
-        exchangeRateToIrr: row.exchangeRateToIrr?.toString() ?? null,
-        rialEquivalent: row.rialEquivalent?.toString() ?? null,
-        transferAt: row.transferAt?.toISOString() ?? null,
-        paymentReference: row.paymentReference,
-        reason: row.reason,
-        updatedAt: row.createdAt.toISOString(),
-        updatedByUserId: row.actorUserId,
-      };
+      return supplierPaymentResult(
+        row,
+        account?.title ?? null,
+        paymentMethod?.name ?? null,
+        purchase.amount,
+      );
     });
   }
   async approvedCustomerContractIds(

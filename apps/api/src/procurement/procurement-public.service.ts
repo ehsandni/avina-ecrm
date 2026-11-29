@@ -1,3 +1,4 @@
+import { financeIssuerIds } from '../finance/fiscal-context/finance-fiscal-storage';
 import { createHash } from 'node:crypto';
 import {
   BadRequestException,
@@ -334,6 +335,7 @@ export class ProcurementPublicService {
     readonly (ProcurementFinanceSourceV1 & { handoffCreatedAt: string })[]
   > {
     if (!branchIds.length) return [];
+    const issuers = financeIssuerIds();
     const rows = await this.database.client.$queryRaw<
       { payload: Prisma.JsonValue; createdAt: Date }[]
     >`
@@ -344,7 +346,9 @@ export class ProcurementPublicService {
                first_value(handoff.id) OVER oldest AS first_id
         FROM procurement_finance_handoff AS handoff
         JOIN procurement_request AS request ON request.id = handoff."requestId"
+        JOIN procurement_invoice AS invoice ON invoice.id=handoff."invoiceId"
         WHERE request."branchId" = ANY(${[...branchIds]}::uuid[])
+          ${issuers ? Prisma.sql`AND invoice."issuerLegalEntityId"=ANY(${issuers}::uuid[])` : Prisma.empty}
           AND handoff.status IN ('NOT_CONNECTED', 'PENDING', 'ACCEPTED', 'PARTIALLY_PAID')
         WINDOW oldest AS (
           PARTITION BY handoff."invoiceId"
@@ -367,9 +371,17 @@ export class ProcurementPublicService {
   }
 
   async financeInvoiceSource(sourceId: string, branchIds: readonly string[]) {
+    const issuers = financeIssuerIds();
     const row = await this.database.client.procurementFinanceHandoff.findFirst({
       where: {
         invoiceId: sourceId,
+        ...(issuers
+          ? {
+              procurementFinanceHandoffInvoiceidRequestid: {
+                issuerLegalEntityId: { in: issuers },
+              },
+            }
+          : {}),
         procurementFinanceHandoffRequestid: {
           branchId: { in: [...branchIds] },
         },
@@ -387,14 +399,40 @@ export class ProcurementPublicService {
       : null;
   }
 
+  /** A return has no issuer of its own. Its order must have an unambiguous invoicing company. */
+  private async scopedReturnOrders(
+    tx: Prisma.TransactionClient,
+    branchIds: readonly string[],
+    orderId?: string,
+  ) {
+    const issuers = financeIssuerIds();
+    if (!issuers) return null;
+    const invoices = await tx.procurementInvoice.findMany({
+      where: {
+        issuerLegalEntityId: { in: issuers },
+        procurementInvoiceRequestid: { branchId: { in: [...branchIds] } },
+        ...(orderId ? { orderId } : {}),
+        procurementInvoiceOrderidRequestid: {
+          procurementInvoiceOrderidRequestidRows: {
+            none: { issuerLegalEntityId: { notIn: issuers } },
+          },
+        },
+      },
+      distinct: ['orderId'],
+      select: { orderId: true },
+    });
+    return new Set(invoices.map((row) => row.orderId));
+  }
+
   /** Finance reads accepted-return corrections without accessing Procurement tables. */
   async listFinanceCorrections(
     branchIds: readonly string[],
   ): Promise<readonly ProcurementFinanceCorrectionSourceV1[]> {
     if (!branchIds.length) return [];
     return this.database.client.$transaction(
-      (tx) =>
-        collectCursorPages(
+      async (tx) => {
+        const orders = await this.scopedReturnOrders(tx, branchIds);
+        const rows = await collectCursorPages(
           financeSourcePageSize,
           (page) =>
             tx.procurementOutbox.findMany({
@@ -411,7 +449,9 @@ export class ProcurementPublicService {
             }),
           (row) =>
             row.payload as unknown as ProcurementFinanceCorrectionSourceV1,
-        ),
+        );
+        return orders ? rows.filter((row) => orders.has(row.orderId)) : rows;
+      },
       { isolationLevel: 'RepeatableRead' },
     );
   }
@@ -422,6 +462,7 @@ export class ProcurementPublicService {
     branchIds: readonly string[],
   ) {
     return this.database.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${result.eventId},0))`;
       const event = await tx.procurementOutbox.findFirst({
         where: {
           eventId: result.eventId,
@@ -430,10 +471,26 @@ export class ProcurementPublicService {
         },
       });
       if (!event) return 'not-found' as const;
-      if (!['PENDING', 'RETRY'].includes(event.status))
-        return 'conflict' as const;
       const source =
-        event.payload as unknown as ProcurementFinanceCorrectionSourceV1;
+        event.payload as unknown as ProcurementFinanceCorrectionSourceV1 & {
+          financeResult?: ProcurementFinanceCorrectionResultV1;
+        };
+      const orders = await this.scopedReturnOrders(
+        tx,
+        branchIds,
+        source.orderId,
+      );
+      if (orders && !orders.has(source.orderId)) return 'not-found' as const;
+      if (!['PENDING', 'RETRY'].includes(event.status)) {
+        const prior = source.financeResult;
+        return prior &&
+          prior.status === result.status &&
+          prior.reason === result.reason &&
+          prior.actorUserId === result.actorUserId &&
+          prior.sourceVersion === result.sourceVersion
+          ? ('applied' as const)
+          : ('conflict' as const);
+      }
       if (source.sourceVersion !== result.sourceVersion)
         return 'conflict' as const;
       const returned = await tx.procurementReturn.findUnique({

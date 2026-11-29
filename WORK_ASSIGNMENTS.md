@@ -1,3 +1,7 @@
+## FIN-OPERATIONS-02 — PC-D — finance
+
+Delivered separate operational reviews, source links, bank evidence, role checks and payment replay controls on the finance branch. The owner authorized additive schema testing on disposable PostgreSQL. Results and remaining product decisions are in [the Phase 02 handoff](docs/tasks/FIN-OPERATIONS-02.md).
+
 ## FIN-FOUNDATION-01 — PC-D — COMPLETE
 
 Delivered company/year contract numbering, the shared Jahan Bastan and Academy ledger with an explicit sales detail, and configurable subsidiary levels on `finance`. Verified on disposable PostgreSQL and with API and web builds. See [the Phase 01 audit and handoff](docs/tasks/FIN-FOUNDATION-01.md).

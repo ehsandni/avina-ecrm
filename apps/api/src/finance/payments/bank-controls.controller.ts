@@ -66,7 +66,14 @@ export class BankControlsController {
         )
           throw new NotFoundException();
       } else {
-        const bill = await readBankObligation(tx, src, book.branchId);
+        const bill = await readBankObligation(
+          tx,
+          src,
+          book.branchId,
+          false,
+          undefined,
+          true,
+        );
         if (bill.brokerId || bill.organizationId)
           v.rule('طرف این خرید از قبل مشخص است.');
       }
@@ -150,7 +157,14 @@ export class BankControlsController {
         };
       }
       const source = sourceKey(q.kind, q.sourceId),
-        bill = await readBankObligation(tx, source, book.branchId);
+        bill = await readBankObligation(
+          tx,
+          source,
+          book.branchId,
+          false,
+          undefined,
+          req.actor.permissions.includes('finance.account.manage'),
+        );
       const brokers = await tx.masterBroker.findMany({
         where: {
           isActive: true,

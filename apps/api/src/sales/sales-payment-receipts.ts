@@ -115,6 +115,42 @@ export class SalesPaymentReceiptsService {
       c.actor,
     );
   }
+  async verifiedEvidence(
+    contractId: string,
+    paymentId: string,
+    actor: AuthenticatedActor,
+    selected: { documentId: string; versionId: string },
+  ) {
+    const c = await this.context(contractId, paymentId, actor, true);
+    for (let page = 1; ; page++) {
+      const result = await this.documents.list(
+        {
+          ...c.source,
+          branchId: c.scope.branchId,
+          page,
+          pageSize: 100,
+          sortBy: 'createdAt',
+          sortDirection: 'desc',
+        },
+        c.actor,
+      );
+      const found = result.data.find(
+        (d) =>
+          d.id === selected.documentId &&
+          d.currentVersion.id === selected.versionId &&
+          d.currentVersion.scanStatus === 'CLEAN' &&
+          d.type.code === 'RECEIPT' &&
+          d.type.domain === 'FINANCE' &&
+          d.archiveStatus === 'ACTIVE' &&
+          !d.isIncomplete &&
+          d.capabilities.viewFile,
+      );
+      if (found || result.data.length < 100)
+        return found
+          ? { documentId: found.id, versionId: found.currentVersion.id }
+          : null;
+    }
+  }
   async upload(
     id: string,
     paymentId: string,

@@ -1,3 +1,7 @@
+import {
+  currentFinanceFiscalRequest,
+  settlementAccountBookWhere,
+} from '../fiscal-context/finance-fiscal-storage';
 import { exchangePaymentSource } from '../exchange-offices/exchange-payment';
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@nora/database';
@@ -19,6 +23,7 @@ export async function paymentSource(
     | 'ACCOUNT_ONLY'
     | 'ACCOUNT_OR_SUPPLIER' = 'SUPPLIER_FOR_FOREIGN',
 ) {
+  const bookId = currentFinanceFiscalRequest()?.bookId;
   if (input.exchangeOfficeId) {
     if (
       policy !== 'ACCOUNT_OR_SUPPLIER' ||
@@ -33,6 +38,7 @@ export async function paymentSource(
           officeId: input.exchangeOfficeId,
           currency: currencyCode,
           book: { branchId },
+          ...(bookId ? { bookId } : {}),
         },
         select: { office: { select: { title: true } } },
       });
@@ -75,6 +81,7 @@ export async function paymentSource(
   const account = await tx.financeSettlementAccount.findFirst({
     where: {
       id: input.accountId,
+      ...settlementAccountBookWhere(bookId),
       branchId,
       currencyCode:
         policy === 'ACCOUNT_OR_SUPPLIER' && currencyCode !== 'IRR'

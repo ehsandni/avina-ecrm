@@ -233,14 +233,14 @@ export function FinancePayrollActions({
         {manage && ['NEW', 'UNDER_REVIEW'].includes(status) ? (
           <>
             <Button
-              disabled={busy || !isOptionalOperationReason(reason)}
+              disabled={busy || !reason.trim()}
               variant="outline"
               onClick={() => void act('CORRECTION_REQUIRED')}
             >
               برگشت با علت
             </Button>
             <Button
-              disabled={busy || !isOptionalOperationReason(reason)}
+              disabled={busy || !reason.trim()}
               variant="outline"
               onClick={() => void act('REJECT')}
             >

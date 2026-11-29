@@ -39,3 +39,20 @@ export function brokerPurchasesSql(
  AND ${issuers === null ? Prisma.sql`true` : Prisma.sql`EXISTS(SELECT 1 FROM sales_contracts c WHERE c.id=i."contractId" AND c.legal_entity_id=ANY(${issuers}::uuid[]) AND c.finance_hidden_at IS NULL)`}
  AND (p.id IN(SELECT "purchaseId" FROM transfers) OR NOT EXISTS(SELECT 1 FROM "ReservationServicePurchase" n WHERE n."intakeId"=p."intakeId" AND n.version>p.version AND (n."batchId" IS NULL OR n."batchId" IS DISTINCT FROM p."batchId") AND n."createdAt"<${end} AND (n."serviceClientKey"=p."serviceClientKey" OR n."coveredServiceClientKeys" ? p."serviceClientKey" OR p."coveredServiceClientKeys" ? n."serviceClientKey" OR n."coveredServiceClientKeys" ?| ARRAY(SELECT jsonb_array_elements_text(p."coveredServiceClientKeys")))))`;
 }
+
+/** Serialize a financial review with the owner's intake corrections. */
+export async function servicePurchaseReviewSource(
+  tx: Prisma.TransactionClient,
+  id: string,
+  branches: readonly string[],
+) {
+  const found = await tx.reservationServicePurchase.findFirst({
+    where: { id, intake: { branchId: { in: [...branches] } } },
+    include: {
+      intake: { select: { id: true, contractId: true, branchId: true } },
+    },
+  });
+  if (!found) return null;
+  await tx.$queryRaw`SELECT id FROM "ReservationIntake" WHERE id=${found.intakeId}::uuid FOR SHARE`;
+  return { ...found, superseded: await supersededReservationPurchase(tx, id) };
+}

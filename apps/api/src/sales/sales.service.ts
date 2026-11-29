@@ -1139,6 +1139,9 @@ export class SalesService {
       direction: 'RECEIPT' as const,
       title: 'دریافت قرارداد ' + row.contract.contractNumber,
       occurredAt: row.financeConfirmedAt!.toISOString(),
+      approvedAt: row.financeConfirmedAt!.toISOString(),
+      branchId: row.contract.branchId,
+      party: row.contract.customerNameSnapshot,
       amount: row.amount.toString(),
       currencyCode: row.currencyCode,
       accountId: row.financeReceiptAccountId,
@@ -1163,7 +1166,7 @@ export class SalesService {
     const rows = await this.repository.pendingFinancePayments(
       actor.branchIds,
       includeConfirmed,
-      (await this.companyScope?.where(actor)) ?? {},
+      (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ?? {},
     );
     const names = new Map(
       (
@@ -1172,10 +1175,25 @@ export class SalesService {
         )
       ).map((user) => [user.id, user.displayName]),
     );
+    const checkIds = rows.filter((r) => r.method === 'CHECK').map((r) => r.id);
+    const held = checkIds.length
+      ? await this.repository.financeChecks(checkIds)
+      : new Map<string, 'COLLECTION' | 'GUARANTEE'>();
     return rows.map((row) => ({
       version: 1,
+      ...(held.has(row.id) ? { checkCustody: held.get(row.id)! } : {}),
       financeConfirmed: row.status === 'FINANCE_CONFIRMED',
+      confirmedAt: row.financeConfirmedAt?.toISOString() ?? null,
       financeVoided: row.status === 'FINANCE_VOIDED',
+      ...(row.status === 'FINANCE_REJECTED'
+        ? {
+            correction: {
+              reason: row.financeDecisionReason,
+              actorId: row.financeReviewedByUserId,
+              reviewedAt: row.financeReviewedAt?.toISOString() ?? null,
+            },
+          }
+        : {}),
       paymentId: row.id,
       contractId: row.contract.id,
       contractNumber: row.contract.contractNumber,
@@ -1213,13 +1231,15 @@ export class SalesService {
   ) {
     const row = await this.repository.findById(id);
     if (!row) throw new NotFoundException('قرارداد یافت نشد.');
-    if (!(
+    if (
       financeRead &&
       paymentId &&
       has(actor, 'finance.read') &&
+      has(actor, 'documents.finance.read') &&
       actor.branchIds.includes(row.branchId)
-    ))
-      this.assertRead(row, actor);
+    ) {
+      await this.companyScope?.assertVisible(id, actor);
+    } else this.assertRead(row, actor);
     if (paymentId && !row.payments.some((p) => p.id === paymentId))
       throw new NotFoundException('پرداخت متعلق به این قرارداد نیست.');
     return {
@@ -2486,7 +2506,7 @@ export class SalesService {
     return (await this.companyScope?.where(actor)) ?? {};
   }
 
-  financeReceipt(
+  async financeReceipt(
     paymentId: string,
     contractId: string,
     actor: AuthenticatedActor,
@@ -2497,6 +2517,7 @@ export class SalesService {
       paymentId,
       contractId,
       actor.branchIds,
+      (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ?? {},
     );
   }
 
@@ -2514,23 +2535,57 @@ export class SalesService {
     return this.repository.applyFinanceRefund(tx, input);
   }
 
-  applyFinancePaymentConfirmed(event: {
-    version: 1;
-    eventId: string;
-    contractId: string;
-    paymentId: string;
-    financePaymentReference: string;
-    receiptAccountId: string;
-    confirmedAt: string;
-    reviewedByUserId?: string;
-    reason?: string;
-  }) {
+  async recordCheckCustody(
+    contractId: string,
+    paymentId: string,
+    kind: 'GUARANTEE' | 'COLLECTION',
+    actor: AuthenticatedActor,
+  ) {
+    if (!has(actor, 'finance.receipt.approve')) throw new ForbiddenException();
+    return this.repository.recordCheckCustody(
+      contractId,
+      paymentId,
+      actor.userId,
+      actor.branchIds,
+      (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ?? {},
+      kind,
+    );
+  }
+
+  async applyFinancePaymentConfirmed(
+    event: {
+      version: 1;
+      eventId: string;
+      contractId: string;
+      paymentId: string;
+      financePaymentReference: string;
+      receiptAccountId: string;
+      confirmedAt: string;
+      reviewedByUserId?: string;
+      reason?: string;
+      evidence?: { documentId: string; versionId: string };
+      checkCleared?: boolean;
+    },
+    actor?: AuthenticatedActor,
+  ) {
+    const scope = actor
+      ? {
+          AND: [
+            (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ??
+              {},
+            { branchId: { in: actor.branchIds } },
+          ],
+        }
+      : undefined;
     return this.repository.applyFinanceConfirmation({
       contractId: event.contractId,
       paymentId: event.paymentId,
       financePaymentReference: event.financePaymentReference,
       receiptAccountId: event.receiptAccountId,
       financeConfirmationId: event.eventId,
+      ...(scope ? { scope } : {}),
+      ...(event.evidence ? { evidence: event.evidence } : {}),
+      ...(event.checkCleared ? { checkCleared: true } : {}),
       confirmedAt: event.confirmedAt,
       ...(event.reviewedByUserId
         ? { reviewedByUserId: event.reviewedByUserId }
@@ -2539,14 +2594,24 @@ export class SalesService {
     });
   }
 
-  applyFinancePaymentCorrection(event: {
-    contractId: string;
-    paymentId: string;
-    reason: string;
-    reviewedByUserId: string;
-    branchId: string;
-  }) {
+  async applyFinancePaymentCorrection(
+    event: {
+      contractId: string;
+      paymentId: string;
+      reason: string;
+      reviewedByUserId: string;
+      branchId: string;
+    },
+    actor: AuthenticatedActor,
+  ) {
     return this.repository.applyFinanceCorrection({
+      scope: {
+        AND: [
+          (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ??
+            {},
+          { branchId: { in: actor.branchIds } },
+        ],
+      },
       contractId: event.contractId,
       paymentId: event.paymentId,
       reason: event.reason,

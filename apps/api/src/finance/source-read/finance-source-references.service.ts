@@ -1,8 +1,15 @@
+import {
+  inboxBasis,
+  historyBasis,
+  accountingBasis,
+} from '../operations/operational-basis';
+import { currentFinanceFiscalRequest } from '../fiscal-context/finance-fiscal-storage';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import type {
   AuthenticatedActor,
   FinanceHistoryItemV1,
   FinanceInboxItemV1,
+  FinanceOperationBasisV1,
   FinanceSourceReferencesV1,
 } from '@nora/contracts';
 import type { Prisma } from '@nora/database';
@@ -15,6 +22,8 @@ import { journalAuxiliaryNumber } from '../accounting/accounting-journal-read';
 import { SALES_CONTRACT_EVENT } from '../accounting/sales-contract-accounting.public';
 
 interface Source {
+  basis?: FinanceOperationBasisV1;
+  invoiceApprovalId?: string | null;
   source: string;
   recordId?: string;
   requestIds?: string[];
@@ -88,6 +97,10 @@ export class FinanceSourceReferences {
       select: {
         source: true,
         kind: true,
+        id: true,
+        lastError: true,
+        reference: true,
+        fiscalPeriod: { select: { bookId: true } },
         recordId: true,
         requestId: true,
         journalId: true,
@@ -188,6 +201,9 @@ export class FinanceSourceReferences {
       const company = await this.companies.current(actor);
       journals = await this.db.client.accountingJournal.findMany({
         where: {
+          ...(currentFinanceFiscalRequest()?.bookId
+            ? { bookId: currentFinanceFiscalRequest()!.bookId! }
+            : {}),
           book: {
             branchId: { in: [...actor.branchIds] },
             ...(company.isAggregate
@@ -218,6 +234,39 @@ export class FinanceSourceReferences {
       });
     }
     return sources.map((s, i) => ({
+      ...(s.basis
+        ? {
+            operation: accountingBasis(
+              s.basis,
+              matching[i]!,
+              journals,
+              actor.permissions.includes('finance.journal.read'),
+              s.invoiceApprovalId,
+            ),
+          }
+        : {}),
+      ...(actor.permissions.includes('finance.journal.read') &&
+      matching[i]!.some(
+        (e) =>
+          !e.journalId &&
+          e.id &&
+          (!currentFinanceFiscalRequest() ||
+            e.fiscalPeriod?.bookId === currentFinanceFiscalRequest()?.bookId),
+      )
+        ? {
+            pendingAccountingEvents: matching[i]!.filter(
+              (e) =>
+                !e.journalId &&
+                e.id &&
+                (!currentFinanceFiscalRequest() ||
+                  e.fiscalPeriod?.bookId ===
+                    currentFinanceFiscalRequest()?.bookId),
+            ).map((e) => ({
+              id: e.id,
+              state: e.lastError ? ('ERROR' as const) : ('PENDING' as const),
+            })),
+          }
+        : {}),
       contracts: contracts.filter((c) => ids[i]!.includes(c.id)),
       journals: journals
         .filter(
@@ -271,11 +320,26 @@ export class FinanceSourceReferences {
   async inbox(items: readonly FinanceInboxItemV1[], actor: AuthenticatedActor) {
     const linkedItems = items.filter((item) => item.kind !== 'HR_REFERRAL');
     const sources = linkedItems.map((item): Source => {
+      if (item.purchaseReview?.sourceType === 'TICKET')
+        return {
+          source: 'TICKET',
+          recordId: item.sourceReference,
+          requestIds: [item.sourceContextReference],
+        };
+      if (item.purchaseReview?.sourceType === 'SERVICE')
+        return {
+          source: 'RESERVATIONS',
+          recordId: item.sourceReference,
+          purchaseIds: [item.sourceReference],
+          intakeIds: [item.sourceContextReference],
+        };
       if (item.source === 'SALES')
         return {
           source: 'SALES',
           recordId: item.sourceReference,
-          paymentIds: [item.sourceReference],
+          ...(item.kind === 'RECEIPT_VERIFICATION'
+            ? { paymentIds: [item.sourceReference] }
+            : {}),
           contractIds: [item.sourceContextReference],
         };
       if (item.source === 'RESERVATIONS') {
@@ -299,7 +363,20 @@ export class FinanceSourceReferences {
         requestIds: [item.sourceReference],
       };
     });
-    const refs = await this.resolve(sources, actor);
+    const refs = await this.resolve(
+      sources.map((source, i) => {
+        const item = linkedItems[i]!;
+        const basis = inboxBasis(item);
+        return {
+          ...source,
+          ...(basis ? { basis } : {}),
+          ...(item.purchaseApprovalId
+            ? { invoiceApprovalId: item.purchaseApprovalId }
+            : {}),
+        };
+      }),
+      actor,
+    );
     const byItem = new Map(linkedItems.map((item, i) => [item, refs[i]!]));
     return items.map((item) => ({
       ...item,
@@ -313,6 +390,7 @@ export class FinanceSourceReferences {
   ) {
     const refs = await this.resolve(
       items.map((item) => ({
+        basis: historyBasis(item),
         source: item.source,
         recordId: item.id,
         requestIds: [item.requestId],

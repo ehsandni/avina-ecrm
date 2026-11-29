@@ -1,3 +1,4 @@
+import { purchaseCostBook } from './ticket-book-scope';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -87,6 +88,7 @@ export async function recordPurchaseGroup(
       rows.some(
         (r, i) =>
           r.reason !== reason ||
+          (r.bookId && purchaseCostBook(r.bookId) !== r.bookId) ||
           r.requestId !== members[i]!.requestId ||
           !actor.branchIds.includes(r.branchId),
       )
@@ -246,6 +248,7 @@ export async function recordPurchaseGroup(
             id: randomUUID(),
             requestId: members[i]!.requestId,
             branchId: r.branchId,
+            bookId: purchaseCostBook(previous[i]?.bookId),
             offerId: r.offerId,
             offerVersion: r.offerVersion,
             version: (previous[i]?.version ?? 0) + 1,

@@ -1,3 +1,4 @@
+import { ticketBookWhere } from '../ticket-cost/ticket-book-scope';
 import { bankContractVisible } from '../../sales/finance-bank-contract.public';
 import { financeIssuerIds } from '../fiscal-context/finance-fiscal-storage';
 import { NotFoundException } from '@nestjs/common';
@@ -14,6 +15,7 @@ export async function readBankObligation(
   branchId: string,
   historical = false,
   asOf?: Date,
+  allowUnassigned = false,
 ) {
   let brokerId: string | null = null,
     organizationId: string | null = null,
@@ -51,7 +53,11 @@ export async function readBankObligation(
       (p.intake.snapshot as { contractNumber?: string }).contractNumber ?? null;
   } else if ('costId' in source) {
     const cost = await tx.financeTicketPurchaseCostRevision.findFirst({
-      where: { id: source.costId, branchId },
+      where: {
+        ...(ticketBookWhere(allowUnassigned) ?? {}),
+        id: source.costId,
+        branchId,
+      },
       include: { payments: { orderBy: { version: 'desc' }, take: 1 } },
     });
     if (

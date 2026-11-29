@@ -1,7 +1,37 @@
 import type { SalesContractDetail } from '../sales';
 
+export interface FinanceOperationBasisV1 {
+  type: 'SALE' | 'PURCHASE' | 'RECEIPT' | 'PAYMENT';
+  group: 'SALES_PURCHASES' | 'RECEIPTS_PAYMENTS';
+  id: string;
+  owner: string;
+  version: number | null;
+  companyId: string | null;
+  bookId: string | null;
+  branchId: string | null;
+  occurredAt: string | null;
+  approvedAt: string | null;
+  party: string | null;
+  amounts: readonly { amount: string; currencyCode: string }[];
+  state:
+    | 'UNREVIEWED'
+    | 'NEEDS_CONFIGURATION'
+    | 'REVIEW_POSTING'
+    | 'PENDING'
+    | 'DRAFT'
+    | 'POSTED'
+    | 'ERROR'
+    | 'ARCHIVED'
+    | 'CORRECTION'
+    | 'RESTRICTED'
+    | 'MULTIPLE';
+  effects: readonly { id: string; journalId: string | null }[];
+}
+
 /** Exact persisted relationships. Display numbers must never be used as lookup IDs. */
 export interface FinanceSourceReferencesV1 {
+  operation?: FinanceOperationBasisV1;
+  pendingAccountingEvents?: { id: string; state: 'PENDING' | 'ERROR' }[];
   contracts: { id: string; number: string }[];
   journals: {
     id: string;

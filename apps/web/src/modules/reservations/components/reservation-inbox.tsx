@@ -1,4 +1,5 @@
 'use client';
+import { PurchaseReviewOutcome } from '@/modules/finance/components/purchase-review-outcome';
 import { isOptionalOperationReason } from '@nora/contracts';
 
 import { salesHotelRoomSummary } from '@nora/contracts';
@@ -540,6 +541,15 @@ export function ReservationInbox() {
               <p className="text-xs text-muted-foreground">
                 دریافت: {new Date(request.receivedAt).toLocaleString('fa-IR')}
               </p>
+              {request.servicePurchases?.map((p) =>
+                p.purchaseReview ? (
+                  <PurchaseReviewOutcome
+                    key={p.id}
+                    title={p.serviceTitle}
+                    review={p.purchaseReview}
+                  />
+                ) : null,
+              )}
               <ReservationHotelPurchase
                 key={request.purchaseVersion ?? 0}
                 request={request}

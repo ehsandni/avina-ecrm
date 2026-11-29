@@ -1,3 +1,13 @@
+import { verifyTransferProofReplay } from './payments/transfer-proof';
+import { settlementAccountBookWhere } from './fiscal-context/finance-fiscal-storage';
+import {
+  decidePurchase,
+  purchaseReviewRows,
+} from './operations/purchase-review';
+import {
+  validatePaymentKey,
+  verifyPaymentReplay,
+} from './payments/payment-replay';
 import { verifyBankPayment } from './payments/broker-transfer';
 import { FinanceSourceReferences } from './source-read/finance-source-references.service';
 import { voidSalesReceipt } from './operations/void-sales-receipt';
@@ -7,7 +17,9 @@ import {
   isNewAccountingSource,
 } from './accounting/financial-event.public';
 import { PurchaseFxService } from './purchase-fx/purchase-fx.service';
-import { isOptionalOperationReason } from '@nora/contracts';
+import { SalesFinanceReview } from '../sales/finance-sale-review.public';
+import type { FinanceReviewCommandV1 } from '@nora/contracts';
+import { SalesPaymentReceiptsService } from '../sales/sales-payment-receipts';
 import { randomUUID } from 'node:crypto';
 import {
   paymentSource,
@@ -44,6 +56,7 @@ import type {
 } from '@nora/contracts';
 import { moneyDecimal, moneyUnits } from '@nora/contracts';
 
+import { financeSalesStaff } from '../hr/finance-sales-staff.public';
 import { HrConnectionsService } from '../hr/hr-connections.service';
 import { DatabaseService } from '../database/database.service';
 import { IamFinanceDirectory } from '../iam/iam-finance-directory';
@@ -103,7 +116,32 @@ export class FinanceInboxService {
     @Optional()
     @Inject(FinanceSourceReferences)
     private readonly references?: FinanceSourceReferences,
+    @Optional()
+    @Inject(SalesFinanceReview)
+    private readonly saleReviews?: SalesFinanceReview,
+    @Optional()
+    @Inject(SalesPaymentReceiptsService)
+    private readonly receiptFiles?: SalesPaymentReceiptsService,
   ) {}
+
+  decidePurchase(
+    type: 'SERVICE' | 'TICKET',
+    id: string,
+    input: FinanceReviewCommandV1,
+    actor: AuthenticatedActor,
+  ) {
+    return decidePurchase(this.database.client, type, id, input, actor);
+  }
+
+  async decideSale(
+    id: string,
+    input: FinanceReviewCommandV1,
+    actor: AuthenticatedActor,
+  ) {
+    if (!this.saleReviews)
+      throw new ConflictException('سرویس بررسی فروش در دسترس نیست.');
+    return this.saleReviews.decide(id, input, actor);
+  }
 
   async history(query: FinanceHistoryQueryV1, actor: AuthenticatedActor) {
     const result = await readFinanceHistory(
@@ -134,11 +172,65 @@ export class FinanceInboxService {
     };
   }
 
-  private enrichReferences(
+  private async enrichReferences(
     items: readonly FinanceInboxItemV1[],
     actor: AuthenticatedActor,
   ) {
-    return this.references ? this.references.inbox(items, actor) : items;
+    const reviews = items.flatMap((item) =>
+      item.saleReview ? [item.saleReview] : [],
+    );
+    const bookId = currentFinanceFiscalRequest()?.bookId;
+    if (!reviews.length || !bookId)
+      return this.references ? this.references.inbox(items, actor) : items;
+    const [staff, details] = await Promise.all([
+      financeSalesStaff(
+        this.database.client,
+        reviews.flatMap((r) => (r.salespersonId ? [r.salespersonId] : [])),
+        actor.branchIds,
+      ),
+      this.database.client.accountingDetail.findMany({
+        where: {
+          bookId,
+          active: true,
+          customerId: { in: reviews.map((r) => r.customerId) },
+        },
+        select: { id: true, code: true, title: true, customerId: true },
+        orderBy: { code: 'asc' },
+      }),
+    ]);
+    const byUser = new Map(staff.map((row) => [row.userId, row]));
+    const byCustomer = new Map<
+      string,
+      { id: string; code: string; title: string }[]
+    >();
+    for (const d of details) {
+      if (d.customerId) {
+        const group = byCustomer.get(d.customerId) ?? [];
+        group.push({ id: d.id, code: d.code, title: d.title });
+        byCustomer.set(d.customerId, group);
+      }
+    }
+    const enriched = items.map((item) => {
+      if (!item.saleReview) return item;
+      const employee = byUser.get(item.saleReview.salespersonId);
+      return {
+        ...item,
+        saleReview: {
+          ...item.saleReview,
+          customerDetails: byCustomer.get(item.saleReview.customerId) ?? [],
+          ...(employee && employee.branchId === item.branchReference
+            ? {
+                staff: {
+                  id: employee.id,
+                  name: employee.name,
+                  personnelCode: employee.personnelCode,
+                },
+              }
+            : {}),
+        },
+      };
+    });
+    return this.references ? this.references.inbox(enriched, actor) : enriched;
   }
 
   private async completeReservationInbox(actor: AuthenticatedActor) {
@@ -174,8 +266,14 @@ export class FinanceInboxService {
   async list(
     actor: AuthenticatedActor,
     includeCompleted = false,
+    individualPurchases = false,
   ): Promise<FinanceInboxV1> {
-    const result = await this.readQueue(actor, includeCompleted);
+    const result = await this.readQueue(
+      actor,
+      includeCompleted,
+      true,
+      individualPurchases,
+    );
     return {
       ...result,
       items: await this.enrichReferences(
@@ -188,7 +286,7 @@ export class FinanceInboxService {
   async salesReceiptRecords(actor: AuthenticatedActor) {
     const receipts = await this.sales.financeInbox(actor, true);
     return receipts
-      .filter((receipt) => !receipt.financeVoided)
+      .filter((receipt) => !receipt.financeVoided && !receipt.correction)
       .map((receipt) => ({
         id: receipt.paymentId,
         contractId: receipt.contractId,
@@ -203,7 +301,12 @@ export class FinanceInboxService {
     actor: AuthenticatedActor,
   ): Promise<FinanceInboxPageV1> {
     const { page, pageSize } = validateInboxQuery(query, actor);
-    const result = await this.readQueue(actor, !!query.approvalGroup, false);
+    const result = await this.readQueue(
+      actor,
+      !!query.approvalGroup,
+      false,
+      query.category === 'PURCHASE',
+    );
     const selected = selectFinanceInboxPage(
       result.items,
       query,
@@ -236,6 +339,7 @@ export class FinanceInboxService {
     actor: AuthenticatedActor,
     includeCompleted: boolean,
     ordered = true,
+    individualPurchases = false,
   ) {
     if (!actor.permissions.includes('finance.read'))
       throw new ForbiddenException({
@@ -250,6 +354,7 @@ export class FinanceInboxService {
       ticketResult,
       invoiceResult,
       correctionResult,
+      saleResult,
     ] = await Promise.allSettled([
       this.sales.financeInbox(actor, includeCompleted),
       this.hr.readFinanceInbox(actor),
@@ -272,7 +377,9 @@ export class FinanceInboxService {
           ),
         })),
       this.procurement.listFinanceCorrections(actor.branchIds),
+      this.saleReviews?.list(actor) ?? Promise.resolve([]),
     ]);
+    const saleItems = saleResult.status === 'fulfilled' ? saleResult.value : [];
     const salesItems =
       salesResult.status === 'fulfilled' ? salesResult.value : [];
     const hrItems = hrResult.status === 'fulfilled' ? hrResult.value : [];
@@ -284,7 +391,9 @@ export class FinanceInboxService {
               NonNullable<typeof intake.servicePurchases>[number][]
             >();
             for (const purchase of intake.servicePurchases ?? []) {
-              const groupId = purchase.batchId ?? purchase.id;
+              const groupId = individualPurchases
+                ? purchase.id
+                : (purchase.batchId ?? purchase.id);
               const group = groups.get(groupId);
               if (group) group.push(purchase);
               else groups.set(groupId, [purchase]);
@@ -318,6 +427,7 @@ export class FinanceInboxService {
     const payrollRows =
       await this.database.client.financeOperationalRequest.findMany({
         where: {
+          kind: { not: 'PURCHASE_REVIEW' },
           branchId: { in: actor.branchIds },
           AND: [
             (await this.companyScope?.operationalWhere(actor)) ?? {},
@@ -367,6 +477,11 @@ export class FinanceInboxService {
         (await this.identity?.displayNames(
           [
             ...new Set([
+              ...saleItems.flatMap((item) =>
+                item.saleReview?.salespersonId
+                  ? [item.saleReview.salespersonId]
+                  : [],
+              ),
               ...payrollRows.map((row) => row.requesterId),
               ...reservationItems
                 .flatMap(({ purchases }) =>
@@ -381,9 +496,15 @@ export class FinanceInboxService {
     );
 
     const items: FinanceInboxItemV1[] = [
+      ...saleItems.map((item) => ({
+        ...item,
+        requesterDisplaySnapshot:
+          names.get(item.saleReview?.salespersonId ?? '') ?? null,
+      })),
       ...payrollRows.map((row): FinanceInboxItemV1 => ({
         version: 1,
         id: `operational:${row.id}`,
+        operationSubtype: row.kind,
         direction:
           row.kind === 'PETTY_CASH_RETURN'
             ? 'RECEIPT'
@@ -413,7 +534,7 @@ export class FinanceInboxService {
             row.amount.toString(),
         },
         status: row.status as FinanceRequestStatus,
-        dueAt: row.dueAt.toISOString(),
+        dueAt: row.dueAt?.toISOString() ?? null,
         createdAt: row.createdAt.toISOString(),
         requesterDisplaySnapshot: names.get(row.requesterId) ?? null,
         branchReference: row.branchId,
@@ -428,23 +549,34 @@ export class FinanceInboxService {
         id: `sales:${item.paymentId}`,
         source: 'SALES',
         kind: 'RECEIPT_VERIFICATION',
+        operationSubtype: item.method,
+        reviewedAt: item.confirmedAt ?? null,
+        ...(item.checkCustody ? { checkCustody: item.checkCustody } : {}),
+        ...(item.checkCustody === 'GUARANTEE' ? { direction: 'NON_CASH' } : {}),
         sourceReference: item.paymentId,
         sourceContextReference: item.contractId,
         contractReference: item.contractNumber,
-        title: `تأیید دریافت قرارداد ${item.contractNumber}`,
+        title:
+          item.checkCustody === 'GUARANTEE'
+            ? `چک تضمین قرارداد ${item.contractNumber}`
+            : `تأیید دریافت قرارداد ${item.contractNumber}`,
         partyDisplaySnapshot: item.customerNameSnapshot,
         description:
-          item.description?.trim() || 'پرداخت ثبت‌شده در قرارداد فروش',
+          item.correction?.reason ||
+          item.description?.trim() ||
+          'پرداخت ثبت‌شده در قرارداد فروش',
         amount: {
           amount: item.amount,
           currencyCode: item.currencyCode,
         },
         settlement: null,
-        status: item.financeVoided
-          ? 'RECEIPT_VOIDED'
-          : item.financeConfirmed
-            ? 'RECEIPT_CONFIRMED'
-            : 'NEW',
+        status: item.correction
+          ? 'CORRECTION_REQUIRED'
+          : item.financeVoided
+            ? 'RECEIPT_VOIDED'
+            : item.financeConfirmed
+              ? 'RECEIPT_CONFIRMED'
+              : 'NEW',
         dueAt: item.dueAt,
         createdAt: item.createdAt,
         requesterDisplaySnapshot: item.createdByName,
@@ -501,7 +633,9 @@ export class FinanceInboxService {
             sourceReference: groupId,
             sourceContextReference: intake.id,
             contractReference: intake.snapshot.contractNumber,
-            title: `درخواست خرید قرارداد ${intake.snapshot.contractNumber}`,
+            title: individualPurchases
+              ? first.serviceTitle
+              : `درخواست خرید قرارداد ${intake.snapshot.contractNumber}`,
             partyDisplaySnapshot: purchases
               .map((purchase) => purchase.supplierName)
               .filter((value, index, all) => all.indexOf(value) === index)
@@ -564,6 +698,11 @@ export class FinanceInboxService {
                   ? { hotelSavings: purchase.hotelSavings }
                   : {}),
                 purchaseId: purchase.id,
+                createdAt: purchase.createdAt,
+                ...('sourceVersion' in purchase &&
+                typeof purchase.sourceVersion === 'number'
+                  ? { sourceVersion: purchase.sourceVersion }
+                  : {}),
                 serviceTitle: purchase.serviceTitle,
                 supplierName: purchase.supplierName,
                 amount: purchase.amount,
@@ -617,6 +756,8 @@ export class FinanceInboxService {
           sourceVersion: purchase.requestVersion,
           origin: 'PERSISTED_SOURCE',
           ticketPurchase: {
+            costVersion: ticketStates.get(purchase.id)?.costVersion,
+            costCreatedAt: ticketStates.get(purchase.id)?.createdAt,
             seatCount:
               ticketStates.get(purchase.id)?.seatCount ?? purchase.seatCount,
             unitCost: ticketStates.get(purchase.id)?.unitCost ?? null,
@@ -637,6 +778,14 @@ export class FinanceInboxService {
             : 'UNDER_REVIEW';
         return {
           version: 1,
+          purchaseApprovalId:
+            finance?.sourceVersion === invoice.sourceVersion
+              ? finance.approvalId
+              : null,
+          reviewedAt:
+            finance?.sourceVersion === invoice.sourceVersion
+              ? (finance.approvedAt?.toISOString() ?? null)
+              : null,
           id: `purchases:invoice:${invoice.sourceId}:${invoice.sourceVersion}`,
           source: 'PURCHASES',
           kind: 'PAYMENT_REQUEST',
@@ -689,14 +838,17 @@ export class FinanceInboxService {
         origin: 'PERSISTED_SOURCE',
       })),
     ];
+    items.push(
+      ...(await purchaseReviewRows(this.database.client, items, actor)),
+    );
     if (ordered) items.sort(compareFinanceQueueOrder);
 
     const sources: FinanceInboxSourceStateV1[] = [
       this.sourceState(
         'SALES',
-        salesResult.status === 'fulfilled',
-        salesItems.length,
-        'پرداخت‌های ثبت‌شده و منتظر تأیید مالی قراردادهای فروش',
+        salesResult.status === 'fulfilled' && saleResult.status === 'fulfilled',
+        salesItems.length + saleItems.length,
+        'قراردادهای فروش و دریافت‌های مشتری',
       ),
       this.sourceState(
         'HR',
@@ -860,6 +1012,7 @@ export class FinanceInboxService {
     const rows = await this.database.client.financeSettlementAccount.findMany({
       where: {
         branchId: { in: [...actor.branchIds] },
+        ...settlementAccountBookWhere(),
         isActive: true,
         isExternal: false,
         deletedAt: null,
@@ -933,6 +1086,20 @@ export class FinanceInboxService {
       });
       if (!bank) throw new BadRequestException('بانک انتخاب‌شده معتبر نیست.');
     }
+    const bookId = currentFinanceFiscalRequest()?.bookId;
+    if (
+      bookId &&
+      !(await this.database.client.branch.findFirst({
+        where: {
+          id: input.branchId,
+          accountingBooks: { some: { id: bookId }, every: { id: bookId } },
+        },
+        select: { id: true },
+      }))
+    )
+      throw new BadRequestException(
+        'این شعبه دفتر اختصاصی واحد ندارد. حساب بانکی یا صندوق را از فرم خزانه‌داری همان دفتر تعریف کنید.',
+      );
     const row = await this.database.client.financeSettlementAccount.create({
       data: {
         branchId: input.branchId,
@@ -1056,18 +1223,25 @@ export class FinanceInboxService {
     input: FinanceReceiptDecisionCommandV1,
     actor: AuthenticatedActor,
   ) {
-    const reason = input?.reason?.trim() ?? '';
+    const reason = typeof input?.reason === 'string' ? input.reason.trim() : '';
     if (
       input?.version !== 1 ||
       !input.contractId ||
       !['APPROVE', 'CORRECTION_REQUIRED'].includes(input.action) ||
       (reason ?? '').length > 500 ||
-      (input.action === 'CORRECTION_REQUIRED' &&
-        !isOptionalOperationReason(reason))
+      (input.action === 'CORRECTION_REQUIRED' && !reason)
     )
       throw new BadRequestException('تصمیم مالی معتبر نیست.');
-    if (!actor.permissions.includes('finance.receipt.approve'))
-      throw new ForbiddenException('مجوز تأیید دریافت لازم است.');
+    if (
+      !actor.permissions.includes(
+        input.action === 'APPROVE'
+          ? 'finance.receipt.approve'
+          : 'finance.review.return',
+      )
+    )
+      throw new ForbiddenException(
+        'مجوز تصمیم انتخاب‌شده برای دریافت وجود ندارد.',
+      );
     const receipt = await this.sales.financeReceipt(
       paymentId,
       input.contractId,
@@ -1087,6 +1261,8 @@ export class FinanceInboxService {
     const receiptAccountId = receipt.destinationAccountId ?? input.accountId;
     if (receipt.status === 'FINANCE_CONFIRMED') {
       if (
+        (input.checkAction !== undefined &&
+          (receipt.method !== 'CHECK' || input.checkAction !== 'CLEAR')) ||
         input.action !== 'APPROVE' ||
         receipt.financeReceiptAccountId !== receiptAccountId
       )
@@ -1120,18 +1296,61 @@ export class FinanceInboxService {
       return { status: 'RECEIPT_CONFIRMED' as const, documentDelivery };
     }
     if (
+      input.checkAction !== undefined &&
+      (receipt.method !== 'CHECK' ||
+        input.action !== 'APPROVE' ||
+        !['COLLECTION', 'GUARANTEE', 'CLEAR'].includes(input.checkAction))
+    )
+      throw new BadRequestException('عملیات چک معتبر نیست.');
+    if (receipt.method === 'CHECK' && input.action === 'APPROVE') {
+      if (!input.checkAction)
+        throw new BadRequestException(
+          'نوع دریافت چک یا وصول آن را انتخاب کنید.',
+        );
+      if (input.checkAction !== 'CLEAR')
+        return this.sales.recordCheckCustody(
+          input.contractId,
+          paymentId,
+          input.checkAction,
+          actor,
+        );
+    }
+    if (
+      !(
+        receipt.status === 'FINANCE_REJECTED' &&
+        input.action === 'CORRECTION_REQUIRED'
+      ) &&
       receipt.status !== 'PENDING_FINANCE_CONFIRMATION' &&
       !(receipt.status === 'SCHEDULED' && receipt.dueAt <= new Date())
     )
       throw new ConflictException('دریافت در وضعیت بررسی مالی نیست.');
     const payment = { ...receipt, branchId: receipt.contract.branchId };
     if (input.action === 'APPROVE') {
+      let evidence: { documentId: string; versionId: string } | null = null;
+      if (
+        ['BANK_TRANSFER', 'REMITTANCE', 'POS', 'CHECK'].includes(receipt.method)
+      ) {
+        evidence =
+          (input.evidence &&
+            (await this.receiptFiles?.verifiedEvidence(
+              input.contractId,
+              paymentId,
+              actor,
+              input.evidence,
+            ))) ??
+          null;
+        if (!evidence)
+          throw new BadRequestException(
+            'مدرک بانکی معتبر مربوط به همین دریافت لازم است.',
+          );
+      }
       if (!receiptAccountId)
         throw new BadRequestException('حساب مقصد دریافت را انتخاب کنید.');
       const account =
         await this.database.client.financeSettlementAccount.findFirst({
           where: {
             id: receiptAccountId,
+            ...settlementAccountBookWhere(),
             branchId: payment.branchId,
             currencyCode: payment.currencyCode,
             isActive: true,
@@ -1143,17 +1362,22 @@ export class FinanceInboxService {
           'حساب مقصد فعال و هم‌ارز با پرداخت نیست.',
         );
       const eventId = randomUUID();
-      const result = await this.sales.applyFinancePaymentConfirmed({
-        version: 1,
-        eventId,
-        contractId: input.contractId,
-        paymentId,
-        financePaymentReference: `FIN-RCPT-${eventId}`,
-        receiptAccountId: account.id,
-        confirmedAt: new Date().toISOString(),
-        reviewedByUserId: actor.userId,
-        reason,
-      });
+      const result = await this.sales.applyFinancePaymentConfirmed(
+        {
+          version: 1,
+          eventId,
+          contractId: input.contractId,
+          paymentId,
+          financePaymentReference: `FIN-RCPT-${eventId}`,
+          receiptAccountId: account.id,
+          confirmedAt: new Date().toISOString(),
+          reviewedByUserId: actor.userId,
+          reason,
+          ...(evidence ? { evidence } : {}),
+          ...(input.checkAction === 'CLEAR' ? { checkCleared: true } : {}),
+        },
+        actor,
+      );
       if (result === 'not-found')
         throw new NotFoundException('پرداخت یافت نشد.');
       let documentDelivery = null;
@@ -1186,13 +1410,16 @@ export class FinanceInboxService {
         ...(documentDelivery ? { documentDelivery } : {}),
       };
     }
-    const result = await this.sales.applyFinancePaymentCorrection({
-      contractId: input.contractId,
-      paymentId,
-      reason,
-      reviewedByUserId: actor.userId,
-      branchId: payment.branchId,
-    });
+    const result = await this.sales.applyFinancePaymentCorrection(
+      {
+        contractId: input.contractId,
+        paymentId,
+        reason,
+        reviewedByUserId: actor.userId,
+        branchId: payment.branchId,
+      },
+      actor,
+    );
     if (result === 'not-found') throw new NotFoundException('پرداخت یافت نشد.');
     if (result === 'conflict')
       throw new ConflictException('وضعیت پرداخت هم‌زمان تغییر کرده است.');
@@ -1219,17 +1446,29 @@ export class FinanceInboxService {
     input: FinanceProcurementInvoiceDecisionCommandV1,
     actor: AuthenticatedActor,
   ) {
-    const reason = input?.reason?.trim() ?? '';
+    const reason = typeof input?.reason === 'string' ? input.reason.trim() : '';
     if (
       input?.version !== 1 ||
+      (input.operationId !== undefined &&
+        (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
+          input.operationId,
+        ) ||
+          !Number.isSafeInteger(input.expectedSourceVersion))) ||
       !Number.isSafeInteger(input.expectedVersion) ||
       input.expectedVersion < 0 ||
       !['APPROVE', 'CORRECTION_REQUIRED'].includes(input.action) ||
       (reason ?? '').length > 500 ||
-      (input.action === 'CORRECTION_REQUIRED' &&
-        !isOptionalOperationReason(reason))
+      (input.action === 'CORRECTION_REQUIRED' && !reason)
     )
       throw new BadRequestException('تصمیم فاکتور خرید معتبر نیست.');
+    if (
+      !actor.permissions.includes(
+        input.action === 'APPROVE'
+          ? 'finance.purchase.approve'
+          : 'finance.review.return',
+      )
+    )
+      throw new ForbiddenException('مجوز تصمیم خرید لازم است.');
     const source = await this.procurement.financeInvoiceSource(
       sourceId,
       actor.branchIds,
@@ -1245,6 +1484,34 @@ export class FinanceInboxService {
       );
     try {
       return await this.database.client.$transaction(async (tx) => {
+        if (input.operationId) {
+          const key = 'finance.invoice.decision:' + input.operationId;
+          await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+          const previous =
+            await tx.financeProcurementInvoiceRevision.findUnique({
+              where: { id: input.operationId },
+            });
+          if (previous) {
+            const status =
+              input.action === 'APPROVE' ? 'APPROVED' : 'CORRECTION_REQUIRED';
+            if (
+              previous.sourceId !== sourceId ||
+              previous.sourceVersion !== input.expectedSourceVersion ||
+              previous.actorUserId !== actor.userId ||
+              previous.reason !== reason ||
+              previous.status !== status ||
+              previous.version !== input.expectedVersion + 1
+            )
+              throw new ConflictException(
+                'شناسه تصمیم با اطلاعات دیگری ثبت شده است.',
+              );
+            return {
+              status,
+              version: previous.version,
+              remainingAmount: previous.remainingAmount.toString(),
+            };
+          }
+        }
         const current = await tx.financeProcurementInvoiceRevision.findFirst({
           where: { sourceId },
           orderBy: { version: 'desc' },
@@ -1262,6 +1529,7 @@ export class FinanceInboxService {
           input.action === 'APPROVE' ? 'APPROVED' : 'CORRECTION_REQUIRED';
         const row = await tx.financeProcurementInvoiceRevision.create({
           data: {
+            ...(input.operationId ? { id: input.operationId } : {}),
             sourceId,
             sourceVersion: source.sourceVersion,
             branchId: source.branchId,
@@ -1338,8 +1606,9 @@ export class FinanceInboxService {
     input: FinanceProcurementInvoicePaymentCommandV1,
     actor: AuthenticatedActor,
   ) {
+    validatePaymentKey(input?.operationId);
     const transferAt = new Date(input?.transferAt ?? '');
-    const reason = input?.reason?.trim() ?? '';
+    const reason = typeof input?.reason === 'string' ? input.reason.trim() : '';
     let paidAmount: DecimalValue;
     let exchangeRate: DecimalValue;
     try {
@@ -1380,6 +1649,37 @@ export class FinanceInboxService {
       throw new BadRequestException('نرخ روز ارز برای پرداخت ارزی الزامی است.');
     try {
       return await this.database.client.$transaction(async (tx) => {
+        if (input.operationId) {
+          const key = 'invoice-payment:' + input.operationId.toLowerCase();
+          await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+          const row = await tx.financeProcurementInvoiceRevision.findUnique({
+            where: { id: input.operationId },
+            include: { brokerTransfer: { select: { receiptId: true } } },
+          });
+          if (row) {
+            await verifyTransferProofReplay(
+              tx,
+              row.id,
+              row.beneficiaryId,
+              input.transferProofId,
+            );
+            verifyPaymentReplay(
+              row,
+              input,
+              true,
+              actor.userId,
+              row.sourceId === sourceId &&
+                row.sourceVersion === source.sourceVersion,
+            );
+            return {
+              id: row.id,
+              version: row.version,
+              status: row.status,
+              paidAmount: row.cumulativePaid.toString(),
+              remainingAmount: row.remainingAmount.toString(),
+            };
+          }
+        }
         const current = await tx.financeProcurementInvoiceRevision.findFirst({
           where: { sourceId },
           orderBy: { version: 'desc' },
@@ -1454,6 +1754,7 @@ export class FinanceInboxService {
             sourceVersion: source.sourceVersion,
             branchId: source.branchId,
             version: current.version + 1,
+            ...(input.operationId ? { id: input.operationId } : {}),
             ...verified,
             status,
             accountId: account?.id ?? null,
@@ -1534,17 +1835,24 @@ export class FinanceInboxService {
     input: FinanceProcurementCorrectionDecisionCommandV1,
     actor: AuthenticatedActor,
   ) {
-    const reason = input?.reason?.trim() ?? '';
+    const reason = typeof input?.reason === 'string' ? input.reason.trim() : '';
     if (
       input?.version !== 1 ||
       !Number.isSafeInteger(input.expectedVersion) ||
       input.expectedVersion < 1 ||
       !['APPROVE', 'CORRECTION_REQUIRED'].includes(input.action) ||
       (reason ?? '').length > 500 ||
-      (input.action === 'CORRECTION_REQUIRED' &&
-        !isOptionalOperationReason(reason))
+      (input.action === 'CORRECTION_REQUIRED' && !reason)
     )
       throw new BadRequestException('تصمیم اصلاح مالی مرجوعی معتبر نیست.');
+    if (
+      !actor.permissions.includes(
+        input.action === 'APPROVE'
+          ? 'finance.purchase.approve'
+          : 'finance.review.return',
+      )
+    )
+      throw new ForbiddenException('مجوز تصمیم خرید لازم است.');
     const status =
       input.action === 'APPROVE' ? 'APPROVED' : 'CORRECTION_REQUIRED';
     const result = await this.procurement.applyFinanceCorrectionResult(

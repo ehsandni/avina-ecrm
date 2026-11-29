@@ -18,6 +18,26 @@ export function financeIssuerIds(
     (scope.issuerCompanyId ? [scope.issuerCompanyId] : [])
   );
 }
+/** Bank accounts store their book directly. Cashboxes and terminals use their treasury instrument. */
+export function settlementAccountBookWhere(
+  bookId = currentFinanceFiscalRequest()?.bookId,
+): Prisma.FinanceSettlementAccountWhereInput {
+  return bookId
+    ? {
+        OR: [
+          { treasuryBookId: bookId },
+          { treasuryBookId: null, treasuryInstrument: { bookId } },
+          {
+            treasuryBookId: null,
+            treasuryInstrument: null,
+            branch: {
+              accountingBooks: { some: { id: bookId }, every: { id: bookId } },
+            },
+          },
+        ],
+      }
+    : {};
+}
 /** For Finance-owned writes, hold the same calendar lock as default/closure commands. */
 export async function assertFinanceFiscalWrite(
   tx: Prisma.TransactionClient,

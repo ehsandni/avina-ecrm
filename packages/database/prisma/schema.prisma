@@ -4814,6 +4814,10 @@ model ProcurementTicketPurchaseRequest {
  * Finance-owned immutable rates; legacy catalog estimates never count as confirmed costs.
  */
 model FinanceTicketPurchaseCostRevision {
+  purchaseReview FinanceOperationalRequest?
+  bookId String? @db.Uuid
+  book AccountingBook? @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  @@index([bookId, requestId])
   payeeDesignations        FinancePayeeDesignation[]
   brokerTransfers          FinanceBrokerTransfer[]
   purchaseFxSnapshots      FinancePurchaseFxSnapshot[]
@@ -5112,6 +5116,10 @@ model FinanceBankAccountAudit {
 }
 
 model FinanceOperationalRequest {
+  servicePurchaseId String? @unique @db.Uuid
+  servicePurchase ReservationServicePurchase? @relation(fields: [servicePurchaseId], references: [id], onDelete: Restrict)
+  ticketCostId String? @unique @db.Uuid
+  ticketCost FinanceTicketPurchaseCostRevision? @relation(fields: [ticketCostId], references: [id], onDelete: Restrict)
   payeeDesignations          FinancePayeeDesignation[]
   fiscalPeriodId             String?                      @db.Uuid
   fiscalPeriod               AccountingPeriod?            @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict, map: "finance_requests_fiscal_period_fk")
@@ -5132,7 +5140,7 @@ model FinanceOperationalRequest {
   reference                  String                       @db.VarChar(160)
   amount                     Decimal                      @db.Decimal(24, 4)
   currencyCode               String                       @db.VarChar(3)
-  dueAt                      DateTime                     @db.Timestamptz(3)
+  dueAt                      DateTime?                    @db.Timestamptz(3)
   status                     String                       @default("NEW") @db.VarChar(24)
   version                    Int                          @default(1)
   createFingerprint          String                       @db.VarChar(64)
@@ -5278,6 +5286,7 @@ model FinanceProcurementInvoiceRevision {
 }
 
 model ReservationServicePurchase {
+  purchaseReview FinanceOperationalRequest?
   payeeDesignations        FinancePayeeDesignation[]
   brokerTransfers          FinanceBrokerTransfer[]
   purchaseFxSnapshots      FinancePurchaseFxSnapshot[]
@@ -7516,6 +7525,7 @@ model MasterBrokerCity {
 }
 
 model AccountingBook {
+  ticketCosts FinanceTicketPurchaseCostRevision[]
   payeeDesignations    FinancePayeeDesignation[]
   brokerTransfers      FinanceBrokerTransfer[]
   beneficiaries        FinanceBeneficiary[]

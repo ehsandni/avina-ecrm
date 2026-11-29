@@ -377,7 +377,59 @@ export interface FinanceInboxSourceStateV1 {
   message: string;
 }
 
+export type FinanceReviewDecision =
+  'APPROVE' | 'REJECT' | 'CORRECTION_REQUIRED';
+export interface FinanceReviewCommandV1 {
+  operationId: string;
+  sourceVersion: number;
+  expectedFinanceVersion: number;
+  action: FinanceReviewDecision;
+  reason?: string;
+}
+export interface FinanceSourceDecisionV1 {
+  id: string;
+  sourceVersion: number;
+  financeVersion: number;
+  actorId: string;
+  decidedAt: string;
+  action: FinanceReviewDecision;
+  reason: string | null;
+}
+export type FinanceInboxCategory =
+  | 'SALE'
+  | 'PURCHASE'
+  | 'RECEIPT'
+  | 'PAYMENT'
+  | 'PETTY_CASH'
+  | 'TREASURY'
+  | 'CORRECTION'
+  | 'OTHER';
 export interface FinanceInboxItemV1 {
+  reviewedAt?: string | null;
+  purchaseApprovalId?: string | null;
+  operationSubtype?: string;
+  checkCustody?: 'COLLECTION' | 'GUARANTEE';
+  purchaseReview?: {
+    sourceType: 'SERVICE' | 'TICKET';
+    bookId: string;
+    decisions: readonly FinanceSourceDecisionV1[];
+  };
+  saleReview?: {
+    issuerId: string | null;
+    issuerName: string | null;
+    financialCompany: string | null;
+    bookId: string | null;
+    site: string | null;
+    customerId: string;
+    payerId: string;
+    salespersonId: string | null;
+    staff?: { id: string; personnelCode: string; name: string };
+    customerDetails?: readonly { id: string; code: string; title: string }[];
+    sourceStatus: string;
+    settlementStatus: string;
+    totals: readonly { amount: string; currencyCode: string }[];
+    decisions: readonly FinanceSourceDecisionV1[];
+  };
   references?: FinanceSourceReferencesV1;
   fiscalBucket?: 'CURRENT' | 'CARRY_FORWARD';
   carryForward?: {
@@ -401,6 +453,8 @@ export interface FinanceInboxItemV1 {
   id: string;
   source: FinanceInboxSource;
   kind:
+    | 'SALE_REVIEW'
+    | 'PURCHASE_REVIEW'
     | 'RECEIPT_VERIFICATION'
     | 'PAYMENT_REQUEST'
     | 'HR_REFERRAL'
@@ -441,6 +495,8 @@ export interface FinanceInboxItemV1 {
     lines: readonly {
       hotelSavings?: HotelPurchaseSavingsV1;
       purchaseId: string;
+      createdAt?: string;
+      sourceVersion?: number;
       serviceTitle: string;
       supplierName: string;
       amount: string;
@@ -454,6 +510,8 @@ export interface FinanceInboxItemV1 {
   };
   /** Present only for the Ticket Catalog purchase envelope. */
   ticketPurchase?: {
+    costVersion?: number;
+    costCreatedAt?: string;
     seatCount: number | null;
     unitCost: string | null;
     paymentCount: number;
@@ -479,6 +537,7 @@ export interface FinanceTicketCostCommandV1 {
 }
 
 export interface FinanceTicketPaymentCommandV1 {
+  transferProofId?: string | null;
   beneficiaryId?: string | null;
   brokerTransferId?: string | null;
   brokerReceiptId?: string | null;
@@ -594,6 +653,8 @@ export interface FinanceCustomerDocumentDeliveryCommandV1 {
 }
 
 export interface FinanceReceiptDecisionCommandV1 {
+  evidence?: { documentId: string; versionId: string };
+  checkAction?: 'COLLECTION' | 'GUARANTEE' | 'CLEAR';
   version: 1;
   accountId?: string | null;
   contractId: string;
@@ -608,6 +669,7 @@ export interface FinanceReceiptDecisionCommandV1 {
 }
 
 export interface FinanceProcurementInvoiceDecisionCommandV1 {
+  operationId?: string;
   version: 1;
   expectedVersion: number;
   expectedSourceVersion?: number;
@@ -616,6 +678,8 @@ export interface FinanceProcurementInvoiceDecisionCommandV1 {
 }
 
 export interface FinanceProcurementInvoicePaymentCommandV1 {
+  transferProofId?: string | null;
+  operationId?: string;
   beneficiaryId?: string | null;
   brokerTransferId?: string | null;
   brokerReceiptId?: string | null;
@@ -742,6 +806,10 @@ export interface FinanceHistoryQueryV1 {
   requestId?: string;
 }
 export interface FinanceHistoryItemV1 {
+  approvedAt?: string | null;
+  branchId?: string;
+  party?: string | null;
+  sourceVersion?: number | null;
   references?: FinanceSourceReferencesV1;
   id: string;
   source: FinanceHistorySourceV1;
@@ -768,8 +836,8 @@ export interface FinanceHistoryV1 {
 export interface FinanceInboxQueryV1 {
   fiscalBucket?: 'CURRENT' | 'CARRY_FORWARD' | undefined;
   /** Finance review grouping, applied before pagination and export. */
-  approvalGroup?: 'PENDING' | 'APPROVED' | undefined;
-  category?: 'PURCHASE' | 'RECEIPT' | undefined;
+  approvalGroup?: 'PENDING' | 'APPROVED' | 'ARCHIVED' | undefined;
+  category?: FinanceInboxCategory | undefined;
   sortBy?: 'createdAt' | 'dueAt' | 'amount';
   sortDirection?: 'asc' | 'desc';
   search?: string;

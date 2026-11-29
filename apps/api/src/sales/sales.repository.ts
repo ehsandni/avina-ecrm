@@ -1,3 +1,5 @@
+import { assertFinancialProofVersion } from '../documents/financial-proof.public';
+import { assertFinanceFiscalWrite } from '../finance/fiscal-context/finance-fiscal-storage';
 import { rollingSalesFilter } from './assistant-agent/rolling-sales';
 import { captureSalesContractAccounting } from '../finance/accounting/sales-contract-accounting.public';
 import { readReservationReportingCancellations } from '../reservations/reservation-reporting-cancellations.public';
@@ -15,6 +17,7 @@ import { salesHotelRoomSummary } from '@nora/contracts';
 import { SalesBuyerContactCrypto } from './sales-buyer-contact.crypto';
 import {
   BadRequestException,
+  NotFoundException,
   Inject,
   Injectable,
   Optional,
@@ -190,7 +193,13 @@ export class SalesRepository {
       },
       include: {
         contract: {
-          select: { contractNumber: true, customerId: true, createdAt: true },
+          select: {
+            contractNumber: true,
+            customerId: true,
+            createdAt: true,
+            branchId: true,
+            customerNameSnapshot: true,
+          },
         },
       },
       orderBy: [{ financeConfirmedAt: 'desc' }, { id: 'desc' }],
@@ -202,12 +211,18 @@ export class SalesRepository {
     paymentId: string,
     contractId: string,
     branchIds: readonly string[],
+    scope: Prisma.SalesContractWhereInput = {},
   ) {
     return this.database.client.salesContractPaymentEntry.findFirst({
       where: {
         id: paymentId,
         contractId,
-        contract: { branchId: { in: [...branchIds] } },
+        contract: {
+          AND: [
+            scope,
+            { financeHiddenAt: null, branchId: { in: [...branchIds] } },
+          ],
+        },
       },
       select: {
         id: true,
@@ -215,6 +230,7 @@ export class SalesRepository {
         status: true,
         dueAt: true,
         currencyCode: true,
+        method: true,
         financeReceiptAccountId: true,
         destinationAccountId: true,
         contract: { select: { branchId: true } },
@@ -222,6 +238,95 @@ export class SalesRepository {
     });
   }
 
+  async financeChecks(ids: string[]) {
+    if (!ids.length) return new Map<string, 'COLLECTION' | 'GUARANTEE'>();
+    const rows = await this.database.client.salesContractAuditEvent.findMany({
+      where: {
+        action: { in: ['finance.check.collection', 'finance.check.guarantee'] },
+        traceId: { in: ids },
+      },
+      select: { traceId: true, action: true },
+    });
+    return new Map(
+      rows.map((r) => [
+        r.traceId!,
+        r.action === 'finance.check.guarantee'
+          ? ('GUARANTEE' as const)
+          : ('COLLECTION' as const),
+      ]),
+    );
+  }
+  async recordCheckCustody(
+    contractId: string,
+    paymentId: string,
+    actorId: string,
+    branchIds: readonly string[],
+    scope: Prisma.SalesContractWhereInput,
+    kind: 'COLLECTION' | 'GUARANTEE',
+  ) {
+    return this.database.client.$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT id FROM sales_contracts WHERE id=${contractId}::uuid FOR UPDATE`,
+      );
+      const payment = await tx.salesContractPaymentEntry.findFirst({
+        where: {
+          id: paymentId,
+          contractId,
+          method: 'CHECK',
+          contract: { AND: [scope, { branchId: { in: [...branchIds] } }] },
+        },
+        select: {
+          status: true,
+          amount: true,
+          currencyCode: true,
+          contract: { select: { branchId: true, version: true } },
+        },
+      });
+      if (!payment)
+        throw new NotFoundException('چک در شرکت و شعبه فعال یافت نشد.');
+      const action =
+        kind === 'GUARANTEE'
+          ? 'finance.check.guarantee'
+          : 'finance.check.collection';
+      const prior = await tx.salesContractAuditEvent.findFirst({
+        where: {
+          contractId,
+          action: {
+            in: ['finance.check.guarantee', 'finance.check.collection'],
+          },
+          traceId: paymentId,
+        },
+      });
+      if (prior && prior.action !== action)
+        throw new ConflictException('نوع نگهداری چک قبلاً ثبت شده است.');
+      if (!prior) {
+        if (
+          !['PENDING_FINANCE_CONFIRMATION', 'SCHEDULED'].includes(
+            payment.status,
+          )
+        )
+          throw new ConflictException('وضعیت چک تغییر کرده است.');
+        await tx.salesContractAuditEvent.create({
+          data: {
+            contractId,
+            actorUserId: actorId,
+            actorBranchId: payment.contract.branchId,
+            action,
+            outcome: 'SUCCESS',
+            traceId: paymentId,
+            afterSnapshot: {
+              paymentId,
+              kind,
+              sourceVersion: payment.contract.version,
+              amount: payment.amount.toString(),
+              currencyCode: payment.currencyCode,
+            },
+          },
+        });
+      }
+      return { status: kind };
+    });
+  }
   pendingFinancePayments(
     branchIds: readonly string[],
     includeConfirmed = false,
@@ -243,8 +348,10 @@ export class SalesRepository {
                         { status: 'FINANCE_VOIDED' as const },
                       ]
                     : []),
+                  { status: 'FINANCE_REJECTED' },
                   { status: 'PENDING_FINANCE_CONFIRMATION' },
                   { status: 'SCHEDULED', dueAt: { lte: now } },
+                  { status: 'SCHEDULED', method: 'CHECK' },
                 ],
                 contract: {
                   AND: [{ branchId: { in: [...branchIds] } }, scope],
@@ -260,6 +367,10 @@ export class SalesRepository {
                 paymentReference: true,
                 destinationAccountId: true,
                 destinationAccountTitle: true,
+                financeDecisionReason: true,
+                financeReviewedByUserId: true,
+                financeReviewedAt: true,
+                financeConfirmedAt: true,
                 dueAt: true,
                 createdAt: true,
                 createdByUserId: true,
@@ -1366,12 +1477,19 @@ export class SalesRepository {
     confirmedAt: string;
     reviewedByUserId?: string;
     reason?: string;
+    evidence?: { documentId: string; versionId: string };
+    checkCleared?: boolean;
+    scope?: Prisma.SalesContractWhereInput;
   }): Promise<'confirmed' | 'replayed' | 'not-found'> {
     return this.database.client.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM sales_contracts WHERE id=${event.contractId}::uuid FOR UPDATE`;
         const payment = await tx.salesContractPaymentEntry.findFirst({
-          where: { id: event.paymentId, contractId: event.contractId },
+          where: {
+            id: event.paymentId,
+            contractId: event.contractId,
+            ...(event.scope ? { contract: event.scope } : {}),
+          },
           include: {
             contract: {
               select: { branchId: true, customerId: true, createdAt: true },
@@ -1400,6 +1518,25 @@ export class SalesRepository {
           !(payment.status === 'SCHEDULED' && payment.dueAt <= new Date())
         )
           throw new ConflictException('دریافت در وضعیت بررسی مالی نیست.');
+        if (event.scope) await assertFinanceFiscalWrite(tx, event.confirmedAt);
+        if (payment.method === 'CHECK') {
+          const held = await tx.salesContractAuditEvent.findFirst({
+            where: {
+              contractId: event.contractId,
+              traceId: payment.id,
+              action: 'finance.check.collection',
+            },
+          });
+          if (!event.checkCleared || !event.evidence || !held)
+            throw new ConflictException(
+              'فقط چک عادی دریافتی با مدرک وصول قابل تسویه است.',
+            );
+        }
+        if (event.evidence)
+          await assertFinancialProofVersion(tx, {
+            ...event.evidence,
+            branchId: payment.contract.branchId,
+          });
         await tx.salesContractPaymentEntry.update({
           where: { id: payment.id },
           data: {
@@ -1431,6 +1568,7 @@ export class SalesRepository {
                 paymentId: event.paymentId,
                 financePaymentReference: event.financePaymentReference,
                 receiptAccountId: event.receiptAccountId,
+                ...(event.evidence ? { evidence: event.evidence } : {}),
               },
             },
           });
@@ -1463,6 +1601,7 @@ export class SalesRepository {
   }
 
   async applyFinanceCorrection(event: {
+    scope?: Prisma.SalesContractWhereInput;
     contractId: string;
     paymentId: string;
     reason: string;
@@ -1474,12 +1613,20 @@ export class SalesRepository {
     return this.database.client.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM sales_contracts WHERE id=${event.contractId}::uuid FOR UPDATE`;
       const payment = await tx.salesContractPaymentEntry.findFirst({
-        where: { id: event.paymentId, contractId: event.contractId },
+        where: {
+          id: event.paymentId,
+          contractId: event.contractId,
+          ...(event.scope ? { contract: event.scope } : {}),
+        },
         include: { contract: { select: { branchId: true } } },
       });
       if (!payment || payment.contract.branchId !== event.branchId)
         return 'not-found';
-      if (payment.status === 'FINANCE_REJECTED') return 'replayed';
+      if (payment.status === 'FINANCE_REJECTED')
+        return payment.financeReviewedByUserId === event.reviewedByUserId &&
+          payment.financeDecisionReason === event.reason.trim()
+          ? 'replayed'
+          : 'conflict';
       if (
         payment.status !== 'PENDING_FINANCE_CONFIRMATION' &&
         !(payment.status === 'SCHEDULED' && payment.dueAt <= new Date())

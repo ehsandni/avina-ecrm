@@ -20,7 +20,6 @@ import {
   recordFinancialEvent,
   isNewAccountingSource,
 } from '../accounting/financial-event.public';
-import { isOptionalOperationReason } from '@nora/contracts';
 import { createHash } from 'node:crypto';
 import { paymentSource } from '../payments/payment-source';
 import {
@@ -37,6 +36,7 @@ import { Prisma } from '@nora/database';
 import { DatabaseService } from '../../database/database.service';
 import { HrPayrollFinancePublicService } from '../../hr/hr-payroll-finance-public.service';
 import * as validate from '../../hr/hr.validation';
+import { ContractCompanyScope } from '../../sales/contract-company-scope.public';
 import { SalesService } from '../../sales/sales.service';
 import { DocumentsService } from '../../documents/documents.service';
 import { MasterProcurementDirectory } from '../../master-data/master-procurement-directory';
@@ -60,6 +60,9 @@ export class FinancePayrollService {
     @Optional()
     @Inject(MasterOrganizationDirectory)
     private readonly partners?: MasterOrganizationDirectory,
+    @Optional()
+    @Inject(ContractCompanyScope)
+    private readonly companies?: ContractCompanyScope,
   ) {}
   async detail(id: string, actor: AuthenticatedActor) {
     if (!actor.permissions.includes('finance.read'))
@@ -67,7 +70,9 @@ export class FinancePayrollService {
     const row = await this.database.client.financeOperationalRequest.findFirst({
       where: {
         id: validate.uuid(id),
+        kind: { not: 'PURCHASE_REVIEW' },
         branchId: { in: actor.branchIds },
+        AND: [(await this.companies?.operationalWhere(actor)) ?? {}],
       },
       include: { revisions: { orderBy: { version: 'asc' } } },
     });
@@ -94,7 +99,7 @@ export class FinancePayrollService {
       reference: row.reference,
       requesterId: row.requesterId,
       documentId: row.documentId,
-      dueAt: row.dueAt.toISOString(),
+      dueAt: row.dueAt!.toISOString(),
       kind: row.kind,
       pettyFundId: row.pettyFundId,
       pettyBalance:
@@ -154,8 +159,7 @@ export class FinancePayrollService {
     const transition = transitions[action];
     if (
       !transition ||
-      (['CORRECTION_REQUIRED', 'REJECT', 'RESUBMIT'].includes(action) &&
-        !isOptionalOperationReason(reason))
+      (['CORRECTION_REQUIRED', 'REJECT'].includes(action) && !reason?.trim())
     )
       throw new BadRequestException('عملیات یا علت معتبر نیست.');
     if (
@@ -171,7 +175,9 @@ export class FinancePayrollService {
       await this.database.client.financeOperationalRequest.findFirst({
         where: {
           id: validate.uuid(id),
+          kind: { not: 'PURCHASE_REVIEW' },
           branchId: { in: actor.branchIds },
+          AND: [(await this.companies?.operationalWhere(actor)) ?? {}],
         },
       });
     if (!initial) throw new NotFoundException('درخواست حقوق یافت نشد.');
@@ -557,6 +563,13 @@ export class FinancePayrollService {
             snapshot: {
               sourceId: source.id,
               sourceVersion: source.version,
+              branchId: current.branchId,
+              bookId: currentFinanceFiscalRequest()?.bookId ?? null,
+              permission:
+                action === 'PAY'
+                  ? 'finance.payment.create'
+                  : 'finance.request.manage',
+              assignedRoleIds: actor.assignedRoleIds ?? null,
               methodName,
               payingSupplierName,
             },

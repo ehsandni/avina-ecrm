@@ -498,8 +498,15 @@ export interface SalesFinanceSubmissionV1 {
 }
 
 export interface SalesFinanceInboxPaymentV1 {
+  confirmedAt?: string | null;
+  checkCustody?: 'COLLECTION' | 'GUARANTEE';
   financeConfirmed?: boolean;
   financeVoided?: boolean;
+  correction?: {
+    reason: string | null;
+    actorId: string | null;
+    reviewedAt: string | null;
+  };
   /** Existing Sales declaration; optional for historical payments. */
   destinationAccountTitle?: string | null;
   destinationAccountId?: string | null;
