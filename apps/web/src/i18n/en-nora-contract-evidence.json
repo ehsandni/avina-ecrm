@@ -180,5 +180,14 @@
   "شرکتِ مالک در منبع این گزارش ثبت نمی‌شود.": "The source of this report does not record an owning company.",
   "مجوز مشاهدهٔ این بخش از میزکار برای حساب فعلی وجود ندارد.": "Your account does not have permission to view this workbench section.",
   "مشاهده در میزکار من": "View in my workbench",
-  "نرخ های خرید هتل": "Hotel purchase rates"
+  "نرخ های خرید هتل": "Hotel purchase rates",
+  "پارسال": "Last year",
+  "این دوره هنوز شروع نشده است. ماه و سال موردنظر را مشخص کنید.": "This period has not started. Specify the month and year.",
+  "تعداد قراردادهای قطعی و لغونشده بر اساس تاریخ ثبت:": "Confirmed, uncancelled contracts by creation date:",
+  "دورهٔ جاری تا زمان سؤال محاسبه شد.": "The current period runs through the time of the question.",
+  "سود فقط برای قراردادهای دارای بهای تمام‌شدهٔ کامل محاسبه شد.": "Profit includes only contracts with complete recorded costs.",
+  "قراردادهای فاقد مبلغ فروش یا بهای تمام‌شدهٔ کامل:": "Contracts missing sales amounts or complete costs:",
+  "مبنای مبلغ، اجزای قیمت پیش از کسر تخفیف است.": "The amount includes price components before discounts.",
+  "مبنای مبلغ، جمع اجزای قیمت پس از کسر تخفیف است.": "The amount is the sum of price components after discounts.",
+  "قراردادهای فاقد مبلغ ثبت‌شده:": "Contracts without a recorded amount:"
 }

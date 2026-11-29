@@ -1,4 +1,5 @@
 import { normalizeQuestion } from './question-text';
+import { monthlyFinancialIntent } from './monthly-financial-intent';
 import { ownerRecordRequest } from './owner-record-intent';
 import { asksWorkbenchRequestStatus } from './workbench-request-guide';
 import { resolveOperationalMetric } from './operational-metrics';
@@ -49,7 +50,8 @@ const voucherRequest =
 export function classify(question: string): PlannedRead {
   const text = normalizeQuestion(question);
   let kind: PlannedRead['kind'] = 'unknown';
-  if (ownerRecordRequest(question)) kind = 'records';
+  if (monthlyFinancialIntent(question) || ownerRecordRequest(question))
+    kind = 'records';
   else if (asksWorkbenchRequestStatus(question, false)) kind = 'request';
   else if (procedure.test(text)) kind = 'guide';
   else if (voucherRequest.test(text)) kind = 'settled-vouchers';
@@ -126,7 +128,7 @@ export function planQuestion(message: string, previous = ''): PlannedRead[] {
     if (cards[0] && cards[1]) return [cards[0], cards[1]];
   }
   const original = message.trim();
-  if (ownerRecordRequest(original))
+  if (monthlyFinancialIntent(original) || ownerRecordRequest(original))
     return [{ kind: 'records', question: original }];
   const whole = normalizeQuestion(original);
   // The no-cost contract count qualifies the profit calculation. Keep the currency,
