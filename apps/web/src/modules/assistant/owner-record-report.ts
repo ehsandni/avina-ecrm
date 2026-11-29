@@ -7,6 +7,8 @@ import {
 import { serializeMasterDataListQuery } from '../master-data/api/contracts';
 import type { AnswerPart } from './planned-answer';
 import type { RecordRequest, RecordSubject } from './owner-record-intent';
+import { purchaseInvoiceRecords } from './owner-invoice-report';
+import { deliveryRecords } from './owner-delivery-evidence';
 import { unreadReport } from './owner-unread-report';
 import { formatInsuranceSummary } from './insurance-report';
 import {
@@ -37,6 +39,7 @@ type Records = {
   source?: string;
   observedAt?: string;
   sharedDefinitions?: true;
+  unknown?: number;
 };
 const count = z.number().int().safe().nonnegative();
 const id = z.string().min(1);
@@ -68,6 +71,8 @@ const hrefs: Record<RecordSubject, string> = {
   callsWithoutOutcome: '/customer-affairs/call-center',
   callbacks: '/customer-affairs/call-center',
   reservationRequests: '/reservations',
+  readyDelivery: '/reservations',
+  pendingDelivery: '/reservations',
   flightServices: '/ticket-purchases',
   flightAllocations: '/sales',
   visaApplicants: '/sales',
@@ -86,6 +91,7 @@ const hrefs: Record<RecordSubject, string> = {
   archivedDocuments: '/documents',
   pendingScan: '/documents',
   hrLetters: '/correspondence',
+  purchaseInvoices: '/purchases',
   purchases: '/ticket-purchases',
   registeredPurchases: '/ticket-purchases',
   pendingPurchases: '/ticket-purchases',
@@ -328,10 +334,24 @@ async function loadRecords(
   branches: readonly string[],
 ): Promise<Records> {
   const route = hrefs[subject];
+  if (subject === 'purchaseInvoices')
+    return purchaseInvoiceRecords(read, branches);
   if (subject === 'websiteOrders') return websiteOrderRecords(read);
   if (route === '/sales') return sales(subject, read);
   if (subject === 'callsWithoutOutcome' || subject === 'callbacks')
     return callCenterRecords(subject, read, branches);
+  if (subject === 'readyDelivery' || subject === 'pendingDelivery') {
+    const [permits, intakes] = await Promise.all([
+      loadRecords('permits', read, branches),
+      reservationRequests(read),
+    ]);
+    return deliveryRecords(
+      intakes.rows,
+      new Set(permits.rows.map((r) => r.id)),
+      subject === 'pendingDelivery',
+      read,
+    );
+  }
   if (subject === 'reservationRequests') return reservationRequests(read);
   if (subject === 'flightDefinitions' || subject === 'pricedFlightPairs')
     return flightCatalogueRecords(read, subject === 'pricedFlightPairs');
@@ -847,6 +867,14 @@ export async function runOwnerRecordReport(
       'denied',
       'مجوز مشاهدهٔ این بخش از میزکار برای حساب فعلی وجود ندارد.',
     );
+  if (
+    (subject === 'readyDelivery' || subject === 'pendingDelivery') &&
+    (!actor.permissions.includes('finance.financial_release.read') ||
+      !actor.permissions.includes('finance.read') ||
+      !actor.permissions.includes('reservations.read') ||
+      !canViewRoute(actor.permissions, '/sales'))
+  )
+    return issue('denied', 'مجوز مشاهدهٔ این گزارش در حساب فعلی وجود ندارد.');
   if (subject === 'unreadMessages' || subject === 'unreadNotifications')
     return unreadReport(question, request, actor, read);
   if (subject === 'insuranceSummary')
@@ -889,7 +917,24 @@ export async function runOwnerRecordReport(
   )
     return issue('denied', 'دامنهٔ شعب پاسخ با دسترسی حساب تطبیق ندارد.');
   const total = 'تعداد ' + title + ' در محدودهٔ مجاز: ' + fact(rows.length);
-  const lines = [total];
+  const lines = [data.unknown ? 'تعداد قطعی کل هنوز قابل تعیین نیست.' : total];
+  if (data.unknown) {
+    if (subject === 'readyDelivery')
+      lines.push(
+        'پرونده با مجوز معتبر و صدور کاملِ مستند — ' + fact(rows.length),
+      );
+    lines.push(
+      (subject === 'pendingDelivery'
+        ? 'پرونده‌هایی که برای تعیین انتظار تحویل به شواهد بیشتری نیاز دارند — '
+        : 'پرونده با پوشش مدرک نامشخص — ') + fact(data.unknown),
+    );
+    if (subject === 'pendingDelivery')
+      lines.push('مجوز و صدور مدرک، تحویل واقعی به مسافر را اثبات نمی‌کنند.');
+  }
+  if (subject === 'purchaseInvoices')
+    lines.push(
+      'مبنا هر فاکتور ثبت‌شده در تب فاکتورهای خرید، در همهٔ وضعیت‌هاست.',
+    );
   if (subject === 'supplierTransactions')
     lines.push(
       'هر پرداخت ثبت‌شده به تأمین‌کننده یک‌بار شمرده شد. اقساط جداگانه هر کدام یک پرداخت هستند.',
@@ -908,7 +953,11 @@ export async function runOwnerRecordReport(
     if (rows.length > 10)
       lines.push('۱۰ مورد اول به ترتیب شناسه نمایش داده شد.');
   }
-  if (shape === 'branch' || shape === 'company') {
+  if (
+    (shape === 'branch' || shape === 'company') &&
+    (!data.unknown || rows.length)
+  ) {
+    if (data.unknown) lines.push('تفکیک زیر فقط شامل پرونده‌های قطعی است.');
     const branch = shape === 'branch';
     if (data.sharedDefinitions) {
       lines.push(
@@ -991,6 +1040,7 @@ export async function runOwnerRecordReport(
       lines.push((branch ? 'بدون شعبه' : 'بدون شرکت') + ' — ' + fact(missing));
     }
   }
+  if (data.unknown) status = 'partial';
   return {
     question,
     status,
