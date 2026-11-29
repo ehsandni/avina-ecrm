@@ -204,5 +204,16 @@
   "مبنا هر فاکتور ثبت‌شده در تب فاکتورهای خرید، در همهٔ وضعیت‌هاست.": "Each invoice recorded in the purchase invoices tab is counted once, across all statuses.",
   "پرونده با مجوز معتبر و صدور کاملِ مستند —": "Cases released with complete issuance evidence —",
   "پرونده‌هایی که برای تعیین انتظار تحویل به شواهد بیشتری نیاز دارند —": "Cases needing further evidence of pending handover —",
-  "پرونده با پوشش مدرک نامشخص —": "Cases with incomplete issuance evidence —"
+  "پرونده با پوشش مدرک نامشخص —": "Cases with incomplete issuance evidence —",
+  "آخرین قرارداد بر اساس تاریخ ثبت:": "Latest contract by creation date:",
+  "بازه به وقت تهران:": "Interval in Tehran time:",
+  "تشریفات فرودگاهی": "Airport VIP services",
+  "تعداد دریافت‌های تأییدشده:": "Confirmed receipts:",
+  "قراردادی در محدودهٔ مجاز یافت نشد.": "No contract was found within your access scope.",
+  "خدمتی ثبت نشده است.": "No service has been recorded.",
+  "مبلغ قرارداد به تفکیک ارز": "Contract amounts by currency",
+  "مبلغی در منبع ثبت نشده است.": "No amount has been recorded in this source.",
+  "مبنای محاسبه: زمان تأیید مالی هر دریافت": "Calculation uses the financial confirmation time of each receipt.",
+  "وضعیت تسویه:": "Settlement status:",
+  "ساعت پایان:": "Cutoff time:"
 }

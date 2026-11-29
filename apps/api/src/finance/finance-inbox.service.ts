@@ -52,6 +52,7 @@ import { SalesService } from '../sales/sales.service';
 import { ProcurementPublicService } from '../procurement/procurement-public.service';
 import { FinanceDeliveryService } from './document-delivery/finance-delivery.module';
 import { FinanceTicketCostService } from './ticket-cost/finance-ticket-cost.service';
+import { confirmedReceiptWindow } from './confirmed-receipt-window';
 import { supplierTransactionReport } from './supplier-transaction-report';
 import { readFinanceHistory } from './finance-history';
 import { readFinanceInvoiceQueueStates } from './operations/finance-invoice-queue-read';
@@ -195,7 +196,20 @@ export class FinanceInboxService {
     );
   }
 
-  async salesReceiptRecords(actor: AuthenticatedActor) {
+  async salesReceiptRecords(
+    actor: AuthenticatedActor,
+    window?: { fromUtc?: unknown; untilUtc?: unknown },
+  ) {
+    if (
+      window &&
+      (window.fromUtc !== undefined || window.untilUtc !== undefined)
+    )
+      return confirmedReceiptWindow(
+        window,
+        actor,
+        this.sales,
+        this.companyScope,
+      );
     const receipts = await this.sales.financeInbox(actor, true);
     return receipts
       .filter((receipt) => !receipt.financeVoided)
