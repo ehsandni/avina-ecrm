@@ -428,21 +428,19 @@ it.each([
 it('shows the allocation row identities rather than a service or contract identifier', async () => {
   const q =
     'فهرست تخصیص‌های مسافر به پرواز رو بده؛ اگه بیشتر از ده مورده ده مورد اول رو به ترتیب شناسه با تعداد کل نشون بده.';
-  const read = vi
-    .fn()
-    .mockResolvedValue({
-      data: [
-        {
-          id: 'contract',
-          contractNumber: 'example',
-          branchId: 'west',
-          settlementStatus: 'UNPAID',
-          balances: [],
-          allocationRows: [{ id: 'allocation-b' }, { id: 'allocation-a' }],
-        },
-      ],
-      meta: { page: 1, total: 1 },
-    });
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      {
+        id: 'contract',
+        contractNumber: 'example',
+        branchId: 'west',
+        settlementStatus: 'UNPAID',
+        balances: [],
+        allocationRows: [{ id: 'allocation-b' }, { id: 'allocation-a' }],
+      },
+    ],
+    meta: { page: 1, total: 1 },
+  });
   const result = await runOwnerRecordReport(
     q,
     ownerRecordRequest(q)!,
