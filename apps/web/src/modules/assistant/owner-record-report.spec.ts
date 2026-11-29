@@ -398,3 +398,61 @@ it('scans all authorized contract pages even when the first yields no website or
   expect(a.text).toContain('۱');
   expect(read).toHaveBeenLastCalledWith('/sales/website-order-report?page=2');
 });
+
+it.each([
+  'الان تعداد پرداخت‌های خرید چنده؟',
+  'الان تعداد پرداخت‌های تأمین‌کنندگان چنده؟',
+])('uses only actual supplier transactions for %s', async (q) => {
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      { id: 'tx-1', branchId: 'west' },
+      { id: 'tx-2', branchId: 'west' },
+    ],
+    observedAt: '2026-11-29T06:00:00.000Z',
+  });
+  const result = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    actor,
+    context,
+    read,
+  );
+  expect(read).toHaveBeenCalledWith('/finance/reports/supplier-transactions');
+  expect(result).toMatchObject({
+    status: 'answer',
+    source: 'finance/reports/supplier-transactions',
+    observedAt: '2026-11-29T06:00:00.000Z',
+  });
+  expect(result.text).toContain('۲');
+});
+it('shows the allocation row identities rather than a service or contract identifier', async () => {
+  const q =
+    'فهرست تخصیص‌های مسافر به پرواز رو بده؛ اگه بیشتر از ده مورده ده مورد اول رو به ترتیب شناسه با تعداد کل نشون بده.';
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      {
+        id: 'contract',
+        contractNumber: 'example',
+        branchId: 'west',
+        settlementStatus: 'UNPAID',
+        balances: [],
+        allocationRows: [{ id: 'allocation-b' }, { id: 'allocation-a' }],
+      },
+    ],
+    meta: { page: 1, total: 1 },
+  });
+  const result = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    actor,
+    context,
+    read,
+  );
+  expect(read.mock.calls[0]?.[0]).toContain(
+    'reportProjection=FLIGHT_ALLOCATIONS',
+  );
+  expect(result.text).toContain('allocation-a — example');
+  expect(result.text.indexOf('allocation-a')).toBeLessThan(
+    result.text.indexOf('allocation-b'),
+  );
+});

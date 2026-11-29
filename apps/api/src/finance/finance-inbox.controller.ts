@@ -101,6 +101,13 @@ export class FinanceInboxController {
     return this.inbox.list(request.actor);
   }
 
+  @Get('reports/supplier-transactions')
+  @RequirePermissions('finance.read', 'legal-entity.aggregate.read')
+  @Header('Cache-Control', 'private, no-store')
+  reportSupplierTransactions(@Req() request: AuthenticatedRequest) {
+    return this.inbox.supplierTransactionRecords(request.actor);
+  }
+
   @Get('reports/sales-receipts')
   @RequirePermissions('finance.read')
   @Header('Cache-Control', 'private, no-store')

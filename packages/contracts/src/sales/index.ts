@@ -280,7 +280,8 @@ export interface SalesPaymentCreateRequest extends SalesPaymentInput {
 }
 
 export interface SalesContractListQuery {
-  reportProjection?: 'PASSENGER_ROWS' | 'DISCOUNT';
+  reportProjection?:
+    'PASSENGER_ROWS' | 'DISCOUNT' | 'FLIGHT_ALLOCATIONS' | 'VISA_APPLICANTS';
   /** Include historical cancellations when explicitly requesting the register. */
   recordSet?: 'REGISTERED';
   /** Confirmed contractual sales during fourteen Tehran days through this cutoff. */
@@ -315,6 +316,8 @@ export interface SalesBalance extends SalesMoney {
 }
 
 export interface SalesContractSummary {
+  /** Source row identifiers from this contract, with travel identities omitted. */
+  allocationRows?: readonly { id: string }[];
   passengerRows?: readonly { id: string; displayName: string }[];
   hasDiscount?: boolean;
   confirmedAt?: string | null;

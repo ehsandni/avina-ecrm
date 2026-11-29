@@ -189,5 +189,10 @@
   "قراردادهای فاقد مبلغ فروش یا بهای تمام‌شدهٔ کامل:": "Contracts missing sales amounts or complete costs:",
   "مبنای مبلغ، اجزای قیمت پیش از کسر تخفیف است.": "The amount includes price components before discounts.",
   "مبنای مبلغ، جمع اجزای قیمت پس از کسر تخفیف است.": "The amount is the sum of price components after discounts.",
-  "قراردادهای فاقد مبلغ ثبت‌شده:": "Contracts without a recorded amount:"
+  "قراردادهای فاقد مبلغ ثبت‌شده:": "Contracts without a recorded amount:",
+  "تخصیص های مسافر به پرواز": "Passenger flight allocations",
+  "متقاضیان ویزای تخصیص یافته": "Passengers assigned visa services",
+  "پرداخت های خرید": "Purchase payments",
+  "پرداخت های تامین کنندگان": "Supplier payments",
+  "هر پرداخت ثبت‌شده به تأمین‌کننده یک‌بار شمرده شد. اقساط جداگانه هر کدام یک پرداخت هستند.": "Each recorded supplier transaction is counted once. Separate installments count as separate payments."
 }

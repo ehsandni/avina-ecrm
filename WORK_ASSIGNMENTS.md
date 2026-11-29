@@ -1,10 +1,18 @@
+## NORA-ALLOCATION-EVIDENCE-1129 — PC-C — ACTIVE
+
+Reserve the additive Sales contract list projection for native passenger/service allocation IDs in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts; the Nora owner-record intent, record report, focused tests, dependent workflow fingerprints and additive English labels. Consumer is the authenticated ERP reporting planner. Preserve hidden contracts, scoped permissions, legacy list responses and registered ownership. No migration or dependency change.
+
 ## NORA-SOURCE-REPORT-EVIDENCE-1129 — PC-C — ACTIVE
 
 Reserve Nora Web report routing in question-plan.ts and planned-conversation.ts, read-only adapters for monthly Sales price and recorded contract cost, their focused tests, the dependent generated coverage fingerprints and additive English report labels. Use only native owner APIs, preserve fiscal and user access guards, and reconcile the authenticated browser results with independent production references. No migration or dependency change. Previous owner report PR #1977 is merged at 1a2264822; its rollout and receipts are tracked separately.
 
-## NORA-OWNER-REPORT-PARITY-1129 — PC-C — ACTIVE
+The confirmed basis for questions 51 and 73 is actual supplier transfers. Reserve the Finance owner read projection and tests, the existing inbox service/controller and GET-only fiscal route classification, plus the consumer in Nora, its labels and atlas. Reserve the additive registered branch projection on ReservationsPublicService.financeHistoryPurchases for this Finance consumer; existing consumer fields are preserved. The public report requires Finance and aggregate company access, uses native authorized branches and Reservations purchase visibility, and returns only transaction identifiers and branch attribution. A recorded broker transfer identifies the same payment across mirrors. Two independently recorded installments on one obligation count separately. No write operation or schema change.
+
+## NORA-OWNER-REPORT-PARITY-1129 — PC-C — RELEASED
 
 Reserve Nora's owner record intent, read-only report adapters, planned-answer.ts and its report-list regression, their targeted tests and inventory fingerprints; verify against the authenticated 220-question production corpus. Messaging and Notifications own new authenticated unread-report GET projections (total, first ten IDs and registered branch totals) for the Nora Web reader. Existing endpoints remain compatible. Reserve an additive human-session order-report projection in Site Commerce and its single controller registration in sales.module.ts. Use the native Sales registered-contract list for its ownership, branch, hidden-record and company checks. Also cover the existing flight management and purchase-rate history readers in Nora. No schema or permission change. Use owner-authorized data and preserve unknown ownership. Reserve the existing Nora-owned English catalog for the thirteen new report labels required by CI.
+
+PR #1977 deployed from 1a2264822ec5. The eight API and six Web file hashes and twelve runtime probes passed. The primary UI reported all nine Q195 contract numbers and statuses and the correct sale amount at the observed cutoff.
 
 ## NORA-REPORT-COMPLETENESS-1129 — PC-C — RELEASED
 
