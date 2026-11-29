@@ -1,4 +1,4 @@
-import { canViewRoute, getHrResource } from '@nora/contracts';
+import { canViewRoute, canViewScreen, getHrResource } from '@nora/contracts';
 import { z } from 'zod';
 import {
   normalizeCustomerListQuery,
@@ -7,9 +7,12 @@ import {
 import { serializeMasterDataListQuery } from '../master-data/api/contracts';
 import type { AnswerPart } from './planned-answer';
 import type { RecordRequest, RecordSubject } from './owner-record-intent';
+import { unreadReport } from './owner-unread-report';
 import { formatInsuranceSummary } from './insurance-report';
 import {
   callCenterRecords,
+  flightCatalogueRecords,
+  websiteOrderRecords,
   reservationRequests,
 } from './owner-operational-records';
 
@@ -38,6 +41,7 @@ const id = z.string().min(1);
 const fact = (n: number) => n.toLocaleString('fa-IR');
 const hrefs: Record<RecordSubject, string> = {
   contracts: '/sales',
+  websiteOrders: '/sales',
   registeredContracts: '/sales',
   confirmed: '/sales',
   personContracts: '/sales',
@@ -63,7 +67,13 @@ const hrefs: Record<RecordSubject, string> = {
   callbacks: '/customer-affairs/call-center',
   reservationRequests: '/reservations',
   flightServices: '/ticket-purchases',
+  flightDefinitions: '/ticket-management',
+  pricedFlightPairs: '/ticket-management',
+  hotelRates: '/reservations/hotel-rates',
   hotelServices: '/ticket-purchases',
+  unreadMessages: '/workbench',
+  unreadNotifications: '/workbench',
+  inboxRequests: '/workbench',
   users: '/system/users',
   roles: '/system/users',
   campaigns: '/marketing',
@@ -289,10 +299,38 @@ async function loadRecords(
   branches: readonly string[],
 ): Promise<Records> {
   const route = hrefs[subject];
+  if (subject === 'websiteOrders') return websiteOrderRecords(read);
   if (route === '/sales') return sales(subject, read);
   if (subject === 'callsWithoutOutcome' || subject === 'callbacks')
     return callCenterRecords(subject, read, branches);
   if (subject === 'reservationRequests') return reservationRequests(read);
+  if (subject === 'flightDefinitions' || subject === 'pricedFlightPairs')
+    return flightCatalogueRecords(read, subject === 'pricedFlightPairs');
+  if (subject === 'hotelRates') {
+    const schema = z.object({
+      page: count,
+      total: count,
+      data: z.array(
+        z.object({
+          id,
+          hotelName: id,
+          batch: z.object({ branchId: id }),
+        }),
+      ),
+    });
+    const rates = await collect(async (page) =>
+      schema.parse(await read('/reservations/hotel-rates?page=' + page)),
+    );
+    return {
+      rows: rates.map((rate) => ({
+        id: rate.id,
+        label: rate.hotelName,
+        branch: rate.batch.branchId,
+      })),
+      hasCompany: false,
+      hasBranch: true,
+    };
+  }
   if (subject === 'postedJournals' || subject === 'draftJournals') {
     const status = subject === 'postedJournals' ? 'POSTED' : 'DRAFT';
     const records = await pages(
@@ -329,6 +367,25 @@ async function loadRecords(
       hasBranch: true,
       hasCompany: false,
       rows: data.map((r) => ({ id: r.id, label: r.name, branch: r.branchId })),
+    };
+  }
+  if (subject === 'inboxRequests') {
+    const result = z
+      .object({
+        data: z.array(z.object({ id, branchId: id, trackingNumber: id })),
+      })
+      .parse(await read('/customer-affairs/workbench/requests'));
+    if (result.data.length >= 100) throw new Error('WORKBENCH_LIST_LIMIT');
+    if (new Set(result.data.map((r) => r.id)).size !== result.data.length)
+      throw new Error('WORKBENCH_DUPLICATE_ROWS');
+    return {
+      hasBranch: true,
+      hasCompany: false,
+      rows: result.data.map((r) => ({
+        id: r.id,
+        label: r.trackingNumber,
+        branch: r.branchId,
+      })),
     };
   }
   if (route === '/customers') {
@@ -730,6 +787,18 @@ export async function runOwnerRecordReport(
       'denied',
       'مجوز گزارش تجمیعی شرکت‌ها برای این حساب وجود ندارد.',
     );
+  if (
+    (subject === 'unreadMessages' &&
+      !canViewScreen(actor.permissions, 'workbench.tab.messages')) ||
+    (subject === 'inboxRequests' &&
+      !canViewScreen(actor.permissions, 'workbench.tab.requests'))
+  )
+    return issue(
+      'denied',
+      'مجوز مشاهدهٔ این بخش از میزکار برای حساب فعلی وجود ندارد.',
+    );
+  if (subject === 'unreadMessages' || subject === 'unreadNotifications')
+    return unreadReport(question, request, actor, read);
   if (subject === 'insuranceSummary')
     return {
       question,

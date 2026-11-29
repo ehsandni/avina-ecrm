@@ -300,3 +300,101 @@ it('labels recorded roster ownership and keeps a shared employee in one bucket',
   expect(result.text).toContain('مشترک — ۱');
   expect(result.text).toContain('West — ۱');
 });
+
+it('uses active flight definitions across all dates and counts each directed, visible priced pair once', async () => {
+  const q =
+    'تعداد جفت‌پروازهای قیمت‌گذاری‌شده رو به تفکیک شعبه و در کل بده؛ موارد بدون شعبه چندتا هستن؟';
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({
+      hasMore: false,
+      data: [
+        {
+          id: 'out',
+          branchId: 'west',
+          serviceNumber: '12',
+          roundTripSalePrices: [
+            { returnOfferId: 'back' },
+            { returnOfferId: 'inaccessible' },
+          ],
+        },
+        {
+          id: 'back',
+          branchId: 'west',
+          serviceNumber: '13',
+          roundTripSalePrices: [],
+        },
+      ],
+    })
+    .mockResolvedValueOnce({ branches: [{ id: 'west', name: 'غرب' }] });
+  const a = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    {
+      permissions: [
+        'ui.administrator',
+        'legal-entity.aggregate.read',
+        'iam.users.read',
+        'ticket_catalog.manage',
+      ],
+      branchIds: ['west'],
+    },
+    context,
+    read,
+  );
+  expect(a.status).toBe('answer');
+  expect(a.text).toContain('غرب — ۱');
+  expect(read.mock.calls[0]).toEqual([
+    '/ticket-catalog/offers/management?includePast=true&page=1',
+  ]);
+});
+it('uses purchase rate rows in the hotel rate history and detects overlapping pages', async () => {
+  const q = 'الان تعداد نرخ‌های خرید هتل چنده؟';
+  const page = { id: 'one', hotelName: 'هتل', batch: { branchId: 'west' } };
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ page: 1, total: 2, data: [page] })
+    .mockResolvedValueOnce({ page: 2, total: 2, data: [page] });
+  await expect(
+    runOwnerRecordReport(
+      q,
+      ownerRecordRequest(q)!,
+      {
+        permissions: [
+          'ui.administrator',
+          'legal-entity.aggregate.read',
+          'reservations.read',
+        ],
+        branchIds: ['west'],
+      },
+      context,
+      read,
+    ),
+  ).rejects.toThrow('REPORT_LIST_CHANGED');
+});
+
+it('scans all authorized contract pages even when the first yields no website order', async () => {
+  const q = 'الان تعداد سفارش‌های وب‌سایت چنده؟';
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({
+      contracts: { page: 1, pageSize: 50, total: 51 },
+      scannedContractIds: Array.from({ length: 50 }, (_, i) => String(i)),
+      data: [],
+    })
+    .mockResolvedValueOnce({
+      contracts: { page: 2, pageSize: 50, total: 51 },
+      scannedContractIds: ['50'],
+      data: [{ id: 'order', branchId: 'west', number: 'C-51', company: null }],
+    });
+  const a = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    actor,
+    context,
+    read,
+  );
+  expect(a.status).toBe('answer');
+  expect(a.text).toContain('۱');
+  expect(read).toHaveBeenLastCalledWith('/sales/website-order-report?page=2');
+});

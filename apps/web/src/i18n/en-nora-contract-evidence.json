@@ -167,5 +167,18 @@
   "— ۰": "— 0",
   "مالکیت اختصاصی هر شرکت — ۰": "Owned exclusively by each company — 0",
   "مالکیت اختصاصی هر شعبه — ۰": "Owned exclusively by each branch — 0",
-  "مشترک —": "Shared —"
+  "مشترک —": "Shared —",
+  "اعلان به حساب گیرنده تعلق دارد و شعبهٔ مستقلی برای آن ثبت نمی‌شود.": "Notifications belong to the recipient’s account. Their records have no separate branch assignment.",
+  "اعلان های خوانده نشده من": "My unread notifications",
+  "بدون شعبه —": "Unassigned branch —",
+  "پروازهای تعریف شده": "Configured flights",
+  "پیام های خوانده نشده من": "My unread messages",
+  "جفت پروازهای قیمت گذاری شده": "Priced flight pairs",
+  "درخواست های کارتابل من": "Requests in my workbench",
+  "سفارش های اینترنتی": "Online orders",
+  "سفارش های وب سایت": "Website orders",
+  "شرکتِ مالک در منبع این گزارش ثبت نمی‌شود.": "The source of this report does not record an owning company.",
+  "مجوز مشاهدهٔ این بخش از میزکار برای حساب فعلی وجود ندارد.": "Your account does not have permission to view this workbench section.",
+  "مشاهده در میزکار من": "View in my workbench",
+  "نرخ های خرید هتل": "Hotel purchase rates"
 }

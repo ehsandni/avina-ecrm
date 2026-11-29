@@ -65,6 +65,10 @@ export class NotificationsService {
     };
   }
 
+  unreadReport(recipientUserId: string, permissions: readonly string[]) {
+    return this.repository.unreadReport(recipientUserId, permissions);
+  }
+
   async markRead(
     id: string,
     recipientUserId: string,

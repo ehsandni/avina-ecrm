@@ -3,6 +3,7 @@ import { isInsuranceSummary } from './insurance-report';
 
 const subjects = {
   contracts: ['قراردادهای فروش'],
+  websiteOrders: ['سفارش های وب سایت', 'سفارش های اینترنتی'],
   registeredContracts: ['قراردادهای ثبت شده'],
   confirmed: ['قراردادهای قطعی'],
   personContracts: ['قراردادهای مشتری حقیقی', 'قراردادهای اشخاص حقیقی'],
@@ -31,8 +32,14 @@ const subjects = {
   callbacks: ['تماس های نیازمند پیگیری'],
   reservationRequests: ['درخواست های رزرواسیون'],
   flightServices: ['خدمات پرواز'],
+  flightDefinitions: ['پروازهای تعریف شده'],
+  pricedFlightPairs: ['جفت پروازهای قیمت گذاری شده'],
+  hotelRates: ['نرخ های خرید هتل'],
   hotelServices: ['خدمات هتل'],
   users: ['حساب های کاربری فعال'],
+  unreadMessages: ['پیام های خوانده نشده من'],
+  unreadNotifications: ['اعلان های خوانده نشده من'],
+  inboxRequests: ['درخواست های کارتابل من'],
   roles: ['نقش های تعریف شده'],
   campaigns: ['کمپین های بازاریابی'],
   employees: ['کارکنان فعال', 'پرسنل فعال'],

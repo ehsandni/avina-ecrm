@@ -43,6 +43,65 @@ export class NotificationsRepository {
     return { rows, unreadCount };
   }
 
+  unreadReport(recipientUserId: string, permissions: readonly string[]) {
+    return this.database.client.$transaction(
+      async (tx) => {
+        const {
+          unreadCount: total,
+          allowedHrefs,
+          includeUnlinked,
+        } = await this.unreadDestinations(tx, recipientUserId, permissions);
+        const first = await tx.notification.findMany({
+          where: {
+            recipientUserId,
+            readAt: null,
+            OR: [
+              { href: { in: allowedHrefs } },
+              ...(includeUnlinked ? [{ href: null }] : []),
+            ],
+          },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+          take: 10,
+        });
+        // Notifications belong to a recipient and have no registered branch.
+        return {
+          total,
+          firstIds: first.map((r) => r.id),
+          branches: [],
+          unassigned: total,
+        };
+      },
+      { isolationLevel: 'RepeatableRead', timeout: 10000 },
+    );
+  }
+
+  private async unreadDestinations(
+    transaction: Prisma.TransactionClient,
+    recipientUserId: string,
+    permissions: readonly string[],
+  ) {
+    const destinations = await transaction.notification.groupBy({
+      by: ['href'],
+      where: { recipientUserId, readAt: null },
+      _count: { _all: true },
+    });
+    const allowedDestinations = destinations.filter(
+      ({ href }) => !href || canViewRoute(permissions, href),
+    );
+    const unreadCount = allowedDestinations.reduce(
+      (count, row) => count + row._count._all,
+      0,
+    );
+    const allowedHrefs = allowedDestinations.flatMap(({ href }) =>
+      href === null ? [] : [href],
+    );
+    const includeUnlinked = allowedDestinations.some(
+      ({ href }) => href === null,
+    );
+    return { unreadCount, allowedHrefs, includeUnlinked };
+  }
+
   private async listAuthorized(
     recipientUserId: string,
     limit: number,
@@ -82,22 +141,8 @@ export class NotificationsRepository {
       }
     };
 
-    const destinations = await notifications.groupBy({
-      by: ['href'],
-      where: { recipientUserId, readAt: null },
-      _count: { _all: true },
-    });
-    const allowedDestinations = destinations.filter(allowed);
-    const unreadCount = allowedDestinations.reduce(
-      (count, row) => count + row._count._all,
-      0,
-    );
-    const allowedHrefs = allowedDestinations.flatMap(({ href }) =>
-      href === null ? [] : [href],
-    );
-    const includeUnlinked = allowedDestinations.some(
-      ({ href }) => href === null,
-    );
+    const { unreadCount, allowedHrefs, includeUnlinked } =
+      await this.unreadDestinations(transaction, recipientUserId, permissions);
     const unread = unreadCount
       ? await transaction.$queryRaw<{ id: string }[]>`
           SELECT id

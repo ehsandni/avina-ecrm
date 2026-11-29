@@ -106,3 +106,130 @@ export async function reservationRequests(read: OwnerRead) {
   }
   throw new Error('RESERVATION_LIST_LIMIT');
 }
+
+export async function flightCatalogueRecords(read: OwnerRead, pairs: boolean) {
+  const pageSchema = z.object({
+    hasMore: z.boolean(),
+    data: z
+      .array(
+        z.object({
+          id,
+          branchId: id,
+          serviceNumber: z.string(),
+          roundTripSalePrices: z.array(z.object({ returnOfferId: id })),
+        }),
+      )
+      .max(500),
+  });
+  const offers = new Map<
+    string,
+    {
+      id: string;
+      branchId: string;
+      serviceNumber: string;
+      roundTripSalePrices: { returnOfferId: string }[];
+    }
+  >();
+  for (let page = 1; page <= 250; page++) {
+    const result = pageSchema.parse(
+      await read(
+        '/ticket-catalog/offers/management?includePast=true&page=' + page,
+      ),
+    );
+    for (const offer of result.data) {
+      if (offers.has(offer.id)) throw new Error('FLIGHT_LIST_CHANGED');
+      offers.set(offer.id, offer);
+    }
+    if (result.hasMore) {
+      if (result.data.length !== 500) throw new Error('INCOMPLETE_FLIGHT_PAGE');
+      continue;
+    }
+    const rows: RecordRow[] = [];
+    for (const offer of offers.values()) {
+      if (!pairs) {
+        rows.push({
+          id: offer.id,
+          label: offer.serviceNumber || offer.id,
+          branch: offer.branchId,
+        });
+        continue;
+      }
+      const returns = new Set<string>();
+      for (const price of offer.roundTripSalePrices) {
+        const inbound = offers.get(price.returnOfferId);
+        if (!inbound) continue;
+        if (returns.has(inbound.id))
+          throw new Error('DUPLICATE_ROUND_TRIP_PRICE');
+        returns.add(inbound.id);
+        rows.push({
+          id: offer.id + ':' + inbound.id,
+          label: offer.serviceNumber + ' / ' + inbound.serviceNumber,
+          branch: offer.branchId,
+        });
+      }
+    }
+    return { rows, hasBranch: true, hasCompany: false };
+  }
+  throw new Error('FLIGHT_LIST_LIMIT');
+}
+
+export async function websiteOrderRecords(read: OwnerRead) {
+  const schema = z.object({
+    data: z.array(
+      z.object({
+        id,
+        branchId: id,
+        number: id,
+        company: z.object({ id, persianName: id }).nullable(),
+      }),
+    ),
+    scannedContractIds: z.array(id).max(50),
+    contracts: z.object({
+      page: integer,
+      total: integer,
+      pageSize: z.literal(50),
+    }),
+  });
+  const scanned = new Set<string>();
+  const rows = new Map<
+    string,
+    {
+      id: string;
+      label: string;
+      branch: string;
+      company: { id: string; name: string } | null;
+    }
+  >();
+  let total: number | undefined;
+  for (let page = 1; page <= 250; page++) {
+    const result = schema.parse(
+      await read('/sales/website-order-report?page=' + page),
+    );
+    if (
+      result.contracts.page !== page ||
+      (total !== undefined && result.contracts.total !== total)
+    )
+      throw new Error('WEBSITE_ORDER_LIST_CHANGED');
+    total = result.contracts.total;
+    for (const key of result.scannedContractIds) {
+      if (scanned.has(key)) throw new Error('WEBSITE_ORDER_LIST_CHANGED');
+      scanned.add(key);
+    }
+    for (const order of result.data) {
+      if (rows.has(order.id)) throw new Error('WEBSITE_ORDER_LIST_CHANGED');
+      rows.set(order.id, {
+        id: order.id,
+        label: order.number,
+        branch: order.branchId,
+        company: order.company
+          ? { id: order.company.id, name: order.company.persianName }
+          : null,
+      });
+    }
+    if (scanned.size === total)
+      return { rows: [...rows.values()], hasCompany: true, hasBranch: true };
+    if (scanned.size > total || !result.scannedContractIds.length)
+      throw new Error('WEBSITE_ORDER_LIST_INCOMPLETE');
+  }
+  throw new Error('WEBSITE_ORDER_LIST_LIMIT');
+}

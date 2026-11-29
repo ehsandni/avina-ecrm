@@ -1,4 +1,5 @@
 import {
+  canViewScreen,
   messagingReactionEmojisV1,
   type MessagingMessageReactionV1,
 } from '@nora/contracts';
@@ -50,6 +51,12 @@ export class MessagingService {
       data: result.contacts,
       meta: { hasMore: result.hasMore, limit: requestedLimit },
     };
+  }
+
+  unreadReport(actor: AuthenticatedActor) {
+    if (!canViewScreen(actor.permissions, 'workbench.tab.messages'))
+      throw new ForbiddenException('MESSAGES_SCREEN_RESTRICTED');
+    return this.repository.unreadReport(actor.userId, actor.branchIds);
   }
 
   async conversations(actor: AuthenticatedActor) {
