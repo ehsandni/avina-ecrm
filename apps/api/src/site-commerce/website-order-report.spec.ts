@@ -8,12 +8,10 @@ describe('website order reporting', () => {
   const actor = { userId: 'staff', branchIds: ['west'] };
   const request = { actor } as AuthenticatedRequest;
   function build(contracts: unknown[], orders: unknown[]) {
-    const list = vi
-      .fn()
-      .mockResolvedValue({
-        data: contracts,
-        meta: { page: 1, pageSize: 50, total: contracts.length },
-      });
+    const list = vi.fn().mockResolvedValue({
+      data: contracts,
+      meta: { page: 1, pageSize: 50, total: contracts.length },
+    });
     const findMany = vi.fn().mockResolvedValue(orders);
     const controller = new WebsiteOrderReportController(
       { list } as unknown as SalesService,
