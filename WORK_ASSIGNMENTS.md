@@ -1,3 +1,7 @@
+## NORA-DOCUMENT-REPORT-EVIDENCE-1129 — PC-C — ACTIVE
+
+Reserve the additive, read-only evidence fields on the existing Sales document-readiness endpoint, the Reservations evidence classifier and focused tests, and Nora's owner-record routing, renderer, bilingual labels and access tests. For a current case, readiness requires an active Finance permit and issuance of every required document. Pending handover additionally requires evidence that actual delivery has not been recorded. Unobservable issuance and handover are reported as unknown. Also reserve the read-only Procurement invoice adapter and its tests for Q181/189. Use the existing authorized Requests and invoice-record list. Reserve the dependent atlas and workflow hashes. The active allocation branch remains separate. No migration or workflow write.
+
 ## NORA-ALLOCATION-EVIDENCE-1129 — PC-C — ACTIVE
 
 Reserve the additive Sales contract list projection for native passenger/service allocation IDs in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts; the Nora owner-record intent, record report, focused tests, dependent workflow fingerprints and additive English labels. Consumer is the authenticated ERP reporting planner. Preserve hidden contracts, scoped permissions, legacy list responses and registered ownership. No migration or dependency change.

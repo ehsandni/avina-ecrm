@@ -7,6 +7,7 @@ import { requestDisplayLanguage } from '../common/i18n/language';
 import { SalesProfitService } from './sales-profit.service';
 import { ForbiddenException } from '@nestjs/common';
 import { TravelWorkflowService } from '../reservations/travel-workflow.service';
+import { requiredDocumentEvidence } from '../reservations/required-document-evidence.public';
 import { ReservationTicketDocumentsService } from '../reservations/reservation-ticket-documents';
 import { isFloatingSalesContract } from '@nora/contracts';
 import { FinanceDeliveryService } from '../finance/document-delivery/finance-delivery.module';
@@ -118,6 +119,11 @@ export class SalesController {
             contract.status,
           ) &&
           intake.workflow.supplierStatus !== 'CANCELLED',
+        requiredDocuments: requiredDocumentEvidence(
+          intake.snapshot,
+          intake.workflow,
+          intake.ticketDocuments,
+        ),
         financeApproved: authorization.approved,
         tickets: intake.ticketDocuments.length,
         insured: intake.workflow.insuranceIssued,

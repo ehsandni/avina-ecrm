@@ -194,5 +194,15 @@
   "متقاضیان ویزای تخصیص یافته": "Passengers assigned visa services",
   "پرداخت های خرید": "Purchase payments",
   "پرداخت های تامین کنندگان": "Supplier payments",
-  "هر پرداخت ثبت‌شده به تأمین‌کننده یک‌بار شمرده شد. اقساط جداگانه هر کدام یک پرداخت هستند.": "Each recorded supplier transaction is counted once. Separate installments count as separate payments."
+  "هر پرداخت ثبت‌شده به تأمین‌کننده یک‌بار شمرده شد. اقساط جداگانه هر کدام یک پرداخت هستند.": "Each recorded supplier transaction is counted once. Separate installments count as separate payments.",
+  "پرونده های آماده تحویل": "Cases ready for delivery",
+  "پرونده های در انتظار تحویل": "Cases pending handover",
+  "تعداد قطعی کل هنوز قابل تعیین نیست.": "The exact total cannot yet be established.",
+  "مجوز و صدور مدرک، تحویل واقعی به مسافر را اثبات نمی‌کنند.": "Release and issuance do not establish actual handover to the passenger.",
+  "تفکیک زیر فقط شامل پرونده‌های قطعی است.": "The breakdown covers verified cases only.",
+  "فاکتورهای خرید": "Purchase invoices",
+  "مبنا هر فاکتور ثبت‌شده در تب فاکتورهای خرید، در همهٔ وضعیت‌هاست.": "Each invoice recorded in the purchase invoices tab is counted once, across all statuses.",
+  "پرونده با مجوز معتبر و صدور کاملِ مستند —": "Cases released with complete issuance evidence —",
+  "پرونده‌هایی که برای تعیین انتظار تحویل به شواهد بیشتری نیاز دارند —": "Cases needing further evidence of pending handover —",
+  "پرونده با پوشش مدرک نامشخص —": "Cases with incomplete issuance evidence —"
 }

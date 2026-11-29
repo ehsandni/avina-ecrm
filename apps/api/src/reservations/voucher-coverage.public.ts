@@ -14,7 +14,10 @@ export type VoucherEvidence = {
   coverage: unknown;
 };
 
-export function stayVoucherStatus(stay: IssuedStay, evidence: VoucherEvidence) {
+export function stayVoucherStatus(
+  stay: IssuedStay,
+  evidence: Pick<VoucherEvidence, 'hasRevision' | 'issued' | 'coverage'>,
+) {
   if (!evidence.hasRevision || evidence.issued === 'false') return 'missing';
   if (evidence.issued !== 'true' || !Array.isArray(evidence.coverage))
     return 'unknown';
