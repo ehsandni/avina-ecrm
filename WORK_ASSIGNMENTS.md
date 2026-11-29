@@ -1,6 +1,6 @@
 ## NORA-REPORT-COMPLETENESS-1129 — PC-C — ACTIVE
 
-Base develop 7e2533a45. Reserve the Nora rolling Sales report reader, renderer, their focused tests, and acceptance notes. Preserve the existing permission and business predicates.
+Base develop 7e2533a45. Reserve the Nora rolling Sales report reader, renderer, their focused tests, and acceptance notes. Preserve the existing permission and business predicates. Reserve the generated workflow coverage inventory fingerprint for this reader.
 
 ## LEDGER-VOUCHERS-1128 — PC-D — REVIEW
 
