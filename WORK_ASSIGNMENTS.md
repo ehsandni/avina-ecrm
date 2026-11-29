@@ -1,3 +1,7 @@
+## NORA-REPORT-COMPLETENESS-1129 — PC-C — ACTIVE
+
+Base develop 7e2533a45. Reserve the Nora rolling Sales report reader, renderer, their focused tests, and acceptance notes. Preserve the existing permission and business predicates. Reserve the generated workflow coverage inventory fingerprint for this reader.
+
 ## LEDGER-VOUCHERS-1128 — PC-D — REVIEW
 
 Ledger document forms, voucher list presets, authorized attachment indicators, print, and source-linked turnover. The Documents owner supplies a batch presence lookup. The additive optional journal field preserves existing consumers. Reference gaps and the verified routes are recorded in docs/tasks/LEDGER-VOUCHERS-1128.md.

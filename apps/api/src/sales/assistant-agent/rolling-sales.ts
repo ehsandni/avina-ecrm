@@ -153,8 +153,8 @@ async function readStandardSales(
           currencyCode,
           amount: sumSalesDecimals(values),
         })).sort((a, b) => a.currencyCode.localeCompare(b.currencyCode)),
-        rows: rows.slice(0, 10),
-        truncated: rows.length > 10,
+        rows: rows.slice(0, 50),
+        truncated: rows.length > 50,
       };
     },
     { isolationLevel: 'RepeatableRead', timeout: 8000 },

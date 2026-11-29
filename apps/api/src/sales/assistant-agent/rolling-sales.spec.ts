@@ -86,7 +86,7 @@ describe('rolling contractual sales', () => {
       ...rollingSalesFilter(asOf),
     });
     expect(result.total).toBe(12);
-    expect(result.rows).toHaveLength(10);
+    expect(result.rows).toHaveLength(12);
     expect(result.rows.map((row) => row.number)).not.toContain('n1');
     expect(result.missingAmounts).toBe(1);
     expect(
@@ -95,7 +95,7 @@ describe('rolling contractual sales', () => {
       ['EUR', 11],
       ['USD', 111.1],
     ]);
-    expect(result.truncated).toBe(true);
+    expect(result.truncated).toBe(false);
     const summary = await readStandardSalesSummary(
       db as unknown as DatabaseClient,
       {
