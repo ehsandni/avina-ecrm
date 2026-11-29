@@ -34,6 +34,8 @@ type Records = {
   rows: Row[];
   hasBranch: boolean;
   hasCompany: boolean;
+  source?: string;
+  observedAt?: string;
   sharedDefinitions?: true;
 };
 const count = z.number().int().safe().nonnegative();
@@ -67,6 +69,8 @@ const hrefs: Record<RecordSubject, string> = {
   callbacks: '/customer-affairs/call-center',
   reservationRequests: '/reservations',
   flightServices: '/ticket-purchases',
+  flightAllocations: '/sales',
+  visaApplicants: '/sales',
   flightDefinitions: '/ticket-management',
   pricedFlightPairs: '/ticket-management',
   hotelRates: '/reservations/hotel-rates',
@@ -89,6 +93,7 @@ const hrefs: Record<RecordSubject, string> = {
   permitExceptions: '/finance/delivery',
   pendingReceipts: '/finance/requests',
   approvedReceipts: '/finance/requests',
+  supplierTransactions: '/finance/requests',
   pettyExpenses: '/purchases',
   pettyFunds: '/purchases',
   postedJournals: '/finance/accounting/general-ledger/documents',
@@ -140,6 +145,7 @@ const sale = z.object({
   contractNumber: id,
   branchId: id,
   settlementStatus: id,
+  allocationRows: z.array(z.object({ id })).optional(),
   passengerRows: z.array(z.object({ id, displayName: z.string() })).optional(),
   hasDiscount: z.boolean().optional(),
   confirmedAt: z.string().datetime().nullable().optional(),
@@ -154,6 +160,18 @@ async function sales(subject: RecordSubject, read: Read): Promise<Records> {
     sortDirection: 'asc',
     pageSize: '50',
   });
+  if (subject === 'flightAllocations' || subject === 'visaApplicants') {
+    filter.set(
+      'serviceKind',
+      subject === 'flightAllocations' ? 'FLIGHT' : 'VISA',
+    );
+    filter.set(
+      'reportProjection',
+      subject === 'flightAllocations'
+        ? 'FLIGHT_ALLOCATIONS'
+        : 'VISA_APPLICANTS',
+    );
+  }
   if (subject === 'registeredContracts') filter.set('recordSet', 'REGISTERED');
   if (subject === 'salePassengers')
     filter.set('reportProjection', 'PASSENGER_ROWS');
@@ -197,6 +215,17 @@ async function sales(subject: RecordSubject, read: Read): Promise<Records> {
       const company = r.issuerCompany
         ? { id: r.issuerCompany.id, name: r.issuerCompany.persianName }
         : null;
+      if (subject === 'flightAllocations' || subject === 'visaApplicants') {
+        const items = r.allocationRows;
+        if (!items || new Set(items.map((a) => a.id)).size !== items.length)
+          throw new Error('INCOMPLETE_ALLOCATIONS');
+        return items.map((a) => ({
+          id: a.id,
+          label: r.contractNumber,
+          branch: r.branchId,
+          company,
+        }));
+      }
       if (subject === 'salePassengers') {
         if (!r.passengerRows) throw new Error('MISSING_PASSENGER_ROWS');
         return r.passengerRows.map((p) => ({
@@ -644,6 +673,27 @@ async function loadRecords(
       })),
     };
   }
+  if (subject === 'supplierTransactions') {
+    const result = z
+      .object({
+        data: z.array(z.object({ id, branchId: id })),
+        observedAt: z.string().datetime(),
+      })
+      .parse(await read('/finance/reports/supplier-transactions'));
+    if (new Set(result.data.map((r) => r.id)).size !== result.data.length)
+      throw Error('DUPLICATE_SUPPLIER_PAYMENT');
+    return {
+      rows: result.data.map((r) => ({
+        id: r.id,
+        label: r.id,
+        branch: r.branchId,
+      })),
+      hasBranch: true,
+      hasCompany: false,
+      observedAt: result.observedAt,
+      source: 'finance/reports/supplier-transactions',
+    };
+  }
   if (route === '/finance/requests') {
     const receipts = z
       .array(
@@ -840,6 +890,10 @@ export async function runOwnerRecordReport(
     return issue('denied', 'دامنهٔ شعب پاسخ با دسترسی حساب تطبیق ندارد.');
   const total = 'تعداد ' + title + ' در محدودهٔ مجاز: ' + fact(rows.length);
   const lines = [total];
+  if (subject === 'supplierTransactions')
+    lines.push(
+      'هر پرداخت ثبت‌شده به تأمین‌کننده یک‌بار شمرده شد. اقساط جداگانه هر کدام یک پرداخت هستند.',
+    );
   if (subject === 'postedJournals' || subject === 'draftJournals')
     lines.push('بازه: همهٔ دوره‌های مالی دفاتر مجاز.');
   let status: AnswerPart['status'] = rows.length ? 'answer' : 'empty';
@@ -941,8 +995,8 @@ export async function runOwnerRecordReport(
     question,
     status,
     text: lines.join('\n'),
-    observedAt: new Date().toISOString(),
-    source: href.slice(1),
+    observedAt: data.observedAt ?? new Date().toISOString(),
+    source: data.source ?? href.slice(1),
     links: [{ href, label: 'مشاهده در پنل' }],
   };
 }

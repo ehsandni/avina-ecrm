@@ -52,6 +52,7 @@ import { SalesService } from '../sales/sales.service';
 import { ProcurementPublicService } from '../procurement/procurement-public.service';
 import { FinanceDeliveryService } from './document-delivery/finance-delivery.module';
 import { FinanceTicketCostService } from './ticket-cost/finance-ticket-cost.service';
+import { supplierTransactionReport } from './supplier-transaction-report';
 import { readFinanceHistory } from './finance-history';
 import { readFinanceInvoiceQueueStates } from './operations/finance-invoice-queue-read';
 import type { FinanceHistoryQueryV1 } from '@nora/contracts';
@@ -183,6 +184,15 @@ export class FinanceInboxService {
         actor,
       ),
     };
+  }
+
+  supplierTransactionRecords(actor: AuthenticatedActor) {
+    return supplierTransactionReport(
+      this.database,
+      this.reservations,
+      this.companyScope,
+      actor,
+    );
   }
 
   async salesReceiptRecords(actor: AuthenticatedActor) {

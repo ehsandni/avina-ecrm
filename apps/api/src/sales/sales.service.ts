@@ -1021,6 +1021,29 @@ export class SalesService {
     return {
       data: details.map((detail, index) => ({
         ...summary(detail),
+        ...(query.reportProjection === 'FLIGHT_ALLOCATIONS' ||
+        query.reportProjection === 'VISA_APPLICANTS'
+          ? {
+              allocationRows: result.data[index]!.passengers.flatMap(
+                (passenger) => {
+                  const kind =
+                    query.reportProjection === 'FLIGHT_ALLOCATIONS'
+                      ? 'FLIGHT'
+                      : 'VISA';
+                  const matches = passenger.allocations.filter(
+                    (a) =>
+                      a.service.kind === kind &&
+                      a.service.contractId === detail.id,
+                  );
+                  return kind === 'VISA'
+                    ? matches.length
+                      ? [{ id: passenger.id }]
+                      : []
+                    : matches.map((a) => ({ id: a.id }));
+                },
+              ),
+            }
+          : {}),
         ...(query.reportProjection === 'PASSENGER_ROWS'
           ? {
               passengerRows: detail.passengersDetail.map((p) => ({
