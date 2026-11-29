@@ -528,15 +528,13 @@ it('reads distinct contract/hotel pairs through the native register and retains 
       { hotelId: 'b', hotelNameSnapshot: 'نمونه' },
     ],
   };
-  const read = vi
-    .fn()
-    .mockResolvedValue({
-      data: [
-        row,
-        { ...row, id: 'future', confirmedAt: '2999-01-01T00:00:00.000Z' },
-      ],
-      meta: { page: 1, total: 2 },
-    });
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      row,
+      { ...row, id: 'future', confirmedAt: '2999-01-01T00:00:00.000Z' },
+    ],
+    meta: { page: 1, total: 2 },
+  });
   const req = ownerRecordRequest(question)!;
   expect(req.subject).toBe('hotelReservations');
   const result = await runOwnerRecordReport(
@@ -554,12 +552,10 @@ it('reads distinct contract/hotel pairs through the native register and retains 
   expect(query.get('reportProjection')).toBe('FINALIZED_HOTELS');
   expect(query.get('recordSet')).toBe('REGISTERED');
   expect(query.get('createdTo')).toBe(result.observedAt);
-  const noEvidence = vi
-    .fn()
-    .mockResolvedValue({
-      data: [{ ...row, bookedHotels: undefined }],
-      meta: { page: 1, total: 1 },
-    });
+  const noEvidence = vi.fn().mockResolvedValue({
+    data: [{ ...row, bookedHotels: undefined }],
+    meta: { page: 1, total: 1 },
+  });
   await expect(
     runOwnerRecordReport(question, req, actor, context, noEvidence),
   ).rejects.toThrow('INCOMPLETE_HOTEL_BOOKINGS');
