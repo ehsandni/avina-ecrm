@@ -145,7 +145,7 @@ describe('source package generator archive', () => {
     expect(html).toContain('vendor/html2canvas.js');
     expect(html).toContain('vendor/jspdf.js');
     expect(html).toContain('mode-loader.js');
-    expect(loader).toContain("'banner.js?v=20261015'");
+    expect(loader).toContain("'banner.js?v=20261130'");
     expect(html.indexOf('daily-packages.js')).toBeLessThan(
       html.indexOf('app.js?'),
     );

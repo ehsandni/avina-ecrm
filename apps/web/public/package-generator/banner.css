@@ -35,3 +35,6 @@
 .reference-banner .banner-page-number{bottom:2px;font-size:10px}
 .reference-clean-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .mode-load-status{margin-right:auto;color:#526787;font-size:11px}.mode-load-status.error{color:#ad372d}
+
+/* Excel combinations keep every hotel name and currency visible. */
+.crm-sale-prices .banner-hotel-name span,.crm-sale-prices .banner-hotel-service span,.crm-sale-prices .banner-hotel-price span{white-space:normal;overflow-wrap:anywhere}

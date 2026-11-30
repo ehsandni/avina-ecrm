@@ -12,6 +12,7 @@ import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { getPublicApiBaseUrl } from '@/lib/environment';
 import { packagePricingApi } from '../api/client';
 import { FloatingPriceRows } from './floating-price-rows';
+import { ExcelPackageBanner } from './excel-package-banner';
 
 const errorText = (error: unknown) =>
   error instanceof Error
@@ -198,6 +199,12 @@ export function CharterExcelPricing({
                 </ul>
               )}
               <FloatingPriceRows rows={preview.rows} showSource exactMoney />
+              <ExcelPackageBanner
+                tour={tour.package}
+                rows={preview.rows}
+                sourceId={`${tour.id}:preview:${preview.digest.slice(0, 12)}`}
+                disabled={busy}
+              />
               <Button
                 className="w-fit"
                 disabled={busy || !canManage || tour.remainingCapacity < 1}
@@ -213,6 +220,12 @@ export function CharterExcelPricing({
                 قیمت فروش چارتر ثبت شد · نسخه {published.version}
               </h3>
               <FloatingPriceRows rows={published.rows} showSource exactMoney />
+              <ExcelPackageBanner
+                tour={tour.package}
+                rows={published.rows}
+                sourceId={`${tour.id}:charter:${published.version}`}
+                disabled={busy}
+              />
             </>
           )}
         </>
