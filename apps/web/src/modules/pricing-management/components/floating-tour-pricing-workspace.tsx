@@ -14,6 +14,7 @@ import { useAccessPermissions } from '@/modules/iam/access-context';
 import { packagePricingApi } from '../api/client';
 import { FloatingPriceRows } from './floating-price-rows';
 import { FloatingRegisteredPeriods } from './floating-registered-periods';
+import { ExcelPackageBanner } from './excel-package-banner';
 import {
   FloatingPackageFlights,
   packageFlightInput,
@@ -505,6 +506,23 @@ export function FloatingTourPricingWorkspace() {
             </section>
           )}
           <FloatingPriceRows rows={preview.rows} showSource />
+          {activeTour && (
+            <ExcelPackageBanner
+              tour={activeTour}
+              rows={preview.rows}
+              sourceId={`${id}:preview:${preview.digest.slice(0, 12)}`}
+              monthly={
+                preview.options.mode === 'MONTHLY'
+                  ? {
+                      calendar: preview.options.calendar ?? 'PERSIAN',
+                      months: preview.options.months ?? [],
+                      rows: preview.rows,
+                    }
+                  : null
+              }
+              disabled={busy}
+            />
+          )}
           <Button disabled={busy || !canManage} onClick={() => void run(true)}>
             ثبت نهایی قیمت فروش
           </Button>
@@ -533,6 +551,7 @@ export function FloatingTourPricingWorkspace() {
             <FloatingRegisteredPeriods
               catalog={catalog}
               tourId={id}
+              tour={activeTour}
               session={session}
               canManage={canManage}
               busy={busy}

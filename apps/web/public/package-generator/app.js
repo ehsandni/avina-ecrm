@@ -37,7 +37,7 @@ function moneyText(v){if(unavailable(v))return '—';const n=PackageSummary.mone
 function defaultServices(){if($('template').value.startsWith('istanbul-'))return 'پرواز رفت و برگشت تابان، ترانسفر فرودگاهی، گشت نیم‌روزی، پرواز داخلی، سیم‌کارت، بیمه مسافرتی، تور لیدر فارسی‌زبان، اقامت در هتل با صبحانه';return $('template').value==='nss'?'پرواز رفت و برگشت ایران ایرتور، ترانسفر فرودگاهی، راهنمای فارسی‌زبان، اقامت در هتل با خدمات درج‌شده، بیمه مسافرتی، سیم‌کارت، گشت شهری با ناهار و ترانسفر رفت و برگشت هتل بازار جواهر آنتالیا.':'پرواز رفت و برگشت ایران ایرتور، ترانسفر فرودگاهی، راهنمای فارسی‌زبان، اقامت در هتل با خدمات درج‌شده، بیمه مسافرتی';}
 function columns(){
  const p=profile(),d=state.data,thai=p.style.startsWith('thailand-'),cols=[{key:'hotel',label:'نام هتل'}];if(p.style==='combined'||p.style==='antalya-airtour')cols.push({key:'city',label:p.style==='antalya-airtour'?'منطقه':'شهر'});if(p.style==='spain-combined')cols.push({key:'stars',label:'ستاره'});if((d.hasRoom&&p.style!=='combined'&&!thai)||p.style==='antalya')cols.push({key:'room',label:'نوع اتاق'});cols.push({key:'service',label:thai&&d.hasRoom?'درجه / اتاق':'خدمات'});
- for(const key of d.priceKeys)cols.push({key,label:{double:'دوتخته',single:'یک تخت',extra:'اضافه',child:'کودک با تخت',small:p.style.startsWith('malaysia-')||thai?'کودک بدون تخت':'کودک ۲–۶ سال'}[key]});
+ for(const key of d.priceKeys)cols.push({key,label:d.priceLabels?.[key]||{double:'دوتخته',single:'یک تخت',extra:'اضافه',child:'کودک با تخت',small:p.style.startsWith('malaysia-')||thai?'کودک بدون تخت':'کودک ۲–۶ سال'}[key]});
  if(cols.length===p.columns.length)cols.forEach((c,i)=>c.width=p.columns[i]);else{let rem=100;for(const c of cols){if(c.key==='hotel')c.width=30;if(c.key==='room')c.width=22;if(c.key==='city')c.width=12;if(c.key==='service')c.width=12;if(c.width)rem-=c.width;}const rest=cols.filter(c=>!c.width);rest.forEach(c=>c.width=rem/rest.length);}return cols;
 }
 function headerBox(){return profile().headerBox||{combined:[216,271,879,37],antalya:[212,234,879,31],kus:[247,264,849,38],bodrum:[238,286,740,40],nss:[238,282,750,31]}[profile().style];}
@@ -198,7 +198,7 @@ function updateWarnings(){
  if(profile().gallery){window.PackageGallery?.render();return;}
  const warnings=[...(state.data?.warnings||[])],unknown=unmarkedPrices();
 
- const missing=state.data?profile().cardSlots.filter(s=>unavailable(state.cards[s.key]?.value)).map(s=>window.PackageCards?.title(s)??s.label):[];if(missing.length)warnings.push('این مبالغ در شیت منبع نبودند و با «—» نمایش داده می‌شوند: '+missing.join('، '));if(state.layoutError)warnings.push('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
+ const missing=state.data&&!state.data.saleTableOnly?profile().cardSlots.filter(s=>unavailable(state.cards[s.key]?.value)).map(s=>window.PackageCards?.title(s)??s.label):[];if(missing.length)warnings.push('این مبالغ در شیت منبع نبودند و با «—» نمایش داده می‌شوند: '+missing.join('، '));if(state.layoutError)warnings.push('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
  $('warnings').replaceChildren(...warnings.map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));const blocked=!state.data||state.busy||window.PackageEditor?.pending||state.layoutError||unknown&&!$('unit').value;$('png').disabled=blocked;$('pdf').disabled=blocked;updateDownloadNotice();
 }
 function drawCards(){return ScrollPosition.keep(()=>drawCardsContents());}
@@ -272,4 +272,4 @@ $('downloadUnit').addEventListener('change',()=>{if(state.busy)return;$('unit').
 $('png').addEventListener('click',()=>exportPackage('png'));$('pdf').addEventListener('click',()=>exportPackage('pdf'));syncTemplateOptions($('templateCountry').value,$('template').value);drawCards();render();
 
 window.PackageDailyPublisher?.register('png',()=>exportPackage('pdf',true));
-window.PackagePricingBridge?.connect(applyData);
+window.PackagePricingBridge?.connect(d=>{applyData(d);window.BannerEditor?.importPricing(d);if(d.saleTableOnly)void window.PackageGeneratorModeLoader?.showBanner();});

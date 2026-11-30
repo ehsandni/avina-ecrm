@@ -7274,5 +7274,14 @@
   "سند حذف شود؟ سابقهٔ حذف در فهرست اسناد حذف‌شده نمایش داده می‌شود.": "Delete these vouchers? Their deletion history will appear in the deleted vouchers list.",
   "برای خروجی، محدوده گردش حساب را کوچک‌تر کنید.": "Narrow the account movement filters before exporting.",
   "الگو *": "Template *",
-  "صدور سند اتوماتیک": "Issue automatic voucher"
+  "صدور سند اتوماتیک": "Issue automatic voucher",
+  "خروجی بنر": "Export banner",
+  "خروجی بنر پکیج از قیمت فروش اکسل": "Package banner from Excel sale prices",
+  "انتخاب بازهٔ بنر": "Select banner period",
+  "هتل‌ها و قیمت‌های نفری به پکیج‌جنریتور منتقل می‌شوند؛ قالب را انتخاب و خروجی تصویر را دریافت کنید.": "Hotels and per-person prices are sent to the package generator. Choose a template and export the image.",
+  "ویژه ماه ·": "Monthly offer ·",
+  "مبنای قیمت بنر": "Banner price category",
+  "قیمت از اکسل فروش خوانده شده است؛ برای تغییر مبلغ، قیمت فروش را ویرایش کنید.": "This price comes from the sales Excel file. Edit the sale price to change the amount.",
+  "· نرخ نفری": "· Per-person price",
+  "هتل‌ها و قیمت‌ها از اکسل فروش وارد شده‌اند؛ عکس هتل را می‌توانید اضافه کنید.": "Hotels and prices were imported from the sales Excel file. You can add hotel photos."
 }

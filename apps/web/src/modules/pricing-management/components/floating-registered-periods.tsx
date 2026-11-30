@@ -6,11 +6,13 @@ import {
   type FloatingTourSaleRow,
   type FloatingTourPeriodChangeV1,
   type LoginResponse,
+  type TourPackageV1,
 } from '@nora/contracts';
 import { Button, Card } from '@/components/ui';
 import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { packagePricingApi } from '../api/client';
+import { ExcelPackageBanner } from './excel-package-banner';
 
 const groups = [
   ['double', 'دو تخته'],
@@ -46,6 +48,7 @@ function PeriodCard({
   period,
   catalog,
   tourId,
+  tour,
   session,
   canManage,
   busy,
@@ -54,6 +57,7 @@ function PeriodCard({
   period: ReturnType<typeof floatingRegisteredPeriods>[number];
   catalog: FloatingTourSaleSet;
   tourId: string;
+  tour?: TourPackageV1 | undefined;
   session: LoginResponse;
   canManage: boolean;
   busy: boolean;
@@ -178,6 +182,15 @@ function PeriodCard({
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
+          {tour && (
+            <ExcelPackageBanner
+              tour={tour}
+              rows={period.rows.map(({ row }) => row)}
+              sourceId={`${tourId}:${catalog.version}:${period.rows[0]!.index}:${period.monthly ? 'month' : 'date'}`}
+              monthly={period.monthly ? catalog.monthly : null}
+              disabled={busy || pending || dirty || stopped}
+            />
+          )}
           <Button
             disabled={!canManage || busy || pending || dirty}
             onClick={() => void save({ action: stopped ? 'RESUME' : 'STOP' })}
@@ -380,6 +393,7 @@ function PeriodCard({
 export function FloatingRegisteredPeriods(props: {
   catalog: FloatingTourSaleSet;
   tourId: string;
+  tour?: TourPackageV1 | undefined;
   session: LoginResponse;
   canManage: boolean;
   busy: boolean;
