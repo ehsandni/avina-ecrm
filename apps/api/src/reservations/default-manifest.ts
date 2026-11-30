@@ -21,17 +21,37 @@ export interface DefaultManifestRow {
   passportExpiryDate: string;
 }
 
-/** Keep the operational override first; legacy snapshots can derive age on travel day. */
+/** Use age on the flight day; explicit operational corrections take precedence. */
 export function defaultManifestAge(
   age: string | undefined,
   birthDate: string | null | undefined,
   travelDay: string,
+  override?: string,
 ): string {
+  if (override) {
+    const label = defaultManifestAge(override, null, '');
+    if (label) return label;
+  }
+  if (age !== undefined && birthDate && /^\d{4}-\d{2}-\d{2}$/.test(travelDay)) {
+    const derived = defaultManifestAge(undefined, birthDate, travelDay);
+    if (age !== undefined && derived) return derived;
+  }
   if (age === 'INF' || age === 'INFANT') return 'INFANT';
   if (age === 'CHD' || age === 'CHILD' || age?.startsWith('CHD_'))
     return 'CHILD';
   if (age === 'ADT' || age === 'ADL' || age === 'ADULT') return 'ADULT';
-  if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return '';
+  if (
+    !birthDate ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(travelDay)
+  )
+    return '';
+  const travel = new Date(travelDay + 'T00:00:00Z');
+  if (
+    Number.isNaN(travel.valueOf()) ||
+    !travel.toISOString().startsWith(travelDay)
+  )
+    return '';
   const birth = new Date(birthDate + 'T00:00:00Z');
   if (
     Number.isNaN(birth.valueOf()) ||
