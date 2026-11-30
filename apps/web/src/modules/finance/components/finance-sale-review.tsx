@@ -1,4 +1,5 @@
 'use client';
+import { FinanceContractWorkflowPanel } from './finance-contract-workflow';
 import { useRef, useState } from 'react';
 import type {
   FinanceInboxItemV1,
@@ -202,6 +203,9 @@ export function FinanceSaleReview({
             ))}
           </div>
         </>
+      )}
+      {review?.workflowVersion === 2 && (
+        <FinanceContractWorkflowPanel contractId={item.sourceReference} />
       )}
       {error && (
         <p role="alert" className="text-destructive">

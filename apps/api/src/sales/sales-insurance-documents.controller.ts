@@ -40,7 +40,7 @@ export class SalesInsuranceDocumentsController {
   ) {
     await this.sales.detail(id, req.actor);
     const intake = await this.travel.forContract(id, req.actor.branchIds);
-    await this.assertReleased(id);
+    await this.assertReleased(id, req.actor);
     return this.insurance.summary(intake.id, req.actor, id);
   }
   @Get('pdf/:policyId')
@@ -53,7 +53,7 @@ export class SalesInsuranceDocumentsController {
   ) {
     await this.sales.detail(id, req.actor);
     const intake = await this.travel.forContract(id, req.actor.branchIds);
-    await this.assertReleased(id);
+    await this.assertReleased(id, req.actor);
     const result = await this.insurance.download(
       intake.id,
       req.actor,
@@ -67,8 +67,11 @@ export class SalesInsuranceDocumentsController {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     return new StreamableFile(result.bytes, { type: result.type });
   }
-  private async assertReleased(id: string) {
-    const authorization = await this.delivery.readCustomerContract(id);
+  private async assertReleased(
+    id: string,
+    actor: AuthenticatedRequest['actor'],
+  ) {
+    const authorization = await this.delivery.readCustomerContract(id, actor);
     if (!authorization.approved)
       throw new ForbiddenException(
         'مدارک مسافر تا تأیید تحویل مدارک توسط مالی در دسترس فروش نیست.',

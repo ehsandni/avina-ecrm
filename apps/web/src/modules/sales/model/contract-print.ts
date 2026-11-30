@@ -179,19 +179,48 @@ export function contractPrintHtml(
           `<div class="agreement-amount"><bdi>${contractMoney(b[field])}</bdi><span class="agreement-currency">${contractCurrency(b.currencyCode)}</span></div>`,
       )
       .join('');
+  const legacyPaymentTerms =
+    c.paymentTerms?.version === 1 ? c.paymentTerms : undefined;
   const chequeTerms =
     c.paymentTerms?.mode === 'CHECK'
       ? `<p class="note"><b>فروش چکی · سود ماهیانه ۵٪ روی مانده خرید</b></p>${salesPrincipal(
           c.priceComponents,
         )
           .map((total) => {
-            const plan = c.paymentTerms!.plans.find(
+            const plan = legacyPaymentTerms!.plans.find(
               (p) => p.currencyCode === total.currencyCode,
             )!;
             const result = calculateSalesCheque(total.amount, plan);
             return `<p class="note">${contractCurrency(total.currencyCode)} · مبلغ خرید: ${e(contractMoney(total.amount))} · پیش‌پرداخت: ${e(contractMoney(plan.downPayment))} · سود کل: ${e(contractMoney(result.fee))} · ${plan.months} چک · اولین سررسید: ${e(date(plan.firstDueDate))}</p>`;
           })
           .join('')}`
+      : '';
+  const agreedTerms =
+    c.paymentTerms?.version === 2
+      ? c.paymentTerms.plans
+          .map(
+            (p) =>
+              '<p class="note">' +
+              e(contractCurrency(p.currencyCode)) +
+              ' · پرداخت اولیه ' +
+              e(contractMoney(p.downPayment)) +
+              (p.balanceDueAt
+                ? ' · سررسید مانده ' + e(date(p.balanceDueAt))
+                : '') +
+              p.installments
+                .map(
+                  (r, i) =>
+                    ' · قسط ' +
+                    (i + 1) +
+                    ' ' +
+                    e(contractMoney(r.amount)) +
+                    ' ' +
+                    e(date(r.dueAt)),
+                )
+                .join('') +
+              '</p>',
+          )
+          .join('')
       : '';
   const kind = (k: string) =>
     ({
@@ -600,7 +629,7 @@ ${
         })
         .join('')}</tbody></table></section>`
     : `<section class="passengers passenger-services">${heading(2, 'PASSENGER SERVICES', 'خدمات هر مسافر')}<table><colgroup><col width="4%"><col width="19%"><col width="10%"><col width="6%"><col width="6%"><col width="12%"><col width="12%"><col width="7%"><col width="7%"><col width="17%"></colgroup><thead><tr><th>ردیف</th><th>نام مسافر</th><th>رده سنی</th><th>بلیط رفت</th><th>بلیط برگشت</th><th>ورود هتل</th><th>خروج هتل</th><th>ترانسفر رفت</th><th>ترانسفر برگشت</th><th>سایر خدمات</th></tr></thead><tbody>${serviceRows}</tbody></table></section>
-<section class="passengers passenger-prices">${heading(3, 'PASSENGERS & PRICING', 'قیمت هر مسافر')}<table><colgroup>${passengerColumns}</colgroup><thead><tr><th>ردیف</th><th>نام مسافر</th><th>رده سنی</th><th>قیمت ریالی</th><th>قیمت ارزی</th>${showDiscount ? '<th>تخفیف</th>' : ''}${showCommission ? '<th>کمیسیون</th>' : ''}<th>توضیحات</th></tr></thead><tbody>${rows}</tbody></table><div class="financial-summary"><div class="summary-grid"><div class="summary-card"><b>قیمت توافق‌شده قرارداد</b><div class="summary-value">${c.paymentTerms?.mode === 'CHECK' || c.servicesDetail.some((s) => s.metadata?.automaticFlightRoomTotalV1 === true) ? moneyRows('amount') : (agreementTotal ?? moneyRows('amount'))}</div></div></div>${chequeTerms}</div></section>
+<section class="passengers passenger-prices">${heading(3, 'PASSENGERS & PRICING', 'قیمت هر مسافر')}<table><colgroup>${passengerColumns}</colgroup><thead><tr><th>ردیف</th><th>نام مسافر</th><th>رده سنی</th><th>قیمت ریالی</th><th>قیمت ارزی</th>${showDiscount ? '<th>تخفیف</th>' : ''}${showCommission ? '<th>کمیسیون</th>' : ''}<th>توضیحات</th></tr></thead><tbody>${rows}</tbody></table><div class="financial-summary"><div class="summary-grid"><div class="summary-card"><b>قیمت توافق‌شده قرارداد</b><div class="summary-value">${c.paymentTerms?.mode === 'CHECK' || c.servicesDetail.some((s) => s.metadata?.automaticFlightRoomTotalV1 === true) ? moneyRows('amount') : (agreementTotal ?? moneyRows('amount'))}</div></div></div>${chequeTerms}${agreedTerms}</div></section>
   `
 }
 <section>${heading(4, 'FLIGHT INFORMATION', 'اطلاعات پرواز')}<table><thead><tr><th>مسیر</th><th>ایرلاین</th><th>شماره</th><th>تاریخ</th><th>ساعت</th><th>کلاس</th></tr></thead><tbody>${flights || '<tr><td colspan="6">پرواز در این قرارداد انتخاب نشده است.</td></tr>'}</tbody></table></section>

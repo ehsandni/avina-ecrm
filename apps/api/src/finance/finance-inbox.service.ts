@@ -424,7 +424,7 @@ export class FinanceInboxService {
       correctionResult.status === 'fulfilled' ? correctionResult.value : [];
     const financeBySource =
       invoiceResult.status === 'fulfilled' ? invoiceResult.value.states : null;
-    const payrollRows =
+    const scopedRows =
       await this.database.client.financeOperationalRequest.findMany({
         where: {
           kind: { not: 'PURCHASE_REVIEW' },
@@ -453,6 +453,8 @@ export class FinanceInboxService {
           requesterId: true,
           kind: true,
           hrRecordId: true,
+          contractId: true,
+          fiscalPeriodId: true,
           reference: true,
           title: true,
           party: true,
@@ -472,6 +474,29 @@ export class FinanceInboxService {
         },
         orderBy: { createdAt: 'desc' },
       });
+    const caseBranches = [
+      ...new Set(scopedRows.filter((r) => r.contractId).map((r) => r.branchId)),
+    ];
+    const caseBooks = caseBranches.length
+      ? await this.database.client.accountingBook.findMany({
+          where: {
+            branchId: { in: caseBranches },
+            active: true,
+            legalEntityId: { not: null },
+          },
+          select: { id: true, branchId: true },
+        })
+      : [];
+    const fiscalScope = currentFinanceFiscalRequest();
+    const payrollRows = scopedRows.filter(
+      (r) =>
+        !r.contractId ||
+        (r.fiscalPeriodId === fiscalScope?.period?.id &&
+          caseBooks.filter((b) => b.branchId === r.branchId).length === 1 &&
+          caseBooks.some(
+            (b) => b.branchId === r.branchId && b.id === fiscalScope?.bookId,
+          )),
+    );
     const names = new Map(
       (
         (await this.identity?.displayNames(
@@ -508,7 +533,7 @@ export class FinanceInboxService {
         direction:
           row.kind === 'PETTY_CASH_RETURN'
             ? 'RECEIPT'
-            : row.kind === 'PETTY_CASH_EXPENSE'
+            : row.contractId || row.kind === 'PETTY_CASH_EXPENSE'
               ? 'NON_CASH'
               : 'PAYMENT',
         source: ['PAYROLL', 'PAYROLL_WORKSHEET'].includes(row.kind)
@@ -518,7 +543,7 @@ export class FinanceInboxService {
           ? 'PAYROLL_REQUEST'
           : 'OPERATIONAL_REQUEST',
         sourceReference: row.id,
-        sourceContextReference: row.hrRecordId ?? row.id,
+        sourceContextReference: row.contractId ?? row.hrRecordId ?? row.id,
         contractReference: row.reference,
         title: row.title,
         partyDisplaySnapshot: row.party,

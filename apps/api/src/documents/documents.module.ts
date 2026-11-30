@@ -1,3 +1,4 @@
+import { FinanceContractWorkflowModule } from '../finance/operations/contract-workflow.module';
 import { Module } from '@nestjs/common';
 import { HrDirectoryModule } from '../hr/hr-directory.module';
 
@@ -17,7 +18,13 @@ import { DocumentsDailyPackagesRepository } from './documents-daily-packages.rep
 import { LocalDocumentStorage } from './documents.storage';
 
 @Module({
-  imports: [IamModule, NotificationsModule, HrDirectoryModule, SettingsModule],
+  imports: [
+    FinanceContractWorkflowModule,
+    IamModule,
+    NotificationsModule,
+    HrDirectoryModule,
+    SettingsModule,
+  ],
   controllers: [DocumentsController],
   providers: [
     AuthGuard,

@@ -107,6 +107,9 @@ enum AuditOutcome {
 }
 
 model User {
+  contractAuthorizations    FinanceContractAuthorization[]
+  financeCheckEvents        FinanceCheckEvent[]
+  gatewaySettlements        FinanceGatewaySettlement[]
   charterExcelPriceVersions PackagePricingCharterExcelVersion[]
   taxCatalogImports         TaxReferenceRelease[]
   taxReportApprovals        SeasonalReportSnapshot[]
@@ -361,6 +364,7 @@ model RolePermission {
 }
 
 model Branch {
+  financeChecks           FinanceCheck[]
   websiteAgencyAccounts   WebsiteAgencyAccount[]
   websiteCheckoutSessions WebsiteCheckoutSession[]
 
@@ -1392,6 +1396,7 @@ model MasterDraftExchangeRate {
 }
 
 model MasterBank {
+  financeChecks                   FinanceCheck[]
   institutionKind                 String?                          @db.VarChar(32)
   publicRelationsPhone            String?                          @db.VarChar(80)
   website                         String?                          @db.VarChar(500)
@@ -1423,6 +1428,7 @@ model MasterBank {
 }
 
 model MasterBankBranch {
+  financeChecks       FinanceCheck[]
   swiftCode           String?                    @db.VarChar(11)
   website             String?                    @db.VarChar(500)
   beneficiaries       FinanceBeneficiary[]
@@ -3587,6 +3593,8 @@ model DocumentCategory {
 }
 
 model Document {
+  checkImages                      FinanceCheck[]
+  gatewaySettlements               FinanceGatewaySettlement[]
   brokerReceipt                    FinanceBrokerTransfer?
   pettyRegistrations               ProcurementPettyEntry[]
   senderName                       String?                      @map("sender_name") @db.VarChar(200)
@@ -3683,6 +3691,8 @@ model DocumentAccessGrant {
 }
 
 model DocumentVersion {
+  checkImages        FinanceCheck[]
+  gatewaySettlements FinanceGatewaySettlement[]
   brokerReceipts     FinanceBrokerTransfer[]
   pettyRegistrations ProcurementPettyEntry[]
   id                 String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -4169,6 +4179,10 @@ model SalesContractNumberCounter {
 }
 
 model SalesContract {
+  financeAuthorizations     FinanceContractAuthorization[]
+  guaranteeCycles           FinanceGuaranteeCycle[]
+  financeChecks             FinanceCheck[]
+  financialCases            FinanceOperationalRequest[]
   checkoutCapacityHolds     TicketOfferCapacityHold[]      @relation("CheckoutContractCapacityHolds")
   checkoutSession           WebsiteCheckoutSession?        @relation("CheckoutSessionContract")
   websiteOrder              WebsiteOrder?
@@ -4402,6 +4416,8 @@ model SalesContractPriceComponent {
 }
 
 model SalesContractPaymentEntry {
+  financeCheck            FinanceCheck?
+  gatewayAllocations      FinanceGatewaySettlementAllocation[]
   destinationAccountId    String?                     @map("destination_account_id") @db.Uuid
   destinationAccountTitle String?                     @map("destination_account_title") @db.VarChar(250)
   destinationAccount      FinanceSettlementAccount?   @relation("SalesPaymentDestinationAccount", fields: [destinationAccountId], references: [id], onDelete: Restrict, map: "sales_payment_destination_account_fk")
@@ -4814,6 +4830,7 @@ model ProcurementTicketPurchaseRequest {
  * Finance-owned immutable rates; legacy catalog estimates never count as confirmed costs.
  */
 model FinanceTicketPurchaseCostRevision {
+  financeChecks            FinanceCheck[]
   purchaseReview FinanceOperationalRequest?
   bookId String? @db.Uuid
   book AccountingBook? @relation(fields: [bookId], references: [id], onDelete: Restrict)
@@ -5012,6 +5029,7 @@ model TreasuryCashierAssignment {
 }
 
 model FinanceSettlementAccount {
+  gatewaySettlements         FinanceGatewaySettlement[]
   bankProfile                FinanceBankAccountProfile?             @relation("BankAccountProfile")
   backedBankProfiles         FinanceBankAccountProfile[]            @relation("BackupBankAccount")
   sourcedDetails             AccountingDetail[]                     @relation("DetailSourceAccount")
@@ -5116,6 +5134,9 @@ model FinanceBankAccountAudit {
 }
 
 model FinanceOperationalRequest {
+  @@unique([contractId,kind,sourceVersion])
+  contractId                 String?                            @db.Uuid
+  contract                   SalesContract?                     @relation(fields: [contractId], references: [id], onDelete: Restrict)
   servicePurchaseId String? @unique @db.Uuid
   servicePurchase ReservationServicePurchase? @relation(fields: [servicePurchaseId], references: [id], onDelete: Restrict)
   ticketCostId String? @unique @db.Uuid
@@ -5286,6 +5307,7 @@ model FinanceProcurementInvoiceRevision {
 }
 
 model ReservationServicePurchase {
+  financeChecks            FinanceCheck[]
   purchaseReview FinanceOperationalRequest?
   payeeDesignations        FinancePayeeDesignation[]
   brokerTransfers          FinanceBrokerTransfer[]
@@ -7525,6 +7547,10 @@ model MasterBrokerCity {
 }
 
 model AccountingBook {
+  contractAuthorizations FinanceContractAuthorization[]
+  guaranteeCycles        FinanceGuaranteeCycle[]
+  checks                 FinanceCheck[]
+  gatewaySettlements     FinanceGatewaySettlement[]
   ticketCosts FinanceTicketPurchaseCostRevision[]
   payeeDesignations    FinancePayeeDesignation[]
   brokerTransfers      FinanceBrokerTransfer[]
@@ -9271,6 +9297,7 @@ model WebsiteCheckoutSession {
 }
 
 model WebsiteContractPayment {
+  gatewayAllocations FinanceGatewaySettlementAllocation[]
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   branchId       String   @db.Uuid
   branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -9288,4 +9315,164 @@ model WebsiteContractPayment {
   @@unique([terminalId, bankReference], map: "website_contract_payment_bank_key")
   @@index([branchId, verifiedAt], map: "website_contract_payment_branch_verified_idx")
   @@map("website_contract_payments")
+}
+
+model FinanceContractAuthorization {
+  id                String         @id @db.Uuid
+  contractId        String         @db.Uuid
+  contract          SalesContract  @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  bookId            String         @db.Uuid
+  book              AccountingBook @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  actorId           String         @db.Uuid
+  actor             User           @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  type              String         @db.VarChar(40)
+  action            String         @db.VarChar(16)
+  version           Int
+  contractVersion   Int
+  sourceFingerprint String         @db.Char(64)
+  fingerprint       String         @db.Char(64)
+  reason            String         @db.VarChar(2000)
+  expiresAt         DateTime?      @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([contractId, type, version])
+  @@index([bookId, createdAt])
+  @@map("finance_contract_authorizations")
+}
+
+model FinanceGuaranteeCycle {
+  id                String         @id @db.Uuid
+  contractId        String         @db.Uuid
+  contract          SalesContract  @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  bookId            String         @db.Uuid
+  book              AccountingBook @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  sourceFingerprint String         @db.Char(64)
+  contractVersion   Int
+  version           Int            @default(1)
+  startedAt         DateTime?      @db.Timestamptz(3)
+  deadlineAt        DateTime?      @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  checks            FinanceCheck[]
+
+  @@unique([contractId, sourceFingerprint])
+  @@map("finance_guarantee_cycles")
+}
+
+model FinanceCheck {
+  id                 String                             @id @db.Uuid
+  branchId           String                             @db.Uuid
+  branch             Branch                             @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  bookId             String                             @db.Uuid
+  book               AccountingBook                     @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  contractId         String?                            @db.Uuid
+  contract           SalesContract?                     @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  paymentId          String?                            @unique @db.Uuid
+  payment            SalesContractPaymentEntry?         @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  cycleId            String?                            @db.Uuid
+  cycle              FinanceGuaranteeCycle?             @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  purchaseId         String?                            @db.Uuid
+  purchase           ReservationServicePurchase?        @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  ticketCostId       String?                            @db.Uuid
+  ticketCost         FinanceTicketPurchaseCostRevision? @relation(fields: [ticketCostId], references: [id], onDelete: Restrict)
+  bankId             String                             @db.Uuid
+  bank               MasterBank                         @relation(fields: [bankId], references: [id], onDelete: Restrict)
+  bankBranchId       String?                            @db.Uuid
+  bankBranch         MasterBankBranch?                  @relation(fields: [bankBranchId], references: [id], onDelete: Restrict)
+  number             String                             @db.VarChar(160)
+  secureIdentifier   String?                            @db.VarChar(160)
+  issuer             String                             @db.VarChar(200)
+  beneficiary        String                             @db.VarChar(200)
+  amount             Decimal                            @db.Decimal(24, 4)
+  currencyCode       String                             @db.VarChar(3)
+  issueDate          DateTime                           @db.Date
+  dueDate            DateTime                           @db.Date
+  type               String                             @db.VarChar(16)
+  required           Boolean                            @default(false)
+  location           String                             @db.VarChar(250)
+  description        String                             @db.VarChar(2000)
+  status             String                             @default("REGISTERED") @db.VarChar(24)
+  imageStatus        String                             @default("PENDING") @db.VarChar(16)
+  originalStatus     String                             @default("PENDING") @db.VarChar(16)
+  imageDocumentId    String?                            @db.Uuid
+  imageDocument      Document?                          @relation(fields: [imageDocumentId], references: [id], onDelete: Restrict)
+  imageVersionId     String?                            @db.Uuid
+  imageVersion       DocumentVersion?                   @relation(fields: [imageVersionId], references: [id], onDelete: Restrict)
+  imageApprovedAt    DateTime?                          @db.Timestamptz(3)
+  originalReceivedAt DateTime?                          @db.Timestamptz(3)
+  originalApprovedAt DateTime?                          @db.Timestamptz(3)
+  replacementOfId    String?                            @unique @db.Uuid
+  replacementOf      FinanceCheck?                      @relation("CheckReplacement", fields: [replacementOfId], references: [id], onDelete: Restrict)
+  replacement        FinanceCheck?                      @relation("CheckReplacement")
+  version            Int                                @default(1)
+  createdAt          DateTime                           @default(now()) @db.Timestamptz(3)
+  events             FinanceCheckEvent[]
+
+  @@unique([bookId, bankId, number])
+  @@index([contractId, type, status])
+  @@index([cycleId, required])
+  @@map("finance_checks")
+}
+
+model FinanceCheckEvent {
+  id          String       @id @db.Uuid
+  checkId     String       @db.Uuid
+  check       FinanceCheck @relation(fields: [checkId], references: [id], onDelete: Restrict)
+  version     Int
+  action      String       @db.VarChar(32)
+  actorId     String       @db.Uuid
+  actor       User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  reason      String       @db.VarChar(2000)
+  fingerprint String       @db.Char(64)
+  occurredAt  DateTime     @db.Timestamptz(3)
+  snapshot    Json
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@unique([checkId, version])
+  @@map("finance_check_events")
+}
+
+model FinanceGatewaySettlement {
+  id                String                               @id @db.Uuid
+  bookId            String                               @db.Uuid
+  book              AccountingBook                       @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  accountId         String                               @db.Uuid
+  account           FinanceSettlementAccount             @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  reference         String                               @db.VarChar(160)
+  currencyCode      String                               @db.VarChar(3)
+  amount            Decimal                              @db.Decimal(24, 4)
+  fee               Decimal?                             @db.Decimal(24, 4)
+  occurredAt        DateTime                             @db.Timestamptz(3)
+  documentId        String                               @db.Uuid
+  document          Document                             @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  documentVersionId String                               @db.Uuid
+  documentVersion   DocumentVersion                      @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+  status            String                               @default("NEW") @db.VarChar(16)
+  version           Int                                  @default(1)
+  fingerprint       String                               @db.Char(64)
+  actorId           String                               @db.Uuid
+  actor             User                                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  reason            String                               @db.VarChar(2000)
+  createdAt         DateTime                             @default(now()) @db.Timestamptz(3)
+  allocations       FinanceGatewaySettlementAllocation[]
+
+  @@unique([accountId, reference])
+  @@index([bookId, occurredAt])
+  @@map("finance_gateway_settlements")
+}
+
+model FinanceGatewaySettlementAllocation {
+  id               String                     @id @db.Uuid
+  settlementId     String                     @db.Uuid
+  settlement       FinanceGatewaySettlement   @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  paymentId        String?                    @db.Uuid
+  payment          SalesContractPaymentEntry? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  websiteReceiptId String?                    @db.Uuid
+  websiteReceipt   WebsiteContractPayment?    @relation(fields: [websiteReceiptId], references: [id], onDelete: Restrict)
+  amount           Decimal                    @db.Decimal(24, 4)
+
+  @@unique([settlementId, paymentId])
+  @@unique([settlementId, websiteReceiptId])
+  @@index([paymentId])
+  @@index([websiteReceiptId])
+  @@map("finance_gateway_settlement_allocations")
 }

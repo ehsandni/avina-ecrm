@@ -1,3 +1,4 @@
+import { FinanceContractWorkflow } from '../finance/operations/contract-workflow.service';
 import {
   attachmentMimeType,
   receiptFileSupported,
@@ -457,6 +458,9 @@ export class DocumentsService {
     @Optional()
     @Inject(SettingsRuntimeService)
     private readonly settings?: SettingsRuntimeService,
+    @Optional()
+    @Inject(FinanceContractWorkflow)
+    private readonly financialWorkflow?: FinanceContractWorkflow,
   ) {}
 
   /** Public storage-health port; consumers never access Documents storage directly. */
@@ -1875,25 +1879,30 @@ export class DocumentsService {
     }
   }
 
-  private findVisibleDetail(id: string, actor: AuthenticatedActor) {
-    return this.repository.findDetail(
+  private async findVisibleDetail(id: string, actor: AuthenticatedActor) {
+    const row = await this.repository.findDetail(
       id,
       actor.branchIds,
       actor.permissions.includes('documents.sensitive.read'),
       actor.userId,
     );
+    if (row) await this.financialWorkflow?.documentAccess(row, actor);
+    return row;
   }
 
-  private findVisibleDetails(
+  private async findVisibleDetails(
     ids: readonly string[],
     actor: AuthenticatedActor,
   ) {
-    return this.repository.findDetails(
+    const rows = await this.repository.findDetails(
       ids,
       actor.branchIds,
       actor.permissions.includes('documents.sensitive.read'),
       actor.userId,
     );
+    for (const row of rows)
+      await this.financialWorkflow?.documentAccess(row, actor);
+    return rows;
   }
 
   async update(

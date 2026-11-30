@@ -92,6 +92,12 @@ export function externalOrderId(value: string) {
 /** No arbitrary legacy/manual services, discount, owner override or payment in a draft. */
 export function assertWebsiteDraft(input: SalesContractCreateRequest) {
   if (
+    input?.paymentTerms?.version === 2 &&
+    (input.paymentTerms.channel !== 'WEBSITE' ||
+      input.paymentTerms.mode === 'DEPOSIT')
+  )
+    throw new BadRequestException('روش فروش برای سایت مجاز نیست.');
+  if (
     !input ||
     !Array.isArray(input.services) ||
     !input.services.length ||

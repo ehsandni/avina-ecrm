@@ -189,14 +189,22 @@ export class SalesFinanceReview {
         {
           branchId: { in: actor.branchIds },
           confirmedAt: range ?? { not: null },
-          status: {
-            in: [
-              'CONFIRMED',
-              'SENT_TO_RESERVATIONS',
-              'IN_PROGRESS',
-              'COMPLETED',
-            ],
-          },
+          OR: [
+            {
+              status: 'CANCELLED',
+              paymentTerms: { path: ['version'], equals: 2 },
+            },
+            {
+              status: {
+                in: [
+                  'CONFIRMED',
+                  'SENT_TO_RESERVATIONS',
+                  'IN_PROGRESS',
+                  'COMPLETED',
+                ],
+              },
+            },
+          ],
         },
       ],
     };
@@ -241,6 +249,9 @@ export class SalesFinanceReview {
       origin: 'PERSISTED_SOURCE',
       status,
       saleReview: {
+        ...((row.paymentTerms as { version?: number } | null)?.version === 2
+          ? { workflowVersion: 2 as const }
+          : {}),
         issuerId: row.legalEntityId,
         issuerName: row.legalEntity?.persianName ?? null,
         financialCompany: scope?.company?.title ?? null,

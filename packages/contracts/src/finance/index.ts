@@ -1,3 +1,4 @@
+export * from './contract-workflow';
 import type { WorkbenchMissionV1 } from '../workbench/requests';
 import type { FinanceSourceReferencesV1 } from './source-references';
 export * from './accounting-events';
@@ -415,6 +416,7 @@ export interface FinanceInboxItemV1 {
     decisions: readonly FinanceSourceDecisionV1[];
   };
   saleReview?: {
+    workflowVersion?: 2;
     issuerId: string | null;
     issuerName: string | null;
     financialCompany: string | null;

@@ -1,5 +1,11 @@
+export * from './website-installment-policy';
 import type { SalesPaymentInput, SalesPriceComponentInput } from './index';
 import { moneyDecimal, moneyUnits } from './pricing';
+import {
+  validateAgreedPaymentTerms,
+  type SalesAgreedPaymentTerms,
+} from './agreed-payment-terms';
+export * from './agreed-payment-terms';
 
 export interface SalesChequePlan {
   currencyCode: string;
@@ -7,11 +13,13 @@ export interface SalesChequePlan {
   months: 3 | 6 | 9 | 12;
   firstDueDate: string;
 }
-export interface SalesPaymentTerms {
+export interface SalesLegacyPaymentTerms {
   version: 1;
   mode: 'CASH' | 'CHECK';
   plans: SalesChequePlan[];
 }
+export type SalesPaymentTerms =
+  SalesLegacyPaymentTerms | SalesAgreedPaymentTerms;
 export const SALES_CHEQUE_FEE = 'کارمزد فروش چکی ۵٪ ماهیانه';
 function paymentDay(value: string): string {
   if (!/(Z|[+-]\d{2}:\d{2})$/.test(value)) return value.slice(0, 10);
@@ -121,6 +129,10 @@ export function salesChequeComponents(
 ): SalesPriceComponentInput[] {
   const principal = base.filter((p) => p.title !== SALES_CHEQUE_FEE);
   if (!terms) return [...base];
+  if (terms.version === 2) {
+    validateAgreedPaymentTerms(terms, base);
+    return [...base];
+  }
   if (
     terms.version !== 1 ||
     !['CASH', 'CHECK'].includes(terms.mode) ||
@@ -164,6 +176,15 @@ export function validateSalesChequePayments(
   terms?: SalesPaymentTerms | null,
 ) {
   if (!terms) return;
+  if (terms.version === 2) {
+    validateAgreedPaymentTerms(terms, components);
+    if (
+      terms.mode === 'FULL_PAYMENT' &&
+      payments.some((p) => p.method === 'CHECK')
+    )
+      throw new Error('فروش نقدی پرداخت چکی ندارد.');
+    return;
+  }
   const expected = salesChequeComponents(components, terms);
   const fingerprint = (rows: readonly SalesPriceComponentInput[]) =>
     JSON.stringify(

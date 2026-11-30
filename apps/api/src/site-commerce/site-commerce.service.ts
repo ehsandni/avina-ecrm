@@ -1,3 +1,9 @@
+import { SettingsRuntimeService } from '../settings/settings-runtime.service';
+import {
+  websiteInstallmentPolicy,
+  assertWebsiteInstallmentBounds,
+  salesPrincipal,
+} from '@nora/contracts';
 import {
   isWebsiteProfile,
   withdrawProfileFromSite,
@@ -158,7 +164,23 @@ export class SiteCommerceService {
     @Optional()
     @Inject(InsuranceAutomation)
     private readonly insurance?: InsuranceAutomation,
+    @Optional()
+    @Inject(SettingsRuntimeService)
+    private readonly salesSettings?: SettingsRuntimeService,
   ) {}
+
+  async installmentPolicy(site: string, actor: AuthenticatedActor) {
+    const binding = siteBinding(site, actor);
+    const setting = await this.salesSettings?.resolve('sales', 'installments', {
+      branchId: binding.branchId,
+    });
+    return {
+      data: {
+        version: setting?.version ?? null,
+        policy: websiteInstallmentPolicy(setting?.value, site),
+      },
+    };
+  }
 
   private scoped(site: string, actor: AuthenticatedActor) {
     const binding = siteBinding(site, actor);
@@ -1571,6 +1593,51 @@ export class SiteCommerceService {
       `site:${site}:${externalId}`,
       scoped,
     );
+    if (
+      input.paymentTerms?.version === 2 &&
+      input.paymentTerms.mode === 'INSTALLMENTS'
+    ) {
+      const saved = recovered?.data.paymentTerms;
+      if (saved?.version === 2 && saved.websiteGuarantee)
+        input = {
+          ...input,
+          paymentTerms: {
+            ...input.paymentTerms,
+            websiteGuarantee: saved.websiteGuarantee,
+          },
+        };
+      else {
+        const policy = await this.installmentPolicy(site, actor);
+        try {
+          assertWebsiteInstallmentBounds(
+            input.paymentTerms,
+            salesPrincipal(input.priceComponents),
+            policy.data.policy,
+          );
+          const guarantee = policy.data.policy?.guarantee;
+          if (!guarantee || !policy.data.version)
+            throw new Error(
+              'سیاست مبلغ، ارز و تعداد چک‌های این سایت تعیین نشده است.',
+            );
+          input = {
+            ...input,
+            paymentTerms: {
+              ...input.paymentTerms,
+              websiteGuarantee: {
+                ...guarantee,
+                policyVersion: policy.data.version,
+              },
+            },
+          };
+        } catch (error) {
+          throw new BadRequestException(
+            error instanceof Error
+              ? error.message
+              : 'سیاست فروش اقساطی معتبر نیست.',
+          );
+        }
+      }
+    }
     const checkout = await this.checkoutHolds?.validateDraft(
       site,
       externalId,
@@ -1807,6 +1874,21 @@ export class SiteCommerceService {
     return { row, scoped };
   }
 
+  async requestCancellation(
+    site: string,
+    externalId: string,
+    input: { contractVersion: number; reason: string },
+    actor: AuthenticatedActor,
+  ) {
+    const { row, scoped } = await this.order(site, externalId, actor);
+    return this.sales.requestWebsiteCancellation(
+      row.contractId,
+      input?.contractVersion,
+      input?.reason,
+      scoped,
+    );
+  }
+
   async status(site: string, externalId: string, actor: AuthenticatedActor) {
     const { row, scoped } = await this.order(site, externalId, actor);
     const { data: contract } = await this.sales.detail(row.contractId, scoped);
@@ -1827,6 +1909,15 @@ export class SiteCommerceService {
         contractId: contract.id,
         contractNumber: contract.contractNumber,
         status: contract.status,
+        ...(contract.cancellationProgress
+          ? {
+              cancellationProgress: contract.cancellationProgress,
+              cancellationMessage:
+                contract.cancellationProgress === 'REQUESTED'
+                  ? 'درخواست کنسلی در حال بررسی است.'
+                  : 'کنسلی سفارش پس از بررسی تأیید شد.',
+            }
+          : {}),
         contractVersion: contract.version,
         balances: contract.balances,
         ticketSelections: contract.ticketSelections,
@@ -1917,11 +2008,24 @@ export class SiteCommerceService {
       );
     if (before.status === 'CANCELLED')
       throw new ConflictException('قرارداد لغو شده است.');
+    const terms = before.paymentTerms;
+    if (terms?.version === 2 && !gateway)
+      throw new ConflictException(
+        'تأیید معتبر درگاه برای قطعی‌کردن سفارش لازم است.',
+      );
     if (
       before.balances.length !== paid.size ||
-      before.balances.some(
-        (b) => !new Prisma.Decimal(b.amount).eq(paid.get(b.currencyCode) ?? -1),
-      )
+      before.balances.some((b) => {
+        const expected =
+          terms?.version === 2 && terms.mode === 'INSTALLMENTS'
+            ? terms.plans.find((p) => p.currencyCode === b.currencyCode)
+                ?.downPayment
+            : b.amount;
+        return (
+          !expected ||
+          !new Prisma.Decimal(expected).eq(paid.get(b.currencyCode) ?? -1)
+        );
+      })
     )
       throw new ConflictException('مبلغ رسید باید دقیقاً برابر قرارداد باشد.');
     // Lock payment identity before any side effect; identical retries resume native idempotent commands.

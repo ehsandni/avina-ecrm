@@ -31,6 +31,9 @@ const states: Record<string, string> = {
   REJECTED: 'ردشده',
   VOIDED: 'باطل‌شده',
   CASH: 'نقدی',
+  FULL_PAYMENT: 'پرداخت کامل و یکجا',
+  DEPOSIT: 'پیش‌پرداخت و تسویه مانده',
+  INSTALLMENTS: 'اقساط توافقی',
   CHECK: 'چک',
   TRANSFER: 'انتقال',
   CARD: 'کارت',
@@ -252,8 +255,10 @@ export function FinanceContractReadView({ id }: { id: string }) {
                 rows={c.paymentTerms.plans.map((p) => [
                   currencySymbol(p.currencyCode),
                   money(p.downPayment, p.currencyCode),
-                  p.months,
-                  p.firstDueDate,
+                  'months' in p ? p.months : p.installments.length,
+                  'firstDueDate' in p
+                    ? p.firstDueDate
+                    : (p.balanceDueAt ?? p.installments[0]?.dueAt ?? '—'),
                 ])}
               />
             </section>

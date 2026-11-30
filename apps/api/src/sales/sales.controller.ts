@@ -104,7 +104,10 @@ export class SalesController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { data: contract } = await this.service.detail(id, req.actor);
-    const authorization = await this.delivery.readCustomerContract(id);
+    const authorization = await this.delivery.readCustomerContract(
+      id,
+      req.actor,
+    );
     const intake = await this.travel.forContract(
       id,
       [contract.branchId],
@@ -138,7 +141,10 @@ export class SalesController {
   ) {
     const { data: contract } = await this.service.detail(id, req.actor);
     const intake = await this.travel.forContract(id, [contract.branchId]);
-    const authorization = await this.delivery.readCustomerContract(id);
+    const authorization = await this.delivery.readCustomerContract(
+      id,
+      req.actor,
+    );
     if (
       !authorization.approved ||
       contract.status === 'CANCELLED' ||

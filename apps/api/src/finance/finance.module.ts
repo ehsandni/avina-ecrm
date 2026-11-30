@@ -1,3 +1,7 @@
+import { GatewayBankSettlementController } from './operations/gateway-bank-settlement.controller';
+import { GatewayBankSettlementService } from './operations/gateway-bank-settlement.service';
+import { FinanceContractWorkflowModule } from './operations/contract-workflow.module';
+import { FinanceContractWorkflowController } from './operations/contract-workflow.controller';
 import { BankControlsController } from './payments/bank-controls.controller';
 import { LegalEntitiesModule } from '../legal-entities/legal-entities.module';
 import { SalesFinanceContractReadModule } from '../sales/finance-contract-read.public';
@@ -48,6 +52,7 @@ import { FinanceTicketCostModule } from './finance-ticket-cost.module';
 
 @Module({
   imports: [
+    FinanceContractWorkflowModule,
     SalesFinanceContractReadModule,
     FinanceFiscalStorageModule,
     LegalEntitiesModule,
@@ -67,6 +72,8 @@ import { FinanceTicketCostModule } from './finance-ticket-cost.module';
     AccountingCompletionModule,
   ],
   controllers: [
+    GatewayBankSettlementController,
+    FinanceContractWorkflowController,
     BankControlsController,
     FinanceSourceReadController,
     FinanceFiscalContextController,
@@ -80,6 +87,7 @@ import { FinanceTicketCostModule } from './finance-ticket-cost.module';
     FinanceRequestsController,
   ],
   providers: [
+    GatewayBankSettlementService,
     FinanceSourceReferences,
     FinanceFiscalContextService,
     { provide: APP_INTERCEPTOR, useClass: FinanceFiscalInterceptor },

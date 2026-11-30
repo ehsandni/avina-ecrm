@@ -1,3 +1,8 @@
+import {
+  lockMissionFinanceSource,
+  missionPettyWhere,
+  referMissionExpense,
+} from '../finance/operations/mission-petty-referral.public';
 import { migrateHrCompanyStructure } from './hr-company-migration';
 import {
   recordCompanyWhere,
@@ -3898,6 +3903,24 @@ export class HrService {
     const saved = await this.transaction(async (tx) => {
       const row = await this.record(tx, id, actor);
 
+      if (
+        row.section === 'expenses' &&
+        ['mission', 'claims'].includes(row.tab)
+      ) {
+        await lockMissionFinanceSource(tx, row.id);
+        const linked = await tx.financeOperationalRequest.findFirst({
+          where: missionPettyWhere(row.id),
+          select: { status: true },
+        });
+        if (
+          linked &&
+          (linked.status !== 'CORRECTION_REQUIRED' ||
+            providedData?.missionExpense?.referToPetty)
+        )
+          throw new ConflictException(
+            'پرونده برای بررسی یا پرداخت به مالی ارجاع شده است.',
+          );
+      }
       if (row.sharedSourceId || (row.data as HrWorkflowData).allBranches) {
         const sourceId = row.sharedSourceId ?? row.id;
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${sourceId + ':shared-reference'},0))::text`;
@@ -4628,6 +4651,20 @@ export class HrService {
     const result = await this.transaction(async (tx) => {
       const row = await this.record(tx, id, actor);
 
+      if (
+        row.section === 'expenses' &&
+        ['mission', 'claims'].includes(row.tab)
+      ) {
+        await lockMissionFinanceSource(tx, row.id);
+        if (
+          await tx.financeOperationalRequest.count({
+            where: missionPettyWhere(row.id),
+          })
+        )
+          throw new ConflictException(
+            'سابقه پرونده ارجاع‌شده به مالی باید حفظ شود.',
+          );
+      }
       affected = row;
       if (row.sharedSourceId || (row.data as HrWorkflowData).allBranches) {
         const sourceId = row.sharedSourceId ?? row.id;
@@ -7239,6 +7276,61 @@ export class HrService {
       createdAt: row.createdAt.toISOString(),
     }));
   }
+  async missionFinance(id: string, actor: AuthenticatedActor) {
+    const row = await this.record(this.database.client, id, actor);
+    if (row.section !== 'expenses' || !['mission', 'claims'].includes(row.tab))
+      throw new NotFoundException();
+    const request =
+      await this.database.client.financeOperationalRequest.findFirst({
+        where: missionPettyWhere(row.id),
+        select: {
+          id: true,
+          status: true,
+          sourceVersion: true,
+          revisions: {
+            orderBy: { version: 'desc' },
+            take: 1,
+            select: {
+              reason: true,
+              cumulativePaid: true,
+              remainingAmount: true,
+            },
+          },
+        },
+      });
+    return {
+      data: request
+        ? {
+            id: request.id,
+            status: request.status,
+            sourceVersion: request.sourceVersion,
+            reason: request.revisions[0]?.reason ?? '',
+            paid: request.revisions[0]?.cumulativePaid.toString() ?? '0',
+            remaining: request.revisions[0]?.remainingAmount.toString() ?? '0',
+          }
+        : null,
+    };
+  }
+  async submitMissionFinance(
+    id: string,
+    version: unknown,
+    actor: AuthenticatedActor,
+  ) {
+    if (!actor.permissions.includes('hr.manage'))
+      throw new ForbiddenException();
+    const row = await this.record(this.database.client, id, actor);
+    await this.database.client.$transaction((tx) =>
+      referMissionExpense(
+        tx,
+        row.id,
+        validate.version(version),
+        actor.userId,
+        actor.branchIds,
+      ),
+    );
+    return this.missionFinance(id, actor);
+  }
+
   async getRecord(id: string, actor: AuthenticatedActor) {
     const row = await this.record(this.database.client, id, actor);
     await this.database.client.hrAuditEvent.create({

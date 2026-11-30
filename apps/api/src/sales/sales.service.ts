@@ -1293,6 +1293,10 @@ export class SalesService {
       ),
       this.buyerCrypto,
     );
+    if (detail.paymentTerms?.version === 2)
+      detail.cancellationProgress = await this.repository.cancellationProgress(
+        row.id,
+      );
     if (this.tickets.currentSelections)
       detail.ticketSelections = await this.tickets.currentSelections(
         detail.ticketSelections,
@@ -1343,6 +1347,13 @@ export class SalesService {
       idempotencyKey,
     );
     if (existing) return replay(existing);
+    if (
+      input.paymentTerms?.version === 2 &&
+      Boolean(siteIssuerCode) !== (input.paymentTerms.channel === 'WEBSITE')
+    )
+      throw new BadRequestException(
+        'کانال قرارداد باید با مبدأ واقعی ثبت آن یکسان باشد.',
+      );
     // Preserve recorded legacy replays. New contracts must satisfy current terms.
     domainCall(() => validateSalesContract(input, true));
     await assertFloatingFlightAirports(input.services, this.references);
@@ -1371,7 +1382,10 @@ export class SalesService {
     let row: SalesContractRow;
     try {
       row = await this.repository.create(
-        input,
+        input.paymentTerms?.version === 2 &&
+          input.paymentTerms.channel !== 'WEBSITE'
+          ? { ...input, assignedUserId: input.assignedUserId ?? actor.userId }
+          : input,
         customer.displayName,
         idempotencyKey,
         fingerprint,
@@ -1537,6 +1551,55 @@ export class SalesService {
               }),
             };
           }),
+        },
+      };
+    }
+    const savedTerms =
+      row.paymentTerms as unknown as SalesContractDetail['paymentTerms'];
+    if (input.paymentTerms?.version === 2 && savedTerms?.version !== 2)
+      throw new BadRequestException(
+        'ورود قرارداد قبلی به گردش جدید به الحاقیه و تصمیم مجاز نیاز دارد.',
+      );
+    if (
+      input.paymentTerms?.version === 2 &&
+      savedTerms?.version === 2 &&
+      input.paymentTerms.channel !== savedTerms.channel
+    )
+      throw new BadRequestException(
+        'مبدأ ثبت قرارداد از مسیر ویرایش شرایط پرداخت تغییر نمی‌کند.',
+      );
+    if (
+      savedTerms?.version === 2 &&
+      input.paymentTerms !== undefined &&
+      input.paymentTerms?.version !== 2
+    )
+      throw new BadRequestException(
+        'نسخه شرایط پرداخت قرارداد قابل بازگرداندن نیست.',
+      );
+    if (
+      savedTerms?.version === 2 &&
+      savedTerms.channel === 'WEBSITE' &&
+      input.paymentTerms?.version === 2
+    ) {
+      if (input.paymentTerms.mode !== savedTerms.mode)
+        throw new BadRequestException(
+          'تغییر روش پرداخت سایت به سیاست معتبر سایت نیاز دارد.',
+        );
+      const { websiteGuarantee: requestedGuarantee, ...agreed } =
+        input.paymentTerms;
+      if (
+        requestedGuarantee &&
+        JSON.stringify(requestedGuarantee) !==
+          JSON.stringify(savedTerms.websiteGuarantee)
+      )
+        throw new ConflictException('سیاست تضمین سایت تغییر کرده است.');
+      input = {
+        ...input,
+        paymentTerms: {
+          ...agreed,
+          ...(savedTerms.websiteGuarantee
+            ? { websiteGuarantee: savedTerms.websiteGuarantee }
+            : {}),
         },
       };
     }
@@ -1954,7 +2017,14 @@ export class SalesService {
     domainCall(() => validateSalesPayment(input));
     if (
       (row.paymentTerms as unknown as SalesContractDetail['paymentTerms'])
-        ?.mode === 'CASH' &&
+        ?.mode &&
+      ['CASH', 'FULL_PAYMENT'].includes(
+        (
+          row.paymentTerms as unknown as NonNullable<
+            SalesContractDetail['paymentTerms']
+          >
+        ).mode,
+      ) &&
       input.method === 'CHECK'
     )
       throw new BadRequestException('فروش نقدی پرداخت چکی ندارد.');
@@ -2170,6 +2240,47 @@ export class SalesService {
     };
   }
 
+  async requestWebsiteCancellation(
+    contractId: string,
+    version: number,
+    reason: string,
+    actor: AuthenticatedActor,
+  ) {
+    if (
+      !Number.isSafeInteger(version) ||
+      version < 1 ||
+      typeof reason !== 'string' ||
+      !reason.trim() ||
+      reason.length > 500
+    )
+      throw new BadRequestException(
+        'نسخه قرارداد و علت درخواست کنسلی لازم است.',
+      );
+    const contract = await this.repository.findById(contractId);
+    if (
+      !contract ||
+      !actor.branchIds.includes(contract.branchId) ||
+      actor.userId !== contract.ownerUserId
+    )
+      throw new NotFoundException();
+    if (
+      (contract.paymentTerms as { version?: number } | null)?.version !== 2 ||
+      ['CANCELLED', 'DRAFT', 'PENDING_CONFIRMATION'].includes(contract.status)
+    )
+      throw new ConflictException(
+        'این قرارداد در گردش درخواست کنسلی سایت نیست.',
+      );
+    await this.repository.requestReservationCancellation(
+      contractId,
+      version,
+      reason.trim(),
+      this.context(actor, contract.branchId),
+    );
+    return {
+      data: { status: 'REQUESTED', contractNumber: contract.contractNumber },
+    };
+  }
+
   async cancel(
     id: string,
     version: number,
@@ -2190,6 +2301,20 @@ export class SalesService {
         message: 'قرارداد یافت نشد.',
       });
     this.assertRead(row, actor);
+    if (
+      (row.paymentTerms as { version?: number } | null)?.version === 2 &&
+      !['DRAFT', 'PENDING_CONFIRMATION'].includes(row.status)
+    ) {
+      if (!reason?.trim())
+        throw new BadRequestException('علت درخواست کنسلی را وارد کنید.');
+      await this.repository.requestReservationCancellation(
+        id,
+        version,
+        reason.trim(),
+        this.context(actor, row.branchId, traceId),
+      );
+      return this.detail(id, actor);
+    }
     const changed = await this.repository.transition(
       id,
       version,

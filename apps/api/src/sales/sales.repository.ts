@@ -1,3 +1,4 @@
+import { queueContractAmendment } from '../finance/operations/contract-amendment.public';
 import { assertFinancialProofVersion } from '../documents/financial-proof.public';
 import { assertFinanceFiscalWrite } from '../finance/fiscal-context/finance-fiscal-storage';
 import { rollingSalesFilter } from './assistant-agent/rolling-sales';
@@ -106,6 +107,87 @@ export class SalesRepository {
     private readonly receiptAccounts?: SalesReceiptAccountsPublic,
   ) {}
 
+  async requestReservationCancellation(
+    id: string,
+    version: number,
+    reason: string,
+    actor: { userId: string; branchId: string },
+  ) {
+    return this.database.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM sales_contracts WHERE id=${id}::uuid FOR UPDATE`;
+      const contract = await tx.salesContract.findFirst({
+        where: { id, branchId: actor.branchId },
+      });
+      if (
+        !contract ||
+        contract.version !== version ||
+        contract.status === 'CANCELLED'
+      )
+        throw new ConflictException('نسخه یا وضعیت قرارداد تغییر کرده است.');
+      if (
+        (await tx.accountingBook.count({
+          where: {
+            branchId: actor.branchId,
+            active: true,
+            legalEntityId: { not: null },
+          },
+        })) !== 1
+      )
+        throw new ConflictException('دفتر شرکت برای ارجاع کنسلی مشخص نیست.');
+      const terms = contract.paymentTerms as { mode?: string } | null;
+      if (terms?.mode === 'INSTALLMENTS')
+        throw new ConflictException('کنسلی اقساطی نیازمند بررسی مالی است.');
+      const key = 'cancel-request-' + id + '-' + version;
+      const previous = await tx.salesContractAuditEvent.findFirst({
+        where: {
+          contractId: id,
+          action: 'sales.cancellation.requested',
+          afterSnapshot: { path: ['key'], equals: key },
+        },
+      });
+      if (previous) {
+        if (previous.reason !== reason)
+          throw new ConflictException(
+            'برای این نسخه درخواست کنسلی ثبت شده است.',
+          );
+        return;
+      }
+      await tx.salesContractAuditEvent.create({
+        data: {
+          contractId: id,
+          actorUserId: actor.userId,
+          actorBranchId: actor.branchId,
+          action: 'sales.cancellation.requested',
+          outcome: 'SUCCESS',
+          reason,
+          afterSnapshot: { key, version },
+        },
+      });
+    });
+  }
+  async cancellationProgress(id: string) {
+    const latest = await this.database.client.salesContractAuditEvent.findFirst(
+      {
+        where: {
+          contractId: id,
+          action: {
+            in: [
+              'sales.cancellation.requested',
+              'finance.contract.cancelled',
+              'finance.contract.reactivated',
+            ],
+          },
+        },
+        orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+        select: { action: true },
+      },
+    );
+    return latest?.action === 'sales.cancellation.requested'
+      ? ('REQUESTED' as const)
+      : latest?.action === 'finance.contract.cancelled'
+        ? ('CANCELLED' as const)
+        : null;
+  }
   findById(id: string): Promise<SalesContractRow | null> {
     return this.database.client.salesContract.findUnique({
       where: { id },
@@ -279,11 +361,22 @@ export class SalesRepository {
           status: true,
           amount: true,
           currencyCode: true,
-          contract: { select: { branchId: true, version: true } },
+          contract: {
+            select: { branchId: true, version: true, paymentTerms: true },
+          },
         },
       });
       if (!payment)
         throw new NotFoundException('چک در شرکت و شعبه فعال یافت نشد.');
+      if (
+        kind === 'GUARANTEE' &&
+        (payment.contract.paymentTerms as { version?: number } | null)
+          ?.version === 2 &&
+        (await tx.financeCheck.count({
+          where: { paymentId, type: 'RECEIVABLE' },
+        }))
+      )
+        throw new ConflictException('این چک به دریافت بدهی مشتری متصل است.');
       const action =
         kind === 'GUARANTEE'
           ? 'finance.check.guarantee'
@@ -1220,6 +1313,14 @@ export class SalesRepository {
               ...(amendment
                 ? {
                     reason: amendment.reason,
+                    ...(input.paymentTerms?.version === 2
+                      ? {
+                          afterAgreement: input.paymentTerms,
+                          services: input.services,
+                          priceComponents: input.priceComponents,
+                          departureDate: input.departureDate,
+                        }
+                      : {}),
                     correction: 'CONTRACT',
                     requestId: amendment.requestId,
                   }
@@ -1229,6 +1330,8 @@ export class SalesRepository {
             traceId: actor.traceId ?? null,
           },
         });
+        if (amendment && input.paymentTerms?.version === 2)
+          await queueContractAmendment(tx, id, actor.userId, amendment.reason);
         await recalculateSalesSettlement(tx, id, actor.userId, false);
         await captureSalesContractAccounting(tx, id, actor.userId);
         return true;
@@ -1492,7 +1595,12 @@ export class SalesRepository {
           },
           include: {
             contract: {
-              select: { branchId: true, customerId: true, createdAt: true },
+              select: {
+                branchId: true,
+                customerId: true,
+                createdAt: true,
+                paymentTerms: true,
+              },
             },
           },
         });
@@ -1527,7 +1635,30 @@ export class SalesRepository {
               action: 'finance.check.collection',
             },
           });
-          if (!event.checkCleared || !event.evidence || !held)
+          const governed =
+            (payment.contract.paymentTerms as { version?: number } | null)
+              ?.version === 2;
+          let instrument = governed
+            ? await tx.financeCheck.findUnique({
+                where: { paymentId: payment.id },
+                select: { id: true, status: true, type: true },
+              })
+            : null;
+          while (instrument?.status === 'REPLACED') {
+            instrument = await tx.financeCheck.findUnique({
+              where: { replacementOfId: instrument.id },
+              select: { id: true, status: true, type: true },
+            });
+          }
+          if (
+            governed &&
+            (instrument?.type !== 'RECEIVABLE' ||
+              instrument.status !== 'CLEARED')
+          )
+            throw new ConflictException(
+              'ابتدا وصول کامل چک مرتبط را در خزانه ثبت کنید. وضعیت وصول جزئی در تاریخچه چک قابل مشاهده است.',
+            );
+          if (!event.checkCleared || !event.evidence || (!instrument && !held))
             throw new ConflictException(
               'فقط چک عادی دریافتی با مدرک وصول قابل تسویه است.',
             );

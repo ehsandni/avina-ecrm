@@ -178,6 +178,19 @@ export class HrController {
   ) {
     return this.service.listRecords(query, req.actor);
   }
+  @Get('records/:id/mission-finance')
+  @Header('Cache-Control', 'private, no-store')
+  missionFinance(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.service.missionFinance(id, req.actor);
+  }
+  @Post('records/:id/mission-finance')
+  submitMissionFinance(
+    @Param('id') id: string,
+    @Body() input: { version: number },
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.submitMissionFinance(id, input?.version, req.actor);
+  }
   @Get('records/:id') @Header('Cache-Control', 'private, no-store') detail(
     @Param('id') id: string,
     @Req() req: AuthenticatedRequest,

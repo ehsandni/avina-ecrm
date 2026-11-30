@@ -1,3 +1,7 @@
+## FIN-WORKFLOW-03 — PC-D — DELIVERED FOR REVIEW — finance
+
+Owner supplied Phase 03 parts A and B and the mandatory safety addendum. Reserve the scoped Sales payment-terms contract, native Finance authorization/check/payment integration, Reservations amendments and delivery guards, existing Site Commerce adapters, the HR claim handoff to the existing Finance petty-cash request, Documents owner access hooks, focused UI and regressions, and this handoff. Producers retain their data ownership. Additive optional contract fields preserve legacy callers and stored version-one terms. Shared contracts are reserved for these producer/consumer changes. No dependency or lockfile change. Owner separately approved additive structure execution and tests solely on disposable PostgreSQL. PC-D holds the Finance workflow Schema/migration reservation for 20261130090000 and its additive follow-ups. Production and develop are outside scope. Local migration and focused regressions completed on synthetic databases. Browser acceptance and external site rollouts remain open. Release the migration reservation for this task. See [the handoff and evidence](docs/tasks/FIN-WORKFLOW-03.md).
+
 ## FIN-OPERATIONS-02 — PC-D — finance
 
 Delivered separate operational reviews, source links, bank evidence, role checks and payment replay controls on the finance branch. The owner authorized additive schema testing on disposable PostgreSQL. Results and remaining product decisions are in [the Phase 02 handoff](docs/tasks/FIN-OPERATIONS-02.md).

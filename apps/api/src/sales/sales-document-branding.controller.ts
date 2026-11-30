@@ -45,7 +45,7 @@ export class SalesDocumentBrandingController {
   ) {
     const { data: contract } = await this.sales.detail(id, req.actor);
     const intake = await this.travel.forContract(id, [contract.branchId]);
-    const release = await this.delivery.readCustomerContract(id);
+    const release = await this.delivery.readCustomerContract(id, req.actor);
     if (
       !release.approved ||
       contract.status === 'CANCELLED' ||
@@ -71,7 +71,7 @@ export class SalesDocumentBrandingController {
   ) {
     const { data: contract } = await this.sales.detail(id, req.actor);
     const intake = await this.travel.forContract(id, [contract.branchId]);
-    const release = await this.delivery.readCustomerContract(id);
+    const release = await this.delivery.readCustomerContract(id, req.actor);
     if (
       !release.approved ||
       contract.status === 'CANCELLED' ||

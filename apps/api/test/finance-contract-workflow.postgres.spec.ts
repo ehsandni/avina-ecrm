@@ -1,0 +1,1181 @@
+import { referMissionExpense } from '../src/finance/operations/mission-petty-referral.public';
+import { FinancePayrollService } from '../src/finance/operations/finance-payroll.service';
+import { SalesRepository } from '../src/sales/sales.repository';
+import { queueContractAmendment } from '../src/finance/operations/contract-amendment.public';
+import type { FinanceCheckCommand } from '@nora/contracts';
+import { GatewayBankSettlementService } from '../src/finance/operations/gateway-bank-settlement.service';
+import { FinanceContractCases } from '../src/finance/operations/contract-cases.service';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDatabaseClient, type DatabaseClient } from '@nora/database';
+import type {
+  AuthenticatedActor,
+  FinanceFiscalRequestV1,
+  SalesAgreedPaymentTerms,
+} from '@nora/contracts';
+import {
+  accountingTestUrl,
+  assertAccountingTestDatabase,
+} from './accounting-test-database';
+import { FinanceFiscalStorage } from '../src/finance/fiscal-context/finance-fiscal-storage';
+import { FinanceContractWorkflow } from '../src/finance/operations/contract-workflow.service';
+import { FinanceDeliveryService } from '../src/finance/document-delivery/finance-delivery.module';
+const url = accountingTestUrl('ACCOUNTING_TEST_DATABASE_URL');
+describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
+  let db: DatabaseClient,
+    service: FinanceContractWorkflow,
+    scope: FinanceFiscalRequestV1,
+    bankId: string,
+    accountId: string;
+  const user = randomUUID(),
+    branch = randomUUID(),
+    entity = randomUUID(),
+    book = randomUUID(),
+    storage = new FinanceFiscalStorage();
+  const actor: AuthenticatedActor = {
+    userId: user,
+    sessionId: randomUUID(),
+    branchIds: [branch],
+    permissions: [
+      'finance.read',
+      'finance.request.manage',
+      'finance.receipt.approve',
+      'finance.financial_release.approve',
+    ],
+  };
+  const run = <T>(work: () => T) => storage.run(scope, work);
+  beforeAll(async () => {
+    assertAccountingTestDatabase(url!, '55437', 'accounting_test');
+    db = createDatabaseClient(url);
+    await db.user.create({
+      data: {
+        id: user,
+        username: user,
+        displayName: 'Synthetic Phase 03',
+        passwordHash: 'synthetic-not-a-login',
+      },
+    });
+    await db.branch.create({
+      data: { id: branch, code: branch, name: 'Synthetic Phase 03' },
+    });
+    await db.legalEntity.create({
+      data: {
+        id: entity,
+        code: 'P03_' + entity.slice(0, 8),
+        persianName: 'Synthetic Phase 03',
+      },
+    });
+    await db.accountingBook.create({
+      data: {
+        id: book,
+        branchId: branch,
+        legalEntityId: entity,
+        code: '03',
+        title: 'Synthetic Phase 03',
+        baseCurrency: 'IRR',
+      },
+    });
+    const year = await db.accountingConfiguration.create({
+      data: {
+        bookId: book,
+        kind: 'fiscal-years',
+        code: '1405',
+        title: '1405',
+        attributes: {},
+      },
+    });
+    const period = await db.accountingPeriod.create({
+      data: {
+        bookId: book,
+        fiscalYearId: year.id,
+        startDate: '2026-03-21',
+        endDate: '2027-03-20',
+        isDefault: true,
+      },
+    });
+    const current = {
+      ...period,
+      status: 'OPEN' as const,
+      code: '1405',
+      title: '1405',
+      yearActive: true,
+    };
+    scope = {
+      actorId: user,
+      isAggregate: false,
+      mode: 'default',
+      companySelection: 'NIYAYESH_SEIR_SAHAR',
+      issuerCompanyId: entity,
+      issuerCompanyIds: [entity],
+      company: { id: entity, code: 'NIYAYESH_SEIR_SAHAR', title: 'Synthetic' },
+      bookId: book,
+      bookVersion: 1,
+      defaultPeriodId: period.id,
+      period: current,
+      periods: [current],
+    };
+    const country = await db.masterCountry.upsert({
+      where: { code: 'QZ' },
+      update: {},
+      create: {
+        code: 'QZ',
+        name: 'Synthetic',
+        createdByUserId: user,
+        updatedByUserId: user,
+      },
+    });
+    const bank = await db.masterBank.create({
+      data: {
+        countryId: country.id,
+        code: randomUUID().slice(0, 20),
+        name: 'Synthetic bank',
+        createdByUserId: user,
+        updatedByUserId: user,
+      },
+    });
+    bankId = bank.id;
+    accountId = (
+      await db.financeSettlementAccount.create({
+        data: {
+          branchId: branch,
+          kind: 'BANK',
+          title: 'Synthetic bank',
+          bankId,
+          currencyCode: 'IRR',
+          createdByUserId: user,
+        },
+      })
+    ).id;
+    await db.masterCurrency.upsert({
+      where: { code: 'IRR' },
+      update: {},
+      create: {
+        code: 'IRR',
+        name: 'ریال',
+        createdByUserId: user,
+        updatedByUserId: user,
+      },
+    });
+    service = new FinanceContractWorkflow(
+      { client: db } as never,
+      {
+        current: async () => ({
+          data: {
+            isAggregate: false,
+            legalEntity: { id: entity, code: 'P03_' + entity.slice(0, 8) },
+          },
+        }),
+      } as never,
+    );
+  }, 30000);
+  afterAll(async () => {
+    await db?.$disconnect();
+  });
+  async function contract(terms?: SalesAgreedPaymentTerms) {
+    return db.salesContract.create({
+      data: {
+        contractNumber: 'P03-' + randomUUID().slice(0, 12),
+        legalEntityId: entity,
+        ownerUserId: user,
+        assignedUserId: user,
+        branchId: branch,
+        customerId: user,
+        payerCustomerId: user,
+        customerNameSnapshot: 'Synthetic',
+        tripType: 'ONE_WAY',
+        originId: branch,
+        destinationId: user,
+        departureDate: new Date('2027-03-01'),
+        status: 'CONFIRMED',
+        confirmedAt: new Date(),
+        createIdempotencyKey: randomUUID(),
+        createRequestFingerprint: 'a'.repeat(64),
+        ...(terms ? { paymentTerms: JSON.parse(JSON.stringify(terms)) } : {}),
+        priceComponents: {
+          create: {
+            type: 'BASE',
+            title: 'Synthetic',
+            amount: '1000000000',
+            currencyCode: 'IRR',
+          },
+        },
+      },
+    });
+  }
+  const deposit: SalesAgreedPaymentTerms = {
+    version: 2,
+    mode: 'DEPOSIT',
+    channel: 'PHONE',
+    plans: [
+      {
+        currencyCode: 'IRR',
+        downPayment: '300000000',
+        balanceDueAt: '2027-02-01',
+        installments: [],
+      },
+    ],
+  };
+  async function receipt(contractId: string, amount: string) {
+    await db.salesContractPaymentEntry.create({
+      data: {
+        contractId,
+        amount,
+        currencyCode: 'IRR',
+        method: 'CASH',
+        status: 'FINANCE_CONFIRMED',
+        dueAt: new Date(),
+        financeConfirmedAt: new Date(),
+        financeReceiptAccountId: accountId,
+        createdByUserId: user,
+        idempotencyKey: randomUUID(),
+        requestFingerprint: 'b'.repeat(64),
+      },
+    });
+  }
+  async function proof(sourceId: string, typeName = 'finance_check') {
+    const type = await db.documentType.create({
+      data: {
+        code: randomUUID(),
+        name: 'Synthetic proof',
+        domain: 'FINANCE',
+        allowedMimeTypes: ['application/pdf'],
+      },
+    });
+    const doc = await db.document.create({
+      data: {
+        title: 'Synthetic proof',
+        documentTypeId: type.id,
+        branchId: branch,
+        ownerUserId: user,
+        sourceModule: 'FINANCE',
+        sourceEntityType: typeName,
+        sourceEntityId: sourceId,
+        createdByUserId: user,
+        updatedByUserId: user,
+      },
+    });
+    const version = await db.documentVersion.create({
+      data: {
+        documentId: doc.id,
+        versionNumber: 1,
+        storageObjectKey: randomUUID(),
+        originalFileName: 'synthetic.pdf',
+        safeDownloadName: 'synthetic.pdf',
+        detectedMimeType: 'application/pdf',
+        extension: 'pdf',
+        sizeBytes: 1n,
+        sha256: 'c'.repeat(64),
+        scanStatus: 'CLEAN',
+        versionNote: 'Synthetic',
+        createdByUserId: user,
+      },
+    });
+    await db.document.update({
+      where: { id: doc.id },
+      data: { currentVersionId: version.id, currentVersionNumber: 1 },
+    });
+    return { documentId: doc.id, documentVersionId: version.id };
+  }
+  const checkInput = () => ({
+    bankId,
+    number: randomUUID(),
+    issuer: 'Synthetic issuer',
+    beneficiary: 'Synthetic company',
+    amount: '700000000',
+    currencyCode: 'IRR',
+    issueDate: '2026-01-01',
+    dueDate: '2027-02-01',
+    location: 'Synthetic safe',
+    description: 'Agreed guarantee',
+  });
+  it('sends an HR claim once and records the real petty payment with receipt evidence', async () => {
+    const employee = await db.hrEmployee.create({
+      data: {
+        branchId: branch,
+        personnelCode: randomUUID(),
+        name: 'Synthetic staff',
+        kind: 'EMPLOYEE',
+        unit: 'Finance',
+        position: 'Analyst',
+        grade: '1',
+        startedAt: new Date('2026-03-21'),
+      },
+    });
+    const expense = {
+      amount: '100',
+      fee: '0',
+      title: 'Synthetic mission',
+      description: 'Verified claim',
+      costCenter: 'Synthetic',
+      referToPetty: false,
+    };
+    const record = await db.hrRecord.create({
+      data: {
+        branchId: branch,
+        employeeId: employee.id,
+        code: randomUUID(),
+        status: 'تأییدشده',
+        section: 'expenses',
+        tab: 'claims',
+        values: [],
+        data: { currency: 'IRR', missionExpense: expense },
+      },
+    });
+    const reviewer = await db.user.create({
+      data: {
+        username: randomUUID(),
+        displayName: 'Synthetic finance reviewer',
+        passwordHash: 'test-not-a-login',
+      },
+    });
+    const method = await db.masterPaymentMethod.create({
+      data: {
+        code: 'PM' + randomUUID().slice(0, 8).toUpperCase(),
+        name: 'Synthetic cash',
+        channel: 'CASH',
+        createdByUserId: user,
+        updatedByUserId: user,
+      },
+    });
+    const financialActor = {
+      ...actor,
+      userId: reviewer.id,
+      permissions: [...actor.permissions, 'finance.payment.create' as const],
+    };
+    const ownScope = { ...scope, actorId: reviewer.id };
+    const queue = () =>
+      db.$transaction((tx) =>
+        referMissionExpense(tx, record.id, 1, user, [branch]),
+      );
+    const [first, repeated] = await Promise.all([queue(), queue()]);
+    expect(first.id).toBe(repeated.id);
+    const request = await db.financeOperationalRequest.findUniqueOrThrow({
+      where: { id: first.id },
+    });
+    expect(request).toMatchObject({
+      hrRecordId: record.id,
+      reference: record.code,
+      kind: 'PETTY_CASH_ADVANCE',
+    });
+    const operations = new FinancePayrollService(
+      { client: db } as never,
+      {} as never,
+      undefined,
+      undefined,
+      { activeOutgoingPaymentMethod: async () => method } as never,
+    );
+    const act = (command: Record<string, unknown>) =>
+      storage.run(ownScope, () =>
+        operations.action(request.id, command, financialActor),
+      );
+    await act({
+      operationId: randomUUID(),
+      expectedVersion: 1,
+      action: 'REVIEW',
+    });
+    await act({
+      operationId: randomUUID(),
+      expectedVersion: 2,
+      action: 'APPROVE',
+    });
+    const pay = {
+      operationId: randomUUID(),
+      expectedVersion: 3,
+      action: 'PAY',
+      paidAmount: '100',
+      accountId,
+      methodId: method.id,
+      transferAt: new Date().toISOString(),
+      paymentReference: 'Synthetic-001',
+    };
+    await expect(act(pay)).rejects.toThrow();
+    const paymentProof = await proof(request.id, 'finance_mission_payment');
+    await act({ ...pay, paymentProof });
+    await act({ ...pay, paymentProof });
+    expect(
+      await db.financeOperationalRevision.count({
+        where: { requestId: request.id, action: 'PAY' },
+      }),
+    ).toBe(1);
+    expect(
+      await db.financeOperationalRequest.findUnique({
+        where: { id: request.id },
+      }),
+    ).toMatchObject({ status: 'PAID' });
+    expect(
+      await db.procurementPettyEntry.count({
+        where: { requestKey: record.id },
+      }),
+    ).toBe(0);
+  }, 30000);
+  it('records actual partial cheque collection and disbursement once against a real source', async () => {
+    const c = await contract(deposit),
+      data = {
+        ...checkInput(),
+        amount: '100',
+        secureIdentifier: randomUUID().replaceAll('-', '').slice(0, 16),
+      };
+    const pay = await db.salesContractPaymentEntry.create({
+      data: {
+        contractId: c.id,
+        amount: '100',
+        currencyCode: 'IRR',
+        method: 'CHECK',
+        bankId,
+        checkSecureIdentifier: data.secureIdentifier,
+        checkOwnerName: data.issuer,
+        checkDueDate: new Date(data.dueDate),
+        status: 'PENDING_FINANCE_CONFIRMATION',
+        dueAt: new Date(),
+        createdByUserId: user,
+        idempotencyKey: randomUUID(),
+        requestFingerprint: 'e'.repeat(64),
+      },
+    });
+    const intake = await db.reservationIntake.create({
+      data: {
+        requestId: randomUUID(),
+        contractId: c.id,
+        contractVersion: 1,
+        branchId: branch,
+        fingerprint: 'a'.repeat(64),
+        snapshot: {},
+      },
+    });
+    const supplier = await db.masterOrganization.create({
+      data: {
+        code: 'X' + randomUUID().slice(0, 8),
+        legalName: 'Synthetic',
+        displayName: 'Synthetic',
+        createdByUserId: user,
+        updatedByUserId: user,
+      },
+    });
+    const purchase = await db.reservationServicePurchase.create({
+      data: {
+        intakeId: intake.id,
+        supplierOrganizationId: supplier.id,
+        serviceClientKey: 'hotel',
+        serviceKind: 'HOTEL',
+        serviceTitleSnapshot: 'Room',
+        supplierNameSnapshot: 'Synthetic supplier',
+        version: 1,
+        amount: '100',
+        currencyCode: 'IRR',
+        actorUserId: user,
+        idempotencyKey: randomUUID(),
+        fingerprint: 'b'.repeat(64),
+      },
+    });
+    const native = new SalesRepository({ client: db } as never);
+    const receiptProof = await proof(pay.id, 'SalesContractPaymentEntry');
+    const cashConfirmation = {
+      paymentId: pay.id,
+      contractId: c.id,
+      receiptAccountId: accountId,
+      financePaymentReference: randomUUID(),
+      financeConfirmationId: randomUUID(),
+      confirmedAt: new Date().toISOString(),
+      checkCleared: true,
+      evidence: {
+        documentId: receiptProof.documentId,
+        versionId: receiptProof.documentVersionId,
+      },
+    };
+    for (const type of ['RECEIVABLE', 'PAYABLE'] as const) {
+      const reg = {
+        operationId: randomUUID(),
+        contractVersion: 1,
+        type,
+        sourceId: type === 'PAYABLE' ? purchase.id : pay.id,
+        check: { ...data, number: randomUUID() },
+      };
+      const view = await run(() =>
+        service.registerInstrument(c.id, reg, actor),
+      );
+      await run(() => service.registerInstrument(c.id, reg, actor));
+      const first = view!.checks.find((x) => x.type === type)!;
+      let version = 1;
+      const decide = async (
+        action: FinanceCheckCommand['action'],
+        amount?: string,
+      ) => {
+        const command = {
+          operationId: randomUUID(),
+          expectedVersion: version,
+          reason: 'Synthetic supported action',
+          occurredAt: new Date().toISOString(),
+          action,
+          ...(amount ? { amount } : {}),
+          ...(await proof(first.id)),
+        };
+        const state = await run(() =>
+          service.decideCheck(first.id, command, actor),
+        );
+        await run(() => service.decideCheck(first.id, command, actor));
+        version++;
+        return state!.checks.find((x) => x.id === first.id)!;
+      };
+      await decide('IMAGE_APPROVED');
+      await decide('ORIGINAL_RECEIVED');
+      await decide('ORIGINAL_APPROVED');
+      if (type === 'PAYABLE') {
+        await decide('ISSUED');
+        await decide('HANDED_OVER');
+      } else await decide('DEPOSITED');
+      const partial = await decide(
+        type === 'PAYABLE' ? 'BANK_DEBIT' : 'PARTIALLY_CLEARED',
+        '40',
+      );
+      expect(partial.status).toBe('PARTIALLY_CLEARED');
+      if (type === 'RECEIVABLE')
+        await expect(
+          native.applyFinanceConfirmation(cashConfirmation),
+        ).rejects.toThrow(/وصول کامل/);
+      await expect(
+        decide(type === 'PAYABLE' ? 'BANK_DEBIT' : 'CLEARED', '70'),
+      ).rejects.toThrow();
+      expect(
+        (await decide(type === 'PAYABLE' ? 'BANK_DEBIT' : 'CLEARED', '60'))
+          .status,
+      ).toBe('CLEARED');
+    }
+    expect(
+      await db.salesContractPaymentEntry.count({ where: { contractId: c.id } }),
+    ).toBe(1);
+    expect(
+      await db.financeSupplierPaymentRevision.count({
+        where: { purchaseId: purchase.id },
+      }),
+    ).toBe(0);
+    expect((await service.view(db, c.id))?.balances[0]?.outstanding).toBe(
+      '1000000000',
+    );
+    expect(await native.applyFinanceConfirmation(cashConfirmation)).toBe(
+      'confirmed',
+    );
+    expect(await native.applyFinanceConfirmation(cashConfirmation)).toBe(
+      'replayed',
+    );
+    expect((await service.view(db, c.id))?.balances[0]?.outstanding).toBe(
+      '999999900',
+    );
+  }, 30000);
+  it.each(['INSTALLMENTS', 'DEPOSIT'] as const)(
+    'routes %s cancellation through reservations and finance then reopens the same contract',
+    async (mode) => {
+      const c = await contract(
+        mode === 'DEPOSIT'
+          ? deposit
+          : {
+              ...deposit,
+              mode,
+              plans: [
+                {
+                  ...deposit.plans[0]!,
+                  balanceDueAt: null,
+                  installments: [{ amount: '700000000', dueAt: '2027-01-02' }],
+                },
+              ],
+            },
+      );
+      await receipt(c.id, '300000000');
+      const owner = {
+          ...actor,
+          permissions: [
+            ...actor.permissions,
+            'reservations.documents.manage' as const,
+          ],
+        },
+        caseSvc = new FinanceContractCases({ client: db } as never, service);
+      const intake = await db.reservationIntake.create({
+        data: {
+          requestId: randomUUID(),
+          contractId: c.id,
+          contractVersion: 1,
+          branchId: branch,
+          fingerprint: 'a'.repeat(64),
+          snapshot: {},
+        },
+      });
+      await expect(
+        service.assertReservationCancellation(db, c.id, 'CANCEL'),
+      ).rejects.toThrow();
+      const grant = async (
+        type: 'CANCELLATION' | 'REACTIVATION' | 'DOCUMENT_RELEASE',
+        version: number,
+      ) =>
+        run(() =>
+          service.authorize(
+            c.id,
+            {
+              operationId: randomUUID(),
+              contractVersion: version,
+              expectedVersion: 0,
+              type,
+              action: 'GRANT',
+              reason: 'Verified evidence',
+            },
+            actor,
+          ),
+        );
+      await grant('DOCUMENT_RELEASE', 1);
+      if (mode === 'INSTALLMENTS') await grant('CANCELLATION', 1);
+      else
+        await new SalesRepository({
+          client: db,
+        } as never).requestReservationCancellation(
+          c.id,
+          1,
+          'Buyer requested cancellation',
+          { userId: user, branchId: branch },
+        );
+      await service.assertReservationCancellation(db, c.id, 'CANCEL');
+      await db.reservationWorkflowRevision.create({
+        data: {
+          intakeId: intake.id,
+          version: 1,
+          actorUserId: user,
+          state: { supplierStatus: 'CANCELLED' },
+        },
+      });
+      const row = await caseSvc.submit(
+        c.id,
+        {
+          operationId: randomUUID(),
+          contractVersion: 1,
+          kind: 'CANCELLATION_RESULT',
+          reason: 'Supplier confirmed',
+        },
+        owner,
+      );
+      const decision = {
+        operationId: randomUUID(),
+        expectedVersion: 1,
+        action: 'APPROVE' as const,
+        reason: 'Actually cancelled',
+      };
+      await run(() => caseSvc.decide(row.id, decision, actor));
+      await run(() => caseSvc.decide(row.id, decision, actor));
+      expect(
+        await db.salesContract.findUnique({ where: { id: c.id } }),
+      ).toMatchObject({
+        status: 'CANCELLED',
+        contractNumber: c.contractNumber,
+      });
+      const resumed = await grant('REACTIVATION', 2);
+      expect(resumed).toMatchObject({
+        releaseAllowed: false,
+        balances: [{ confirmedPaid: '300000000' }],
+      });
+      expect(
+        await db.salesContract.findUnique({ where: { id: c.id } }),
+      ).toMatchObject({
+        status: 'CONFIRMED',
+        contractNumber: c.contractNumber,
+      });
+      expect(
+        await db.salesContractStatusHistory.count({
+          where: { contractId: c.id },
+        }),
+      ).toBe(2);
+    },
+  );
+  it('keeps previous money on conversion and waits for finance and new guarantees', async () => {
+    const c = await contract(deposit);
+    await receipt(c.id, '300000000');
+    await db.$transaction(async (tx) => {
+      await tx.salesContract.update({
+        where: { id: c.id },
+        data: {
+          version: { increment: 1 },
+          paymentTerms: {
+            version: 2,
+            mode: 'INSTALLMENTS',
+            channel: 'PHONE',
+            plans: [
+              {
+                ...deposit.plans[0]!,
+                balanceDueAt: null,
+                installments: [{ amount: '700000000', dueAt: '2027-01-01' }],
+              },
+            ],
+          },
+        },
+      });
+      await queueContractAmendment(tx, c.id, user, 'Convert agreed balance');
+    });
+    const req = await db.financeOperationalRequest.findFirstOrThrow({
+      where: { contractId: c.id, kind: 'CONTRACT_AMENDMENT' },
+    });
+    expect((await service.view(db, c.id))?.releaseAllowed).toBe(false);
+    await run(() =>
+      new FinanceContractCases({ client: db } as never, service).decide(
+        req.id,
+        {
+          operationId: randomUUID(),
+          expectedVersion: 1,
+          action: 'APPROVE',
+          reason: 'Agreement reviewed',
+        },
+        actor,
+      ),
+    );
+    expect(await service.view(db, c.id)).toMatchObject({
+      releaseAllowed: false,
+      guaranteeStatus: 'IMAGES_PENDING',
+      balances: [{ confirmedPaid: '300000000', outstanding: '700000000' }],
+    });
+    expect(
+      await db.salesContractPaymentEntry.count({ where: { contractId: c.id } }),
+    ).toBe(1);
+  });
+  it('ties two receipts to a single net payout and prevents allocating either twice', async () => {
+    const svc = new GatewayBankSettlementService({ client: db } as never),
+      ids: string[] = [],
+      contracts: string[] = [];
+    for (const amount of ['600', '400']) {
+      const c = await contract(deposit);
+      contracts.push(c.id);
+      await db.websiteOrder.create({
+        data: {
+          siteCode: 'nss',
+          branchId: branch,
+          externalId: randomUUID(),
+          fingerprint: 'f'.repeat(64),
+          contractId: c.id,
+        },
+      });
+      const r = await db.salesContractPaymentEntry.create({
+        data: {
+          contractId: c.id,
+          amount,
+          currencyCode: 'IRR',
+          method: 'ONLINE_GATEWAY',
+          status: 'FINANCE_CONFIRMED',
+          dueAt: new Date(),
+          financeConfirmedAt: new Date(),
+          financeReceiptAccountId: accountId,
+          financePaymentReference: 'SEP-' + randomUUID().replaceAll('-', ''),
+          createdByUserId: user,
+          idempotencyKey: randomUUID(),
+          requestFingerprint: 'b'.repeat(64),
+        },
+      });
+      ids.push(r.id);
+    }
+    const operationId = randomUUID();
+    const cmd = {
+      operationId,
+      accountId,
+      reference: randomUUID(),
+      occurredAt: new Date().toISOString(),
+      amount: '980',
+      fee: '20',
+      currencyCode: 'IRR',
+      reason: 'Synthetic payout',
+      ...(await proof(operationId, 'gateway_bank_settlement')),
+      allocations: ids.map((paymentId, i) => ({
+        paymentId,
+        amount: i ? '400' : '600',
+      })),
+    };
+    expect((await run(() => svc.register(cmd, actor))).status).toBe('NEW');
+    await run(() => svc.register(cmd, actor));
+    const decision = {
+      operationId: randomUUID(),
+      expectedVersion: 1,
+      action: 'APPROVE' as const,
+      reason: 'Matched bank proof',
+    };
+    expect(
+      (await run(() => svc.decide(operationId, decision, actor))).status,
+    ).toBe('APPROVED');
+    await run(() => svc.decide(operationId, decision, actor));
+    expect(
+      await db.financeGatewaySettlementAllocation.count({
+        where: { settlementId: operationId },
+      }),
+    ).toBe(2);
+    expect(
+      (
+        await db.salesContractPaymentEntry.aggregate({
+          where: { contractId: { in: contracts } },
+          _sum: { amount: true },
+        })
+      )._sum.amount?.toString(),
+    ).toBe('1000');
+    const second = randomUUID(),
+      over = {
+        ...cmd,
+        operationId: second,
+        reference: randomUUID(),
+        ...(await proof(second, 'gateway_bank_settlement')),
+      };
+    await expect(run(() => svc.register(over, actor))).rejects.toThrow(/تخصیص/);
+  });
+  it('retains each final packet review independently of open money', async () => {
+    const c = await contract(deposit);
+    const owner = {
+      ...actor,
+      permissions: [
+        ...actor.permissions,
+        'reservations.documents.manage' as const,
+      ],
+    };
+    const svc = new FinanceContractCases({ client: db } as never, service);
+    await db.reservationIntake.create({
+      data: {
+        requestId: randomUUID(),
+        contractId: c.id,
+        contractVersion: 1,
+        branchId: branch,
+        fingerprint: 'a'.repeat(64),
+        snapshot: {},
+        workflowRevisions: {
+          create: {
+            version: 1,
+            actorUserId: user,
+            state: { voucherIssued: true },
+          },
+        },
+      },
+    });
+    const cmd = {
+      operationId: randomUUID(),
+      contractVersion: 1,
+      kind: 'CONTRACT_FINAL_REVIEW' as const,
+      reason: 'Voucher and purchases attached',
+    };
+    const entry = await svc.submit(c.id, cmd, owner);
+    await svc.submit(c.id, cmd, owner);
+    await run(() =>
+      svc.decide(
+        entry.id,
+        {
+          operationId: randomUUID(),
+          expectedVersion: 1,
+          action: 'CORRECTION_REQUIRED',
+          reason: 'Review supplier',
+        },
+        actor,
+      ),
+    );
+    const corrected = await svc.submit(
+      c.id,
+      { ...cmd, operationId: randomUUID(), reason: 'Supplier checked' },
+      owner,
+    );
+    expect(corrected.id).toBe(entry.id);
+    await run(() =>
+      svc.decide(
+        entry.id,
+        {
+          operationId: randomUUID(),
+          expectedVersion: 3,
+          action: 'APPROVE',
+          reason: 'Complete',
+        },
+        actor,
+      ),
+    );
+    expect(
+      await db.financeOperationalRevision.count({
+        where: { requestId: entry.id },
+      }),
+    ).toBe(4);
+    expect(
+      await db.salesContractPaymentEntry.count({ where: { contractId: c.id } }),
+    ).toBe(0);
+  });
+  it('retains legacy permission and gates deposit operations independently from release', async () => {
+    const legacy = await contract();
+    expect(await service.view(db, legacy.id)).toBeNull();
+    const sale = await contract(deposit);
+    await expect(
+      run(() => service.assertOperation(db, sale.id, 'RESERVATION')),
+    ).rejects.toThrow();
+    await receipt(sale.id, '300000000');
+    expect(await service.view(db, sale.id)).toMatchObject({
+      reservationAllowed: true,
+      issueAllowed: true,
+      releaseAllowed: false,
+      balances: [{ outstanding: '700000000' }],
+    });
+    await receipt(sale.id, '700000000');
+    const delivery = new FinanceDeliveryService(
+      { client: db } as never,
+      {} as never,
+      undefined,
+      service,
+    );
+    expect(await delivery.readCustomerContract(sale.id)).toMatchObject({
+      approved: true,
+    });
+    await db.salesContract.update({
+      where: { id: sale.id },
+      data: { status: 'CANCELLED' },
+    });
+    expect(await delivery.readCustomerContract(sale.id)).toMatchObject({
+      approved: false,
+    });
+  });
+  it('allows independent issue but protects the linked travel file from sales until release', async () => {
+    const c = await contract(deposit);
+    const salesActor = {
+      ...actor,
+      permissions: ['sales.contracts.read.own' as const],
+    };
+    const row = {
+      sourceEntityType: 'sales_contract',
+      sourceEntityId: c.id,
+      documentType: { domain: 'TRAVEL' },
+    };
+    await run(() =>
+      service.authorize(
+        c.id,
+        {
+          operationId: randomUUID(),
+          contractVersion: 1,
+          type: 'DOCUMENT_ISSUE',
+          action: 'GRANT',
+          expectedVersion: 0,
+          reason: 'Prepare separately',
+        },
+        actor,
+      ),
+    );
+    await expect(
+      service.assertOperation(db, c.id, 'ISSUE', salesActor),
+    ).resolves.toMatchObject({ releaseAllowed: false });
+    await expect(service.documentAccess(row, salesActor)).rejects.toThrow();
+    await run(() =>
+      service.authorize(
+        c.id,
+        {
+          operationId: randomUUID(),
+          contractVersion: 1,
+          type: 'DOCUMENT_RELEASE',
+          action: 'GRANT',
+          expectedVersion: 0,
+          reason: 'Independent actual approval',
+        },
+        actor,
+      ),
+    );
+    await service.documentAccess(row, salesActor);
+    await expect(
+      service.documentAccess(row, { ...salesActor, branchIds: [randomUUID()] }),
+    ).rejects.toThrow();
+    await expect(
+      service.documentAccess(row, { ...salesActor, userId: randomUUID() }),
+    ).rejects.toThrow();
+  });
+  it('records separate authority once and invalidates it when agreed conditions change', async () => {
+    const sale = await contract(deposit),
+      input = {
+        operationId: randomUUID(),
+        type: 'DOCUMENT_ISSUE' as const,
+        action: 'GRANT' as const,
+        expectedVersion: 0,
+        contractVersion: 1,
+        reason: 'Synthetic approved exception',
+      };
+    const both = await Promise.all([
+      run(() => service.authorize(sale.id, input, actor)),
+      run(() => service.authorize(sale.id, input, actor)),
+    ]);
+    expect(both[0]).toMatchObject({
+      issueAllowed: true,
+      releaseAllowed: false,
+    });
+    expect(both[1]).toMatchObject({
+      issueAllowed: true,
+      releaseAllowed: false,
+    });
+    expect(
+      await db.financeContractAuthorization.count({
+        where: { contractId: sale.id },
+      }),
+    ).toBe(1);
+    await expect(
+      run(() =>
+        service.authorize(
+          sale.id,
+          { ...input, reason: 'Changed request' },
+          actor,
+        ),
+      ),
+    ).rejects.toThrow();
+    await db.salesContract.update({
+      where: { id: sale.id },
+      data: {
+        version: { increment: 1 },
+        departureDate: new Date('2027-03-02'),
+      },
+    });
+    expect(await service.view(db, sale.id)).toMatchObject({
+      issueAllowed: false,
+    });
+    expect(
+      await db.salesContractPaymentEntry.count({
+        where: { contractId: sale.id },
+      }),
+    ).toBe(0);
+  });
+  it('starts one deadline after every required image, preserves it on replacement, and keeps timely receipt independent of approval', async () => {
+    const terms: SalesAgreedPaymentTerms = {
+      ...deposit,
+      mode: 'INSTALLMENTS',
+      plans: [
+        {
+          ...deposit.plans[0]!,
+          balanceDueAt: null,
+          installments: [{ amount: '700000000', dueAt: '2027-02-01' }],
+        },
+      ],
+    };
+    const sale = await contract(terms);
+    await receipt(sale.id, '300000000');
+    const input = {
+      operationId: randomUUID(),
+      contractVersion: 1,
+      checks: [checkInput(), checkInput()],
+    };
+    let view = (await run(() =>
+      service.registerGuarantees(sale.id, input, actor),
+    ))!;
+    await run(() => service.registerGuarantees(sale.id, input, actor));
+    expect(view.checks).toHaveLength(2);
+    expect(view.deadlineAt).toBeNull();
+    for (const [index, check] of view.checks.entries()) {
+      const evidence = await proof(check.id);
+      view = (await run(() =>
+        service.decideCheck(
+          check.id,
+          {
+            operationId: randomUUID(),
+            expectedVersion: 1,
+            action: 'IMAGE_APPROVED',
+            reason: 'Verified registration and image',
+            ...evidence,
+          },
+          actor,
+        ),
+      ))!;
+      expect(Boolean(view.deadlineAt)).toBe(index === 1);
+    }
+    const deadline = view.deadlineAt!;
+    expect(
+      new Date(deadline).getTime() -
+        (
+          await db.financeGuaranteeCycle.findUniqueOrThrow({
+            where: { id: input.operationId },
+          })
+        ).startedAt!.getTime(),
+    ).toBe(86400000);
+    const overdue = (await service.view(
+      db,
+      sale.id,
+      new Date(new Date(deadline).getTime() + 1),
+    ))!;
+    expect(overdue.guaranteeStatus).toBe('OVERDUE');
+    expect(
+      await db.financeAccountingEvent.count({ where: { requestId: sale.id } }),
+    ).toBe(0);
+    for (const check of view.checks) {
+      const received = await run(() =>
+        service.decideCheck(
+          check.id,
+          {
+            operationId: randomUUID(),
+            expectedVersion: check.version,
+            action: 'ORIGINAL_RECEIVED',
+            reason: 'Original received at company',
+            occurredAt: new Date().toISOString(),
+          },
+          actor,
+        ),
+      );
+      const live = received!.checks.find((c) => c.id === check.id)!;
+      view = (await run(() =>
+        service.decideCheck(
+          check.id,
+          {
+            operationId: randomUUID(),
+            expectedVersion: live.version,
+            action: 'ORIGINAL_APPROVED',
+            reason: 'Original verified',
+          },
+          actor,
+        ),
+      ))!;
+    }
+    expect(view).toMatchObject({
+      originalsReceivedOnTime: true,
+      releaseAllowed: true,
+    });
+    const old = view.checks[0]!;
+    view = (await run(() =>
+      service.replaceCheck(
+        old.id,
+        {
+          operationId: randomUUID(),
+          expectedVersion: old.version,
+          reason: 'Replacement by Finance',
+          check: checkInput(),
+        },
+        actor,
+      ),
+    ))!;
+    expect(view.deadlineAt).toBe(deadline);
+    expect(view.releaseAllowed).toBe(false);
+    expect(
+      view.checks.some(
+        (c) => c.replacementOfId === old.id && c.imageStatus === 'PENDING',
+      ),
+    ).toBe(true);
+    expect(view.balances[0]!.outstanding).toBe('700000000');
+    expect(
+      await db.financeCheckEvent.count({
+        where: { check: { contractId: sale.id } },
+      }),
+    ).toBeGreaterThan(8);
+  });
+  it('rejects foreign branch and shared-branch ambiguity before granting Finance authority', async () => {
+    const sale = await contract(deposit),
+      input = {
+        operationId: randomUUID(),
+        type: 'DOCUMENT_RELEASE' as const,
+        action: 'GRANT' as const,
+        expectedVersion: 0,
+        contractVersion: 1,
+        reason: 'Synthetic',
+      };
+    await expect(
+      run(() => service.authorize(sale.id, input, { ...actor, branchIds: [] })),
+    ).rejects.toThrow();
+    const other = await db.legalEntity.create({
+      data: {
+        code: 'P03_' + randomUUID().slice(0, 8),
+        persianName: 'Synthetic second company',
+      },
+    });
+    const second = await db.accountingBook.create({
+      data: {
+        branchId: branch,
+        legalEntityId: other.id,
+        code: 'OTHER',
+        title: 'Synthetic second book',
+        baseCurrency: 'IRR',
+      },
+    });
+    await expect(
+      run(() => service.authorize(sale.id, input, actor)),
+    ).rejects.toThrow('شعبه مشترک');
+    await db.accountingBook.update({
+      where: { id: second.id },
+      data: { active: false },
+    });
+  });
+});

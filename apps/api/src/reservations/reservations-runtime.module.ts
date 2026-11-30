@@ -1,3 +1,6 @@
+import { FinanceContractCases } from '../finance/operations/contract-cases.service';
+import { FinanceContractWorkflow } from '../finance/operations/contract-workflow.service';
+import { FinanceContractWorkflowModule } from '../finance/operations/contract-workflow.module';
 import { reservationHasTransfer } from '@nora/contracts';
 import { ReservationMailService } from './reservation-mail.service';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -138,6 +141,12 @@ export class ReservationRequestsController {
     @Optional()
     @Inject(FinanceTicketCostService)
     private readonly flightCosts?: FinanceTicketCostService,
+    @Optional()
+    @Inject(FinanceContractCases)
+    private readonly cases?: FinanceContractCases,
+    @Optional()
+    @Inject(FinanceContractWorkflow)
+    private readonly financialWorkflow?: FinanceContractWorkflow,
   ) {}
   @Get('issued-tickets')
   @Header('Cache-Control', 'private, no-store')
@@ -359,7 +368,7 @@ export class ReservationRequestsController {
         rows.map(async (row) => ({
           id: row.id,
           contractNumber: row.snapshot.contractNumber,
-          delivery: await this.delivery.read(row.id),
+          delivery: await this.delivery.read(row.id, req.actor),
           supplierPurchases: await this.delivery.supplierPurchaseGate(row.id),
         })),
       ),
@@ -376,7 +385,7 @@ export class ReservationRequestsController {
       throw new ForbiddenException();
     const intake = await this.workflow.detail(id, req.actor.branchIds);
     const [delivery, recorded, historical] = await Promise.all([
-      this.delivery.read(id),
+      this.delivery.read(id, req.actor),
       this.iam.latestReservationOperation(id, intake.branchId, req.actor),
       this.service.lastRecordedOperation(id, req.actor.branchIds),
     ]);
@@ -445,6 +454,22 @@ export class ReservationRequestsController {
       data: await this.table.generalDetails(intake.contractId, req.actor),
     };
   }
+  @Post(':id/finance-review')
+  async submitFinance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+    @Body() input: Parameters<FinanceContractCases['submit']>[1],
+  ) {
+    if (
+      !this.cases ||
+      !req.actor.permissions.includes('reservations.documents.manage')
+    )
+      throw new ForbiddenException();
+    const intake = await this.workflow.detail(id, req.actor.branchIds);
+    return {
+      data: await this.cases.submit(intake.contractId, input, req.actor),
+    };
+  }
   @Get(':id/workflow')
   @Header('Cache-Control', 'private, no-store')
   async workflowDetail(
@@ -466,7 +491,7 @@ export class ReservationRequestsController {
     let intake = floatingOutput
       ? await this.workflow.floatingDocumentOutput(savedIntake, req.actor)
       : savedIntake;
-    const delivery = await this.delivery.read(id);
+    const delivery = await this.delivery.read(id, req.actor);
     if (
       floatingOutput &&
       delivery.approved &&
@@ -486,6 +511,10 @@ export class ReservationRequestsController {
     return {
       data: {
         ...intake,
+        financeCase: await this.financialWorkflow?.reservationCaseContext(
+          intake.contractId,
+          req.actor,
+        ),
         contractPartyName:
           summaries.get(intake.contractId)?.contractPartyName ?? null,
         outputPassengers: await reservationOutputPassengers(
@@ -699,7 +728,15 @@ export class ReservationRequestsController {
           'ابتدا فرم رزرواسیون را آماده و ارسال درخواست به کارگزار را ثبت کنید.',
         );
       const settings = current.workflow.voucherSettings;
-      if (requiresParty && !settings?.brokerId)
+      if (
+        requiresParty &&
+        !settings?.brokerId &&
+        (input.action === 'ISSUE_VOUCHER' ||
+          !(await this.financialWorkflow?.reservationCaseContext(
+            current.contractId,
+            req.actor,
+          )))
+      )
         throw new BadRequestException('کارگزار را انتخاب کنید.');
       if (settings?.brokerId)
         await this.directory!.voucherBrokerName(settings.brokerId);
@@ -723,7 +760,7 @@ export class ReservationRequestsController {
     if (!req.actor.permissions.includes('finance.financial_release.read'))
       throw new ForbiddenException();
     await this.workflow.detail(id, req.actor.branchIds);
-    return { data: await this.delivery.read(id) };
+    return { data: await this.delivery.read(id, req.actor) };
   }
   @Patch(':id/delivery')
   @Header('Cache-Control', 'private, no-store')
@@ -956,6 +993,7 @@ export class ReservationRequestsController {
 }
 @Module({
   imports: [
+    FinanceContractWorkflowModule,
     SystemManagementModule,
     PurchaseFxModule,
     FinanceTicketCostModule,

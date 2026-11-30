@@ -232,6 +232,51 @@ export const settingsModules: SettingModule[] = [
   ]),
   m('sales', 'فروش، قرارداد و قیمت‌گذاری', 'مشتری و فروش', 'ticket', 'blue', [
     g(
+      'installments',
+      'پیش‌پرداخت اقساطی سایت‌ها',
+      'money',
+      ['nss', 'jahan-bastan', 'jahan-academy', 'ghestiroo'].flatMap((site) => [
+        b(site + '-enabled', site + ' · فعال', false),
+        {
+          key: site + '-check-count',
+          label: site + ' · تعداد چک ضمانت',
+          type: 'number' as const,
+          value: '',
+          min: 1,
+          max: 100,
+        },
+        {
+          key: site + '-check-amount',
+          label: site + ' · مجموع مبلغ چک‌های ضمانت',
+          type: 'text' as const,
+          value: '',
+        },
+        {
+          key: site + '-check-currency',
+          label: site + ' · ارز تضمین (مانند IRR)',
+          type: 'text' as const,
+          value: '',
+        },
+        {
+          key: site + '-min',
+          label: site + ' · حداقل درصد',
+          value: '',
+          type: 'number' as const,
+          min: 0,
+          max: 100,
+        },
+        {
+          key: site + '-max',
+          label: site + ' · حداکثر درصد',
+          value: '',
+          type: 'number' as const,
+          min: 0,
+          max: 100,
+        },
+      ]),
+      true,
+    ),
+    g(
       'quotation',
       'پیشنهاد و پیش‌فاکتور',
       'file',

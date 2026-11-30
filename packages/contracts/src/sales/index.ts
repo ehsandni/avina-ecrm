@@ -362,6 +362,7 @@ export interface SalesContractSummary {
 }
 
 export interface SalesContractDetail extends SalesContractSummary {
+  cancellationProgress?: 'REQUESTED' | 'CANCELLED' | null;
   paymentTerms?: SalesPaymentTerms | null;
   buyerContact?: SalesBuyerContactV1 | null;
   tripType: SalesTripType;

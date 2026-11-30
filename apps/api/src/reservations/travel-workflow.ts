@@ -32,6 +32,7 @@ export function transitionTravelWorkflow(
   hotelKeys: readonly string[] = [],
   allowSharedGroup = true,
   requiresTransferParty = true,
+  issueOnSupplierConfirmation = true,
 ): TravelWorkflowStateV1 {
   if (
     !command ||
@@ -346,18 +347,21 @@ export function transitionTravelWorkflow(
           },
         };
       break;
-    case 'CONFIRM_SUPPLIER':
+    case 'CONFIRM_SUPPLIER': {
       if (current.supplierStatus !== 'REQUESTED')
         throw new Error('ابتدا ارسال درخواست برای کارگزار را ثبت کنید.');
-      if (requiresTransferParty && !current.voucherSettings?.brokerId)
-        throw new Error(
-          'پیش از صدور واچر، کارگزار را در تنظیمات واچر ثبت کنید.',
-        );
       if (
         typeof command.supplierReference !== 'string' ||
         command.supplierReference.length > 200
       )
         throw new Error('مرجع تأیید کارگزار باید حداکثر ۲۰۰ نویسه باشد.');
+      next.supplierStatus = 'CONFIRMED';
+      next.supplierReference = command.supplierReference.trim();
+      if (!issueOnSupplierConfirmation) break;
+      if (requiresTransferParty && !current.voucherSettings?.brokerId)
+        throw new Error(
+          'پیش از صدور واچر، کارگزار را در تنظیمات واچر ثبت کنید.',
+        );
       if (
         requiresTransferParty &&
         current.sentSupplierFormSettings?.brokerId &&
@@ -372,9 +376,8 @@ export function transitionTravelWorkflow(
         throw new Error('بیمه صادر نشده است؛ ادامه بدون بیمه را تأیید کنید.');
       next.voucherIssued = true;
       next.insuranceWarningAcknowledged = !current.insuranceIssued;
-      next.supplierStatus = 'CONFIRMED';
-      next.supplierReference = command.supplierReference.trim();
       break;
+    }
     case 'CANCEL':
       next.supplierStatus = 'CANCELLED';
       break;

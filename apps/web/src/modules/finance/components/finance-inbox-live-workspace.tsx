@@ -1,3 +1,5 @@
+import { GatewayBankSettlements } from './gateway-bank-settlements';
+import { useFinanceFiscalContext as useSettlementScope } from '../finance-fiscal-context';
 import { FinanceSaleReview } from './finance-sale-review';
 import { MissionDetails } from '@/modules/workbench/mission-fields';
 import {
@@ -165,6 +167,7 @@ function sourceTone(source: FinanceInboxSource) {
 
 export function FinanceInboxLiveWorkspace() {
   const permissions = useAccessPermissions();
+  const settlementScope = useSettlementScope()?.key ?? '';
   const [voidItem, setVoidItem] = useState<FinanceInboxItemV1 | null>(null);
   const supplierPaymentKey = useRef<string | null>(null);
   const uploadedTransferProof = useRef<{
@@ -1056,6 +1059,12 @@ export function FinanceInboxLiveWorkspace() {
         </div>
       </Card>
 
+      <GatewayBankSettlements
+        key={settlementScope}
+        scope={settlementScope}
+        accounts={accounts}
+        canManage={!!permissions?.includes('finance.receipt.approve')}
+      />
       <div className={styles.summary}>
         <div className="space-y-4 p-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

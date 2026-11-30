@@ -1,3 +1,4 @@
+import { SettingsModule } from '../settings/settings.module';
 import { SalesFinanceReview } from './finance-sale-review.public';
 import {
   WebsiteContractPayments,
@@ -60,6 +61,7 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
 
 @Module({
   imports: [
+    SettingsModule,
     PurchaseFxModule,
     SalesReceiptAccountsModule,
     DocumentsModule,

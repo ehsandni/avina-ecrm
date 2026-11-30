@@ -1,3 +1,4 @@
+import { FinanceContractWorkflow } from '../finance/operations/contract-workflow.service';
 import { recordFloatingPassengerPurchase } from './record-floating-passenger-purchase';
 import { floatingPassengerPurchaseGroups } from './floating-passenger-purchase';
 import { assertFloatingPurchaseMode } from './floating-purchase-mode';
@@ -344,6 +345,9 @@ export class ReservationServicePurchaseService {
     @Optional()
     @Inject(MasterSalesDirectory)
     private readonly salesDirectory?: MasterSalesDirectory,
+    @Optional()
+    @Inject(FinanceContractWorkflow)
+    private readonly contractWorkflow?: FinanceContractWorkflow,
   ) {}
 
   private purchaseSupplier(id: string, sales: boolean) {
@@ -879,6 +883,12 @@ export class ReservationServicePurchaseService {
     }
     try {
       return await this.database.client.$transaction(async (tx) => {
+        await this.contractWorkflow?.assertOperation(
+          tx,
+          intake.contractId,
+          'RESERVATION',
+          actor,
+        );
         if (salesContractId)
           await assertFloatingPurchaseMode(
             tx,
@@ -1130,6 +1140,12 @@ export class ReservationServicePurchaseService {
     if (previous) return replay(previous);
     try {
       return await this.database.client.$transaction(async (tx) => {
+        await this.contractWorkflow?.assertOperation(
+          tx,
+          intake.contractId,
+          'RESERVATION',
+          actor,
+        );
         if (salesContractId)
           await assertFloatingPurchaseMode(
             tx,
