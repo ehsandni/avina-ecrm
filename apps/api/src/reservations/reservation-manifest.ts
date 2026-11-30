@@ -502,7 +502,6 @@ export class ReservationManifestService {
           passportExpiryDate: corrected.passportExpiryDate,
         });
       const override = intake.workflow.ageOverrides[customerId];
-      const age = override ?? assignments.get(customerId)?.ageCategory;
       const personRoom = intake.workflow.supplierFormSettings?.passengers.find(
         (p) => p.id === customerId,
       );
@@ -542,9 +541,10 @@ export class ReservationManifestService {
         gender:
           customer.gender === 'M' ? 'MR' : customer.gender === 'F' ? 'MS' : '',
         passengerType: defaultManifestAge(
-          age,
+          assignments.get(customerId)?.ageCategory,
           customer.birthDate,
           tehranDay(flight.departureAt),
+          override,
         ) as IranAirtourManifestRow['passengerType'],
         birthDate: required(customer, 'birthDate', 'تاریخ تولد'),
         nationalId: customer.nationalId?.trim() ?? '',
@@ -624,8 +624,6 @@ export class ReservationManifestService {
       const assignment = intake.snapshot.passengerAssignments?.find(
         (item) => item.customerId === customerId,
       );
-      const age =
-        intake.workflow.ageOverrides[customerId] ?? assignment?.ageCategory;
       rows.push({
         contractName: intake.snapshot.contractNumber,
         sellerName,
@@ -644,9 +642,10 @@ export class ReservationManifestService {
         ticket: flight.serviceNumberSnapshot,
         airline: flight.carrierNameSnapshot,
         ageCategory: defaultManifestAge(
-          age,
+          assignment?.ageCategory,
           customer.birthDate,
           tehranDay(flight.departureAt),
+          intake.workflow.ageOverrides[customerId],
         ),
         nationality: customer.nationalityCode?.trim() ?? '',
         birthDate: customer.birthDate ?? '',

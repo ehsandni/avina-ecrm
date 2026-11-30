@@ -307,7 +307,7 @@ describe('default ticket manifest', () => {
       f.snapshot.passengerAssignments[0]!.ageCategory = age;
       const customer = (await f.customers.detail()).data;
       f.customers.detail.mockResolvedValue({
-        data: { ...customer, gender: 'F' },
+        data: { ...customer, birthDate: null, gender: 'F' },
       });
       const result = await f.service.exportTicket('offer', range, 'key', actor);
       expect(sheet(result.bytes)).toContain(
@@ -328,6 +328,25 @@ describe('default ticket manifest', () => {
       sheet((await f.service.exportTicket('offer', range, 'key', actor)).bytes),
     ).toContain('CHILD');
   });
+  it.each([
+    ['2024-10-02', 'INFANT'],
+    ['2024-10-01', 'CHILD'],
+    ['2014-10-02', 'CHILD'],
+    ['2014-10-01', 'ADULT'],
+  ])(
+    'uses flight-day age instead of a stale adult assignment for %s',
+    async (birthDate, expected) => {
+      const f = fixture();
+      const customer = (await f.customers.detail()).data;
+      f.customers.detail.mockResolvedValue({
+        data: { ...customer, birthDate },
+      });
+      const xml = sheet(
+        (await f.service.exportTicket('offer', range, 'key', actor)).bytes,
+      );
+      expect(xml).toContain('>' + expected + '<');
+    },
+  );
 
   it.each([
     ['2024-10-02', 'INFANT'],
@@ -360,6 +379,10 @@ describe('default ticket manifest', () => {
       ];
       f.snapshot.passengerAssignments[0]!.serviceClientKeys = ['ground'];
       f.snapshot.passengerAssignments[0]!.ageCategory = 'CHD';
+      const person = (await f.customers.detail()).data;
+      f.customers.detail.mockResolvedValue({
+        data: { ...person, birthDate: '2018-01-01' },
+      });
       const cards = await f.service.listTickets(range, actor);
       expect(cards).toHaveLength(1);
       expect(cards[0]).toMatchObject({
@@ -750,6 +773,10 @@ it('validates and renders an explicit published template without changing the ti
 it('exports the requested PNL default as XLSM even when the offer has a custom template', async () => {
   const f = fixture(true, 'chosen');
   f.snapshot.passengerAssignments[0]!.ageCategory = 'CHD_6_12';
+  const person = (await f.customers.detail()).data;
+  f.customers.detail.mockResolvedValue({
+    data: { ...person, birthDate: '2018-01-01' },
+  });
   const output = await f.service.exportTicket(
     'offer',
     { ...range, builtinTemplate: 'DEFAULT_MANIFEST' },
