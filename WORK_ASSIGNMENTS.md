@@ -1,3 +1,7 @@
+## PC-D · Finance-approved website travel documents
+
+Sales delivery, branding and insurance reads for site-originated reservation intakes. No migration.
+
 ## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
 
 PC-D · Sales website contract preview, private draft PDF and travel-document readiness. Scope: Sales Web/API. No migration.
