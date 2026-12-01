@@ -169,10 +169,15 @@ export class ReservationRequestsController {
       query,
       req.actor!,
     );
-    return new StreamableFile(buildServiceReportWorkbook(data), {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      disposition: 'attachment; filename="service-report.xlsx"',
-    });
+    return new StreamableFile(
+      buildServiceReportWorkbook(data, {
+        hotelOnly: query.serviceKind === 'HOTEL',
+      }),
+      {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        disposition: 'attachment; filename="service-report.xlsx"',
+      },
+    );
   }
   @Get('purchases')
   @Header('Cache-Control', 'private, no-store')
