@@ -30,14 +30,15 @@ export class SalesOutputService {
     id: string,
     actor: AuthenticatedActor,
     traceId?: string,
-    reservationPreview = false,
+    mode?: 'reservation-preview' | 'sales-preview',
   ): Promise<{ data: SalesContractOutputV1 }> {
     // The authoritative row-read policy also authorizes this document's output.
     const { data: contract } = await this.sales.detail(id, actor);
     if (
       ['DRAFT', 'PENDING_CONFIRMATION'].includes(contract.status) &&
+      mode !== 'sales-preview' &&
       !(
-        reservationPreview &&
+        mode === 'reservation-preview' &&
         actor.permissions.includes('reservations.read') &&
         actor.branchIds.includes(contract.branchId)
       )

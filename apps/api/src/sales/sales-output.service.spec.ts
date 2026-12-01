@@ -80,24 +80,27 @@ describe('Sales saved output authorization', () => {
     async (status) => {
       const t = setup();
       t.contract.status = status;
+      await expect(
+        t.service.prepare('contract', actor, undefined, 'sales-preview'),
+      ).resolves.toMatchObject({ data: { contract: { status } } });
       const viewer: AuthenticatedActor = {
         ...actor,
         permissions: [...actor.permissions, 'reservations.read'],
       };
       await expect(t.service.prepare('contract', viewer)).rejects.toThrow();
       await expect(
-        t.service.prepare('contract', actor, undefined, true),
+        t.service.prepare('contract', actor, undefined, 'reservation-preview'),
       ).rejects.toThrow();
       await expect(
         t.service.prepare(
           'contract',
           { ...viewer, branchIds: [] },
           undefined,
-          true,
+          'reservation-preview',
         ),
       ).rejects.toThrow();
       await expect(
-        t.service.prepare('contract', viewer, undefined, true),
+        t.service.prepare('contract', viewer, undefined, 'reservation-preview'),
       ).resolves.toMatchObject({ data: { contract: { status } } });
     },
   );

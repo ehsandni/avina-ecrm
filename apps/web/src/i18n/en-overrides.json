@@ -1,4 +1,13 @@
 {
+  "دانلود PDF پیش‌نویس": "Download draft PDF",
+  "در حال دریافت اطلاعات…": "Loading details…",
+  "قرارداد در انتظار تأیید نهایی است.": "The contract is awaiting final confirmation.",
+  "تحویل مدارک هنوز مجاز نیست.": "Document release is pending.",
+  "تحویل مدارک به تأیید مالی رسیده است.": "Finance has approved document release.",
+  "تحویل مدارک در انتظار تأیید مالی است.": "Document release is awaiting finance approval.",
+  "تعداد بلیط‌های صادرشده:": "Issued tickets:",
+  "واچر صادر شده است.": "The voucher has been issued.",
+  "بیمه‌نامه صادر شده است.": "The insurance policy has been issued.",
   "پیش‌نویس قرارداد · در انتظار تأیید نهایی": "Draft contract · Awaiting final approval",
   "تعداد قراردادهای فروش استاندارد": "Standard sales contract count",
   "مبلغ قراردادی پس از تخفیف": "Contract amount after discounts",

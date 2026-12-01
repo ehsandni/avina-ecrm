@@ -94,7 +94,7 @@ function ContractPrintLoader({
 
   useEffect(() => {
     let active = true;
-    void loadContractPrint(contractId, true)
+    void loadContractPrint(contractId, 'reservation-preview')
       .then((result) => {
         if (active) {
           setPreview({
