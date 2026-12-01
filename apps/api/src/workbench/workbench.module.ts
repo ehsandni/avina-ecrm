@@ -12,6 +12,8 @@ import { SalesModule } from '../sales/sales.module';
 import { CustomersModule } from '../customers/customers.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TasksModule } from '../tasks/tasks.module';
+import { ProcurementModule } from '../procurement/procurement.module';
+import { WorkbenchOpenAssignmentsService } from './workbench-open-assignments.service';
 
 @Module({
   imports: [
@@ -23,8 +25,14 @@ import { TasksModule } from '../tasks/tasks.module';
     CustomersModule,
     SettingsModule,
     TasksModule,
+    ProcurementModule,
   ],
   controllers: [WorkbenchController, WorkbenchDailyPackagesController],
-  providers: [AuthGuard, WorkbenchService, WorkbenchPerformanceService],
+  providers: [
+    AuthGuard,
+    WorkbenchService,
+    WorkbenchPerformanceService,
+    WorkbenchOpenAssignmentsService,
+  ],
 })
 export class WorkbenchModule {}

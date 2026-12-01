@@ -1,3 +1,7 @@
+## Nora report definitions and evidence (PC-C, 2026-12-01)
+
+The 29 November production run remains the baseline (178 independently verified answers out of 220). Staff clarified independent ticket-leg cancellation, supplier transfer identity, the Visa reference catalogue, open personal work, expert-assigned contract ownership and the limits of recorded document handover. This change routes those questions to the relevant owner or explains the missing operational record. It does not create new business transactions or require a migration. Acceptance is measured against fresh production observations after promotion.
+
 ## Nora production report acceptance (PC-C, 2026-11-29)
 
 Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.

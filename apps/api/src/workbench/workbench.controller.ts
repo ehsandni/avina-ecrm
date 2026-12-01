@@ -38,6 +38,7 @@ import {
 import { WorkbenchService } from './workbench.service';
 import { WorkbenchPerformanceService } from './workbench-performance.service';
 import { AutomationTasksService } from '../tasks/automation-tasks.service';
+import { WorkbenchOpenAssignmentsService } from './workbench-open-assignments.service';
 
 function requestMetadata(
   request: AuthenticatedRequest,
@@ -63,6 +64,8 @@ export class WorkbenchController {
     private readonly performanceService: WorkbenchPerformanceService,
     @Inject(AutomationTasksService)
     private readonly tasks: AutomationTasksService,
+    @Inject(WorkbenchOpenAssignmentsService)
+    private readonly openAssignments: WorkbenchOpenAssignmentsService,
   ) {}
 
   @Get('performance')
@@ -75,6 +78,12 @@ export class WorkbenchController {
   @Header('Cache-Control', 'private, no-store')
   procurementFollowUps(@Req() req: AuthenticatedRequest) {
     return this.tasks.assignedProcurementFollowUps(req.actor);
+  }
+
+  @Get('open-assignment-facts')
+  @Header('Cache-Control', 'private, no-store')
+  openAssignmentFacts(@Req() req: AuthenticatedRequest) {
+    return this.openAssignments.read(req.actor);
   }
 
   @Get('notes')
