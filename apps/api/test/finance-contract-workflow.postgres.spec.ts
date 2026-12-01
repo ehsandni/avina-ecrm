@@ -1,4 +1,6 @@
+import { MasterProcurementDirectory } from '../src/master-data/master-procurement-directory';
 import { referMissionExpense } from '../src/finance/operations/mission-petty-referral.public';
+import { recordFinancialEvent } from '../src/finance/accounting/financial-event.public';
 import { FinancePayrollService } from '../src/finance/operations/finance-payroll.service';
 import { SalesRepository } from '../src/sales/sales.repository';
 import { queueContractAmendment } from '../src/finance/operations/contract-amendment.public';
@@ -78,6 +80,30 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         code: '03',
         title: 'Synthetic Phase 03',
         baseCurrency: 'IRR',
+      },
+    });
+    await db.accountingPostingPolicy.create({
+      data: {
+        bookId: book,
+        version: 1,
+        enabled: true,
+        automatic: false,
+        timeZone: 'UTC',
+        cutoff: '23:30',
+        actorId: user,
+        kinds: [
+          'CUSTOMER_RECEIPT',
+          'RESERVATION_PAYMENT',
+          'RECEIVABLE_DEPOSITED',
+          'RECEIVABLE_BOUNCED',
+          'PAYABLE_ISSUED',
+          'PAYABLE_HANDED_OVER',
+          'GUARANTEE_ORIGINAL_APPROVED',
+          'GATEWAY_SETTLEMENT',
+          'PETTY_CASH_EXPENSE_POSTED',
+          'PETTY_CASH_ADVANCE_PAYMENT',
+          'PETTY_CASH_TOPUP_PAYMENT',
+        ],
       },
     });
     const year = await db.accountingConfiguration.create({
@@ -171,6 +197,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           },
         }),
       } as never,
+      new MasterProcurementDirectory({ client: db } as never),
     );
   }, 30000);
   afterAll(async () => {
@@ -461,6 +488,19 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     const paymentProof = await proof(request.id, 'finance_mission_payment');
     await act({ ...pay, paymentProof });
     await act({ ...pay, paymentProof });
+    const expenses = await db.accountingPostingEffect.findMany({
+      where: {
+        kind: 'PETTY_CASH_ADVANCE_PAYMENT',
+        event: { requestId: request.id },
+      },
+    });
+    expect(expenses).toHaveLength(1);
+    expect(expenses[0]).toMatchObject({
+      contractId: null,
+      category: 'FUNDS',
+      state: 'READY',
+    });
+    expect(expenses[0]!.amount.toString()).toBe('100');
     expect(
       await db.financeOperationalRevision.count({
         where: { requestId: request.id, action: 'PAY' },
@@ -550,6 +590,22 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
             },
           });
           issuedPayments.set(amount, paid.id);
+          await run(() =>
+            db.$transaction((tx) =>
+              recordFinancialEvent(tx, {
+                source: 'RESERVATIONS',
+                recordId: paid.id,
+                requestId: purchase.id,
+                kind: 'RESERVATION_PAYMENT',
+                branchId: branch,
+                actorId: user,
+                occurredAt: paid.transferAt!,
+                amount,
+                currency: 'IRR',
+                settlementAccountId: accountId,
+              }),
+            ),
+          );
         }
       }
       let version = 1;
@@ -603,6 +659,18 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       await expect(
         decide(type === 'PAYABLE' ? 'BANK_DEBIT' : 'CLEARED', '70'),
       ).rejects.toThrow();
+      if (type === 'RECEIVABLE') {
+        expect((await decide('BOUNCED')).status).toBe('BOUNCED');
+        const bounce = await db.accountingPostingEffect.findFirstOrThrow({
+          where: { bookId: book, contractId: c.id, kind: 'RECEIVABLE_BOUNCED' },
+        });
+        expect(bounce.amount.toString()).toBe('60');
+        expect(bounce.eventId).toBeNull();
+        expect((await service.view(db, c.id))?.balances[0]?.outstanding).toBe(
+          '999999960',
+        );
+        await decide('DEPOSITED');
+      }
       expect(
         (await decide(type === 'PAYABLE' ? 'BANK_DEBIT' : 'CLEARED', '60'))
           .status,
@@ -624,6 +692,22 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         where: { requestId: c.id, kind: 'CUSTOMER_RECEIPT' },
       }),
     ).toBe(2);
+    const effects = await db.accountingPostingEffect.findMany({
+      where: {
+        bookId: book,
+        contractId: c.id,
+        kind: { in: ['CUSTOMER_RECEIPT', 'RESERVATION_PAYMENT'] },
+      },
+    });
+    expect(effects).toHaveLength(4);
+    for (const kind of ['CUSTOMER_RECEIPT', 'RESERVATION_PAYMENT']) {
+      const byKind = effects.filter((e) => e.kind === kind);
+      expect(byKind.map((e) => e.amount.toString()).sort()).toEqual([
+        '40',
+        '60',
+      ]);
+      expect(byKind.every((e) => e.eventId && e.checkEventId)).toBe(true);
+    }
     expect(
       await db.salesContractPaymentEntry.findUnique({ where: { id: pay.id } }),
     ).toMatchObject({ status: 'CHECK_INSTRUMENT' });
@@ -994,6 +1078,19 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       (await run(() => svc.decide(operationId, decision, actor))).status,
     ).toBe('APPROVED');
     await run(() => svc.decide(operationId, decision, actor));
+    const settlementEffect = await db.accountingPostingEffect.findFirstOrThrow({
+      where: { bookId: book, settlementId: operationId },
+    });
+    expect(settlementEffect.facts).toMatchObject({
+      gross: '1000',
+      fee: '20',
+      net: '980',
+    });
+    expect(
+      await db.accountingPostingEffect.count({
+        where: { settlementId: operationId },
+      }),
+    ).toBe(1);
     expect(
       await db.financeGatewaySettlementAllocation.count({
         where: { settlementId: operationId },

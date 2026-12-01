@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { GatewayBankSettlements } from './gateway-bank-settlements';
 import { useFinanceFiscalContext as useSettlementScope } from '../finance-fiscal-context';
 import { FinanceSaleReview } from './finance-sale-review';
@@ -1423,6 +1424,14 @@ export function FinanceInboxLiveWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-4">
             <div>
               <h3 className="font-bold">فهرست درخواست‌ها</h3>
+              {permissions?.includes('finance.journal.read') && (
+                <Link
+                  className="text-primary underline"
+                  href="/finance/accounting/receipts-payments/reports?daily=errors#daily-posting"
+                >
+                  خطاهای ثبت حسابداری
+                </Link>
+              )}
               <div
                 className="mt-3 flex gap-2"
                 role="group"

@@ -69,6 +69,15 @@ export class AccountingController {
   workflows(@Param('bookId') id: string, @Req() request: AuthenticatedRequest) {
     return this.accounting.workflows(id, request.actor);
   }
+  @Get('books/:bookId/daily-posting')
+  @Header('Cache-Control', 'private, no-store')
+  dailyPosting(
+    @Param('bookId') id: string,
+    @Query() query: Record<string, string>,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.accounting.dailyPosting(id, request.actor, query);
+  }
   @Get('books/:bookId/workflow-sources')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('finance.journal.create')

@@ -35,3 +35,26 @@ export async function visiblePurchaseContracts(
   });
   return new Map(contracts.map((c) => [c.id, c.branchId]));
 }
+/** Ledger facts from the confirmed Sales receipt, including its commercial origin. */
+export function salesReceiptPostingOwner(
+  tx: Prisma.TransactionClient,
+  recordId: string,
+  branchId: string,
+) {
+  return tx.salesContractPaymentEntry.findFirst({
+    where: { id: recordId, contract: { branchId } },
+    select: {
+      contractId: true,
+      method: true,
+      financeConfirmedAt: true,
+      contract: {
+        select: {
+          customerId: true,
+          legalEntityId: true,
+          legalEntity: { select: { code: true } },
+          websiteOrder: { select: { siteCode: true } },
+        },
+      },
+    },
+  });
+}

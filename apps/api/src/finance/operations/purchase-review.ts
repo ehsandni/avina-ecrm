@@ -12,7 +12,8 @@ import type {
   FinanceReviewDecision,
   FinanceSourceDecisionV1,
 } from '@nora/contracts';
-import type { DatabaseClient, Prisma } from '@nora/database';
+import { Prisma, type DatabaseClient } from '@nora/database';
+import { captureReviewedPosting } from '../accounting/daily-posting-source';
 import { servicePurchaseReviewSource } from '../../reservations/bank-obligation.public';
 import {
   bankContractVisible,
@@ -219,6 +220,31 @@ export async function decidePurchase(
         },
       },
     });
+    if (input.action === 'APPROVE')
+      await captureReviewedPosting(
+        tx,
+        {
+          kind: type === 'SERVICE' ? 'RESERVATION_PAYABLE' : 'TICKET_PAYABLE',
+          bookId,
+          periodId: period.id,
+          branchId: facts.branchId,
+          decisionId: input.operationId,
+          contractId: type === 'SERVICE' ? facts.reference : null,
+          amount: new Prisma.Decimal(facts.amount),
+          currency: facts.currency,
+          sourceVersion: String(facts.version),
+          occurredAt: facts.sourceDate,
+          facts: {
+            source: type === 'SERVICE' ? 'RESERVATIONS' : 'TICKET',
+            subtype: type,
+            sourceId: id,
+            requestId: request.id,
+            party: facts.party,
+            reference: facts.reference,
+          },
+        },
+        id,
+      );
     return {
       id: input.operationId,
       requestId: request.id,

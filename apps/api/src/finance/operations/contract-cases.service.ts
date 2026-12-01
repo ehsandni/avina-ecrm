@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@nora/database';
 import { createHash, randomUUID } from 'node:crypto';
+import { captureApprovedSaleAmendment } from '../accounting/daily-posting-source';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { DatabaseService } from '../../database/database.service';
 import { financialWorkflowFacts } from '../../sales/financial-workflow-facts.public';
@@ -450,6 +451,19 @@ export class FinanceContractCases {
           remainingAmount: initial.amount,
         },
       });
+      if (input.action === 'APPROVE' && initial.kind === 'CONTRACT_AMENDMENT')
+        await captureApprovedSaleAmendment(tx, {
+          bookId: book.id,
+          periodId: period.id,
+          branchId: initial.branchId,
+          contractId: initial.contractId,
+          version: facts.version,
+          revisionId: operationId,
+          at: new Date(),
+          actorId: actor.userId,
+          reason,
+          totals: facts.balances,
+        });
       return { id, status, version: fresh.version + 1 };
     });
   }

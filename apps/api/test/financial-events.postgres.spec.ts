@@ -10,7 +10,8 @@ import { readFinanceHistory } from '../src/finance/finance-history';
 import { SalesRepository } from '../src/sales/sales.repository';
 import { presentSalesContract } from '../src/sales/sales.service';
 import { randomUUID } from 'node:crypto';
-import { beforeAll, afterAll, describe, it, expect } from 'vitest';
+import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
+import { FinanceFiscalStorage } from '../src/finance/fiscal-context/finance-fiscal-storage';
 import { createDatabaseClient, type DatabaseClient } from '@nora/database';
 import {
   ACCOUNTING_PERMISSIONS,
@@ -125,6 +126,20 @@ describe.skipIf(!url)(
         new MasterDataService(
           new MasterDataRepository({ client: db } as never),
         ),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        {
+          detail: async (id: string, actor: AuthenticatedActor) =>
+            db.document.findFirstOrThrow({
+              where: {
+                id,
+                branchId: { in: actor.branchIds },
+                ownerUserId: actor.userId,
+              },
+            }),
+        } as never,
       );
       bookId = (
         await service.createBook(
@@ -1396,5 +1411,668 @@ describe.skipIf(!url)(
       ).toBeNull();
       expect(rule.kind).toBe('financial-event-rules');
     });
+    it('prepares two receipts in one journal, isolates a missing rule, finalizes once and defers a late receipt', async () => {
+      const legal = await db.legalEntity.create({
+        data: { code: randomUUID(), persianName: 'شرکت آزمایشی ثبت روزانه' },
+      });
+      await db.accountingBook.update({
+        where: { id: bookId },
+        data: { legalEntityId: legal.id },
+      });
+      const fiscal = await db.accountingPeriod.findFirstOrThrow({
+        where: { bookId, status: 'OPEN' },
+        include: { fiscalYear: true },
+      });
+      const scope = new FinanceFiscalStorage();
+      const kind = 'CUSTOMER_RECEIPT';
+      const policy = {
+        enabled: true,
+        automatic: false,
+        kinds: [kind],
+        timeZone: 'UTC',
+        cutoff: '23:30',
+      };
+      await command('daily-policy', policy, 0);
+      const accounts = [
+        { side: 'debit', accountId: debitId },
+        { side: 'credit', accountId: creditId },
+      ].map((r) => ({
+        ...r,
+        component: 'amount',
+        description: 'دریافت {reference}',
+      }));
+      const rule = (currency: string) => ({
+        code: currency,
+        kind,
+        currency,
+        effectiveFrom: '2020-01-01T00:00:00Z',
+        definition: { typeId, lines: accounts },
+      });
+      await command('daily-rule', rule('IRR'), 0);
+      const amounts = ['40000', '60000', '100'];
+      const bodies = amounts.map((amount, i) =>
+        input({ amount, currency: i === 2 ? 'EUR' : 'IRR' }),
+      );
+      const period = {
+        ...fiscal,
+        status: 'OPEN' as const,
+        yearActive: true,
+        code: fiscal.fiscalYear.code,
+        title: fiscal.fiscalYear.title,
+      };
+      const captureDaily = (body: FinancialEventV1) =>
+        scope.run(
+          {
+            bookId,
+            bookVersion: 1,
+            company: {
+              id: legal.id,
+              code: legal.code,
+              title: legal.persianName,
+            },
+            issuerCompanyId: legal.id,
+            companySelection: legal.code,
+            isAggregate: false,
+            periods: [period],
+            period,
+            actorId: makerId,
+            defaultPeriodId: null,
+            mode: 'temporary',
+          },
+          () => capture(body),
+        );
+      for (const body of bodies) await captureDaily(body);
+      await captureDaily(bodies[0]!);
+      const list = () =>
+        db.accountingPostingEffect.findMany({
+          where: { bookId },
+          orderBy: { amount: 'desc' },
+        });
+      const source = await list();
+      expect(source).toHaveLength(3);
+      const date = source[0]!.targetDate,
+        category = 'FUNDS';
+      const run = { date, category };
+      await expect(
+        command('financial-event-journal', {
+          eventId: source[0]!.eventId,
+          ...mapping(),
+        }),
+      ).rejects.toThrow();
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(source[0]!.dueAt.getTime() + 1000));
+      try {
+        const [a, b] = await Promise.all([
+          command('daily-run', run),
+          command('daily-run', run),
+        ]);
+        expect([a.state, b.state]).toEqual(['PREPARED', 'PREPARED']);
+        expect((await list()).map((e) => e.state)).toEqual([
+          'PREPARED',
+          'PREPARED',
+          'ERROR',
+        ]);
+        const slot = await db.accountingPostingSlot.findFirstOrThrow({
+          where: { bookId },
+          include: { journal: true },
+        });
+        expect(slot.journal?.status).toBe('DRAFT');
+        const checker = { ...maker, userId: checkerId };
+        const result = await command(
+          'daily-finalize',
+          run,
+          slot.journal!.version,
+          checker,
+        );
+        expect(result).toMatchObject({ state: 'POSTED', posted: 2 });
+        const entries = await db.accountingPostingLine.findMany({
+          where: { effect: { bookId } },
+          include: { line: true, effect: true },
+        });
+        expect(entries).toHaveLength(4);
+        expect(new Set(entries.map((l) => l.line.journalId)).size).toBe(1);
+        expect(new Set(entries.map((l) => l.effect.identity)).size).toBe(2);
+        expect(entries.reduce((n, l) => n + Number(l.line.debit), 0)).toBe(
+          100000,
+        );
+        expect(await command('daily-run', run)).toMatchObject({
+          state: 'POSTED',
+          posted: 0,
+          alreadyPosted: 2,
+          journalId: result.journalId,
+        });
+        const byJournal = await service.dailyPosting(bookId, maker, {
+          journalId: String(result.journalId),
+        });
+        expect(byJournal.items.map((row) => row.state)).toEqual([
+          'POSTED',
+          'POSTED',
+        ]);
+        const byLine = await service.dailyPosting(bookId, maker, {
+          lineId: entries[0]!.lineId,
+        });
+        expect(byLine.items.map((row) => row.id)).toEqual([
+          entries[0]!.effectId,
+        ]);
+        await expect(
+          command(
+            'reverse',
+            {
+              id: result.journalId,
+              periodId: fiscal.id,
+              documentDate: date,
+              reason: 'TEST',
+            },
+            4,
+          ),
+        ).rejects.toThrow();
+        await captureDaily(input({ amount: '200' }));
+        expect((await command('daily-run', run)).state).toBe('DEFERRED');
+        expect(
+          (await list()).find((e) => e.amount.eq(200))?.nextDate,
+        ).toBeTruthy();
+        expect(
+          await db.accountingPostingSlot.count({ where: { bookId } }),
+        ).toBe(1);
+        await expect(
+          service.dailyPosting(bookId, { ...maker, branchIds: [] }, {}),
+        ).rejects.toThrow();
+      } finally {
+        vi.useRealTimers();
+      }
+    }, 120000);
+    it('uses the book-local cutoff inclusively at millisecond precision', async () => {
+      const targets = await db.$queryRaw<{ day: string; dueMs: bigint }[]>`
+        SELECT c."targetDate" AS day,(extract(epoch from c."dueAt")*1000)::bigint AS "dueMs" FROM
+        (VALUES ('2026-04-15T19:59:59.999Z'::timestamptz),('2026-04-15T20:00:00Z'::timestamptz),('2026-04-15T20:00:00.001Z'::timestamptz)) t(at)
+        CROSS JOIN LATERAL accounting_posting_clock(t.at,'Asia/Tehran','23:30'::time) c ORDER BY t.at`;
+      expect(targets.map((r) => r.day)).toEqual([
+        '2026-04-15',
+        '2026-04-15',
+        '2026-04-16',
+      ]);
+      expect(new Date(Number(targets[2]!.dueMs)).toISOString()).toBe(
+        '2026-04-16T20:00:00.000Z',
+      );
+    });
+    it('recovers after rollback, posts 95 complete groups, isolates five and uses only two journals across worker restarts', async () => {
+      const book = await db.accountingBook.findUniqueOrThrow({
+        where: { id: bookId },
+      });
+      const legal =
+        book.legalEntityId ??
+        (
+          await db.legalEntity.create({
+            data: { code: randomUUID(), persianName: 'Synthetic daily run' },
+          })
+        ).id;
+      if (!book.legalEntityId)
+        await db.accountingBook.update({
+          where: { id: bookId },
+          data: { legalEntityId: legal },
+        });
+      const period = await db.accountingPeriod.findFirstOrThrow({
+        where: { bookId, status: 'OPEN' },
+      });
+      const date = '2026-04-15',
+        instant = new Date(date + 'T09:00:00Z'),
+        dueAt = new Date(date + 'T23:30:00Z');
+      const funds = 'PETTY_CASH_ADVANCE_PAYMENT',
+        trade = 'SUPPLIER_INVOICE_APPROVED';
+      const previous = await db.accountingPostingPolicy.findUnique({
+        where: { bookId },
+      });
+      await command(
+        'daily-policy',
+        {
+          enabled: true,
+          automatic: true,
+          cutoff: '23:30',
+          timeZone: 'UTC',
+          kinds: [funds, trade],
+        },
+        previous?.version ?? 0,
+      );
+      for (const kind of [funds, trade]) {
+        await command(
+          'daily-rule',
+          {
+            code: 'batch-' + kind,
+            kind,
+            currency: 'IRR',
+            effectiveFrom: '2020-01-01',
+            definition: {
+              typeId,
+              lines: [
+                {
+                  accountId: debitId,
+                  side: 'debit',
+                  component: 'amount',
+                  percent: '70',
+                },
+                {
+                  accountId: debitId,
+                  side: 'debit',
+                  component: 'amount',
+                  percent: '30',
+                },
+                { accountId: creditId, side: 'credit', component: 'amount' },
+              ],
+            },
+          },
+          0,
+        );
+      }
+      const samples = Array.from({ length: 101 }, (_, index) => {
+        const id = randomUUID(),
+          recordId = randomUUID(),
+          kind = index === 100 ? trade : funds;
+        return {
+          id,
+          recordId,
+          sourceKey: kind + ':' + recordId,
+          fingerprint: randomUUID(),
+          requestId: randomUUID(),
+          kind,
+          source: index === 100 ? 'INVOICE' : 'OPERATIONAL',
+          amount: index === 100 ? '450000000' : '100',
+          currency: index >= 95 && index < 100 ? 'EUR' : 'IRR',
+          occurredAt: instant,
+          fiscalPeriodId: period.id,
+          actorId: makerId,
+          branchId,
+        };
+      });
+      await db.$transaction(async (tx) => {
+        await tx.financeAccountingEvent.createMany({ data: samples });
+        await tx.accountingPostingEffect.createMany({
+          data: samples.map((s) => ({
+            identity: s.sourceKey,
+            category: s.kind === trade ? 'TRADE' : 'FUNDS',
+            kind: s.kind,
+            amount: s.amount,
+            currency: s.currency,
+            sourceVersion: s.fingerprint,
+            eventId: s.id,
+            bookId,
+            periodId: period.id,
+            occurredAt: instant,
+            approvedAt: instant,
+            targetDate: date,
+            dueAt,
+            facts: { reference: s.recordId },
+            settings: {
+              companyId: legal,
+              automatic: true,
+              timeZone: 'UTC',
+              cutoff: '23:30',
+              version: (previous?.version ?? 0) + 1,
+            },
+          })),
+        });
+      });
+      expect(
+        (await command('daily-run', { date: '2026-03-01', category: 'FUNDS' }))
+          .state,
+      ).toBe('EMPTY');
+      const outcome = await command('daily-run', { date, category: 'TRADE' });
+      expect(outcome).toMatchObject({ state: 'BLOCKED', posted: 0 });
+      expect(
+        await db.accountingJournal.count({
+          where: {
+            bookId,
+            documentDate: date,
+            sourceKey: { startsWith: 'DAILY:' },
+          },
+        }),
+      ).toBe(0);
+      const blocked = await db.accountingPostingEffect.findUniqueOrThrow({
+        where: { eventId: samples[100]!.id },
+      });
+      expect(
+        await db.accountingPostingLine.count({
+          where: { effectId: blocked.id },
+        }),
+      ).toBe(0);
+      const config = await db.accountingConfiguration.findFirstOrThrow({
+        where: { bookId, kind: 'approval-policies', active: true },
+      });
+      await command(
+        'save-configuration',
+        {
+          id: config.id,
+          code: config.code,
+          title: config.title,
+          kind: config.kind,
+          active: true,
+          attributes: {
+            ...(config.attributes as object),
+            allowSelfApproval: true,
+          },
+        },
+        config.version,
+      );
+      await command(
+        'daily-retry',
+        { id: blocked.id, reason: 'Synthetic approved policy' },
+        blocked.version,
+      );
+      const worker = () =>
+        new FinancialEventDispatcher({ client: db } as never, service, {
+          reminderPrincipal: async () => maker,
+        } as never);
+      await Promise.all([
+        worker().tickDaily(bookId),
+        worker().tickDaily(bookId),
+      ]);
+      await worker().tickDaily(bookId);
+      const slots = await db.accountingPostingSlot.findMany({
+        where: { bookId, documentDate: date },
+        include: { journal: true },
+      });
+      expect(slots.map((r) => r.journal?.status)).toEqual(['POSTED', 'POSTED']);
+      expect(new Set(slots.map((r) => r.journal?.number)).size).toBe(2);
+      const good = await db.accountingPostingEffect.findMany({
+        where: { bookId, targetDate: date, state: 'POSTED' },
+        include: { lines: true },
+      });
+      expect(good.filter((e) => e.category === 'FUNDS')).toHaveLength(95);
+      expect(good.every((r) => r.lines.length === 3)).toBe(true);
+      expect(
+        await db.accountingPostingEffect.count({
+          where: {
+            bookId,
+            targetDate: date,
+            state: 'ERROR',
+            lines: { none: {} },
+          },
+        }),
+      ).toBe(5);
+      expect(
+        await db.accountingSelfApproval.count({
+          where: { journalId: { in: slots.map((s) => s.journalId!) } },
+        }),
+      ).toBe(2);
+      const original = good.find((e) => e.category === 'TRADE')!;
+      const type = await db.documentType.create({
+        data: {
+          code: randomUUID(),
+          name: 'Synthetic correction',
+          domain: 'FINANCE',
+          allowedMimeTypes: ['application/pdf'],
+        },
+      });
+      const doc = await db.document.create({
+        data: {
+          title: 'Synthetic correction',
+          documentTypeId: type.id,
+          branchId,
+          ownerUserId: makerId,
+          sourceModule: 'FINANCE',
+          sourceEntityType: 'daily-posting-correction',
+          sourceEntityId: original.id,
+          createdByUserId: makerId,
+          updatedByUserId: makerId,
+        },
+      });
+      const proof = await db.documentVersion.create({
+        data: {
+          documentId: doc.id,
+          versionNumber: 1,
+          storageObjectKey: randomUUID(),
+          originalFileName: 'test.pdf',
+          safeDownloadName: 'test.pdf',
+          detectedMimeType: 'application/pdf',
+          extension: 'pdf',
+          sizeBytes: 1n,
+          sha256: 'c'.repeat(64),
+          scanStatus: 'CLEAN',
+          versionNote: 'Fixture',
+          createdByUserId: makerId,
+        },
+      });
+      await db.document.update({
+        where: { id: doc.id },
+        data: { currentVersionId: proof.id, currentVersionNumber: 1 },
+      });
+      const correction = {
+        id: original.id,
+        periodId: period.id,
+        reason: 'Synthetic approved purchase revision',
+        direction: 'DECREASE',
+        occurredAt: new Date().toISOString(),
+        amount: '50000000',
+        documentId: doc.id,
+        documentVersionId: proof.id,
+      };
+      await expect(
+        command(
+          'daily-correct',
+          { ...correction, amount: '450000001' },
+          original.version,
+        ),
+      ).rejects.toThrow();
+      const issued = await command(
+        'daily-correct',
+        correction,
+        original.version,
+      );
+      expect(
+        (await command('daily-correct', correction, original.version)).id,
+      ).toBe(issued.id);
+      const corrected = await db.accountingPostingEffect.findFirstOrThrow({
+        where: { originalId: original.id },
+      });
+      await command(
+        'daily-rule',
+        {
+          code: 'purchase-reduction',
+          kind: 'TRADE_CORRECTION',
+          currency: 'IRR',
+          effectiveFrom: '2020-01-01',
+          definition: {
+            typeId,
+            criteria: { subtype: 'DECREASE' },
+            lines: [
+              { accountId: creditId, side: 'debit', component: 'amount' },
+              { accountId: debitId, side: 'credit', component: 'amount' },
+            ],
+          },
+        },
+        0,
+      );
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(corrected.dueAt.getTime() + 1000));
+      try {
+        const result = await command('daily-run', {
+          date: corrected.targetDate,
+          category: 'TRADE',
+        });
+        expect(result).toMatchObject({ state: 'POSTED', posted: 1 });
+        expect(
+          await db.accountingPostingLine.findMany({
+            where: { effectId: original.id },
+            orderBy: { position: 'asc' },
+          }),
+        ).toEqual([...original.lines].sort((a, b) => a.position - b.position));
+        expect(original.amount.minus(corrected.amount).toString()).toBe(
+          '400000000',
+        );
+        expect(
+          await db.accountingPostingLine.count({
+            where: { effectId: corrected.id },
+          }),
+        ).toBe(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    }, 180000);
+    it('posts the same financial date in two independent ledgers concurrently and confines drill-down to its owner', async () => {
+      const date = '2026-03-07';
+      async function prepare(amount: string) {
+        const branch = await db.branch.create({
+          data: { code: randomUUID(), name: 'Synthetic parallel branch' },
+        });
+        const company = await db.legalEntity.create({
+          data: { code: randomUUID(), persianName: 'شرکت آزمایشی مستقل' },
+        });
+        const actor = { ...maker, branchIds: [branch.id] };
+        const book = await db.accountingBook.create({
+          data: {
+            branchId: branch.id,
+            legalEntityId: company.id,
+            code: '1',
+            title: 'Synthetic ledger',
+            baseCurrency: 'IRR',
+          },
+        });
+        const call = async (
+          action: string,
+          payload: Record<string, unknown>,
+          expectedVersion?: number,
+          who = actor,
+        ) =>
+          JSON.parse(
+            JSON.stringify(
+              await service.command(
+                book.id,
+                action,
+                { key: randomUUID(), payload, expectedVersion },
+                who,
+              ),
+            ),
+          ) as Record<string, unknown>;
+        await call('save-configuration', {
+          kind: 'approval-policies',
+          code: 'dual',
+          title: 'Synthetic independent approval',
+          attributes: {
+            currency: 'IRR',
+            minAmount: '0',
+            maxAmount: '',
+            permission: 'finance.journal.approve',
+          },
+        });
+        const year = await call('save-configuration', {
+          kind: 'fiscal-years',
+          code: '2026',
+          title: '2026',
+        });
+        const period = await call('save-period', {
+          fiscalYearId: year.id,
+          startDate: '2026-01-01',
+          endDate: '2026-12-31',
+        });
+        const type = await call('save-configuration', {
+          kind: 'voucher-types',
+          code: '01',
+          title: 'Synthetic voucher',
+        });
+        const account = (level: string, code: string, parentId?: string) =>
+          call('save-account', {
+            level,
+            code,
+            parentId,
+            title: code,
+            nature: 'DEBIT',
+          });
+        const group = await account('GROUP', '1');
+        const general = await account('GENERAL', '11', String(group.id));
+        const debit = await account('SUBSIDIARY', '1101', String(general.id));
+        const credit = await account('SUBSIDIARY', '1102', String(general.id));
+        const kind = 'CUSTOMER_RECEIPT';
+        await call(
+          'daily-rule',
+          {
+            code: 'receipt',
+            kind,
+            currency: 'IRR',
+            effectiveFrom: '2020-01-01T00:00:00Z',
+            definition: {
+              typeId: type.id,
+              lines: [
+                { accountId: debit.id, side: 'debit', component: 'amount' },
+                { accountId: credit.id, side: 'credit', component: 'amount' },
+              ],
+            },
+          },
+          0,
+        );
+        const at = new Date(date + 'T10:00:00Z');
+        const source = await db.financeAccountingEvent.create({
+          data: {
+            id: randomUUID(),
+            sourceKey: randomUUID(),
+            source: 'OPERATIONAL',
+            recordId: randomUUID(),
+            requestId: randomUUID(),
+            kind,
+            branchId: branch.id,
+            actorId: actor.userId,
+            fiscalPeriodId: String(period.id),
+            amount,
+            currency: 'IRR',
+            fingerprint: randomUUID(),
+            occurredAt: at,
+          },
+        });
+        const effect = await db.accountingPostingEffect.create({
+          data: {
+            identity: 'EVENT:' + source.id,
+            eventId: source.id,
+            bookId: book.id,
+            periodId: String(period.id),
+            kind,
+            category: 'FUNDS',
+            amount,
+            currency: 'IRR',
+            sourceVersion: source.fingerprint,
+            occurredAt: at,
+            approvedAt: at,
+            targetDate: date,
+            dueAt: at,
+            facts: {},
+            settings: {
+              companyId: company.id,
+              automatic: false,
+              version: 1,
+              cutoff: '23:30',
+              timeZone: 'UTC',
+            },
+          },
+        });
+        return { actor, book, call, effect, accounts: [debit.id, credit.id] };
+      }
+      const ledgers = await Promise.all(['170', '240'].map(prepare));
+      const payload = { date, category: 'FUNDS' };
+      const results = await Promise.all(
+        ledgers.map(async ({ call, actor }) => {
+          const draft = await call('daily-run', payload);
+          expect(draft.state).toBe('PREPARED');
+          return call('daily-finalize', payload, Number(draft.journalVersion), {
+            ...actor,
+            userId: checkerId,
+          });
+        }),
+      );
+      expect(new Set(results.map((r) => r.journalId)).size).toBe(2);
+      for (const [i, ledger] of ledgers.entries()) {
+        expect(results[i]).toMatchObject({ state: 'POSTED', posted: 1 });
+        const journal = await db.accountingJournal.findUniqueOrThrow({
+          where: { id: String(results[i]!.journalId) },
+          include: { lines: { orderBy: { position: 'asc' } } },
+        });
+        expect(journal.bookId).toBe(ledger.book.id);
+        expect(journal.lines.map((l) => l.accountId)).toEqual(ledger.accounts);
+        expect(journal.lines[0]!.debit.toString()).toBe(
+          ledger.effect.amount.toString(),
+        );
+        await expect(
+          service.dailyPosting(ledger.book.id, ledgers[1 - i]!.actor, {
+            id: ledger.effect.id,
+          }),
+        ).rejects.toThrow();
+      }
+    }, 120000);
   },
 );

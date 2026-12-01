@@ -18,10 +18,16 @@ export async function assertFinancialProofVersion(
       currentVersionId: input.versionId,
       currentVersion: { scanStatus: 'CLEAN' },
     },
-    select: { id: true },
+    select: {
+      id: true,
+      sourceEntityId: true,
+      sourceModule: true,
+      sourceEntityType: true,
+    },
   });
   if (!document)
     throw new ConflictException(
       'نسخه پاک و کامل مدرک هزینه تغییر کرده یا در دسترس نیست.',
     );
+  return document;
 }

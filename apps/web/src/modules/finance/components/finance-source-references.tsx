@@ -348,7 +348,20 @@ export function FinanceJournalReadView({
                   سطح {d.level} · {d.code} — {d.title}
                 </div>
               )),
-              l.description,
+              l.postingEffectId ? (
+                <a
+                  className="text-primary underline"
+                  href={
+                    '/finance/accounting/receipts-payments/reports?effectId=' +
+                    l.postingEffectId +
+                    '#daily-posting'
+                  }
+                >
+                  {l.description} · عملیات مبدأ
+                </a>
+              ) : (
+                l.description
+              ),
               <bdi key="debit">{formatSalesMoney(l.debit)}</bdi>,
               <bdi key="credit">{formatSalesMoney(l.credit)}</bdi>,
               l.currency ? currencySymbol(l.currency) : '—',
@@ -390,6 +403,7 @@ export function FinanceSourceReferenceLinks({
                 UNREVIEWED: 'در انتظار بررسی مالی',
                 NEEDS_CONFIGURATION: 'نیازمند تعیین دفتر یا اطلاعات ثبت',
                 REVIEW_POSTING: 'آمادهٔ بررسی برای ثبت',
+                NO_ENTRY: 'بدون نیاز به ثبت',
                 PENDING: 'در انتظار تهیه سند',
                 DRAFT: 'سند در جریان بررسی',
                 POSTED: 'ثبت قطعی',

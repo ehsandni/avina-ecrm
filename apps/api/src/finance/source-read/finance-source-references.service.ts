@@ -23,6 +23,7 @@ import { SALES_CONTRACT_EVENT } from '../accounting/sales-contract-accounting.pu
 
 interface Source {
   basis?: FinanceOperationBasisV1;
+  approvalDecisionId?: string;
   invoiceApprovalId?: string | null;
   source: string;
   recordId?: string;
@@ -86,7 +87,7 @@ export class FinanceSourceReferences {
     if (!actor.permissions.includes('finance.read'))
       throw new ForbiddenException();
     if (!sources.length) return [];
-    const events = await this.db.client.financeAccountingEvent.findMany({
+    const rawEvents = await this.db.client.financeAccountingEvent.findMany({
       where: {
         branchId: { in: [...actor.branchIds] },
         AND: [
@@ -104,8 +105,35 @@ export class FinanceSourceReferences {
         recordId: true,
         requestId: true,
         journalId: true,
+        postingEffect: {
+          select: {
+            bookId: true,
+            state: true,
+            error: true,
+            slot: { select: { journalId: true } },
+          },
+        },
         basisEvent: { select: { source: true, requestId: true } },
       },
+    });
+    const events = rawEvents.map((event) => {
+      const daily = event.postingEffect;
+      if (
+        !daily ||
+        (currentFinanceFiscalRequest()?.bookId &&
+          daily.bookId !== currentFinanceFiscalRequest()?.bookId)
+      )
+        return event;
+      return {
+        ...event,
+        journalId:
+          event.journalId ??
+          (['PREPARED', 'POSTED'].includes(daily.state)
+            ? daily.slot?.journalId
+            : null) ??
+          null,
+        lastError: daily.error ?? event.lastError,
+      };
     });
     const matching = sources.map((source) =>
       events.filter(
@@ -197,8 +225,69 @@ export class FinanceSourceReferences {
       sourceKey: string | null;
       attributes: Prisma.JsonValue;
     })[] = [];
+    const decisionIds = unique(
+      sources.map((source) => source.approvalDecisionId),
+    );
+    const byDecision = new Map<
+      string,
+      {
+        id: string;
+        journalId: string | null;
+        bookId: string;
+        state: FinanceOperationBasisV1['state'];
+      }[]
+    >();
     if (actor.permissions.includes('finance.journal.read')) {
       const company = await this.companies.current(actor);
+      if (decisionIds.length) {
+        const scope = currentFinanceFiscalRequest();
+        const effects = await this.db.client.accountingPostingEffect.findMany({
+          where: {
+            book: {
+              branchId: { in: [...actor.branchIds] },
+              ...(company.isAggregate
+                ? {}
+                : { legalEntityId: company.company!.id }),
+            },
+            ...(scope?.bookId ? { bookId: scope.bookId } : {}),
+            ...(scope?.period ? { periodId: scope.period.id } : {}),
+            OR: [
+              { saleDecisionId: { in: decisionIds } },
+              { decisionId: { in: decisionIds } },
+            ],
+          },
+          select: {
+            id: true,
+            bookId: true,
+            saleDecisionId: true,
+            decisionId: true,
+            state: true,
+            slot: { select: { journalId: true } },
+          },
+        });
+        for (const e of effects) {
+          const id = (e.saleDecisionId ?? e.decisionId)!;
+          const listed = byDecision.get(id) ?? [];
+          listed.push({
+            id: e.id,
+            bookId: e.bookId,
+            journalId: ['PREPARED', 'POSTED'].includes(e.state)
+              ? (e.slot?.journalId ?? null)
+              : null,
+            state:
+              e.state === 'POSTED'
+                ? 'POSTED'
+                : e.state === 'PREPARED'
+                  ? 'DRAFT'
+                  : e.state === 'NO_ENTRY'
+                    ? 'NO_ENTRY'
+                    : ['ERROR', 'BLOCKED'].includes(e.state)
+                      ? 'ERROR'
+                      : 'PENDING',
+          });
+          byDecision.set(id, listed);
+        }
+      }
       journals = await this.db.client.accountingJournal.findMany({
         where: {
           ...(currentFinanceFiscalRequest()?.bookId
@@ -211,7 +300,14 @@ export class FinanceSourceReferences {
               : { legalEntityId: company.company!.id }),
           },
           OR: [
-            { id: { in: unique(events.map((e) => e.journalId)) } },
+            {
+              id: {
+                in: unique([
+                  ...events.map((e) => e.journalId),
+                  ...[...byDecision.values()].flat().map((e) => e.journalId),
+                ]),
+              },
+            },
             {
               sourceKey: {
                 in: sources
@@ -233,61 +329,82 @@ export class FinanceSourceReferences {
         },
       });
     }
-    return sources.map((s, i) => ({
-      ...(s.basis
-        ? {
-            operation: accountingBasis(
-              s.basis,
-              matching[i]!,
-              journals,
-              actor.permissions.includes('finance.journal.read'),
-              s.invoiceApprovalId,
-            ),
-          }
-        : {}),
-      ...(actor.permissions.includes('finance.journal.read') &&
-      matching[i]!.some(
-        (e) =>
-          !e.journalId &&
-          e.id &&
-          (!currentFinanceFiscalRequest() ||
-            e.fiscalPeriod?.bookId === currentFinanceFiscalRequest()?.bookId),
-      )
-        ? {
-            pendingAccountingEvents: matching[i]!.filter(
-              (e) =>
-                !e.journalId &&
-                e.id &&
-                (!currentFinanceFiscalRequest() ||
-                  e.fiscalPeriod?.bookId ===
-                    currentFinanceFiscalRequest()?.bookId),
-            ).map((e) => ({
-              id: e.id,
-              state: e.lastError ? ('ERROR' as const) : ('PENDING' as const),
-            })),
-          }
-        : {}),
-      contracts: contracts.filter((c) => ids[i]!.includes(c.id)),
-      journals: journals
-        .filter(
-          (j) =>
-            matching[i]!.some((e) => e.journalId === j.id) ||
-            (s.recordId &&
-              !matching[i]!.some(
-                (e) => e.recordId === s.recordId && e.journalId,
-              ) &&
-              j.sourceKey === `${s.source}:${s.recordId}`),
+    return sources.map((s, i) => {
+      const daily = s.approvalDecisionId
+        ? (byDecision.get(s.approvalDecisionId) ?? [])
+        : [];
+      const states = new Set(daily.map((e) => e.state));
+      return {
+        ...(s.basis
+          ? {
+              operation: daily.length
+                ? {
+                    ...s.basis,
+                    bookId: daily[0]!.bookId,
+                    state: states.has('ERROR')
+                      ? ('ERROR' as const)
+                      : states.size === 1
+                        ? daily[0]!.state
+                        : ('MULTIPLE' as const),
+                    effects: daily.map((e) => ({
+                      id: e.id,
+                      journalId: e.journalId,
+                    })),
+                  }
+                : accountingBasis(
+                    s.basis,
+                    matching[i]!,
+                    journals,
+                    actor.permissions.includes('finance.journal.read'),
+                    s.invoiceApprovalId,
+                  ),
+            }
+          : {}),
+        ...(actor.permissions.includes('finance.journal.read') &&
+        matching[i]!.some(
+          (e) =>
+            !e.journalId &&
+            e.id &&
+            (!currentFinanceFiscalRequest() ||
+              e.fiscalPeriod?.bookId === currentFinanceFiscalRequest()?.bookId),
         )
-        .map((j) => ({
-          id: j.id,
-          bookId: j.bookId,
-          periodId: j.periodId,
-          number: j.number,
-          auxiliaryNumber: journalAuxiliaryNumber(j.attributes),
-          documentDate: j.documentDate,
-          status: j.status,
-        })),
-    }));
+          ? {
+              pendingAccountingEvents: matching[i]!.filter(
+                (e) =>
+                  !e.journalId &&
+                  e.id &&
+                  (!currentFinanceFiscalRequest() ||
+                    e.fiscalPeriod?.bookId ===
+                      currentFinanceFiscalRequest()?.bookId),
+              ).map((e) => ({
+                id: e.id,
+                state: e.lastError ? ('ERROR' as const) : ('PENDING' as const),
+              })),
+            }
+          : {}),
+        contracts: contracts.filter((c) => ids[i]!.includes(c.id)),
+        journals: journals
+          .filter(
+            (j) =>
+              daily.some((e) => e.journalId === j.id) ||
+              matching[i]!.some((e) => e.journalId === j.id) ||
+              (s.recordId &&
+                !matching[i]!.some(
+                  (e) => e.recordId === s.recordId && e.journalId,
+                ) &&
+                j.sourceKey === `${s.source}:${s.recordId}`),
+          )
+          .map((j) => ({
+            id: j.id,
+            bookId: j.bookId,
+            periodId: j.periodId,
+            number: j.number,
+            auxiliaryNumber: journalAuxiliaryNumber(j.attributes),
+            documentDate: j.documentDate,
+            status: j.status,
+          })),
+      };
+    });
   }
 
   brokerTransfers(
@@ -367,9 +484,16 @@ export class FinanceSourceReferences {
       sources.map((source, i) => {
         const item = linkedItems[i]!;
         const basis = inboxBasis(item);
+        const decision = (
+          item.saleReview?.decisions ?? item.purchaseReview?.decisions
+        )?.at(-1);
         return {
           ...source,
           ...(basis ? { basis } : {}),
+          ...(decision?.action === 'APPROVE' &&
+          decision.sourceVersion === item.sourceVersion
+            ? { approvalDecisionId: decision.id }
+            : {}),
           ...(item.purchaseApprovalId
             ? { invoiceApprovalId: item.purchaseApprovalId }
             : {}),

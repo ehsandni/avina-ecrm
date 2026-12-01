@@ -49,7 +49,7 @@ export async function postedReceiptBasis(
 ) {
   if (lockBooks)
     await tx.$queryRaw`SELECT id FROM accounting_books WHERE "branchId"=${branchId}::uuid AND active=true AND "allowsPosting"=true ORDER BY id FOR SHARE`;
-  const basis = await tx.financeAccountingEvent.findFirst({
+  const source = await tx.financeAccountingEvent.findFirst({
     where: {
       sourceKey: `SALES:${paymentId}`,
       branchId,
@@ -57,11 +57,28 @@ export async function postedReceiptBasis(
       kind: 'CUSTOMER_RECEIPT',
     },
     include: {
+      postingEffect: {
+        include: {
+          slot: { include: { journal: { include: { book: true } } } },
+          lines: { include: { line: true }, orderBy: { position: 'asc' } },
+          corrections: { select: { id: true } },
+        },
+      },
       journal: {
         include: { book: true, lines: { orderBy: { position: 'asc' } } },
       },
     },
   });
+  const group = source?.postingEffect;
+  if (group?.corrections.length)
+    throw new ConflictException(
+      'تخصیص دریافت اصلاح‌شده نیازمند تطبیق مبنای دفتری است.',
+    );
+  const daily =
+    group?.state === 'POSTED' && group.slot?.journal
+      ? { ...group.slot.journal, lines: group.lines.map((item) => item.line) }
+      : null;
+  const basis = source ? { ...source, journal: source.journal ?? daily } : null;
   if (
     !basis?.journal ||
     basis.journal.status !== 'POSTED' ||

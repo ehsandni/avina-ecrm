@@ -147,6 +147,11 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
       createdByUserId: actor.userId,
       updatedByUserId: actor.userId,
     };
+    await db.masterCurrency.upsert({
+      where: { code: 'IRR' },
+      create: { code: 'IRR', name: 'ریال', ...stamp },
+      update: { isActive: true },
+    });
     const country = await db.masterCountry.create({
       data: { code: 'XZ', name: 'Synthetic country', ...stamp },
     });

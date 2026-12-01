@@ -445,6 +445,34 @@ export async function captureWorkflow(
     if (date < financialDate(new Date(s.createdAt)))
       fail('تاریخ درآمد پیش از قرارداد مجاز نیست.');
     currency = v.text(p.currency, 3, true);
+    const daily = await tx.accountingPostingEffect.findFirst({
+      where: {
+        bookId: book.id,
+        contractId: s.id,
+        currency,
+        kind: 'SALES_CONTRACT_CONFIRMED',
+      },
+      include: { rule: true },
+    });
+    if (
+      daily &&
+      (daily.state !== 'POSTED' ||
+        !daily.rule ||
+        v.object(daily.rule.definition).salesTreatment !== 'DEFERRED')
+    )
+      fail(
+        'شناسایی درآمد جداگانه فقط پس از ثبت قطعی پیش‌دریافت یا درآمد انتقالی مصوب ممکن است.',
+      );
+    if (
+      !daily &&
+      (await tx.accountingPostingReservation.findFirst({
+        where: {
+          bookId: book.id,
+          identity: 'SALES_CONTRACT_CONFIRMED:' + s.id + ':' + currency,
+        },
+      }))
+    )
+      fail('فروش در انتظار بررسی و ثبت حسابداری است.');
     const mode = v.text(p.mode, 12, true),
       a = revenueAmounts(s.components, currency, mode, p.amount);
     if (

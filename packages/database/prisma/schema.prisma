@@ -107,6 +107,9 @@ enum AuditOutcome {
 }
 
 model User {
+  dailyPostingPolicies AccountingPostingPolicy[]
+  dailyPostingRules AccountingPostingRule[]
+  journalApprovalEvidence AccountingSelfApproval[]
   contractAuthorizations    FinanceContractAuthorization[]
   financeCheckEvents        FinanceCheckEvent[]
   gatewaySettlements        FinanceGatewaySettlement[]
@@ -3691,6 +3694,7 @@ model DocumentAccessGrant {
 }
 
 model DocumentVersion {
+  dailyCorrections AccountingPostingEffect[]
   checkImages        FinanceCheck[]
   gatewaySettlements FinanceGatewaySettlement[]
   brokerReceipts     FinanceBrokerTransfer[]
@@ -4180,6 +4184,7 @@ model SalesContractNumberCounter {
 }
 
 model SalesContract {
+  postingEffects AccountingPostingEffect[]
   financeAuthorizations     FinanceContractAuthorization[]
   guaranteeCycles           FinanceGuaranteeCycle[]
   financeChecks             FinanceCheck[]
@@ -5194,6 +5199,7 @@ model FinanceOperationalRequest {
 }
 
 model FinanceOperationalRevision {
+  postingEffects AccountingPostingEffect[]
   beneficiaryId    String?                   @db.Uuid
   beneficiary      FinanceBeneficiary?       @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   salesRefund      SalesPaymentRefund?
@@ -5409,6 +5415,7 @@ model ReservationArrangementRevision {
 }
 
 model SalesContractAuditEvent {
+  postingEffects AccountingPostingEffect[]
   id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   contractId     String        @map("contract_id") @db.Uuid
   actorUserId    String        @map("actor_user_id") @db.Uuid
@@ -7551,6 +7558,11 @@ model MasterBrokerCity {
 }
 
 model AccountingBook {
+  dailyReservations AccountingPostingReservation[]
+  postingPolicy AccountingPostingPolicy?
+  postingEffects AccountingPostingEffect[]
+  postingSlots AccountingPostingSlot[]
+  postingRules AccountingPostingRule[]
   contractAuthorizations FinanceContractAuthorization[]
   guaranteeCycles        FinanceGuaranteeCycle[]
   checks                 FinanceCheck[]
@@ -7606,6 +7618,7 @@ model AccountingBook {
 }
 
 model AccountingConfiguration {
+  selfApprovals AccountingSelfApproval[]
   sourcedDetails     AccountingDetail[]               @relation("DetailSourceConfiguration")
   treasuryProviders  TreasuryInstrument[]
   settlementAccounts FinanceSettlementAccount[]
@@ -7637,6 +7650,7 @@ model AccountingConfiguration {
 }
 
 model AccountingPeriod {
+  postingEffects AccountingPostingEffect[]
   brokerTransfers   FinanceBrokerTransfer[]
   bankStatements    FinanceBankStatement[]
   seasonalReports   SeasonalReportSnapshot[]
@@ -7825,6 +7839,10 @@ model AccountingDetail {
 }
 
 model AccountingJournal {
+  postingSlot AccountingPostingSlot?
+  selfApprovals AccountingSelfApproval[]
+  selfApprovalId String? @db.Uuid
+  selfApproval AccountingSelfApproval? @relation("JournalApprovalEvidence",fields:[selfApprovalId],references:[id],onDelete:Restrict)
   seasonalRegion        SeasonalJournalRegion?
   financialWorkflow     AccountingWorkflow?
   financialEvent        FinanceAccountingEvent?
@@ -7966,7 +7984,167 @@ model AccountingGeneralDocumentLine {
   @@map("accounting_general_document_lines")
 }
 
+model AccountingPostingPolicy {
+  bookId    String         @id @db.Uuid
+  book      AccountingBook @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  version   Int
+  enabled   Boolean
+  automatic Boolean
+  timeZone  String         @db.VarChar(80)
+  cutoff    String         @db.VarChar(5)
+  kinds     String[]
+  actorId   String         @db.Uuid
+  actor     User           @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@map("accounting_posting_policies")
+}
+
+model AccountingPostingReservation {
+  eventId   String                 @id @db.Uuid
+  event     FinanceAccountingEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  bookId    String                 @db.Uuid
+  book      AccountingBook         @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  identity  String                 @db.VarChar(240)
+  createdAt DateTime               @default(now()) @db.Timestamptz(3)
+
+  @@index([bookId, identity])
+  @@map("accounting_posting_reservations")
+}
+
+model AccountingPostingRule {
+  id            String                    @id @default(uuid()) @db.Uuid
+  bookId        String                    @db.Uuid
+  book          AccountingBook            @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  code          String                    @db.VarChar(64)
+  version       Int
+  kind          String                    @db.VarChar(64)
+  currency      String                    @db.VarChar(3)
+  effectiveFrom DateTime                  @db.Timestamptz(3)
+  definition    Json
+  actorId       String                    @db.Uuid
+  actor         User                      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt     DateTime                  @default(now()) @db.Timestamptz(3)
+  effects       AccountingPostingEffect[]
+
+  @@unique([bookId, code, version])
+  @@index([bookId, kind, currency, effectiveFrom])
+  @@map("accounting_posting_rules")
+}
+
+model AccountingPostingEffect {
+  id                String                      @id @default(uuid()) @db.Uuid
+  identity          String                      @unique @db.VarChar(240)
+  bookId            String                      @db.Uuid
+  book              AccountingBook              @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  periodId          String                      @db.Uuid
+  period            AccountingPeriod            @relation(fields: [periodId, bookId], references: [id, bookId], onDelete: Restrict)
+  sourceVersion     String                      @db.VarChar(100)
+  eventId           String?                     @unique @db.Uuid
+  event             FinanceAccountingEvent?     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  decisionId        String?                     @db.Uuid
+  decision          FinanceOperationalRevision? @relation(fields: [decisionId], references: [id], onDelete: Restrict)
+  saleDecisionId    String?                     @db.Uuid
+  saleDecision      SalesContractAuditEvent?    @relation(fields: [saleDecisionId], references: [id], onDelete: Restrict)
+  checkEventId      String?                     @db.Uuid
+  checkEvent        FinanceCheckEvent?          @relation(fields: [checkEventId], references: [id], onDelete: Restrict)
+  settlementId      String?                     @db.Uuid
+  settlement        FinanceGatewaySettlement?   @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  contractId        String?                     @db.Uuid
+  contract          SalesContract?              @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  originalId        String?                     @db.Uuid
+  correctionProofId String?                     @db.Uuid
+  correctionProof   DocumentVersion?            @relation(fields: [correctionProofId], references: [id], onDelete: Restrict)
+  original          AccountingPostingEffect?    @relation("PostingCorrection", fields: [originalId], references: [id], onDelete: Restrict)
+  corrections       AccountingPostingEffect[]   @relation("PostingCorrection")
+  kind              String                      @db.VarChar(64)
+  category          String                      @db.VarChar(12)
+  currency          String                      @db.VarChar(3)
+  amount            Decimal                     @db.Decimal(24, 4)
+  occurredAt        DateTime                    @db.Timestamptz(3)
+  approvedAt        DateTime                    @db.Timestamptz(3)
+  targetDate        String                      @db.VarChar(10)
+  nextDate          String?                     @db.VarChar(10)
+  nextDueAt         DateTime?                   @db.Timestamptz(3)
+  attempts          Int                         @default(0)
+  lastAttemptAt     DateTime?                   @db.Timestamptz(3)
+  dueAt             DateTime                    @db.Timestamptz(3)
+  settings          Json
+  facts             Json
+  state             String                      @default("READY") @db.VarChar(24)
+  version           Int                         @default(1)
+  error             String?                     @db.VarChar(2000)
+  override          Json?
+  ruleId            String?                     @db.Uuid
+  rule              AccountingPostingRule?      @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  slotId            String?                     @db.Uuid
+  slot              AccountingPostingSlot?      @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  lines             AccountingPostingLine[]
+
+  @@index([bookId, state, dueAt])
+  @@index([contractId, bookId])
+  @@index([originalId])
+  @@index([slotId])
+  @@map("accounting_posting_effects")
+}
+
+model AccountingPostingSlot {
+  id           String                    @id @default(uuid()) @db.Uuid
+  bookId       String                    @db.Uuid
+  book         AccountingBook            @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  documentDate String                    @db.VarChar(10)
+  category     String                    @db.VarChar(12)
+  journalId    String?                   @unique @db.Uuid
+  journal      AccountingJournal?        @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  automatic    Boolean
+  settings     Json
+  effects      AccountingPostingEffect[]
+  runs         AccountingPostingRun[]
+
+  @@unique([bookId, documentDate, category])
+  @@map("accounting_posting_slots")
+}
+
+model AccountingPostingLine {
+  lineId   String                  @id @db.Uuid
+  line     AccountingJournalLine   @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  effectId String                  @db.Uuid
+  effect   AccountingPostingEffect @relation(fields: [effectId], references: [id], onDelete: Restrict)
+  position Int
+
+  @@unique([effectId, position])
+  @@map("accounting_posting_lines")
+}
+
+model AccountingPostingRun {
+  id         String                @id @default(uuid()) @db.Uuid
+  slotId     String                @db.Uuid
+  slot       AccountingPostingSlot @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  startedAt  DateTime              @default(now()) @db.Timestamptz(3)
+  finishedAt DateTime?             @db.Timestamptz(3)
+  result     Json
+
+  @@index([slotId, startedAt])
+  @@map("accounting_posting_runs")
+}
+
+model AccountingSelfApproval {
+  id            String                  @id @default(uuid()) @db.Uuid
+  journalId     String                  @db.Uuid
+  journal       AccountingJournal       @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  usedBy        AccountingJournal[]     @relation("JournalApprovalEvidence")
+  actorId       String                  @db.Uuid
+  actor         User                    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  policyId      String                  @db.Uuid
+  policy        AccountingConfiguration @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  policyVersion Int
+  createdAt     DateTime                @default(now()) @db.Timestamptz(3)
+
+  @@map("accounting_self_approvals")
+}
+
 model AccountingJournalLine {
+  postingGroupLine AccountingPostingLine?
   bankStatementRow FinanceBankStatementRow?
   fxSnapshotId     String?                  @db.Uuid
   fxSnapshot       AccountingFxSnapshot?    @relation(fields: [fxSnapshotId], references: [id], onDelete: Restrict)
@@ -8337,6 +8515,8 @@ model FinancePurchaseFxSnapshot {
 
 // Immutable confirmed financial sources. Journal association is assigned atomically.
 model FinanceAccountingEvent {
+  dailyReservation AccountingPostingReservation?
+  postingEffect AccountingPostingEffect?
   fiscalPeriodId      String?                   @db.Uuid
   fiscalPeriod        AccountingPeriod?         @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict, map: "finance_accounting_events_fiscal_period_fk")
   financialWorkflows  AccountingWorkflow[]
@@ -9420,6 +9600,7 @@ model FinanceCheck {
 }
 
 model FinanceCheckEvent {
+  postingEffects AccountingPostingEffect[]
   bankAccountId String? @db.Uuid
   bankAccount FinanceSettlementAccount? @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
   bankAmount Decimal? @db.Decimal(24, 4)
@@ -9448,6 +9629,7 @@ model FinanceCheckEvent {
 }
 
 model FinanceGatewaySettlement {
+  postingEffects AccountingPostingEffect[]
   id                String                               @id @db.Uuid
   bookId            String                               @db.Uuid
   book              AccountingBook                       @relation(fields: [bookId], references: [id], onDelete: Restrict)

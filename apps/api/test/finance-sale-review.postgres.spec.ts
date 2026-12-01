@@ -5,7 +5,10 @@ import {
 import { FinanceDeliveryService } from '../src/finance/document-delivery/finance-delivery.module';
 import { calculateSalesBalances } from '../src/sales/sales.domain';
 import { randomUUID } from 'node:crypto';
-import { beforeAll, afterAll, describe, it, expect } from 'vitest';
+import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
+import { ACCOUNTING_PERMISSIONS } from '@nora/contracts';
+import { AccountingService } from '../src/finance/accounting/accounting.service';
+import { recordFinancialEvent } from '../src/finance/accounting/financial-event.public';
 import { createDatabaseClient, type DatabaseClient } from '@nora/database';
 import type {
   AuthenticatedActor,
@@ -339,6 +342,23 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
     ).toEqual(decision);
   });
   it('approves a 45m toman hotel purchase, settles 20m once and tracks two receipts plus three separate purchases', async () => {
+    await db.accountingPostingPolicy.create({
+      data: {
+        bookId,
+        version: 1,
+        enabled: true,
+        automatic: false,
+        timeZone: 'UTC',
+        cutoff: '23:30',
+        actorId: user,
+        kinds: [
+          'SALES_CONTRACT_CONFIRMED',
+          'RESERVATION_PAYABLE',
+          'RESERVATION_PAYMENT',
+          'CUSTOMER_RECEIPT',
+        ],
+      },
+    });
     const sale = await create();
     const amount = '450000000'; // Database currency is IRR. One toman equals ten rials.
     await db.salesContractPriceComponent.deleteMany({
@@ -360,6 +380,16 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       expectedFinanceVersion: 0,
     };
     expect((await review(sale.id, approve)).status).toBe('APPROVED');
+    const saleEffect = await db.accountingPostingEffect.findFirstOrThrow({
+      where: { saleDecisionId: approve.operationId, contractId: sale.id },
+    });
+    expect(saleEffect).toMatchObject({
+      kind: 'SALES_CONTRACT_CONFIRMED',
+      category: 'TRADE',
+      bookId,
+      state: 'READY',
+    });
+    expect(saleEffect.amount.toString()).toBe('1000000000');
     expect(
       await db.salesContractPaymentEntry.count({
         where: { contractId: sale.id },
@@ -423,7 +453,7 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         snapshot: { contractNumber: sale.contractNumber },
       },
     });
-    const purchase = (version: number, key: string) =>
+    const purchase = (version: number, key: string, price = amount) =>
       db.reservationServicePurchase.create({
         data: {
           intakeId: intake.id,
@@ -433,7 +463,7 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
           supplierOrganizationId: supplier.id,
           serviceTitleSnapshot: 'Synthetic hotel',
           supplierNameSnapshot: 'Synthetic supplier',
-          amount,
+          amount: price,
           currencyCode: 'IRR',
           actorUserId: user,
           idempotencyKey: randomUUID(),
@@ -497,6 +527,19 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       );
     await execute();
     await execute();
+    const purchaseEffect = await db.accountingPostingEffect.findFirstOrThrow({
+      where: {
+        kind: 'RESERVATION_PAYABLE',
+        decision: { request: { servicePurchaseId: first.id } },
+      },
+    });
+    expect(purchaseEffect.contractId).toBe(sale.id);
+    expect(purchaseEffect.amount.toString()).toBe('450000000');
+    const paidEffect = await db.accountingPostingEffect.findFirstOrThrow({
+      where: { contractId: sale.id, kind: 'RESERVATION_PAYMENT' },
+    });
+    expect(paidEffect.amount.toString()).toBe('200000000');
+    expect(purchaseEffect.id).not.toBe(paidEffect.id);
     const payments = await db.financeSupplierPaymentRevision.findMany({
       where: { purchaseId: first.id },
     });
@@ -595,7 +638,240 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
     expect(
       new Set([first.id, second.id, third.id, deposit.id, later.id]).size,
     ).toBe(5);
-  });
+    const secondSale = await create();
+    await db.salesContractPriceComponent.updateMany({
+      where: { contractId: secondSale.id, type: 'BASE' },
+      data: { currencyCode: 'IRR', amount: '20000' },
+    });
+    await db.salesContractPriceComponent.updateMany({
+      where: { contractId: secondSale.id, type: 'DISCOUNT' },
+      data: { currencyCode: 'IRR', amount: '100' },
+    });
+    await review(secondSale.id, { ...approve, operationId: randomUUID() });
+    const online = await db.salesContractPaymentEntry.update({
+      where: { id: (await receipt('1000')).id },
+      data: { method: 'ONLINE_GATEWAY', financeConfirmedAt: new Date() },
+    });
+    const event = await db.$transaction((tx) =>
+      recordFinancialEvent(
+        tx,
+        {
+          source: 'SALES',
+          kind: 'CUSTOMER_RECEIPT',
+          recordId: online.id,
+          requestId: sale.id,
+          occurredAt: online.financeConfirmedAt!,
+          currency: 'IRR',
+          amount: '1000',
+          branchId: branch,
+          actorId: user,
+        },
+        true,
+      ),
+    );
+    expect(
+      await db.accountingPostingEffect.findUnique({
+        where: { eventId: event },
+      }),
+    ).toMatchObject({
+      bookId,
+      periodId: scope.period!.id,
+      contractId: sale.id,
+      facts: expect.objectContaining({ method: 'ONLINE_GATEWAY' }),
+    });
+    const ledgerActor = {
+      ...actor,
+      permissions: [
+        ...actor.permissions,
+        ...ACCOUNTING_PERMISSIONS,
+        'finance.account.manage' as const,
+      ],
+    };
+    const ledger = new AccountingService(
+      { client: db } as never,
+      {
+        branches: async () => [{ id: branch }],
+        displayNames: async () => [],
+      } as never,
+    );
+    const run = async (
+      action: string,
+      payload: Record<string, unknown>,
+      expectedVersion?: number,
+    ) =>
+      (await ledger.command(
+        bookId,
+        action,
+        { key: randomUUID(), payload, expectedVersion },
+        ledgerActor,
+      )) as Record<string, unknown>;
+    const typeId = (
+      await run('save-configuration', {
+        kind: 'voucher-types',
+        code: '01',
+        title: 'Synthetic general voucher',
+      })
+    ).id;
+    await run('save-configuration', {
+      kind: 'approval-policies',
+      code: 'POL',
+      title: 'Synthetic approval',
+      attributes: {
+        currency: 'IRR',
+        minAmount: '0',
+        maxAmount: '',
+        permission: 'finance.journal.approve',
+        allowSelfApproval: true,
+      },
+    });
+    const group = await run('save-account', {
+      code: '1',
+      title: 'Synthetic assets',
+      level: 'GROUP',
+      nature: 'DEBIT',
+    });
+    const general = await run('save-account', {
+      code: '11',
+      title: 'Synthetic general',
+      level: 'GENERAL',
+      nature: 'DEBIT',
+      parentId: group.id,
+    });
+    const debit = await run('save-account', {
+      code: '1101',
+      title: 'Synthetic debit',
+      level: 'SUBSIDIARY',
+      nature: 'DEBIT',
+      parentId: general.id,
+    });
+    const credit = await run('save-account', {
+      code: '1102',
+      title: 'Synthetic credit',
+      level: 'SUBSIDIARY',
+      nature: 'CREDIT',
+      parentId: general.id,
+    });
+    await expect(
+      run(
+        'daily-rule',
+        {
+          code: 'UNAPPROVED_SALE',
+          kind: 'SALES_CONTRACT_CONFIRMED',
+          currency: 'IRR',
+          effectiveFrom: '2020-01-01',
+          definition: {
+            typeId,
+            lines: [
+              { accountId: debit.id, side: 'debit', component: 'amount' },
+              { accountId: credit.id, side: 'credit', component: 'amount' },
+            ],
+          },
+        },
+        0,
+      ),
+    ).rejects.toThrow(/سیاست مصوب/);
+    for (const kind of [
+      'SALES_CONTRACT_CONFIRMED',
+      'RESERVATION_PAYABLE',
+      'TRADE_CORRECTION',
+    ])
+      await run(
+        'daily-rule',
+        {
+          code: kind,
+          kind,
+          currency: 'IRR',
+          effectiveFrom: '2020-01-01',
+          definition: {
+            typeId,
+            salesTreatment:
+              kind === 'SALES_CONTRACT_CONFIRMED' ? 'RECOGNIZED' : '',
+            criteria:
+              kind === 'TRADE_CORRECTION' ? { subtype: 'DECREASE' } : {},
+            lines: [
+              {
+                accountId: kind === 'TRADE_CORRECTION' ? credit.id : debit.id,
+                side: 'debit',
+                component: 'amount',
+              },
+              {
+                accountId: kind === 'TRADE_CORRECTION' ? debit.id : credit.id,
+                side: 'credit',
+                component: 'amount',
+              },
+            ],
+          },
+        },
+        0,
+      );
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(saleEffect.dueAt.getTime() + 1000));
+    try {
+      const payload = { date: saleEffect.targetDate, category: 'TRADE' };
+      const draft = await run('daily-run', payload);
+      expect(draft).toMatchObject({ state: 'PREPARED', failed: 0 });
+      const posted = await run(
+        'daily-finalize',
+        payload,
+        Number(draft.journalVersion),
+      );
+      expect(posted.state).toBe('POSTED');
+      const members = await db.accountingPostingEffect.findMany({
+        where: {
+          slot: { journalId: String(posted.journalId) },
+          state: 'POSTED',
+        },
+        include: { lines: true },
+      });
+      expect(new Set(members.map((e) => e.contractId))).toEqual(
+        new Set([sale.id, secondSale.id]),
+      );
+      expect(members.every((e) => e.lines.length === 2)).toBe(true);
+      const revised = await purchase(5, 'hotel-a', '400000000');
+      const correctionDecision = randomUUID();
+      await decision(revised.id, {
+        ...command,
+        operationId: correctionDecision,
+        sourceVersion: 5,
+      });
+      const adjustment = await db.accountingPostingEffect.findFirstOrThrow({
+        where: { decisionId: correctionDecision },
+      });
+      expect(adjustment).toMatchObject({
+        kind: 'TRADE_CORRECTION',
+        originalId: purchaseEffect.id,
+        contractId: sale.id,
+        facts: expect.objectContaining({ subtype: 'DECREASE' }),
+      });
+      expect(adjustment.amount.toString()).toBe('50000000');
+      expect((await run('daily-run', payload)).state).toBe('DEFERRED');
+      const next = await db.accountingPostingEffect.findUniqueOrThrow({
+        where: { id: adjustment.id },
+      });
+      vi.setSystemTime(new Date(next.nextDueAt!.getTime() + 1000));
+      const nextPayload = { date: next.nextDate, category: 'TRADE' };
+      const retry = await run('daily-run', nextPayload);
+      expect(retry).toMatchObject({ state: 'PREPARED', prepared: 1 });
+      expect(
+        (await run('daily-finalize', nextPayload, Number(retry.journalVersion)))
+          .state,
+      ).toBe('POSTED');
+      const same = await purchase(6, 'hotel-a', '400000000'),
+        unchanged = randomUUID();
+      await decision(same.id, {
+        ...command,
+        operationId: unchanged,
+        sourceVersion: 6,
+      });
+      expect(
+        await db.accountingPostingEffect.findFirst({
+          where: { decisionId: unchanged },
+        }),
+      ).toMatchObject({ originalId: purchaseEffect.id, state: 'NO_ENTRY' });
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 120000);
   it('keeps a guarantee in custody without moving cash or settling the contract', async () => {
     const sale = await create();
     const payment = await db.salesContractPaymentEntry.create({

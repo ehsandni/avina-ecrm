@@ -26,6 +26,21 @@ export async function supersededReservationPurchase(
   >`SELECT p.id FROM "ReservationServicePurchase" p JOIN "ReservationServicePurchase" n ON n."intakeId"=p."intakeId" AND n.version>p.version AND (n."batchId" IS NULL OR n."batchId" IS DISTINCT FROM p."batchId") WHERE p.id=${id}::uuid AND (n."serviceClientKey"=p."serviceClientKey" OR n."coveredServiceClientKeys" ? p."serviceClientKey" OR p."coveredServiceClientKeys" ? n."serviceClientKey" OR n."coveredServiceClientKeys" ?| ARRAY(SELECT jsonb_array_elements_text(p."coveredServiceClientKeys"))) LIMIT 1`;
   return rows.length > 0;
 }
+/** Prior revisions covering the same reservation services. A split or supplier change requires an explicit allocation. */
+export async function previousPurchaseCoverage(
+  tx: Prisma.TransactionClient,
+  id: string,
+) {
+  return tx.$queryRaw<{ id: string; exact: boolean }[]>`SELECT p.id,
+    (p."serviceClientKey"=n."serviceClientKey" AND coalesce(p."coveredServiceClientKeys",'[]') @> coalesce(n."coveredServiceClientKeys",'[]')
+     AND coalesce(n."coveredServiceClientKeys",'[]') @> coalesce(p."coveredServiceClientKeys",'[]')
+     AND p."supplierBrokerId" IS NOT DISTINCT FROM n."supplierBrokerId" AND p."supplierOrganizationId" IS NOT DISTINCT FROM n."supplierOrganizationId"
+     AND p."supplierNameSnapshot" IS NOT DISTINCT FROM n."supplierNameSnapshot") AS exact
+    FROM "ReservationServicePurchase" n JOIN "ReservationServicePurchase" p ON n."intakeId"=p."intakeId" AND n.version>p.version
+    AND (n."batchId" IS NULL OR n."batchId" IS DISTINCT FROM p."batchId") WHERE n.id=${id}::uuid
+    AND (n."serviceClientKey"=p."serviceClientKey" OR n."coveredServiceClientKeys" ? p."serviceClientKey" OR p."coveredServiceClientKeys" ? n."serviceClientKey"
+    OR n."coveredServiceClientKeys" ?| ARRAY(SELECT jsonb_array_elements_text(p."coveredServiceClientKeys")))`;
+}
 export function brokerPurchasesSql(
   branchId: string,
   brokerId: string,

@@ -30,7 +30,13 @@ export async function readAccountingJournal(
       lines: {
         orderBy: { position: 'asc' },
         include: {
-          account: { select: identity },
+          account: {
+            select: {
+              ...identity,
+              parent: { select: { ...identity, parent: { select: identity } } },
+            },
+          },
+          postingGroupLine: { select: { effectId: true } },
           ...(Object.fromEntries(
             accountingDetailLevels.map((level) => [
               `detail${level}`,
@@ -70,8 +76,18 @@ export async function readAccountingJournal(
     reference: row.reference,
     status: row.status,
     lines: row.lines.map((line) => ({
+      id: line.id,
+      ...(line.postingGroupLine
+        ? { postingEffectId: line.postingGroupLine.effectId }
+        : {}),
       position: line.position,
-      account: line.account,
+      account: line.account
+        ? { code: line.account.code, title: line.account.title }
+        : null,
+      general: line.account?.parent
+        ? { code: line.account.parent.code, title: line.account.parent.title }
+        : null,
+      group: line.account?.parent?.parent ?? null,
       details: accountingDetailLevels.flatMap((level) => {
         const detail = line[`detail${level}`];
         return detail ? [{ ...detail, level }] : [];

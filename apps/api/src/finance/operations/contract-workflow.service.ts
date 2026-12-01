@@ -1,3 +1,4 @@
+import { recordPostingCheck } from '../accounting/daily-posting-check';
 import {
   BadRequestException,
   ConflictException,
@@ -35,6 +36,7 @@ import {
 import { reservationDocumentContract } from '../../reservations/financial-document-contract.public';
 import { applyFinanceContractLifecycle } from '../../sales/finance-contract-lifecycle.public';
 import { LegalEntitiesService } from '../../legal-entities/legal-entities.service';
+import { MasterProcurementDirectory } from '../../master-data/master-procurement-directory';
 import { assertFinancialProofVersion } from '../../documents/financial-proof.public';
 import { bankScope } from '../payments/broker-transfer';
 import {
@@ -64,6 +66,8 @@ export class FinanceContractWorkflow {
     @Inject(DatabaseService) private readonly db: DatabaseService,
     @Inject(LegalEntitiesService)
     private readonly entities: LegalEntitiesService,
+    @Inject(MasterProcurementDirectory)
+    private readonly directory: MasterProcurementDirectory,
   ) {}
 
   async documentAccess(
@@ -348,7 +352,7 @@ export class FinanceContractWorkflow {
             : { paymentId: sourceId }),
         },
       });
-      await tx.financeCheckEvent.create({
+      await recordPostingCheck(tx, {
         data: {
           id,
           checkId: check.id,
@@ -1081,7 +1085,7 @@ export class FinanceContractWorkflow {
             required: true,
           },
         });
-        await tx.financeCheckEvent.create({
+        await recordPostingCheck(tx, {
           data: {
             id: index === 0 ? id : randomUUID(),
             checkId: check.id,
@@ -1102,14 +1106,9 @@ export class FinanceContractWorkflow {
   private async checkData(tx: Tx, raw: FinanceWorkflowCheckInput) {
     const bankId = v.uuid(raw?.bankId)!,
       bankBranchId = raw.bankBranchId ? v.uuid(raw.bankBranchId)! : null;
-    if (
-      !(await tx.masterBank.count({ where: { id: bankId } })) ||
-      (bankBranchId &&
-        !(await tx.masterBankBranch.count({
-          where: { id: bankBranchId, bankId },
-        })))
-    )
-      throw new BadRequestException('بانک یا شعبه معتبر نیست.');
+    await this.directory.assertBank(bankId, tx);
+    if (bankBranchId)
+      await this.directory.assertBankBranch(bankBranchId, bankId, tx);
     if (
       typeof raw.amount !== 'string' ||
       !/^\d{1,20}(\.\d{1,4})?$/.test(raw.amount) ||
@@ -1119,13 +1118,9 @@ export class FinanceContractWorkflow {
       throw new BadRequestException('مبلغ و ارز چک معتبر نیست.');
     v.date(raw.issueDate);
     v.date(raw.dueDate);
-    if (
-      raw.dueDate < raw.issueDate ||
-      !(await tx.masterCurrency.count({
-        where: { code: raw.currencyCode, isActive: true },
-      }))
-    )
+    if (raw.dueDate < raw.issueDate)
       throw new BadRequestException('سررسید یا ارز چک معتبر نیست.');
+    await this.directory.assertCurrency(raw.currencyCode, tx);
     return {
       bankId,
       bankBranchId,
@@ -1406,7 +1401,7 @@ export class FinanceContractWorkflow {
         changed.originalStatus = 'PENDING';
       }
       await tx.financeCheck.update({ where: { id: checkId }, data: changed });
-      await tx.financeCheckEvent.create({
+      await recordPostingCheck(tx, {
         data: {
           id,
           checkId,
@@ -1545,7 +1540,7 @@ export class FinanceContractWorkflow {
           replacementOfId: original.id,
         },
       });
-      await tx.financeCheckEvent.create({
+      await recordPostingCheck(tx, {
         data: {
           id,
           checkId,
@@ -1561,7 +1556,7 @@ export class FinanceContractWorkflow {
           },
         },
       });
-      await tx.financeCheckEvent.create({
+      await recordPostingCheck(tx, {
         data: {
           id: randomUUID(),
           checkId: replacement.id,

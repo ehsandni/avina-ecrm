@@ -1,3 +1,4 @@
+import { capturePostingEffect } from '../accounting/daily-posting-source';
 import {
   standaloneReceiptChoices,
   standaloneReceiptsForBankIdentity,
@@ -467,7 +468,7 @@ export class GatewayBankSettlementService {
           throw new ConflictException();
         return { id, status: row.status, version: row.version };
       }
-      await assertFinanceFiscalWrite(tx, row.occurredAt);
+      const period = await assertFinanceFiscalWrite(tx, row.occurredAt);
       if (row.status !== 'NEW' || row.version !== input.expectedVersion)
         throw new ConflictException('تسویه قبلاً بررسی شده است.');
       if (input.action === 'APPROVE')
@@ -477,6 +478,32 @@ export class GatewayBankSettlementService {
           branchId: row.account.branchId,
         });
       const status = input.action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+      if (period && input.action === 'APPROVE') {
+        const totals = await tx.financeGatewaySettlementAllocation.aggregate({
+          where: { settlementId: id },
+          _sum: { amount: true },
+        });
+        await capturePostingEffect(tx, {
+          identity: 'GATEWAY_SETTLEMENT:' + id,
+          kind: 'GATEWAY_SETTLEMENT',
+          bookId: book.id,
+          periodId: period.id,
+          branchId: row.account.branchId,
+          settlementId: id,
+          sourceVersion: '2',
+          occurredAt: row.occurredAt,
+          amount: row.amount,
+          currency: row.currencyCode,
+          facts: {
+            accountId: row.accountId,
+            reference: row.reference,
+            gross: totals._sum.amount?.toString() ?? null,
+            net: row.amount.toString(),
+            fee: row.fee?.toString() ?? null,
+            documentVersionId: row.documentVersionId,
+          },
+        });
+      }
       await tx.financeGatewaySettlement.update({
         where: { id },
         data: { status, version: 2 },

@@ -1,3 +1,7 @@
+## FIN-POSTING-04 — PC-D — daily ledger integration on finance
+
+Implemented on finance following the data architecture gate. Scope includes database guards, operational source ownership, rules, the daily scheduler, error recovery, Finance UI and acceptance tests. Database changes were exercised on independent synthetic PostgreSQL. Delivery and outstanding operating decisions are recorded in [the Phase 04 report](docs/tasks/FIN-POSTING-04.md).
+
 ## FIN-POSTING-04 — PC-D — data architecture review on finance
 
 Delivered the Phase 04 [architecture gate](docs/tasks/FIN-POSTING-04-DATA-ARCHITECTURE-GATE.md), read-only schema inspection and a PostgreSQL regression for legacy receipt traceability. The scope is the finance branch. No schema or lockfile reservation is held. Schema changes and dependent development await the owner's Phase 04 decision.

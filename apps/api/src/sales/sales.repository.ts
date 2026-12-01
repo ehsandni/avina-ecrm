@@ -6,6 +6,7 @@ import { captureSalesContractAccounting } from '../finance/accounting/sales-cont
 import { readReservationReportingCancellations } from '../reservations/reservation-reporting-cancellations.public';
 import {
   SalesReceiptAccountsPublic,
+  salesCollectionCheck,
   salesReceiptDestination,
 } from '../finance/payments/sales-receipt-accounts.public';
 import { assertRevenueEditable } from '../finance/accounting/accounting-workflows.public';
@@ -372,9 +373,8 @@ export class SalesRepository {
         kind === 'GUARANTEE' &&
         (payment.contract.paymentTerms as { version?: number } | null)
           ?.version === 2 &&
-        (await tx.financeCheck.count({
-          where: { paymentId, type: 'RECEIVABLE' },
-        }))
+        (await salesCollectionCheck(tx, contractId, paymentId, false))?.type ===
+          'RECEIVABLE'
       )
         throw new ConflictException('این چک به دریافت بدهی مشتری متصل است.');
       const action =
@@ -1642,18 +1642,9 @@ export class SalesRepository {
           const governed =
             (payment.contract.paymentTerms as { version?: number } | null)
               ?.version === 2;
-          let instrument = governed
-            ? await tx.financeCheck.findUnique({
-                where: { paymentId: payment.id },
-                select: { id: true, status: true, type: true },
-              })
+          const instrument = governed
+            ? await salesCollectionCheck(tx, event.contractId, payment.id, true)
             : null;
-          while (instrument?.status === 'REPLACED') {
-            instrument = await tx.financeCheck.findUnique({
-              where: { replacementOfId: instrument.id },
-              select: { id: true, status: true, type: true },
-            });
-          }
           if (
             governed &&
             (instrument?.type !== 'RECEIVABLE' ||
@@ -1707,22 +1698,26 @@ export class SalesRepository {
               },
             },
           });
-        await recordFinancialEvent(tx, {
-          source: 'SALES',
-          recordId: payment.id,
-          requestId: payment.contractId,
-          trackingNumber: payment.contractId,
-          trackingDate: financialDate(payment.contract.createdAt),
-          kind: 'CUSTOMER_RECEIPT',
-          branchId: payment.contract.branchId,
-          actorId: event.reviewedByUserId ?? payment.createdByUserId,
-          occurredAt: new Date(event.confirmedAt),
-          amount: payment.amount.toString(),
-          currency: payment.currencyCode,
-          settlementAccountId: event.receiptAccountId,
-          partyId: payment.contract.customerId,
-          reference: payment.paymentReference,
-        });
+        await recordFinancialEvent(
+          tx,
+          {
+            source: 'SALES',
+            recordId: payment.id,
+            requestId: payment.contractId,
+            trackingNumber: payment.contractId,
+            trackingDate: financialDate(payment.contract.createdAt),
+            kind: 'CUSTOMER_RECEIPT',
+            branchId: payment.contract.branchId,
+            actorId: event.reviewedByUserId ?? payment.createdByUserId,
+            occurredAt: new Date(event.confirmedAt),
+            amount: payment.amount.toString(),
+            currency: payment.currencyCode,
+            settlementAccountId: event.receiptAccountId,
+            partyId: payment.contract.customerId,
+            reference: payment.paymentReference,
+          },
+          payment.method === 'ONLINE_GATEWAY',
+        );
         await captureSalesContractAccounting(
           tx,
           payment.contractId,

@@ -1,3 +1,4 @@
+import { captureReviewedPosting } from '../finance/accounting/daily-posting-source';
 import { reviewReason } from '../finance/operations/validate-source-review';
 import {
   BadRequestException,
@@ -14,7 +15,7 @@ import type {
   FinanceReviewDecision,
   FinanceSourceDecisionV1,
 } from '@nora/contracts';
-import type { Prisma } from '@nora/database';
+import { Prisma } from '@nora/database';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { ContractCompanyScope } from './contract-company-scope.public';
@@ -168,6 +169,26 @@ function decisions(row: Row, bookId: string | null) {
       ];
     })
     .sort((a, b) => a.financeVersion - b.financeVersion);
+}
+export async function assertCurrentApprovedSale(
+  tx: Prisma.TransactionClient,
+  contractId: string,
+  bookId: string,
+  decisionId: string,
+) {
+  const row = await tx.salesContract.findUnique({
+    where: { id: contractId },
+    select,
+  });
+  const latest = row && decisions(row, bookId).at(-1);
+  if (
+    !row ||
+    row.status === 'CANCELLED' ||
+    latest?.id !== decisionId ||
+    latest.action !== 'APPROVE' ||
+    latest.fingerprint !== facts(row).fingerprint
+  )
+    throw new ConflictException('نسخه فروش تأییدشده تغییر کرده است.');
 }
 @Injectable()
 export class SalesFinanceReview {
@@ -412,6 +433,33 @@ export class SalesFinanceReview {
           },
         },
       });
+      if (input.action === 'APPROVE')
+        for (const total of totals) {
+          await captureReviewedPosting(
+            tx,
+            {
+              kind: 'SALES_CONTRACT_CONFIRMED',
+              bookId,
+              periodId: period.id,
+              branchId: row.branchId,
+              contractId: id,
+              saleDecisionId: input.operationId,
+              sourceVersion: String(row.version),
+              occurredAt: row.confirmedAt!,
+              amount: new Prisma.Decimal(total.amount),
+              currency: total.currencyCode,
+              facts: {
+                ...snapshot,
+                source: 'SALES',
+                subtype:
+                  (row.paymentTerms as { mode?: string } | null)?.mode ?? null,
+                trackingNumber: row.contractNumber,
+                partyId: row.payerCustomerId,
+              },
+            },
+            id,
+          );
+        }
       return {
         id: input.operationId,
         financeVersion,

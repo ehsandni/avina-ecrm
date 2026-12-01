@@ -139,8 +139,12 @@ export function journalLineAttributes(
     ...(input.trackingDate ? { trackingDate: date(input.trackingDate)! } : {}),
   };
 }
-export function lines(value: unknown, internal = false): AccountingLineV1[] {
-  if (!Array.isArray(value) || value.length > 500)
+export function lines(
+  value: unknown,
+  internal = false,
+  aggregate = false,
+): AccountingLineV1[] {
+  if (!Array.isArray(value) || (!aggregate && value.length > 500))
     invalid('حداکثر ۵۰۰ ردیف مجاز است.');
   return value.map((raw) => {
     const v = object(raw);

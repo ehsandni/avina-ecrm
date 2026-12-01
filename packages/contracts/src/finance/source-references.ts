@@ -17,6 +17,7 @@ export interface FinanceOperationBasisV1 {
     | 'UNREVIEWED'
     | 'NEEDS_CONFIGURATION'
     | 'REVIEW_POSTING'
+    | 'NO_ENTRY'
     | 'PENDING'
     | 'DRAFT'
     | 'POSTED'
@@ -67,6 +68,10 @@ export interface FinanceJournalReadV1 {
   reference: string | null;
   status: string;
   lines: {
+    id?: string;
+    postingEffectId?: string;
+    general?: { code: string; title: string } | null;
+    group?: { code: string; title: string } | null;
     position: number;
     account: { code: string; title: string } | null;
     details: { level: number; code: string; title: string }[];
