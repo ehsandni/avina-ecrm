@@ -1546,37 +1546,6 @@ export function SalesContractForm() {
         <Alert tone="error" title="عملیات کامل نشد" description={error} />
       ) : null}
       <Card className="min-w-0 rounded-2xl border-border/80 p-4 shadow-sm sm:p-6 lg:p-8">
-        {step === 0 && (
-          <label className="mb-4 flex items-center gap-2 rounded-xl border p-3">
-            <input
-              type="checkbox"
-              checked={state.legacyContract === true}
-              disabled={busy}
-              onChange={(e) => {
-                const legacyContract = e.target.checked;
-                setPeopleDraft(null);
-                setPeopleDirty(true);
-                patchState({
-                  legacyContract,
-                  servicePricing: {},
-                  contractPrices: [],
-                  legacyDeductions: {},
-                  ...(legacyContract
-                    ? {
-                        passengers: [],
-                        firstPassengerIsCustomer: false,
-                        passengerTotalPricing: false,
-                        automaticComponentPricing: false,
-                        tour: undefined,
-                        packageSaleQuote: undefined,
-                      }
-                    : {}),
-                });
-              }}
-            />
-            قرارداد قدیمی
-          </label>
-        )}
         {<PublishedPackageSale state={state} onChange={setState} />}
         {step === 0 ? (
           <SalesPeopleSheet
