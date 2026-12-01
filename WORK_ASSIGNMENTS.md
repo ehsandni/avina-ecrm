@@ -13768,3 +13768,7 @@ PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and
 ## RESERVATION-LAST-AMENDMENT-1201 — PC-A — READY_FOR_CI
 
 Scope: read successful Sales corrections for the authorized intake's contract and include them in latest reservation activity. Queue refresh if a save overlaps an existing request. No audit writes, schema or permission changes.
+
+## WEEKDAY-RETURN-LIMITS-1201 — PC-A — READY_FOR_CI
+
+Scope: weekday schedule form and builder keep separate return-window limits for each selected day, with focused tests. Owner authorizes develop merge and Avina deployment. No schema or dependency changes for this task.

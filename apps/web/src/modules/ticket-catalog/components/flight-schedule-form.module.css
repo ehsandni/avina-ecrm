@@ -76,6 +76,12 @@
   font-size: 0.65rem;
   font-weight: 400;
 }
+.weekday label:has(input[type='number']) b {
+  min-width: 1.65rem;
+}
+.weekday label input[type='number'] {
+  min-width: 0;
+}
 .weekday input[type='number'] {
   height: 2rem;
   text-align: center;
@@ -129,9 +135,6 @@
   height: auto;
   clip-path: none;
   font-size: 0.65rem;
-}
-.table th:nth-last-child(-n + 2) {
-  width: 5rem;
 }
 .table td label {
   position: absolute;
