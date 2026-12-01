@@ -1,4 +1,5 @@
 import { SettingsRuntimeService } from '../settings/settings-runtime.service';
+import { ContractCompanyScope } from '../sales/contract-company-scope.public';
 import {
   websiteInstallmentPolicy,
   assertWebsiteInstallmentBounds,
@@ -167,13 +168,23 @@ export class SiteCommerceService {
     @Optional()
     @Inject(SettingsRuntimeService)
     private readonly salesSettings?: SettingsRuntimeService,
+    @Optional()
+    @Inject(ContractCompanyScope)
+    private readonly companyScope?: ContractCompanyScope,
   ) {}
 
   async installmentPolicy(site: string, actor: AuthenticatedActor) {
     const binding = siteBinding(site, actor);
-    const setting = await this.salesSettings?.resolve('sales', 'installments', {
-      branchId: binding.branchId,
-    });
+    const legalEntityId = await this.companyScope?.siteIssuer(
+      actor,
+      siteContractIssuer(site),
+    );
+    const setting = legalEntityId
+      ? await this.salesSettings?.resolve('sales', 'installments', {
+          branchId: binding.branchId,
+          legalEntityId,
+        })
+      : null;
     return {
       data: {
         version: setting?.version ?? null,

@@ -222,6 +222,8 @@ function fixture(checkout?: { validateDraft: ReturnType<typeof vi.fn> }) {
       ],
     }),
   };
+  const settings = { resolve: vi.fn() };
+  const companyScope = { siteIssuer: vi.fn().mockResolvedValue('issuer-nss') };
   const service = new SiteCommerceService(
     db as never,
     tickets as never,
@@ -240,9 +242,13 @@ function fixture(checkout?: { validateDraft: ReturnType<typeof vi.fn> }) {
     undefined,
     undefined,
     insurance as never,
+    settings as never,
+    companyScope as never,
   );
   return {
     service,
+    settings,
+    companyScope,
     db,
     sales,
     tickets,
@@ -559,6 +565,63 @@ describe('durable website orders', () => {
   it('maps the authenticated Academy storefront to its commercial issuer', () => {
     expect(siteContractIssuer('jahan-academy')).toBe('JAHAN_ACADEMIA');
     expect(() => siteContractIssuer('unknown')).toThrow();
+  });
+  it('resolves installment limits against the bound issuer and branch and rejects an out-of-range order before it reaches Sales', async () => {
+    const f = fixture();
+    f.settings.resolve.mockResolvedValue({
+      version: 3,
+      value: {
+        'nss-enabled': true,
+        'nss-min': '50',
+        'nss-max': '70',
+        'nss-check-count': 2,
+        'nss-check-amount': '70',
+        'nss-check-currency': 'EUR',
+      },
+    });
+    const order = (
+      downPayment: string,
+      remainder: string,
+    ): SalesContractCreateRequest => ({
+      ...draft(),
+      paymentTerms: {
+        version: 2,
+        channel: 'WEBSITE',
+        mode: 'INSTALLMENTS',
+        plans: [
+          {
+            currencyCode: 'EUR',
+            downPayment,
+            balanceDueAt: null,
+            installments: [{ dueAt: '2029-12-01', amount: remainder }],
+          },
+        ],
+      },
+    });
+    await expect(
+      f.service.draft('nss', 'policy-1', order('61.7249', '61.7251'), actor),
+    ).rejects.toThrow('محدوده');
+    await expect(
+      f.service.draft('nss', 'policy-1', order('86.4151', '37.0349'), actor),
+    ).rejects.toThrow('محدوده');
+    expect(f.sales.create).not.toHaveBeenCalled();
+    await f.service.draft('nss', 'policy-1', order('61.725', '61.725'), actor);
+    expect(f.companyScope.siteIssuer).toHaveBeenCalledWith(
+      actor,
+      'NIYAYESH_SEIR_SAHAR',
+    );
+    expect(f.settings.resolve).toHaveBeenCalledWith('sales', 'installments', {
+      branchId: ids.branch,
+      legalEntityId: 'issuer-nss',
+    });
+    expect(
+      f.sales.create.mock.calls[0]?.[0].paymentTerms.websiteGuarantee,
+    ).toEqual({
+      count: 2,
+      amount: '70',
+      currencyCode: 'EUR',
+      policyVersion: 3,
+    });
   });
   it('creates through native Sales, stamps provenance and replays without creating a second contract', async () => {
     const f = fixture();
