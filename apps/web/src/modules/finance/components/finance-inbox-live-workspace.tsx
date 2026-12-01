@@ -784,7 +784,7 @@ export function FinanceInboxLiveWorkspace() {
           version: 1,
           contractId: actionItem.sourceContextReference,
           action: actionKind,
-          accountId: actionKind === 'APPROVE' ? accountId : null,
+          accountId: actionKind === 'APPROVE' && accountId ? accountId : null,
           reason: (reason ?? '').trim() || null,
           ...(actionKind === 'APPROVE' && issueDocumentDelivery
             ? {
@@ -2270,12 +2270,18 @@ export function FinanceInboxLiveWorkspace() {
                   </div>
                 ) : (
                   <label className="grid gap-2">
-                    <span>واریز به حساب</span>
-                    <Select value={accountId} onValueChange={setAccountId}>
+                    <span>واریز به حساب (اختیاری)</span>
+                    <Select
+                      value={accountId || 'none'}
+                      onValueChange={(value) =>
+                        setAccountId(value === 'none' ? '' : value)
+                      }
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="انتخاب حساب مقصد" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="none">بدون انتخاب حساب</SelectItem>
                         {accounts
                           .filter(
                             (account) =>
@@ -2359,6 +2365,7 @@ export function FinanceInboxLiveWorkspace() {
                   actionBusy ||
                   (actionKind === 'APPROVE' &&
                     actionItem?.source === 'SALES' &&
+                    !!actionItem.destinationAccountId &&
                     !accountId) ||
                   (actionKind === 'PAYMENT' &&
                     ((supplierPayment &&

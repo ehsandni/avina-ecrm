@@ -312,7 +312,7 @@ describe.skipIf(!url)(
             contractId: string;
             paymentId: string;
             financePaymentReference: string;
-            receiptAccountId: string;
+            receiptAccountId: string | null;
             confirmedAt: string;
             reviewedByUserId: string;
             reason?: string;
@@ -533,9 +533,18 @@ describe.skipIf(!url)(
       });
       await pending.inbox.decideReceipt(
         pending.payment.id,
-        pending.payload,
+        { ...pending.payload, accountId: null },
         maker,
       );
+      expect(
+        await db.salesContractPaymentEntry.findUniqueOrThrow({
+          where: { id: pending.payment.id },
+        }),
+      ).toMatchObject({
+        status: 'FINANCE_CONFIRMED',
+        financeReceiptAccountId: null,
+        financeReviewedByUserId: makerId,
+      });
       expect(
         await db.financeAccountingEvent.count({
           where: { requestId: c.id, kind: SALES_CONTRACT_EVENT },
