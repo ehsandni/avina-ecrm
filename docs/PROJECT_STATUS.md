@@ -1,5 +1,7 @@
 ## Nora production report acceptance (PC-C, 2026-11-29)
 
+Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.
+
 Production API and Web run the reviewed reporting changes through #1983 (`7ffefcc83f2538559a89427e1c2cf14a74cf3941`). The final PR passed eight checks and its merge passed four develop checks. Runtime hashes matched all seven API and eight Web overlay files before and after acceptance. Twelve health and access probes passed. This release did not run a database migration.
 
 All 220 versioned questions were asked through production Nora with the system administrator in the all-companies scope. Independent references confirmed **178 of 220**. The other 42 comprised 17 partial results, 10 clarifications, 10 denied reads and five unavailable results. They remain open. One changing call count was rechecked between stable native snapshots. Both receipts were retained. The complete fortnight sales list and statuses, monthly currency totals, verified-payment window, latest registered contract, and distinct finalized contract/hotel count and branch split reconciled. The profit report was validated for its stated scope and cost-coverage limits.
