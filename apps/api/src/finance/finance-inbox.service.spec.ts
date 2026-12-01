@@ -906,7 +906,11 @@ describe('declared and legacy receipt accounts', () => {
     async (accountId) => {
       const { service, sales, findFirst } = setup(null);
       await expect(
-        service.decideReceipt('payment', { ...command, accountId }, actor),
+        service.decideReceipt(
+          'payment',
+          accountId === undefined ? command : { ...command, accountId },
+          actor,
+        ),
       ).resolves.toMatchObject({ status: 'RECEIPT_CONFIRMED' });
       expect(findFirst).not.toHaveBeenCalled();
       expect(sales.applyFinancePaymentConfirmed).toHaveBeenCalledWith(
