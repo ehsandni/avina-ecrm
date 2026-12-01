@@ -1,4 +1,5 @@
 import { MasterDataService } from '../master-data/master-data.service';
+import { isForeignKeyDependencyError } from '../database/foreign-key-error';
 import type { LedgerCompanyView } from '@nora/contracts';
 import { IamFinanceDirectory } from '../iam/iam-finance-directory';
 import {
@@ -1844,6 +1845,31 @@ export class CustomerService {
         controlIds: denied.map((field) => `field.customers.${field}`),
         message: 'ویرایش یک یا چند فیلد مشتری محدود شده است.',
       });
+  }
+
+  async remove(
+    id: string,
+    version: number,
+    actor: AuthenticatedActor,
+    traceId?: string,
+  ) {
+    try {
+      const removed = await this.repository.remove(
+        id,
+        version,
+        actor.branchIds,
+        actor.userId,
+        traceId,
+      );
+      if (!removed) throw conflict();
+      return { data: { id } };
+    } catch (error) {
+      if (isForeignKeyDependencyError(error))
+        throw new ConflictException(
+          'رکورد دیگری به این پرونده وابسته است. می‌توانید پرونده را غیرفعال کنید.',
+        );
+      throw error;
+    }
   }
 
   async status(

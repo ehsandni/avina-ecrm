@@ -144,6 +144,10 @@ export class CustomerMutationDto {
   @IsOptional() @IsInt() @Min(1) version?: number;
 }
 
+export class CustomerDeleteDto {
+  @IsInt() @Min(1) version!: number;
+}
+
 export class CustomerStatusDto {
   @IsIn(['active', 'inactive']) status!: 'active' | 'inactive';
   @IsInt() @Min(1) version!: number;

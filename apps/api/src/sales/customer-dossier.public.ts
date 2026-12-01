@@ -6,6 +6,22 @@ import {
 } from '@nora/contracts';
 import type { DatabaseClient, Prisma } from '@nora/database';
 
+export function findCustomerContractReference(
+  tx: Prisma.TransactionClient,
+  customerId: string,
+) {
+  return tx.salesContract.findFirst({
+    where: {
+      OR: [
+        { customerId },
+        { payerCustomerId: customerId },
+        { passengers: { some: { customerId } } },
+      ],
+    },
+    select: { id: true },
+  });
+}
+
 export function dossierSalesScope(
   actor: AuthenticatedActor,
   customerId: string,

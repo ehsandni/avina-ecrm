@@ -1,4 +1,12 @@
 {
+  "این پرونده در قرارداد، سند یا پیش‌فاکتور استفاده شده است. برای خارج کردن آن از فهرست فعال، غیرفعال‌سازی را انتخاب کنید.": "This record is used by a contract, document or quote. Deactivate it to remove it from the active list.",
+  "رکورد دیگری به این پرونده وابسته است. می‌توانید پرونده را غیرفعال کنید.": "Another record depends on this customer. You can deactivate this record.",
+  "با کد مشتری": "with customer code",
+  "پرونده «": "Record «",
+  "حذف پرونده ناموفق بود.": "Could not delete the record.",
+  "حذف دائمی پرونده": "Permanently delete record",
+  "مشاهده پرونده ۳۶۰": "View 360° profile",
+  "و اطلاعات ثبت‌شده در آن برای همیشه حذف می‌شود. از حذف این پرونده مطمئن هستید؟": "and its details will be permanently deleted. Are you sure you want to delete this record?",
   "دانلود PDF پیش‌نویس": "Download draft PDF",
   "در حال دریافت اطلاعات…": "Loading details…",
   "قرارداد در انتظار تأیید نهایی است.": "The contract is awaiting final confirmation.",
