@@ -1,4 +1,5 @@
 import { MasterDataService } from '../master-data/master-data.service';
+import { isForeignKeyDependencyError } from '../database/foreign-key-error';
 import type { LedgerCompanyView } from '@nora/contracts';
 import { IamFinanceDirectory } from '../iam/iam-finance-directory';
 import {
@@ -720,6 +721,51 @@ export class CustomerService {
         requestedSensitiveReadReason,
       ),
     };
+  }
+
+  async identityNumbers(
+    id: string,
+    actor: AuthenticatedActor,
+    traceId?: string,
+  ) {
+    if (
+      !actor.permissions.includes('customers.read') ||
+      !actor.permissions.includes('customers.sensitive.read')
+    )
+      throw new ForbiddenException();
+    const row = await this.repository.find(id, actor.branchIds);
+    if (!row) throw new NotFoundException();
+    const nationalId = hasAccessControl(
+      actor.permissions,
+      'field.customers.nationalId',
+    )
+      ? this.nationalIdProtector.decrypt(row)
+      : null;
+    const passportNumber = hasAccessControl(
+      actor.permissions,
+      'field.customers.passportNumber',
+    )
+      ? this.nationalIdProtector.decryptPassportNumber({
+          passportNumberEncrypted: row.passportNumberEncrypted ?? null,
+          passportNumberIv: row.passportNumberIv ?? null,
+          passportNumberAuthTag: row.passportNumberAuthTag ?? null,
+          passportNumberKeyVersion: row.passportNumberKeyVersion ?? null,
+        })
+      : null;
+    const data = { nationalId, passportNumber };
+    const fields = Object.keys(data).filter(
+      (key) => data[key as keyof typeof data] != null,
+    );
+    if (fields.length)
+      await this.repository.auditSensitiveRead(
+        row.id,
+        actor.userId,
+        row.ownerBranchId,
+        'customer-verification',
+        traceId,
+        fields,
+      );
+    return { data };
   }
 
   async ledgerCompany(
@@ -1799,6 +1845,31 @@ export class CustomerService {
         controlIds: denied.map((field) => `field.customers.${field}`),
         message: 'ویرایش یک یا چند فیلد مشتری محدود شده است.',
       });
+  }
+
+  async remove(
+    id: string,
+    version: number,
+    actor: AuthenticatedActor,
+    traceId?: string,
+  ) {
+    try {
+      const removed = await this.repository.remove(
+        id,
+        version,
+        actor.branchIds,
+        actor.userId,
+        traceId,
+      );
+      if (!removed) throw conflict();
+      return { data: { id } };
+    } catch (error) {
+      if (isForeignKeyDependencyError(error))
+        throw new ConflictException(
+          'رکورد دیگری به این پرونده وابسته است. می‌توانید پرونده را غیرفعال کنید.',
+        );
+      throw error;
+    }
   }
 
   async status(

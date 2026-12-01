@@ -48,6 +48,7 @@ export const customerPermissionCodes = [
   'customers.read',
   'customers.create',
   'customers.update',
+  'customers.delete',
   'customers.merge',
   'customers.consent.manage',
   'customers.sensitive.read',
