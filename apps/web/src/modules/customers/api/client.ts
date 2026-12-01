@@ -252,6 +252,12 @@ export const customersApi = {
       body: JSON.stringify(input),
     });
   },
+  remove(id: string, version: number) {
+    return request<{ data: { id: string } }>(`/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ version }),
+    });
+  },
   status(id: string, input: CustomerStatusRequest) {
     return request<{ data: CustomerDetail }>(
       `/${encodeURIComponent(id)}/status`,

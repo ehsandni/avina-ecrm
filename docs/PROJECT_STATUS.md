@@ -10920,3 +10920,5 @@ PC-C: The finance document-delivery queue reads current authorization revisions 
 Nora reports globally defined roles and master organizations once under shared ownership, keeping unresolved ownership distinct.
 
 PC-B: Marketing lead details retrieve the selected phone on demand for sensitive-contact readers within their permitted branches. The version row is removed. Lead lists continue to use their existing summary response. Focused API and Web tests passed (54).
+
+PC-B: B2C customer row actions are icon-only. Permanent deletion is version- and branch-scoped, requires customers.delete, and preserves independent business records. Includes an additive permission migration and regression tests.

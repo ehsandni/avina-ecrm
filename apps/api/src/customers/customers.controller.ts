@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
@@ -32,6 +33,7 @@ import {
   CustomerCompanionDto,
   CustomerConsentDto,
   CustomerContactDto,
+  CustomerDeleteDto,
   CustomerListQueryDto,
   CustomerMutationDto,
   CustomerRegistrationLookupDto,
@@ -227,6 +229,17 @@ export class CustomersController {
       branchId,
       traceId,
     );
+  }
+
+  @Delete(':id')
+  @RequirePermissions('customers.delete')
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CustomerDeleteDto,
+    @Req() request: AuthenticatedRequest,
+    @Headers('x-request-id') traceId?: string,
+  ) {
+    return this.service.remove(id, dto.version, request.actor, traceId);
   }
 
   @Get(':id/status-history')

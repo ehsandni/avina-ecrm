@@ -245,6 +245,7 @@ export const PERMISSION_SEED_DATA = [
   ['customers.read', 'customers', 'مشاهده مشتریان'],
   ['customers.create', 'customers', 'ایجاد مشتریان'],
   ['customers.update', 'customers', 'ویرایش مشتریان'],
+  ['customers.delete', 'customers', 'حذف دائمی پرونده مشتری'],
   ['customers.merge', 'customers', 'بررسی ادغام مشتریان'],
   ['customers.consent.manage', 'customers', 'مدیریت رضایت مشتریان'],
   ['customers.sensitive.read', 'customers', 'مشاهده اطلاعات حساس مشتریان'],

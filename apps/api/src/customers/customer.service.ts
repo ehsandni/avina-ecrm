@@ -1764,6 +1764,31 @@ export class CustomerService {
       });
   }
 
+  async remove(
+    id: string,
+    version: number,
+    actor: AuthenticatedActor,
+    traceId?: string,
+  ) {
+    try {
+      const removed = await this.repository.remove(
+        id,
+        version,
+        actor.branchIds,
+        actor.userId,
+        traceId,
+      );
+      if (!removed) throw conflict();
+      return { data: { id } };
+    } catch (error) {
+      if (prismaCode(error) === 'P2003')
+        throw new ConflictException(
+          'رکورد دیگری به این پرونده وابسته است. می‌توانید پرونده را غیرفعال کنید.',
+        );
+      throw error;
+    }
+  }
+
   async status(
     id: string,
     input: CustomerStatusRequest,

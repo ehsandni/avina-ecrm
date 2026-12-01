@@ -26,6 +26,7 @@ import type {
 import {
   AlertTriangle,
   Ban,
+  CircleCheck,
   Download,
   Eye,
   FilePenLine,
@@ -34,6 +35,7 @@ import {
   RefreshCw,
   Search,
   ShoppingBag,
+  Trash2,
   TrendingUp,
   Upload,
   UserRound,
@@ -3086,6 +3088,19 @@ export function CustomerWorkspace() {
     await load();
   }
 
+  async function remove(record: CustomerSummary) {
+    try {
+      await customersApi.remove(record.id, record.version);
+      setNotice(`پرونده «${record.displayName}» حذف شد.`);
+      if (page > 1 && records.length === 1) setPage(page - 1);
+      else await load();
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : 'حذف پرونده ناموفق بود.',
+      );
+    }
+  }
+
   async function toggle(record: CustomerSummary) {
     try {
       await customersApi.status(record.id, {
@@ -3818,22 +3833,22 @@ export function CustomerWorkspace() {
                     {formatCustomerDate(record.updatedAt, calendarMode)}
                   </td>
                   <td className="p-4">
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
                       <Button
+                        aria-label={`مشاهده پرونده ۳۶۰ ${record.displayName}`}
                         onClick={() => void open('view', record.id)}
-                        size="sm"
+                        size="icon"
                         variant="outline"
                       >
                         <Eye className="size-4" />
-                        پرونده ۳۶۰
                       </Button>
                       <Button
+                        aria-label={`ویرایش پرونده ${record.displayName}`}
                         onClick={() => void open('edit', record.id)}
-                        size="sm"
+                        size="icon"
                         variant="outline"
                       >
                         <FilePenLine className="size-4" />
-                        ویرایش
                       </Button>
                       <ConfirmDialog
                         description="این تغییر با دلیل استاندارد، زمان UTC و Actor در Audit ثبت می‌شود."
@@ -3844,10 +3859,37 @@ export function CustomerWorkspace() {
                             : 'فعال‌سازی پرونده شخص'
                         }
                         trigger={
-                          <Button size="sm" variant="ghost">
-                            {record.status === 'active'
-                              ? 'غیرفعال‌سازی'
-                              : 'فعال‌سازی'}
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            title={
+                              record.status === 'active'
+                                ? 'غیرفعال‌سازی'
+                                : 'فعال‌سازی'
+                            }
+                            aria-label={`${record.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'} پرونده ${record.displayName}`}
+                          >
+                            {record.status === 'active' ? (
+                              <Ban className="size-4" />
+                            ) : (
+                              <CircleCheck className="size-4" />
+                            )}
+                          </Button>
+                        }
+                      />
+                      <ConfirmDialog
+                        destructive
+                        title="حذف دائمی پرونده"
+                        description={`پرونده «${record.displayName}» و اطلاعات ثبت‌شده در آن برای همیشه حذف می‌شود. از حذف این پرونده مطمئن هستید؟`}
+                        onConfirm={() => void remove(record)}
+                        trigger={
+                          <Button
+                            permission="customers.delete"
+                            aria-label={`حذف دائمی پرونده ${record.displayName}`}
+                            size="icon"
+                            variant="destructive"
+                          >
+                            <Trash2 className="size-4" />
                           </Button>
                         }
                       />

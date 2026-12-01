@@ -13776,3 +13776,7 @@ Scope: weekday schedule form and builder keep separate return-window limits for 
 ## MARKETING-LEAD-CONTACT-1201 — PC-B
 
 Reserve the branch-scoped Customer Affairs intake phone detail read, Marketing dialog and tests. The detail consumer reads one authorized contact. No schema or dependency changes.
+
+## CUSTOMER-ROW-ACTIONS-1201 — PC-B
+
+B2C customer row icon actions and permanent dossier deletion. Includes the additive customers.delete API and IAM contract, permission seed and migration, plus reference checks exposed by the owning modules.
