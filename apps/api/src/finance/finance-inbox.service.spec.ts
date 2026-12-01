@@ -656,7 +656,7 @@ describe('FinanceInboxService', () => {
       expect.any(Function),
     );
   });
-  it('rejects a Sales receipt approval without a destination account', async () => {
+  it('rejects a Sales receipt approval with an unavailable explicit destination', async () => {
     const sales = {
       financeReceipt: vi.fn().mockResolvedValue({
         id: 'payment-1',
@@ -681,17 +681,28 @@ describe('FinanceInboxService', () => {
       {} as never,
       {} as never,
       {} as never,
-      emptyOperationalDatabase() as never,
+      {
+        client: {
+          financeSettlementAccount: {
+            findFirst: vi.fn().mockResolvedValue(null),
+          },
+        },
+      } as never,
       emptyTicketPurchases() as never,
       emptyTicketCosts() as never,
     );
     await expect(
       service.decideReceipt(
         'payment-1',
-        { version: 1, contractId: 'contract-1', action: 'APPROVE' },
+        {
+          version: 1,
+          contractId: 'contract-1',
+          action: 'APPROVE',
+          accountId: 'unavailable',
+        },
         actor,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('حساب مقصد فعال و هم‌ارز با پرداخت نیست.');
     expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
   });
 
@@ -890,11 +901,33 @@ describe('declared and legacy receipt accounts', () => {
     expect(findFirst).not.toHaveBeenCalled();
     expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
   });
-  it('requires an explicit account for a legacy payment', async () => {
+  it.each([undefined, null])(
+    'confirms an unassigned receipt when accountId is %s',
+    async (accountId) => {
+      const { service, sales, findFirst } = setup(null);
+      await expect(
+        service.decideReceipt(
+          'payment',
+          accountId === undefined ? command : { ...command, accountId },
+          actor,
+        ),
+      ).resolves.toMatchObject({ status: 'RECEIPT_CONFIRMED' });
+      expect(findFirst).not.toHaveBeenCalled();
+      expect(sales.applyFinancePaymentConfirmed).toHaveBeenCalledWith(
+        expect.objectContaining({ receiptAccountId: null }),
+      );
+    },
+  );
+  it('replays an accountless confirmation without recording a second payment', async () => {
     const { service, sales } = setup(null);
+    sales.financeReceipt.mockResolvedValueOnce({
+      status: 'FINANCE_CONFIRMED',
+      destinationAccountId: null,
+      financeReceiptAccountId: null,
+    });
     await expect(
       service.decideReceipt('payment', command, actor),
-    ).rejects.toThrow('حساب مقصد دریافت را انتخاب کنید.');
+    ).resolves.toMatchObject({ status: 'RECEIPT_CONFIRMED' });
     expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
   });
   it('rejects an unavailable saved account without falling back', async () => {

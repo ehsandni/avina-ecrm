@@ -1108,7 +1108,8 @@ export class FinanceInboxService {
       throw new BadRequestException(
         'حساب مقصد ثبت‌شده در پرداخت قابل تغییر نیست.',
       );
-    const receiptAccountId = receipt.destinationAccountId ?? input.accountId;
+    const receiptAccountId =
+      receipt.destinationAccountId ?? input.accountId ?? null;
     if (receipt.status === 'FINANCE_CONFIRMED') {
       if (
         input.action !== 'APPROVE' ||
@@ -1150,22 +1151,22 @@ export class FinanceInboxService {
       throw new ConflictException('دریافت در وضعیت بررسی مالی نیست.');
     const payment = { ...receipt, branchId: receipt.contract.branchId };
     if (input.action === 'APPROVE') {
-      if (!receiptAccountId)
-        throw new BadRequestException('حساب مقصد دریافت را انتخاب کنید.');
-      const account =
-        await this.database.client.financeSettlementAccount.findFirst({
-          where: {
-            id: receiptAccountId,
-            branchId: payment.branchId,
-            currencyCode: payment.currencyCode,
-            isActive: true,
-          },
-          select: { id: true },
-        });
-      if (!account)
-        throw new BadRequestException(
-          'حساب مقصد فعال و هم‌ارز با پرداخت نیست.',
-        );
+      if (receiptAccountId !== null) {
+        const account =
+          await this.database.client.financeSettlementAccount.findFirst({
+            where: {
+              id: receiptAccountId,
+              branchId: payment.branchId,
+              currencyCode: payment.currencyCode,
+              isActive: true,
+            },
+            select: { id: true },
+          });
+        if (!account)
+          throw new BadRequestException(
+            'حساب مقصد فعال و هم‌ارز با پرداخت نیست.',
+          );
+      }
       const eventId = randomUUID();
       const result = await this.sales.applyFinancePaymentConfirmed({
         version: 1,
@@ -1173,7 +1174,7 @@ export class FinanceInboxService {
         contractId: input.contractId,
         paymentId,
         financePaymentReference: `FIN-RCPT-${eventId}`,
-        receiptAccountId: account.id,
+        receiptAccountId,
         confirmedAt: new Date().toISOString(),
         reviewedByUserId: actor.userId,
         reason,

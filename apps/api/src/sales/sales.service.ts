@@ -2524,7 +2524,7 @@ export class SalesService {
     contractId: string;
     paymentId: string;
     financePaymentReference: string;
-    receiptAccountId: string;
+    receiptAccountId: string | null;
     confirmedAt: string;
     reviewedByUserId?: string;
     reason?: string;

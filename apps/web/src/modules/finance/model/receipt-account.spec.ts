@@ -34,7 +34,7 @@ it('never silently substitutes another account if the declared account is inacti
     ).toBe('');
   expect(initialReceiptAccount(item, [accounts[0]!])).toBe('');
 });
-it('requires explicit Finance selection for old payments with no declared destination', () => {
+it('leaves the optional account empty for payments without a declared destination', () => {
   expect(
     initialReceiptAccount({ ...item, destinationAccountId: null }, accounts),
   ).toBe('');
