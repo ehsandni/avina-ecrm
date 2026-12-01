@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { IssuedTicketReadModel } from '../model/issued-tickets';
 import { IssuedTicketsWorkspace } from './issued-tickets-workspace';
 describe('issued passenger ticket exports', () => {
-  it('keeps the defined flight time visible when the report also includes hotel context', () => {
+  it('shows flight time and issued status without allocation or per-route badges', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-09T12:00:00Z'));
     try {
@@ -50,6 +50,8 @@ describe('issued passenger ticket exports', () => {
       expect(html).toContain('Allocated Passenger');
       expect(html).toContain('>صادرشده</');
       expect(html).not.toContain('>تخصیص‌یافته</');
+      expect(html).toContain('تعداد مسیرها');
+      expect(html).not.toContain('جمع قطعه پرواز صادرشده در هر مسیر');
     } finally {
       vi.useRealTimers();
     }

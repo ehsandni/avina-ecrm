@@ -203,19 +203,6 @@ export function IssuedTicketsWorkspace({
           </div>
         </Card>
       </div>
-      {routeCounts.length ? (
-        <Card className="p-4">
-          <h2 className="font-bold">جمع قطعه پرواز صادرشده در هر مسیر</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {routeCounts.map((route) => (
-              <Badge key={route.key}>
-                {route.origin} ← {route.destination} •{' '}
-                {route.count.toLocaleString('fa-IR')} بلیط
-              </Badge>
-            ))}
-          </div>
-        </Card>
-      ) : null}
       <Card
         className="space-y-4 p-4"
         onKeyDown={(e) => {
