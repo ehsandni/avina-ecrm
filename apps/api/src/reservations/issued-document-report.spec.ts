@@ -72,9 +72,10 @@ it('counts two independently allocated one-way segments on one issued number, wi
   expect(result.unknownCases).toBe(0);
   expect(JSON.stringify(result)).not.toContain('Sensitive');
   expect(() =>
-    issuedTicketEvidence([contract], [
-      { ...ticket, intake: { ...ticket.intake, branchId: 'other' } },
-    ]),
+    issuedTicketEvidence(
+      [contract],
+      [{ ...ticket, intake: { ...ticket.intake, branchId: 'other' } }],
+    ),
   ).toThrow();
   expect(
     issuedTicketEvidence([contract], [{ ...ticket, customerId: 'unlinked' }]),
