@@ -979,6 +979,7 @@
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#registrationLookup","method":"POST","route":"/customers/registration-lookup","directCalls":["service.registrationLookup"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#duplicates","method":"POST","route":"/customers/duplicate-candidates","directCalls":["service.detectDuplicates"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#reviewDuplicate","method":"POST","route":"/customers/duplicate-candidates/:candidateId/review","directCalls":["service.reviewDuplicate"],"module":"customers","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#remove","method":"DELETE","route":"/customers/:id","directCalls":["service.remove"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#statusHistory","method":"GET","route":"/customers/:id/status-history","directCalls":["service.statusHistory"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#activity","method":"GET","route":"/customers/:id/activity","directCalls":["service.activity"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#audit","method":"GET","route":"/customers/:id/audit","directCalls":["service.audit"],"module":"customers","access":"inventory-only"}
@@ -1000,6 +1001,7 @@
 {"kind":"api-route","id":"apps/api/src/customers/sales-people.controller.ts#create","method":"POST","route":"/sales/people","directCalls":["service.createForSales","service.salesEntryActor"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/sales-people.controller.ts#update","method":"PATCH","route":"/sales/people/:id","directCalls":["service.detail","service.salesEntryActor","service.update"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/sales-people.controller.ts#contact","method":"POST","route":"/sales/people/:id/contacts","directCalls":["service.addContact","service.salesEntryActor"],"module":"customers","access":"inventory-only"}
+{"kind":"producer-file","id":"apps/api/src/documents/customer-document-reference.public.ts","module":"documents","tableNameReferences":["documents"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/documents/document-dashboard.public.ts","module":"documents","tableNameReferences":[],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/documents/document-reporting.public.ts","module":"documents","tableNameReferences":["documents"],"access":"internal-only"}
 {"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#incomingOptions","method":"GET","route":"/documents/incoming/options","directCalls":["service.incomingOptions"],"module":"documents","access":"inventory-only"}
@@ -1377,6 +1379,7 @@
 {"kind":"api-route","id":"apps/api/src/notifications/notifications.controller.ts#markAllRead","method":"PATCH","route":"/notifications/read-all","directCalls":["service.markAllRead"],"module":"notifications","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/notifications/notifications.controller.ts#markRead","method":"PATCH","route":"/notifications/:id/read","directCalls":["service.markRead"],"module":"notifications","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/notifications/notifications.controller.ts#clearRead","method":"DELETE","route":"/notifications/read","directCalls":["service.clearRead"],"module":"notifications","access":"inventory-only"}
+{"kind":"producer-file","id":"apps/api/src/package-pricing/customer-quote-reference.public.ts","module":"package-pricing","tableNameReferences":["package_pricing_quotes"],"access":"internal-only"}
 {"kind":"api-route","id":"apps/api/src/package-pricing/floating-tour-pricing.controller.ts#list","method":"GET","route":"/sales/pricing/floating-tours","directCalls":["pricing.list"],"module":"package-pricing","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/package-pricing/floating-tour-pricing.controller.ts#websiteCandidates","method":"GET","route":"/sales/pricing/floating-tours/website-candidates","directCalls":["pricing.websiteCandidates"],"module":"package-pricing","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/package-pricing/floating-tour-pricing.controller.ts#get","method":"GET","route":"/sales/pricing/floating-tours/:id","directCalls":["pricing.get"],"module":"package-pricing","access":"inventory-only"}

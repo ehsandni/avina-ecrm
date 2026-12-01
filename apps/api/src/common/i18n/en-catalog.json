@@ -1,4 +1,6 @@
 {
+  "این پرونده در قرارداد، سند یا پیش‌فاکتور استفاده شده است. برای خارج کردن آن از فهرست فعال، غیرفعال‌سازی را انتخاب کنید.": "This record is used by a contract, document or quote. Deactivate it to remove it from the active list.",
+  "رکورد دیگری به این پرونده وابسته است. می‌توانید پرونده را غیرفعال کنید.": "Another record depends on this customer. You can deactivate this record.",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",
   "فیلتر شرح معتبر نیست.": "The description filter is invalid.",
   "تعداد اسناد به‌صورت یکتا و تعداد ردیف‌ها بر مبنای آخرین نسخهٔ ذخیره‌شده است.": "Journal counts are distinct and line counts use the latest saved version.",
