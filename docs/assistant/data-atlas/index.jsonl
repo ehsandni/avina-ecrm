@@ -983,6 +983,7 @@
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#activity","method":"GET","route":"/customers/:id/activity","directCalls":["service.activity"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#audit","method":"GET","route":"/customers/:id/audit","directCalls":["service.audit"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#dossierRead","method":"GET","route":"/customers/:id/dossier","directCalls":["dossier.read"],"module":"customers","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#identityNumbers","method":"GET","route":"/customers/:id/identity-numbers","directCalls":["service.identityNumbers"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#detail","method":"GET","route":"/customers/:id","directCalls":["service.detail"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#update","method":"PATCH","route":"/customers/:id","directCalls":["service.update"],"module":"customers","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/customers/customers.controller.ts#status","method":"PATCH","route":"/customers/:id/status","directCalls":["service.status"],"module":"customers","access":"inventory-only"}

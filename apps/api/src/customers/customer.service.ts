@@ -722,6 +722,51 @@ export class CustomerService {
     };
   }
 
+  async identityNumbers(
+    id: string,
+    actor: AuthenticatedActor,
+    traceId?: string,
+  ) {
+    if (
+      !actor.permissions.includes('customers.read') ||
+      !actor.permissions.includes('customers.sensitive.read')
+    )
+      throw new ForbiddenException();
+    const row = await this.repository.find(id, actor.branchIds);
+    if (!row) throw new NotFoundException();
+    const nationalId = hasAccessControl(
+      actor.permissions,
+      'field.customers.nationalId',
+    )
+      ? this.nationalIdProtector.decrypt(row)
+      : null;
+    const passportNumber = hasAccessControl(
+      actor.permissions,
+      'field.customers.passportNumber',
+    )
+      ? this.nationalIdProtector.decryptPassportNumber({
+          passportNumberEncrypted: row.passportNumberEncrypted ?? null,
+          passportNumberIv: row.passportNumberIv ?? null,
+          passportNumberAuthTag: row.passportNumberAuthTag ?? null,
+          passportNumberKeyVersion: row.passportNumberKeyVersion ?? null,
+        })
+      : null;
+    const data = { nationalId, passportNumber };
+    const fields = Object.keys(data).filter(
+      (key) => data[key as keyof typeof data] != null,
+    );
+    if (fields.length)
+      await this.repository.auditSensitiveRead(
+        row.id,
+        actor.userId,
+        row.ownerBranchId,
+        'customer-verification',
+        traceId,
+        fields,
+      );
+    return { data };
+  }
+
   async ledgerCompany(
     id: string,
     branchId: string,

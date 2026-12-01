@@ -13789,6 +13789,10 @@ Scope: weekday schedule form and builder keep separate return-window limits for 
 
 Reserve the branch-scoped Customer Affairs intake phone detail read, Marketing dialog and tests. The detail consumer reads one authorized contact. No schema or dependency changes.
 
+## CUSTOMER-OVERVIEW-IDENTITY-1201 — PC-B
+
+Reserve the Customer overview identity read, Web drawer and focused tests. The detail-only response contains the permitted identity numbers for one dossier. No schema or numbering changes.
+
 ## B2C-NUMBERING-1201 — PC-B — COMPLETE
 
 Verified website passenger identity conflicts and transactional customer numbering. Migration and fixture reservation released.
