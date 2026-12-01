@@ -11,14 +11,19 @@ export const scheduleWeekdays = [
   { day: 5, code: 'Fr', name: 'جمعه' },
 ] as const;
 
-export interface WeekdayStay {
+interface ReturnWindow {
+  returnMinDays?: number | null;
+  returnMaxDays?: number | null;
+}
+
+export interface WeekdayStay extends ReturnWindow {
   day: number;
   stayDays: number;
 }
 export const defaultReturnMaxDays = (stayDays: number) =>
   Math.min(365, stayDays);
 
-export interface ScheduleDate {
+export interface ScheduleDate extends ReturnWindow {
   outbound: string;
   returning?: string;
 }
@@ -84,7 +89,15 @@ export function scheduleDates(
     result.push({
       outbound,
       ...(roundTrip
-        ? { returning: addScheduleDays(outbound, weekday.stayDays) }
+        ? {
+            returning: addScheduleDays(outbound, weekday.stayDays),
+            ...(weekday.returnMinDays !== undefined
+              ? { returnMinDays: weekday.returnMinDays }
+              : {}),
+            ...(weekday.returnMaxDays !== undefined
+              ? { returnMaxDays: weekday.returnMaxDays }
+              : {}),
+          }
         : {}),
     });
   }
@@ -109,8 +122,6 @@ export function buildWeekdayTickets(
   automaticReturnMax = false,
   automaticReturnMin = false,
 ): ProductInput[] {
-  if (!validReturnWindow(outbound.returnMinDays, outbound.returnMaxDays))
-    throw new Error('بازه حداقل و حداکثر روزهای برگشت معتبر نیست.');
   const uses = new Map<string, number>();
   for (const pair of dates)
     if (pair.returning)
@@ -158,32 +169,26 @@ export function buildWeekdayTickets(
       pair.returning && uses.get(pair.returning) === 1
         ? batchId + ':' + pair.outbound
         : undefined;
-    const going = make(
-      (automaticReturnMax || automaticReturnMin) && pair.returning
-        ? {
-            ...outbound,
-            ...(automaticReturnMax
-              ? {
-                  returnMaxDays: defaultReturnMaxDays(
-                    (dateMillis(pair.returning) - dateMillis(pair.outbound)) /
-                      DAY,
-                  ),
-                }
-              : {}),
-            ...(automaticReturnMin
-              ? {
-                  returnMinDays: defaultReturnMaxDays(
-                    (dateMillis(pair.returning) - dateMillis(pair.outbound)) /
-                      DAY,
-                  ),
-                }
-              : {}),
-          }
-        : outbound,
-      pair.outbound,
-      outboundTime,
-      group,
-    );
+    const goingTemplate = { ...outbound };
+    if (pair.returning) {
+      const gap = defaultReturnMaxDays(
+        (dateMillis(pair.returning) - dateMillis(pair.outbound)) / DAY,
+      );
+      if (pair.returnMinDays !== undefined)
+        goingTemplate.returnMinDays = pair.returnMinDays;
+      else if (automaticReturnMin) goingTemplate.returnMinDays = gap;
+      if (pair.returnMaxDays !== undefined)
+        goingTemplate.returnMaxDays = pair.returnMaxDays;
+      else if (automaticReturnMax) goingTemplate.returnMaxDays = gap;
+    }
+    if (
+      !validReturnWindow(
+        goingTemplate.returnMinDays,
+        goingTemplate.returnMaxDays,
+      )
+    )
+      throw new Error('بازه حداقل و حداکثر روزهای برگشت معتبر نیست.');
+    const going = make(goingTemplate, pair.outbound, outboundTime, group);
     if (pair.returning) going.scheduledReturnDate = pair.returning;
     inputs.push(going);
     if (!pair.returning || !returning) continue;
