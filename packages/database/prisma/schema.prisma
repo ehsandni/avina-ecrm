@@ -3145,6 +3145,13 @@ enum CustomerDuplicateReviewStatus {
   MERGE_PROPOSED
 }
 
+model CustomerCodeCounter {
+  id         Int @id
+  lastNumber Int @map("last_number")
+
+  @@map("customer_code_counter")
+}
+
 model Customer {
   bankAccountSignatures      FinanceBankAccountSigner[]
   ledgerCompanyCode          String?                      @db.VarChar(20)
