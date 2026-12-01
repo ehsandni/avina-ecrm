@@ -20,6 +20,10 @@ All 220 versioned questions were asked through production Nora with the system a
 
 Open topics by question count are registered company ownership (11), tickets and vouchers (8), document readiness and actual handover (6), Visa unit queues and referrals (14), and open tasks (3). Use the recorded business definitions for actual supplier payments, document readiness and registered ownership. Obtain the source of actual passenger handover and the outstanding scope decisions before expanding those metrics. The private row-by-row HTML report, machine-readable comparison, independent query scripts and UI receipts remain in the acceptance workspace on the device running the tests (`release-1983`). Customer records and session evidence are kept outside Git.
 
+## Manifest table headings (PC-A, 2026-12-01)
+
+Reservations shows concise outbound and return manifest headings in Persian and English. The focused manifest and translation suites passed (16 tests).
+
 ## Reservations service filter (PC-A, 2026-12-01)
 
 The request filter lists Hotel and Flight below All Services and displays «پرواز» for flight. Reservations workspace and translation coverage passed (35 tests).

@@ -505,9 +505,7 @@ export function ManifestExport({
               className="overflow-hidden rounded-xl border border-border"
             >
               <h3 className="border-b bg-muted/40 p-3 font-bold">
-                {direction === 'OUTBOUND'
-                  ? 'لود و منیفست رفت'
-                  : 'لود و منیفست برگشت'}
+                {direction === 'OUTBOUND' ? 'منیفست رفت' : 'منیفست برگشت'}
               </h3>
               <div className="overflow-auto">
                 <table className="w-full min-w-[1050px] border-collapse text-center text-sm [&_th]:border [&_th]:p-3 [&_td]:border [&_td]:p-3">
