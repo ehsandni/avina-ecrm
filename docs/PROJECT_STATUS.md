@@ -1,6 +1,6 @@
-## Flight reports and manifest (PC-A, 2026-12-01)
+## Finance-approved website travel documents
 
-The reservation workspace defaults charter exports to Default Manifest and floating exports to Reporting. Each ticket can still use a different template.
+Sales can open the passenger document panel for a website reservation after Finance authorizes delivery, including while its sales contract is awaiting confirmation.
 
 ## B2C customer numbering (PC-B, 2026-12-01)
 
@@ -10934,3 +10934,7 @@ PC-B: Marketing lead details retrieve the selected phone on demand for sensitive
 PC-B: B2C customer row actions are icon-only. Permanent deletion is version- and branch-scoped, requires customers.delete, and preserves independent business records. Includes an additive permission migration and regression tests.
 
 PC-B: Customer overview automatically reads branch-authorized identity numbers with field-level checks and an audited non-cacheable response. The form keeps edit values separate. Customer numbering was verified without changing records. Focused API and Web tests passed (118).
+
+## Flight reports and manifest (PC-A, 2026-12-01)
+
+The reservation workspace defaults charter exports to Default Manifest and floating exports to Reporting. Each ticket can still use a different template.

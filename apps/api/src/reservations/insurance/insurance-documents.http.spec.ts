@@ -34,8 +34,17 @@ it('serves an individual original PDF in Sales and Reservations after Finance re
   const delivery = {
     readCustomerContract: vi.fn().mockResolvedValue({ approved: true }),
   };
-  const sales = { detail: vi.fn(async () => ({ data: {} })) };
-  const travel = { forContract: vi.fn(async () => ({ id: intakeId })) };
+  const sales = {
+    detail: vi.fn(async () => ({
+      data: { status: 'DRAFT', branchId: 'branch' },
+    })),
+  };
+  const travel = {
+    forContract: vi.fn(async () => ({
+      id: intakeId,
+      workflow: { supplierStatus: 'NEW' },
+    })),
+  };
   const module = await Test.createTestingModule({
     controllers: [
       InsuranceDocumentsController,
