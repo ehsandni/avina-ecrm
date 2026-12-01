@@ -6,6 +6,10 @@ Sales can open the passenger document panel for a website reservation after Fina
 
 Renumbered 1,590 customer and passenger dossiers in creation order, from 4000001 through 4001590. The database counter advances on a successful insert. A private backup preserves the previous code mapping. The identity audit found no repeated national ID or passport fingerprints and no confirmed duplicate candidates. Website sync now checks identity conflicts before trying to create a passenger.
 
+## Nora report definitions and evidence (PC-C, 2026-12-01)
+
+The 29 November production run remains the baseline (178 independently verified answers out of 220). Staff clarified independent ticket-leg cancellation, supplier transfer identity, the Visa reference catalogue, open personal work, expert-assigned contract ownership and the limits of recorded document handover. This change routes those questions to the relevant owner or explains the missing operational record. It does not create new business transactions or require a migration. Acceptance is measured against fresh production observations after promotion.
+
 ## Nora production report acceptance (PC-C, 2026-11-29)
 
 Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.

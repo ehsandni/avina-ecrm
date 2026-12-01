@@ -54,6 +54,62 @@ export class AutomationTasksService {
     };
   }
 
+  async assignedProcurementTaskFacts(actor: AuthenticatedActor) {
+    return this.database.client.automationTask.findMany({
+      where: {
+        sourceModule: 'PROCUREMENT',
+        kind: { in: ['PROCUREMENT_FOLLOW_UP', 'PROCUREMENT_APPROVAL'] },
+        status: 'OPEN',
+        assigneeUserId: actor.userId,
+        branchId: { in: actor.branchIds },
+      },
+      select: { id: true, branchId: true, kind: true, sourceReference: true },
+      take: 10001,
+    });
+  }
+
+  async assignedCallCenterBranches(actor: AuthenticatedActor) {
+    const groups = await this.database.client.automationTask.groupBy({
+      by: ['branchId'],
+      where: {
+        sourceModule: 'CALL_CENTER',
+        kind: 'CALL_CENTER_FOLLOW_UP',
+        status: 'OPEN',
+        assigneeUserId: actor.userId,
+        branchId: { in: actor.branchIds },
+      },
+    });
+    return groups.map((group) => group.branchId);
+  }
+
+  async assignedCallCenterTaskFacts(
+    actor: AuthenticatedActor,
+    branchId: string,
+    visibleRequests: Prisma.CustomerAffairsTicketWhereInput,
+  ) {
+    return this.database.client.automationTask.findMany({
+      where: {
+        sourceModule: 'CALL_CENTER',
+        kind: 'CALL_CENTER_FOLLOW_UP',
+        status: 'OPEN',
+        assigneeUserId: actor.userId,
+        branchId,
+        callCenterTicket: {
+          AND: [
+            visibleRequests,
+            {
+              branchId,
+              category: 'CALL_CENTER_REQUEST',
+              callCenterContactId: { not: null },
+            },
+          ],
+        },
+      },
+      select: { id: true, branchId: true },
+      take: 10001,
+    });
+  }
+
   async syncProcurementWithinTransaction(
     tx: Prisma.TransactionClient,
     input: ProcurementTaskInput,

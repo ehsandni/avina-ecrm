@@ -231,6 +231,15 @@ export class ProcurementService {
       throw new ForbiddenException('دسترسی مشاهده خرید وجود ندارد.');
     return { ...where, OR: choices };
   }
+  /** Purchase request references visible to the assignee of a workbench approval. */
+  async visibleWorkbenchApprovals(actor: AuthenticatedActor, ids: string[]) {
+    if (!ids.length) return [];
+    return this.database.client.procurementRequest.findMany({
+      where: { AND: [await this.scope(actor), { id: { in: ids } }] },
+      select: { id: true, branchId: true },
+    });
+  }
+
   private branch(actor: AuthenticatedActor, id: string) {
     if (!actor.branchIds.includes(id))
       throw new ForbiddenException('شعبه خارج از محدوده دسترسی است.');
