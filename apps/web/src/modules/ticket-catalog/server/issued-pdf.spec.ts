@@ -20,6 +20,7 @@ describe('issued report PDF', () => {
     expect(html).toContain('&lt;script&gt;');
     expect(html).toContain('001234');
     expect(html).toContain('T-1');
+    expect(html).not.toContain('تعداد ردیف:');
     expect(html).toContain('برگشت');
     expect(html).toContain('break-inside:avoid');
     expect(issuedPrintHtml({ data: [] }, 'font')).toContain(
