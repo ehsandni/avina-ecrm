@@ -85,7 +85,7 @@ const hrefs: Record<RecordSubject, string> = {
   flightServices: '/ticket-purchases',
   issuedTickets: '/reservations/reports',
   voidedTickets: '/reservations/reports',
-  hotelVouchers: '/reservations/reports',
+  hotelVouchers: '/reservations',
   flightAllocations: '/sales',
   visaApplicants: '/sales',
   flightDefinitions: '/ticket-management',

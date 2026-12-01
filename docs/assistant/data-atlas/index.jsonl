@@ -1498,6 +1498,7 @@
 {"kind":"api-route","id":"apps/api/src/reservations/insurance/standalone-insurance.controller.ts#read","method":"GET","route":"/reservations/insurance/standalone/:id","directCalls":["insurance.read"],"module":"reservations","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/reservations/insurance/standalone-insurance.controller.ts#save","method":"PUT","route":"/reservations/insurance/standalone/:id","directCalls":["automation.requestImmediate","insurance.save"],"module":"reservations","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/reservations/insurance/standalone-insurance.controller.ts#pdf","method":"GET","route":"/reservations/insurance/standalone/:id/pdf","directCalls":["insurance.pdf"],"module":"reservations","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/reservations/issued-document-report.controller.ts#report","method":"GET","route":"/reservations/reports/issued-documents","directCalls":["iam.authenticateSessionReferenceV1"],"module":"reservations","access":"inventory-only"}
 {"kind":"producer-file","id":"apps/api/src/reservations/required-document-evidence.public.ts","module":"reservations","tableNameReferences":[],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/reservations/reservation-dashboard.public.ts","module":"reservations","tableNameReferences":["reservation_ticket_documents"],"access":"internal-only"}
 {"kind":"api-route","id":"apps/api/src/reservations/reservation-hotel-savings.service.ts#supplierFormPrices","method":"GET","route":"/reservations/hotel-savings/supplier-form/:id","directCalls":["service.supplierFormPrices"],"module":"reservations","access":"inventory-only"}
@@ -1578,6 +1579,7 @@
 {"kind":"producer-file","id":"apps/api/src/sales/finance-contract-read.public.ts","module":"sales","tableNameReferences":["sales_contract_payment_entries","sales_contracts"],"access":"internal-only"}
 {"kind":"api-route","id":"apps/api/src/sales/flight-load.controller.ts#contracts","method":"GET","route":"/sales/flight-load/:offerId/contracts","directCalls":["service.contracts"],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/flight-load.controller.ts#workbook","method":"GET","route":"/sales/flight-load/:offerId/contracts.xlsx","directCalls":["service.contracts"],"module":"sales","access":"inventory-only"}
+{"kind":"producer-file","id":"apps/api/src/sales/issued-document-scope.public.ts","module":"sales","tableNameReferences":["sales_contracts"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/party-receipts.public.ts","module":"sales","tableNameReferences":["sales_contract_audit_events","sales_contract_payment_entries","sales_contracts"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/reservation-snapshot.public.ts","module":"sales","tableNameReferences":[],"access":"internal-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-agency-customer.controller.ts#contact","method":"GET","route":"/sales/agency-customers/:organizationId/contact","directCalls":["directory.agencyBuyerContact"],"module":"sales","access":"inventory-only"}
@@ -1757,6 +1759,7 @@
 {"kind":"producer-file","id":"apps/api/src/workbench/workbench-reporting.public.ts","module":"workbench","tableNameReferences":["workbench_calendar_events"],"access":"internal-only"}
 {"kind":"api-route","id":"apps/api/src/workbench/workbench.controller.ts#performance","method":"GET","route":"/workbench/performance","directCalls":["performanceService.get"],"module":"workbench","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/workbench/workbench.controller.ts#procurementFollowUps","method":"GET","route":"/workbench/procurement-follow-ups","directCalls":["tasks.assignedProcurementFollowUps"],"module":"workbench","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/workbench/workbench.controller.ts#openAssignmentFacts","method":"GET","route":"/workbench/open-assignment-facts","directCalls":["openAssignments.read"],"module":"workbench","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/workbench/workbench.controller.ts#notes","method":"GET","route":"/workbench/notes","directCalls":["service.notes"],"module":"workbench","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/workbench/workbench.controller.ts#folder","method":"POST","route":"/workbench/note-folders","directCalls":["service.createFolder"],"module":"workbench","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/workbench/workbench.controller.ts#createNote","method":"POST","route":"/workbench/notes","directCalls":["service.createNote"],"module":"workbench","access":"inventory-only"}
