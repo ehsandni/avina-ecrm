@@ -13771,6 +13771,10 @@ PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status re
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
 
+## RESERVATION-SERVICE-FILTER-1201 — PC-A — READY_FOR_CI
+
+Reserve the Reservations service labels and request-filter order. Owner authorizes merging to develop. No API, schema or dependency changes.
+
 ## RESERVATION-LAST-AMENDMENT-1201 — PC-A — READY_FOR_CI
 
 Scope: read successful Sales corrections for the authorized intake's contract and include them in latest reservation activity. Queue refresh if a save overlaps an existing request. No audit writes, schema or permission changes.
