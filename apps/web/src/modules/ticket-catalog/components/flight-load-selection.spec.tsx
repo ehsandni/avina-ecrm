@@ -4,6 +4,7 @@ import type * as ReactModule from 'react';
 import type { TicketOfferV1 } from '@nora/contracts';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { FlightLoadGrid } from './flight-load-grid';
+import { TicketDatePicker } from './ticket-date-picker';
 import { FlightLoadContracts } from './flight-load-contracts';
 import styles from './flight-load-grid.module.css';
 import { searchOptions } from '@/components/ui/search-combobox';
@@ -131,6 +132,51 @@ function route() {
 beforeEach(() => {
   hooks.states = [];
   hooks.index = 0;
+});
+it('locks both calendar bounds in valid-dates mode and restores manual search when unchecked', () => {
+  route();
+  const picker = (id: string) =>
+    render().find(
+      (node) => node.type === TicketDatePicker && node.props.id === id,
+    )!;
+  const setDate = (id: string, value: string) => {
+    (picker(id).props.onChange as (date: string) => void)(value);
+  };
+  const validDates = () =>
+    render().find(
+      (node) => node.type === 'input' && node.props.type === 'checkbox',
+    )!;
+  const setValidDates = (checked: boolean) => {
+    (validDates().props.onChange as (event: unknown) => void)({
+      target: { checked },
+    });
+  };
+
+  expect(validDates().props.checked).toBe(true);
+  expect(picker('load-from').props.disabled).toBe(true);
+  expect(picker('load-to').props.disabled).toBe(true);
+  expect(picker('load-to').props.value).toBe('2099-10-20');
+  setDate('load-from', '2099-10-11');
+  setDate('load-to', '2099-10-19');
+  expect(picker('load-to').props.value).toBe('2099-10-20');
+
+  setValidDates(false);
+  expect(picker('load-from').props.disabled).toBe(false);
+  expect(picker('load-to').props.disabled).toBe(false);
+  setDate('load-from', '2099-10-11');
+  setDate('load-to', '2099-10-20');
+  expect(picker('load-from').props.value).toBe('2099-10-11');
+  expect(picker('load-to').props.value).toBe('2099-10-20');
+  click('جست‌وجو');
+  const visibleFlights = render()
+    .filter((node) => node.type === 'input' && node.props.type === 'radio')
+    .map((node) => node.props['aria-label']);
+  expect(visibleFlights).toEqual([expect.stringContaining(' out-b ')]);
+
+  setValidDates(true);
+  expect(picker('load-from').props.disabled).toBe(true);
+  expect(picker('load-to').props.disabled).toBe(true);
+  expect(picker('load-from').props.value).not.toBe('2099-10-11');
 });
 it('keeps both result viewports mounted while changed filters clear stale selectable rows', () => {
   expect(tables()).toHaveLength(0);
