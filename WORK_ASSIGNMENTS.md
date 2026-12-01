@@ -13810,3 +13810,7 @@ Reserve the Customer overview identity read, Web drawer and focused tests. The d
 Verified website passenger identity conflicts and transactional customer numbering. Migration and fixture reservation released.
 
 PC-D · Passenger receipt destination selection in Finance inbox and Sales confirmation. Own migration 20261201160000_optional_passenger_receipt_account, focused tests and generated workflow fingerprints.
+
+## RESERVATION-MANIFEST-DEFAULTS-1201 — PC-A
+
+Move floating export to Reservation Reports and keep the charter manifest in Reservations. No API or migration changes.
