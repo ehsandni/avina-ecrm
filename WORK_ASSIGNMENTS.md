@@ -1,5 +1,7 @@
 ## PC-D · Finance-approved website travel documents
 
+PC-D · Site publication header navigation and removal of the disconnected-site notice. Web only.
+
 Sales delivery, branding and insurance reads for site-originated reservation intakes. No migration.
 
 ## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE

@@ -932,10 +932,6 @@ export function SiteManagement({
               </div>
             </>
           ) : null}
-          <p className="text-sm text-muted-foreground">
-            انتخاب سایت‌های متصل‌نشده ذخیره می‌شود؛ ارسال پس از اتصال فعال خواهد
-            شد.
-          </p>
           {error ? (
             <Alert title="عملیات کامل نشد" description={error} tone="error" />
           ) : loading ? (
