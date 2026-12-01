@@ -98,7 +98,11 @@ describe('finance gate on passenger documents', () => {
     readCustomerContract.mockResolvedValue({ approved: false, version: 2 });
     const response = await get().expect(403);
     expect(JSON.stringify(response.body)).not.toContain('passenger data');
-    expect(forContract).toHaveBeenCalledWith(id, ['contract-branch']);
+    expect(forContract).toHaveBeenCalledWith(
+      id,
+      ['contract-branch'],
+      'preview',
+    );
   });
   it('blocks cancelled requests even after financial approval', async () => {
     readCustomerContract.mockResolvedValue({ approved: true });

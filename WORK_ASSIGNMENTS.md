@@ -1,3 +1,13 @@
+## PC-D · Finance-approved website travel documents
+
+Sales delivery, branding and insurance reads for site-originated reservation intakes. No migration.
+
+## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
+
+PC-D · Sales website contract preview, private draft PDF and travel-document readiness. Scope: Sales Web/API. No migration.
+
+Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
+
 ## NORA-REPORT-DEFINITIONS-1201 — PC-C — ACTIVE
 
 Base ee71b408f, branch codex/pc-c-nora-report-definitions-1201. Reserve Nora Web reporting intent, native read adapters, answer formatting, focused tests, report labels and current atlas/workflow fingerprints. Consume the existing owner-authorized APIs for ticket segments, vouchers, workbench open work and registered ownership. Any necessary additive GET-only owner projection must preserve existing callers and session scoping. Record staff-confirmed Visa and delivery limitations and independently reconcile production answers. No migration, dependency change or write workflow. Existing local changes in sales.module.ts, report-search-index.mjs and the untracked Python cache belong to other work.
@@ -7,12 +17,6 @@ Producer/consumer reservation: Tasks automation-tasks.service.ts and Workbench w
 Reservations read projection: issued-document-report.controller.ts and its tests, registration in reservations-runtime.module.ts, and the Sales public reference issued-document-scope.public.ts. Nora consumes GET /reservations/reports/issued-documents and retains native Sales visibility. Scope includes new owner-travel-document-report.ts, its spec, and docs/tasks/NORA-TRAVEL-DOCUMENT-REPORT-1201.md. Existing panel endpoints are unchanged.
 
 Workbench assembly includes workbench.module.ts and a read-only source-ID check in procurement.service.ts that preserves native procurement authorization for linked work. No change to approval actions or task creation.
-
-## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
-
-PC-D · Sales website contract preview, private draft PDF and travel-document readiness. Scope: Sales Web/API. No migration.
-
-Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
 
 ## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — RELEASED (#1983)
 
