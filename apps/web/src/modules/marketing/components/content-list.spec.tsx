@@ -41,6 +41,7 @@ const state = vi.hoisted(() => ({
   listDocuments: vi.fn(),
   push: vi.fn(),
   intakes: vi.fn(),
+  intakePhone: vi.fn(),
   createIntake: vi.fn(),
   scoreIntake: vi.fn(),
 }));
@@ -73,6 +74,7 @@ vi.mock('../api/records-client', () => ({
     access: state.access,
     deleteAsset: state.remove,
     intakes: state.intakes,
+    intakePhone: state.intakePhone,
     createIntake: state.createIntake,
     scoreIntake: state.scoreIntake,
   },
@@ -270,6 +272,35 @@ function seedIntakes() {
   state.scoreIntake.mockResolvedValue({});
 }
 describe('audience presentation and canonical mutations', () => {
+  it('loads the full contact on opening an authorized lead and omits the version row', async () => {
+    seedIntakes();
+    state.values[0] = {
+      permissions: ['customers.sensitive.read'],
+      branchIds: ['branch-1'],
+    };
+    const item = (state.values[5] as { id: string }[])[0]!;
+    state.values[14] = item;
+    const detail = intake();
+    expect(detail.some((node) => node.props.children === 'نسخه')).toBe(false);
+    const contact = detail.find(
+      (node) => typeof node.type === 'function' && node.props.id === item.id,
+    )!;
+    const renderPhone = contact.type as (props: {
+      id: string;
+    }) => ReactElement<{ children: string }>;
+    const index = state.index;
+    renderPhone({ id: item.id });
+    state.intakePhone.mockResolvedValue({ data: { phone: '09120000000' } });
+    const effect = vi.mocked(useEffect).mock.calls.at(-1)![0];
+    const cleanup = effect();
+    await vi.waitFor(() => expect(state.values[index]).toBe('09120000000'));
+    expect(state.intakePhone).toHaveBeenCalledWith(
+      item.id,
+      expect.any(AbortSignal),
+    );
+    if (typeof cleanup === 'function') cleanup();
+  });
+
   it('uses Persian labels and normalized Persian search without exposing raw source codes', () => {
     expect(audienceSourceLabel('WEBSITE')).toBe('وب‌سایت');
     expect(audienceSourceLabel('EXTERNAL_UNKNOWN')).toBe('منبع دیگر');

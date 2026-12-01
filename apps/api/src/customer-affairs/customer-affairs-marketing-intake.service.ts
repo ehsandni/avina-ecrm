@@ -134,6 +134,46 @@ export class CustomerAffairsMarketingIntakeService {
     };
   }
 
+  async phone(id: string, actor: AuthenticatedActor) {
+    this.assertPermissions(
+      actor,
+      'customer_affairs.lead.read',
+      'marketing.audience.read',
+      'customers.sensitive.read',
+    );
+    const row =
+      await this.database.client.customerAffairsMarketingIntake.findFirst({
+        where: { id, branchId: { in: actor.branchIds } },
+        select: {
+          branchId: true,
+          version: true,
+          phoneEncrypted: true,
+          phoneIv: true,
+          phoneAuthTag: true,
+          phoneKeyVersion: true,
+        },
+      });
+    if (!row) throw new NotFoundException('سرنخ پیدا نشد.');
+    const phone = this.contactCrypto.decrypt({
+      type: 'PHONE',
+      encryptedValue: row.phoneEncrypted,
+      encryptionIv: row.phoneIv,
+      encryptionAuthTag: row.phoneAuthTag,
+      encryptionKeyVersion: row.phoneKeyVersion,
+    });
+    await this.database.client.customerAffairsAuditEvent.create({
+      data: {
+        actorUserId: actor.userId,
+        branchId: row.branchId,
+        entityType: 'MARKETING_INTAKE',
+        entityId: id,
+        version: row.version,
+        action: 'READ_CONTACT_PHONE',
+      },
+    });
+    return { data: { phone } };
+  }
+
   async leadActivity(actor: AuthenticatedActor) {
     this.assertPermissions(actor, 'marketing.read');
     const activity = new Map<string, MarketingLeadActivity>();

@@ -13772,3 +13772,7 @@ Scope: read successful Sales corrections for the authorized intake's contract an
 ## WEEKDAY-RETURN-LIMITS-1201 — PC-A — READY_FOR_CI
 
 Scope: weekday schedule form and builder keep separate return-window limits for each selected day, with focused tests. Owner authorizes develop merge and Avina deployment. No schema or dependency changes for this task.
+
+## MARKETING-LEAD-CONTACT-1201 — PC-B
+
+Reserve the branch-scoped Customer Affairs intake phone detail read, Marketing dialog and tests. The detail consumer reads one authorized contact. No schema or dependency changes.

@@ -10918,3 +10918,5 @@ PC-C: The read-only Nora sales receipt status report uses Sales actor scope inde
 PC-C: The finance document-delivery queue reads current authorization revisions by contract independently of fiscal year. Changes to authorization remain fiscal-year guarded.
 
 Nora reports globally defined roles and master organizations once under shared ownership, keeping unresolved ownership distinct.
+
+PC-B: Marketing lead details retrieve the selected phone on demand for sensitive-contact readers within their permitted branches. The version row is removed. Lead lists continue to use their existing summary response. Focused API and Web tests passed (54).
