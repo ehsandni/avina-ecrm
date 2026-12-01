@@ -294,6 +294,15 @@ export function ManifestExport() {
     ),
   };
 
+  function selectedTemplate(ticket: ReservationManifestTicketCardV1) {
+    return (
+      templateOverrides[ticket.offerId] ??
+      (flightSupplyType === 'FLOATING'
+        ? { id: 'REPORT', name: 'گزارش‌گیری' }
+        : { id: 'DEFAULT_MANIFEST', name: 'دیفالت منیفست' })
+    );
+  }
+
   async function download(ticket: ReservationManifestTicketCardV1) {
     if (busy || downloading.current) return;
     setErrorOfferId(ticket.offerId);
@@ -302,6 +311,7 @@ export function ManifestExport() {
       setError('نشانی سرور تنظیم نشده است.');
       return;
     }
+    const template = selectedTemplate(ticket);
     downloading.current = true;
     setErrorOfferId(ticket.offerId);
     setBusy(ticket.offerId);
@@ -318,7 +328,7 @@ export function ManifestExport() {
       } = await requestManifestDownload(
         {
           offerId: ticket.offerId,
-          ...manifestTemplateInput(templateOverrides[ticket.offerId]?.id),
+          ...manifestTemplateInput(template.id),
           ...searchedDates,
           includePreviouslyExported,
         },
@@ -348,7 +358,7 @@ export function ManifestExport() {
           ' قرارداد و ' +
           passengers +
           ' مسافر در قالب «' +
-          (templateOverrides[ticket.offerId]?.name || 'دیفالت منیفست') +
+          template.name +
           '» آماده شد' +
           (retriedWithAll ? '؛ خروجی قبلی نیز بازیابی شد.' : '.') +
           (warnings !== '0'
@@ -370,7 +380,7 @@ export function ManifestExport() {
   return (
     <div className="grid gap-4 rounded-xl border border-border p-4">
       <div>
-        <strong>MANIFEST بلیط‌ها</strong>
+        <strong>گزارش پرواز و Manifest</strong>
       </div>
       <div role="group" aria-label="نوع بلیط منیفست" className="flex gap-2">
         {(['CHARTER', 'FLOATING'] as const).map((type) => (
@@ -384,7 +394,9 @@ export function ManifestExport() {
             variant={flightSupplyType === type ? 'primary' : 'outline'}
             disabled={Boolean(busy)}
             onClick={() => {
+              if (flightSupplyType === type) return;
               setFlightSupplyType(type);
+              setTemplateOverrides({});
               setDownloadLink(null);
               setTickets([]);
               setLoaded(false);
@@ -580,11 +592,8 @@ export function ManifestExport() {
                           <ManifestTemplatePicker
                             id={'manifest-template-' + ticket.offerId}
                             builtinOptions={manifestBuiltinOptions}
-                            value={
-                              templateOverrides[ticket.offerId]?.id ??
-                              'DEFAULT_MANIFEST'
-                            }
-                            name={templateOverrides[ticket.offerId]?.name}
+                            value={selectedTemplate(ticket).id}
+                            name={selectedTemplate(ticket).name}
                             readOnly={Boolean(busy)}
                             loadOptions={loadManifestTemplates}
                             onChange={(id, name) =>

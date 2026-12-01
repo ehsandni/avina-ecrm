@@ -1,3 +1,7 @@
+## Flight reports and manifest (PC-A, 2026-12-01)
+
+The reservation workspace defaults charter exports to Default Manifest and floating exports to Reporting. Each ticket can still use a different template.
+
 ## B2C customer numbering (PC-B, 2026-12-01)
 
 Renumbered 1,590 customer and passenger dossiers in creation order, from 4000001 through 4001590. The database counter advances on a successful insert. A private backup preserves the previous code mapping. The identity audit found no repeated national ID or passport fingerprints and no confirmed duplicate candidates. Website sync now checks identity conflicts before trying to create a passenger.

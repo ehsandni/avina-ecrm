@@ -78,4 +78,16 @@ it('has an independent default dropdown for each flight even with an assigned or
   fixture.pickers[1]!.onChange('registered', 'Registered');
   render();
   expect(fixture.pickers.map((p) => p.value)).toEqual(['REPORT', 'registered']);
+  const tickets = fixture.states[4];
+  fixture.states = ['FLOATING'];
+  fixture.states[4] = tickets;
+  fixture.states[9] = true;
+  render();
+  expect(fixture.pickers.map((p) => p.value)).toEqual(['REPORT', 'REPORT']);
+  fixture.pickers[0]!.onChange('DEFAULT_MANIFEST', 'Default Manifest');
+  render();
+  expect(fixture.pickers.map((p) => p.value)).toEqual([
+    'DEFAULT_MANIFEST',
+    'REPORT',
+  ]);
 });

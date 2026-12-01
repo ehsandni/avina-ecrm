@@ -110,7 +110,7 @@ const operationContent: Record<
     note: 'اتصال بیمه سامان آماده نیست. هیچ درخواست یا بیمه‌نامه‌ای ایجاد نشده است.',
   },
   manifests: {
-    title: 'منیفست',
+    title: 'گزارش پرواز و Manifest',
     fields: [
       'مسیر',
       'تاریخ حرکت',

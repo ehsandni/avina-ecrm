@@ -1,3 +1,7 @@
+## RESERVATION-MANIFEST-DEFAULTS-1201 — PC-A
+
+Reservation workspace labels and charter/floating export defaults. No API or migration changes.
+
 ## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
 
 PC-D · Sales website contract preview, private draft PDF and travel-document readiness. Scope: Sales Web/API. No migration.
