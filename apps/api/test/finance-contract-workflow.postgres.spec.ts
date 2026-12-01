@@ -293,6 +293,70 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     location: 'Synthetic safe',
     description: 'Agreed guarantee',
   });
+  async function hotelPurchase(contractId: string, amount: string) {
+    const intake = await db.reservationIntake.create({
+      data: {
+        requestId: randomUUID(),
+        contractId,
+        contractVersion: 1,
+        branchId: branch,
+        fingerprint: 'a'.repeat(64),
+        snapshot: {},
+      },
+    });
+    const supplier = await db.masterOrganization.create({
+      data: {
+        code: 'X' + randomUUID().slice(0, 8),
+        legalName: 'Synthetic',
+        displayName: 'Synthetic',
+        createdByUserId: user,
+        updatedByUserId: user,
+      },
+    });
+    return db.reservationServicePurchase.create({
+      data: {
+        intakeId: intake.id,
+        supplierOrganizationId: supplier.id,
+        serviceClientKey: 'hotel',
+        serviceKind: 'HOTEL',
+        serviceTitleSnapshot: 'Room',
+        supplierNameSnapshot: 'Synthetic supplier',
+        version: 1,
+        amount,
+        currencyCode: 'IRR',
+        actorUserId: user,
+        idempotencyKey: randomUUID(),
+        fingerprint: 'b'.repeat(64),
+      },
+    });
+  }
+  it('settles a 100m toman cash sale independently of its 65m unpaid hotel purchase', async () => {
+    const sale = await contract({
+      ...deposit,
+      mode: 'FULL_PAYMENT',
+      plans: [
+        { ...deposit.plans[0]!, downPayment: '1000000000', balanceDueAt: null },
+      ],
+    });
+    const purchase = await hotelPurchase(sale.id, '650000000');
+    expect(await service.view(db, sale.id)).toMatchObject({
+      reservationAllowed: false,
+      releaseAllowed: false,
+    });
+    await receipt(sale.id, '1000000000');
+    expect(await service.view(db, sale.id)).toMatchObject({
+      reservationAllowed: true,
+      releaseAllowed: true,
+      balances: [{ currencyCode: 'IRR', outstanding: '0' }],
+    });
+    const payments = await db.financeSupplierPaymentRevision.aggregate({
+      where: { purchaseId: purchase.id },
+      _sum: { paidAmount: true },
+    });
+    expect(
+      purchase.amount.minus(payments._sum.paidAmount ?? 0).toString(),
+    ).toBe('650000000');
+  });
   it('sends an HR claim once and records the real petty payment with receipt evidence', async () => {
     const employee = await db.hrEmployee.create({
       data: {
@@ -437,41 +501,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         requestFingerprint: 'e'.repeat(64),
       },
     });
-    const intake = await db.reservationIntake.create({
-      data: {
-        requestId: randomUUID(),
-        contractId: c.id,
-        contractVersion: 1,
-        branchId: branch,
-        fingerprint: 'a'.repeat(64),
-        snapshot: {},
-      },
-    });
-    const supplier = await db.masterOrganization.create({
-      data: {
-        code: 'X' + randomUUID().slice(0, 8),
-        legalName: 'Synthetic',
-        displayName: 'Synthetic',
-        createdByUserId: user,
-        updatedByUserId: user,
-      },
-    });
-    const purchase = await db.reservationServicePurchase.create({
-      data: {
-        intakeId: intake.id,
-        supplierOrganizationId: supplier.id,
-        serviceClientKey: 'hotel',
-        serviceKind: 'HOTEL',
-        serviceTitleSnapshot: 'Room',
-        supplierNameSnapshot: 'Synthetic supplier',
-        version: 1,
-        amount: '100',
-        currencyCode: 'IRR',
-        actorUserId: user,
-        idempotencyKey: randomUUID(),
-        fingerprint: 'b'.repeat(64),
-      },
-    });
+    const purchase = await hotelPurchase(c.id, '100');
     const native = new SalesRepository({ client: db } as never);
     const receiptProof = await proof(pay.id, 'SalesContractPaymentEntry');
     const cashConfirmation = {
@@ -1194,6 +1224,102 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         where: { contractId: sale.id },
       }),
     ).toBe(0);
+  });
+  it('starts the guarantee clock for a travel-day balance without implying collection, issuance or release', async () => {
+    const sale = await contract({
+      ...deposit,
+      plans: [{ ...deposit.plans[0]!, balanceDueAt: '2027-03-01' }],
+    });
+    await receipt(sale.id, '300000000');
+    const input = {
+      operationId: randomUUID(),
+      contractVersion: 1,
+      checks: [checkInput()],
+    };
+    const ordinary = await contract(deposit);
+    await expect(
+      run(() => service.registerGuarantees(ordinary.id, input, actor)),
+    ).rejects.toThrow();
+    let view = (await run(() =>
+      service.registerGuarantees(sale.id, input, actor),
+    ))!;
+    expect(view.deadlineAt).toBeNull();
+    await expect(
+      run(() =>
+        service.authorize(
+          sale.id,
+          {
+            operationId: randomUUID(),
+            contractVersion: 1,
+            expectedVersion: 0,
+            type: 'CHECK_DEADLINE_EXTENSION',
+            action: 'GRANT',
+            reason: 'Images not yet approved',
+            expiresAt: new Date(Date.now() + 172800000).toISOString(),
+          },
+          actor,
+        ),
+      ),
+    ).rejects.toThrow('تمدید مهلت');
+    const grant = {
+      operationId: randomUUID(),
+      contractVersion: 1,
+      expectedVersion: 0,
+      action: 'GRANT' as const,
+      type: 'RESERVATION_START' as const,
+      reason: 'Reviewed deferred travel agreement',
+    };
+    view = (await run(() => service.authorize(sale.id, grant, actor)))!;
+    expect(view.reservationAllowed).toBe(false);
+    const id = view.checks[0]!.id;
+    const evidence = await proof(id);
+    for (const action of [
+      'IMAGE_REJECTED',
+      'IMAGE_APPROVED',
+      'ORIGINAL_RECEIVED',
+      'ORIGINAL_APPROVED',
+    ] as const) {
+      view = (await run(() =>
+        service.decideCheck(
+          id,
+          {
+            operationId: randomUUID(),
+            expectedVersion: view.checks[0]!.version,
+            action,
+            reason: 'Deferred travel guarantee review',
+            ...(action.startsWith('IMAGE_') ? evidence : {}),
+            ...(action === 'ORIGINAL_RECEIVED'
+              ? { occurredAt: new Date().toISOString() }
+              : {}),
+          },
+          actor,
+        ),
+      ))!;
+      if (action === 'IMAGE_REJECTED') {
+        expect(view.guaranteeStatus).toBe('CORRECTION_REQUIRED');
+        expect(await run(() => service.followups(actor))).toContainEqual(
+          expect.objectContaining({ contractId: sale.id }),
+        );
+      }
+    }
+    expect(view).toMatchObject({
+      deadlineAt: expect.any(String),
+      guaranteeStatus: 'COMPLETE',
+      reservationAllowed: true,
+      issueAllowed: false,
+      releaseAllowed: false,
+    });
+    expect(view.balances[0]?.outstanding).toBe('700000000');
+    expect(await run(() => service.followups(actor))).not.toContainEqual(
+      expect.objectContaining({ contractId: sale.id }),
+    );
+    await receipt(sale.id, '700000000');
+    expect(await service.view(db, sale.id)).toMatchObject({
+      reservationAllowed: true,
+      issueAllowed: true,
+      releaseAllowed: true,
+      guaranteeStatus: 'NOT_REQUIRED',
+    });
   });
   it('starts one deadline after every required image, preserves it on replacement, and keeps timely receipt independent of approval', async () => {
     const terms: SalesAgreedPaymentTerms = {

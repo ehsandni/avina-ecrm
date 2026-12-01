@@ -82,11 +82,13 @@ export interface FinanceContractWorkflowView {
   issueAllowed: boolean;
   releaseAllowed: boolean;
   cancellationAuthorized: boolean;
+  canRegisterGuarantees: boolean;
   guaranteeStatus:
     | 'NOT_REQUIRED'
     | 'IMAGES_PENDING'
     | 'ORIGINALS_PENDING'
     | 'FINANCE_REVIEW_PENDING'
+    | 'CORRECTION_REQUIRED'
     | 'COMPLETE'
     | 'OVERDUE';
   deadlineAt: string | null;

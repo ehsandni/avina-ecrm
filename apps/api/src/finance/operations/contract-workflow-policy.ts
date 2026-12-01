@@ -11,6 +11,27 @@ type Check = {
   originalReceivedAt: Date | null;
   status: string;
 };
+export function hasDeferredTravelBalance(
+  terms: SalesAgreedPaymentTerms,
+  departureDate: Date,
+  balances: { currencyCode: string; outstanding: string }[],
+) {
+  const travelDay = departureDate.toISOString().slice(0, 10);
+  return (
+    terms.mode === 'DEPOSIT' &&
+    terms.plans.some(
+      (plan) =>
+        plan.balanceDueAt !== null &&
+        plan.balanceDueAt >= travelDay &&
+        balances.some(
+          (balance) =>
+            balance.currencyCode === plan.currencyCode &&
+            new Prisma.Decimal(balance.outstanding).gt(0),
+        ),
+    )
+  );
+}
+
 export function evaluateContractWorkflow(input: {
   terms: SalesAgreedPaymentTerms;
   status: string;
@@ -76,22 +97,30 @@ export function evaluateContractWorkflow(input: {
       (c) => c.originalReceivedAt!.getTime() < input.departureDate.getTime(),
     );
   const installment = input.terms.mode === 'INSTALLMENTS';
+  const deferred = hasDeferredTravelBalance(
+    input.terms,
+    input.departureDate,
+    input.balances,
+  );
   const depositReady =
-    hasDeposit ||
-    granted(
-      installment
-        ? 'INSTALLMENTS_WITHOUT_DEPOSIT'
-        : 'RESERVATION_WITHOUT_DEPOSIT',
-    );
-  const reservationNormal =
+    hasDeposit || (installment && granted('INSTALLMENTS_WITHOUT_DEPOSIT'));
+  const ordinaryOperation =
     input.terms.mode === 'FULL_PAYMENT'
       ? fullyPaid
-      : depositReady && (!installment || imagesReady);
+      : !deferred && depositReady && (!installment || imagesReady);
+  const collateralReady =
+    !deferred ||
+    (imagesReady &&
+      originalsReady &&
+      (beforeTravel || granted('TRAVEL_WITHOUT_ORIGINAL')));
+  const reservationWaiver =
+    input.terms.mode === 'DEPOSIT' && granted('RESERVATION_WITHOUT_DEPOSIT');
   const reservationAllowed =
     !blocked &&
     !cancellationHold &&
     !revoked('RESERVATION_START') &&
-    (reservationNormal || granted('RESERVATION_START'));
+    collateralReady &&
+    (ordinaryOperation || granted('RESERVATION_START') || reservationWaiver);
   const releaseNormal = installment
     ? depositReady &&
       imagesReady &&
@@ -105,9 +134,15 @@ export function evaluateContractWorkflow(input: {
     (releaseNormal || granted('DOCUMENT_RELEASE'));
   let guaranteeStatus: FinanceContractWorkflowView['guaranteeStatus'] =
     'NOT_REQUIRED';
-  if (installment)
-    guaranteeStatus =
-      originalsReady && imagesReady
+  if (installment || deferred)
+    guaranteeStatus = required.some(
+      (c) =>
+        c.imageStatus === 'REJECTED' ||
+        c.originalStatus === 'REJECTED' ||
+        ['RETURNED', 'CANCELLED'].includes(c.status),
+    )
+      ? 'CORRECTION_REQUIRED'
+      : originalsReady && imagesReady
         ? 'COMPLETE'
         : received
           ? 'FINANCE_REVIEW_PENDING'
@@ -122,16 +157,21 @@ export function evaluateContractWorkflow(input: {
       !blocked &&
       !cancellationHold &&
       !revoked('DOCUMENT_ISSUE') &&
-      (reservationNormal || granted('DOCUMENT_ISSUE')),
+      collateralReady &&
+      (ordinaryOperation || granted('DOCUMENT_ISSUE')),
     releaseAllowed,
     cancellationAuthorized: !blocked && granted('CANCELLATION'),
     guaranteeStatus,
     originalsReceivedOnTime: onTime,
     blockers: [
       ...(blocked ? ['وضعیت قرارداد اجازه عملیات نمی‌دهد.'] : []),
-      ...(!reservationNormal
-        ? ['شرایط دریافت یا تضامین برای شروع عادی عملیات کامل نیست.']
-        : []),
+      ...(deferred
+        ? [
+            'برای مانده با سررسید روز سفر یا بعد از آن، دریافت و تأیید چک تضمین و مجوز مالی اقدام لازم است.',
+          ]
+        : !ordinaryOperation
+          ? ['شرایط دریافت یا تضامین برای شروع عادی عملیات کامل نیست.']
+          : []),
       ...(!releaseNormal ? ['شرایط تحویل عادی مدارک کامل نیست.'] : []),
       ...(guaranteeStatus === 'OVERDUE'
         ? ['مهلت دریافت اصل چک گذشته است؛ تصمیم مالی لازم است.']

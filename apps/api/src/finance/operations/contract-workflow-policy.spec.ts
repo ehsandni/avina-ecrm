@@ -75,7 +75,11 @@ describe('operational Finance authority', () => {
         ...base,
         grants: ['RESERVATION_WITHOUT_DEPOSIT'],
       }),
-    ).toMatchObject({ reservationAllowed: true, releaseAllowed: false });
+    ).toMatchObject({
+      reservationAllowed: true,
+      issueAllowed: false,
+      releaseAllowed: false,
+    });
     expect(
       evaluateContractWorkflow({ ...base, grants: ['DOCUMENT_RELEASE'] }),
     ).toMatchObject({ releaseAllowed: true, reservationAllowed: false });
@@ -108,6 +112,127 @@ describe('operational Finance authority', () => {
         ],
       }).releaseAllowed,
     ).toBe(true);
+  });
+  it.each(['2027-01-05', '2027-01-06'])(
+    'requires a verified guarantee and separate authority for an open balance due %s',
+    (balanceDueAt) => {
+      const late = {
+        ...base,
+        balances: paid,
+        terms: {
+          ...base.terms,
+          plans: [{ ...base.terms.plans[0]!, balanceDueAt }],
+        },
+      };
+      const original = {
+        ...check,
+        originalStatus: 'APPROVED',
+        originalReceivedAt: base.now,
+      };
+      expect(
+        evaluateContractWorkflow({
+          ...late,
+          grants: ['RESERVATION_START', 'DOCUMENT_ISSUE'],
+          checks: [check],
+        }),
+      ).toMatchObject({
+        reservationAllowed: false,
+        issueAllowed: false,
+        guaranteeStatus: 'ORIGINALS_PENDING',
+      });
+      expect(
+        evaluateContractWorkflow({ ...late, checks: [original] }),
+      ).toMatchObject({ reservationAllowed: false, issueAllowed: false });
+      expect(
+        evaluateContractWorkflow({
+          ...late,
+          checks: [original],
+          grants: ['RESERVATION_START'],
+        }),
+      ).toMatchObject({
+        reservationAllowed: true,
+        issueAllowed: false,
+        releaseAllowed: false,
+      });
+      expect(
+        evaluateContractWorkflow({
+          ...late,
+          checks: [original],
+          grants: ['DOCUMENT_ISSUE'],
+        }),
+      ).toMatchObject({
+        reservationAllowed: false,
+        issueAllowed: true,
+        releaseAllowed: false,
+      });
+      expect(
+        evaluateContractWorkflow({
+          ...late,
+          balances: [
+            { ...paid[0]!, confirmedPaid: paid[0]!.amount, outstanding: '0' },
+          ],
+        }),
+      ).toMatchObject({
+        reservationAllowed: true,
+        issueAllowed: true,
+        releaseAllowed: true,
+        guaranteeStatus: 'NOT_REQUIRED',
+      });
+    },
+  );
+  it('only considers an unpaid balance in the currency of the deferred agreement', () => {
+    const otherCurrency = {
+      currencyCode: 'EUR',
+      confirmedPaid: '10',
+      outstanding: '90',
+      amount: '100',
+    };
+    const terms = {
+      ...base.terms,
+      plans: [
+        { ...base.terms.plans[0]!, balanceDueAt: '2027-01-06' },
+        { ...base.terms.plans[0]!, currencyCode: 'EUR', downPayment: '10' },
+      ],
+    };
+    const paidRials = {
+      ...paid[0]!,
+      confirmedPaid: paid[0]!.amount,
+      outstanding: '0',
+    };
+    expect(
+      evaluateContractWorkflow({
+        ...base,
+        terms,
+        balances: [paidRials, otherCurrency],
+      }),
+    ).toMatchObject({
+      reservationAllowed: true,
+      releaseAllowed: false,
+      guaranteeStatus: 'NOT_REQUIRED',
+    });
+  });
+  it('shows rejected active guarantees as needing correction and ignores replaced images', () => {
+    const installment = {
+      ...base,
+      terms: { ...base.terms, mode: 'INSTALLMENTS' as const },
+      grants: ['INSTALLMENTS_WITHOUT_DEPOSIT' as const],
+    };
+    const rejected = { ...check, imageStatus: 'REJECTED' };
+    expect(
+      evaluateContractWorkflow({ ...installment, checks: [rejected] }),
+    ).toMatchObject({
+      guaranteeStatus: 'CORRECTION_REQUIRED',
+      reservationAllowed: false,
+    });
+    expect(
+      evaluateContractWorkflow({
+        ...installment,
+        checks: [{ ...rejected, status: 'REPLACED' }, check],
+      }),
+    ).toMatchObject({
+      guaranteeStatus: 'ORIGINALS_PENDING',
+      reservationAllowed: true,
+    });
   });
   it('recognizes timely physical delivery despite later Finance approval and expiration only adds followup', () => {
     const input = {

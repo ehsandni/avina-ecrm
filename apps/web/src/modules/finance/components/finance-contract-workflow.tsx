@@ -47,7 +47,8 @@ const actionLabels: Record<FinanceCheckCommand['action'], string> = {
   CANCELLED: 'ابطال چک',
 };
 const statuses = {
-  NOT_REQUIRED: 'تضمین اقساطی لازم نیست',
+  NOT_REQUIRED: 'تضمین لازم نیست',
+  CORRECTION_REQUIRED: 'تضمین نیازمند اصلاح است',
   IMAGES_PENDING: 'در انتظار بررسی تصاویر',
   ORIGINALS_PENDING: 'در انتظار دریافت اصل چک',
   FINANCE_REVIEW_PENDING: 'اصل چک دریافت شده؛ در انتظار بررسی مالی',
@@ -335,7 +336,7 @@ export function FinanceContractWorkflowPanel({
             disabled={
               busy ||
               (instrument === 'GUARANTEE'
-                ? view.checks.some((c) => c.required)
+                ? !view.canRegisterGuarantees
                 : !sourceId || !!checks.length) ||
               Boolean(replacementId)
             }

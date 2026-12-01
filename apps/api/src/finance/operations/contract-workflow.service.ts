@@ -42,7 +42,10 @@ import {
   postCheckMovement,
   supplierChequePayments,
 } from './check-bank-movement';
-import { evaluateContractWorkflow } from './contract-workflow-policy';
+import {
+  evaluateContractWorkflow,
+  hasDeferredTravelBalance,
+} from './contract-workflow-policy';
 import * as v from '../accounting/accounting.validation';
 
 function text(value: unknown, label: string, max: number, optional = false) {
@@ -408,7 +411,9 @@ export class FinanceContractWorkflow {
     const extension = active.find(
       (r) => r.type === 'CHECK_DEADLINE_EXTENSION' && r.action === 'GRANT',
     );
-    const deadlineAt = extension?.expiresAt ?? cycle?.deadlineAt ?? null;
+    const deadlineAt = cycle?.deadlineAt
+      ? (extension?.expiresAt ?? cycle.deadlineAt)
+      : null;
     const checks = cycle?.checks ?? [];
     const allChecks = includeInstruments
       ? await tx.financeCheck.findMany({
@@ -487,6 +492,14 @@ export class FinanceContractWorkflow {
       contractVersion: facts.version,
       fingerprint: facts.fingerprint,
       bookId: cycle?.bookId ?? history[0]?.bookId ?? null,
+      canRegisterGuarantees:
+        !cycle &&
+        (facts.terms.mode === 'INSTALLMENTS' ||
+          hasDeferredTravelBalance(
+            facts.terms,
+            facts.departureDate,
+            facts.balances,
+          )),
       ...evaluateContractWorkflow({
         terms: facts.terms,
         status: pendingAmendment ? 'PENDING_CONFIRMATION' : facts.status,
@@ -590,6 +603,7 @@ export class FinanceContractWorkflow {
                     OR: [
                       { imageStatus: 'REJECTED' },
                       { originalStatus: 'REJECTED' },
+                      { status: { in: ['RETURNED', 'CANCELLED'] } },
                     ],
                   },
                 },
@@ -609,16 +623,11 @@ export class FinanceContractWorkflow {
           reason: string;
         }[] = [];
         for (const c of cycles) {
-          const state = await this.view(tx, c.contractId);
+          const state = await this.view(tx, c.contractId, new Date(), false);
           if (!state || state.fingerprint !== c.sourceFingerprint) continue;
           if (
             state.guaranteeStatus === 'OVERDUE' ||
-            state.checks.some(
-              (k) =>
-                k.required &&
-                (k.imageStatus === 'REJECTED' ||
-                  k.originalStatus === 'REJECTED'),
-            )
+            state.guaranteeStatus === 'CORRECTION_REQUIRED'
           )
             alerts.push({
               contractId: c.contractId,
@@ -886,6 +895,24 @@ export class FinanceContractWorkflow {
         throw new ConflictException('نسخه مجوز تغییر کرده است.');
       if (
         command.type === 'CHECK_DEADLINE_EXTENSION' &&
+        command.action === 'GRANT'
+      ) {
+        const cycle = await tx.financeGuaranteeCycle.findUnique({
+          where: {
+            contractId_sourceFingerprint: {
+              contractId,
+              sourceFingerprint: facts.fingerprint,
+            },
+          },
+          select: { deadlineAt: true },
+        });
+        if (!cycle?.deadlineAt)
+          throw new ConflictException(
+            'تمدید مهلت پس از تأیید تصاویر همه چک‌های الزامی امکان‌پذیر است.',
+          );
+      }
+      if (
+        command.type === 'CHECK_DEADLINE_EXTENSION' &&
         expiresAt &&
         expiresAt >= facts.departureDate
       ) {
@@ -997,7 +1024,12 @@ export class FinanceContractWorkflow {
         return this.view(tx, contractId);
       }
       if (
-        facts.terms.mode !== 'INSTALLMENTS' ||
+        (facts.terms.mode !== 'INSTALLMENTS' &&
+          !hasDeferredTravelBalance(
+            facts.terms,
+            facts.departureDate,
+            facts.balances,
+          )) ||
         facts.version !== input.contractVersion
       )
         throw new ConflictException('نسخه یا روش فروش قرارداد معتبر نیست.');
