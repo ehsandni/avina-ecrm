@@ -12,6 +12,7 @@ import type {
   HotelRoomRateV1,
   CustomerSummary,
   SalesBuyerContactV1,
+  SalesCancellationPolicy,
   MasterDataListQuery,
   MasterDataListResponse,
   MasterDataRecord,
@@ -129,6 +130,10 @@ export type WebsiteContractPayment = {
 };
 
 export const salesApi = {
+  cancellationPolicy: () =>
+    request<{ data: SalesCancellationPolicy | null }>(
+      '/cancellation-policy',
+    ),
   websiteContractPayments(contractNumber: string) {
     const query = new URLSearchParams({ contractNumber });
     return request<{ data: WebsiteContractPayment[] }>(

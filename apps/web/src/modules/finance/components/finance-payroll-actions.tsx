@@ -11,6 +11,7 @@ import { currencySymbol } from '@/lib/currency-symbol';
 import { useEffect, useRef, useState } from 'react';
 import type {
   FinanceInboxItemV1,
+  SalesCancellationPolicy,
   FinanceSettlementAccountV1,
   FinancePaymentMethodOptionV1,
 } from '@nora/contracts';
@@ -23,6 +24,13 @@ import { FinanceHistoryPanel } from './finance-history-panel';
 import { PayingSupplierPicker } from './paying-supplier-picker';
 
 type Detail = {
+  contractRefunds?: {
+    id: string;
+    title: string;
+    currencyCode: string;
+    requested: string;
+    paid: string;
+  }[];
   missionFinance?: boolean;
   kind: string;
   pettyFundId: string | null;
@@ -35,6 +43,10 @@ type Detail = {
   version: number;
   status: string;
   caseSummary?: {
+    refundReview?: {
+      status: string;
+      acceptedPolicy: SalesCancellationPolicy | null;
+    };
     outcomes?: {
       sourceId: string;
       status: string;
@@ -203,7 +215,16 @@ export function FinancePayrollActions({
           body: payload,
         },
       );
-      setDetail(value);
+      if (caseReview) {
+        setDetail(
+          (previous) =>
+            previous && {
+              ...previous,
+              status: value.status,
+              version: value.version,
+            },
+        );
+      } else setDetail(value);
       attempt.current = null;
       setUncertain(false);
       setReason('');
@@ -212,6 +233,18 @@ export function FinancePayrollActions({
       setPaidAt('');
       onChanged();
       window.dispatchEvent(new Event('finance-transactions-changed'));
+      if (caseReview) {
+        try {
+          const refreshed = await apiRequest<Detail>(
+            `/finance/requests/${item.sourceReference}`,
+          );
+          setDetail(refreshed);
+        } catch {
+          setError(
+            'تصمیم ثبت شد. برای دریافت جزئیات تازه، پرونده را دوباره باز کنید.',
+          );
+        }
+      }
     } catch (cause) {
       if (
         cause instanceof FinanceInboxApiError &&
@@ -242,6 +275,36 @@ export function FinancePayrollActions({
             {item.title} · {item.contractReference}
           </strong>
           <p>{detail.caseSummary.reason}</p>
+          {item.operationSubtype === 'CANCELLATION_RESULT' && (
+            <div className="space-y-1">
+              <strong>مبنای بررسی استرداد</strong>
+              {detail.caseSummary.refundReview?.acceptedPolicy ? (
+                <p className="whitespace-pre-wrap">
+                  نسخه {detail.caseSummary.refundReview.acceptedPolicy.version}{' '}
+                  · {detail.caseSummary.refundReview.acceptedPolicy.text}
+                </p>
+              ) : (
+                <p>نسخهٔ پذیرفته‌شدهٔ شرایط استرداد ثبت نشده است.</p>
+              )}
+              <p>
+                تعیین مبلغ استرداد به تصمیم مالی نیاز دارد. پرداخت از درخواست
+                استردادِ رسید مشتری پیگیری می‌شود.
+              </p>
+              {!!detail.contractRefunds?.length && (
+                <div>
+                  <strong>
+                    درخواست‌های استرداد همین قرارداد در دورهٔ مالی پرونده
+                  </strong>
+                  {detail.contractRefunds.map((r) => (
+                    <p key={r.id}>
+                      {r.title} · مبلغ درخواستی {r.requested} · پرداخت واقعی{' '}
+                      {r.paid} {r.currencyCode}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {detail.caseSummary.outcomes?.map((o) => (
             <p key={o.sourceId}>
               {

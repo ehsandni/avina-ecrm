@@ -4084,6 +4084,7 @@ enum SalesPaymentStatus {
   FINANCE_CONFIRMED
   FINANCE_REJECTED
   FINANCE_VOIDED
+  CHECK_INSTRUMENT
 }
 
 enum SalesReservationRequestStatus {
@@ -4416,6 +4417,7 @@ model SalesContractPriceComponent {
 }
 
 model SalesContractPaymentEntry {
+  clearingEvent           FinanceCheckEvent?
   financeCheck            FinanceCheck?
   gatewayAllocations      FinanceGatewaySettlementAllocation[]
   destinationAccountId    String?                     @map("destination_account_id") @db.Uuid
@@ -5029,6 +5031,7 @@ model TreasuryCashierAssignment {
 }
 
 model FinanceSettlementAccount {
+  checkMovements             FinanceCheckEvent[]
   gatewaySettlements         FinanceGatewaySettlement[]
   bankProfile                FinanceBankAccountProfile?             @relation("BankAccountProfile")
   backedBankProfiles         FinanceBankAccountProfile[]            @relation("BackupBankAccount")
@@ -5345,6 +5348,7 @@ model ReservationServicePurchase {
 }
 
 model FinanceSupplierPaymentRevision {
+  checkDebit          FinanceCheckEvent?
   beneficiaryId      String?                      @db.Uuid
   beneficiary        FinanceBeneficiary?          @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   brokerTransferId   String?                      @unique @db.Uuid
@@ -9235,6 +9239,7 @@ model FinanceBankStatement {
 }
 
 model FinanceBankStatementRow {
+  checkEvent  FinanceCheckEvent?
   id          String                 @id @default(uuid()) @db.Uuid
   statementId String                 @db.Uuid
   statement   FinanceBankStatement   @relation(fields: [statementId], references: [id], onDelete: Restrict)
@@ -9359,6 +9364,7 @@ model FinanceGuaranteeCycle {
 }
 
 model FinanceCheck {
+  settlesByMovement  Boolean @default(false)
   id                 String                             @id @db.Uuid
   branchId           String                             @db.Uuid
   branch             Branch                             @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -9414,6 +9420,15 @@ model FinanceCheck {
 }
 
 model FinanceCheckEvent {
+  bankAccountId String? @db.Uuid
+  bankAccount FinanceSettlementAccount? @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  bankAmount Decimal? @db.Decimal(24, 4)
+  receiptId String? @unique @db.Uuid
+  receipt SalesContractPaymentEntry? @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  supplierPaymentId String? @unique @db.Uuid
+  supplierPayment FinanceSupplierPaymentRevision? @relation(fields: [supplierPaymentId], references: [id], onDelete: Restrict)
+  statementRowId String? @unique @db.Uuid
+  statementRow FinanceBankStatementRow? @relation(fields: [statementRowId], references: [id], onDelete: Restrict)
   id          String       @id @db.Uuid
   checkId     String       @db.Uuid
   check       FinanceCheck @relation(fields: [checkId], references: [id], onDelete: Restrict)
@@ -9428,6 +9443,7 @@ model FinanceCheckEvent {
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
 
   @@unique([checkId, version])
+  @@index([bankAccountId, bankAmount, occurredAt])
   @@map("finance_check_events")
 }
 

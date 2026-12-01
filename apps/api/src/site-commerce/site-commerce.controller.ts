@@ -110,6 +110,15 @@ export class SiteCommerceController {
       : this.service.catalog(site, req.actor, floatingTours === 'true');
   }
 
+  @Get('cancellation-policy')
+  @Header('Cache-Control', 'private, no-store')
+  cancellationPolicy(
+    @Param('site') site: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.cancellationPolicy(site, req.actor);
+  }
+
   @Get('installment-policy')
   @Header('Cache-Control', 'private, no-store')
   installmentPolicy(

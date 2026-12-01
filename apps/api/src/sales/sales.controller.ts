@@ -61,6 +61,15 @@ export class SalesController {
     private readonly ticketDocuments?: ReservationTicketDocumentsService,
   ) {}
 
+  @Get('cancellation-policy')
+  @Header('Cache-Control', 'private, no-store')
+  cancellationPolicy(
+    @Req() req: AuthenticatedRequest,
+    @Query('branchId') branchId?: string,
+  ) {
+    return this.service.cancellationPolicy(req.actor, branchId);
+  }
+
   @Patch('contracts/:id/amend')
   amend(
     @Param('id', ParseUUIDPipe) id: string,

@@ -45,6 +45,7 @@ export function SalesChequeCalculator({
     return (
       <SalesAgreedPaymentTermsEditor
         terms={terms}
+        newContract={allowNewAgreement}
         totals={totals}
         onChange={(paymentTerms) => onChange({ paymentTerms })}
       />

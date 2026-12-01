@@ -66,6 +66,8 @@ export interface FinanceCheckCommand {
   reason: string;
   occurredAt?: string;
   amount?: string;
+  bankAccountId?: string;
+  supplierPaymentId?: string;
   documentId?: string;
   documentVersionId?: string;
 }
@@ -112,7 +114,16 @@ export interface FinanceContractWorkflowView {
     amount: string;
     currencyCode: string;
   }[];
+  collectionAccounts: { id: string; title: string; currencyCode: string }[];
   checks: {
+    settlesByMovement: boolean;
+    supplierPayments: {
+      id: string;
+      accountId: string;
+      reference: string;
+      amount: string;
+      transferAt: string;
+    }[];
     type: string;
     description: string;
     location: string;
@@ -123,6 +134,7 @@ export interface FinanceContractWorkflowView {
       reason: string;
       occurredAt: string;
       amount: string | null;
+      statementSequence: number | null;
     }[];
     id: string;
     number: string;

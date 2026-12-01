@@ -182,6 +182,15 @@ export class SiteCommerceService {
     };
   }
 
+  cancellationPolicy(site: string, actor: AuthenticatedActor) {
+    const scoped = this.scoped(site, actor);
+    return this.sales.cancellationPolicy(
+      scoped,
+      scoped.branchIds[0],
+      siteContractIssuer(site),
+    );
+  }
+
   private scoped(site: string, actor: AuthenticatedActor) {
     const binding = siteBinding(site, actor);
     return { ...actor, branchIds: [binding.branchId] };
@@ -1593,6 +1602,20 @@ export class SiteCommerceService {
       `site:${site}:${externalId}`,
       scoped,
     );
+    const savedOrder = recovered?.data.servicesDetail.find(
+      (service) =>
+        service.metadata?.sourceSite === site &&
+        service.metadata?.externalOrderId === externalId &&
+        typeof service.metadata?.websiteOrderDraftFingerprint === 'string',
+    )?.metadata;
+    if (recovered && savedOrder) {
+      if (savedOrder.websiteOrderDraftFingerprint !== fingerprint)
+        throw new ConflictException(
+          'شناسه سفارش با اطلاعات متفاوت استفاده شده است.',
+        );
+      await this.linkWebsiteOrder(key, fingerprint, recovered.data);
+      return this.status(site, externalId, actor);
+    }
     if (
       input.paymentTerms?.version === 2 &&
       input.paymentTerms.mode === 'INSTALLMENTS'
@@ -1662,6 +1685,9 @@ export class SiteCommerceService {
             catalogSalePriceTargetId: ticketTargetId ?? null,
             sourceSite: site,
             externalOrderId: externalId,
+            ...(!recovered
+              ? { websiteOrderDraftFingerprint: fingerprint }
+              : {}),
           },
         })),
       },
@@ -1896,6 +1922,27 @@ export class SiteCommerceService {
       row.contractId,
       scoped.branchIds,
     );
+    const checkout = contract.paymentTerms?.version === 2;
+    const commands = Array.isArray(row.paymentCommands)
+      ? (row.paymentCommands as unknown as SalesPaymentCreateRequest[])
+      : [];
+    const confirmedCheckout =
+      checkout &&
+      !!row.paymentFingerprint &&
+      commands.length > 0 &&
+      commands.every(
+        (p) =>
+          p.method === 'ONLINE_GATEWAY' &&
+          !!p.paymentReference &&
+          contract.payments.some(
+            (r) =>
+              r.status === 'FINANCE_CONFIRMED' &&
+              r.method === p.method &&
+              r.currencyCode === p.currencyCode &&
+              r.paymentReference === p.paymentReference &&
+              new Prisma.Decimal(r.amount).eq(p.amount),
+          ),
+      );
     return {
       version: 1,
       data: {
@@ -1904,6 +1951,17 @@ export class SiteCommerceService {
             ? 'paid'
             : 'unpaid',
         hasConfirmedPayment: facts.hasConfirmedPayment,
+        ...(checkout
+          ? {
+              checkoutPaymentStatus: facts.cancelled
+                ? 'cancelled'
+                : confirmedCheckout
+                  ? 'confirmed'
+                  : row.paymentFingerprint
+                    ? 'processing'
+                    : 'unpaid',
+            }
+          : {}),
         fullySettled: facts.fullySettled,
         externalId,
         contractId: contract.id,

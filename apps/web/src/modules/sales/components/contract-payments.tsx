@@ -575,6 +575,7 @@ export function ContractPayments({
                 {
                   {
                     FINANCE_CONFIRMED: 'تأییدشده مالی',
+                    CHECK_INSTRUMENT: 'چک در گردش خزانه',
                     FINANCE_VOIDED: 'باطل‌شده',
                     FINANCE_REJECTED: 'ردشده توسط مالی',
                     SCHEDULED: 'برنامه‌ریزی‌شده',

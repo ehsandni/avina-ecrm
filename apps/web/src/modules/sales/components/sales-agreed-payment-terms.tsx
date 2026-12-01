@@ -1,8 +1,10 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { salesApi } from '../api/client';
 import type {
   SalesAgreedPaymentTerms,
   SalesAgreedPaymentPlan,
+  SalesCancellationPolicy,
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { MoneyInput, formatSalesMoney } from '@/components/ui/money-input';
@@ -10,13 +12,32 @@ import { SalesDatePicker } from './sales-date-picker';
 
 export function SalesAgreedPaymentTermsEditor({
   terms,
+  newContract,
   totals,
   onChange,
 }: {
   terms: SalesAgreedPaymentTerms;
+  newContract: boolean;
   totals: { amount: string; currencyCode: string }[];
   onChange: (terms: SalesAgreedPaymentTerms) => void;
 }) {
+  const [offered, setOffered] = useState<SalesCancellationPolicy | null>(null);
+  const [policyError, setPolicyError] = useState('');
+  async function loadPolicy() {
+    setPolicyError('');
+    try {
+      const { data } = await salesApi.cancellationPolicy();
+      setOffered(data);
+      if (!data)
+        setPolicyError('شرایط مصوب برای این شرکت و شعبه ثبت نشده است.');
+    } catch (cause) {
+      setPolicyError(
+        cause instanceof Error
+          ? cause.message
+          : 'دریافت شرایط استرداد ناموفق بود.',
+      );
+    }
+  }
   const updated = totals.map(
     (total) =>
       terms.plans.find((p) => p.currencyCode === total.currencyCode) ?? {
@@ -94,6 +115,59 @@ export function SalesAgreedPaymentTermsEditor({
           </select>
         </label>
       </div>
+      {(terms.cancellationPolicy ||
+        (newContract && terms.channel !== 'WEBSITE')) && (
+        <fieldset className="space-y-2 rounded-md border p-3">
+          <legend>شرایط کنسلی و استرداد</legend>
+          {terms.cancellationPolicy ? (
+            <>
+              <p className="whitespace-pre-wrap">
+                نسخه {terms.cancellationPolicy.version} ·{' '}
+                {terms.cancellationPolicy.text}
+              </p>
+              {newContract && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    const { cancellationPolicy: policy, ...rest } = next;
+                    setOffered(policy ?? null);
+                    onChange(rest);
+                  }}
+                >
+                  لغو انتخاب
+                </Button>
+              )}
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void loadPolicy()}
+              >
+                مشاهدهٔ شرایط مصوب
+              </Button>
+              {offered && (
+                <>
+                  <p className="whitespace-pre-wrap">
+                    نسخه {offered.version} · {offered.text}
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      onChange({ ...next, cancellationPolicy: offered })
+                    }
+                  >
+                    ثبت پذیرش همین نسخه توسط مشتری
+                  </Button>
+                </>
+              )}
+              {policyError && <p role="status">{policyError}</p>}
+            </>
+          )}
+        </fieldset>
+      )}
       {next.plans.map((plan) => (
         <div
           key={plan.currencyCode}

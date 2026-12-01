@@ -101,7 +101,7 @@ function draft(): SalesContractCreateRequest {
     ],
   };
 }
-function fixture() {
+function fixture(checkout?: { validateDraft: ReturnType<typeof vi.fn> }) {
   vi.stubEnv('SITE_COMMERCE_BINDINGS', binding);
   const contract = {
     id: 'contract-1',
@@ -236,7 +236,7 @@ function fixture() {
     undefined,
     undefined,
     undefined,
-    undefined,
+    checkout as never,
     undefined,
     undefined,
     insurance as never,
@@ -490,6 +490,42 @@ describe('website ticket quotes', () => {
 });
 
 describe('durable website orders', () => {
+  it('distinguishes confirmed checkout deposits and callbacks still being processed from full settlement', async () => {
+    const f = fixture();
+    await f.service.draft('nss', 'order-1', draft(), actor);
+    const receipt = {
+      method: 'ONLINE_GATEWAY',
+      amount: '40.00',
+      currencyCode: 'EUR',
+      paymentReference: 'deposit-1',
+    };
+    Object.assign(f.contract, {
+      paymentTerms: { version: 2 },
+      payments: [{ ...receipt, status: 'PENDING_FINANCE_CONFIRMATION' }],
+    });
+    f.link.paymentCommands = [receipt];
+    f.link.paymentFingerprint = 'saved';
+    const status = async () =>
+      (await f.service.status('nss', 'order-1', actor)).data;
+    expect(await status()).toMatchObject({
+      checkoutPaymentStatus: 'processing',
+      paymentStatus: 'unpaid',
+    });
+    Object.assign(f.contract, {
+      payments: [{ ...receipt, status: 'FINANCE_CONFIRMED' }],
+    });
+    expect(await status()).toMatchObject({
+      checkoutPaymentStatus: 'confirmed',
+      fullySettled: false,
+      paymentStatus: 'unpaid',
+    });
+    Object.assign(f.contract, {
+      payments: [{ ...receipt, amount: '30', status: 'FINANCE_CONFIRMED' }],
+    });
+    expect(await status()).toMatchObject({
+      checkoutPaymentStatus: 'processing',
+    });
+  });
   it.each(['jahan-bastan', 'ghestiroo'])(
     'links an unpaid %s order into the reservation inbox exactly once',
     async (site) => {
@@ -542,6 +578,62 @@ describe('durable website orders', () => {
         actor,
       ),
     ).rejects.toThrow();
+  });
+  it('recovers the original Sales contract if saving the website order link fails', async () => {
+    const f = fixture();
+    f.db.client.websiteOrder.upsert.mockRejectedValueOnce(
+      new Error('order link unavailable'),
+    );
+    await expect(
+      f.service.draft('nss', 'recovered-1', draft(), actor),
+    ).rejects.toThrow('order link unavailable');
+    f.sales.createdByKey.mockResolvedValue({
+      data: {
+        ...f.contract,
+        servicesDetail: f.sales.create.mock.calls[0]![0].services,
+      },
+    });
+    await expect(
+      f.service.draft(
+        'nss',
+        'recovered-1',
+        { ...draft(), pricingNotes: 'other' },
+        actor,
+      ),
+    ).rejects.toThrow('اطلاعات متفاوت');
+    await f.service.draft('nss', 'recovered-1', draft(), actor);
+    await f.service.draft('nss', 'recovered-1', draft(), actor);
+    expect(f.sales.create.mock.calls.map((call) => call[3])).toEqual([
+      'site:nss:recovered-1',
+    ]);
+    expect(f.link.contractId).toBe(f.contract.id);
+    expect(f.sales.addPayment).not.toHaveBeenCalled();
+  });
+  it('reuses verified checkout evidence after native contract creation fails', async () => {
+    const checkout = {
+      validateDraft: vi
+        .fn()
+        .mockResolvedValue({
+          targetId: 'original-quote',
+          frozenPackageSales: [],
+        }),
+    };
+    const f = fixture(checkout);
+    f.sales.create.mockRejectedValueOnce(new Error('contract unavailable'));
+    await expect(
+      f.service.draft('nss', 'verified-before-create', draft(), actor),
+    ).rejects.toThrow('contract unavailable');
+    expect(f.db.client.websiteOrder.upsert).not.toHaveBeenCalled();
+    await f.service.draft('nss', 'verified-before-create', draft(), actor);
+    expect(checkout.validateDraft.mock.calls.map((c) => c.slice(0, 2))).toEqual(
+      [
+        ['nss', 'verified-before-create'],
+        ['nss', 'verified-before-create'],
+      ],
+    );
+    expect(f.sales.create.mock.calls[0]).toEqual(f.sales.create.mock.calls[1]);
+    expect(f.sales.addPayment).not.toHaveBeenCalled();
+    expect(f.link.contractId).toBe(f.contract.id);
   });
   it('rejects manual/unpublished services, spoofed schedules and modified prices before Sales writes', async () => {
     const f = fixture();

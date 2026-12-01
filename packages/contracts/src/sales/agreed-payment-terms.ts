@@ -11,6 +11,7 @@ export interface SalesAgreedPaymentPlan {
 /** Explicit opt-in for new agreements. Stored version-one terms retain their rules. */
 export interface SalesAgreedPaymentTerms {
   version: 2;
+  cancellationPolicy?: SalesCancellationPolicy;
   mode: 'FULL_PAYMENT' | 'DEPOSIT' | 'INSTALLMENTS';
   websiteGuarantee?: {
     count: number;
@@ -20,6 +21,12 @@ export interface SalesAgreedPaymentTerms {
   };
   channel: 'PHONE' | 'IN_PERSON' | 'WEBSITE';
   plans: SalesAgreedPaymentPlan[];
+}
+
+export interface SalesCancellationPolicy {
+  reference: string;
+  version: number;
+  text: string;
 }
 
 function day(value: unknown) {
@@ -47,6 +54,18 @@ export function validateAgreedPaymentTerms(
   )
     throw new Error('روش فروش یا کانال شرایط پرداخت معتبر نیست.');
   const totals = new Map<string, bigint>();
+  const policy = terms.cancellationPolicy;
+  if (
+    policy !== undefined &&
+    (!policy ||
+      !/^[a-f0-9]{64}$/.test(policy.reference) ||
+      !Number.isSafeInteger(policy.version) ||
+      policy.version < 1 ||
+      typeof policy.text !== 'string' ||
+      !policy.text.trim() ||
+      policy.text.length > 2000)
+  )
+    throw new Error('نسخه شرایط استرداد معتبر نیست.');
   for (const part of components) {
     totals.set(
       part.currencyCode,

@@ -20,6 +20,11 @@ import {
 import { FinanceFiscalStorage } from '../src/finance/fiscal-context/finance-fiscal-storage';
 import { FinanceContractWorkflow } from '../src/finance/operations/contract-workflow.service';
 import { FinanceDeliveryService } from '../src/finance/document-delivery/finance-delivery.module';
+import {
+  bankCommand,
+  bankReport,
+} from '../src/finance/accounting/bank-reconciliation';
+import { financeFiscalDay } from '../src/finance/fiscal-context/finance-fiscal-storage';
 const url = accountingTestUrl('ACCOUNTING_TEST_DATABASE_URL');
 describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
   let db: DatabaseClient,
@@ -216,7 +221,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     ],
   };
   async function receipt(contractId: string, amount: string) {
-    await db.salesContractPaymentEntry.create({
+    return db.salesContractPaymentEntry.create({
       data: {
         contractId,
         amount,
@@ -485,7 +490,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     for (const type of ['RECEIVABLE', 'PAYABLE'] as const) {
       const reg = {
         operationId: randomUUID(),
-        contractVersion: 1,
+        contractVersion: (await service.view(db, c.id))!.contractVersion,
         type,
         sourceId: type === 'PAYABLE' ? purchase.id : pay.id,
         check: { ...data, number: randomUUID() },
@@ -495,6 +500,28 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       );
       await run(() => service.registerInstrument(c.id, reg, actor));
       const first = view!.checks.find((x) => x.type === type)!;
+      const issuedPayments = new Map<string, string>();
+      if (type === 'PAYABLE') {
+        for (const [i, amount] of ['40', '60'].entries()) {
+          const paid = await db.financeSupplierPaymentRevision.create({
+            data: {
+              purchaseId: purchase.id,
+              version: i + 1,
+              status: i ? 'PAID' : 'PARTIALLY_PAID',
+              paidAmount: amount,
+              cumulativePaid: i ? '100' : '40',
+              remainingAmount: i ? '0' : '60',
+              accountId,
+              bankId,
+              transferAt: new Date(),
+              actorUserId: user,
+              reason: 'Synthetic purchase payment',
+              paymentReference: first.number,
+            },
+          });
+          issuedPayments.set(amount, paid.id);
+        }
+      }
       let version = 1;
       const decide = async (
         action: FinanceCheckCommand['action'],
@@ -506,7 +533,14 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           reason: 'Synthetic supported action',
           occurredAt: new Date().toISOString(),
           action,
-          ...(amount ? { amount } : {}),
+          ...(amount
+            ? {
+                amount,
+                ...(type === 'RECEIVABLE'
+                  ? { bankAccountId: accountId }
+                  : { supplierPaymentId: issuedPayments.get(amount)! }),
+              }
+            : {}),
           ...(await proof(first.id)),
         };
         const state = await run(() =>
@@ -528,10 +562,14 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         '40',
       );
       expect(partial.status).toBe('PARTIALLY_CLEARED');
-      if (type === 'RECEIVABLE')
+      if (type === 'RECEIVABLE') {
+        expect((await service.view(db, c.id))?.balances[0]?.outstanding).toBe(
+          '999999960',
+        );
         await expect(
           native.applyFinanceConfirmation(cashConfirmation),
-        ).rejects.toThrow(/وصول کامل/);
+        ).rejects.toThrow(/خزانه/);
+      }
       await expect(
         decide(type === 'PAYABLE' ? 'BANK_DEBIT' : 'CLEARED', '70'),
       ).rejects.toThrow();
@@ -542,21 +580,104 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     }
     expect(
       await db.salesContractPaymentEntry.count({ where: { contractId: c.id } }),
-    ).toBe(1);
+    ).toBe(3);
     expect(
       await db.financeSupplierPaymentRevision.count({
         where: { purchaseId: purchase.id },
       }),
-    ).toBe(0);
+    ).toBe(2);
+    await expect(
+      native.applyFinanceConfirmation(cashConfirmation),
+    ).rejects.toThrow(/خزانه/);
+    expect(
+      await db.financeAccountingEvent.count({
+        where: { requestId: c.id, kind: 'CUSTOMER_RECEIPT' },
+      }),
+    ).toBe(2);
+    expect(
+      await db.salesContractPaymentEntry.findUnique({ where: { id: pay.id } }),
+    ).toMatchObject({ status: 'CHECK_INSTRUMENT' });
     expect((await service.view(db, c.id))?.balances[0]?.outstanding).toBe(
-      '1000000000',
+      '999999900',
     );
-    expect(await native.applyFinanceConfirmation(cashConfirmation)).toBe(
-      'confirmed',
+    const ledgerAccount = await db.accountingAccount.create({
+      data: {
+        bookId: book,
+        code: 'check-test',
+        title: 'Synthetic',
+        level: 'SUBSIDIARY',
+        nature: 'DEBIT',
+        attributes: {},
+      },
+    });
+    const day = financeFiscalDay(new Date())!;
+    const bankBook = { id: book, branchId: branch, baseCurrency: 'IRR' },
+      period = scope.period!;
+    const statement = await db.$transaction((tx) =>
+      bankCommand(tx, bankBook, period, 'bank-statement-import', {
+        from: day,
+        to: day,
+        opening: '0',
+        closing: '0',
+        bankId: accountId,
+        accountId: ledgerAccount.id,
+        rows: [
+          { date: day, amount: '40', reference: 'in' },
+          { date: day, amount: '-40', reference: 'out' },
+        ],
+      }),
     );
-    expect(await native.applyFinanceConfirmation(cashConfirmation)).toBe(
-      'replayed',
-    );
+    const rows = await db.financeBankStatementRow.findMany({
+      where: { statementId: statement.id },
+      orderBy: { seq: 'asc' },
+    });
+    const choices = async (rowId: string) => {
+      const result = await db.$transaction((tx) =>
+        bankReport(tx, bankBook, period, { id: statement.id, rowId }),
+      );
+      if (!('events' in result) || !result.events)
+        throw new Error('Missing candidates');
+      return result.events;
+    };
+    const [credit] = await choices(rows[0]!.id),
+      [debit] = await choices(rows[1]!.id);
+    expect(credit?.id).toBeTruthy();
+    expect(debit?.id).toBeTruthy();
+    expect(credit!.id).not.toBe(debit!.id);
+    const link = (rowId: string, eventId: string) =>
+      db.$transaction((tx) =>
+        bankCommand(tx, bankBook, period, 'bank-statement-match-check', {
+          id: statement.id,
+          rowId,
+          eventId,
+        }),
+      );
+    await expect(link(rows[0]!.id, debit!.id)).rejects.toThrow();
+    await link(rows[0]!.id, credit!.id);
+    await link(rows[1]!.id, debit!.id);
+    await expect(link(rows[0]!.id, credit!.id)).rejects.toThrow();
+    const unlink = (eventId: string) =>
+      db.$transaction((tx) =>
+        bankCommand(tx, bankBook, period, 'bank-statement-unmatch-check', {
+          id: statement.id,
+          rowId: rows[0]!.id,
+          eventId,
+        }),
+      );
+    await expect(unlink(debit!.id)).rejects.toThrow();
+    expect(await unlink(credit!.id)).toMatchObject({
+      eventId: credit!.id,
+      rowId: rows[0]!.id,
+    });
+    expect(await link(rows[0]!.id, credit!.id)).toMatchObject({
+      eventId: credit!.id,
+      rowId: rows[0]!.id,
+    });
+    expect(
+      (await service.view(db, c.id))!.checks.every((c) =>
+        c.history.some((h) => h.statementSequence !== null),
+      ),
+    ).toBe(true);
     expect((await service.view(db, c.id))?.balances[0]?.outstanding).toBe(
       '999999900',
     );
@@ -564,9 +685,14 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
   it.each(['INSTALLMENTS', 'DEPOSIT'] as const)(
     'routes %s cancellation through reservations and finance then reopens the same contract',
     async (mode) => {
+      const policy = {
+        reference: 'b'.repeat(64),
+        version: 4,
+        text: 'Synthetic accepted cancellation terms',
+      };
       const c = await contract(
         mode === 'DEPOSIT'
-          ? deposit
+          ? { ...deposit, cancellationPolicy: policy }
           : {
               ...deposit,
               mode,
@@ -579,7 +705,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
               ],
             },
       );
-      await receipt(c.id, '300000000');
+      const customerReceipt = await receipt(c.id, '300000000');
       const owner = {
           ...actor,
           permissions: [
@@ -655,6 +781,52 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         action: 'APPROVE' as const,
         reason: 'Actually cancelled',
       };
+      const other = await contract(deposit);
+      const otherReceipt = await receipt(other.id, '300000000');
+      for (const original of [customerReceipt, otherReceipt]) {
+        await db.financeOperationalRequest.create({
+          data: {
+            id: randomUUID(),
+            branchId: branch,
+            requesterId: user,
+            kind: 'REFUND',
+            fiscalPeriodId: scope.period!.id,
+            refundReceiptId: original.id,
+            title: original.id,
+            party: 'Synthetic buyer',
+            description: 'Requested refund',
+            reference: original.id,
+            dueAt: new Date('2026-12-01T10:00:00Z'),
+            amount: '25',
+            currencyCode: 'IRR',
+            createFingerprint: 'd'.repeat(64),
+          },
+        });
+      }
+      const inbox = new FinancePayrollService(
+        { client: db } as never,
+        {} as never,
+      );
+      const detail = await run(() => inbox.detail(row.id, actor));
+      expect(detail.contractRefunds).toEqual([
+        expect.objectContaining({
+          title: customerReceipt.id,
+          requested: '25',
+          paid: '0',
+        }),
+      ]);
+      expect(
+        (
+          await db.financeOperationalRevision.findFirstOrThrow({
+            where: { requestId: row.id, action: 'SUBMIT' },
+          })
+        ).snapshot,
+      ).toMatchObject({
+        refundReview:
+          mode === 'DEPOSIT'
+            ? { status: 'FINANCE_REVIEW_REQUIRED', acceptedPolicy: policy }
+            : { status: 'POLICY_UNDETERMINED', acceptedPolicy: null },
+      });
       await run(() => caseSvc.decide(row.id, decision, actor));
       await run(() => caseSvc.decide(row.id, decision, actor));
       expect(

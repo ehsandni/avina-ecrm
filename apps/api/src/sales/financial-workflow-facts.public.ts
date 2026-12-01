@@ -118,7 +118,7 @@ export async function contractChequeReceipts(
       contractId,
       id: { notIn: guarantees.flatMap((r) => (r.traceId ? [r.traceId] : [])) },
       method: 'CHECK',
-      status: { notIn: ['FINANCE_REJECTED', 'FINANCE_VOIDED'] },
+      status: { in: ['SCHEDULED', 'PENDING_FINANCE_CONFIRMATION'] },
       financeCheck: null,
     },
     orderBy: { createdAt: 'asc' },

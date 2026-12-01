@@ -30,7 +30,9 @@ import { SalesBuyerContactCrypto } from './sales-buyer-contact.crypto';
 import { MasterDataService } from '../master-data/master-data.service';
 import { assertFloatingFlightAirports } from './floating-flight-airports';
 import { assertHotelJourneyAirports } from './hotel-journey-airports';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { SettingsRuntimeService } from '../settings/settings-runtime.service';
+import type { SalesCancellationPolicy } from '@nora/contracts';
 import Joi from 'joi';
 import { buildSalesXlsx, SALES_EXPORT_LIMIT } from './sales.xlsx';
 import {
@@ -531,7 +533,57 @@ export class SalesService {
     @Optional()
     @Inject(ContractCompanyScope)
     private readonly companyScope?: ContractCompanyScope,
+    @Optional()
+    @Inject(SettingsRuntimeService)
+    private readonly settings?: SettingsRuntimeService,
   ) {}
+
+  async cancellationPolicy(
+    actor: AuthenticatedActor,
+    requestedBranch?: string,
+    site?: LegalEntityCode,
+  ) {
+    if (!has(actor, 'sales.contracts.create')) throw new ForbiddenException();
+    const branchId = branch(actor, requestedBranch);
+    const entityId = site
+      ? await this.companyScope?.siteIssuer(actor, site)
+      : await this.companyScope?.selected(actor, true);
+    return { data: await this.resolveCancellationPolicy(branchId, entityId) };
+  }
+
+  private async resolveCancellationPolicy(
+    branchId: string,
+    legalEntityId?: string | null,
+  ): Promise<SalesCancellationPolicy | null> {
+    if (!legalEntityId) return null;
+    const active = await this.settings?.resolve<{
+      enabled?: boolean;
+      terms?: string;
+    }>('sales', 'cancellation', { branchId, legalEntityId });
+    const text = active?.value?.terms;
+    if (
+      !active ||
+      active.value?.enabled !== true ||
+      typeof text !== 'string' ||
+      !text.trim() ||
+      text.length > 2000
+    )
+      return null;
+    const reference = createHash('sha256')
+      .update(
+        JSON.stringify([
+          'D23',
+          legalEntityId,
+          branchId,
+          active.scope,
+          active.scopeId,
+          active.version,
+          text,
+        ]),
+      )
+      .digest('hex');
+    return { reference, version: active.version, text };
+  }
 
   async availableHotelRoomRates(
     input: { hotelId: string; checkIn: string; checkOut: string },
@@ -1349,6 +1401,29 @@ export class SalesService {
     if (existing) return replay(existing);
     if (
       input.paymentTerms?.version === 2 &&
+      input.paymentTerms.cancellationPolicy
+    ) {
+      const offered = await this.resolveCancellationPolicy(
+        branchId,
+        legalEntityId,
+      );
+      const accepted = input.paymentTerms.cancellationPolicy;
+      if (
+        !offered ||
+        offered.reference !== accepted.reference ||
+        offered.version !== accepted.version ||
+        offered.text !== accepted.text
+      )
+        throw new ConflictException(
+          'شرایط استرداد تغییر کرده است. نسخه فعلی را دوباره بررسی کنید.',
+        );
+      input = {
+        ...input,
+        paymentTerms: { ...input.paymentTerms, cancellationPolicy: offered },
+      };
+    }
+    if (
+      input.paymentTerms?.version === 2 &&
       Boolean(siteIssuerCode) !== (input.paymentTerms.channel === 'WEBSITE')
     )
       throw new BadRequestException(
@@ -1556,6 +1631,25 @@ export class SalesService {
     }
     const savedTerms =
       row.paymentTerms as unknown as SalesContractDetail['paymentTerms'];
+    if (savedTerms?.version === 2 && input.paymentTerms?.version === 2) {
+      const accepted = input.paymentTerms.cancellationPolicy,
+        original = savedTerms.cancellationPolicy;
+      if (
+        accepted &&
+        (!original ||
+          original.reference !== accepted.reference ||
+          original.version !== accepted.version ||
+          original.text !== accepted.text)
+      )
+        throw new ConflictException(
+          'نسخه شرایط استرداد پذیرفته‌شده قرارداد قابل جایگزینی نیست.',
+        );
+      if (original)
+        input = {
+          ...input,
+          paymentTerms: { ...input.paymentTerms, cancellationPolicy: original },
+        };
+    }
     if (input.paymentTerms?.version === 2 && savedTerms?.version !== 2)
       throw new BadRequestException(
         'ورود قرارداد قبلی به گردش جدید به الحاقیه و تصمیم مجاز نیاز دارد.',

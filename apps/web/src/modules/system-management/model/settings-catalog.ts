@@ -232,6 +232,16 @@ export const settingsModules: SettingModule[] = [
   ]),
   m('sales', 'فروش، قرارداد و قیمت‌گذاری', 'مشتری و فروش', 'ticket', 'blue', [
     g(
+      'cancellation',
+      'شرایط کنسلی و استرداد',
+      'file',
+      [
+        b('enabled', 'ارائه این شرایط برای قراردادهای جدید', false),
+        t('terms', 'متن مصوب شرایط استرداد (حداکثر ۲۰۰۰ نویسه)', ''),
+      ],
+      true,
+    ),
+    g(
       'installments',
       'پیش‌پرداخت اقساطی سایت‌ها',
       'money',

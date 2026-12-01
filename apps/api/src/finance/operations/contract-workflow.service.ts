@@ -37,6 +37,11 @@ import { applyFinanceContractLifecycle } from '../../sales/finance-contract-life
 import { LegalEntitiesService } from '../../legal-entities/legal-entities.service';
 import { assertFinancialProofVersion } from '../../documents/financial-proof.public';
 import { bankScope } from '../payments/broker-transfer';
+import {
+  checkBankAccounts,
+  postCheckMovement,
+  supplierChequePayments,
+} from './check-bank-movement';
 import { evaluateContractWorkflow } from './contract-workflow-policy';
 import * as v from '../accounting/accounting.validation';
 
@@ -305,7 +310,23 @@ export class FinanceContractWorkflow {
           },
           _sum: { amount: true },
         });
-        if (data.amount.add(committed._sum.amount ?? 0).gt(source.amount))
+        const closedDebits = await tx.financeCheckEvent.aggregate({
+          where: {
+            check: {
+              contractId,
+              purchaseId: sourceId,
+              status: { in: ['RETURNED', 'CANCELLED'] },
+            },
+            bankAmount: { lt: 0 },
+          },
+          _sum: { bankAmount: true },
+        });
+        if (
+          data.amount
+            .add(committed._sum.amount ?? 0)
+            .sub(closedDebits._sum.bankAmount ?? 0)
+            .gt(source.amount)
+        )
           throw new ConflictException(
             'مبلغ چک‌های خرید از مبلغ خرید بیشتر است.',
           );
@@ -318,6 +339,7 @@ export class FinanceContractWorkflow {
           branchId: facts.branchId,
           bookId: book.id,
           type: input.type,
+          settlesByMovement: true,
           ...(input.type === 'PAYABLE'
             ? { purchaseId: sourceId }
             : { paymentId: sourceId }),
@@ -348,6 +370,7 @@ export class FinanceContractWorkflow {
     contractId: string,
     now = new Date(),
     includeInstruments = true,
+    includeBankChoices = false,
   ): Promise<FinanceContractWorkflowView | null> {
     const facts = await financialWorkflowFacts(tx, contractId);
     if (!facts) return null;
@@ -390,8 +413,51 @@ export class FinanceContractWorkflow {
     const allChecks = includeInstruments
       ? await tx.financeCheck.findMany({
           where: { contractId },
-          include: { events: { orderBy: { version: 'asc' } } },
+          include: {
+            events: {
+              orderBy: { version: 'asc' },
+              include: { statementRow: { select: { seq: true } } },
+            },
+          },
           orderBy: { createdAt: 'asc' },
+        })
+      : [];
+    const movementCheck = includeBankChoices
+      ? allChecks.find((c) => c.settlesByMovement)
+      : undefined;
+    const collectionAccounts = movementCheck
+      ? await tx.financeSettlementAccount.findMany({
+          where: checkBankAccounts(
+            movementCheck.bookId,
+            movementCheck.branchId,
+          ),
+          select: { id: true, title: true, currencyCode: true },
+          orderBy: { title: 'asc' },
+        })
+      : [];
+    const payableChecks = includeBankChoices
+      ? allChecks.filter(
+          (c) =>
+            c.settlesByMovement &&
+            c.purchaseId &&
+            !['REPLACED', 'CLEARED', 'CANCELLED', 'RETURNED'].includes(
+              c.status,
+            ),
+        )
+      : [];
+    const supplierPayments = payableChecks.length
+      ? await tx.financeSupplierPaymentRevision.findMany({
+          where: { OR: payableChecks.map(supplierChequePayments) },
+          orderBy: { transferAt: 'desc' },
+          select: {
+            id: true,
+            purchaseId: true,
+            accountId: true,
+            paymentReference: true,
+            transferAt: true,
+            paidAmount: true,
+            account: { select: { bankId: true, currencyCode: true } },
+          },
         })
       : [];
     const amendment = await tx.financeOperationalRequest.findFirst({
@@ -447,6 +513,23 @@ export class FinanceContractWorkflow {
         ? await this.instruments(tx, contractId)
         : [],
       checks: allChecks.map((r) => ({
+        settlesByMovement: r.settlesByMovement,
+        supplierPayments: supplierPayments
+          .filter(
+            (p) =>
+              p.purchaseId === r.purchaseId &&
+              p.account?.bankId === r.bankId &&
+              p.account.currencyCode === r.currencyCode &&
+              (p.paymentReference === r.number ||
+                p.paymentReference === r.secureIdentifier),
+          )
+          .map((p) => ({
+            id: p.id,
+            accountId: p.accountId!,
+            amount: p.paidAmount!.toString(),
+            transferAt: p.transferAt!.toISOString(),
+            reference: p.paymentReference!,
+          })),
         type: r.type,
         description: r.description,
         location: r.location,
@@ -457,6 +540,7 @@ export class FinanceContractWorkflow {
           reason: e.reason,
           occurredAt: e.occurredAt.toISOString(),
           amount: (e.snapshot as { amount?: string })?.amount ?? null,
+          statementSequence: e.statementRow?.seq ?? null,
         })),
         id: r.id,
         number: r.number,
@@ -471,6 +555,9 @@ export class FinanceContractWorkflow {
         status: r.status,
         replacementOfId: r.replacementOfId,
       })),
+      collectionAccounts: collectionAccounts.flatMap((a) =>
+        a.currencyCode ? [{ ...a, currencyCode: a.currencyCode }] : [],
+      ),
     };
   }
 
@@ -726,7 +813,14 @@ export class FinanceContractWorkflow {
   async read(contractId: string, actor: AuthenticatedActor) {
     return this.db.client.$transaction(async (tx) => {
       await this.authorized(tx, v.uuid(contractId)!, actor, 'finance.read');
-      return this.view(tx, contractId);
+      return this.view(
+        tx,
+        contractId,
+        new Date(),
+        true,
+        actor.permissions.includes('finance.receipt.approve') &&
+          actor.permissions.includes('finance.request.manage'),
+      );
     });
   }
 
@@ -1065,6 +1159,9 @@ export class FinanceContractWorkflow {
       command.documentId ?? null,
       command.documentVersionId ?? null,
       command.amount ?? null,
+      ...(command.bankAccountId || command.supplierPaymentId
+        ? [command.bankAccountId ?? null, command.supplierPaymentId ?? null]
+        : []),
     ]);
     return this.db.client.$transaction(async (tx) => {
       let check = await tx.financeCheck.findUnique({
@@ -1099,6 +1196,7 @@ export class FinanceContractWorkflow {
         version: { increment: 1 },
       };
       const bankAction = BANK_CHECK_ACTIONS.some((a) => a === command.action);
+      let movement: Awaited<ReturnType<typeof postCheckMovement>> | undefined;
       if (
         bankAction &&
         (!actor.permissions.includes('finance.receipt.approve') ||
@@ -1151,7 +1249,12 @@ export class FinanceContractWorkflow {
         const last = previous.at(-1)?.action;
         const sameProof = previous.some(
           (e) =>
-            e.action === command.action &&
+            (e.action === command.action ||
+              (check.settlesByMovement &&
+                e.bankAmount !== null &&
+                ['PARTIALLY_CLEARED', 'CLEARED', 'BANK_DEBIT'].includes(
+                  command.action,
+                ))) &&
             (e.snapshot as { documentVersionId?: string })
               ?.documentVersionId === command.documentVersionId,
         );
@@ -1172,9 +1275,12 @@ export class FinanceContractWorkflow {
             break;
           case 'BOUNCED':
             if (
-              !['DEPOSITED', 'PARTIALLY_CLEARED', 'HANDED_OVER'].includes(
-                last ?? '',
-              )
+              ![
+                'DEPOSITED',
+                'PARTIALLY_CLEARED',
+                'HANDED_OVER',
+                'BANK_DEBIT',
+              ].includes(last ?? '')
             )
               throw new ConflictException();
             changed.status = 'BOUNCED';
@@ -1211,6 +1317,16 @@ export class FinanceContractWorkflow {
             )
               throw new ConflictException(
                 'مبلغ با مانده واقعی چک سازگار نیست.',
+              );
+            if (check.settlesByMovement)
+              movement = await postCheckMovement(
+                tx,
+                check,
+                command,
+                occurredAt,
+                amount,
+                actor.userId,
+                fingerprint,
               );
             changed.status = total.eq(check.amount)
               ? 'CLEARED'
@@ -1263,6 +1379,7 @@ export class FinanceContractWorkflow {
           id,
           checkId,
           version: check.version + 1,
+          ...movement,
           action: command.action,
           actorId: actor.userId,
           reason,
@@ -1390,6 +1507,7 @@ export class FinanceContractWorkflow {
           contractId: original.contractId,
           cycleId: original.cycleId,
           type: original.type,
+          settlesByMovement: original.settlesByMovement,
           required: original.required,
           purchaseId: original.purchaseId,
           replacementOfId: original.id,

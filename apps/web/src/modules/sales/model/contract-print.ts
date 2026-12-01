@@ -195,7 +195,7 @@ export function contractPrintHtml(
           })
           .join('')}`
       : '';
-  const agreedTerms =
+  const agreedSchedule =
     c.paymentTerms?.version === 2
       ? c.paymentTerms.plans
           .map(
@@ -222,6 +222,15 @@ export function contractPrintHtml(
           )
           .join('')
       : '';
+  const acceptedPolicy =
+    c.paymentTerms?.version === 2
+      ? c.paymentTerms.cancellationPolicy
+      : undefined;
+  const agreedTerms =
+    agreedSchedule +
+    (acceptedPolicy
+      ? `<p class="note">شرایط استرداد · نسخه ${e(String(acceptedPolicy.version))} · ${e(acceptedPolicy.text)}</p>`
+      : '');
   const kind = (k: string) =>
     ({
       FLIGHT: 'پرواز',

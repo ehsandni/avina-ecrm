@@ -1614,6 +1614,10 @@ export class SalesRepository {
           );
         if (payment.status === 'FINANCE_VOIDED')
           throw new ConflictException('این دریافت باطل شده است.');
+        if (payment.status === 'CHECK_INSTRUMENT')
+          throw new ConflictException(
+            'وصول‌های این چک در خزانه به‌صورت دریافت مستقل ثبت می‌شوند.',
+          );
         if (payment.financeConfirmedByRef) {
           if (payment.financeReceiptAccountId !== event.receiptAccountId)
             throw new ConflictException(

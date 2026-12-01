@@ -219,6 +219,16 @@ export class FinanceContractCases {
           reservations: packet,
           reservationFingerprint: reservationFingerprint(packet),
           outcomes,
+          ...(input.kind === 'CANCELLATION_RESULT'
+            ? {
+                refundReview: {
+                  status: facts.terms.cancellationPolicy
+                    ? 'FINANCE_REVIEW_REQUIRED'
+                    : 'POLICY_UNDETERMINED',
+                  acceptedPolicy: facts.terms.cancellationPolicy ?? null,
+                },
+              }
+            : {}),
           reason,
         }),
       );

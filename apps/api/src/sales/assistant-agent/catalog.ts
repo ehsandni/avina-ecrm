@@ -52,7 +52,7 @@ export const AGENT_SOURCES = {
   },
   payments: {
     description:
-      'Recorded payment entries, not receipt documents. Exact statuses: SCHEDULED, PENDING_FINANCE_CONFIRMATION, FINANCE_CONFIRMED, FINANCE_REJECTED, FINANCE_VOIDED. FINANCE_CONFIRMED alone means approved funds; pending/rejected/voided entries are not approved funds. For a status comparison GROUP BY status,currency_code and SUM(amount); SELECT currency_code even when WHERE fixes one currency. contract_id is a UUID referencing contracts.id, never a human contract number. Due date is the payment schedule. Cross-contract receipt allocations are not included: do not derive outstanding balance from these rows.',
+      'Recorded payment entries, not receipt documents. Exact statuses: SCHEDULED, PENDING_FINANCE_CONFIRMATION, FINANCE_CONFIRMED, FINANCE_REJECTED, FINANCE_VOIDED, CHECK_INSTRUMENT. FINANCE_CONFIRMED alone means approved funds. CHECK_INSTRUMENT retains a cheque face amount and must be excluded from collected funds and pending scheduled receipts. For a status comparison GROUP BY status,currency_code and SUM(amount); SELECT currency_code even when WHERE fixes one currency. contract_id is a UUID referencing contracts.id, never a human contract number. Due date is the payment schedule. Cross-contract receipt allocations are not included: do not derive outstanding balance from these rows.',
     columns: [
       'id',
       'contract_id',

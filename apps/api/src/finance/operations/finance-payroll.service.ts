@@ -105,8 +105,41 @@ export class FinancePayrollService {
       )?.bookId !== currentFinanceFiscalRequest()?.bookId
     )
       throw new NotFoundException('درخواست در شرکت فعال در دسترس نیست.');
+    const refunds =
+      row.kind === 'CANCELLATION_RESULT' && row.contractId
+        ? await this.database.client.financeOperationalRequest.findMany({
+            where: {
+              kind: 'REFUND',
+              branchId: row.branchId,
+              refundReceipt: { contractId: row.contractId },
+              fiscalPeriodId: row.fiscalPeriodId,
+              AND: [(await this.companies?.operationalWhere(actor)) ?? {}],
+            },
+            select: {
+              id: true,
+              title: true,
+              currencyCode: true,
+              status: true,
+              amount: true,
+              revisions: {
+                orderBy: { version: 'desc' },
+                take: 1,
+                select: { cumulativePaid: true },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          })
+        : [];
     return {
       id: row.id,
+      contractRefunds: refunds.map((r) => ({
+        id: r.id,
+        title: r.title,
+        currencyCode: r.currencyCode,
+        status: r.status,
+        requested: r.amount.toString(),
+        paid: r.revisions[0]?.cumulativePaid.toString() ?? '0',
+      })),
       version: row.version,
       status: row.status,
       amount: row.amount.toString(),
@@ -117,7 +150,7 @@ export class FinancePayrollService {
       reference: row.reference,
       requesterId: row.requesterId,
       documentId: row.documentId,
-      dueAt: row.dueAt!.toISOString(),
+      dueAt: row.dueAt?.toISOString() ?? null,
       kind: row.kind,
       missionFinance: row.kind === MISSION_PETTY_KIND && !!row.hrRecordId,
       caseSummary: row.contractId

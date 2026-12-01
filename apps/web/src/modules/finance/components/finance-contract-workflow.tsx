@@ -144,6 +144,7 @@ export function FinanceContractWorkflowPanel({
   const [proofs, setProofs] = useState<
     Record<string, { documentId: string; documentVersionId: string }>
   >({});
+  const [bankSources, setBankSources] = useState<Record<string, string>>({});
   const pending = useRef<{ key: string; operationId: string } | null>(null);
   const query = useQuery({
     queryKey: ['finance-contract-workflow', fiscal?.key, contractId],
@@ -181,6 +182,7 @@ export function FinanceContractWorkflowPanel({
       setReason('');
       setPhysicalAt('');
       setBankAmount('');
+      setBankSources({});
       await query.refetch();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'عملیات ناموفق بود.');
@@ -197,6 +199,12 @@ export function FinanceContractWorkflowPanel({
       aria-label="مجوزها و تضامین قرارداد"
     >
       <h4 className="font-bold">مجوزها و تضامین قرارداد</h4>
+      {view.balances.map((balance) => (
+        <p key={balance.currencyCode}>
+          دریافت تأییدشده {formatSalesMoney(balance.confirmedPaid)} · ماندهٔ
+          قرارداد {formatSalesMoney(balance.outstanding)} {balance.currencyCode}
+        </p>
+      ))}
       <p>
         رزرواسیون {view.reservationAllowed ? 'مجاز' : 'در انتظار تأیید'} · صدور
         مدارک {view.issueAllowed ? 'مجاز' : 'در انتظار تأیید'} · تحویل مدارک{' '}
@@ -530,6 +538,8 @@ export function FinanceContractWorkflowPanel({
                   )[e.action]}{' '}
                 · {new Date(e.occurredAt).toLocaleString('fa-IR')} · {e.reason}{' '}
                 {e.amount}
+                {e.statementSequence != null &&
+                  ' · ردیف صورتحساب ' + e.statementSequence}
               </p>
             ))}
           </details>
@@ -557,6 +567,51 @@ export function FinanceContractWorkflowPanel({
                     setProofs({ ...proofs, [check.id]: proof })
                   }
                 />
+                {check.settlesByMovement &&
+                  permissions.includes('finance.receipt.approve') && (
+                    <label className="grid gap-1">
+                      {check.type === 'PAYABLE'
+                        ? 'پرداخت ثبت‌شدهٔ خرید با مرجع شماره چک یا شناسه صیادی'
+                        : 'حساب بانکی دریافت‌کننده وجه چک'}
+                      <select
+                        className="border p-2"
+                        value={bankSources[check.id] ?? ''}
+                        onChange={(e) => {
+                          setBankSources({
+                            ...bankSources,
+                            [check.id]: e.target.value,
+                          });
+                          const p = check.supplierPayments.find(
+                            (p) => p.id === e.target.value,
+                          );
+                          if (p) {
+                            setBankAmount(p.amount);
+                            setPhysicalAt(p.transferAt);
+                          }
+                        }}
+                      >
+                        <option value="">انتخاب کنید</option>
+                        {check.type === 'PAYABLE'
+                          ? check.supplierPayments.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.reference} · {formatSalesMoney(p.amount)} ·{' '}
+                                {new Date(p.transferAt).toLocaleDateString(
+                                  'fa-IR',
+                                )}
+                              </option>
+                            ))
+                          : view.collectionAccounts
+                              .filter(
+                                (a) => a.currencyCode === check.currencyCode,
+                              )
+                              .map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.title} · {a.currencyCode}
+                                </option>
+                              ))}
+                      </select>
+                    </label>
+                  )}
                 <div className="flex flex-wrap gap-2">
                   {(
                     Object.keys(actionLabels) as FinanceCheckCommand['action'][]
@@ -588,6 +643,14 @@ export function FinanceContractWorkflowPanel({
                         disabled={
                           busy ||
                           !reason.trim() ||
+                          ([
+                            'BANK_DEBIT',
+                            'CLEARED',
+                            'PARTIALLY_CLEARED',
+                          ].includes(action) &&
+                            (!bankAmount ||
+                              (check.settlesByMovement &&
+                                !bankSources[check.id]))) ||
                           ((action.includes('APPROVED') ||
                             action.includes('REJECTED')) &&
                             !permissions.includes('finance.receipt.approve')) ||
@@ -608,7 +671,20 @@ export function FinanceContractWorkflowPanel({
                                 'CLEARED',
                                 'PARTIALLY_CLEARED',
                               ].includes(action)
-                                ? { amount: bankAmount }
+                                ? {
+                                    amount: bankAmount,
+                                    ...(check.settlesByMovement
+                                      ? check.type === 'PAYABLE'
+                                        ? {
+                                            supplierPaymentId:
+                                              bankSources[check.id],
+                                          }
+                                        : {
+                                            bankAccountId:
+                                              bankSources[check.id],
+                                          }
+                                      : {}),
+                                  }
                                 : {}),
                               ...(action === 'ORIGINAL_RECEIVED' ||
                               BANK_CHECK_ACTIONS.some((a) => a === action)

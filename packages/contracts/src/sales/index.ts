@@ -84,6 +84,7 @@ export type SalesPaymentMethod =
   | 'CHECK'
   | 'OTHER';
 export type SalesPaymentStatus =
+  | 'CHECK_INSTRUMENT'
   | 'SCHEDULED'
   | 'PENDING_FINANCE_CONFIRMATION'
   | 'FINANCE_CONFIRMED'
