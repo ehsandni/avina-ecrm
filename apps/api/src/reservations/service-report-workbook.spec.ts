@@ -106,7 +106,6 @@ it('exports only hotel columns when the hotel service is selected', () => {
     hotelName: 'Hotel',
     checkInDate: '2026-11-10',
     checkOutDate: '2026-11-14',
-    pnr: 'TESTPNR',
   });
 
   const xml = sheet([hotel], true);
@@ -121,7 +120,6 @@ it('exports only hotel columns when the hotel service is selected', () => {
     'PNR',
     'شماره پرواز',
     '00001',
-    'TESTPNR',
     'Airline',
     'T1',
     'Origin',
