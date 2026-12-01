@@ -27,12 +27,10 @@ afterEach(() => {
 describe('customers browser client', () => {
   it('sends a versioned DELETE for the selected customer', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        json: async () => ({ data: { id: 'selected' } }),
-      });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { id: 'selected' } }),
+    });
     vi.stubGlobal('fetch', fetchMock);
     await customersApi.remove('selected', 3);
     expect(fetchMock).toHaveBeenCalledWith(

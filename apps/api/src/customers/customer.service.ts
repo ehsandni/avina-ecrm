@@ -1,4 +1,5 @@
 import { MasterDataService } from '../master-data/master-data.service';
+import { isForeignKeyDependencyError } from '../database/foreign-key-error';
 import type { LedgerCompanyView } from '@nora/contracts';
 import { IamFinanceDirectory } from '../iam/iam-finance-directory';
 import {
@@ -1781,7 +1782,7 @@ export class CustomerService {
       if (!removed) throw conflict();
       return { data: { id } };
     } catch (error) {
-      if (prismaCode(error) === 'P2003')
+      if (isForeignKeyDependencyError(error))
         throw new ConflictException(
           'رکورد دیگری به این پرونده وابسته است. می‌توانید پرونده را غیرفعال کنید.',
         );

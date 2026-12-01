@@ -3,6 +3,7 @@ import { createDatabaseClient } from '@nora/database';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { describe, it, expect } from 'vitest';
 import { CustomerRepository } from './customer.repository';
+import { isForeignKeyDependencyError } from '../database/foreign-key-error';
 import {
   dossierSalesScope,
   readSalesCustomerDossier,
@@ -100,9 +101,9 @@ describe.skipIf(process.env.NORA_RUN_REPORTING_POSTGRES_TESTS !== '1')(
           where: { id: sibling },
           data: { mergedIntoId: id },
         });
-        await expect(repo.remove(id, 1, [branch], user)).rejects.toMatchObject({
-          code: 'P2003',
-        });
+        await expect(repo.remove(id, 1, [branch], user)).rejects.toSatisfy(
+          isForeignKeyDependencyError,
+        );
         await expect(
           db.customerStatusHistory.count({ where: { customerId: id } }),
         ).resolves.toBe(1);
