@@ -1,3 +1,7 @@
+## Finance-approved website travel documents
+
+Sales can open the passenger document panel for a website reservation after Finance authorizes delivery, including while its sales contract is awaiting confirmation.
+
 ## Nora production report acceptance (PC-C, 2026-11-29)
 
 Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.
