@@ -885,7 +885,7 @@ export class CustomerRepository {
         data: {
           actorUserId,
           actorBranchId: customer.ownerBranchId,
-          traceId,
+          traceId: traceId ?? null,
           action: 'customers.delete',
           entityType: 'customer',
           entityId: id,
