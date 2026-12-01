@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { ManifestExport } from '../components/manifest-export';
 import { ConnectedIssuedTicketsWorkspace } from '@/modules/ticket-catalog/components/issued-tickets-workspace';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
@@ -22,24 +21,11 @@ function ScopedReservationReport() {
     actor?.userId,
     actor?.branchIds,
   ]);
-  return <ReservationReportContent key={key} />;
-}
-
-function ReservationReportContent() {
-  const [showFloating, setShowFloating] = useState(false);
-
   return (
-    <div className="grid gap-4">
-      <label className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm font-medium">
-        <input
-          type="checkbox"
-          checked={showFloating}
-          onChange={(event) => setShowFloating(event.target.checked)}
-        />
-        نمایش گزارش پروازهای شناور
-      </label>
-      {showFloating && <ManifestExport flightSupplyType="FLOATING" />}
-      <ConnectedIssuedTicketsWorkspace exposeReportContext />
-    </div>
+    <ConnectedIssuedTicketsWorkspace
+      key={key}
+      exposeReportContext
+      floatingReport={<ManifestExport flightSupplyType="FLOATING" />}
+    />
   );
 }

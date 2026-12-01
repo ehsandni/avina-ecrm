@@ -13826,3 +13826,7 @@ Move floating export to Reservation Reports and keep the charter manifest in Res
 ## RESERVATION-REPORT-DATE-LAYOUT-1201 — PC-A
 
 Reserve the reservation report filter layout, result status badges, per-route breakdown and corresponding guide text. Sequence the hotel-only workbook columns after the details-only export in PR #2004. Keep report filters, permission checks, existing report rows and mixed-service exports intact. No migration or dependency changes.
+
+## FLOATING-REPORT-TOGGLE-1201 — PC-A
+
+Reserve the reservation report controls and focused UI regression. Show the floating report toggle beside Search for Flight only. No API, migration or dependency changes.
