@@ -723,6 +723,51 @@ export class CustomerService {
     };
   }
 
+  async identityNumbers(
+    id: string,
+    actor: AuthenticatedActor,
+    traceId?: string,
+  ) {
+    if (
+      !actor.permissions.includes('customers.read') ||
+      !actor.permissions.includes('customers.sensitive.read')
+    )
+      throw new ForbiddenException();
+    const row = await this.repository.find(id, actor.branchIds);
+    if (!row) throw new NotFoundException();
+    const nationalId = hasAccessControl(
+      actor.permissions,
+      'field.customers.nationalId',
+    )
+      ? this.nationalIdProtector.decrypt(row)
+      : null;
+    const passportNumber = hasAccessControl(
+      actor.permissions,
+      'field.customers.passportNumber',
+    )
+      ? this.nationalIdProtector.decryptPassportNumber({
+          passportNumberEncrypted: row.passportNumberEncrypted ?? null,
+          passportNumberIv: row.passportNumberIv ?? null,
+          passportNumberAuthTag: row.passportNumberAuthTag ?? null,
+          passportNumberKeyVersion: row.passportNumberKeyVersion ?? null,
+        })
+      : null;
+    const data = { nationalId, passportNumber };
+    const fields = Object.keys(data).filter(
+      (key) => data[key as keyof typeof data] != null,
+    );
+    if (fields.length)
+      await this.repository.auditSensitiveRead(
+        row.id,
+        actor.userId,
+        row.ownerBranchId,
+        'customer-verification',
+        traceId,
+        fields,
+      );
+    return { data };
+  }
+
   async ledgerCompany(
     id: string,
     branchId: string,
@@ -1087,6 +1132,21 @@ export class CustomerService {
       true,
       true,
     );
+    const identity = await this.websiteIdentity(
+      branch,
+      prepared,
+      national,
+      passport,
+    );
+    return identity.valid ? { valid: true } : identity;
+  }
+
+  private async websiteIdentity(
+    branch: string,
+    prepared: Record<string, unknown>,
+    national?: ProtectedNationalId,
+    passport?: ProtectedPassportNumber,
+  ) {
     const candidates = await this.repository.websiteIdentityCandidates(
       national?.nationalIdFingerprint,
       passport?.passportNumberFingerprint,
@@ -1103,7 +1163,7 @@ export class CustomerService {
         existing.mergedIntoId ||
         existing.kind !== 'PERSON')
     )
-      return { valid: false, code: 'IDENTITY_REVIEW_REQUIRED' };
+      return { valid: false as const, code: 'IDENTITY_REVIEW_REQUIRED' };
     const passportOwner =
       passport &&
       candidates.find(
@@ -1116,13 +1176,13 @@ export class CustomerService {
         branch,
         prepared,
       );
-      if (matched) return { valid: true };
+      if (matched) return { valid: true as const, matched };
     }
     if (passportOwner && passportOwner.id !== existing?.id)
-      return { valid: false, code: 'CUSTOMER_PASSPORT_NUMBER_EXISTS' };
+      return { valid: false as const, code: 'CUSTOMER_PASSPORT_NUMBER_EXISTS' };
     // The existing website sync owns updates to the same national-ID profile.
     // Do not reintroduce the retired strict name/DOB registration lookup here.
-    return { valid: true };
+    return { valid: true as const };
   }
 
   private async matchWebsitePassport(
@@ -1184,17 +1244,44 @@ export class CustomerService {
           .map((field) => [field, input[field]]),
       ),
     };
+    const national = passenger.nationalId
+      ? this.nationalIdProtector.protect(passenger.nationalId)
+      : undefined;
     const passport = passenger.passportNumber
       ? this.nationalIdProtector.protectPassportNumber(passenger.passportNumber)
       : undefined;
     const prepared = prepareMutation(
       passenger,
       true,
-      undefined,
+      national,
       passport,
       true,
       true,
     );
+    if (!national && !passport) throw new BadRequestException();
+    const identity = await this.websiteIdentity(
+      branch,
+      prepared,
+      national,
+      passport,
+    );
+    if (!identity.valid) {
+      throw new ConflictException({
+        code: identity.code,
+        message:
+          identity.code === 'CUSTOMER_PASSPORT_NUMBER_EXISTS'
+            ? 'برای این شماره پاسپورت قبلاً پرونده ثبت شده است.'
+            : 'برای این کد ملی قبلاً پرونده ثبت شده است.',
+      });
+    }
+    if (identity.matched) {
+      return {
+        data: {
+          id: identity.matched.id,
+          displayName: identity.matched.displayName,
+        },
+      };
+    }
     const allowed = new Set([
       'firstName',
       'lastName',
@@ -1210,7 +1297,7 @@ export class CustomerService {
     const patch = Object.fromEntries(
       Object.entries(prepared).filter(([field]) => allowed.has(field)),
     );
-    if (!passenger.nationalId) {
+    if (!national) {
       if (!passport) throw new BadRequestException();
       const match = () =>
         this.matchWebsitePassport(
@@ -1218,9 +1305,6 @@ export class CustomerService {
           branch,
           prepared,
         );
-      const existing = await match();
-      if (existing)
-        return { data: { id: existing.id, displayName: existing.displayName } };
       try {
         return await this.createForSales(passenger, scoped, branch, traceId);
       } catch (error) {
@@ -1232,9 +1316,7 @@ export class CustomerService {
         };
       }
     }
-    const fingerprint = this.nationalIdProtector.protect(
-      passenger.nationalId,
-    ).nationalIdFingerprint;
+    const fingerprint = national.nationalIdFingerprint;
     for (let attempt = 0; attempt < 3; attempt++) {
       const existing = await this.repository.findRegistration(fingerprint, [
         branch,

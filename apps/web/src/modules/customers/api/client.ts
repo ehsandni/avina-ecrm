@@ -227,6 +227,11 @@ export const customersApi = {
           : undefined,
     );
   },
+  identityNumbers(id: string, signal: AbortSignal) {
+    return request<{
+      data: Pick<CustomerDetail, 'nationalId' | 'passportNumber'>;
+    }>(`/${encodeURIComponent(id)}/identity-numbers`, { signal });
+  },
   statusHistory(id: string) {
     return request<CustomerStatusHistoryResponse>(
       `/${encodeURIComponent(id)}/status-history`,

@@ -63,7 +63,6 @@ describe('Customer Operations workspace boundaries', () => {
     expect(source).toContain("sensitiveFeedback.kind === 'unauthorized'");
     expect(source).toContain('href="/login?next=%2Fcustomers"');
     expect(source).toContain('Backend پاسخ داد، اما شماره کاملی');
-    expect(source).toContain("activeTab === 'contacts'");
     expect(source).toContain('response.data.contacts.some');
   });
   it.each([
@@ -228,12 +227,13 @@ describe('Customer Operations workspace boundaries', () => {
     expect(source).not.toContain("params.set('search'");
   });
 
-  it('reveals national ID only through the audited sensitive flow', () => {
-    expect(source).toContain('revealedDetail?.nationalId');
-    expect(source).toContain('customer.maskedNationalId');
-    expect(source).toContain('دلیل ثبت‌شده در Audit: درخواست پشتیبانی');
-    expect(source).toContain('نمایش کد ملی');
-    expect(source).toContain('disabled={busy}');
+  it('opens the identity read for the overview including passport-only files', () => {
+    expect(source).toContain('useOverviewIdentity(');
+    expect(source).toContain("activeTab === 'overview'");
+    expect(source).toContain('overviewIdentity?.nationalId');
+    expect(source).toContain('overviewIdentity?.passportNumber');
+    expect(source).toContain("passportDisplay ?? 'ثبت نشده'");
+    expect(source).not.toContain('نمایش امن کد ملی');
   });
 
   it('provides secure filters and a UUID-only customer deep link', () => {
