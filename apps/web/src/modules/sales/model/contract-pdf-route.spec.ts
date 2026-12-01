@@ -49,6 +49,25 @@ describe('Saved contract PDF download route', () => {
     expect(r.status).toBe(403);
     expect(mocks.render).not.toHaveBeenCalled();
   });
+  it('downloads a saved draft privately without creating a share document', async () => {
+    const draft = {
+      ...printFixture,
+      contract: { ...printFixture.contract, status: 'DRAFT' },
+    };
+    mocks.fetch.mockImplementation(async (url: string) =>
+      url.endsWith('/output?mode=sales-preview')
+        ? Response.json({ data: draft })
+        : new Response('', { status: 403 }),
+    );
+    mocks.render.mockResolvedValue(Buffer.from('%PDF-draft'));
+    const r = await GET(new Request('http://web.test?mode=sales-preview'), {
+      params: Promise.resolve({ id }),
+    });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-disposition')).toContain('draft-contract-');
+    expect(mocks.share).not.toHaveBeenCalled();
+    expect(await r.text()).toBe('%PDF-draft');
+  });
   it('downloads actual bytes with private attachment headers from saved output', async () => {
     // Route enrichment uses hotel-owned city references; authorization remains upstream.
     mocks.fetch.mockImplementation(async (url: string) =>

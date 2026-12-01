@@ -113,6 +113,7 @@ export class SalesController {
     );
     return {
       data: {
+        contractStatus: contract.status,
         deliverable:
           authorization.approved &&
           !['CANCELLED', 'DRAFT', 'PENDING_CONFIRMATION'].includes(
@@ -174,7 +175,9 @@ export class SalesController {
       id,
       request.actor,
       traceId,
-      mode === 'reservation-preview',
+      mode === 'reservation-preview' || mode === 'sales-preview'
+        ? mode
+        : undefined,
     );
   }
 

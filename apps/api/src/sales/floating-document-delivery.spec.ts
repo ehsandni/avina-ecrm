@@ -74,6 +74,19 @@ it.each([true, false])(
     expect(x.floatingDocumentOutput).not.toHaveBeenCalled();
   },
 );
+it('returns website draft readiness without issuing travel documents even when finance has approved', async () => {
+  const x = setup();
+  x.detail.mockResolvedValue({
+    data: Object.assign({ branchId: 'branch' }, { status: 'DRAFT' }),
+  });
+  const result = await x.controller.documentReadiness('contract', request);
+  expect(result.data).toMatchObject({
+    contractStatus: 'DRAFT',
+    deliverable: false,
+    financeApproved: true,
+  });
+  expect(x.issueFloatingForDelivery).not.toHaveBeenCalled();
+});
 it.each(['finance', 'cancelled', 'sales'])(
   'does not issue documents when %s access is blocked',
   async (kind) => {
