@@ -266,6 +266,17 @@ export class CustomersController {
     return this.dossier.read(id, request.actor);
   }
 
+  @Get(':id/identity-numbers')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('customers.read', 'customers.sensitive.read')
+  identityNumbers(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Headers('x-request-id') traceId?: string,
+  ) {
+    return this.service.identityNumbers(id, request.actor, traceId);
+  }
+
   @Get(':id')
   @Header('Cache-Control', 'private, no-store')
   @Header('Vary', 'Cookie')
