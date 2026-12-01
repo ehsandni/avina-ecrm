@@ -562,6 +562,64 @@ describe('MarketingRecordsService durable boundaries', () => {
 });
 
 describe('CustomerAffairsMarketingIntakeService owner boundary', () => {
+  it('reveals only the selected in-scope phone to a sensitive-contact reader', async () => {
+    const findFirst = vi.fn().mockResolvedValueOnce(null).mockResolvedValue({
+      branchId,
+      version: 3,
+      phoneEncrypted: 'cipher',
+      phoneIv: 'iv',
+      phoneAuthTag: 'tag',
+      phoneKeyVersion: 1,
+    });
+    const decrypt = vi.fn().mockReturnValue('09120000000');
+    const audit = vi.fn();
+    const intake = new CustomerAffairsMarketingIntakeService(
+      {
+        client: {
+          customerAffairsMarketingIntake: { findFirst },
+          customerAffairsAuditEvent: { create: audit },
+        },
+      } as unknown as DatabaseService,
+      { decrypt } as unknown as CustomerContactCrypto,
+      {} as MarketingRecordsService,
+    );
+    const read = ['customer_affairs.lead.read', 'marketing.audience.read'];
+    await expect(intake.phone('lead', actor(read))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(findFirst).not.toHaveBeenCalled();
+    const viewer = actor([...read, 'customers.sensitive.read']);
+    await expect(intake.phone('outside', viewer)).rejects.toThrow(
+      'سرنخ پیدا نشد.',
+    );
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'outside', branchId: { in: [branchId] } },
+      }),
+    );
+    expect(decrypt).not.toHaveBeenCalled();
+    await expect(intake.phone('lead', viewer)).resolves.toEqual({
+      data: { phone: '09120000000' },
+    });
+    expect(decrypt).toHaveBeenCalledWith({
+      type: 'PHONE',
+      encryptedValue: 'cipher',
+      encryptionIv: 'iv',
+      encryptionAuthTag: 'tag',
+      encryptionKeyVersion: 1,
+    });
+    expect(audit).toHaveBeenCalledWith({
+      data: {
+        actorUserId: userId,
+        branchId,
+        entityType: 'MARKETING_INTAKE',
+        entityId: 'lead',
+        version: 3,
+        action: 'READ_CONTACT_PHONE',
+      },
+    });
+  });
+
   it('requires both Customer Affairs and Marketing permission even for a replay', async () => {
     const transaction = vi.fn();
     const intake = new CustomerAffairsMarketingIntakeService(
