@@ -40,6 +40,7 @@ import { issuedColumns, issuedValues } from './issued-ticket-report';
 import { buildIssuedTicketWorkbook } from './issued-ticket-workbook';
 import { buildServiceReportWorkbook } from './service-report-workbook';
 import { ReservationTicketDocumentsService } from './reservation-ticket-documents';
+import { IssuedDocumentReportController } from './issued-document-report.controller';
 import {
   SalesReservationTableModule,
   SalesReservationTableService,
@@ -978,6 +979,7 @@ export class ReservationRequestsController {
     TicketRuntimeModule,
   ],
   controllers: [
+    IssuedDocumentReportController,
     ReservationInsuranceController,
     StandaloneInsuranceController,
     InsuranceDocumentsController,

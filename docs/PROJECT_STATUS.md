@@ -6,6 +6,10 @@ Sales can open the passenger document panel for a website reservation after Fina
 
 Renumbered 1,590 customer and passenger dossiers in creation order, from 4000001 through 4001590. The database counter advances on a successful insert. A private backup preserves the previous code mapping. The identity audit found no repeated national ID or passport fingerprints and no confirmed duplicate candidates. Website sync now checks identity conflicts before trying to create a passenger.
 
+## Nora report definitions and evidence (PC-C, 2026-12-01)
+
+The 29 November production run remains the baseline (178 independently verified answers out of 220). Staff clarified independent ticket-leg cancellation, supplier transfer identity, the Visa reference catalogue, open personal work, expert-assigned contract ownership and the limits of recorded document handover. This change routes those questions to the relevant owner or explains the missing operational record. It does not create new business transactions or require a migration. Acceptance is measured against fresh production observations after promotion.
+
 ## Nora production report acceptance (PC-C, 2026-11-29)
 
 Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.
@@ -15,6 +19,10 @@ Production API and Web run the reviewed reporting changes through #1983 (`7ffefc
 All 220 versioned questions were asked through production Nora with the system administrator in the all-companies scope. Independent references confirmed **178 of 220**. The other 42 comprised 17 partial results, 10 clarifications, 10 denied reads and five unavailable results. They remain open. One changing call count was rechecked between stable native snapshots. Both receipts were retained. The complete fortnight sales list and statuses, monthly currency totals, verified-payment window, latest registered contract, and distinct finalized contract/hotel count and branch split reconciled. The profit report was validated for its stated scope and cost-coverage limits.
 
 Open topics by question count are registered company ownership (11), tickets and vouchers (8), document readiness and actual handover (6), Visa unit queues and referrals (14), and open tasks (3). Use the recorded business definitions for actual supplier payments, document readiness and registered ownership. Obtain the source of actual passenger handover and the outstanding scope decisions before expanding those metrics. The private row-by-row HTML report, machine-readable comparison, independent query scripts and UI receipts remain in the acceptance workspace on the device running the tests (`release-1983`). Customer records and session evidence are kept outside Git.
+
+## Reservations service filter (PC-A, 2026-12-01)
+
+The request filter lists Hotel and Flight below All Services and displays «پرواز» for flight. Reservations workspace and translation coverage passed (35 tests).
 
 ## Nora hotel booking reports (PC-C, 2026-11-29)
 

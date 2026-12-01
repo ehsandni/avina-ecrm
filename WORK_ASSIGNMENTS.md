@@ -8,6 +8,16 @@ PC-D · Sales website contract preview, private draft PDF and travel-document re
 
 Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
 
+## NORA-REPORT-DEFINITIONS-1201 — PC-C — ACTIVE
+
+Base ee71b408f, branch codex/pc-c-nora-report-definitions-1201. Reserve Nora Web reporting intent, native read adapters, answer formatting, focused tests, report labels and current atlas/workflow fingerprints. Consume the existing owner-authorized APIs for ticket segments, vouchers, workbench open work and registered ownership. Any necessary additive GET-only owner projection must preserve existing callers and session scoping. Record staff-confirmed Visa and delivery limitations and independently reconcile production answers. No migration, dependency change or write workflow. Existing local changes in sales.module.ts, report-search-index.mjs and the untracked Python cache belong to other work.
+
+Producer/consumer reservation: Tasks automation-tasks.service.ts and Workbench workbench.controller.ts provide an additive authenticated GET projection of the actor's assigned open work for the Nora reader. Finance supplier-transaction-report.ts and its spec preserve canonical transfer identity across payment mirrors. Nora's new owner-registered-ownership.ts and spec distinguish an explicit null issuer from absent or inaccessible data. No expansion of the actor's native scope.
+
+Reservations read projection: issued-document-report.controller.ts and its tests, registration in reservations-runtime.module.ts, and the Sales public reference issued-document-scope.public.ts. Nora consumes GET /reservations/reports/issued-documents and retains native Sales visibility. Scope includes new owner-travel-document-report.ts, its spec, and docs/tasks/NORA-TRAVEL-DOCUMENT-REPORT-1201.md. Existing panel endpoints are unchanged.
+
+Workbench assembly includes workbench.module.ts and a read-only source-ID check in procurement.service.ts that preserves native procurement authorization for linked work. No change to approval actions or task creation.
+
 ## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — RELEASED (#1983)
 
 Reserve the shared Sales hotel-pair measure in sales-dashboard-activity.public.ts and sales-finalized-hotels.ts, and the opt-in Sales contract list projection in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts with the Nora Web records intent, read model, tests, labels, inventory fingerprints and handoff. Reuse the dashboard definition of a distinct hotel per finalized contract, scoped by native Sales permissions and the current company and branches. Production reporting acceptance. No migration or dependency change.
@@ -13770,6 +13780,10 @@ PC-C | codex/pc-c-nora-sales-receipts-fiscal-1128 | Finance sales receipt report
 PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status reporting and live acceptance after PR 1973. No migration.
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
+
+## RESERVATION-SERVICE-FILTER-1201 — PC-A — READY_FOR_CI
+
+Reserve the Reservations service labels and request-filter order. Owner authorizes merging to develop. No API, schema or dependency changes.
 
 ## RESERVATION-LAST-AMENDMENT-1201 — PC-A — READY_FOR_CI
 

@@ -25,6 +25,32 @@ describe('supplier payment transaction identity', () => {
       distinctSupplierTransfers([broker, { ...broker, branchId: 'east' }]),
     ).toThrow('SUPPLIER_TRANSFER_BRANCH_MISMATCH');
   });
+  it('distinguishes direct payments from different ledgers even if their local references match', () => {
+    const direct = {
+      id: 'same-local-id',
+      branchId: 'west',
+      brokerTransferId: null,
+      source: 'TICKET',
+    };
+    const matchingReference = { ...direct, source: 'INVOICE' };
+    const broker = { ...direct, brokerTransferId: direct.id };
+    const result = distinctSupplierTransfers([
+      direct,
+      matchingReference,
+      matchingReference,
+      broker,
+      { ...broker, source: 'RESERVATIONS' },
+    ]);
+    expect(result).toHaveLength(3);
+    expect(result.every((row) => row.id === direct.id)).toBe(true);
+    expect(new Set(result.map((row) => row.transactionKey))).toEqual(
+      new Set([
+        'INVOICE:same-local-id',
+        'TICKET:same-local-id',
+        'transfer:same-local-id',
+      ]),
+    );
+  });
   it('rejects a single company or missing finance permission before reading transfers', async () => {
     const reservations = { financeHistoryPurchases: vi.fn() };
     for (const [permissions, company] of [
@@ -81,8 +107,12 @@ it('applies successful-transfer and authorized-branch predicates to each source 
     true,
   );
   expect(result.data).toEqual([
-    { id: 'same-transfer', branchId: 'west' },
-    { id: 't2', branchId: 'west' },
+    {
+      id: 'same-transfer',
+      branchId: 'west',
+      transactionKey: 'transfer:same-transfer',
+    },
+    { id: 't2', branchId: 'west', transactionKey: 'TICKET:t2' },
   ]);
   for (const fn of [supplier, ticket, invoice]) {
     expect(fn.mock.calls[0]?.[0].where).toMatchObject({

@@ -6,6 +6,34 @@ import { ownerRecordRequest } from './owner-record-intent';
 import { runOwnerRecordReport } from './owner-record-report';
 const actor = { permissions: [...IAM_PERMISSION_CODES], branchIds: ['west'] };
 const context = { selection: 'ALL' };
+it.each([
+  ['تعداد بلیت‌های صادرشده چنده؟', 'issuedTickets'],
+  ['فهرست واچرهای هتل رو بده', 'hotelVouchers'],
+  ['تعداد بلیت‌های باطل‌شده رو به تفکیک شعبه و در کل بده', 'voidedTickets'],
+  ['فهرست تماس‌های ارجاعی به واحد ویزا رو بده', 'visaUnit'],
+  ['تعداد قراردادهای دارای خدمت ویزا چنده؟', 'visaContracts'],
+  ['فهرست کارهای باز رو بده', 'openWork'],
+])('uses the specific registered report for %s', (q, subject) => {
+  expect(planQuestion(q)).toEqual([{ kind: 'records', question: q }]);
+  expect(ownerRecordRequest(q)?.subject).toBe(subject);
+});
+
+it.each(['تعداد بلیت‌های باطل‌شده چنده؟', 'تعداد وظایف واحد ویزا چنده؟'])(
+  'explains an unrecorded event without counting unrelated rows for %s',
+  async (q) => {
+    const read = vi.fn();
+    const part = await runOwnerRecordReport(
+      q,
+      ownerRecordRequest(q)!,
+      actor,
+      context,
+      read,
+    );
+    expect(part.status).toBe('unavailable');
+    expect(part.text).toContain('نورا');
+    expect(read).not.toHaveBeenCalled();
+  },
+);
 it('routes each role reporting scenario to a data reader and preserves its qualifications', () => {
   const corpus = readFileSync(
     new URL(
