@@ -2,6 +2,44 @@ import { it, expect, vi } from 'vitest';
 import { Prisma } from '@nora/database';
 import { SalesReservationTableService } from './sales-reservation-table.module';
 const decimal = (n: string) => new Prisma.Decimal(n);
+
+it('reads only successful contract corrections for a contract in the authorized branch', async () => {
+  const correction = {
+    actorUserId: 'editor',
+    occurredAt: new Date('2026-11-29T10:00:00Z'),
+  };
+  const findFirst = vi.fn().mockResolvedValue(correction);
+  const service = new SalesReservationTableService(
+    { client: { salesContractAuditEvent: { findFirst } } } as never,
+    {} as never,
+  );
+  const actor = {
+    permissions: ['reservations.read'],
+    branchIds: ['allowed'],
+  } as never;
+  await expect(
+    service.latestContractCorrection('contract', 'outside', actor),
+  ).rejects.toThrow();
+  expect(findFirst).not.toHaveBeenCalled();
+  await expect(
+    service.latestContractCorrection('contract', 'allowed', actor),
+  ).resolves.toEqual(correction);
+  expect(findFirst).toHaveBeenCalledWith({
+    where: {
+      contractId: 'contract',
+      contract: { branchId: 'allowed' },
+      outcome: 'SUCCESS',
+      OR: expect.arrayContaining([
+        {
+          action: 'sales.contract.updated',
+          afterSnapshot: { path: ['correction'], equals: 'CONTRACT' },
+        },
+      ]),
+    },
+    orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+    select: { actorUserId: true, occurredAt: true },
+  });
+});
 function setup() {
   const record = {
     id: 'c',
