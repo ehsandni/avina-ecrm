@@ -13808,3 +13808,5 @@ Reserve the Customer overview identity read, Web drawer and focused tests. The d
 ## B2C-NUMBERING-1201 — PC-B — COMPLETE
 
 Verified website passenger identity conflicts and transactional customer numbering. Migration and fixture reservation released.
+
+PC-D · Passenger receipt destination selection in Finance inbox and Sales confirmation. Own migration 20261201160000_optional_passenger_receipt_account, focused tests and generated workflow fingerprints.

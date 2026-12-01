@@ -10942,3 +10942,5 @@ PC-B: Marketing lead details retrieve the selected phone on demand for sensitive
 PC-B: B2C customer row actions are icon-only. Permanent deletion is version- and branch-scoped, requires customers.delete, and preserves independent business records. Includes an additive permission migration and regression tests.
 
 PC-B: Customer overview automatically reads branch-authorized identity numbers with field-level checks and an audited non-cacheable response. The form keeps edit values separate. Customer numbering was verified without changing records. Focused API and Web tests passed (118).
+
+PC-D · Finance can confirm passenger receipts without a destination account. Existing declared accounts, scoped account validation, audit, accounting event and independent document-delivery approval are preserved.

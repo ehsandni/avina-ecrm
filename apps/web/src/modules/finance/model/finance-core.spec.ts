@@ -40,13 +40,13 @@ const valid = {
 };
 
 describe('finance inbox validation', () => {
-  it('requires a destination account for receipt confirmation', () => {
+  it('accepts receipt confirmation without a destination account', () => {
     expect(
       validateFinanceActionDraft('RECEIPT_VERIFICATION', {
         ...valid,
         accountReference: '',
       }),
-    ).toContain('انتخاب حساب مقصد الزامی است.');
+    ).toEqual([]);
   });
 
   it('requires a source account and party for payment', () => {

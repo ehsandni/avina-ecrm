@@ -457,6 +457,8 @@
   "مرتب‌سازی انتخاب‌شده در این گزارش پشتیبانی نمی‌شود.": "The selected sorting is not supported by this report.",
   "حساب مقصد پرداخت": "Payment destination account",
   "حساب مقصد پرداخت:": "Payment destination account:",
+  "واریز به حساب (اختیاری)": "Deposit account (optional)",
+  "بدون انتخاب حساب": "No account selected",
   "انتخاب حساب مقصد": "Select destination account",
   "حساب فعالی برای ارز پرداخت در این شعبه موجود نیست.": "No active account for this payment currency is available in this branch.",
   "دریافت حساب‌های مقصد ناموفق بود؛ دوباره تلاش کنید.": "Could not load destination accounts; please try again.",
