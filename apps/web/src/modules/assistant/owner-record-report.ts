@@ -9,6 +9,9 @@ import type { AnswerPart } from './planned-answer';
 import type { RecordRequest, RecordSubject } from './owner-record-intent';
 import { purchaseInvoiceRecords } from './owner-invoice-report';
 import { deliveryRecords } from './owner-delivery-evidence';
+import { applyRegisteredContractOwners } from './owner-registered-ownership';
+import { travelDocumentRecords } from './owner-travel-document-report';
+import { openWorkReport, visaUnitReport } from './owner-workbench-report';
 import { unreadReport } from './owner-unread-report';
 import { formatInsuranceSummary } from './insurance-report';
 import {
@@ -29,7 +32,7 @@ type Row = {
   id: string;
   label: string;
   branch?: string | null;
-  company?: Group | null;
+  company?: Group | null | undefined;
   contractId?: string | null | undefined;
 };
 type Records = {
@@ -40,6 +43,10 @@ type Records = {
   observedAt?: string;
   sharedDefinitions?: true;
   unknown?: number;
+  unknownStays?: number;
+  unknownCases?: number;
+  confirmedReady?: number;
+  unknownCoverage?: number;
 };
 const count = z.number().int().safe().nonnegative();
 const id = z.string().min(1);
@@ -61,6 +68,7 @@ const hrefs: Record<RecordSubject, string> = {
   hotelContracts: '/sales',
   hotelReservations: '/sales',
   visaContracts: '/sales',
+  visaUnit: '/master-data/tours-travel-services',
   cancelledVisa: '/sales',
   customers: '/customers',
   newCustomers: '/customers',
@@ -75,6 +83,9 @@ const hrefs: Record<RecordSubject, string> = {
   readyDelivery: '/reservations',
   pendingDelivery: '/reservations',
   flightServices: '/ticket-purchases',
+  issuedTickets: '/reservations/reports',
+  voidedTickets: '/reservations/reports',
+  hotelVouchers: '/reservations',
   flightAllocations: '/sales',
   visaApplicants: '/sales',
   flightDefinitions: '/ticket-management',
@@ -84,6 +95,7 @@ const hrefs: Record<RecordSubject, string> = {
   unreadMessages: '/workbench',
   unreadNotifications: '/workbench',
   inboxRequests: '/workbench',
+  openWork: '/workbench',
   users: '/system/users',
   roles: '/system/users',
   campaigns: '/marketing',
@@ -246,7 +258,7 @@ async function sales(subject: RecordSubject, read: Read): Promise<Records> {
     rows: matched.flatMap((r) => {
       const company = r.issuerCompany
         ? { id: r.issuerCompany.id, name: r.issuerCompany.persianName }
-        : null;
+        : r.issuerCompany;
       if (subject === 'flightAllocations' || subject === 'visaApplicants') {
         const items = r.allocationRows;
         if (!items || new Set(items.map((a) => a.id)).size !== items.length)
@@ -374,6 +386,8 @@ async function loadRecords(
   branches: readonly string[],
 ): Promise<Records> {
   const route = hrefs[subject];
+  if (subject === 'issuedTickets' || subject === 'hotelVouchers')
+    return travelDocumentRecords(subject, read);
   if (subject === 'purchaseInvoices')
     return purchaseInvoiceRecords(read, branches);
   if (subject === 'websiteOrders') return websiteOrderRecords(read);
@@ -736,11 +750,16 @@ async function loadRecords(
   if (subject === 'supplierTransactions') {
     const result = z
       .object({
-        data: z.array(z.object({ id, branchId: id })),
+        data: z.array(
+          z.object({ id, branchId: id, transactionKey: id.optional() }),
+        ),
         observedAt: z.string().datetime(),
       })
       .parse(await read('/finance/reports/supplier-transactions'));
-    if (new Set(result.data.map((r) => r.id)).size !== result.data.length)
+    if (
+      new Set(result.data.map((r) => r.transactionKey ?? r.id)).size !==
+      result.data.length
+    )
       throw Error('DUPLICATE_SUPPLIER_PAYMENT');
     return {
       rows: result.data.map((r) => ({
@@ -881,6 +900,8 @@ export async function runOwnerRecordReport(
     text,
     links: [],
   });
+  if (subject === 'visaUnit')
+    return visaUnitReport(question, actor.permissions);
   if (
     !canViewRoute(actor.permissions, href) ||
     ((subject === 'positiveBalance' || subject === 'discountContracts') &&
@@ -897,6 +918,17 @@ export async function runOwnerRecordReport(
       'denied',
       'مجوز گزارش تجمیعی شرکت‌ها برای این حساب وجود ندارد.',
     );
+  if (subject === 'openWork')
+    return openWorkReport(question, shape, actor, read);
+  if (subject === 'voidedTickets') {
+    return {
+      ...issue(
+        'unavailable',
+        'ابطال هر بلیت رفت یا برگشت باید جداگانه ثبت شود. در گزارش فعلی رزرواسیون فقط لغو کل رزرو مشخص است. نورا از این وضعیت نمی‌تواند تعداد بلیت‌های باطل‌شده یا شعبهٔ آن‌ها را تعیین کند.',
+      ),
+      links: [{ href, label: 'مشاهده در پنل' }],
+    };
+  }
   if (
     (subject === 'unreadMessages' &&
       !canViewScreen(actor.permissions, 'workbench.tab.messages')) ||
@@ -930,28 +962,25 @@ export async function runOwnerRecordReport(
     };
   const data = await loadRecords(subject, read, actor.branchIds);
   const rows = data.rows;
-  const unresolvedIssuers = new Set<Row>();
+  let unresolvedIssuers = new Set<Row>();
   if (
     shape === 'company' &&
     !data.hasCompany &&
     rows.length &&
-    rows.every((r) => r.contractId !== undefined) &&
+    rows.some((r) => typeof r.contractId === 'string') &&
     canViewRoute(actor.permissions, '/sales')
   ) {
     const contracts = await sales('registeredContracts', read);
-    const issuers = new Map(contracts.rows.map((r) => [r.id, r.company]));
-    if (contracts.hasCompany) {
-      for (const row of rows) {
-        if (row.contractId && !issuers.has(row.contractId)) {
-          unresolvedIssuers.add(row);
-        } else {
-          row.company = row.contractId
-            ? (issuers.get(row.contractId) ?? null)
-            : null;
-        }
-      }
-      data.hasCompany = true;
-    }
+    unresolvedIssuers = applyRegisteredContractOwners(rows, contracts.rows);
+    data.hasCompany = true;
+  } else if (
+    shape === 'company' &&
+    href === '/sales' &&
+    !data.hasCompany &&
+    rows.some((r) => r.company !== undefined)
+  ) {
+    unresolvedIssuers = new Set(rows.filter((r) => r.company === undefined));
+    data.hasCompany = true;
   }
   // A scope drift or an unsupported dimension must never become a plausible zero.
   if (
@@ -962,18 +991,30 @@ export async function runOwnerRecordReport(
   const total = 'تعداد ' + title + ' در محدودهٔ مجاز: ' + fact(rows.length);
   const lines = [data.unknown ? 'تعداد قطعی کل هنوز قابل تعیین نیست.' : total];
   if (data.unknown) {
-    if (subject === 'readyDelivery')
+    if (subject === 'readyDelivery' || subject === 'pendingDelivery') {
       lines.push(
-        'پرونده با مجوز معتبر و صدور کاملِ مستند — ' + fact(rows.length),
+        'پرونده با مجوز معتبر و صدور کاملِ مستند — ' +
+          fact(data.confirmedReady ?? 0),
+        'پرونده با پوشش مدرک نامشخص — ' + fact(data.unknownCoverage ?? 0),
       );
-    lines.push(
-      (subject === 'pendingDelivery'
-        ? 'پرونده‌هایی که برای تعیین انتظار تحویل به شواهد بیشتری نیاز دارند — '
-        : 'پرونده با پوشش مدرک نامشخص — ') + fact(data.unknown),
-    );
-    if (subject === 'pendingDelivery')
-      lines.push('مجوز و صدور مدرک، تحویل واقعی به مسافر را اثبات نمی‌کنند.');
+      if (subject === 'pendingDelivery')
+        lines.push(
+          'دریافت واقعی مدارک توسط مسافر در گردش‌کار فعلی ثبت مستقلی ندارد. از روی مجوز مالی و صدور مدارک نمی‌توان تشخیص داد کدام پرونده هنوز تحویل نشده است.',
+        );
+    } else {
+      lines.push('تعداد مستند در محدودهٔ مجاز — ' + fact(rows.length));
+      if (data.unknownStays)
+        lines.push('اقامت با صدور نامشخص — ' + fact(data.unknownStays));
+      if (data.unknownCases)
+        lines.push('پرونده با اطلاعات ناکافی — ' + fact(data.unknownCases));
+    }
   }
+  if (subject === 'issuedTickets')
+    lines.push(
+      'هر قطعهٔ پرواز صادرشده برای هر مسافر یک بلیت است. رفت و برگشت جدا شمرده می‌شوند. این گزارش سابقهٔ صدور را نشان می‌دهد.',
+    );
+  if (subject === 'hotelVouchers')
+    lines.push('مبنای شمارش واچر، ثبت صدور برای همان اقامت هتل است.');
   if (subject === 'hotelReservations')
     lines.push(
       'هر هتل متمایز در هر قرارداد نهایی‌شده یک بار شمرده شد. تعداد اتاق‌ها و تکرار اقامت در همان هتل، شمارش را افزایش نمی‌دهد.',
@@ -984,7 +1025,7 @@ export async function runOwnerRecordReport(
     );
   if (subject === 'supplierTransactions')
     lines.push(
-      'هر پرداخت ثبت‌شده به تأمین‌کننده یک‌بار شمرده شد. اقساط جداگانه هر کدام یک پرداخت هستند.',
+      'ثبت‌های دارای شناسهٔ انتقال مشترک یک بار شمرده شدند. اقساط جداگانه هر کدام یک پرداخت هستند. برای دو ثبت مستقل که شناسهٔ انتقال مشترک ندارند، تکراری‌بودن پرداخت قابل اثبات نیست.',
     );
   if (subject === 'postedJournals' || subject === 'draftJournals')
     lines.push('بازه: همهٔ دوره‌های مالی دفاتر مجاز.');
@@ -1004,7 +1045,8 @@ export async function runOwnerRecordReport(
     (shape === 'branch' || shape === 'company') &&
     (!data.unknown || rows.length)
   ) {
-    if (data.unknown) lines.push('تفکیک زیر فقط شامل پرونده‌های قطعی است.');
+    if (data.unknown)
+      lines.push('تفکیک زیر فقط ردیف‌های دارای مدرک را پوشش می‌دهد.');
     const branch = shape === 'branch';
     if (data.sharedDefinitions) {
       lines.push(

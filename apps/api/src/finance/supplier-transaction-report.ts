@@ -12,7 +12,10 @@ type PaidRow = {
 };
 
 export function distinctSupplierTransfers(rows: readonly PaidRow[]) {
-  const records = new Map<string, { id: string; branchId: string }>();
+  const records = new Map<
+    string,
+    { id: string; branchId: string; transactionKey: string }
+  >();
   for (const row of rows) {
     const key = row.brokerTransferId
       ? 'transfer:' + row.brokerTransferId
@@ -24,9 +27,14 @@ export function distinctSupplierTransfers(rows: readonly PaidRow[]) {
       records.set(key, {
         id: row.brokerTransferId ?? row.id,
         branchId: row.branchId,
+        transactionKey: key,
       });
   }
-  return [...records.values()].sort((a, b) => a.id.localeCompare(b.id));
+  return [...records.values()].sort(
+    (a, b) =>
+      a.id.localeCompare(b.id) ||
+      a.transactionKey.localeCompare(b.transactionKey),
+  );
 }
 
 export async function supplierTransactionReport(
