@@ -169,7 +169,7 @@ export class ReservationRequestsController {
       query,
       req.actor!,
     );
-    return new StreamableFile(buildServiceReportWorkbook(data, query), {
+    return new StreamableFile(buildServiceReportWorkbook(data), {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       disposition: 'attachment; filename="service-report.xlsx"',
     });

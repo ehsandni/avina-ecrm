@@ -57,47 +57,15 @@ const columns = [
   ['nights', 'تعداد شب اقامت'],
 ] as const;
 
-export function buildServiceReportWorkbook(
-  rows: ServiceReportRow[],
-  query: Record<string, unknown>,
-) {
+export function buildServiceReportWorkbook(rows: ServiceReportRow[]) {
   // Names are never identity keys: different passengers can have the same name.
   const identity = (r: ServiceReportRow) => r.customerId || r.id;
-  const passengers = new Set(rows.map(identity));
   const contracts = new Map<string, Set<string>>();
   for (const r of rows) {
     const group = contracts.get(r.contractNumber) ?? new Set<string>();
     group.add(identity(r));
     contracts.set(r.contractNumber, group);
   }
-  const count = (status: string) =>
-    String(rows.filter((r) => r.reportStatus === status).length);
-  const summary = [
-    ['گزارش خدمات مسافران', 'خلاصه بر اساس تمام ردیف‌های منطبق با فیلترها'],
-    [
-      'بازه گزارش (میلادی)',
-      `${String(query.issuedFrom ?? '')} تا ${String(query.issuedTo ?? '')}`,
-    ],
-    [
-      'مبنای تاریخ',
-      query.dateBasis === 'TRAVEL' ? 'حرکت / ورود هتل' : 'صدور / ثبت درخواست',
-    ],
-    ['تعداد مسافر یکتا', String(passengers.size)],
-    ['تعداد قرارداد', String(contracts.size)],
-    ['تعداد خدمات مسافران', String(rows.length)],
-    ['خدمات صادرشده', count('ISSUED')],
-    ['خدمات تخصیص‌یافته', count('ALLOCATED')],
-    ['خدمات باطل‌شده', count('CANCELLED')],
-    [
-      'تعداد هتل',
-      String(new Set(rows.map((r) => r.hotelId).filter(Boolean)).size),
-    ],
-    [
-      'تاریخ و ساعت',
-      'میلادی به وقت تعریف بلیت (تهران)؛ تاریخ اقامت بدون تبدیل منطقه زمانی',
-    ],
-    [],
-  ];
   return buildIssuedTicketWorkbook(
     rows.map((r) =>
       columns.map(([key]) => {
@@ -135,6 +103,5 @@ export function buildServiceReportWorkbook(
       }),
     ),
     columns.map(([, label]) => label),
-    summary,
   );
 }
