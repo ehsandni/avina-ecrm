@@ -57,7 +57,27 @@ const columns = [
   ['nights', 'تعداد شب اقامت'],
 ] as const;
 
-export function buildServiceReportWorkbook(rows: ServiceReportRow[]) {
+const hotelColumnKeys = new Set<(typeof columns)[number][0]>([
+  'contractNumber',
+  'passengerDisplayName',
+  'passengerCount',
+  'serviceKind',
+  'serviceTitle',
+  'reportStatus',
+  'issuedAt',
+  'hotelName',
+  'checkInDate',
+  'checkOutDate',
+  'nights',
+]);
+
+export function buildServiceReportWorkbook(
+  rows: ServiceReportRow[],
+  { hotelOnly = false }: { hotelOnly?: boolean } = {},
+) {
+  const exportColumns = hotelOnly
+    ? columns.filter(([key]) => hotelColumnKeys.has(key))
+    : columns;
   // Names are never identity keys: different passengers can have the same name.
   const identity = (r: ServiceReportRow) => r.customerId || r.id;
   const contracts = new Map<string, Set<string>>();
@@ -68,7 +88,7 @@ export function buildServiceReportWorkbook(rows: ServiceReportRow[]) {
   }
   return buildIssuedTicketWorkbook(
     rows.map((r) =>
-      columns.map(([key]) => {
+      exportColumns.map(([key]) => {
         if (key === 'passengerCount')
           return String(contracts.get(r.contractNumber)?.size ?? 0);
         if (key === 'nights') {
@@ -102,6 +122,6 @@ export function buildServiceReportWorkbook(rows: ServiceReportRow[]) {
         return value;
       }),
     ),
-    columns.map(([, label]) => label),
+    exportColumns.map(([, label]) => label),
   );
 }

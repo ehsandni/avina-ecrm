@@ -13814,3 +13814,7 @@ PC-D · Passenger receipt destination selection in Finance inbox and Sales confi
 ## RESERVATION-MANIFEST-DEFAULTS-1201 — PC-A
 
 Move floating export to Reservation Reports and keep the charter manifest in Reservations. No API or migration changes.
+
+## RESERVATION-REPORT-DATE-LAYOUT-1201 — PC-A
+
+Reserve the reservation report filter layout and result status badges. Sequence the hotel-only workbook columns after the details-only export in PR #2004. Keep report filters, permission checks, existing report rows and mixed-service exports intact. No migration or dependency changes.

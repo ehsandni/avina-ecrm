@@ -10948,3 +10948,7 @@ PC-D · Finance can confirm passenger receipts without a destination account. Ex
 ## Flight reports and manifest (PC-A, 2026-12-01)
 
 The Manifest tab shows charter tickets and defaults to Default Manifest. Reservation Reports offers an optional floating flight table, with Reporting selected by default. Each ticket can still use a different template.
+
+## Reservation report layout and hotel export (PC-A, 2026-12-01)
+
+The issue-date range occupies the second and third filter positions. Allocation badges are hidden on report result cards. The Excel export for Hotel uses only common and hotel-stay columns.

@@ -36,9 +36,11 @@ const row = (overrides: Partial<ServiceReportRow> = {}): ServiceReportRow => ({
   reportStatus: 'ISSUED',
   ...overrides,
 });
-function sheet(rows: ServiceReportRow[]) {
+function sheet(rows: ServiceReportRow[], hotelOnly = false) {
   return strFromU8(
-    unzipSync(buildServiceReportWorkbook(rows))['xl/worksheets/sheet1.xml']!,
+    unzipSync(buildServiceReportWorkbook(rows, { hotelOnly }))[
+      'xl/worksheets/sheet1.xml'
+    ]!,
   );
 }
 it('counts identities across directions/services and keeps equal passenger names distinct', () => {
@@ -97,6 +99,39 @@ it('exports only a filterable header for empty results, preserving formula safet
   expect(xml).toContain('=HYPERLINK(&quot;test&quot;)');
   expect(xml).toContain('001234');
 });
+it('exports only hotel columns when the hotel service is selected', () => {
+  const hotel = row({
+    serviceKind: 'HOTEL',
+    serviceTitle: 'Stay',
+    hotelName: 'Hotel',
+    checkInDate: '2026-11-10',
+    checkOutDate: '2026-11-14',
+    pnr: 'TESTPNR',
+  });
+
+  const xml = sheet([hotel], true);
+  expect(xml).toContain('autoFilter ref="A1:K2"');
+  expect(xml).toContain('تاریخ چک این هتل');
+  expect(xml).toContain('تاریخ چک اوت هتل');
+  expect(xml).toContain('2026-11-10</t>');
+  expect(xml).toContain('2026-11-14</t>');
+  expect(xml).toContain('>4</t>');
+  for (const flightData of [
+    'شماره بلیط',
+    'PNR',
+    'شماره پرواز',
+    '00001',
+    'TESTPNR',
+    'Airline',
+    'T1',
+    'Origin',
+  ]) {
+    expect(xml).not.toContain(flightData);
+  }
+
+  expect(sheet([], true)).toContain('autoFilter ref="A1:K1"');
+});
+
 it('formats defined Gregorian local time across UTC midnight and preserves date-only stays', () => {
   expect(reportGregorianTime('2026-11-08T21:00:00Z')).toBe('2026-11-09 00:30');
   expect(reportGregorianTime('2026-11-09T00:30:00+03:30')).toBe(

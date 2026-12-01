@@ -243,6 +243,30 @@ export function IssuedTicketsWorkspace({
               }))}
             />
           </FormField>
+          <FormField
+            label={
+              query.dateBasis === 'TRAVEL' ? 'سفر از تاریخ' : 'صدور از تاریخ'
+            }
+            id="issued-from"
+          >
+            <TicketDatePicker
+              id="issued-from"
+              value={query.issuedFrom}
+              onChange={(issuedFrom) => filter({ issuedFrom })}
+            />
+          </FormField>
+          <FormField
+            label={
+              query.dateBasis === 'TRAVEL' ? 'سفر تا تاریخ' : 'صدور تا تاریخ'
+            }
+            id="issued-to"
+          >
+            <TicketDatePicker
+              id="issued-to"
+              value={query.issuedTo}
+              onChange={(issuedTo) => filter({ issuedTo })}
+            />
+          </FormField>
           <FormField label="هتل" id="report-hotel">
             <SearchCombobox
               id="report-hotel"
@@ -382,30 +406,6 @@ export function IssuedTicketsWorkspace({
               </SelectContent>
             </Select>
           </FormField>
-          <FormField
-            label={
-              query.dateBasis === 'TRAVEL' ? 'سفر از تاریخ' : 'صدور از تاریخ'
-            }
-            id="issued-from"
-          >
-            <TicketDatePicker
-              id="issued-from"
-              value={query.issuedFrom}
-              onChange={(issuedFrom) => filter({ issuedFrom })}
-            />
-          </FormField>
-          <FormField
-            label={
-              query.dateBasis === 'TRAVEL' ? 'سفر تا تاریخ' : 'صدور تا تاریخ'
-            }
-            id="issued-to"
-          >
-            <TicketDatePicker
-              id="issued-to"
-              value={query.issuedTo}
-              onChange={(issuedTo) => filter({ issuedTo })}
-            />
-          </FormField>
           <div className="flex items-end gap-2">
             <Button disabled={loading} onClick={search}>
               جست‌وجو
@@ -483,11 +483,10 @@ export function IssuedTicketsWorkspace({
                     {ticket.passengerDisplayName}
                   </p>
                 </div>
-                <Badge>
-                  {ticket.reportStatus === 'ALLOCATED'
-                    ? 'تخصیص‌یافته'
-                    : statusLabels[ticket.status]}
-                </Badge>
+                {ticket.reportStatus !== 'ALLOCATED' &&
+                  ticket.status !== 'allocated' && (
+                    <Badge>{statusLabels[ticket.status]}</Badge>
+                  )}
               </div>
               <p className="text-sm font-semibold">
                 {serviceLabels[ticket.serviceKind ?? 'FLIGHT']}{' '}
