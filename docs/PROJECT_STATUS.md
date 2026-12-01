@@ -2,6 +2,10 @@
 
 Sales can open the passenger document panel for a website reservation after Finance authorizes delivery, including while its sales contract is awaiting confirmation.
 
+## B2C customer numbering (PC-B, 2026-12-01)
+
+Renumbered 1,590 customer and passenger dossiers in creation order, from 4000001 through 4001590. The database counter advances on a successful insert. A private backup preserves the previous code mapping. The identity audit found no repeated national ID or passport fingerprints and no confirmed duplicate candidates. Website sync now checks identity conflicts before trying to create a passenger.
+
 ## Nora production report acceptance (PC-C, 2026-11-29)
 
 Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.

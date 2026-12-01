@@ -139,6 +139,12 @@ describe('read-only website passenger preflight', () => {
       valid: false,
       code: 'CUSTOMER_PASSPORT_NUMBER_EXISTS',
     });
+    await expect(
+      f.service.syncWebsitePassenger(input, actor, 'branch'),
+    ).rejects.toMatchObject({
+      response: { code: 'CUSTOMER_PASSPORT_NUMBER_EXISTS' },
+    });
+    expect(f.repo.create).not.toHaveBeenCalled();
     expect(f.repo.update).not.toHaveBeenCalled();
   });
   it.each([
