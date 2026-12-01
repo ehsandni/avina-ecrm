@@ -1168,6 +1168,7 @@ describe('website passenger identity synchronization', () => {
   const trace = 'site:nss:passenger-sync';
   function fixture(existing: unknown = row) {
     const repository = {
+      websiteIdentityCandidates: vi.fn().mockResolvedValue([]),
       findRegistration: vi
         .fn<(...args: unknown[]) => Promise<unknown>>()
         .mockResolvedValue(existing),

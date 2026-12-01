@@ -1,4 +1,10 @@
+## B2C customer numbering (PC-B, 2026-12-01)
+
+Renumbered 1,590 customer and passenger dossiers in creation order, from 4000001 through 4001590. The database counter advances on a successful insert. A private backup preserves the previous code mapping. The identity audit found no repeated national ID or passport fingerprints and no confirmed duplicate candidates. Website sync now checks identity conflicts before trying to create a passenger.
+
 ## Nora production report acceptance (PC-C, 2026-11-29)
+
+Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.
 
 Production API and Web run the reviewed reporting changes through #1983 (`7ffefcc83f2538559a89427e1c2cf14a74cf3941`). The final PR passed eight checks and its merge passed four develop checks. Runtime hashes matched all seven API and eight Web overlay files before and after acceptance. Twelve health and access probes passed. This release did not run a database migration.
 

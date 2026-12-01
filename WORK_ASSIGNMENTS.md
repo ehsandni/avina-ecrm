@@ -1,5 +1,7 @@
 ## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
 
+PC-D · Sales website contract preview, private draft PDF and travel-document readiness. Scope: Sales Web/API. No migration.
+
 Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
 
 ## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — RELEASED (#1983)
@@ -13780,3 +13782,7 @@ Reserve the branch-scoped Customer Affairs intake phone detail read, Marketing d
 ## CUSTOMER-OVERVIEW-IDENTITY-1201 — PC-B
 
 Reserve the Customer overview identity read, Web drawer and focused tests. The detail-only response contains the permitted identity numbers for one dossier. No schema or numbering changes.
+
+## B2C-NUMBERING-1201 — PC-B — COMPLETE
+
+Verified website passenger identity conflicts and transactional customer numbering. Migration and fixture reservation released.

@@ -49,7 +49,16 @@ export async function GET(
       signal: AbortSignal.timeout(15000),
     });
   try {
-    const response = await get('/sales/contracts/' + id + '/output');
+    const params = new URL(request.url).searchParams;
+    const draftPreview =
+      params.get('mode') === 'sales-preview' &&
+      params.get('format') !== 'share';
+    const response = await get(
+      '/sales/contracts/' +
+        id +
+        '/output' +
+        (draftPreview ? '?mode=sales-preview' : ''),
+    );
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as {
         message?: unknown;
@@ -136,7 +145,8 @@ export async function GET(
     refs.logoDataUrl =
       'data:image/png;base64,' +
       (await readFile(join(process.cwd(), 'public', logo))).toString('base64');
-    const share = createPublicDocument();
+    const draft = ['DRAFT', 'PENDING_CONFIRMATION'].includes(c.status);
+    const share = draft || draftPreview ? null : createPublicDocument();
     const language = languageFromCookies(request.headers.get('cookie'));
     if (share) {
       refs.publicDocumentUrl = share.url;
@@ -161,7 +171,11 @@ export async function GET(
       headers: {
         ...headers,
         'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename="contract-' + id + '.pdf"',
+        'Content-Disposition':
+          'attachment; filename="' +
+          (draft ? 'draft-contract-' : 'contract-') +
+          id +
+          '.pdf"',
       },
     });
   } catch {

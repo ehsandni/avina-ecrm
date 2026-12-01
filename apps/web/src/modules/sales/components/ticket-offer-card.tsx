@@ -76,12 +76,20 @@ export function TicketOfferCard({
   const insufficient = availableSeats < requiredSeats;
   const missingFare = requireStandaloneFare && !offer.standaloneSalePrice;
   const arrival = ticketDisplayTime(offer.arrivalAt, calendarSystem);
+  const supplyLabel =
+    offer.supplyType === 'FLOATING'
+      ? 'شناور'
+      : offer.supplyType === 'COMPANY'
+        ? 'چارتر'
+        : offer.supplyType === 'API'
+          ? 'سامانه‌ای'
+          : '';
   return (
     <button
       type="button"
       aria-pressed={selected}
       disabled={insufficient || missingFare}
-      aria-label={`${offer.carrierName}، پرواز ${offer.serviceNumber}، ${originLabel} به ${destinationLabel}، ${departure.date} ساعت ${departure.time}${selected ? '، انتخاب‌شده' : ''}`}
+      aria-label={`${offer.carrierName}، پرواز ${offer.serviceNumber}${supplyLabel ? `، ${supplyLabel}` : ''}، ${originLabel} به ${destinationLabel}، ${departure.date} ساعت ${departure.time}${selected ? '، انتخاب‌شده' : ''}`}
       onClick={() => onSelect(offer)}
       className={`w-full min-w-0 disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden rounded-xl border text-start shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${selected ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-border bg-surface hover:border-primary/60 hover:shadow-md'}`}
     >
@@ -93,6 +101,13 @@ export function TicketOfferCard({
               className="size-4 shrink-0 text-primary"
             />
             {offer.carrierName}
+            {supplyLabel && (
+              <span
+                className={`inline-flex shrink-0 rounded-md border px-2 py-0.5 text-xs font-bold ${offer.supplyType === 'FLOATING' ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100' : 'border-border bg-muted text-foreground'}`}
+              >
+                {supplyLabel}
+              </span>
+            )}
           </span>
           <span className="mt-1 block text-[11px] text-muted-foreground">
             شماره پرواز{' '}

@@ -10,6 +10,7 @@ it('recovers an expired session once and retries the same private PDF request', 
   const refresh = vi.fn().mockResolvedValue({ user: { id: 'synthetic' } });
   const response = await downloadContractResponse(
     'id',
+    false,
     send,
     refresh,
     'https://api.test/api/v1',
@@ -28,8 +29,15 @@ it.each([403, 409, 503])(
     const send = vi.fn().mockResolvedValue(new Response('', { status }));
     const refresh = vi.fn();
     expect(
-      (await downloadContractResponse('id', send, refresh, 'https://api.test'))
-        .status,
+      (
+        await downloadContractResponse(
+          'id',
+          false,
+          send,
+          refresh,
+          'https://api.test',
+        )
+      ).status,
     ).toBe(status);
     expect(send).toHaveBeenCalledOnce();
     expect(refresh).not.toHaveBeenCalled();
