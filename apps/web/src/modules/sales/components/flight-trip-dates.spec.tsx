@@ -85,6 +85,7 @@ const outbound: TicketOfferV1 = {
   totalCapacity: 10,
   remainingCapacity: 10,
   status: 'ACTIVE',
+  supplyType: 'COMPANY',
   returnMinDays: 2,
   returnMaxDays: 3,
   roundTripSalePrices: [
@@ -155,6 +156,71 @@ it.each([false, true])(
       expect(fixture.pickers[1]!.markedDates).toEqual(['2099-10-03']);
   },
 );
+it.each(['FLOATING', 'API', null] as const)(
+  'keeps %s flights selectable without marking either calendar or claiming no flights exist',
+  (supplyType) => {
+    fixture.requireFare = false;
+    fixture.outbound = [{ ...outbound, supplyType }];
+    fixture.returning = [{ ...returning, supplyType }];
+    const onChange = vi.fn();
+    const html = renderToStaticMarkup(
+      <FlightTripDates
+        originId="origin"
+        destinationId="destination"
+        roundTrip
+        seats={1}
+        requireFare={false}
+        value={{ from: '2099-10-01', to: '' }}
+        onChange={onChange}
+      />,
+    );
+    expect(fixture.pickers.map((p) => p.markedDates)).toEqual([[], []]);
+    expect(
+      fixture.pickers.every(
+        (p) => p.availableDates === undefined && !p.disabled,
+      ),
+    ).toBe(true);
+    expect(html).not.toContain('پرواز قابل فروش برای این مسیر پیدا نشد.');
+    expect(html).not.toContain('برای این روز رفت، برگشت مجاز پیدا نشد.');
+    fixture.pickers[1]!.onChange?.('2099-10-03');
+    expect(onChange).toHaveBeenCalled();
+  },
+);
+it('marks a charter date even with floating flights on it, but never marks a floating-only date', () => {
+  fixture.requireFare = false;
+  fixture.outbound = [
+    outbound,
+    {
+      ...outbound,
+      id: 'floating',
+      supplyType: 'FLOATING',
+      departureAt: '2099-10-02T08:00:00Z',
+    },
+    { ...outbound, id: 'same-day-floating', supplyType: 'FLOATING' },
+  ];
+  fixture.returning = [
+    returning,
+    {
+      ...returning,
+      id: 'floating-back',
+      supplyType: 'FLOATING',
+      departureAt: '2099-10-04T08:00:00Z',
+    },
+  ];
+  renderToStaticMarkup(
+    <FlightTripDates
+      originId="origin"
+      destinationId="destination"
+      roundTrip
+      seats={1}
+      requireFare={false}
+      value={{ from: '2099-10-01', to: '' }}
+      onChange={vi.fn()}
+    />,
+  );
+  expect(fixture.pickers[0]!.markedDates).toEqual(['2099-10-01']);
+  expect(fixture.pickers[1]!.markedDates).toEqual(['2099-10-03']);
+});
 it('marks only available outbound days and eligible reverse-route return dates with red dots', () => {
   const onChange = vi.fn();
   renderToStaticMarkup(

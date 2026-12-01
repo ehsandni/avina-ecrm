@@ -23,6 +23,25 @@ const offer: TicketOfferV1 = {
   status: 'ACTIVE',
 };
 describe('readable sales ticket card', () => {
+  it.each(['FLOATING', 'COMPANY', 'API'] as const)(
+    'shows the registered supply type %s, including on selected cards',
+    (supplyType) => {
+      const label = { FLOATING: 'شناور', COMPANY: 'چارتر', API: 'سامانه‌ای' }[
+        supplyType
+      ];
+      for (const selected of [false, true]) {
+        const html = renderToStaticMarkup(
+          <TicketOfferCard
+            offer={{ ...offer, supplyType }}
+            selected={selected}
+            onSelect={vi.fn()}
+          />,
+        );
+        expect(html).toContain(`>${label}</span>`);
+        expect(html).toContain(`، ${label}،`);
+      }
+    },
+  );
   it('allows an unpriced contract ticket while still enforcing seat capacity', () => {
     const render = (requiredSeats: number) =>
       renderToStaticMarkup(
