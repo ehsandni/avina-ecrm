@@ -1,3 +1,7 @@
+## FIN-WORKFLOW-03 — PC-D — verified corrections and reviewer handoff on finance
+
+Delivered the deferred-balance guarantee, independent action grants, active-cycle followups and issuer-scoped storefront policy on the finance branch. The handoff records test boundaries and the outstanding business decisions. The schema and lockfile reservation is free. [Phase 03 reviewer handoff](docs/tasks/FIN-WORKFLOW-03.md)
+
 ## FIN-WORKFLOW-03 — PC-D — follow-up delivered on finance
 
 Delivered the check/receipt, supplier payment and statement links, scoped cancellation policy snapshots, website order recovery and the related Sales and Finance screens. The additive migration ran on the independent test database. Released the schema reservation. See [the acceptance results and outstanding dependencies](docs/tasks/FIN-WORKFLOW-03.md).

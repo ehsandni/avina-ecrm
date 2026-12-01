@@ -2,6 +2,24 @@
 
 محدودهٔ اجرا شاخهٔ `finance` و سه متن مصوب مرحلهٔ سوم است. تغییرات ساختاری در PostgreSQL مستقل با دادهٔ ساختگی بررسی شدند.
 
+## نتیجه برای بازبین
+
+| مشخصات تحویل | مقدار |
+| --- | --- |
+| شاخه و تاریخ بررسی | `finance`، ۱ دسامبر ۲۰۲۶ |
+| مبنای پایان مرحلهٔ دوم | `a4feb78bd2f5d0054dcc2413fe56a5566b317434` |
+| دو تحویل نخست مرحلهٔ سوم | `0cb9947cb658d089a945292778eeea22939a9551` و `95791dad9d91b793869b1580f24ea9b0b1e9ff6d` |
+| اصلاح تضمین و مجوزها | `1ef2af0f77b22a89438bff59321c3a43b7d8455c` |
+| آخرین نسخهٔ کد بررسی‌شده | `5aa07afc2e344f20364d30be9b2a136eaff2cc2d`؛ کامیت بعدی فقط مستندات تحویل است |
+
+این گزارش تحویل توسعهٔ نورا برای بازبینی مستقل است. سه روش فروش، دریافت، تضامین، کنترل دسترسی به مدرک، خرید و پرداخت، ارجاع پرونده، کنسلی، بازگشایی همان قرارداد و تنخواه در شاخهٔ مالی به هم متصل‌اند. پذیرش سرتاسری هر چهار فروشگاه، فرمول مصوب استرداد، و گردش قرارداد جایگزین با تعیین تکلیف وجه هنوز بازند. بخش «شواهد رابط کاربری» حدود آزمایش مرورگر را مشخص می‌کند.
+
+**نمونهٔ قابل تکرار.** قرارداد فروش مستقیم ۱۰۰ میلیون تومان و دریافت تأییدشدهٔ ۳۰ میلیون تومان را در نظر بگیرید. اگر سررسید مانده پیش از سفر باشد، دریافت ۳۰ میلیون اجازهٔ شروع رزرواسیون و صدور را می‌دهد و تحویل واچر تا تسویه یا مجوز مستقل مالی قفل می‌ماند. اگر فروش برای ۷۰ میلیون باقیمانده سررسید روز سفر یا بعد از آن را توافق کند، نورا امکان ثبت تضمین را می‌دهد. تأیید تصویر، دریافت و تأیید اصل چک، و مجوز مالی اقدام در پرونده ثبت می‌شوند. مجوز رزرواسیون به‌تنهایی اجازهٔ صدور یا تحویل واچر نمی‌دهد. مانده با تأیید چک همچنان ۷۰ میلیون تومان است. وصول واقعی ۷۰ میلیون، ماندهٔ همان ارز را صفر می‌کند.
+
+در قرارداد چندارزی، سررسید هر ارز با ماندهٔ همان ارز سنجیده می‌شود. در گردش مشمول تضمین، آخرین تصویر معتبر چک‌های الزامی مهلت ۲۴ساعته را آغاز می‌کند. رد تصویر یا اصل چک وضعیت «تضمین نیازمند اصلاح است» ایجاد می‌کند. با تعویض چک، سابقهٔ چک قدیمی محفوظ است و وضعیت جاری بر اساس چک جایگزین محاسبه می‌شود.
+
+در تنظیمات اقساط فروشگاه، نورا شرکت صادرکننده را از هویت اتصال همان سایت پیدا می‌کند و بازهٔ پیش‌پرداخت را با شعبه و شرکت به سرویس تنظیمات می‌دهد. بنابراین سیاست ثبت‌شده در سطح شرکت هم در ترتیب اولویت تنظیمات لحاظ می‌شود. سفارش خارج از بازه پیش از ایجاد قرارداد فروش رد می‌شود. تعداد، مبلغ و ارز چک و نسخهٔ سیاست مؤثر همراه قرارداد ثبت می‌شوند.
+
 ## بررسی تحویل مرحلهٔ دوم
 
 مبنای توسعه `a4feb78bd2f5d0054dcc2413fe56a5566b317434` است. بررسی مستقل فروش و خرید، تأیید دریافت، ثبت پرداخت جزئی، رویدادهای مالی، شناسهٔ قرارداد و کنترل شرکت از زیرساخت مرحلهٔ دوم استفاده می‌کنند. آزمون‌های شماره‌گذاری مرحلهٔ اول و تأیید خرید و فروش و رویدادهای مالی مرحلهٔ دوم دوباره اجرا شدند. [گزارش مرحلهٔ دوم](FIN-OPERATIONS-02.md)
@@ -61,6 +79,17 @@
 
 ## ساختار داده و موتور حسابداری
 
+| عملیات | شناسه‌ای که بازبین باید دنبال کند | مبنای بررسی برای مرحلهٔ چهارم |
+| --- | --- | --- |
+| فروش | شناسه و نسخهٔ قرارداد، صادرکننده، مشتری و شمارهٔ قرارداد | تأیید فروش و وضعیت بررسی مستقل از ماندهٔ دریافت؛ مبالغ به تفکیک ارز |
+| خرید | شناسه و نسخهٔ خرید خدمت یا هزینهٔ بلیت، تأمین‌کننده و قرارداد | تأیید خرید و ماندهٔ پرداخت‌نشدهٔ همان خرید |
+| دریافت | شناسهٔ ردیف دریافت یا وصول جزئی، قرارداد، حساب و مدرک | فقط دریافت تأییدشدهٔ واقعی؛ پیوند تسویهٔ درگاه یا ردیف صورتحساب مرجع تطبیق است |
+| پرداخت | شناسهٔ پرداخت واقعی به فروشنده، تنخواه یا استرداد، مرجع درخواست و مدرک | مبلغ، ارز، زمان واقعی پرداخت و وضعیت رویداد قبلی؛ در پرداخت صرافی رسید کارگزار نیز بررسی می‌شود |
+
+مسیر خواندن عملیات برای بازبین `GET /finance/inbox/page` و `GET /finance/transaction-history` است. در جزئیات قرارداد، `GET /finance/contract-workflow/:id` مانده، تصمیم‌های مستقل، چک‌ها، سابقه و مهلت را بازمی‌گرداند. پیگیری چک‌ها از `GET /finance/contract-workflow/followups` است. رابط فروشگاه از `GET /sales/site-commerce/v1/:site/installment-policy` سیاست را می‌خواند. در نورا، نقطهٔ شروع بررسی کاربر «مالی ← کارتابل درخواست‌ها» در `/finance/requests` است. دسترسی به اطلاعات هر رکورد همچنان به مجوز و محدودهٔ پرونده بستگی دارد.
+
+برای طراحی مرحلهٔ چهارم، ابتدا با `FinanceAccountingEvent.sourceKey` و `fingerprint` و رابطهٔ `AccountingWorkflow.sourceEventId` اثر قبلی را پیدا کنید. اگر سند یا رویداد معتبر قبلی وجود دارد، ارسال دوبارهٔ تأیید مشتری یا بانک نباید موجب ثبت دوباره شود. پیشنهاد برای سند تجمیعی، نگهداری ارتباط ردیف سند با رویداد و سهم دقیق مبلغ هر منبع، به‌همراه دفتر و دوره است. رابطهٔ چندمنبعی و قیود جلوگیری از مصرف تکراری هر سهم به طرح و مجوز ساختار جداگانه نیاز دارند. برای منبع فاقد دفتر یا نگاشت مصوب حساب، دلیل توقف ثبت باید مشخص بماند.
+
 تغییر ساختاری افزایشی `20261201090000_finance_check_movements` روی پایگاه مستقل آزمایشی اجرا شد. هر رخداد بانکی چک، یک مرجع یکتا به دریافت یا پرداخت واقعی دارد و می‌تواند به یک ردیف صورتحساب وصل شود. چک‌های عادی جدید با علامت صریح وارد این گردش می‌شوند. شماره‌ها، مبلغ اسمی چک‌ها و نحوهٔ پردازش سوابق پیشین حفظ شده‌اند.
 
 - تغییرهای ساختاری `20261130090000_finance_contract_workflow` و `20261130091000_finance_workflow_constraints` جداول چک، رویداد چک، دورهٔ تضامین، اختیارهای مالی و تخصیص تسویهٔ درگاه را اضافه می‌کنند. ارجاع نسخهٔ عملیات به قرارداد با کلید خارجی و قید یکتایی ذخیره می‌شود.
@@ -81,6 +110,20 @@
 | ساختار و آزمون | `packages/database/prisma/schema.prisma`، سه تغییر ساختاری بالا و `apps/api/test/finance-contract-workflow.postgres.spec.ts` |
 
 ## نتایج اجرای آزمایشی
+
+### نتیجهٔ بازبینی نهایی ۱ دسامبر ۲۰۲۶
+
+| مجموعه | نتیجه در آخرین اجرا |
+| --- | --- |
+| سرور و گردش‌های عملیاتی | ۱۳ فایل، ۱۳۲ آزمون موفق. شامل PostgreSQL مستقل برای قرارداد، دریافت، پرداخت، رویدادهای حسابداری و قفل صدور بلیت است. |
+| وب | ۹ فایل، ۱۳۱ آزمون موفق در دو اجرای جدا (۱۰۵ و ۲۶). شامل پنل تضمین، کارتابل، مدل چاپ، اقساط و منابع انسانی است. |
+| قواعد مشترک شرایط پرداخت و اقساط | ۲ فایل، ۱۱ آزمون موفق |
+| زیرساخت و شماره‌گذاری مرحلهٔ اول | ۲ فایل، ۱۸ آزمون موفق. تست‌های پایگاه داده روی یک پایگاه آزمایشی تازه با ساختار اعمال‌شده اجرا شدند. |
+| جمع | **۲۹۲ آزمون موفق در ۲۶ فایل متمایز**. اجرای مجدد برای رفع خطای ابزار آزمون دوباره شمرده نشده است. |
+| ساخت و بررسی کد | ساخت سرور، وب و بستهٔ قراردادهای مشترک، بررسی نوع‌های سرور و وب، و lint فایل‌های کد تغییرکرده موفق بود. در آزمون‌های PostgreSQL هشدار منسوخ‌شدن اجرای پرس‌وجوی هم‌زمان در درایور `pg` مشاهده شد. |
+| مرورگر | آزمون مستقل دانلود و لغو دسترسی در Chrome موفق بود. محدودیت بازکردن پنل کامل در بخش شواهد توضیح داده شده است. |
+
+نتایج زیر سابقهٔ اجرای تحویل‌های قبلی هستند.
 
 در بازبینی تکمیلی روی مبنای `0cb9947c`، ۹۸ آزمون در ۹ فایل سرور، ۱۰۵ آزمون در ۵ فایل وب، ۱۱ آزمون قواعد مشترک و ۱۸ آزمون زیرساخت و شماره‌گذاری اجرا شدند و گذشتند. مجموعهٔ سرور، گردش چک و پروندهٔ کنسلی روی PostgreSQL، بازیابی سفارش، درگاه، تأییدهای مالی و رویدادهای حسابداری را پوشش داد. آزمایش مرورگری دانلود فایل جداگانه انجام شد. اگر پرداخت ۴۰ و سپس ۶۰ واحد از یک چک ثبت شود، دو دریافت مستقل به همان قرارداد متصل می‌شوند؛ تکرار هر پیام، مانده را بار دیگر کم نمی‌کند.
 
@@ -108,13 +151,30 @@
 | ۱۹. تنخواه | ایجاد هم‌زمان، منع پرداخت بی‌مدرک، ثبت پرداخت و تکرار بدون اثر اضافه در PostgreSQL گذشت. |
 | ۲۰. سازگاری | شماره‌گذاری، اتصال جهان آکادمی، رفتار نسخهٔ قبلی و آزمون‌های مالی مراحل اول و دوم اجرا شدند. |
 
+### راه بازآزمایی نمونه‌های اصلی
+
+| سناریو | نقطهٔ بررسی و انتظار |
+| --- | --- |
+| پیش‌پرداخت قبل یا بعد از سفر، رد چک و تعویض | `contract-workflow-policy.spec.ts` و `finance-contract-workflow.postgres.spec.ts`. تاریخ مانده را یک‌بار پیش از روز سفر و یک‌بار در خود آن روز بگذارید. وضعیت رزرواسیون، صدور، تحویل و مانده را جداگانه بخوانید. |
+| فروش نقدی و خرید خدمت | در `finance-contract-workflow.postgres.spec.ts` نمونهٔ «100m toman» دریافت ۱۰۰ میلیون تومان را با خرید هتل ۶۵ میلیونی همراه می‌کند. ماندهٔ مشتری صفر و بدهی پرداخت‌نشدهٔ هتل ۶۵ میلیون است. ارقام ذخیره‌شده در این تست به ریال‌اند. |
+| سیاست سایت | در `site-commerce.spec.ts` آزمون «bound issuer and branch» با مبلغ ۱۲۳٫۴۵ یورو، حد پایین و بالای آزمایشی ۵۰ و ۷۰ درصد و دقت چهار رقم اعشار اجرا می‌شود. در مبلغ دقیق حد پایین، نسخهٔ سیاست ضمانت وارد قرارداد می‌شود. یک ده‌هزارم یورو خارج از هر حد، سفارش را پیش از ایجاد قرارداد متوقف می‌کند. این درصدها فقط دادهٔ آزمون‌اند. |
+| خرید جزئی | در `finance-sale-review.postgres.spec.ts` خرید هتل ۴۵ میلیونی و پرداخت ۲۰ میلیونی را دنبال کنید. مانده ۲۵ میلیون می‌ماند. آزمون‌های `finance-supplier-payment.spec.ts` رسید کارگزار و پرداخت ارزی را هم بررسی می‌کنند. |
+| بازیابی پس از خطا و بازپخش درگاه | `site-commerce.spec.ts` شکست ایجاد قرارداد و شکست ذخیرهٔ ارتباط سفارش را جداگانه آزمایش می‌کند. `verified-gateway-settlement.spec.ts` مدرک درگاه را می‌سنجد. نمونهٔ «two receipts» در آزمون PostgreSQL، تخصیص تسویه را به دریافت‌های قبلی و سقف مبلغ متصل می‌کند. |
+| الحاقیه، کنسلی و تنخواه | در `finance-contract-workflow.postgres.spec.ts` نمونه‌های «conversion»، «routes … cancellation» و «HR claim» را ببینید. نسخه، شماره، پرداخت واقعی، مدرک و علت تصمیم قابل پیگیری‌اند. |
+
 ## شواهد رابط کاربری
 
-برای آزمون دانلود، یک کاربر فروش و یک قرارداد و فایل ساختگی در محیط مستقل استفاده شد. کنترل دسترسی مرورگر روی خود فایل بررسی شد. بازبینی خودکار محیط، شروع سرور محلی رابط وب را رد کرد. گردش کامل کلیک در پنل و تصاویر آن، و خرید انتهابه‌انتها در چهار فروشگاه بیرونی همچنان نیازمند پذیرش‌اند.
+در بازبینی ۱ دسامبر، Chrome با حساب آزمایشی فروش مستقیم به فایل واچر درخواست داد. پیش از آزادسازی پاسخ ۴۰۳ بود. پس از مجوز مستقل، فایل `test.pdf` با محتوای آزمایشی مورد انتظار (۴۸ بایت) دانلود شد. پس از لغو مجوز، همان نشانی دوباره ۴۰۳ برگرداند. در همان قرارداد، رابط سرویس دو چک و دو پیوند به ردیف بانکی را برگرداند. این آزمون، دسترسی مستقیم فایل و اعتبار مجوز را پوشش می‌دهد.
+
+ساخت وب موفق بود. تلاش برای شروع پنل وب روی میزبان محلی جهت تصویربرداری و کلیک سرتاسری، در بازبینی خودکار اجرا با پیام `blocked by policy` رد شد. به همین دلیل این گزارش تصویر جدید از پنل کامل ندارد. آزمون مؤلفهٔ پنل مالی در `apps/web/src/modules/finance/components/finance-contract-workflow.spec.tsx` متن وضعیت مجوز، اصلاح تضمین، و فعال یا غیرفعال بودن دکمهٔ «افزودن چک» را روی خروجی واقعی مؤلفه بررسی می‌کند. مسیر کلیک در چهار فروشگاه و اثر تنظیمات بر فرم زندهٔ مشتری، پذیرش جداگانه می‌خواهند.
 
 در نسخهٔ محلی فروشگاه نیایش سیر سحر، فرم `frontend/src/components/installment-checkout.tsx` خودش حداقل ۵۰ درصد را کنترل می‌کند. برای اینکه تغییر بازه در نورا به فرم مشتری هم برسد، آن فروشگاه باید سیاست جاری را از نورا بخواند. این مشاهده مربوط به کد محلی فروشگاه است. نتیجهٔ اجرای نسخهٔ زندهٔ نیایش، جهان باستان، جهان آکادمی و قسطی‌رو در این گزارش تأیید نشده است.
 
 ## تصمیم‌های باز و تحویل مرحلهٔ چهارم
+
+### قرارداد جایگزین و دریافت قبلی (بند ۲۳)
+
+بازگشایی همان قرارداد و صدور یک قرارداد جدید دو تصمیم جدا هستند. رابطهٔ موجود `SalesReceiptAllocation.targetContractId` تخصیص یک دریافت را به مقصد ثبت می‌کند. قرارداد بدون دریافت هم می‌تواند جایگزین شود، بنابراین این رابطه به‌تنهایی سابقهٔ جایگزینی دو قرارداد نیست. طرح پیشنهادی برای پذیرش مالی، ارتباط صریح قرارداد قبلی و جدید با کلید خارجی، نسخهٔ هر دو قرارداد، دفتر، تصمیم‌گیرنده، علت و شناسهٔ یکتای اقدام است. پس از تأیید سیاست انتقال، هر تخصیص از مسیر موجود به دریافت واقعی ارجاع می‌دهد. مبلغ قابل انتقال، حدود شرکت و ارز و تکلیف مانده تا اعلام مالی باز هستند. مجوز آزمایش ساختار چک، مهلت، مجوز مالی و تسویهٔ درگاه، این رابطهٔ جدید را پوشش نمی‌دهد.
 
 - واحد مجاز در تنظیمات فروش می‌تواند متن مصوب کنسلی و استرداد را فعال کند. برای فروش توافقی جدید، فروشنده نسخهٔ ارائه‌شده را می‌بیند و پذیرش مشتری را ثبت می‌کند. سایت می‌تواند همان نسخه را از `/sales/site-commerce/v1/:site/cancellation-policy` بگیرد و به همراه قرارداد بفرستد. متن، نسخه و مرجع وابسته به شرکت و شعبه در قرارداد، چاپ آن و پروندهٔ کنسلی حفظ می‌شوند. تغییر متن در تنظیمات به قرارداد قبلی تسری پیدا نمی‌کند. مالی هزینهٔ واقعی خدمات، دریافت‌ها و استردادهای ثبت‌شدهٔ همان قرارداد در دورهٔ پرونده را می‌بیند. تعیین خودکار مبلغ خسارت و کسورات در انتظار فرمول مصوب است. پرداخت واقعی از طریق درخواست مستقل استرداد رسید انجام می‌شود.
 - مقادیر سیاست سایت، نگاشت حساب‌ها، تفصیلی معتبر کارمند و نسبت دسترسی شرکت‌ها باید از دادهٔ تعیین‌شدهٔ سازمان دریافت شوند. تأیید نهایی رد فاکتور سازمانی از تصمیم‌های باز مرحلهٔ دوم است.
@@ -122,3 +182,98 @@
 - خروجی آمادهٔ اتصال شامل شناسه و نسخهٔ قرارداد و خرید، دفتر و دوره، مرجع دریافت یا پرداخت، مبلغ و ارز، مدرک و زمان واقعی عملیات است.
 - APIهای اصلی `/finance/contract-workflow`، `/finance/gateway-bank-settlements`، `/finance/requests/:id/case-review`، `/reservations/requests/:id/finance-review`، `/hr/records/:id/mission-finance` و `/sales/site-commerce/v1/:site/orders/:externalId/cancellation-request` هستند.
 - اجرای ساعت ۲۳:۳۰، سند تجمیعی و قواعد آرتیکل متعلق به مرحلهٔ چهارم‌اند. مرجع تحویل این فایل در کامیت مرحله روی شاخهٔ `finance` است.
+
+## پیوست فایل‌های تغییرکرده
+
+این ۸۸ مسیر، اختلاف ثبت‌شدهٔ شاخه از پایان مرحلهٔ دوم تا آخرین کامیت کد هستند. مسیرها نسبت به ریشهٔ مخزن‌اند. گزارش، وضعیت پروژه و تخصیص کار نیز در همین فهرست آمده‌اند.
+
+```text
+WORK_ASSIGNMENTS.md
+apps/api/src/documents/documents.module.ts
+apps/api/src/documents/documents.service.ts
+apps/api/src/finance/accounting/bank-reconciliation.ts
+apps/api/src/finance/document-delivery/finance-delivery.module.ts
+apps/api/src/finance/finance-inbox.service.ts
+apps/api/src/finance/finance.module.ts
+apps/api/src/finance/operations/check-bank-movement.ts
+apps/api/src/finance/operations/contract-amendment.public.ts
+apps/api/src/finance/operations/contract-cases.service.ts
+apps/api/src/finance/operations/contract-workflow-policy.spec.ts
+apps/api/src/finance/operations/contract-workflow-policy.ts
+apps/api/src/finance/operations/contract-workflow.controller.ts
+apps/api/src/finance/operations/contract-workflow.module.ts
+apps/api/src/finance/operations/contract-workflow.service.ts
+apps/api/src/finance/operations/finance-payroll.service.ts
+apps/api/src/finance/operations/finance-requests.controller.ts
+apps/api/src/finance/operations/gateway-bank-settlement.controller.ts
+apps/api/src/finance/operations/gateway-bank-settlement.service.ts
+apps/api/src/finance/operations/mission-petty-referral.public.ts
+apps/api/src/hr/hr-mission-expense.public.ts
+apps/api/src/hr/hr.controller.ts
+apps/api/src/hr/hr.service.ts
+apps/api/src/reservations/finance-review-packet.public.ts
+apps/api/src/reservations/financial-document-contract.public.ts
+apps/api/src/reservations/reservation-hotel-purchase.service.ts
+apps/api/src/reservations/reservation-service-purchase.service.ts
+apps/api/src/reservations/reservation-ticket-documents.ts
+apps/api/src/reservations/reservations-runtime.module.ts
+apps/api/src/reservations/travel-workflow.service.ts
+apps/api/src/reservations/travel-workflow.ts
+apps/api/src/sales/assistant-agent/catalog.ts
+apps/api/src/sales/cheque-clearing.public.ts
+apps/api/src/sales/finance-contract-lifecycle.public.ts
+apps/api/src/sales/finance-sale-review.public.ts
+apps/api/src/sales/financial-workflow-facts.public.ts
+apps/api/src/sales/gateway-settlement-source.public.ts
+apps/api/src/sales/sales-cheque-terms.service.spec.ts
+apps/api/src/sales/sales-document-branding.controller.ts
+apps/api/src/sales/sales-insurance-documents.controller.ts
+apps/api/src/sales/sales.controller.ts
+apps/api/src/sales/sales.module.ts
+apps/api/src/sales/sales.repository.ts
+apps/api/src/sales/sales.service.ts
+apps/api/src/site-commerce/gateway-settlement-source.public.ts
+apps/api/src/site-commerce/site-commerce.controller.ts
+apps/api/src/site-commerce/site-commerce.policy.ts
+apps/api/src/site-commerce/site-commerce.service.ts
+apps/api/src/site-commerce/site-commerce.spec.ts
+apps/api/test/finance-contract-workflow.postgres.spec.ts
+apps/web/src/modules/assistant/contract-ledger.ts
+apps/web/src/modules/assistant/contract-reports.ts
+apps/web/src/modules/finance/components/bank-reconciliation.tsx
+apps/web/src/modules/finance/components/finance-bound-proof.tsx
+apps/web/src/modules/finance/components/finance-contract-workflow.spec.tsx
+apps/web/src/modules/finance/components/finance-contract-workflow.tsx
+apps/web/src/modules/finance/components/finance-inbox-live-workspace.tsx
+apps/web/src/modules/finance/components/finance-payroll-actions.tsx
+apps/web/src/modules/finance/components/finance-sale-review.tsx
+apps/web/src/modules/finance/components/finance-source-references.tsx
+apps/web/src/modules/finance/components/gateway-bank-settlements.tsx
+apps/web/src/modules/hr/hr-record-detail.tsx
+apps/web/src/modules/organizations/model/organization-crm-connections.ts
+apps/web/src/modules/reservations/components/reservation-receipts.tsx
+apps/web/src/modules/reservations/components/travel-workflow-form.tsx
+apps/web/src/modules/sales/api/client.ts
+apps/web/src/modules/sales/components/contract-payments.tsx
+apps/web/src/modules/sales/components/sales-agreed-payment-terms.tsx
+apps/web/src/modules/sales/components/sales-cheque-calculator.tsx
+apps/web/src/modules/sales/components/sales-contract-form.tsx
+apps/web/src/modules/sales/model/contract-print.spec.ts
+apps/web/src/modules/sales/model/contract-print.ts
+apps/web/src/modules/system-management/model/settings-catalog.ts
+docs/DECISIONS.md
+docs/PROJECT_STATUS.md
+docs/tasks/FIN-WORKFLOW-03.md
+packages/contracts/src/finance/contract-workflow.ts
+packages/contracts/src/finance/index.ts
+packages/contracts/src/iam/user-access-controls.ts
+packages/contracts/src/sales/agreed-payment-terms.spec.ts
+packages/contracts/src/sales/agreed-payment-terms.ts
+packages/contracts/src/sales/cheque-terms.ts
+packages/contracts/src/sales/index.ts
+packages/contracts/src/sales/website-installment-policy.ts
+packages/database/prisma/migrations/20261130090000_finance_contract_workflow/migration.sql
+packages/database/prisma/migrations/20261130091000_finance_workflow_constraints/migration.sql
+packages/database/prisma/migrations/20261201090000_finance_check_movements/migration.sql
+packages/database/prisma/schema.prisma
+```
