@@ -3880,7 +3880,7 @@ export function CustomerWorkspace() {
                       <ConfirmDialog
                         destructive
                         title="حذف دائمی پرونده"
-                        description={`پرونده «${record.displayName}» و اطلاعات ثبت‌شده در آن برای همیشه حذف می‌شود. از حذف این پرونده مطمئن هستید؟`}
+                        description={`پرونده «${record.displayName}»${record.customerCode ? ` با کد مشتری ${record.customerCode}` : ''} و اطلاعات ثبت‌شده در آن برای همیشه حذف می‌شود. از حذف این پرونده مطمئن هستید؟`}
                         onConfirm={() => void remove(record)}
                         trigger={
                           <Button
