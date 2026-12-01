@@ -13776,3 +13776,7 @@ Scope: weekday schedule form and builder keep separate return-window limits for 
 ## MARKETING-LEAD-CONTACT-1201 — PC-B
 
 Reserve the branch-scoped Customer Affairs intake phone detail read, Marketing dialog and tests. The detail consumer reads one authorized contact. No schema or dependency changes.
+
+## CUSTOMER-OVERVIEW-IDENTITY-1201 — PC-B
+
+Reserve the Customer overview identity read, Web drawer and focused tests. The detail-only response contains the permitted identity numbers for one dossier. No schema or numbering changes.
