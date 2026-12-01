@@ -7308,5 +7308,6 @@
   "قیمت ترانسفر": "Transfer price",
   "قیمت ترانسفر برگشت": "Return transfer price",
   "نقطهٔ قرمز فقط تاریخ بلیط‌های چارترِ قابل فروش را نشان می‌دهد؛ بلیط‌های شناور نقطهٔ قرمز ایجاد نمی‌کنند و روزهای بدون نقطه نیز قابل انتخاب‌اند.": "Red dots indicate dates with available charter tickets only. Floating tickets do not add red dots, and unmarked dates remain selectable.",
-  "سامانه‌ای": "API sourced"
+  "سامانه‌ای": "API sourced",
+  "منیفست ایران ایر تور": "Iran Air Tour Manifest"
 }
