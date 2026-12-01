@@ -254,6 +254,39 @@ describe.skipIf(!url)(
         (await db.branch.findUniqueOrThrow({ where: { id: branchId } })).name,
       ).toBe('Synthetic accounting branch');
     });
+    it('keeps two legacy receipts for the same request independently traceable across replay', async () => {
+      const requestId = randomUUID();
+      const partyId = randomUUID();
+      const receipts = [
+        input({ requestId, partyId, amount: '40000' }),
+        input({ requestId, partyId, amount: '60000' }),
+      ];
+      const journals = new Set<string>();
+      for (const receipt of receipts) {
+        const event = await capture(receipt);
+        const payload = { eventId: event.id, ...mapping() };
+        const journal = await command('financial-event-journal', payload);
+        expect((await capture(receipt)).journalId).toBe(journal.id);
+        expect((await command('financial-event-journal', payload)).id).toBe(
+          journal.id,
+        );
+        journals.add(String(journal.id));
+        const rows = await db.accountingJournalLine.findMany({
+          where: { journalId: String(journal.id) },
+          orderBy: { position: 'asc' },
+        });
+        expect(
+          rows.map((line) => [line.debit.toString(), line.credit.toString()]),
+        ).toEqual([
+          [receipt.amount, '0'],
+          ['0', receipt.amount],
+        ]);
+      }
+      expect(journals.size).toBe(2);
+      expect(
+        await db.financeAccountingEvent.count({ where: { requestId } }),
+      ).toBe(2);
+    });
     it('creates one balanced immutable source draft with local date and rejects cross-branch access', async () => {
       const event = await capture(
         input({ occurredAt: new Date('2026-10-17T21:00:00Z') }),

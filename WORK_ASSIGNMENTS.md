@@ -1,3 +1,7 @@
+## FIN-POSTING-04 — PC-D — data architecture review on finance
+
+Delivered the Phase 04 [architecture gate](docs/tasks/FIN-POSTING-04-DATA-ARCHITECTURE-GATE.md), read-only schema inspection and a PostgreSQL regression for legacy receipt traceability. The scope is the finance branch. No schema or lockfile reservation is held. Schema changes and dependent development await the owner's Phase 04 decision.
+
 ## FIN-WORKFLOW-03 — PC-D — verified corrections and reviewer handoff on finance
 
 Delivered the deferred-balance guarantee, independent action grants, active-cycle followups and issuer-scoped storefront policy on the finance branch. The handoff records test boundaries and the outstanding business decisions. The schema and lockfile reservation is free. [Phase 03 reviewer handoff](docs/tasks/FIN-WORKFLOW-03.md)
