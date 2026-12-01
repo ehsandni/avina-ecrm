@@ -13785,6 +13785,10 @@ PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status re
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
 
+## CHARTER-VALID-DATE-FILTER-1201 — PC-A — READY_FOR_CI
+
+Reserve the charter flight grid date controls, interaction test and generated workflow fingerprint. Owner authorizes develop merge.
+
 ## MANIFEST-DIRECTION-TITLES-1201 — PC-A — READY_FOR_CI
 
 Reserve the Reservations manifest table titles and their English labels. Owner authorizes develop merge.

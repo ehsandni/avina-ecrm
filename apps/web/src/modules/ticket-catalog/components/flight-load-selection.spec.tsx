@@ -1,9 +1,10 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import type * as ReactModule from 'react';
 import type { TicketOfferV1 } from '@nora/contracts';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { FlightLoadGrid } from './flight-load-grid';
+import { TicketDatePicker } from './ticket-date-picker';
 import { FlightLoadContracts } from './flight-load-contracts';
 import styles from './flight-load-grid.module.css';
 import { searchOptions } from '@/components/ui/search-combobox';
@@ -131,6 +132,43 @@ function route() {
 beforeEach(() => {
   hooks.states = [];
   hooks.index = 0;
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+it('keeps valid dates checked while both calendar bounds are edited and applied', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2099-10-11T00:00:00Z'));
+  route();
+  const picker = (id: string) =>
+    render().find(
+      (node) => node.type === TicketDatePicker && node.props.id === id,
+    )!;
+  const setDate = (id: string, value: string) => {
+    (picker(id).props.onChange as (date: string) => void)(value);
+  };
+  const visibleFlights = () =>
+    render()
+      .filter((node) => node.type === 'input' && node.props.type === 'radio')
+      .map((node) => node.props['aria-label']);
+
+  expect(picker('load-from').props.value).toBe('2099-10-11');
+  expect(picker('load-to').props.value).toBe('2099-10-20');
+  setDate('load-from', '2099-10-09');
+  setDate('load-to', '2099-10-19');
+  expect(picker('load-from').props.value).toBe('2099-10-09');
+  expect(picker('load-to').props.value).toBe('2099-10-19');
+  expect(
+    render()
+      .filter((node) => node.type === 'input' && node.props.type === 'checkbox')
+      .map((node) => node.props.checked),
+  ).toEqual([true, false]);
+  click('جست‌وجو');
+  expect(visibleFlights()).toEqual([]);
+
+  setDate('load-to', '2099-10-20');
+  click('جست‌وجو');
+  expect(visibleFlights()).toEqual([expect.stringContaining(' out-b ')]);
 });
 it('keeps both result viewports mounted while changed filters clear stale selectable rows', () => {
   expect(tables()).toHaveLength(0);

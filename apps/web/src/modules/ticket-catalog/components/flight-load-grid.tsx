@@ -184,11 +184,13 @@ export function FlightLoadGrid({
   const [hasSearched, setHasSearched] = useState(false);
   const [searchedCurrent, setSearchedCurrent] = useState(false);
   const [validDates, setValidDates] = useState(true);
+  const [hasCustomDates, setHasCustomDates] = useState(false);
   const [outboundId, setOutboundId] = useState(''),
     [returnId, setReturnId] = useState('');
   const [sameClass, setSameClass] = useState(false);
   const company = offers.filter(isCompanyLoadOffer);
-  const searchFilter = validDates
+  const automaticDates = validDates && !hasCustomDates;
+  const searchFilter = automaticDates
     ? { ...filter, ...validFlightLoadDates(countryOffers, filter) }
     : filter;
   const loadOffers = searchedCurrent
@@ -223,13 +225,19 @@ export function FlightLoadGrid({
   const change = (field: keyof FlightLoadFilter, value: string) => {
     setReportOffer(undefined);
     if (field === 'origin') setOriginChosen(true);
+    const editingDates = field === 'from' || field === 'to';
+    if (editingDates) setHasCustomDates(true);
     setFilter((stored) => {
-      const c = { ...stored, origin: filter.origin };
-      const next = changeFlightLoadFilter(
-        validDates ? { ...c, ...validFlightLoadDates(countryOffers, c) } : c,
-        field,
-        value,
-      );
+      const current =
+        editingDates && automaticDates
+          ? {
+              ...stored,
+              origin: filter.origin,
+              from: searchFilter.from,
+              to: searchFilter.to,
+            }
+          : { ...stored, origin: filter.origin };
+      const next = changeFlightLoadFilter(current, field, value);
       if (
         field === 'origin' &&
         !charterLoadCities(offers, value, historyRoutes).destinations.includes(
@@ -237,11 +245,8 @@ export function FlightLoadGrid({
         )
       )
         next.destination = '';
-      return validDates && (field === 'origin' || field === 'destination')
-        ? { ...next, ...validFlightLoadDates(countryOffers, next) }
-        : next;
+      return next;
     });
-    if (field === 'from' || field === 'to') setValidDates(false);
     setSearched(undefined);
     setOutboundId('');
     setReturnId('');
@@ -568,13 +573,9 @@ export function FlightLoadGrid({
             checked={validDates}
             onChange={(event) => {
               setValidDates(event.target.checked);
+              setHasCustomDates(false);
               setReportOffer(undefined);
-              setFilter((c) => ({
-                ...c,
-                ...(event.target.checked
-                  ? validFlightLoadDates(countryOffers, c)
-                  : { from: '', to: '' }),
-              }));
+              setFilter((c) => ({ ...c, from: '', to: '' }));
               setSearched(undefined);
               setOutboundId('');
               setReturnId('');
@@ -585,7 +586,7 @@ export function FlightLoadGrid({
         <Button
           disabled={
             !canSearchFlightLoad(searchFilter) ||
-            Boolean(validDates && (!searchFilter.from || !searchFilter.to))
+            Boolean(automaticDates && (!searchFilter.from || !searchFilter.to))
           }
           onClick={() => {
             setHasSearched(true);
@@ -619,6 +620,7 @@ export function FlightLoadGrid({
             setSearchedCountry('');
             setFilter(initial());
             setValidDates(false);
+            setHasCustomDates(false);
             setSearched(undefined);
             setOutboundId('');
             setReturnId('');
