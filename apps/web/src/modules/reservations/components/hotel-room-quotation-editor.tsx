@@ -316,20 +316,24 @@ export function HotelRoomQuotationEditor({
           />
         )}
 
-        <MoneyInput
-          aria-label={roundTrip ? 'Transfer P.P رفت‌وبرگشت' : 'Transfer P.P'}
-          value={transfer.amount}
-          disabled={busy}
-          onValueChange={(amount) =>
-            update({
-              ...draft,
-              supplierFormPrices: {
-                ...draft.supplierFormPrices,
-                transferPp: { ...transfer, amount },
-              },
-            })
-          }
-        />
+        <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+          <span>قیمت ترانسفر</span>
+          <MoneyInput
+            className="rounded-md"
+            aria-label={roundTrip ? 'Transfer P.P رفت‌وبرگشت' : 'Transfer P.P'}
+            value={transfer.amount}
+            disabled={busy}
+            onValueChange={(amount) =>
+              update({
+                ...draft,
+                supplierFormPrices: {
+                  ...draft.supplierFormPrices,
+                  transferPp: { ...transfer, amount },
+                },
+              })
+            }
+          />
+        </label>
         <ReservationCurrencySelect
           label="ارز ترانسفر"
           value={transfer.currencyCode}
@@ -419,21 +423,25 @@ export function HotelRoomQuotationEditor({
                 update({ ...draft, hotelTransferReturn: next });
               }}
             />
-            <MoneyInput
-              aria-label="Transfer P.P برگشت"
-              value={draft.hotelTransferReturn?.amount ?? ''}
-              disabled={busy}
-              onValueChange={(amount) =>
-                update({
-                  ...draft,
-                  hotelTransferReturn: {
-                    currencyCode: '',
-                    ...draft.hotelTransferReturn,
-                    amount,
-                  },
-                })
-              }
-            />
+            <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+              <span>قیمت ترانسفر برگشت</span>
+              <MoneyInput
+                className="rounded-md"
+                aria-label="Transfer P.P برگشت"
+                value={draft.hotelTransferReturn?.amount ?? ''}
+                disabled={busy}
+                onValueChange={(amount) =>
+                  update({
+                    ...draft,
+                    hotelTransferReturn: {
+                      currencyCode: '',
+                      ...draft.hotelTransferReturn,
+                      amount,
+                    },
+                  })
+                }
+              />
+            </label>
             <ReservationCurrencySelect
               label="ارز ترانسفر برگشت"
               value={draft.hotelTransferReturn?.currencyCode ?? ''}

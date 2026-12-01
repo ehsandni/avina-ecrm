@@ -7650,6 +7650,8 @@
   "قیمت از اکسل فروش خوانده شده است؛ برای تغییر مبلغ، قیمت فروش را ویرایش کنید.": "This price comes from the sales Excel file. Edit the sale price to change the amount.",
   "· نرخ نفری": "· Per-person price",
   "هتل‌ها و قیمت‌ها از اکسل فروش وارد شده‌اند؛ عکس هتل را می‌توانید اضافه کنید.": "Hotels and prices were imported from the sales Excel file. You can add hotel photos.",
+  "قیمت ترانسفر": "Transfer price",
+  "قیمت ترانسفر برگشت": "Return transfer price",
   "،": ",",
   "؛": ";",
   ": پرونده را بررسی کنید.": ": Check the file.",
