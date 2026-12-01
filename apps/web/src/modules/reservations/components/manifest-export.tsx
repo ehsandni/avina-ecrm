@@ -299,7 +299,7 @@ export function ManifestExport({
       templateOverrides[ticket.offerId] ??
       (flightSupplyType === 'FLOATING'
         ? { id: 'REPORT', name: 'گزارش‌گیری' }
-        : { id: 'DEFAULT_MANIFEST', name: 'دیفالت منیفست' })
+        : { id: 'DEFAULT_MANIFEST', name: 'منیفست ایران ایر تور' })
     );
   }
 
@@ -639,7 +639,7 @@ export function ManifestExport({
 }
 
 export const manifestBuiltinOptions = [
-  { value: 'DEFAULT_MANIFEST', label: 'دیفالت منیفست' },
+  { value: 'DEFAULT_MANIFEST', label: 'منیفست ایران ایر تور' },
   { value: 'REPORT', label: 'گزارش‌گیری' },
 ];
 export function manifestTemplateInput(value?: string | null): {

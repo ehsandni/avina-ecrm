@@ -61,7 +61,7 @@ it('renders the physical origin to destination order in the RTL table', () => {
 
 it('defaults every ticket to the PNL layout and explicitly switches to Report or a registered template', () => {
   expect(manifestBuiltinOptions).toEqual([
-    { value: 'DEFAULT_MANIFEST', label: 'دیفالت منیفست' },
+    { value: 'DEFAULT_MANIFEST', label: 'منیفست ایران ایر تور' },
     { value: 'REPORT', label: 'گزارش‌گیری' },
   ]);
   expect(manifestTemplateInput()).toEqual({
