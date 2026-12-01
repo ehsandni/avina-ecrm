@@ -8,7 +8,9 @@ PC-D · Sales website contract preview, private draft PDF and travel-document re
 
 Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
 
-## NORA-REPORT-DEFINITIONS-1201 — PC-C — ACTIVE
+## NORA-REPORT-DEFINITIONS-1201 — PC-C — RELEASED (#1998)
+
+Production acceptance and release handoff on `codex/pc-c-nora-live-report-results-1201`, based on `dd1466546`. All 220 questions were reconciled on the live service. The 182 complete results, 27 verified source limitations and 11 partial results are documented in `docs/PROJECT_STATUS.md`. Runtime source locks for this unit are released. No schema or dependency lock was taken.
 
 Base ee71b408f, branch codex/pc-c-nora-report-definitions-1201. Reserve Nora Web reporting intent, native read adapters, answer formatting, focused tests, report labels and current atlas/workflow fingerprints. Consume the existing owner-authorized APIs for ticket segments, vouchers, workbench open work and registered ownership. Any necessary additive GET-only owner projection must preserve existing callers and session scoping. Record staff-confirmed Visa and delivery limitations and independently reconcile production answers. No migration, dependency change or write workflow. Existing local changes in sales.module.ts, report-search-index.mjs and the untracked Python cache belong to other work.
 

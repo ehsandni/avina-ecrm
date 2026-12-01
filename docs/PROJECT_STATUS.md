@@ -6,9 +6,15 @@ Sales can open the passenger document panel for a website reservation after Fina
 
 Renumbered 1,590 customer and passenger dossiers in creation order, from 4000001 through 4001590. The database counter advances on a successful insert. A private backup preserves the previous code mapping. The identity audit found no repeated national ID or passport fingerprints and no confirmed duplicate candidates. Website sync now checks identity conflicts before trying to create a passenger.
 
-## Nora report definitions and evidence (PC-C, 2026-12-01)
+## Nora production report acceptance (PC-C, 2026-12-01)
 
-The 29 November production run remains the baseline (178 independently verified answers out of 220). Staff clarified independent ticket-leg cancellation, supplier transfer identity, the Visa reference catalogue, open personal work, expert-assigned contract ownership and the limits of recorded document handover. This change routes those questions to the relevant owner or explains the missing operational record. It does not create new business transactions or require a migration. Acceptance is measured against fresh production observations after promotion.
+PR #1998 shipped Nora revision `a40f7d552a9b648d8301be553fde4b1e8cbd17c9` after eight successful checks. Four further checks passed on the merge commit. API, Web, private read, assistant, ingress and the authorization checks on both new routes passed in production. No database migration was necessary.
+
+All 220 questions in `docs/assistant/role-report-acceptance.jsonl` were submitted through the production chat with the Original system administrator and all companies selected. Independent evidence confirmed 182 complete results, 27 reports of a verified source limitation and 11 partial results with every provable component matched. The comparison found zero unexplained differences. One Call Center question was replayed on the same release after a session refresh interrupted the first native reference observation. Both receipts are retained privately. The fortnight sales report matched the currency total and every contract number and status. Monthly gross sales, net sales and the stated coverage of profit were reconciled separately.
+
+The eleven partial results concern the registered issuer of purchases, flight services or standalone insurance, and incomplete historic evidence for individual hotel vouchers or complete travel-document issuance. The 27 source limitations cover operating records for a Visa unit, independent ticket-leg cancellation, actual handover and company ownership fields absent from the source. These reports explain precisely which facts the ERP can establish. The remaining coverage gaps require owner-supplied records or a future change to the recording workflow.
+
+During the initial run an independent Finance release replaced both containers. The original receipts were retained separately. The complete final cohort ran on the replacement images, which inherited the Nora revision. The reviewed source files, compiled API modules and Web conversation route matched the certified release. Runtime identity and health were verified around the final cohort. The question-by-question comparison, raw receipts, independent read-only references and runtime evidence remain private.
 
 ## Nora production report acceptance (PC-C, 2026-11-29)
 
