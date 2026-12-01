@@ -19,7 +19,6 @@ import {
 import { ManifestReferenceFilter } from './manifest-reference-filter';
 import { manifestReferenceQuery } from './manifest-reference-filter';
 import { masterDataApi } from '@/modules/master-data/api/client';
-import styles from './manifest-export.module.css';
 import { ManifestTemplatePicker } from '@/modules/ticket-catalog/components/manifest-template-picker';
 async function loadManifestTemplates(search: string, page: number) {
   const base = getPublicApiBaseUrl();
@@ -106,11 +105,12 @@ async function responseError(response: Response, fallback: string) {
       : fallback;
 }
 
-export function ManifestExport() {
+export function ManifestExport({
+  flightSupplyType = 'CHARTER',
+}: {
+  flightSupplyType?: 'CHARTER' | 'FLOATING';
+} = {}) {
   const today = todayInTehran();
-  const [flightSupplyType, setFlightSupplyType] = useState<
-    'CHARTER' | 'FLOATING'
-  >('CHARTER');
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
   const [includePreviouslyExported, setIncludePreviouslyExported] =
@@ -380,33 +380,11 @@ export function ManifestExport() {
   return (
     <div className="grid gap-4 rounded-xl border border-border p-4">
       <div>
-        <strong>گزارش پرواز و Manifest</strong>
-      </div>
-      <div role="group" aria-label="نوع بلیط منیفست" className="flex gap-2">
-        {(['CHARTER', 'FLOATING'] as const).map((type) => (
-          <Button
-            key={type}
-            type="button"
-            aria-pressed={flightSupplyType === type}
-            className={
-              flightSupplyType === type ? styles.selectedSupply : undefined
-            }
-            variant={flightSupplyType === type ? 'primary' : 'outline'}
-            disabled={Boolean(busy)}
-            onClick={() => {
-              if (flightSupplyType === type) return;
-              setFlightSupplyType(type);
-              setTemplateOverrides({});
-              setDownloadLink(null);
-              setTickets([]);
-              setLoaded(false);
-              setError('');
-              setResult('');
-            }}
-          >
-            {type === 'CHARTER' ? 'چارتر' : 'شناور'}
-          </Button>
-        ))}
+        <strong>
+          {flightSupplyType === 'FLOATING'
+            ? 'گزارش پروازهای شناور'
+            : 'MANIFEST بلیط‌ها'}
+        </strong>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-2 text-sm font-medium">

@@ -13797,4 +13797,4 @@ Verified website passenger identity conflicts and transactional customer numberi
 
 ## RESERVATION-MANIFEST-DEFAULTS-1201 — PC-A
 
-Reservation workspace labels and charter/floating export defaults. No API or migration changes.
+Move floating export to Reservation Reports and keep the charter manifest in Reservations. No API or migration changes.

@@ -10,7 +10,7 @@ export const sections = [
   ['hotels', 'رزرو هتل'],
   ['vouchers', 'واچر'],
   ['insurance', 'بیمه سامان'],
-  ['manifests', 'گزارش پرواز و Manifest'],
+  ['manifests', 'MANIFEST'],
   ['costs', 'هزینه خرید'],
 ] as const;
 export type Section = (typeof sections)[number][0];

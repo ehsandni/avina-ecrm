@@ -44,7 +44,7 @@ it('has an independent default dropdown for each flight even with an assigned or
     passengerCount: 2,
   };
   fixture.states = [];
-  fixture.states[4] = [
+  fixture.states[3] = [
     {
       ...ticket,
       offerId: 'one',
@@ -57,11 +57,13 @@ it('has an independent default dropdown for each flight even with an assigned or
       unavailableReason: 'old unavailable',
     },
   ];
-  fixture.states[9] = true;
-  const render = () => {
+  fixture.states[8] = true;
+  const render = (flightSupplyType: 'CHARTER' | 'FLOATING' = 'CHARTER') => {
     fixture.index = 0;
     fixture.pickers = [];
-    return renderToStaticMarkup(<ManifestExport />);
+    return renderToStaticMarkup(
+      <ManifestExport flightSupplyType={flightSupplyType} />,
+    );
   };
   const html = render();
   expect(fixture.pickers.map((p) => p.value)).toEqual([
@@ -78,14 +80,11 @@ it('has an independent default dropdown for each flight even with an assigned or
   fixture.pickers[1]!.onChange('registered', 'Registered');
   render();
   expect(fixture.pickers.map((p) => p.value)).toEqual(['REPORT', 'registered']);
-  const tickets = fixture.states[4];
-  fixture.states = ['FLOATING'];
-  fixture.states[4] = tickets;
-  fixture.states[9] = true;
-  render();
+  fixture.states = fixture.states.slice(0, 9);
+  render('FLOATING');
   expect(fixture.pickers.map((p) => p.value)).toEqual(['REPORT', 'REPORT']);
   fixture.pickers[0]!.onChange('DEFAULT_MANIFEST', 'Default Manifest');
-  render();
+  render('FLOATING');
   expect(fixture.pickers.map((p) => p.value)).toEqual([
     'DEFAULT_MANIFEST',
     'REPORT',

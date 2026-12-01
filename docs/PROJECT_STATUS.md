@@ -10937,4 +10937,4 @@ PC-B: Customer overview automatically reads branch-authorized identity numbers w
 
 ## Flight reports and manifest (PC-A, 2026-12-01)
 
-The reservation workspace defaults charter exports to Default Manifest and floating exports to Reporting. Each ticket can still use a different template.
+The Manifest tab shows charter tickets and defaults to Default Manifest. Reservation Reports offers an optional floating flight table, with Reporting selected by default. Each ticket can still use a different template.
