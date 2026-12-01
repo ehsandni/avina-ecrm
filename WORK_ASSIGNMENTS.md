@@ -13812,3 +13812,7 @@ Reserve the Customer overview identity read, Web drawer and focused tests. The d
 ## B2C-NUMBERING-1201 — PC-B — COMPLETE
 
 Verified website passenger identity conflicts and transactional customer numbering. Migration and fixture reservation released.
+
+## RESERVATION-MANIFEST-DEFAULTS-1201 — PC-A
+
+Move floating export to Reservation Reports and keep the charter manifest in Reservations. No API or migration changes.
