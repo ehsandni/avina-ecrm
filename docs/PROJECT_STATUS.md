@@ -30,7 +30,7 @@ Open topics by question count are registered company ownership (11), tickets and
 
 ## Charter flight load date range (PC-A, 2026-12-01)
 
-Manual date edits apply while Valid Dates continues to exclude departed charter flights. The initial route-based range remains automatic until edited. The focused grid, model and workflow tests passed (25 tests).
+Valid Dates locks both charter date filters to the automatic range. Turning it off enables manual date entry and search. The focused grid, model and workflow tests passed (25 tests).
 
 ## Manifest table headings (PC-A, 2026-12-01)
 
@@ -10968,3 +10968,7 @@ The Manifest tab shows charter tickets and defaults to Default Manifest. Reserva
 ## Reservation report layout and hotel export (PC-A, 2026-12-01)
 
 The issue-date range occupies the second and third filter positions. Allocation badges are hidden on report result cards and the per-route breakdown is removed. The Excel export for Hotel uses only common and hotel-stay columns.
+
+## Floating report toggle (PC-A, 2026-12-01)
+
+Reservation Reports shows the floating flight report switch next to Search when the service filter is Flight. The table opens below the filters.

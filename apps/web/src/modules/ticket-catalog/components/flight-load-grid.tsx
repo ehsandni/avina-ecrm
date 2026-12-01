@@ -184,13 +184,11 @@ export function FlightLoadGrid({
   const [hasSearched, setHasSearched] = useState(false);
   const [searchedCurrent, setSearchedCurrent] = useState(false);
   const [validDates, setValidDates] = useState(true);
-  const [hasCustomDates, setHasCustomDates] = useState(false);
   const [outboundId, setOutboundId] = useState(''),
     [returnId, setReturnId] = useState('');
   const [sameClass, setSameClass] = useState(false);
   const company = offers.filter(isCompanyLoadOffer);
-  const automaticDates = validDates && !hasCustomDates;
-  const searchFilter = automaticDates
+  const searchFilter = validDates
     ? { ...filter, ...validFlightLoadDates(countryOffers, filter) }
     : filter;
   const loadOffers = searchedCurrent
@@ -223,21 +221,16 @@ export function FlightLoadGrid({
     (id) => !country || cityCountry(id) === country,
   );
   const change = (field: keyof FlightLoadFilter, value: string) => {
+    if (validDates && (field === 'from' || field === 'to')) return;
     setReportOffer(undefined);
     if (field === 'origin') setOriginChosen(true);
-    const editingDates = field === 'from' || field === 'to';
-    if (editingDates) setHasCustomDates(true);
     setFilter((stored) => {
-      const current =
-        editingDates && automaticDates
-          ? {
-              ...stored,
-              origin: filter.origin,
-              from: searchFilter.from,
-              to: searchFilter.to,
-            }
-          : { ...stored, origin: filter.origin };
-      const next = changeFlightLoadFilter(current, field, value);
+      const c = { ...stored, origin: filter.origin };
+      const next = changeFlightLoadFilter(
+        validDates ? { ...c, ...validFlightLoadDates(countryOffers, c) } : c,
+        field,
+        value,
+      );
       if (
         field === 'origin' &&
         !charterLoadCities(offers, value, historyRoutes).destinations.includes(
@@ -245,7 +238,9 @@ export function FlightLoadGrid({
         )
       )
         next.destination = '';
-      return next;
+      return validDates && (field === 'origin' || field === 'destination')
+        ? { ...next, ...validFlightLoadDates(countryOffers, next) }
+        : next;
     });
     setSearched(undefined);
     setOutboundId('');
@@ -507,6 +502,7 @@ export function FlightLoadGrid({
           <TicketDatePicker
             id="load-from"
             value={searchFilter.from}
+            disabled={validDates}
             onChange={(value) => change('from', value)}
           />
         </FormField>
@@ -514,6 +510,7 @@ export function FlightLoadGrid({
           <TicketDatePicker
             id="load-to"
             value={searchFilter.to}
+            disabled={validDates}
             onChange={(value) => change('to', value)}
           />
         </FormField>
@@ -573,9 +570,13 @@ export function FlightLoadGrid({
             checked={validDates}
             onChange={(event) => {
               setValidDates(event.target.checked);
-              setHasCustomDates(false);
               setReportOffer(undefined);
-              setFilter((c) => ({ ...c, from: '', to: '' }));
+              setFilter((c) => ({
+                ...c,
+                ...(event.target.checked
+                  ? validFlightLoadDates(countryOffers, c)
+                  : { from: '', to: '' }),
+              }));
               setSearched(undefined);
               setOutboundId('');
               setReturnId('');
@@ -586,7 +587,7 @@ export function FlightLoadGrid({
         <Button
           disabled={
             !canSearchFlightLoad(searchFilter) ||
-            Boolean(automaticDates && (!searchFilter.from || !searchFilter.to))
+            Boolean(validDates && (!searchFilter.from || !searchFilter.to))
           }
           onClick={() => {
             setHasSearched(true);
@@ -620,7 +621,6 @@ export function FlightLoadGrid({
             setSearchedCountry('');
             setFilter(initial());
             setValidDates(false);
-            setHasCustomDates(false);
             setSearched(undefined);
             setOutboundId('');
             setReturnId('');
