@@ -375,12 +375,17 @@ export class ReservationRequestsController {
     if (!req.actor.permissions.includes('reservations.read'))
       throw new ForbiddenException();
     const intake = await this.workflow.detail(id, req.actor.branchIds);
-    const [delivery, recorded, historical] = await Promise.all([
+    const [delivery, recorded, historical, correction] = await Promise.all([
       this.delivery.read(id),
       this.iam.latestReservationOperation(id, intake.branchId, req.actor),
       this.service.lastRecordedOperation(id, req.actor.branchIds),
+      this.table?.latestContractCorrection(
+        intake.contractId,
+        intake.branchId,
+        req.actor,
+      ) ?? null,
     ]);
-    const latest = [recorded, historical]
+    const latest = [recorded, historical, correction]
       .filter((row) => row !== null)
       .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0];
     const ids = [delivery.updatedByUserId, latest?.actorUserId].filter(

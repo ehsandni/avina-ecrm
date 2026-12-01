@@ -13764,3 +13764,7 @@ PC-C | codex/pc-c-nora-sales-receipts-fiscal-1128 | Finance sales receipt report
 PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status reporting and live acceptance after PR 1973. No migration.
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
+
+## RESERVATION-LAST-AMENDMENT-1201 — PC-A — READY_FOR_CI
+
+Scope: read successful Sales corrections for the authorized intake's contract and include them in latest reservation activity. Queue refresh if a save overlaps an existing request. No audit writes, schema or permission changes.
