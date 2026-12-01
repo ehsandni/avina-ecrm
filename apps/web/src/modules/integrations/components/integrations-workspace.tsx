@@ -103,22 +103,11 @@ function IntegrationEntry({ actor }: { actor: AuthenticatedActor }) {
   if (view)
     return (
       <div className="grid gap-4" dir="rtl">
-        <Button
-          type="button"
-          variant="outline"
-          className="justify-self-start"
-          onClick={() =>
-            setView(view === 'monitoring' && connectionSite ? 'sites' : null)
-          }
-        >
-          {view === 'monitoring' && connectionSite
-            ? 'بازگشت به مدیریت سایت'
-            : 'بازگشت به یکپارچه‌سازی‌ها'}
-        </Button>
         {view === 'sites' ? (
           <WebsiteManagementWorkspace
             actor={actor}
             ticketLink={ticketLink}
+            onBackToIntegrations={() => setView(null)}
             initialSite={connectionSite}
             onOpenConnection={(site) => {
               setConnectionSite(site);
@@ -126,10 +115,22 @@ function IntegrationEntry({ actor }: { actor: AuthenticatedActor }) {
             }}
           />
         ) : (
-          <IntegrationWorkspaceBody
-            actor={actor}
-            preferredSite={connectionSite}
-          />
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-self-start"
+              onClick={() => setView(connectionSite ? 'sites' : null)}
+            >
+              {connectionSite
+                ? 'بازگشت به مدیریت سایت'
+                : 'بازگشت به یکپارچه‌سازی‌ها'}
+            </Button>
+            <IntegrationWorkspaceBody
+              actor={actor}
+              preferredSite={connectionSite}
+            />
+          </>
         )}
       </div>
     );

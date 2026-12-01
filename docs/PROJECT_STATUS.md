@@ -1,5 +1,7 @@
 ## Finance-approved website travel documents
 
+PC-D · Publication pages group the two return actions and place the selected storefront link across the toolbar. Removed the disconnected-site notice from the shared list.
+
 Sales can open the passenger document panel for a website reservation after Finance authorizes delivery, including while its sales contract is awaiting confirmation.
 
 ## B2C customer numbering (PC-B, 2026-12-01)
