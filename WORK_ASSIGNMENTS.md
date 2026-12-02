@@ -13834,3 +13834,7 @@ Reserve the reservation report filter layout, result status badges, per-route br
 ## FLOATING-REPORT-TOGGLE-1201 — PC-A
 
 Reserve the reservation report controls and focused UI regression. Show the floating report toggle beside Search for Flight only. No API, migration or dependency changes.
+
+## HR-ATTENDANCE-EXCEL-1202 — PC-B — READY_FOR_CI
+
+Export filtered or selected attendance and check-in rows from the live HR time panel. Web only. No migration or dependency changes.
