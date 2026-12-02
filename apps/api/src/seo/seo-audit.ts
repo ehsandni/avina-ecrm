@@ -226,6 +226,19 @@ async function mapUrls(site: CommerceSite) {
   );
 }
 
+export async function inspectionPool(site: CommerceSite) {
+  const [pages, sitemap] = await Promise.all([
+    inventory(site),
+    mapUrls(site).catch(() => null),
+  ]);
+  const urls = new Map(sitemap ?? []);
+  for (const item of pages) {
+    const url = asPublic(site, item.url, commerceSites[site].origin);
+    if (item.data.state === 'published' && url) urls.set(normal(url), url);
+  }
+  return [...urls.values()].sort();
+}
+
 function inlineTargets(body: string) {
   return [...body.matchAll(/(?<!!)\[([^\]\n]+)\]\(([^\s)]+)\)/g)].map(
     (m) => m[2] as string,

@@ -123,16 +123,20 @@ export function publicUrl(site: CommerceSite, raw: string) {
   const origin = commerceSites[site].origin;
   const target = new URL(raw, origin);
   const path = decodeURIComponent(target.pathname);
+  const publicSection =
+    /^\/(?:$|(?:articles|tours|destinations|hotels|visas|guide|travel-guide|installments|services|flights|trains|buses|contact|faq)(?:\/|$)|(?:home|about|contactus|terms|privacy|payment-rules)\/?$|sitemap\.xml$|robots\.txt$)/.test(
+      path,
+    );
+  const publicTicket = site === 'nss' && /^\/tickets\/[^/]+\/?$/.test(path);
   if (
     target.origin !== origin ||
     target.username ||
     target.password ||
     target.search ||
     target.hash ||
-    !/^\/(?:$|(?:articles|tours|destinations|hotels|visas|guide|travel-guide|installments|services|flights|trains|buses|contact|faq)(?:\/|$)|sitemap\.xml$|robots\.txt$)/.test(
-      path,
-    ) ||
-    /\/(?:account|admin|checkout|reservation|resume|application|api)(?:\/|$)/i.test(
+    !(publicSection || publicTicket) ||
+    (site === 'ghestiroo' && /^\/privacy\/?$/.test(path)) ||
+    /\/(?:account|admin|checkout|reservation|resume|application|api|passengers?|booking|payment|select|login|dashboard|preview)(?:\/|$)/i.test(
       path,
     )
   )

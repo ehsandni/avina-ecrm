@@ -19,6 +19,7 @@ import {
 } from './seo-domain';
 import {
   auditSite,
+  inspectionPool,
   verifyPublished,
   prepareLinkProposal,
   assertLinkTarget,
@@ -483,13 +484,7 @@ export class SeoExecutor {
           if (job.payload.url)
             urls = [publicUrl(site, String(job.payload.url))];
           else {
-            const pool = [
-              ...new Set(
-                (await inventory(site))
-                  .filter((i) => i.data.state === 'published' && i.url)
-                  .map((i) => publicUrl(site, i.url)),
-              ),
-            ].sort();
+            const pool = await inspectionPool(site);
             const size = Math.max(
               1,
               Math.min(

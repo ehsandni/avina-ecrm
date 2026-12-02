@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  inspectionPool,
   auditSite,
   linkPatch,
   verifyPublished,
@@ -98,6 +99,23 @@ function server(lostResponse = false) {
 }
 
 describe('SEO public evidence', () => {
+  it('rotates through sitemap-only public pages and excludes private route variants', async () => {
+    server();
+    const existing = fetch;
+    vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) =>
+      String(raw).endsWith('/sitemap.xml')
+        ? new Response(
+            '<urlset><url><loc>' +
+              origin +
+              '/about</loc></url><url><loc>' +
+              origin +
+              '/flights/123/passengers/person</loc></url></urlset>',
+            { headers: { 'content-type': 'application/xml' } },
+          )
+        : existing(raw, init),
+    );
+    expect(await inspectionPool('ghestiroo')).toEqual([origin + '/about', url]);
+  });
   it('only edits explicit link targets and preserves similar paths', () => {
     expect(
       linkPatch('ghestiroo', before, [
