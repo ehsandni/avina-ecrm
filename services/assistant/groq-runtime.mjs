@@ -6,6 +6,7 @@ import {
 } from './agent-config.mjs';
 import { conversationConfiguration } from './conversation-config.mjs';
 import { workbenchGuideConfiguration } from './workbench-guide.mjs';
+import { seoComposer } from './seo-compose.mjs';
 
 /** Call once per service process, including custom deployment entry points. */
 export function groqConfigurations(
@@ -14,7 +15,8 @@ export function groqConfigurations(
 ) {
   const active =
     env.ASSISTANT_AGENT_ENABLED === 'true' ||
-    env.ASSISTANT_CONVERSATION_ENABLED === 'true';
+    env.ASSISTANT_CONVERSATION_ENABLED === 'true' ||
+    Boolean(env.SEO_MODEL_TOKEN);
   if (!active)
     return {
       agent: { enabled: false },
@@ -43,6 +45,9 @@ export function groqConfigurations(
         })
       : undefined;
   return {
+    ...(env.SEO_MODEL_TOKEN
+      ? { seo: seoComposer(env.SEO_MODEL_TOKEN, transport) }
+      : {}),
     agent: dataAgentConfiguration(env, { transport, openaiTransport }),
     conversation: conversationConfiguration(env, { transport }),
     workbenchGuide: workbenchGuideConfiguration(env, {
