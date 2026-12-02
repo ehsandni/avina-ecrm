@@ -10981,3 +10981,4 @@ Reservation Reports shows the floating flight report switch next to Search when 
 ## HR attendance and check-in Excel export (PC-B, 2026-12-02)
 
 The daily attendance and check-in tables expose an Excel download in the panel header. The workbook includes the selected rows, or all filtered results across pages when the selection is empty. Daily attendance preserves multiple arrivals and departures in their respective columns.
+SEO topic research now uses a bounded search loop and source excerpts in the three-site approval workflow. Activation requires the research provider key and egress configuration documented in the SEO runbook.

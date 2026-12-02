@@ -135,3 +135,118 @@ test('authenticated SEO route renders a real draft-shaped response without acces
   assert.equal((await post(large)).status, 200);
   assert.equal(calls, 2);
 });
+import { evidenceFor, travelSearch } from './seo-research.mjs';
+
+const quote =
+  'This is a verifiable excerpt from the official visitor information.';
+const researchPages = [
+  'https://whc.unesco.org/en/list/1',
+  'https://www.japan.travel/en/guide',
+  'https://unesco.org.example.net/fake',
+].map((url) => ({
+  url,
+  title: 'Visitor information',
+  raw_content: quote.repeat(3),
+}));
+
+for (const site of ['nss', 'ghestiroo', 'jahan-bastan']) {
+  test(
+    site + ' researches a new topic, follows up and prepares a cited draft',
+    async () => {
+      const queries = [];
+      const search = travelSearch('sample', async (_, init) => {
+        queries.push(JSON.parse(init.body).query);
+        return Response.json({
+          results:
+            queries.length === 1
+              ? researchPages.slice(0, 1)
+              : researchPages.slice(1),
+        });
+      });
+      const steps = [
+        { query: 'heritage site' },
+        { query: 'official visitor guidance' },
+        { ready: true },
+        {
+          ...draft,
+          body: 'راهنمای بازدید از این مقصد [1]. اطلاعات تکمیلی برای مسافران [2].',
+          sources: [],
+          targetResourceId: undefined,
+          evidence: [
+            { id: 1, quote },
+            { id: 2, quote },
+          ],
+        },
+      ];
+      const agent = seoComposer(
+        token,
+        {
+          fetch: async () =>
+            Response.json({
+              choices: [
+                {
+                  finish_reason: 'stop',
+                  message: { content: JSON.stringify(steps.shift()) },
+                },
+              ],
+            }),
+        },
+        search,
+      );
+      const result = await agent.compose(
+        seoInput({ site, message: 'موضوع تازه', research: true }),
+      );
+      assert.equal(result.action, 'compose');
+      assert.deepEqual(
+        result.researchSources.map((p) => p.publisher),
+        ['unesco.org', 'japan.travel'],
+      );
+      assert.equal(queries.length, 2);
+      assert.equal(result.researchSources[0].quote, quote);
+    },
+  );
+}
+test('research rejects invented quotations and unreachable provider configuration', async () => {
+  assert.equal(
+    evidenceFor({ body: '[1]', evidence: [{ id: 1, quote }] }, [
+      { id: 1, passage: 'other text' },
+    ]),
+    null,
+  );
+  await assert.rejects(
+    travelSearch('')('topic'),
+    /SEO_RESEARCH_NOT_CONFIGURED/,
+  );
+});
+test('one publisher cannot produce a reviewable article even with several results', async () => {
+  let count = 0;
+  const agent = seoComposer(
+    token,
+    {
+      fetch: async () =>
+        Response.json({
+          choices: [
+            {
+              finish_reason: 'stop',
+              message: {
+                content: JSON.stringify({ query: 'niche topic ' + ++count }),
+              },
+            },
+          ],
+        }),
+    },
+    async () => [
+      {
+        url: 'https://www.japan.travel/en/' + count,
+        publisher: 'japan.travel',
+        passage: quote,
+      },
+    ],
+  );
+  const result = await agent.compose(
+    seoInput({ site: 'nss', message: 'موضوع تازه', research: true }),
+  );
+  assert.equal(count, 3);
+  assert.equal(result.action, 'reply');
+  assert.equal(result.body, undefined);
+});

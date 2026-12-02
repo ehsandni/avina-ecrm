@@ -43,6 +43,14 @@ export interface JobResult {
   verified?: boolean;
   item?: SeoItem;
   before?: SeoItem;
+  researchSources?: Array<{
+    id: number;
+    title: string;
+    url: string;
+    publisher: string;
+    quote: string;
+    checkedAt: string;
+  }>;
   sources?: string[];
   findings?: Array<{ issue: string; url: string; target?: string }>;
   repairs?: Repair[];
@@ -129,6 +137,7 @@ export type TechnicalKind =
   'robots_sitemap' | 'article_canonical' | 'sitemap_completeness';
 export interface SeoCommand {
   action:
+    | 'compose'
     | 'chat'
     | 'audit'
     | 'resolveLink'

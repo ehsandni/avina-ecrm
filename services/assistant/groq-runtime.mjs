@@ -6,6 +6,7 @@ import {
 } from './agent-config.mjs';
 import { conversationConfiguration } from './conversation-config.mjs';
 import { workbenchGuideConfiguration } from './workbench-guide.mjs';
+import { travelSearch } from './seo-research.mjs';
 import { seoComposer } from './seo-compose.mjs';
 
 /** Call once per service process, including custom deployment entry points. */
@@ -46,7 +47,13 @@ export function groqConfigurations(
       : undefined;
   return {
     ...(env.SEO_MODEL_TOKEN
-      ? { seo: seoComposer(env.SEO_MODEL_TOKEN, transport) }
+      ? {
+          seo: seoComposer(
+            env.SEO_MODEL_TOKEN,
+            transport,
+            travelSearch(env.SEO_RESEARCH_API_KEY, fetcher),
+          ),
+        }
       : {}),
     agent: dataAgentConfiguration(env, { transport, openaiTransport }),
     conversation: conversationConfiguration(env, { transport }),

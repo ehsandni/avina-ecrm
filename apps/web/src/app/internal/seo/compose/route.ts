@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     return fail(415, 'json_required');
   if (Number(request.headers.get('content-length')) > inputLimit)
     return fail(413, 'too_large');
-  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(60000)]);
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(185000)]);
   let input;
   try {
     input = await readJson(request.body, signal, inputLimit);

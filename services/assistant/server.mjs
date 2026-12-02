@@ -103,7 +103,7 @@ export function createAssistantServer({
       const seoRequest = request.url === '/internal/seo/compose';
       const timer = setTimeout(
         () => deadline.abort(),
-        agentRequest || seoRequest ? 60000 : 10000,
+        seoRequest ? 180000 : agentRequest ? 60000 : 10000,
       );
       response.once('close', () => {
         if (!response.writableEnded) deadline.abort();

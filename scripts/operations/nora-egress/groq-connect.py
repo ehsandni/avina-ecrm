@@ -1,11 +1,14 @@
 """Loopback-only TLS CONNECT relay. No TLS termination, keys, bodies or request logs."""
+import os
 import select
 import socket
 import socketserver
 import threading
 import time
 
-TARGET = ('api.groq.com', 443)
+TARGETS = {b'CONNECT api.groq.com:443 HTTP/1.1': ('api.groq.com', 443)}
+if os.environ.get('SEO_RESEARCH_EGRESS') == 'true':
+    TARGETS[b'CONNECT api.tavily.com:443 HTTP/1.1'] = ('api.tavily.com', 443)
 SLOTS = threading.BoundedSemaphore(8)
 
 class Handler(socketserver.BaseRequestHandler):
@@ -22,10 +25,11 @@ class Handler(socketserver.BaseRequestHandler):
                     return
                 header += chunk
             head, tail = header.split(b'\r\n\r\n', 1)
-            if head.split(b'\r\n', 1)[0] != b'CONNECT api.groq.com:443 HTTP/1.1' or tail:
+            target = TARGETS.get(head.split(b'\r\n', 1)[0])
+            if target is None or tail:
                 self.request.sendall(b'HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n')
                 return
-            with socket.create_connection(TARGET, timeout=5) as remote:
+            with socket.create_connection(target, timeout=5) as remote:
                 self.request.sendall(b'HTTP/1.1 200 Connection Established\r\n\r\n')
                 deadline, transferred = time.monotonic() + 30, 0
                 while time.monotonic() < deadline:

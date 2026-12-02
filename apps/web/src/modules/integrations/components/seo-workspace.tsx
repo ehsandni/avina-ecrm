@@ -528,6 +528,20 @@ export function SiteChat({
         >
           ارسال پیام
         </Button>
+        {can('draft') && !sourceId && (
+          <Button
+            type="button"
+            className="justify-self-start"
+            variant="outline"
+            disabled={busy || site.paused || !prompt.trim()}
+            onClick={async () => {
+              if (await submit({ action: 'compose', message: prompt.trim() }))
+                setPrompt('');
+            }}
+          >
+            تحقیق و تهیه پیش‌نویس از روی موضوع
+          </Button>
+        )}
       </form>
     </div>
   );

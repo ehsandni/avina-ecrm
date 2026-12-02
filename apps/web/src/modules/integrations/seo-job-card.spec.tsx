@@ -207,3 +207,19 @@ it('labels missing measurements and prevents unauthorized per-page rollback', ()
   expect(html).toContain('تأیید نشده');
   expect(html).not.toContain('بازگردانی اصلاح این صفحه');
 });
+it('displays the retrieved evidence in the article approval card', () => {
+  const ref = {
+    id: 1,
+    title: 'Official visitor guide',
+    publisher: 'japan.travel',
+    url: 'https://www.japan.travel/en/',
+    checkedAt: '2026-12-02T00:00:00Z',
+    quote: 'Excerpt from the official visitor guide.',
+  };
+  const html = card({
+    ...draft,
+    result: { ...draft.result, researchSources: [ref] },
+  });
+  for (const text of [ref.url, ref.quote, ref.title, ref.publisher])
+    expect(html).toContain(text);
+});

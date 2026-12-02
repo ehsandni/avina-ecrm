@@ -10,6 +10,7 @@ services:
       SEO_MODEL_TOKEN: ${SEO_MODEL_TOKEN:?Set the shared API-to-composer secret}
   assistant:
     environment:
+      SEO_RESEARCH_API_KEY: ${SEO_RESEARCH_API_KEY:-}
       SEO_MODEL_TOKEN: ${SEO_MODEL_TOKEN:?Set the shared API-to-composer secret}
   seo-worker:
     image: ${RUBI_APP_IMAGE:-rubi-app-local:latest}

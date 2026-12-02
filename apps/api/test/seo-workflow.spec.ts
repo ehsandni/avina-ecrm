@@ -45,6 +45,14 @@ const generated = {
   body: 'متن مقاله',
   metaTitle: 'عنوان صفحه',
   metaDescription: 'شرح صفحه',
+  researchSources: ['unesco.org', 'japan.travel'].map((publisher, index) => ({
+    publisher,
+    id: index + 1,
+    title: 'Visitor guide',
+    url: 'https://' + publisher + '/guide',
+    quote: 'Visitor guide excerpt',
+    checkedAt: '2026-12-01T10:00:00Z',
+  })),
   sources: [source.url],
   reply: 'آماده است.',
 };
@@ -518,6 +526,7 @@ describe
             revision: '7',
             item: { version: '1', data: { state: 'draft' } },
             sources: [source.url],
+            researchSources: generated.researchSources,
           },
         });
         expect(transport.modelCalls()).toBe(1);

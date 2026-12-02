@@ -323,6 +323,32 @@ export function SeoJobCard({
           </div>
         </div>
       )}
+      {!!r?.researchSources?.length && (
+        <section>
+          <h4>منابع تحقیق مقاله</h4>
+          <ul>
+            {r.researchSources.map((ref) => (
+              <li key={ref.id}>
+                [{ref.id}]{' '}
+                <a
+                  href={ref.url.startsWith('https://') ? ref.url : undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {ref.title}
+                </a>
+                {' · '}
+                <bdi>{ref.publisher}</bdi>
+                {' · '}
+                <time dateTime={ref.checkedAt}>
+                  {ref.checkedAt.slice(0, 10)}
+                </time>
+                <blockquote dir="auto">{ref.quote}</blockquote>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!!r?.sources?.length && (
         <details>
           <summary>منابع نوشته</summary>

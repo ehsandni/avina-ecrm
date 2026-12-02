@@ -789,7 +789,7 @@ export class SeoExecutor {
       const r = await fetch(new URL('/internal/seo/compose', origin), {
         method: 'POST',
         redirect: 'error',
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(190000),
         headers: {
           authorization: 'Bearer ' + secret,
           'content-type': 'application/json',
@@ -797,6 +797,7 @@ export class SeoExecutor {
         body: JSON.stringify({
           site: job.site,
           message: job.message,
+          research: job.action === 'compose',
           history: history.reverse().flatMap((h) => [
             { role: 'user', content: h.message.slice(0, 400) },
             {
@@ -813,12 +814,26 @@ export class SeoExecutor {
         }),
       });
       if (!r.ok) {
-        await r.body?.cancel();
+        const failure = (await r.json().catch(() => null)) as {
+          error?: { code?: string };
+        } | null;
+        const code = failure?.error?.code;
+        if (
+          code === 'SEO_RESEARCH_NOT_CONFIGURED' ||
+          code === 'SEO_RESEARCH_UNAVAILABLE'
+        )
+          throw new Error(code);
         throw new Error('MODEL_' + r.status);
       }
       g = (await r.json()) as Generation;
       if (!['reply', 'compose', 'audit', 'report'].includes(g.action))
         throw new Error('MODEL_INVALID_OUTPUT');
+      if (
+        job.action === 'compose' &&
+        g.action === 'compose' &&
+        (!Array.isArray(g.researchSources) || g.researchSources.length < 2)
+      )
+        throw new Error('RESEARCH_EVIDENCE_MISSING');
       await this.jobs.checkpoint(job, {
         generation: g,
         sourceRevision: ctx?.version ?? null,
@@ -843,6 +858,7 @@ export class SeoExecutor {
           before: job.plan.before ?? null,
           patch: cmd.body.data,
           sources: g.sources,
+          ...(g.researchSources ? { researchSources: g.researchSources } : {}),
           revision: job.plan.sourceRevision,
           reply: 'پیش‌نویس ذخیره شد و آمادهٔ بازبینی است.',
         };
@@ -864,6 +880,7 @@ export class SeoExecutor {
         before: job.plan.before ?? null,
         patch: cmd.body.data,
         sources: g.sources,
+        ...(g.researchSources ? { researchSources: g.researchSources } : {}),
         revision,
         reply: 'پیش‌نویس ذخیره شد و آمادهٔ بازبینی است.',
       };
@@ -906,6 +923,7 @@ export class SeoExecutor {
         before: target,
         patch,
         sources: g.sources,
+        ...(g.researchSources ? { researchSources: g.researchSources } : {}),
         revision,
         reply: 'تغییر پیشنهادی آمادهٔ بازبینی است.',
       };
@@ -948,6 +966,7 @@ export class SeoExecutor {
       before: target,
       patch,
       sources: g.sources,
+      ...(g.researchSources ? { researchSources: g.researchSources } : {}),
       revision,
       reply: 'پیش‌نویس ذخیره شد و آمادهٔ بازبینی است.',
     };
