@@ -1,6 +1,8 @@
 'use client';
 
+import { formatReportMoney } from '@/modules/reports/model/report-money-format';
 import {
+  accountingDetailLevelLimit,
   accountingDetailLevels,
   accountingDetailTypeIds,
   isAccountingDetailLevelEnabled,
@@ -43,6 +45,9 @@ import {
   journalCurrencyBalances,
 } from '../accounting-voucher-display';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
+import { DailyLineFields, kindName } from './daily-posting-settings';
+import type { DailyPostingRuleLine } from '@nora/contracts';
+import { AccountingDate } from './accounting-date';
 import { AccountingJournalFigures } from './accounting-journal-figures';
 import { AccountingDocumentStatement } from './accounting-document-statement';
 import {
@@ -106,6 +111,10 @@ export function AccountingJournalLines({
   rows,
   onChange,
   readonly,
+  onOverride,
+  initialLineId,
+  saved = false,
+  initialContract = '',
   periodId,
   onAddDefaultDescription,
   journalId,
@@ -116,13 +125,115 @@ export function AccountingJournalLines({
   rows: AccountingLineV1[];
   onChange: (rows: AccountingLineV1[]) => void;
   readonly: boolean;
+  onOverride?:
+    | ((
+        row: AccountingLineV1,
+        change: {
+          accountId: string;
+          description: string;
+          details: Record<string, string>;
+        },
+        reason: string,
+      ) => Promise<boolean>)
+    | undefined;
+  initialLineId?: string | undefined;
+  initialContract?: string;
+  saved?: boolean;
   periodId?: string | undefined;
   onAddDefaultDescription?: ((row: AccountingLineV1) => void) | undefined;
   journalId?: string | undefined;
   canWriteStatement?: boolean;
   canExport?: boolean;
 }) {
-  const [selected, setSelected] = useState(0);
+  const initialIndex = initialLineId
+    ? rows.findIndex((row) => row.id === initialLineId)
+    : initialContract
+      ? rows.findIndex(
+          (r) => r.postingSource?.contractNumber === initialContract,
+        )
+      : saved
+        ? -1
+        : 0;
+  const [focus, setFocus] = useState<{
+    id?: string | undefined;
+    index: number;
+  }>({ id: initialLineId, index: initialIndex });
+  const selected = focus.id
+    ? rows.findIndex((row) => row.id === focus.id)
+    : focus.index;
+  const setSelected = (index: number) =>
+    setFocus({ id: rows[index]?.id, index });
+  const [edit, setEdit] = useState<{
+    id: string | undefined;
+    index: number;
+    original: AccountingLineV1;
+  } | null>(null);
+  const [viewPage, setViewPage] = useState(
+    Math.max(
+      0,
+      Math.floor(
+        (initialContract
+          ? rows
+              .filter(
+                (r) => r.postingSource?.contractNumber === initialContract,
+              )
+              .findIndex((r) => r.id === initialLineId)
+          : initialIndex) / 50,
+      ),
+    ),
+  );
+  const [contract, setContract] = useState(
+    rows.some((r) => r.postingSource?.contractNumber === initialContract)
+      ? initialContract
+      : '',
+  );
+  const [operation, setOperation] = useState('');
+  const operations = new Map(
+    rows.flatMap((r) =>
+      r.postingSource &&
+      (!contract || r.postingSource.contractNumber === contract)
+        ? [[r.postingSource.id, r.postingSource] as const]
+        : [],
+    ),
+  );
+  const contracts = [
+    ...new Set(
+      rows.flatMap((r) =>
+        r.postingSource?.contractNumber ? [r.postingSource.contractNumber] : [],
+      ),
+    ),
+  ];
+  const [override, setOverride] = useState<{
+    row: AccountingLineV1;
+    change: DailyPostingRuleLine;
+  } | null>(null);
+  const [reason, setReason] = useState('');
+  const [sending, setSending] = useState(false);
+  const startEditing = (row: AccountingLineV1, index: number) => {
+    if (onOverride && row.postingSource?.state === 'PREPARED') {
+      setReason('');
+      setOverride({
+        row,
+        change: {
+          accountId: row.accountId ?? '',
+          description: row.description,
+          details: Object.fromEntries(
+            accountingDetailLevels.flatMap((n) =>
+              row[`detail${n}Id`]
+                ? [[`detail${n}Id`, row[`detail${n}Id`]!]]
+                : [],
+            ),
+          ),
+          side: row.debit === '0' ? 'credit' : 'debit',
+          component: 'amount',
+          percent: '100',
+        },
+      });
+      return;
+    }
+    if (!readonly)
+      setEdit({ id: row.id, index, original: structuredClone(row) });
+  };
   const [multiple, setMultiple] = useState(false);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [currencyVisible, setCurrencyVisible] = useState(() =>
@@ -190,7 +301,7 @@ export function AccountingJournalLines({
     next.splice(selected, 1);
     next.splice(to, 0, selectedRow);
     change(next);
-    setSelected(to);
+    setFocus({ id: selectedRow.id, index: to });
   };
   const copy = (cut = false) => {
     if (!selectedRow) return;
@@ -212,7 +323,8 @@ export function AccountingJournalLines({
   const add = () => {
     const position = rows.length;
     change([...rows, emptyJournalLine()]);
-    setSelected(position);
+    setFocus({ index: position });
+    setViewPage(Math.floor(position / 50));
   };
   const remove = () => {
     change(removeJournalRows(rows, selectedRows, selected));
@@ -237,24 +349,58 @@ export function AccountingJournalLines({
   const totals = journalDisplayTotals(rows);
   const td = 'border border-border p-1 align-top';
   const query = search.trim().toLocaleLowerCase();
-  const detailColumns = accountingDetailLevels.filter((level) =>
-    rows.some(
-      (row) =>
-        row[`detail${level}Id`] ||
-        isAccountingDetailLevelEnabled(
-          accountsById.get(row.accountId ?? '')?.attributes ?? {},
-          level,
-        ),
-    ),
+  const detailColumns = accountingDetailLevels.filter(
+    (level) =>
+      level <= accountingDetailLevelLimit(account?.attributes ?? {}) ||
+      rows.some(
+        (row) =>
+          row[`detail${level}Id`] ||
+          isAccountingDetailLevelEnabled(
+            accountsById.get(row.accountId ?? '')?.attributes ?? {},
+            level,
+          ),
+      ),
   );
+  const displayAccount = (node: { code: string; title: string } | undefined) =>
+    node ? node.code + ' — ' + node.title : '';
+  const matches = rows
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => {
+      if (operation && row.postingSource?.id !== operation) return false;
+      if (contract && row.postingSource?.contractNumber !== contract)
+        return false;
+      const a = accountsById.get(row.accountId ?? '');
+      return (
+        !query ||
+        [
+          a?.code,
+          a?.title,
+          row.description,
+          row.attributes.trackingNumber,
+          row.debit,
+          row.credit,
+        ]
+          .join(' ')
+          .toLocaleLowerCase()
+          .includes(query)
+      );
+    });
+  const page = Math.min(
+    viewPage,
+    Math.max(0, Math.ceil(matches.length / 50) - 1),
+  );
+  const filteredTotals = journalDisplayTotals(matches.map((m) => m.row));
   const summary = [
-    ['گروه حساب', group?.title ?? ''],
-    ['حساب کل', general?.title ?? ''],
-    ['حساب معین', account?.title ?? ''],
+    ['گروه حساب', displayAccount(group)],
+    ['حساب کل', displayAccount(general)],
+    ['حساب معین', displayAccount(account)],
     ...detailColumns.map((level) => [
       chartDetailLevelTitle(account?.attributes ?? {}, level),
-      book.details.find((item) => item.id === selectedRow?.[`detail${level}Id`])
-        ?.title ?? '',
+      displayAccount(
+        book.details.find(
+          (item) => item.id === selectedRow?.[`detail${level}Id`],
+        ),
+      ),
     ]),
   ];
   return (
@@ -545,7 +691,11 @@ export function AccountingJournalLines({
         <Input
           aria-label="جستجوی ردیف"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setFocus({ index: -1 });
+            setViewPage(0);
+          }}
         />
       ) : null}
       {targetVisible ? (
@@ -570,6 +720,52 @@ export function AccountingJournalLines({
           </Button>
         </div>
       ) : null}
+      {contracts.length > 0 && (
+        <label>
+          شماره قرارداد{' '}
+          <select
+            value={contract}
+            onChange={(e) => {
+              setContract(e.target.value);
+              setOperation('');
+              setViewPage(0);
+              setFocus({ index: -1 });
+            }}
+          >
+            <option value="">همه قراردادها</option>
+            {contracts.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {operations.size > 0 && (
+        <label>
+          عملیات منبع{' '}
+          <select
+            value={operation}
+            onChange={(e) => {
+              setOperation(e.target.value);
+              setViewPage(0);
+              setFocus({ index: -1 });
+            }}
+          >
+            <option value="">همه عملیات</option>
+            {[...operations.values()].map((s) => (
+              <option key={s.id} value={s.id}>
+                {[
+                  kindName(s.kind),
+                  s.contractNumber,
+                  s.occurredAt.slice(0, 10),
+                  s.id,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="overflow-auto rounded border border-border">
         <table className="w-full min-w-[90rem] text-xs">
           <thead className="bg-muted">
@@ -626,23 +822,28 @@ export function AccountingJournalLines({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => {
+            {matches.slice(page * 50, (page + 1) * 50).map(({ row, index }) => {
               const conversion = baseFigures(row, book.book);
               const chosen = accountsById.get(row.accountId ?? '');
-              const rowText = [
-                chosen?.code,
-                chosen?.title,
-                row.description,
-                row.attributes.trackingNumber,
-                row.debit,
-                row.credit,
-              ]
-                .join(' ')
-                .toLocaleLowerCase();
-              if (query && !rowText.includes(query)) return null;
+              const editing =
+                !readonly &&
+                (!saved ||
+                  (!!edit &&
+                    (edit.id ? edit.id === row.id : edit.index === index)));
+              const showEditor = () => {
+                setSelected(index);
+                startEditing(row, index);
+              };
               return (
                 <tr
-                  key={index}
+                  key={row.id ?? index}
+                  onDoubleClick={showEditor}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && e.key === 'Enter') {
+                      e.preventDefault();
+                      showEditor();
+                    }
+                  }}
                   aria-selected={
                     selectedRows.length
                       ? selectedRows.includes(index)
@@ -652,9 +853,11 @@ export function AccountingJournalLines({
                   onFocus={() => setSelected(index)}
                   onClick={() => setSelected(index)}
                   className={
-                    selectedRows.includes(index) || index === selected
-                      ? 'bg-primary/10'
-                      : 'even:bg-muted/20'
+                    saved && editing
+                      ? 'bg-amber-400/15 outline outline-1 -outline-offset-1 outline-amber-500'
+                      : selectedRows.includes(index) || index === selected
+                        ? 'bg-primary/10'
+                        : 'even:bg-muted/20'
                   }
                 >
                   {multiple ? (
@@ -678,53 +881,60 @@ export function AccountingJournalLines({
                     {String(row.attributes.taxStatus ?? '')}
                   </td>
                   <td className={td}>{index + 1}</td>
-                  <td className={td}>
-                    <SearchCombobox
-                      label={`حساب معین ردیف ${index + 1}`}
-                      disabled={readonly}
-                      value={row.accountId ?? ''}
-                      options={book.accounts
-                        .filter(
-                          (item) =>
-                            (item.active || item.id === row.accountId) &&
-                            item.level === 'SUBSIDIARY',
-                        )
-                        .map((item) => ({
-                          value: item.id,
-                          label: `${item.code} — ${item.title}`,
-                        }))}
-                      onValueChange={(value) =>
-                        update(index, {
-                          accountId: value || null,
-                          ...Object.fromEntries(
-                            accountingDetailLevels.map((level) => [
-                              `detail${level}Id`,
-                              null,
-                            ]),
-                          ),
-                        })
-                      }
-                    />
-                  </td>
-                  {detailColumns.map((level) => {
-                    const attributes = chosen?.attributes ?? {};
-                    const typeIds = accountingDetailTypeIds(attributes, level);
-                    const enabled = isAccountingDetailLevelEnabled(
-                      attributes,
-                      level,
-                    );
-                    const value = row[`detail${level}Id`] ?? '';
-                    return (
-                      <td key={level} className={td}>
+                  {!editing ? (
+                    <>
+                      {[
+                        chosen?.code,
+                        ...detailColumns.map(
+                          (level) =>
+                            book.details.find(
+                              (d) => d.id === row[`detail${level}Id`],
+                            )?.code,
+                        ),
+                        row.description,
+                        formatReportMoney(row.debit),
+                        formatReportMoney(row.credit),
+                        ...(currencyVisible
+                          ? [
+                              row.currency,
+                              book.book.baseCurrency,
+                              row.rate,
+                              row.foreignAmount,
+                              conversion.rate,
+                              conversion.amount,
+                            ]
+                          : []),
+                        row.attributes.trackingNumber,
+                      ].map((cell, i) => (
+                        <td key={i} className={td}>
+                          {String(cell ?? '—') || '—'}
+                        </td>
+                      ))}
+                      <td className={td}>
+                        {typeof row.attributes.trackingDate === 'string' &&
+                        row.attributes.trackingDate ? (
+                          <AccountingDate value={row.attributes.trackingDate} />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={td}>
+                        {String(row.attributes.descriptionEn ?? '') || '—'}
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      {' '}
+                      <td className={td}>
                         <SearchCombobox
-                          label={`${chartDetailLevelTitle(attributes, level)} ردیف ${index + 1}`}
-                          disabled={readonly || !enabled || !typeIds.length}
-                          value={value}
-                          options={book.details
+                          label={`حساب معین ردیف ${index + 1}`}
+                          disabled={readonly}
+                          value={row.accountId ?? ''}
+                          options={book.accounts
                             .filter(
                               (item) =>
-                                item.id === value ||
-                                (item.active && typeIds.includes(item.typeId)),
+                                (item.active || item.id === row.accountId) &&
+                                item.level === 'SUBSIDIARY',
                             )
                             .map((item) => ({
                               value: item.id,
@@ -732,187 +942,230 @@ export function AccountingJournalLines({
                             }))}
                           onValueChange={(value) =>
                             update(index, {
-                              [`detail${level}Id`]: value || null,
+                              accountId: value || null,
+                              ...Object.fromEntries(
+                                accountingDetailLevels.map((level) => [
+                                  `detail${level}Id`,
+                                  null,
+                                ]),
+                              ),
                             })
                           }
                         />
                       </td>
-                    );
-                  })}
-                  <td className={td}>
-                    <Input
-                      aria-label={`شرح ردیف ${index + 1}`}
-                      disabled={readonly}
-                      value={row.description}
-                      onChange={(event) =>
-                        update(index, { description: event.target.value })
-                      }
-                    />
-                    {chosen && descriptionRows(chosen.attributes).length ? (
-                      <select
-                        className="mt-1 h-8 w-full rounded border bg-background text-xs"
-                        aria-label={`شرح پیش فرض ردیف ${index + 1}`}
-                        disabled={readonly}
-                        value=""
-                        onChange={(event) => {
-                          const item = descriptionRows(chosen.attributes)[
-                            Number(event.target.value)
-                          ];
-                          if (item)
+                      {detailColumns.map((level) => {
+                        const attributes = chosen?.attributes ?? {};
+                        const typeIds = accountingDetailTypeIds(
+                          attributes,
+                          level,
+                        );
+                        const enabled = isAccountingDetailLevelEnabled(
+                          attributes,
+                          level,
+                        );
+                        const value = row[`detail${level}Id`] ?? '';
+                        return (
+                          <td key={level} className={td}>
+                            <SearchCombobox
+                              label={`${chartDetailLevelTitle(attributes, level)} ردیف ${index + 1}`}
+                              disabled={readonly || !enabled || !typeIds.length}
+                              value={value}
+                              options={book.details
+                                .filter(
+                                  (item) =>
+                                    item.id === value ||
+                                    (item.active &&
+                                      typeIds.includes(item.typeId)),
+                                )
+                                .map((item) => ({
+                                  value: item.id,
+                                  label: `${item.code} — ${item.title}`,
+                                }))}
+                              onValueChange={(value) =>
+                                update(index, {
+                                  [`detail${level}Id`]: value || null,
+                                })
+                              }
+                            />
+                          </td>
+                        );
+                      })}
+                      <td className={td}>
+                        <Input
+                          aria-label={`شرح ردیف ${index + 1}`}
+                          disabled={readonly}
+                          value={row.description}
+                          onChange={(event) =>
+                            update(index, { description: event.target.value })
+                          }
+                        />
+                        {chosen && descriptionRows(chosen.attributes).length ? (
+                          <select
+                            className="mt-1 h-8 w-full rounded border bg-background text-xs"
+                            aria-label={`شرح پیش فرض ردیف ${index + 1}`}
+                            disabled={readonly}
+                            value=""
+                            onChange={(event) => {
+                              const item = descriptionRows(chosen.attributes)[
+                                Number(event.target.value)
+                              ];
+                              if (item)
+                                update(index, {
+                                  description: item.text,
+                                  attributes: {
+                                    ...row.attributes,
+                                    descriptionEn: item.textEn,
+                                  },
+                                });
+                            }}
+                          >
+                            <option value="" disabled>
+                              شرح پیش فرض
+                            </option>
+                            {descriptionRows(chosen.attributes).map(
+                              (item, position) => (
+                                <option key={position} value={position}>
+                                  {item.text}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        ) : null}
+                      </td>
+                      {(['debit', 'credit'] as const).map((key) => (
+                        <td className={td} key={key}>
+                          <Input
+                            aria-label={`${key === 'debit' ? 'بدهکار' : 'بستانکار'} ردیف ${index + 1}`}
+                            disabled={readonly}
+                            inputMode="decimal"
+                            dir="ltr"
+                            value={row[key]}
+                            onChange={(event) =>
+                              update(index, { [key]: event.target.value })
+                            }
+                          />
+                        </td>
+                      ))}
+                      {currencyVisible ? (
+                        <>
+                          <td className={td}>
+                            <SearchCombobox
+                              label={`ارز ردیف ${index + 1}`}
+                              disabled={readonly}
+                              value={row.currency ?? ''}
+                              options={[
+                                ...new Set(
+                                  book.fxRates.map((rate) => rate.currency),
+                                ),
+                              ].map((currency) => ({
+                                value: currency,
+                                label: currency,
+                              }))}
+                              onValueChange={(value) =>
+                                update(index, {
+                                  currency: value || null,
+                                  rate: null,
+                                  fxSnapshotId: null,
+                                })
+                              }
+                            />
+                          </td>
+                          <td className={td}>{book.book.baseCurrency}</td>
+                          <td className={td}>
+                            <SearchCombobox
+                              label={`نرخ ارز ردیف ${index + 1}`}
+                              disabled={readonly || !row.currency}
+                              value={row.fxSnapshotId ?? ''}
+                              options={book.fxRates
+                                .filter(
+                                  (rate) =>
+                                    rate.status === 'APPROVED' &&
+                                    rate.currency === row.currency,
+                                )
+                                .map((rate) => ({
+                                  value: rate.id,
+                                  label: rate.rate,
+                                }))}
+                              onValueChange={(value) => {
+                                const rate = book.fxRates.find(
+                                  (item) => item.id === value,
+                                );
+                                update(index, {
+                                  fxSnapshotId: value || null,
+                                  rate: rate?.rate ?? null,
+                                });
+                              }}
+                            />
+                          </td>
+                          <td className={td}>
+                            <Input
+                              aria-label={`مبلغ ارز ردیف ${index + 1}`}
+                              disabled={readonly}
+                              inputMode="decimal"
+                              dir="ltr"
+                              value={row.foreignAmount ?? ''}
+                              onChange={(event) =>
+                                update(index, {
+                                  foreignAmount: event.target.value || null,
+                                })
+                              }
+                            />
+                          </td>
+                          <td className={td}>
+                            <bdi>{conversion.rate ?? '—'}</bdi>
+                          </td>
+                          <td className={td}>
+                            <bdi>{conversion.amount}</bdi>
+                          </td>
+                        </>
+                      ) : null}
+                      <td className={td}>
+                        <Input
+                          aria-label={`شماره پیگیری ردیف ${index + 1}`}
+                          disabled={readonly || !chosen?.attributes.traceable}
+                          value={String(row.attributes.trackingNumber ?? '')}
+                          onChange={(event) =>
                             update(index, {
-                              description: item.text,
                               attributes: {
                                 ...row.attributes,
-                                descriptionEn: item.textEn,
+                                trackingNumber: event.target.value,
                               },
-                            });
-                        }}
-                      >
-                        <option value="" disabled>
-                          شرح پیش فرض
-                        </option>
-                        {descriptionRows(chosen.attributes).map(
-                          (item, position) => (
-                            <option key={position} value={position}>
-                              {item.text}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                    ) : null}
-                  </td>
-                  {(['debit', 'credit'] as const).map((key) => (
-                    <td className={td} key={key}>
-                      <Input
-                        aria-label={`${key === 'debit' ? 'بدهکار' : 'بستانکار'} ردیف ${index + 1}`}
-                        disabled={readonly}
-                        inputMode="decimal"
-                        dir="ltr"
-                        value={row[key]}
-                        onChange={(event) =>
-                          update(index, { [key]: event.target.value })
-                        }
-                      />
-                    </td>
-                  ))}
-                  {currencyVisible ? (
-                    <>
-                      <td className={td}>
-                        <SearchCombobox
-                          label={`ارز ردیف ${index + 1}`}
-                          disabled={readonly}
-                          value={row.currency ?? ''}
-                          options={[
-                            ...new Set(
-                              book.fxRates.map((rate) => rate.currency),
-                            ),
-                          ].map((currency) => ({
-                            value: currency,
-                            label: currency,
-                          }))}
-                          onValueChange={(value) =>
-                            update(index, {
-                              currency: value || null,
-                              rate: null,
-                              fxSnapshotId: null,
                             })
                           }
                         />
                       </td>
-                      <td className={td}>{book.book.baseCurrency}</td>
                       <td className={td}>
-                        <SearchCombobox
-                          label={`نرخ ارز ردیف ${index + 1}`}
-                          disabled={readonly || !row.currency}
-                          value={row.fxSnapshotId ?? ''}
-                          options={book.fxRates
-                            .filter(
-                              (rate) =>
-                                rate.status === 'APPROVED' &&
-                                rate.currency === row.currency,
-                            )
-                            .map((rate) => ({
-                              value: rate.id,
-                              label: rate.rate,
-                            }))}
-                          onValueChange={(value) => {
-                            const rate = book.fxRates.find(
-                              (item) => item.id === value,
-                            );
+                        <DatePicker
+                          aria-label={`تاریخ پیگیری ردیف ${index + 1}`}
+                          disabled={readonly || !chosen?.attributes.traceable}
+                          value={String(row.attributes.trackingDate ?? '')}
+                          onChange={(value) =>
                             update(index, {
-                              fxSnapshotId: value || null,
-                              rate: rate?.rate ?? null,
-                            });
-                          }}
+                              attributes: {
+                                ...row.attributes,
+                                trackingDate: value,
+                              },
+                            })
+                          }
                         />
                       </td>
                       <td className={td}>
                         <Input
-                          aria-label={`مبلغ ارز ردیف ${index + 1}`}
+                          aria-label={`شرح به زبان دوم ردیف ${index + 1}`}
                           disabled={readonly}
-                          inputMode="decimal"
-                          dir="ltr"
-                          value={row.foreignAmount ?? ''}
+                          value={String(row.attributes.descriptionEn ?? '')}
                           onChange={(event) =>
                             update(index, {
-                              foreignAmount: event.target.value || null,
+                              attributes: {
+                                ...row.attributes,
+                                descriptionEn: event.target.value,
+                              },
                             })
                           }
                         />
                       </td>
-                      <td className={td}>
-                        <bdi>{conversion.rate ?? '—'}</bdi>
-                      </td>
-                      <td className={td}>
-                        <bdi>{conversion.amount}</bdi>
-                      </td>
                     </>
-                  ) : null}
-                  <td className={td}>
-                    <Input
-                      aria-label={`شماره پیگیری ردیف ${index + 1}`}
-                      disabled={readonly || !chosen?.attributes.traceable}
-                      value={String(row.attributes.trackingNumber ?? '')}
-                      onChange={(event) =>
-                        update(index, {
-                          attributes: {
-                            ...row.attributes,
-                            trackingNumber: event.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </td>
-                  <td className={td}>
-                    <DatePicker
-                      aria-label={`تاریخ پیگیری ردیف ${index + 1}`}
-                      disabled={readonly || !chosen?.attributes.traceable}
-                      value={String(row.attributes.trackingDate ?? '')}
-                      onChange={(value) =>
-                        update(index, {
-                          attributes: {
-                            ...row.attributes,
-                            trackingDate: value,
-                          },
-                        })
-                      }
-                    />
-                  </td>
-                  <td className={td}>
-                    <Input
-                      aria-label={`شرح به زبان دوم ردیف ${index + 1}`}
-                      disabled={readonly}
-                      value={String(row.attributes.descriptionEn ?? '')}
-                      onChange={(event) =>
-                        update(index, {
-                          attributes: {
-                            ...row.attributes,
-                            descriptionEn: event.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </td>
+                  )}
                 </tr>
               );
             })}
@@ -924,45 +1177,173 @@ export function AccountingJournalLines({
           </p>
         ) : null}
       </div>
+      {override && (
+        <fieldset
+          className="flex flex-wrap gap-3 border p-3"
+          disabled={sending}
+        >
+          <legend>
+            اصلاح پیشنهاد ردیف{' '}
+            {rows.findIndex((r) => r.id === override.row.id) + 1}
+          </legend>
+          <DailyLineFields
+            book={book}
+            line={override.change}
+            change={(change) => setOverride({ ...override, change })}
+          />
+          <label>
+            دلیل اصلاح
+            <input value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            disabled={!reason.trim()}
+            onClick={async () => {
+              if (sending) return;
+              setSending(true);
+              try {
+                const { accountId, description, details } = override.change;
+                if (
+                  await onOverride?.(
+                    override.row,
+                    { accountId, description, details },
+                    reason.trim(),
+                  )
+                )
+                  setOverride(null);
+              } finally {
+                setSending(false);
+              }
+            }}
+          >
+            ذخیره اصلاح آرتیکل
+          </button>
+          <button type="button" onClick={() => setOverride(null)}>
+            لغو
+          </button>
+        </fieldset>
+      )}
+      {edit && saved && !readonly && (
+        <button
+          type="button"
+          onClick={() => {
+            const i = edit.id
+              ? rows.findIndex((r) => r.id === edit.id)
+              : edit.index;
+            if (i >= 0) update(i, edit.original);
+            setEdit(null);
+          }}
+        >
+          لغو تغییرات ردیف
+        </button>
+      )}
+      {matches.length > 50 && (
+        <nav aria-label="صفحات آرتیکل">
+          <button
+            type="button"
+            disabled={!page}
+            onClick={() => {
+              setViewPage(page - 1);
+              setFocus({ index: -1 });
+            }}
+          >
+            صفحه قبل
+          </button>{' '}
+          {page + 1} / {Math.ceil(matches.length / 50)}{' '}
+          <button
+            type="button"
+            disabled={(page + 1) * 50 >= matches.length}
+            onClick={() => {
+              setViewPage(page + 1);
+              setFocus({ index: -1 });
+            }}
+          >
+            صفحه بعد
+          </button>
+        </nav>
+      )}
       <fieldset className="border border-border p-3">
         <legend className="px-2 font-semibold">خلاصه</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {summary.map(([title, value]) => (
-            <label key={title} className="text-xs">
-              {title}
-              <Input aria-label={title} readOnly value={value} />
-            </label>
+        <div dir="rtl" className="grid items-start gap-4 lg:grid-cols-3">
+          {[summary.slice(0, 3), summary.slice(3)].map((fields, column) => (
+            <div key={column} className="grid gap-1">
+              {fields.map(([title, value], index) => (
+                <label
+                  key={index}
+                  className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2 text-xs"
+                >
+                  <span>{title}</span>
+                  <Input aria-label={title} readOnly value={value} />
+                </label>
+              ))}
+            </div>
           ))}
+          <div className="space-y-2">
+            <p>
+              تراز کل سند · {rows.length} آرتیکل · {book.book.baseCurrency} ·{' '}
+              {totals.balanced ? 'تراز' : 'تراز نیست'}
+            </p>
+            <table
+              aria-label="جمع و مانده سند"
+              className="w-full border-collapse text-center text-sm tabular-nums"
+            >
+              <thead>
+                <tr>
+                  <th />
+                  <th className="bg-emerald-500/10 p-1">بدهکار</th>
+                  <th className="bg-fuchsia-500/10 p-1">بستانکار</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>مجموع</th>
+                  <td dir="ltr">{formatReportMoney(totals.debit)}</td>
+                  <td dir="ltr">{formatReportMoney(totals.credit)}</td>
+                </tr>
+                <tr>
+                  <th>مانده</th>
+                  <td dir="ltr">
+                    {totals.valid && !totals.difference.startsWith('-')
+                      ? formatReportMoney(totals.difference)
+                      : '0'}
+                  </td>
+                  <td dir="ltr">
+                    {totals.valid && totals.difference.startsWith('-')
+                      ? formatReportMoney(totals.difference.slice(1))
+                      : '0'}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <table className="mt-3 w-full text-sm">
-          <thead>
-            <tr>
-              <th />
-              <th>بدهکار</th>
-              <th>بستانکار</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th>مجموع</th>
-              <td dir="ltr">{totals.debit}</td>
-              <td dir="ltr">{totals.credit}</td>
-            </tr>
-            <tr>
-              <th>مانده</th>
-              <td dir="ltr">
-                {totals.valid && !totals.difference.startsWith('-')
-                  ? totals.difference
-                  : '0'}
-              </td>
-              <td dir="ltr">
-                {totals.valid && totals.difference.startsWith('-')
-                  ? totals.difference.slice(1)
-                  : '0'}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        {selectedRow?.postingSource ? (
+          <p>
+            {selectedRow.postingSource.contractNumber} ·{' '}
+            <a
+              className="text-primary underline"
+              href={
+                '/finance/accounting/receipts-payments/reports?bookId=' +
+                encodeURIComponent(book.book.id) +
+                '&effectId=' +
+                encodeURIComponent(selectedRow.postingSource.id) +
+                '#daily-posting'
+              }
+            >
+              عملیات منبع و سابقه ثبت
+            </a>
+          </p>
+        ) : (
+          saved && selectedRow && <p>مرجع ثبت‌شدهٔ ردیف موجود نیست.</p>
+        )}
+        {readonly && <p>این سند در این فرم فقط قابل مشاهده است.</p>}
+        {(contract || operation || query) && (
+          <p>
+            جمع ردیف‌های فیلترشده · بدهکار {filteredTotals.debit} · بستانکار{' '}
+            {filteredTotals.credit}
+          </p>
+        )}
+
         {!totals.valid ? <p role="alert">مبالغ ردیف‌ها معتبر نیستند.</p> : null}
       </fieldset>
     </section>

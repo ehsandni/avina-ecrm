@@ -8,7 +8,12 @@ import type { FinanceCheckCommand } from '@nora/contracts';
 import { GatewayBankSettlementService } from '../src/finance/operations/gateway-bank-settlement.service';
 import { FinanceContractCases } from '../src/finance/operations/contract-cases.service';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ACCOUNTING_PERMISSIONS } from '@nora/contracts';
+import { AccountingService } from '../src/finance/accounting/accounting.service';
+import { contractLedgerActivity } from '../src/finance/accounting/contract-ledger-activity';
+import { SalesFinanceReview } from '../src/sales/finance-sale-review.public';
+import { ContractCompanyScope } from '../src/sales/contract-company-scope.public';
 import { createDatabaseClient, type DatabaseClient } from '@nora/database';
 import type {
   AuthenticatedActor,
@@ -357,6 +362,350 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       },
     });
   }
+  it('reconciles a 120m toman claim, a 20m receipt and two 50m cheques through posted articles', async () => {
+    const sale = await contract(deposit);
+    const price = await db.salesContractPriceComponent.findFirstOrThrow({
+      where: { contractId: sale.id },
+    });
+    await db.salesContractPriceComponent.update({
+      where: { id: price.id },
+      data: { amount: '1200000000' },
+    });
+    await db.accountingPostingPolicy.update({
+      where: { bookId: book },
+      data: { kinds: { push: 'SALES_CONTRACT_CONFIRMED' } },
+    });
+    const owner = { client: db } as never;
+    const review = new SalesFinanceReview(
+      owner,
+      new ContractCompanyScope(owner, {} as never),
+    );
+    await run(() =>
+      review.decide(
+        sale.id,
+        {
+          operationId: randomUUID(),
+          action: 'APPROVE',
+          expectedFinanceVersion: 0,
+          sourceVersion: sale.version,
+        },
+        {
+          ...actor,
+          permissions: [...actor.permissions, 'finance.sale.approve'],
+        },
+      ),
+    );
+    const cash = await receipt(sale.id, '200000000');
+    await run(() =>
+      db.$transaction((tx) =>
+        recordFinancialEvent(tx, {
+          source: 'SALES',
+          recordId: cash.id,
+          requestId: sale.id,
+          kind: 'CUSTOMER_RECEIPT',
+          branchId: branch,
+          actorId: user,
+          occurredAt: cash.financeConfirmedAt!,
+          currency: 'IRR',
+          amount: cash.amount.toString(),
+          settlementAccountId: accountId,
+        }),
+      ),
+    );
+    for (const final of ['CLEARED', 'BOUNCED'] as const) {
+      const instrument = {
+        ...checkInput(),
+        amount: '500000000',
+        secureIdentifier: randomUUID().replaceAll('-', '').slice(0, 16),
+      };
+      const intent = await db.salesContractPaymentEntry.create({
+        data: {
+          contractId: sale.id,
+          amount: instrument.amount,
+          currencyCode: 'IRR',
+          method: 'CHECK',
+          bankId,
+          checkSecureIdentifier: instrument.secureIdentifier,
+          checkOwnerName: instrument.issuer,
+          checkDueDate: new Date(instrument.dueDate),
+          status: 'PENDING_FINANCE_CONFIRMATION',
+          dueAt: new Date(),
+          createdByUserId: user,
+          idempotencyKey: randomUUID(),
+          requestFingerprint: 'e'.repeat(64),
+        },
+      });
+      const view = await run(async () =>
+        service.registerInstrument(
+          sale.id,
+          {
+            operationId: randomUUID(),
+            contractVersion: (await service.view(db, sale.id))!.contractVersion,
+            type: 'RECEIVABLE',
+            sourceId: intent.id,
+            check: instrument,
+          },
+          actor,
+        ),
+      );
+      const check = view!.checks.find((c) => c.number === instrument.number)!;
+      let version = 1;
+      for (const action of [
+        'IMAGE_APPROVED',
+        'ORIGINAL_RECEIVED',
+        'ORIGINAL_APPROVED',
+        'DEPOSITED',
+        final,
+      ] as const) {
+        const input = {
+          operationId: randomUUID(),
+          expectedVersion: version++,
+          reason: 'Synthetic collection evidence',
+          occurredAt: new Date().toISOString(),
+          action,
+          ...(action === 'CLEARED'
+            ? { amount: instrument.amount, bankAccountId: accountId }
+            : {}),
+          ...(await proof(check.id)),
+        };
+        await run(() => service.decideCheck(check.id, input, actor));
+        await run(() => service.decideCheck(check.id, input, actor));
+      }
+    }
+    const activity = await db.$transaction((tx) =>
+      contractLedgerActivity(
+        tx,
+        { id: book, branchId: branch },
+        sale.id,
+        scope.period!,
+      ),
+    );
+    expect(activity.balances[0]).toMatchObject({
+      confirmedPaid: '700000000',
+      outstanding: '500000000',
+    });
+    expect(
+      activity.checks.map((c) => [c.status, c.cleared, c.uncleared]).sort(),
+    ).toEqual([
+      ['BOUNCED', '0', '500000000'],
+      ['CLEARED', '500000000', '0'],
+    ]);
+    const accounting = new AccountingService(
+      { client: db } as never,
+      {
+        branches: async () => [{ id: branch }],
+        displayNames: async () => [],
+      } as never,
+    );
+    const ledgerActor = {
+      ...actor,
+      permissions: [
+        ...actor.permissions,
+        ...ACCOUNTING_PERMISSIONS,
+        'finance.account.manage' as const,
+      ],
+    };
+    const command = async (
+      action: string,
+      payload: Record<string, unknown>,
+      expectedVersion?: number,
+    ) =>
+      (await accounting.command(
+        book,
+        action,
+        { key: randomUUID(), payload, expectedVersion },
+        ledgerActor,
+      )) as Record<string, unknown>;
+    const typeId = (
+      await command('save-configuration', {
+        kind: 'voucher-types',
+        code: '05',
+        title: 'Synthetic cheque reconciliation',
+      })
+    ).id;
+    await command('save-configuration', {
+      kind: 'approval-policies',
+      code: 'CHK',
+      title: 'Synthetic approval',
+      attributes: {
+        currency: 'IRR',
+        minAmount: '0',
+        maxAmount: '',
+        permission: 'finance.journal.approve',
+        allowSelfApproval: true,
+      },
+    });
+    const account = async (code: string, level: string, parentId?: unknown) =>
+      (
+        await command('save-account', {
+          code,
+          title: 'Synthetic ' + code,
+          level,
+          parentId,
+          nature: 'DEBIT',
+        })
+      ).id;
+    const group = await account('9', 'GROUP'),
+      general = await account('99', 'GENERAL', group);
+    const customer = await account('9901', 'SUBSIDIARY', general),
+      notes = await account('9902', 'SUBSIDIARY', general),
+      bank = await account('9903', 'SUBSIDIARY', general),
+      revenue = await account('9904', 'SUBSIDIARY', general);
+    const received = await db.accountingPostingEffect.findMany({
+      where: { bookId: book, contractId: sale.id, kind: 'CUSTOMER_RECEIPT' },
+    });
+    expect(received).toHaveLength(2);
+    const rules = [
+      {
+        kind: 'SALES_CONTRACT_CONFIRMED',
+        dr: customer,
+        cr: revenue,
+        criteria: {},
+      },
+      { kind: 'RECEIVABLE_DEPOSITED', dr: notes, cr: customer, criteria: {} },
+      { kind: 'RECEIVABLE_BOUNCED', dr: customer, cr: notes, criteria: {} },
+      ...received.map((e) => ({
+        kind: e.kind,
+        dr: bank,
+        cr: e.checkEventId ? notes : customer,
+        criteria: { method: (e.facts as { method: string }).method },
+      })),
+    ];
+    expect(
+      new Set(received.map((e) => (e.facts as { method: string }).method)).size,
+    ).toBe(2);
+    for (const [i, r] of rules.entries())
+      await command(
+        'daily-rule',
+        {
+          code: 'TEST_CHECK_' + i,
+          kind: r.kind,
+          currency: 'IRR',
+          effectiveFrom: '2020-01-01',
+          definition: {
+            typeId,
+            criteria: r.criteria,
+            ...(i === 0 ? { salesTreatment: 'RECOGNIZED' } : {}),
+            lines: [
+              { side: 'debit', accountId: r.dr, component: 'amount' },
+              { side: 'credit', accountId: r.cr, component: 'amount' },
+            ],
+          },
+        },
+        0,
+      );
+    const first = await db.accountingPostingEffect.findFirstOrThrow({
+      where: { bookId: book, contractId: sale.id },
+    });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(first.dueAt.getTime() + 1000));
+      for (const category of ['TRADE', 'FUNDS']) {
+        const payload = { date: first.targetDate, category };
+        const prepared = await command('daily-run', payload);
+        expect(prepared).toMatchObject({ state: 'PREPARED', failed: 0 });
+        await command(
+          'daily-finalize',
+          payload,
+          Number(prepared.journalVersion),
+        );
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+    const posted = await db.$transaction((tx) =>
+      contractLedgerActivity(
+        tx,
+        { id: book, branchId: branch },
+        sale.id,
+        scope.period!,
+      ),
+    );
+    expect(
+      posted.effects.every((e) => e.state === 'POSTED' && e.lines.length === 2),
+    ).toBe(true);
+    const totals = await db.accountingJournalLine.groupBy({
+      by: ['accountId'],
+      where: { journal: { bookId: book, status: 'POSTED' } },
+      _sum: { debit: true, credit: true },
+    });
+    const balance = (id: unknown) => {
+      const entry = totals.find((r) => r.accountId === id)!;
+      return entry._sum.debit!.minus(entry._sum.credit!).toString();
+    };
+    expect(posted.operationTotals).toContainEqual({
+      state: 'POSTED',
+      kind: 'CUSTOMER_RECEIPT',
+      currency: 'IRR',
+      count: 2,
+      amount: '700000000',
+    });
+    expect(balance(bank)).toBe('700000000');
+    expect(balance(customer)).toBe('500000000');
+    expect(balance(notes)).toBe('0');
+  }, 120000);
+  it('reports the contract balance separately for each original currency', async () => {
+    const sale = await contract();
+    await db.salesContractPriceComponent.create({
+      data: {
+        contractId: sale.id,
+        type: 'BASE',
+        title: 'Synthetic euro sale',
+        amount: '125.50',
+        currencyCode: 'EUR',
+      },
+    });
+    await receipt(sale.id, '300000000');
+    const euroAccount = await db.financeSettlementAccount.create({
+      data: {
+        branchId: branch,
+        kind: 'BANK',
+        bankId,
+        title: 'Synthetic EUR settlement',
+        currencyCode: 'EUR',
+        createdByUserId: user,
+      },
+    });
+    await db.salesContractPaymentEntry.create({
+      data: {
+        contractId: sale.id,
+        amount: '25.25',
+        currencyCode: 'EUR',
+        method: 'CASH',
+        status: 'FINANCE_CONFIRMED',
+        financeReceiptAccountId: euroAccount.id,
+        dueAt: new Date(),
+        financeConfirmedAt: new Date(),
+        createdByUserId: user,
+        idempotencyKey: randomUUID(),
+        requestFingerprint: 'e'.repeat(64),
+      },
+    });
+    const result = await db.$transaction((tx) =>
+      contractLedgerActivity(
+        tx,
+        { id: book, branchId: branch },
+        sale.id,
+        scope.period!,
+      ),
+    );
+    expect(result.balances).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          currencyCode: 'EUR',
+          confirmedPaid: '25.25',
+          outstanding: '100.25',
+        }),
+        expect.objectContaining({
+          currencyCode: 'IRR',
+          confirmedPaid: '300000000',
+          outstanding: '700000000',
+        }),
+      ]),
+    );
+    expect(result.balances).toHaveLength(2);
+    expect(result.effects).toHaveLength(0);
+  });
   it('settles a 100m toman cash sale independently of its 65m unpaid hotel purchase', async () => {
     const sale = await contract({
       ...deposit,

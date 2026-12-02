@@ -43,6 +43,11 @@ export function pasteJournalRows(
 ): { rows: AccountingLineV1[]; indices: number[] } {
   const position = Math.max(0, Math.min(after + 1, rows.length));
   const next = [...rows];
-  next.splice(position, 0, ...structuredClone(clipboard));
+  const copies = structuredClone(clipboard);
+  for (const row of copies) {
+    delete row.id;
+    delete row.postingSource;
+  }
+  next.splice(position, 0, ...copies);
   return { rows: next, indices: clipboard.map((_, index) => position + index) };
 }

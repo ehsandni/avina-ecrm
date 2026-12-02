@@ -96,6 +96,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import {
   ConflictException,
+  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -121,6 +122,8 @@ import { accountingCurrencies } from './accounting.currency-directory';
 import { IamFinanceDirectory } from '../../iam/iam-finance-directory';
 import { DecimalValue } from '../finance.money';
 import * as v from './accounting.validation';
+import { contractLedgerActivity } from './contract-ledger-activity';
+import { SalesFinanceContractRead } from '../../sales/finance-contract-read.public';
 import { readAccountBrowser } from './accounting-account-browser';
 import {
   importTaxReference,
@@ -327,6 +330,9 @@ export class AccountingService {
     @Optional()
     @Inject(DocumentsService)
     private readonly documents?: DocumentsService,
+    @Optional()
+    @Inject(SalesFinanceContractRead)
+    private readonly salesReader?: SalesFinanceContractRead,
   ) {}
   private require(
     actor: AuthenticatedActor,
@@ -668,6 +674,15 @@ export class AccountingService {
       { isolationLevel: 'RepeatableRead' },
     );
   }
+  private async reportContract(
+    number: string | undefined,
+    actor: AuthenticatedActor,
+  ) {
+    if (!number) return undefined;
+    if (!this.salesReader) throw new ForbiddenException();
+    return (await this.salesReader.byNumber(v.text(number, 40, true), actor))
+      .id;
+  }
   async journals(
     bookId: string,
     query: Record<string, string>,
@@ -682,6 +697,7 @@ export class AccountingService {
           : { ...query, periodId: period.id };
     }
     const book = await this.book(this.database.client, bookId, actor);
+    const contractId = await this.reportContract(query.contractNumber, actor);
     const exporting = query.export === 'true';
     if (query.sourceKind && query.sourceKind !== 'revaluation')
       v.invalid('نوع فهرست معتبر نیست.');
@@ -822,12 +838,18 @@ export class AccountingService {
         let filteredIds: string[] | undefined;
         let filteredTotal: number | undefined;
         if (
+          query.contractNumber ||
           query.filter ||
           query.sort ||
           query.group ||
           query.editable === 'true'
         ) {
           const scopes: Prisma.Sql[] = [Prisma.sql`j."bookId"=${bookId}::uuid`];
+          if (contractId) {
+            scopes.push(
+              Prisma.sql`(EXISTS (SELECT 1 FROM finance_accounting_workflows w WHERE w."journalId"=j.id AND w."bookId"=j."bookId" AND w."contractId"=${contractId}::uuid) OR EXISTS (SELECT 1 FROM accounting_posting_effects e JOIN accounting_posting_slots slot ON slot.id=e."slotId" AND slot."bookId"=e."bookId" WHERE e."bookId"=j."bookId" AND slot."journalId"=j.id AND e.state IN ('PREPARED','POSTED') AND e."contractId"=${contractId}::uuid))`,
+            );
+          }
           if (query.editable === 'true') {
             scopes.push(
               Prisma.sql`j.status IN ('DRAFT', 'MEMORANDUM') AND COALESCE(j.attributes->>'revaluationSourceChecksum','')=''`,
@@ -901,6 +923,60 @@ export class AccountingService {
           );
           items.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
         }
+        const slot =
+          query.id && items.length
+            ? await tx.accountingPostingSlot.findFirst({
+                where: { bookId, journalId: items[0]!.id },
+                select: {
+                  category: true,
+                  automatic: true,
+                  runs: {
+                    orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+                    take: 1,
+                    select: { startedAt: true },
+                  },
+                },
+              })
+            : null;
+        const sources =
+          query.id && items.length
+            ? await tx.accountingPostingEffect.findMany({
+                where: {
+                  bookId,
+                  slot: { journalId: items[0]!.id, bookId },
+                  state: { in: ['PREPARED', 'POSTED'] },
+                },
+                select: {
+                  id: true,
+                  version: true,
+                  kind: true,
+                  contractId: true,
+                  occurredAt: true,
+                  state: true,
+                  lines: { select: { lineId: true } },
+                },
+              })
+            : [];
+        const contractNumbers = new Map(
+          (
+            (await this.salesReader?.references(
+              [
+                ...new Set(
+                  sources.flatMap((e) => (e.contractId ? [e.contractId] : [])),
+                ),
+              ],
+              actor,
+            )) ?? []
+          ).map((c) => [c.id, c.number]),
+        );
+        const postedSources = new Map(
+          sources.flatMap((effect) =>
+            effect.lines.map((link) => [link.lineId, effect] as const),
+          ),
+        );
+        const preparedSources = new Map(
+          sources.filter((e) => e.state === 'PREPARED').map((e) => [e.id, e]),
+        );
         const deletionEvents =
           query.status === 'CANCELLED'
             ? await tx.accountingJournalStateEvent.findMany({
@@ -913,7 +989,44 @@ export class AccountingService {
               })
             : [];
         return {
-          items,
+          items: items.map((j) => ({
+            ...j,
+            ...(slot
+              ? {
+                  dailySlot: {
+                    category: slot.category,
+                    automatic: slot.automatic,
+                    lastRunAt: slot.runs[0]?.startedAt.toISOString() ?? null,
+                  },
+                }
+              : {}),
+            lines: j.lines.map((line) => {
+              const effect =
+                postedSources.get(line.id) ??
+                preparedSources.get(
+                  String(v.attributes(line.attributes).dailyEffectId ?? ''),
+                );
+              return effect
+                ? {
+                    ...line,
+                    postingSource: {
+                      id: effect.id,
+                      version: effect.version,
+                      state: effect.state,
+                      kind: effect.kind,
+                      contractId:
+                        effect.contractId &&
+                        contractNumbers.has(effect.contractId)
+                          ? effect.contractId
+                          : null,
+                      contractNumber:
+                        contractNumbers.get(effect.contractId ?? '') ?? null,
+                      occurredAt: effect.occurredAt.toISOString(),
+                    },
+                  }
+                : line;
+            }),
+          })),
           deletionEvents,
           total: filteredTotal ?? (await tx.accountingJournal.count({ where })),
           page,
@@ -1016,6 +1129,49 @@ export class AccountingService {
       ) SELECT kind,currency,state,COUNT(*)::int AS count,SUM(amount)::text AS amount FROM classified
       GROUP BY kind,currency,state ORDER BY currency,kind,state`;
     return { version: 1 as const, rows };
+  }
+
+  async contractActivity(
+    bookId: string,
+    number: string,
+    actor: AuthenticatedActor,
+    query: Record<string, string> = {},
+  ) {
+    this.require(actor);
+    const book = await this.book(this.database.client, bookId, actor);
+    const period = this.fiscal?.assertPeriod(bookId, query.periodId);
+    if (
+      !this.salesReader ||
+      !period ||
+      this.fiscal?.current()?.actorId !== actor.userId
+    )
+      throw new ForbiddenException();
+    const page = Number(query.page ?? 1);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 100000)
+      throw new BadRequestException('شماره صفحه معتبر نیست.');
+    const contract = await this.salesReader.byNumber(
+      v.text(number, 40, true),
+      actor,
+    );
+    if (!book.legalEntityId) throw new NotFoundException();
+    const owner = await this.database.client.legalEntity.findUnique({
+      where: { id: book.legalEntityId },
+      select: { code: true },
+    });
+    if (
+      !contract.legalEntity ||
+      contract.branchId !== book.branchId ||
+      !owner ||
+      owner.code !==
+        (contract.legalEntity.code === 'JAHAN_ACADEMIA'
+          ? 'JAHAN_BASTAN'
+          : contract.legalEntity.code)
+    )
+      throw new NotFoundException();
+    return this.database.client.$transaction(
+      (tx) => contractLedgerActivity(tx, book, contract.id, period, page),
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async dailyPosting(
@@ -1414,6 +1570,27 @@ export class AccountingService {
       !accountingFiscalMetadataActions.has(action)
     )
       await assertAccountingFiscalCommand(tx, bookId, action, p, this.fiscal);
+    if (
+      !internal &&
+      p.id &&
+      [
+        'journal-save',
+        'journal-document-save',
+        'journal-memorandum-save',
+        'submit',
+        'approve',
+        'post',
+        'cancel',
+        'reverse',
+        'return',
+        'reject',
+      ].includes(action) &&
+      (await tx.accountingPostingSlot.findFirst({
+        where: { bookId, journalId: v.uuid(p.id)! },
+        select: { id: true },
+      }))
+    )
+      v.rule('این سند تجمیعی باید از گردش ثبت روزانه بررسی یا اصلاح شود.');
     if (action.startsWith('daily-'))
       return dailyCommand(
         tx,
@@ -7181,7 +7358,9 @@ export class AccountingService {
     }
     if (kind !== 'standard-mapping')
       query = this.fiscal?.query(bookId, query) ?? query;
-    if (kind === 'account-browser')
+    if (kind === 'account-browser') {
+      if (query.export === 'true') this.require(actor, 'finance.export');
+      const contractId = await this.reportContract(query.contractNumber, actor);
       return this.database.client.$transaction(
         async (tx) => {
           await this.book(tx, bookId, actor);
@@ -7190,10 +7369,22 @@ export class AccountingService {
             bookId,
             query,
           );
-          return readAccountBrowser(tx, bookId, period.id, from, to, query);
+          return readAccountBrowser(
+            tx,
+            bookId,
+            period.id,
+            from,
+            to,
+            query,
+            contractId,
+            this.salesReader
+              ? (ids) => this.salesReader!.references(ids, actor)
+              : undefined,
+          );
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
+    }
     if (kind === 'standard-mapping' || kind === 'standard-turnover')
       return this.database.client.$transaction(
         async (tx) => {

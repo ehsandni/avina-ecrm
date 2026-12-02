@@ -1,3 +1,7 @@
+## FIN-UI-REPORTS-05 — PC-D — ledger screens and reports on finance
+
+Implemented journal interactions, book-scoped reports, contract activity and isolated acceptance tests on finance. [Evidence, open decisions and handoff](docs/tasks/FIN-UI-REPORTS-05.md).
+
 ## FIN-POSTING-04 — PC-D — verified guest receipt allocation
 
 Delivered on finance: standalone verified receipts, Sales allocation ownership, Finance inbox review, and daily posting rules. Isolated PostgreSQL covers concurrent allocation and posting to real test journals. Schema reservation released. Operating account mappings and production rollout remain with Finance and the product owner.

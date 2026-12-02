@@ -31,13 +31,24 @@ export async function previousPurchaseCoverage(
   tx: Prisma.TransactionClient,
   id: string,
 ) {
-  return tx.$queryRaw<{ id: string; exact: boolean }[]>`SELECT p.id,
+  return (await previousCoverageForPurchases(tx, [id])).map(
+    ({ id, exact }) => ({ id, exact }),
+  );
+}
+export async function previousCoverageForPurchases(
+  tx: Prisma.TransactionClient,
+  ids: string[],
+) {
+  if (!ids.length) return [];
+  return tx.$queryRaw<
+    { currentId: string; id: string; exact: boolean }[]
+  >`SELECT n.id AS "currentId", p.id,
     (p."serviceClientKey"=n."serviceClientKey" AND coalesce(p."coveredServiceClientKeys",'[]') @> coalesce(n."coveredServiceClientKeys",'[]')
      AND coalesce(n."coveredServiceClientKeys",'[]') @> coalesce(p."coveredServiceClientKeys",'[]')
      AND p."supplierBrokerId" IS NOT DISTINCT FROM n."supplierBrokerId" AND p."supplierOrganizationId" IS NOT DISTINCT FROM n."supplierOrganizationId"
      AND p."supplierNameSnapshot" IS NOT DISTINCT FROM n."supplierNameSnapshot") AS exact
     FROM "ReservationServicePurchase" n JOIN "ReservationServicePurchase" p ON n."intakeId"=p."intakeId" AND n.version>p.version
-    AND (n."batchId" IS NULL OR n."batchId" IS DISTINCT FROM p."batchId") WHERE n.id=${id}::uuid
+    AND (n."batchId" IS NULL OR n."batchId" IS DISTINCT FROM p."batchId") WHERE n.id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
     AND (n."serviceClientKey"=p."serviceClientKey" OR n."coveredServiceClientKeys" ? p."serviceClientKey" OR p."coveredServiceClientKeys" ? n."serviceClientKey"
     OR n."coveredServiceClientKeys" ?| ARRAY(SELECT jsonb_array_elements_text(p."coveredServiceClientKeys")))`;
 }

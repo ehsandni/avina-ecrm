@@ -17,6 +17,8 @@ import {
 } from '../src/finance/accounting/guest-receipt-posting';
 import { gatewayBankIdentity } from '../src/site-commerce/guest-receipt-source.public';
 import { salesSettlementBalances } from '../src/sales/sales-financial-settlement';
+import { contractLedgerActivity } from '../src/finance/accounting/contract-ledger-activity';
+import { readAccountBrowser } from '../src/finance/accounting/accounting-account-browser';
 import { proposedLines } from '../src/finance/accounting/daily-posting-rules';
 
 const url = process.env.GUEST_RECEIPT_TEST_DATABASE_URL;
@@ -485,6 +487,22 @@ describe.skipIf(!url)('guest receipts in an isolated finance database', () => {
       free: '10000',
       status: 'PARTIAL',
     });
+    const report = await db.$transaction((tx) =>
+      contractLedgerActivity(
+        tx,
+        { id: book, branchId: branch },
+        f.contract.id,
+        context.period!,
+      ),
+    );
+    expect(report.allocations).toHaveLength(1);
+    expect(report.allocations[0]).toMatchObject({
+      receipt: '30000',
+      amount: '20000',
+      free: '10000',
+      settled: '30000',
+    });
+    expect(report.settlements).toHaveLength(0);
     expect(
       await db.financeGatewaySettlementAllocation.count({
         where: { websiteReceiptId: f.receipt.id },
@@ -661,6 +679,46 @@ describe.skipIf(!url)('guest receipts in an isolated finance database', () => {
       where: { guestAllocationId: allocated.id },
     });
     const second = await post(effect.id);
+    const period = context.period!;
+    const report = await db.$transaction((tx) =>
+      contractLedgerActivity(
+        tx,
+        { id: book, branchId: branch },
+        f.contract.id,
+        period,
+      ),
+    );
+    expect(
+      report.effects.flatMap((e) => e.lines.map((l) => l.line.id)).sort(),
+    ).toEqual(second.map((l) => l.id).sort());
+    const browse = (extra: Record<string, string>) =>
+      db.$transaction((tx) =>
+        readAccountBrowser(
+          tx,
+          book,
+          period.id,
+          period.startDate,
+          period.endDate,
+          { axis: 'SUBSIDIARY', ...extra },
+          f.contract.id,
+        ),
+      );
+    expect((await browse({})).rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: customerAccount.id,
+          opening: '0',
+          balance: '-20000',
+        }),
+      ]),
+    );
+    expect(
+      (await browse({ selectedKey: customerAccount.id })).lines.map(
+        (l) => l.id,
+      ),
+    ).toEqual(
+      second.filter((l) => l.accountId === customerAccount.id).map((l) => l.id),
+    );
     expect(
       second.map((l) => [
         l.accountId,

@@ -1,3 +1,6 @@
+import { SalesFinanceContractRead } from '../src/sales/finance-contract-read.public';
+import { contractLedgerActivity } from '../src/finance/accounting/contract-ledger-activity';
+import { readAccountBrowser } from '../src/finance/accounting/accounting-account-browser';
 import {
   decidePurchase,
   purchaseReviewRows,
@@ -827,6 +830,110 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         new Set([sale.id, secondSale.id]),
       );
       expect(members.every((e) => e.lines.length === 2)).toBe(true);
+      const holder = { client: db } as never;
+      const salesReader = new SalesFinanceContractRead(
+        holder,
+        new ContractCompanyScope(holder, {
+          current: async () => ({
+            data: {
+              isAggregate: false,
+              legalEntity: { id: scope.company!.id },
+            },
+          }),
+        } as never),
+        {} as never,
+        {} as never,
+      );
+      const reports = new AccountingService(
+        holder,
+        {
+          branches: async () => [{ id: branch }],
+          displayNames: async () => [],
+        } as never,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        storage,
+        undefined,
+        undefined,
+        salesReader,
+      );
+      const target = String(posted.journalId);
+      const document = await storage.run(scope, () =>
+        reports.journals(bookId, { id: target }, ledgerActor),
+      );
+      expect(document.items[0]?.dailySlot?.category).toBe('TRADE');
+      const sources = document.items[0]!.lines.flatMap((l) =>
+        'postingSource' in l && l.postingSource
+          ? [l.postingSource.contractNumber]
+          : [],
+      );
+      expect(new Set(sources)).toEqual(
+        new Set([sale.contractNumber, secondSale.contractNumber]),
+      );
+      await expect(
+        storage.run(scope, () =>
+          reports.contractActivity(bookId, sale.contractNumber, {
+            ...ledgerActor,
+            branchIds: [],
+          }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        storage.run(scope, () =>
+          reports.contractActivity(bookId, sale.contractNumber, {
+            ...ledgerActor,
+            permissions: [],
+          }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        storage.run(scope, () =>
+          reports.contractActivity(
+            randomUUID(),
+            sale.contractNumber,
+            ledgerActor,
+          ),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        storage.run(scope, () =>
+          reports.analyticalReport(
+            bookId,
+            'account-browser',
+            { export: 'true' },
+            {
+              ...ledgerActor,
+              permissions: ['finance.read', 'finance.journal.read'],
+            },
+          ),
+        ),
+      ).rejects.toThrow();
+
+      const activity = (query: Record<string, string>) =>
+        storage.run(scope, () =>
+          reports.contractActivity(
+            bookId,
+            sale.contractNumber,
+            ledgerActor,
+            query,
+          ),
+        );
+      await expect(activity({ page: '0' })).rejects.toThrow();
+      await expect(activity({ periodId: randomUUID() })).rejects.toThrow();
+      const firstPage = await activity({
+        page: '1',
+        periodId: scope.period!.id,
+      });
+      const lastPage = await activity({
+        page: '2',
+        periodId: scope.period!.id,
+      });
+      expect(firstPage.effects.length).toBeGreaterThan(0);
+      expect(lastPage.effects).toEqual([]);
+      expect(lastPage.operationTotals).toEqual(firstPage.operationTotals);
+      expect(lastPage.balances).toEqual(firstPage.balances);
       const revised = await purchase(5, 'hotel-a', '400000000');
       const correctionDecision = randomUUID();
       await decision(revised.id, {
@@ -844,6 +951,88 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         facts: expect.objectContaining({ subtype: 'DECREASE' }),
       });
       expect(adjustment.amount.toString()).toBe('50000000');
+      const selectedPeriod = scope.period!;
+      const view = await db.$transaction((tx) =>
+        contractLedgerActivity(
+          tx,
+          { id: bookId, branchId: branch },
+          sale.id,
+          selectedPeriod,
+        ),
+      );
+      expect(view.purchases.find((p) => p.id === first.id)).toMatchObject({
+        amount: '450000000',
+        paid: '200000000',
+        remaining: '250000000',
+      });
+      expect(view.purchases.find((p) => p.id === revised.id)).toMatchObject({
+        amount: '400000000',
+        paid: '200000000',
+        remaining: '200000000',
+      });
+      expect(view.effects.find((e) => e.id === adjustment.id)?.originalId).toBe(
+        purchaseEffect.id,
+      );
+      const group = members
+        .filter((e) => e.contractId === sale.id)
+        .flatMap((e) => e.lines.map((l) => l.lineId));
+      const postedAccounts = await db.accountingJournalLine.findMany({
+        where: { id: { in: group } },
+        select: { id: true, accountId: true },
+      });
+      const chosen = postedAccounts[0]!.accountId!;
+      const drill = await db.$transaction((tx) =>
+        readAccountBrowser(
+          tx,
+          bookId,
+          selectedPeriod.id,
+          selectedPeriod.startDate,
+          selectedPeriod.endDate,
+          { axis: 'SUBSIDIARY', selectedKey: chosen },
+          sale.id,
+        ),
+      );
+      expect(
+        drill.lines
+          .filter((l) => l.journalId === posted.journalId)
+          .map((l) => l.id)
+          .sort(),
+      ).toEqual(
+        postedAccounts
+          .filter((l) => l.accountId === chosen)
+          .map((l) => l.id)
+          .sort(),
+      );
+
+      const issuer = await db.legalEntity.findUniqueOrThrow({
+        where: { id: entity },
+        select: { persianName: true },
+      });
+      const supplierLines = await db.$transaction((tx) =>
+        readAccountBrowser(
+          tx,
+          bookId,
+          selectedPeriod.id,
+          selectedPeriod.startDate,
+          selectedPeriod.endDate,
+          {
+            axis: 'SUBSIDIARY',
+            selectedKey: chosen,
+            issuerName: issuer.persianName,
+            supplierId: supplier.id,
+            supplierName: 'Synthetic supplier',
+          },
+          sale.id,
+        ),
+      );
+      expect(supplierLines.lines.length).toBeGreaterThan(0);
+      expect(
+        supplierLines.lines.every(
+          (line) =>
+            line.kind === 'RESERVATION_PAYABLE' &&
+            drill.lines.some((other) => other.id === line.id),
+        ),
+      ).toBe(true);
       expect((await run('daily-run', payload)).state).toBe('DEFERRED');
       const next = await db.accountingPostingEffect.findUniqueOrThrow({
         where: { id: adjustment.id },

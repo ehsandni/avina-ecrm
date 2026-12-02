@@ -69,6 +69,21 @@ export class AccountingController {
   workflows(@Param('bookId') id: string, @Req() request: AuthenticatedRequest) {
     return this.accounting.workflows(id, request.actor);
   }
+  @Get('books/:bookId/reports/contract-activity')
+  @Header('Cache-Control', 'private, no-store')
+  contractActivity(
+    @Param('bookId') id: string,
+    @Query() query: Record<string, string>,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.accounting.contractActivity(
+      id,
+      query.number ?? '',
+      request.actor,
+      query,
+    );
+  }
+
   @Get('books/:bookId/daily-posting')
   @Header('Cache-Control', 'private, no-store')
   dailyPosting(

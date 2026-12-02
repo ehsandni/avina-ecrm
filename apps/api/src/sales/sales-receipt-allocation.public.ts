@@ -9,6 +9,7 @@ import { receiptMatchCustomers } from '../customers/accounting-owner.directory';
 import {
   netReceiptAmount,
   netSalesPayments,
+  salesSettlementBalances,
   recalculateSalesSettlement,
 } from './sales-financial-settlement';
 
@@ -426,4 +427,71 @@ export async function assertNoActiveReceiptAllocations(
     throw new ConflictException(
       'ابتدا تخصیص‌های فعال دریافت قرارداد را برگشت دهید و سپس طرف حساب را تغییر دهید.',
     );
+}
+
+/** Only called after the finance book, commercial contract and branch have been authorized. */
+export async function contractReceiptActivity(
+  tx: Prisma.TransactionClient,
+  bookId: string,
+  branchId: string,
+  contractId: string,
+  range: { gte: Date; lt: Date },
+  pagination: { skip: number; take: number },
+) {
+  const allocations = await tx.salesReceiptAllocation.findMany({
+    ...pagination,
+    where: {
+      bookId: bookId,
+      branchId: branchId,
+      targetContractId: contractId,
+      websiteReceiptId: { not: null },
+      createdAt: range,
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: {
+      id: true,
+      amount: true,
+      currencyCode: true,
+      reason: true,
+      createdAt: true,
+      actor: { select: { displayName: true } },
+      websiteReceipt: {
+        select: {
+          receiptNumber: true,
+          contractNumber: true,
+          trackingNumber: true,
+          verifiedAt: true,
+          amountRial: true,
+          bankReference: true,
+          contractAllocations: {
+            where: { bookId: bookId },
+            select: { amount: true },
+          },
+          gatewayAllocations: {
+            where: { settlement: { bookId: bookId, status: 'APPROVED' } },
+            select: { amount: true },
+          },
+        },
+      },
+    },
+  });
+  return {
+    allocations,
+    balances: await salesSettlementBalances(tx, contractId),
+    refunds: await tx.salesPaymentRefund.findMany({
+      ...pagination,
+      where: {
+        payment: { contractId },
+        operation: { request: { branchId, fiscalPeriod: { bookId } } },
+        createdAt: range,
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        amount: true,
+        createdAt: true,
+        payment: { select: { paymentReference: true, currencyCode: true } },
+      },
+    }),
+  };
 }
