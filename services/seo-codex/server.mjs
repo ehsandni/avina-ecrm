@@ -103,7 +103,7 @@ export function gateway(fetcher = fetch) {
   }
   const server = createServer(async (req, res) => {
     res.setHeader('cache-control', 'no-store');
-    res.setHeader('referrer-policy', 'no-referrer');
+    res.setHeader('referrer-policy', 'same-origin');
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader(
       'content-security-policy',
