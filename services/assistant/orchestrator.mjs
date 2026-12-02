@@ -49,7 +49,12 @@ export function validateMessage(value) {
     history: value.history.map(({ role, content }) => ({ role, content })),
   };
 }
-export async function readMessage(request, signal, validate = validateMessage) {
+export async function readMessage(
+  request,
+  signal,
+  validate = validateMessage,
+  byteLimit = 65536,
+) {
   if (
     request.headers['content-type']?.split(';')[0].trim() !== 'application/json'
   )
@@ -67,7 +72,7 @@ export async function readMessage(request, signal, validate = validateMessage) {
     };
     const data = (chunk) => {
       bytes += chunk.length;
-      if (bytes > 65536) {
+      if (bytes > byteLimit) {
         request.resume();
         done(new ServiceError(413, 'MESSAGE_TOO_LARGE'));
       } else chunks.push(chunk);

@@ -20,7 +20,7 @@ export class IntegrationsApiError extends Error {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   init: RequestInit = {},
   retried = false,

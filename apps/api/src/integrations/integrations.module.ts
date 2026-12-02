@@ -1,3 +1,6 @@
+import { SeoController, SeoWorkerController } from '../seo/seo.controller';
+import { SeoJobs } from '../seo/seo-jobs';
+import { SeoExecutor } from '../seo/seo-executor';
 import { CustomerAffairsModule } from '../customer-affairs/customer-affairs.module';
 import { TelephonyIntegrationService } from './telephony.service';
 import {
@@ -43,6 +46,8 @@ import {
     SystemManagementModule,
   ],
   controllers: [
+    SeoController,
+    SeoWorkerController,
     TelephonyRelayController,
     TelephonyRecordingReadController,
     GhestirooController,
@@ -57,6 +62,8 @@ import {
     NiyayeshSsoController,
   ],
   providers: [
+    SeoJobs,
+    SeoExecutor,
     TelephonyRelayGuard,
     GhestirooService,
     IssabelService,

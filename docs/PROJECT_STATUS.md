@@ -1,3 +1,9 @@
+## SEO management for the three storefronts (PC-B, 2026-12-02)
+
+The integrations workspace now has brand-scoped Persian chat, approval and rollback cards, manual destination selection for ambiguous links, verified public URL checks and technical PR review. The optional worker schedules catalog monitoring, audits, Google inspection and weekly drafting/reporting. The additive migration records permissions, durable operations, receipts from site changes and per-site usage reservations. Each storefront has a companion adapter change. Rollout instructions and a staged acceptance procedure are in [SEO management](tasks/SEO-MANAGEMENT-1202.md).
+
+Local verification used a freshly migrated synthetic PostgreSQL database and authenticated Nest HTTP routes. It covered loss of a site response, stale delivery recovery, simultaneous approval, budget exhaustion, suspension, role or session revocation, rollback and Google report/inspection fixtures. The API, web and worker built successfully. Provider credentials and the operational acceptance results remain environment-specific.
+
 ## Finance-approved website travel documents
 
 PC-D · Publication pages group the two return actions and place the selected storefront link across the toolbar. Removed the disconnected-site notice from the shared list.
@@ -10975,3 +10981,4 @@ Reservation Reports shows the floating flight report switch next to Search when 
 ## HR attendance and check-in Excel export (PC-B, 2026-12-02)
 
 The daily attendance and check-in tables expose an Excel download in the panel header. The workbook includes the selected rows, or all filtered results across pages when the selection is empty. Daily attendance preserves multiple arrivals and departures in their respective columns.
+SEO topic research now uses a bounded search loop and source excerpts in the three-site approval workflow. Activation requires the research provider key and egress configuration documented in the SEO runbook.

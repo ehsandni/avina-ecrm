@@ -107,6 +107,7 @@ enum AuditOutcome {
 }
 
 model User {
+  seoJobs                   SeoJob[]
   charterExcelPriceVersions PackagePricingCharterExcelVersion[]
   taxCatalogImports         TaxReferenceRelease[]
   taxReportApprovals        SeasonalReportSnapshot[]
@@ -361,6 +362,8 @@ model RolePermission {
 }
 
 model Branch {
+  seoControls             SeoControl[]
+  seoJobs                 SeoJob[]
   websiteAgencyAccounts   WebsiteAgencyAccount[]
   websiteCheckoutSessions WebsiteCheckoutSession[]
 
@@ -9071,6 +9074,57 @@ model WebsiteOrder {
 }
 
 // Durable catalog invalidation; business writes and invalidation commit together.
+model SeoJob {
+  usage        SeoUsage[]
+  id           String     @id @db.Uuid
+  site         String
+  branch_id    String     @db.Uuid
+  branch       Branch     @relation(fields: [branch_id], references: [id], onDelete: Restrict)
+  owner_id     String?    @db.Uuid
+  owner        User?      @relation(fields: [owner_id], references: [id], onDelete: Restrict)
+  session_id   String?    @db.Uuid
+  action       String
+  message      String
+  request_key  String
+  payload      Json       @default("{}")
+  state        String     @default("queued")
+  plan         Json?
+  result       Json?
+  error        String?
+  attempt      Int        @default(0)
+  lease_until  DateTime?  @db.Timestamptz(3)
+  available_at DateTime   @default(now()) @db.Timestamptz(3)
+  created_at   DateTime   @default(now()) @db.Timestamptz(3)
+  updated_at   DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([site, branch_id, request_key])
+  @@index([state, available_at], map: "seo_jobs_work")
+  @@index([site, branch_id, created_at(sort: Desc)], map: "seo_jobs_history")
+  @@map("seo_jobs")
+}
+
+model SeoUsage {
+  job_id  String   @db.Uuid
+  job     SeoJob   @relation(fields: [job_id], references: [id], onDelete: Cascade)
+  day     DateTime @db.Date
+  kind    String
+  attempt Int
+  site    String
+
+  @@id([job_id, day, kind, attempt])
+  @@index([site, kind, day], map: "seo_usage_day")
+  @@map("seo_usage")
+}
+
+model SeoControl {
+  site      String  @id
+  branch_id String  @db.Uuid
+  branch    Branch  @relation(fields: [branch_id], references: [id], onDelete: Restrict)
+  paused    Boolean @default(false)
+
+  @@map("seo_controls")
+}
+
 model WebsiteCatalogDelivery {
   salePriceTargetId String?                @db.Uuid
   salePriceTarget   TicketSalePriceTarget? @relation(fields: [salePriceTargetId], references: [id], onDelete: Restrict)

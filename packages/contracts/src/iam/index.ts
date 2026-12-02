@@ -134,6 +134,11 @@ export const IAM_SALES_PERMISSION_CODES = [
 ] as const;
 
 export const IAM_PERMISSION_CODES = [
+  'seo.read',
+  'seo.draft',
+  'seo.publish',
+  'seo.rollback',
+  'seo.manage',
   ...MANUAL_NEW_PERMISSIONS.map(([code]) => code),
   ...PORTAL_SECTION_PERMISSIONS,
   ...PROCUREMENT_PERMISSION_CODES,
