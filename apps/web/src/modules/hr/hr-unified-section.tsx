@@ -1,6 +1,7 @@
 'use client';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { HrAttendanceActivationForm } from './hr-attendance-activation-form';
+import { ApplicantDetails } from './applicant-details';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { DatePicker } from '@/components/ui/date-picker';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
@@ -8,7 +9,7 @@ import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { useEffect, useState } from 'react';
 import { useRouteAccess } from '@/modules/iam/access-context';
 import dynamic from 'next/dynamic';
-import { ChevronDown, Plus, RefreshCw } from 'lucide-react';
+import { ChevronDown, Download, Plus, RefreshCw } from 'lucide-react';
 import { getHrResource, type HrRecordDto } from '@nora/contracts';
 import type { HrSectionId } from './hr.model';
 import { screenMeta, sectionTabs } from './hr.model';
@@ -96,6 +97,7 @@ function AccessibleHrSection({
     group.sources.find((item) => item.tab === sourceTab) ?? group.sources[0]!;
   const definition = getHrResource(source.section, source.tab);
   const [activationOpen, setActivationOpen] = useState(false);
+  const [applicant, setApplicant] = useState<HrRecordDto | null>(null);
   const [attendanceEdit, setAttendanceEdit] = useState<HrRecordDto | null>(
     null,
   );
@@ -241,6 +243,8 @@ function AccessibleHrSection({
   const currentItems = matchingSource ? items : [];
   const attendanceView =
     source.section === 'time' && source.tab === 'attendance';
+  const timeExport =
+    attendanceView || (sourceSection === 'time' && activeTab === 'checkins');
   const dataset = attendanceView
     ? recentAttendanceDataset(currentItems, store.data!.employees)
     : recordsDataset(source.section, source.tab, currentItems);
@@ -262,13 +266,16 @@ function AccessibleHrSection({
     setBusy(true);
     setError('');
     try {
-      const all = (await allHrRecords(requestQuery)).filter((record) =>
-        selection.selectedIds.has(record.id),
+      const all = (await allHrRecords(requestQuery)).filter(
+        (record) =>
+          (!pdf && timeExport && !selection.selectedIds.size) ||
+          selection.selectedIds.has(record.id),
       );
       if (!all.length) throw new Error('رکوردی برای خروجی انتخاب نشده است.');
       const data = attendanceView
         ? recentAttendanceDataset(all, store.data!.employees)
         : recordsDataset(source.section, source.tab, all);
+      if (!data.rows.length) throw new Error('رکوردی برای خروجی وجود ندارد.');
       if (pdf) {
         const { downloadSectionPdf } = await import('./section-report-pdf');
         await downloadSectionPdf(source.label, [
@@ -277,14 +284,18 @@ function AccessibleHrSection({
       } else {
         const { downloadHrXlsx } = await import('./hr-xlsx');
         await downloadHrXlsx(`hr-${source.section}-${source.tab}.xlsx`, [
-          [...data.columns, 'کد پرسنلی', 'شناسه پرونده مرتبط'],
-          ...all.map((record, index) => [
-            ...data.rows[index]!.map(reportCellText),
-            store.data!.employees.find(
-              (employee) => employee.id === record.employeeId,
-            )?.personnelCode ?? '',
-            record.parentId ?? '',
-          ]),
+          ...(attendanceView
+            ? [data.columns, ...data.rows.map((row) => row.map(reportCellText))]
+            : [
+                [...data.columns, 'کد پرسنلی', 'شناسه پرونده مرتبط'],
+                ...all.map((record, index) => [
+                  ...data.rows[index]!.map(reportCellText),
+                  store.data!.employees.find(
+                    (employee) => employee.id === record.employeeId,
+                  )?.personnelCode ?? '',
+                  record.parentId ?? '',
+                ]),
+              ]),
         ]);
       }
     } catch (e) {
@@ -367,12 +378,14 @@ function AccessibleHrSection({
               count={selection.selectedIds.size}
               onClear={() => selection.onSelectionChange(new Set())}
             />
-            <HrButton
-              disabled={busy || !selection.selectedIds.size}
-              onClick={() => void exportData(false)}
-            >
-              خروجی اکسل
-            </HrButton>
+            {!timeExport && (
+              <HrButton
+                disabled={busy || !selection.selectedIds.size}
+                onClick={() => void exportData(false)}
+              >
+                خروجی اکسل
+              </HrButton>
+            )}
             <HrButton
               disabled={busy || !selection.selectedIds.size}
               onClick={() => void exportData(true)}
@@ -428,12 +441,22 @@ function AccessibleHrSection({
               }}
               label="نمای شیفت"
             />
-          ) : source.section === 'time' &&
-            source.tab === 'attendance' &&
-            store.data!.capabilities.manualAttendance ? (
-            <HrButton onClick={() => setActivationOpen(true)}>
-              غیرفعال‌سازی
-            </HrButton>
+          ) : timeExport ? (
+            <>
+              <HrButton
+                disabled={
+                  busy || loading || !matchingSource || !dataset.rows.length
+                }
+                onClick={() => void exportData(false)}
+              >
+                <Download size={15} /> خروجی اکسل
+              </HrButton>
+              {attendanceView && store.data!.capabilities.manualAttendance && (
+                <HrButton onClick={() => setActivationOpen(true)}>
+                  غیرفعال‌سازی
+                </HrButton>
+              )}
+            </>
           ) : undefined
         }
       >
@@ -564,7 +587,7 @@ function AccessibleHrSection({
               ))}
             </NativeSearchSelect>
           </label>
-          {attendanceView && (
+          {timeExport && (
             <>
               <label>
                 از تاریخ
@@ -749,6 +772,17 @@ function AccessibleHrSection({
                       onSelect(currentItems[index]!, source),
                   }
                 : {})}
+              {...(source.section === 'recruitment' &&
+              source.tab === 'applicants'
+                ? {
+                    onOpen: (index: number) =>
+                      setApplicant(
+                        currentItems.find(
+                          (row) => row.id === dataset.recordIds?.[index],
+                        ) ?? null,
+                      ),
+                  }
+                : {})}
               {...(writable
                 ? {
                     onEdit: (index: number) =>
@@ -758,6 +792,13 @@ function AccessibleHrSection({
                   }
                 : {})}
             />
+            {applicant && (
+              <ApplicantDetails
+                key={applicant.id}
+                record={applicant}
+                close={() => setApplicant(null)}
+              />
+            )}
             {attendanceEdit && store.data!.capabilities.manualAttendance && (
               <HrAttendanceEditor
                 record={attendanceEdit}
