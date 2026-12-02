@@ -795,7 +795,6 @@ function AccessibleHrSection({
                       'claims',
                       missionCosts.items,
                     )}
-                    {...(source.section === 'recruitment' && source.tab === 'applicants' ? { onOpen: (index: number) => setApplicant(currentItems.find(row => row.id === dataset.recordIds?.[index]) ?? null) } : {})}
               {...(writable
                       ? {
                           onEdit: (i: number) => {
