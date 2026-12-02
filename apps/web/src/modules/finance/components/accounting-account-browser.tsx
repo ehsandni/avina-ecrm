@@ -10,7 +10,7 @@ import type { AccountingSnapshotV1 } from '@nora/contracts';
 import Link from '@/i18n/link';
 import { AccountingContractActivity } from './accounting-contract-activity';
 import { useRouter } from 'next/navigation';
-import { exportAccountingRows } from '../accounting-view-export';
+import { FinanceExportButtons } from './finance-export-buttons';
 import {
   useAccessActor,
   useAccessPermissions,
@@ -127,7 +127,6 @@ export function AccountingAccountBrowser({
       : undefined;
   const canExport = useAccessPermissions()?.includes('finance.export');
   const [openContract, setOpenContract] = useState('');
-  const [exportError, setExportError] = useState('');
   const [form, setForm] = useState<Filter>(
     previous?.form ?? {
       periodId: book.periods[0]?.id ?? '',
@@ -224,144 +223,138 @@ export function AccountingAccountBrowser({
   const accounts = book.accounts.filter((row) =>
     (row.code + ' ' + row.title).includes(accountSearch.trim()),
   );
-  const exportPage = async (format: 'xlsx' | 'pdf') => {
-    try {
-      setExportError('');
-      const exported = await accountingApi.analytical<Result>(
-        book.book.id,
-        'account-browser',
-        { ...params, export: 'true' },
-      );
-      const sums = journalDisplayTotals(
-        selected ? exported.lines : exported.rows,
-      );
-      const file = await exportAccountingRows(
-        [
-          ['گزارش قطعی دفتر کل', book.book.title, book.book.baseCurrency],
-          [
-            'دوره',
-            book.configurations.find(
-              (c) =>
-                c.id ===
-                book.periods.find((p) => p.id === applied.periodId)
-                  ?.fiscalYearId,
-            )?.title ?? '',
-            applied.from ||
-              book.periods.find((p) => p.id === applied.periodId)?.startDate ||
-              '',
-            applied.to ||
-              book.periods.find((p) => p.id === applied.periodId)?.endDate ||
-              '',
-          ],
-          [
-            'فقط صفحه جاری',
-            String(selected ? page : groupPage),
-            'قرارداد',
-            applied.contractNumber,
-          ],
-          [
-            'محور گزارش',
-            axes.find(([key]) => key === axis)?.[1] ?? axis,
-            selected?.title ?? '',
-          ],
-          ...Object.entries({
-            'شماره سند': applied.number,
-            ارز: applied.currency,
-            'شماره پیگیری': applied.trackingNumber,
-            'شماره چک': applied.checkNumber,
-            صادرکننده: applied.issuerName,
-            تأمین‌کننده: applied.supplierName,
-            'نوع عملیات': applied.kind,
-            'تاریخ واقعی از': applied.operationFrom,
-            'تاریخ واقعی تا': applied.operationTo,
-            'حداقل مبلغ': applied.minAmount,
-            'حداکثر مبلغ': applied.maxAmount,
-            جست‌وجو: term,
-            'نوع سند': book.configurations.find((c) => c.id === applied.typeId)
-              ?.title,
-            حساب‌ها: book.accounts
-              .filter((a) => applied.accountIds.includes(a.id))
-              .map((a) => a.code + ' ' + a.title)
-              .join('، '),
-            تفصیلی: book.details.find((d) => d.id === applied.partyDetailId)
-              ?.title,
-            'نوع تفصیلی': book.configurations.find((c) => c.id === detailType)
-              ?.title,
-            'فقط ارزی': applied.currencyOnly ? 'بله' : '',
-            'فقط پیگیری‌دار': applied.traceableOnly ? 'بله' : '',
-          }).flatMap(([label, value]) => (value ? [[label, value]] : [])),
-          ...Object.entries(detailIds).flatMap(([key, id]) => {
-            const d = book.details.find((d) => d.id === id);
-            return d
-              ? [[key.replace(/detail(\d+)Id/, 'سطح $1'), d.code, d.title]]
-              : [];
-          }),
-          ...(selected
-            ? [
-                [
-                  'شماره سند',
-                  'تاریخ',
-                  'معین',
-                  'شرح',
-                  'بدهکار',
-                  'بستانکار',
-                  'ارز',
-                  'مبلغ ارزی',
-                  'نرخ ثبت‌شده',
-                  'قرارداد',
-                  'شماره پیگیری',
-                  'شماره چک',
-                ],
-                ...exported.lines.map((r) => [
-                  String(r.number),
-                  r.date,
-                  r.account,
-                  r.description,
-                  r.debit,
-                  r.credit,
-                  r.currency ?? book.book.baseCurrency,
-                  r.foreignAmount ?? '',
-                  r.rate ?? '',
-                  r.contractNumber ?? applied.contractNumber,
-                  r.trackingNumber ?? '',
-                  r.checkNumber ?? '',
-                ]),
-              ]
-            : [
-                [
-                  'کد',
-                  'عنوان',
-                  'مانده ابتدا',
-                  'گردش بدهکار',
-                  'گردش بستانکار',
-                  'مانده پایان',
-                ],
-                ...exported.rows.map((r) => [
-                  r.code,
-                  r.title,
-                  r.opening,
-                  r.debit,
-                  r.credit,
-                  r.balance,
-                ]),
-              ]),
-          ...(selected || !['STRUCTURE', 'DETAIL'].includes(axis)
-            ? [
-                [
-                  'جمع گردش صفحه',
-                  sums.debit,
-                  sums.credit,
-                  book.book.baseCurrency,
-                ],
-              ]
-            : []),
-        ],
-        format,
-      );
-      window.setTimeout(() => URL.revokeObjectURL(file.url), 60000);
-    } catch (e) {
-      setExportError(e instanceof Error ? e.message : 'خطای خروجی');
-    }
+  const exportScope = JSON.stringify([scope, params, canExport]);
+  const loadExportRows = async (all: boolean): Promise<string[][]> => {
+    const exported = await accountingApi.analytical<Result>(
+      book.book.id,
+      'account-browser',
+      {
+        ...params,
+        export: 'true',
+        ...(all ? { page: '1', exportScope: 'all' } : {}),
+      },
+    );
+    const sums = journalDisplayTotals(
+      selected ? exported.lines : exported.rows,
+    );
+    return [
+      ['گزارش قطعی دفتر کل', book.book.title, book.book.baseCurrency],
+      [
+        'دوره',
+        book.configurations.find(
+          (c) =>
+            c.id ===
+            book.periods.find((p) => p.id === applied.periodId)?.fiscalYearId,
+        )?.title ?? '',
+        applied.from ||
+          book.periods.find((p) => p.id === applied.periodId)?.startDate ||
+          '',
+        applied.to ||
+          book.periods.find((p) => p.id === applied.periodId)?.endDate ||
+          '',
+      ],
+      [
+        all ? 'تمام نتایج فیلترشده' : 'فقط صفحه جاری',
+        all ? '' : String(selected ? page : groupPage),
+        'قرارداد',
+        applied.contractNumber,
+      ],
+      [
+        'محور گزارش',
+        axes.find(([key]) => key === axis)?.[1] ?? axis,
+        selected?.title ?? '',
+      ],
+      ...Object.entries({
+        'شماره سند': applied.number,
+        ارز: applied.currency,
+        'شماره پیگیری': applied.trackingNumber,
+        'شماره چک': applied.checkNumber,
+        صادرکننده: applied.issuerName,
+        تأمین‌کننده: applied.supplierName,
+        'نوع عملیات': applied.kind,
+        'تاریخ واقعی از': applied.operationFrom,
+        'تاریخ واقعی تا': applied.operationTo,
+        'حداقل مبلغ': applied.minAmount,
+        'حداکثر مبلغ': applied.maxAmount,
+        جست‌وجو: term,
+        'نوع سند': book.configurations.find((c) => c.id === applied.typeId)
+          ?.title,
+        حساب‌ها: book.accounts
+          .filter((a) => applied.accountIds.includes(a.id))
+          .map((a) => a.code + ' ' + a.title)
+          .join('، '),
+        تفصیلی: book.details.find((d) => d.id === applied.partyDetailId)?.title,
+        'نوع تفصیلی': book.configurations.find((c) => c.id === detailType)
+          ?.title,
+        'فقط ارزی': applied.currencyOnly ? 'بله' : '',
+        'فقط پیگیری‌دار': applied.traceableOnly ? 'بله' : '',
+      }).flatMap(([label, value]) => (value ? [[label, value]] : [])),
+      ...Object.entries(detailIds).flatMap(([key, id]) => {
+        const d = book.details.find((d) => d.id === id);
+        return d
+          ? [[key.replace(/detail(\d+)Id/, 'سطح $1'), d.code, d.title]]
+          : [];
+      }),
+      ...(selected
+        ? [
+            [
+              'شماره سند',
+              'تاریخ',
+              'معین',
+              'شرح',
+              'بدهکار',
+              'بستانکار',
+              'ارز',
+              'مبلغ ارزی',
+              'نرخ ثبت‌شده',
+              'قرارداد',
+              'شماره پیگیری',
+              'شماره چک',
+            ],
+            ...exported.lines.map((r) => [
+              String(r.number),
+              r.date,
+              r.account,
+              r.description,
+              r.debit,
+              r.credit,
+              r.currency ?? book.book.baseCurrency,
+              r.foreignAmount ?? '',
+              r.rate ?? '',
+              r.contractNumber ?? applied.contractNumber,
+              r.trackingNumber ?? '',
+              r.checkNumber ?? '',
+            ]),
+          ]
+        : [
+            [
+              'کد',
+              'عنوان',
+              'مانده ابتدا',
+              'گردش بدهکار',
+              'گردش بستانکار',
+              'مانده پایان',
+            ],
+            ...exported.rows.map((r) => [
+              r.code,
+              r.title,
+              r.opening,
+              r.debit,
+              r.credit,
+              r.balance,
+            ]),
+          ]),
+      ...(selected || !['STRUCTURE', 'DETAIL'].includes(axis)
+        ? [
+            [
+              all ? 'جمع گردش نتایج' : 'جمع گردش صفحه',
+              sums.debit,
+              sums.credit,
+              book.book.baseCurrency,
+            ],
+          ]
+        : []),
+    ];
   };
   return (
     <section className="space-y-4" dir="rtl">
@@ -638,7 +631,6 @@ export function AccountingAccountBrowser({
       )}
       {report.isFetching && <p role="status">در حال دریافت گزارش…</p>}
       {report.error && <p role="alert">{report.error.message}</p>}
-      {exportError && <p role="alert">{exportError}</p>}
       {report.data && !report.isError && !report.isFetching && (
         <>
           <p>
@@ -646,12 +638,18 @@ export function AccountingAccountBrowser({
           </p>
           {canExport && (
             <div className="flex gap-2">
-              <Button onClick={() => exportPage('xlsx')}>
-                خروجی اکسل صفحه جاری
-              </Button>
-              <Button onClick={() => exportPage('pdf')}>
-                نسخه چاپی PDF صفحه جاری
-              </Button>
+              <FinanceExportButtons
+                key={exportScope + '-page'}
+                load={() => loadExportRows(false)}
+                xlsxLabel="خروجی اکسل صفحه جاری"
+                pdfLabel="نسخه چاپی PDF صفحه جاری"
+              />
+              <FinanceExportButtons
+                key={exportScope + '-all'}
+                load={() => loadExportRows(true)}
+                xlsxLabel="اکسل تمام نتایج فیلترشده"
+                pdfLabel="PDF تمام نتایج فیلترشده"
+              />
             </div>
           )}
           <div className="overflow-x-auto">

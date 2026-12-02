@@ -3195,6 +3195,13 @@ describe.skipIf(process.env.PROCUREMENT_API_DATABASE_TEST !== '1')(
         documents,
       );
       const current = (await service.pettyFund(branch, maker))!;
+      await expect(
+        service.savePettyFund(
+          { ...current, id: randomUUID(), branchId: branch, balance: '150' },
+          maker,
+        ),
+      ).rejects.toThrow('موجودی تغییر کرده');
+
       await service.savePettyFund(
         { ...current, branchId: branch, balance: '150' },
         maker,

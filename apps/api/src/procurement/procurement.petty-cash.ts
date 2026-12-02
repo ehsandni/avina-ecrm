@@ -100,6 +100,13 @@ export async function savePettyFund(
   const prior = await tx.procurementPettyFund.findUnique({
     where: { branchId },
   });
+  if (input.id !== undefined) {
+    requireRule(
+      prior?.id === v.uuid(input.id),
+      'CONFLICT',
+      'موجودی تغییر کرده است؛ دوباره دریافت کنید.',
+    );
+  }
   const version = Number(input.version ?? 0);
   requireRule(
     (prior?.version ?? 0) === version,

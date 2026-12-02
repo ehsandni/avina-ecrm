@@ -182,7 +182,7 @@ export async function readAccountBrowser(
     : undefined;
   const legacy =
     contractId && sourceConditions.length === 1
-      ? sql`EXISTS(SELECT 1 FROM finance_accounting_workflows w WHERE w."journalId"=j.id AND w."bookId"=j."bookId" AND w."contractId"=${contractId}::uuid)`
+      ? sql`(NOT EXISTS(SELECT 1 FROM accounting_posting_slots slot WHERE slot."journalId"=j.id) AND EXISTS(SELECT 1 FROM finance_accounting_workflows w WHERE w."journalId"=j.id AND w."bookId"=j."bookId" AND w."contractId"=${contractId}::uuid))`
       : undefined;
   const openingVoucher = sql`(COALESCE(j."sourceKey" LIKE 'OPEN:%',false) OR COALESCE(j.attributes->>'sourcePage'='setup-opening',false))`;
   const movement = sql`j."documentDate">=${from} AND NOT ${openingVoucher}`;
@@ -256,7 +256,10 @@ export async function readAccountBrowser(
     LEFT JOIN accounting_accounts grp ON grp.id=gl."parentId" AND grp."bookId"=j."bookId"
     ${drill ? sql`LEFT JOIN accounting_posting_lines trace ON trace."lineId"=l.id LEFT JOIN accounting_posting_effects eff ON eff.id=trace."effectId" AND eff."bookId"=j."bookId" LEFT JOIN finance_check_events ce ON ce.id=eff."checkEventId" LEFT JOIN finance_checks ck ON ck.id=ce."checkId" AND ck."bookId"=j."bookId"` : Prisma.empty}
     ${join} WHERE ${Prisma.join(filters, ' AND ')}`;
-  const pageSize = 50;
+  const fullExport = query.export === 'true' && query.exportScope === 'all';
+  if (query.exportScope && !fullExport) v.invalid('محدوده خروجی معتبر نیست.');
+  if (fullExport && page !== 1) v.invalid('صفحه خروجی کامل باید یک باشد.');
+  const pageSize = fullExport ? 2000 : 50;
   const pagination = sql`LIMIT ${pageSize + 1} OFFSET ${(page - 1) * pageSize}`;
   const lines = drill
     ? await tx.$queryRaw<
@@ -308,6 +311,8 @@ export async function readAccountBrowser(
       trim_scale(sum(CASE WHEN ${movement} THEN l.credit ELSE 0 END))::text AS credit,
       trim_scale(sum(l.debit-l.credit))::text AS balance ${source}
     GROUP BY 1,2,3 ORDER BY 2,3,1 ${pagination}`);
+  if (fullExport && Math.max(lines.length, rows.length) > pageSize)
+    v.invalid('بیش از ۲۰۰۰ ردیف در خروجی است. بازه یا فیلتر را محدود کنید.');
   const authorized = new Map(
     (
       (await references?.([

@@ -1,3 +1,7 @@
+## FIN-FINAL-ACCEPTANCE-06 — PC-D — finance
+
+Delivered the finance-only reporting fixes, scoped export and reconciliation checks, and isolated evidence. [Final acceptance and remaining gates](docs/tasks/FIN-FINAL-ACCEPTANCE-06.md). Reservation released.
+
 ## FIN-UI-REPORTS-05 — PC-D — ledger screens and reports on finance
 
 Implemented journal interactions, book-scoped reports, contract activity and isolated acceptance tests on finance. [Evidence, open decisions and handoff](docs/tasks/FIN-UI-REPORTS-05.md).

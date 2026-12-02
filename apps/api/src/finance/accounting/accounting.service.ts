@@ -1146,9 +1146,12 @@ export class AccountingService {
       this.fiscal?.current()?.actorId !== actor.userId
     )
       throw new ForbiddenException();
+    const fullExport = query.export === 'true';
+    if (fullExport) this.require(actor, 'finance.export');
     const page = Number(query.page ?? 1);
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000)
       throw new BadRequestException('شماره صفحه معتبر نیست.');
+    if (fullExport && page !== 1) v.invalid('صفحه خروجی کامل باید یک باشد.');
     const contract = await this.salesReader.byNumber(
       v.text(number, 40, true),
       actor,
@@ -1169,7 +1172,21 @@ export class AccountingService {
     )
       throw new NotFoundException();
     return this.database.client.$transaction(
-      (tx) => contractLedgerActivity(tx, book, contract.id, period, page),
+      async (tx) => {
+        const result = await contractLedgerActivity(
+          tx,
+          book,
+          contract.id,
+          period,
+          page,
+          fullExport ? 500 : 50,
+        );
+        if (fullExport && result.hasNext)
+          v.invalid(
+            'پرونده بیش از ۵۰۰ ردیف در یک بخش دارد. خروجی کامل این پرونده نیازمند پردازش حجیم است.',
+          );
+        return result;
+      },
       { isolationLevel: 'RepeatableRead' },
     );
   }
@@ -6942,6 +6959,33 @@ export class AccountingService {
       this.database.client,
       bookId,
       v.uuid(journalId)!,
+    );
+  }
+
+  async journalForExport(
+    bookId: string,
+    journalId: string,
+    periodId: string,
+    actor: AuthenticatedActor,
+  ) {
+    this.require(actor, 'finance.export');
+    this.require(actor);
+    const period = this.fiscal?.assertPeriod(bookId, periodId);
+    if (!period || this.fiscal?.current()?.actorId !== actor.userId)
+      throw new ForbiddenException();
+    return this.database.client.$transaction(
+      async (tx) => {
+        await this.book(tx, bookId, actor);
+        const journal = await tx.accountingJournal.findFirst({
+          where: { id: v.uuid(journalId)!, bookId, periodId: period.id },
+          select: { id: true, _count: { select: { lines: true } } },
+        });
+        if (!journal) throw new NotFoundException();
+        if (journal._count.lines > 2000)
+          v.invalid('خروجی سند بیش از ۲۰۰۰ آرتیکل نیازمند پردازش حجیم است.');
+        return readAccountingJournal(tx, bookId, journal.id);
+      },
+      { isolationLevel: 'RepeatableRead' },
     );
   }
 

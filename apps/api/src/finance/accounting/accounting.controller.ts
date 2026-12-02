@@ -116,6 +116,22 @@ export class AccountingController {
   ) {
     return this.accounting.journals(id, query, request.actor);
   }
+  @Get('books/:bookId/journals/:journalId/export')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('finance.read', 'finance.journal.read', 'finance.export')
+  journalForExport(
+    @Param('bookId') book: string,
+    @Param('journalId') journal: string,
+    @Query('periodId') period: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.accounting.journalForExport(
+      book,
+      journal,
+      period,
+      request.actor,
+    );
+  }
   @Get('books/:bookId/journals/:journalId/read')
   @Header('Cache-Control', 'private, no-store')
   readJournal(

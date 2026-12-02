@@ -6103,6 +6103,48 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
       expect(report.rows.map((r) => [r.accountId, r.balance])).toEqual(
         source.rows.map((r) => [r.accountId, r.balance]),
       );
+      const [openingAccount] = await db.$queryRaw<
+        { id: string; balance: string }[]
+      >`
+        SELECT "accountId" AS id, trim_scale(sum(debit-credit))::text AS balance
+        FROM accounting_journal_lines WHERE "journalId"=${opening.id}::uuid
+        GROUP BY "accountId" HAVING sum(debit-credit)<>0 ORDER BY "accountId" LIMIT 1`;
+      expect(openingAccount).toBeDefined();
+      const openingDay = {
+        axis: 'SUBSIDIARY',
+        periodId: String(next.id),
+        from: openingPayload.documentDate,
+        to: openingPayload.documentDate,
+      };
+      expect(
+        await service.analyticalReport(
+          bookId,
+          'account-browser',
+          openingDay,
+          maker,
+        ),
+      ).toMatchObject({
+        rows: expect.arrayContaining([
+          expect.objectContaining({
+            key: openingAccount!.id,
+            opening: openingAccount!.balance,
+            debit: '0',
+            credit: '0',
+            balance: openingAccount!.balance,
+          }),
+        ]),
+      });
+      expect(
+        await service.analyticalReport(
+          bookId,
+          'account-browser',
+          {
+            ...openingDay,
+            selectedKey: openingAccount!.id,
+          },
+          maker,
+        ),
+      ).toMatchObject({ lines: [] });
       expect((await service.report(bookId, {}, maker)).rows).toEqual(
         report.rows,
       );
@@ -6214,7 +6256,11 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
         title: 'Debit',
         attributes,
       };
-      await run('save-account', request, debit.version);
+      const configured = await run<{ version: number }>(
+        'save-account',
+        request,
+        debit.version,
+      );
       expect(
         (
           await db.accountingAccount.findUniqueOrThrow({
@@ -6343,6 +6389,124 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
             balance: '70',
           }),
         ],
+      });
+
+      const secondAccount = await run<{ id: string }>('save-account', {
+        ...account,
+        code: '111003',
+        title: 'Second floating account',
+        attributes,
+      });
+      const laterDate = '2026-05-13';
+      const dimension = { [`detail${level}Id`]: detail.id };
+      let later = await run<AccountingJournalV1>('journal-document-save', {
+        ...document,
+        documentDate: laterDate,
+        lines: [
+          {
+            accountId: secondAccount.id,
+            description: 'Debit on second account',
+            ...dimension,
+            debit: '25',
+            credit: '0',
+          },
+          {
+            accountId: debit.id,
+            ...dimension,
+            description: 'Credit on original account',
+            debit: '0',
+            credit: '10',
+          },
+          {
+            accountId: credit.id,
+            description: 'Unassigned offset',
+            debit: '0',
+            credit: '15',
+          },
+        ],
+      });
+      later = await run<AccountingJournalV1>(
+        'submit',
+        { id: later.id },
+        later.version,
+      );
+      later = await run<AccountingJournalV1>(
+        'approve',
+        { id: later.id },
+        later.version,
+        checker,
+      );
+      await run('post', { id: later.id }, later.version, checker);
+
+      await run(
+        'save-account',
+        {
+          ...request,
+          attributes: { detailLevelLimit: '8', detailLevels: [] },
+        },
+        configured.version,
+      );
+      const historical = await service.readJournal(book.id, journal.id, maker);
+      expect(historical.lines[0]).toMatchObject({
+        id: read.lines[0]!.id,
+        details: [
+          { level, code: '0000001', title: `Level ${level} reference` },
+        ],
+      });
+      const window = { periodId: period.id, from: laterDate, to: laterDate };
+      const browse = (filters: Record<string, string>) =>
+        service.analyticalReport(
+          book.id,
+          'account-browser',
+          { ...window, ...filters },
+          maker,
+        );
+      const axis = `DETAIL${level}`;
+      expect(await browse({ axis })).toMatchObject({
+        rows: [
+          {
+            key: detail.id,
+            opening: '70',
+            debit: '25',
+            credit: '10',
+            balance: '85',
+          },
+        ],
+      });
+      const movements = await service.readJournal(book.id, later.id, maker);
+      expect(await browse({ axis, selectedKey: detail.id })).toMatchObject({
+        lines: [
+          {
+            id: movements.lines[0]!.id,
+            journalId: later.id,
+            debit: '25',
+            credit: '0',
+          },
+          {
+            id: movements.lines[1]!.id,
+            journalId: later.id,
+            debit: '0',
+            credit: '10',
+          },
+        ],
+      });
+      expect(await browse({ axis: 'STRUCTURE', ...dimension })).toMatchObject({
+        rows: expect.arrayContaining([
+          expect.objectContaining({
+            key: debit.id,
+            opening: '70',
+            debit: '0',
+            credit: '10',
+            balance: '60',
+          }),
+          expect.objectContaining({
+            key: secondAccount.id,
+            opening: '0',
+            debit: '25',
+            credit: '0',
+            balance: '25',
+          }),
+        ]),
       });
 
       await expect(

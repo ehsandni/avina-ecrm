@@ -651,6 +651,16 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       data: { currencyCode: 'IRR', amount: '100' },
     });
     await review(secondSale.id, { ...approve, operationId: randomUUID() });
+    const thirdSale = await create();
+    await db.salesContractPriceComponent.updateMany({
+      where: { contractId: thirdSale.id, type: 'BASE' },
+      data: { currencyCode: 'IRR', amount: '33000' },
+    });
+    await db.salesContractPriceComponent.updateMany({
+      where: { contractId: thirdSale.id, type: 'DISCOUNT' },
+      data: { currencyCode: 'IRR', amount: '300' },
+    });
+    await review(thirdSale.id, { ...approve, operationId: randomUUID() });
     const online = await db.salesContractPaymentEntry.update({
       where: { id: (await receipt('1000')).id },
       data: { method: 'ONLINE_GATEWAY', financeConfirmedAt: new Date() },
@@ -827,9 +837,37 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         include: { lines: true },
       });
       expect(new Set(members.map((e) => e.contractId))).toEqual(
-        new Set([sale.id, secondSale.id]),
+        new Set([sale.id, secondSale.id, thirdSale.id]),
       );
       expect(members.every((e) => e.lines.length === 2)).toBe(true);
+      const middleEffect = members.find(
+        (effect) => effect.contractId === secondSale.id,
+      )!;
+      const middle = await db.$transaction((tx) =>
+        readAccountBrowser(
+          tx,
+          bookId,
+          scope.period!.id,
+          scope.period!.startDate,
+          scope.period!.endDate,
+          {
+            axis: 'SUBSIDIARY',
+            selectedKey: String(debit.id),
+            export: 'true',
+            exportScope: 'all',
+          },
+          secondSale.id,
+        ),
+      );
+      expect(middle.lines).toHaveLength(1);
+      expect(middle.lines[0]).toMatchObject({
+        debit: '19900',
+        credit: '0',
+        journalId: posted.journalId,
+      });
+      expect(middleEffect.lines.map((l) => l.lineId)).toContain(
+        middle.lines[0]!.id,
+      );
       const holder = { client: db } as never;
       const salesReader = new SalesFinanceContractRead(
         holder,
@@ -870,7 +908,11 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
           : [],
       );
       expect(new Set(sources)).toEqual(
-        new Set([sale.contractNumber, secondSale.contractNumber]),
+        new Set([
+          sale.contractNumber,
+          secondSale.contractNumber,
+          thirdSale.contractNumber,
+        ]),
       );
       await expect(
         storage.run(scope, () =>
@@ -930,6 +972,65 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         page: '2',
         periodId: scope.period!.id,
       });
+      const exportActor = {
+        ...ledgerActor,
+        permissions: [...ledgerActor.permissions, 'finance.export' as const],
+      };
+      const middleActivity = await storage.run(scope, () =>
+        reports.contractActivity(
+          bookId,
+          secondSale.contractNumber,
+          exportActor,
+          { export: 'true', periodId: scope.period!.id },
+        ),
+      );
+      expect(middleActivity.postedAccounts).toEqual([
+        {
+          code: '1101',
+          title: 'Synthetic debit',
+          currency: 'IRR',
+          debit: '19900',
+          credit: '0',
+          balance: '19900',
+        },
+        {
+          code: '1102',
+          title: 'Synthetic credit',
+          currency: 'IRR',
+          debit: '0',
+          credit: '19900',
+          balance: '-19900',
+        },
+      ]);
+      const fullJournal = await storage.run(scope, () =>
+        reports.journalForExport(bookId, target, scope.period!.id, exportActor),
+      );
+      expect(fullJournal.lines.map((l) => l.id).sort()).toEqual(
+        members.flatMap((e) => e.lines.map((l) => l.lineId)).sort(),
+      );
+      const readOnly = {
+        ...exportActor,
+        permissions: exportActor.permissions.filter(
+          (p) => p !== 'finance.export',
+        ),
+      };
+      await expect(
+        storage.run(scope, () =>
+          reports.journalForExport(bookId, target, scope.period!.id, readOnly),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        storage.run(scope, () =>
+          reports.journalForExport(bookId, target, randomUUID(), exportActor),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        storage.run(scope, () =>
+          reports.contractActivity(bookId, sale.contractNumber, readOnly, {
+            export: 'true',
+          }),
+        ),
+      ).rejects.toThrow();
       expect(firstPage.effects.length).toBeGreaterThan(0);
       expect(lastPage.effects).toEqual([]);
       expect(lastPage.operationTotals).toEqual(firstPage.operationTotals);

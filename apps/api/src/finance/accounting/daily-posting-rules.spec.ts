@@ -126,6 +126,24 @@ it.each([8, 12])(
     }
   },
 );
+it('blocks a receipt proposal until its required customer detail is unambiguous in the book', async () => {
+  const f = fixture('CUSTOMER_RECEIPT');
+  const customerId = randomUUID();
+  f.effect.facts = { customerId };
+  f.lines[1]!.details.detail8Id = '@customer';
+  for (const matches of [[], [{ id: randomUUID() }, { id: randomUUID() }]]) {
+    f.tx.accountingDetail.findMany.mockResolvedValue(matches);
+    await expect(f.propose()).rejects.toThrow('تفصیلی یکتا');
+  }
+  expect(f.tx.accountingDetail.findMany).toHaveBeenLastCalledWith({
+    where: { bookId: f.book.id, customerId, active: true },
+    take: 2,
+    select: { id: true },
+  });
+  const detail = randomUUID();
+  f.tx.accountingDetail.findMany.mockResolvedValue([{ id: detail }]);
+  expect((await f.propose()).lines[1]).toMatchObject({ detail8Id: detail });
+});
 it('keeps the approved foreign amount, rate snapshot and base amount together', async () => {
   const f = fixture('CUSTOMER_RECEIPT', 'EUR');
   const rate = {
@@ -175,6 +193,8 @@ it('posts actual gateway net and fee separately and rejects an incorrect split',
     ['0', '1000'],
     ['20', '0'],
   ]);
+  f.effect.facts = { gross: '1000', net: '980', fee: null };
+  await expect(f.propose()).rejects.toThrow();
   f.effect.facts = { gross: '1000', net: '980', fee: '19' };
   await expect(f.propose()).rejects.toThrow(/تراز/);
 });

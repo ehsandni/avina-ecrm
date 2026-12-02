@@ -48,6 +48,9 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { DailyLineFields, kindName } from './daily-posting-settings';
 import type { DailyPostingRuleLine } from '@nora/contracts';
 import { AccountingDate } from './accounting-date';
+import { FinanceExportButtons } from './finance-export-buttons';
+import { apiRequest } from '../api/finance-inbox-api';
+import type { FinanceJournalReadV1 } from '@nora/contracts';
 import { AccountingJournalFigures } from './accounting-journal-figures';
 import { AccountingDocumentStatement } from './accounting-document-statement';
 import {
@@ -490,6 +493,56 @@ export function AccountingJournalLines({
         }
       }}
     >
+      {canExport && journalId && periodId && (
+        <FinanceExportButtons
+          key={[book.book.id, periodId, journalId].join(':')}
+          load={async () => {
+            const j = await apiRequest<FinanceJournalReadV1>(
+              `/finance/accounting/books/${book.book.id}/journals/${journalId}/export?periodId=${encodeURIComponent(periodId)}`,
+            );
+            return [
+              [
+                'تمام آرتیکل‌های سند ذخیره‌شده',
+                String(j.number ?? ''),
+                j.bookTitle,
+                j.periodTitle ?? '',
+                j.documentDate ?? '',
+                j.baseCurrency,
+              ],
+              [
+                'ردیف',
+                'گروه',
+                'کل',
+                'معین',
+                ...accountingDetailLevels.map((n) => 'سطح ' + n),
+                'شرح',
+                'بدهکار',
+                'بستانکار',
+                'ارز',
+                'مبلغ ارزی',
+                'نرخ',
+              ],
+              ...j.lines.map((l) => [
+                String(l.position),
+                ...[l.group, l.general, l.account].map((a) =>
+                  a ? a.code + ' — ' + a.title : '',
+                ),
+                ...accountingDetailLevels.map((n) => {
+                  const d = l.details.find((v) => v.level === n);
+                  return d ? d.code + ' — ' + d.title : '';
+                }),
+                l.description ?? '',
+                l.debit,
+                l.credit,
+                l.currency ?? '',
+                l.foreignAmount ?? '',
+                l.rate ?? '',
+              ]),
+              ['جمع کل سند', j.debit, j.credit, j.baseCurrency],
+            ];
+          }}
+        />
+      )}
       <div
         className="flex flex-wrap justify-end gap-1"
         role="toolbar"

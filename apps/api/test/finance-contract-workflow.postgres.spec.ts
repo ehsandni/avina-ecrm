@@ -1,3 +1,6 @@
+import { FinanceInboxService } from '../src/finance/finance-inbox.service';
+import { SalesService } from '../src/sales/sales.service';
+import { decidePurchase } from '../src/finance/operations/purchase-review';
 import { MasterProcurementDirectory } from '../src/master-data/master-procurement-directory';
 import { referMissionExpense } from '../src/finance/operations/mission-petty-referral.public';
 import { recordFinancialEvent } from '../src/finance/accounting/financial-event.public';
@@ -18,6 +21,7 @@ import { createDatabaseClient, type DatabaseClient } from '@nora/database';
 import type {
   AuthenticatedActor,
   FinanceFiscalRequestV1,
+  FinanceAuthorizationType,
   SalesAgreedPaymentTerms,
 } from '@nora/contracts';
 import {
@@ -38,7 +42,8 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     service: FinanceContractWorkflow,
     scope: FinanceFiscalRequestV1,
     bankId: string,
-    accountId: string;
+    accountId: string,
+    dailyVoucherType: string;
   const user = randomUUID(),
     branch = randomUUID(),
     entity = randomUUID(),
@@ -204,6 +209,25 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       } as never,
       new MasterProcurementDirectory({ client: db } as never),
     );
+    const { command } = postingCommands();
+    const voucher = await command('save-configuration', {
+      kind: 'voucher-types',
+      code: '05',
+      title: 'Synthetic daily financial journal',
+    });
+    dailyVoucherType = String(voucher.id);
+    await command('save-configuration', {
+      kind: 'approval-policies',
+      code: 'CHK',
+      title: 'Synthetic approval',
+      attributes: {
+        currency: 'IRR',
+        minAmount: '0',
+        maxAmount: '',
+        permission: 'finance.journal.approve',
+        allowSelfApproval: true,
+      },
+    });
   }, 30000);
   afterAll(async () => {
     await db?.$disconnect();
@@ -269,6 +293,56 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       },
     });
   }
+  function cashReceipts(contractId: string) {
+    const delivery = new FinanceDeliveryService(
+      { client: db } as never,
+      {} as never,
+      undefined,
+      service,
+    );
+    const sales = new SalesService(
+      new SalesRepository({ client: db } as never),
+      {} as never,
+      {} as never,
+    );
+    const inbox = new FinanceInboxService(
+      sales,
+      {} as never,
+      {} as never,
+      delivery,
+      { client: db } as never,
+      {} as never,
+      {} as never,
+    );
+    const pending = (amount: string) =>
+      db.salesContractPaymentEntry.create({
+        data: {
+          contractId,
+          amount,
+          currencyCode: 'IRR',
+          method: 'CASH',
+          status: 'PENDING_FINANCE_CONFIRMATION',
+          dueAt: new Date(),
+          createdByUserId: user,
+          idempotencyKey: randomUUID(),
+          requestFingerprint: 'b'.repeat(64),
+        },
+      });
+    const confirm = (id: string) =>
+      run(() =>
+        inbox.decideReceipt(
+          id,
+          {
+            version: 1,
+            contractId,
+            action: 'APPROVE',
+            accountId,
+          },
+          actor,
+        ),
+      );
+    return { pending, confirm, delivery };
+  }
   async function proof(sourceId: string, typeName = 'finance_check') {
     const type = await db.documentType.create({
       data: {
@@ -325,6 +399,45 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     location: 'Synthetic safe',
     description: 'Agreed guarantee',
   });
+  function postingCommands() {
+    const accounting = new AccountingService(
+      { client: db } as never,
+      {
+        branches: async () => [{ id: branch }],
+        displayNames: async () => [],
+      } as never,
+    );
+    const ledgerActor = {
+      ...actor,
+      permissions: [
+        ...actor.permissions,
+        ...ACCOUNTING_PERMISSIONS,
+        'finance.account.manage' as const,
+      ],
+    };
+    const command = async (
+      action: string,
+      payload: Record<string, unknown>,
+      expectedVersion?: number,
+    ) =>
+      (await accounting.command(
+        book,
+        action,
+        { key: randomUUID(), payload, expectedVersion },
+        ledgerActor,
+      )) as Record<string, unknown>;
+    const account = async (code: string, level: string, parentId?: unknown) =>
+      (
+        await command('save-account', {
+          code,
+          title: 'Synthetic ' + code,
+          level,
+          parentId,
+          nature: 'DEBIT',
+        })
+      ).id;
+    return { command, account };
+  }
   async function hotelPurchase(contractId: string, amount: string) {
     const intake = await db.reservationIntake.create({
       data: {
@@ -373,28 +486,32 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     });
     await db.accountingPostingPolicy.update({
       where: { bookId: book },
-      data: { kinds: { push: 'SALES_CONTRACT_CONFIRMED' } },
+      data: {
+        kinds: { push: ['SALES_CONTRACT_CONFIRMED', 'RESERVATION_PAYABLE'] },
+      },
     });
     const owner = { client: db } as never;
     const review = new SalesFinanceReview(
       owner,
       new ContractCompanyScope(owner, {} as never),
     );
-    await run(() =>
-      review.decide(
-        sale.id,
-        {
-          operationId: randomUUID(),
-          action: 'APPROVE',
-          expectedFinanceVersion: 0,
-          sourceVersion: sale.version,
-        },
-        {
-          ...actor,
-          permissions: [...actor.permissions, 'finance.sale.approve'],
-        },
-      ),
-    );
+    const approveSale = (id: string, version: number) =>
+      run(() =>
+        review.decide(
+          id,
+          {
+            operationId: randomUUID(),
+            action: 'APPROVE',
+            expectedFinanceVersion: 0,
+            sourceVersion: version,
+          },
+          {
+            ...actor,
+            permissions: [...actor.permissions, 'finance.sale.approve'],
+          },
+        ),
+      );
+    await approveSale(sale.id, sale.version);
     const cash = await receipt(sale.id, '200000000');
     await run(() =>
       db.$transaction((tx) =>
@@ -490,67 +607,69 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       ['BOUNCED', '0', '500000000'],
       ['CLEARED', '500000000', '0'],
     ]);
-    const accounting = new AccountingService(
-      { client: db } as never,
-      {
-        branches: async () => [{ id: branch }],
-        displayNames: async () => [],
-      } as never,
-    );
-    const ledgerActor = {
-      ...actor,
-      permissions: [
-        ...actor.permissions,
-        ...ACCOUNTING_PERMISSIONS,
-        'finance.account.manage' as const,
+    // The cash order and the check order share this day's journals.
+    const cashOrder = await contract({
+      ...deposit,
+      mode: 'FULL_PAYMENT',
+      plans: [
+        { ...deposit.plans[0]!, downPayment: '1000000000', balanceDueAt: null },
       ],
-    };
-    const command = async (
-      action: string,
-      payload: Record<string, unknown>,
-      expectedVersion?: number,
-    ) =>
-      (await accounting.command(
-        book,
-        action,
-        { key: randomUUID(), payload, expectedVersion },
-        ledgerActor,
-      )) as Record<string, unknown>;
-    const typeId = (
-      await command('save-configuration', {
-        kind: 'voucher-types',
-        code: '05',
-        title: 'Synthetic cheque reconciliation',
-      })
-    ).id;
-    await command('save-configuration', {
-      kind: 'approval-policies',
-      code: 'CHK',
-      title: 'Synthetic approval',
-      attributes: {
-        currency: 'IRR',
-        minAmount: '0',
-        maxAmount: '',
-        permission: 'finance.journal.approve',
-        allowSelfApproval: true,
-      },
     });
-    const account = async (code: string, level: string, parentId?: unknown) =>
-      (
-        await command('save-account', {
-          code,
-          title: 'Synthetic ' + code,
-          level,
-          parentId,
-          nature: 'DEBIT',
-        })
-      ).id;
+    await approveSale(cashOrder.id, cashOrder.version);
+    const cashFlow = cashReceipts(cashOrder.id);
+    const payment = await cashFlow.pending('1000000000');
+    await expect(
+      service.assertOperation(db, cashOrder.id, 'ISSUE', actor),
+    ).rejects.toThrow();
+    await cashFlow.confirm(payment.id);
+    await service.assertOperation(db, cashOrder.id, 'RESERVATION', actor);
+    const hotel = await hotelPurchase(cashOrder.id, '650000000');
+    await run(() =>
+      decidePurchase(
+        db,
+        'SERVICE',
+        hotel.id,
+        {
+          action: 'APPROVE',
+          operationId: randomUUID(),
+          expectedFinanceVersion: 0,
+          sourceVersion: hotel.version,
+        },
+        {
+          ...actor,
+          permissions: [...actor.permissions, 'finance.purchase.approve'],
+        },
+      ),
+    );
+    await service.assertOperation(db, cashOrder.id, 'ISSUE', actor);
+    expect(
+      await cashFlow.delivery.readCustomerContract(cashOrder.id),
+    ).toMatchObject({ approved: true });
+    const readCashOrder = () =>
+      db.$transaction((tx) =>
+        contractLedgerActivity(
+          tx,
+          { id: book, branchId: branch },
+          cashOrder.id,
+          scope.period!,
+        ),
+      );
+    const unposted = await readCashOrder();
+    expect(unposted.balances).toMatchObject([
+      { outstanding: '0', confirmedPaid: '1000000000' },
+    ]);
+    expect(unposted.postedAccounts).toHaveLength(0);
+    expect(unposted.effects).toHaveLength(3);
+    const { command, account } = postingCommands();
+    const typeId = dailyVoucherType;
     const group = await account('9', 'GROUP'),
       general = await account('99', 'GENERAL', group);
     const customer = await account('9901', 'SUBSIDIARY', general),
       notes = await account('9902', 'SUBSIDIARY', general),
       bank = await account('9903', 'SUBSIDIARY', general),
-      revenue = await account('9904', 'SUBSIDIARY', general);
+      revenue = await account('9904', 'SUBSIDIARY', general),
+      hotelCost = await account('9905', 'SUBSIDIARY', general),
+      hotelPayable = await account('9906', 'SUBSIDIARY', general);
     const received = await db.accountingPostingEffect.findMany({
       where: { bookId: book, contractId: sale.id, kind: 'CUSTOMER_RECEIPT' },
     });
@@ -560,6 +679,12 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         kind: 'SALES_CONTRACT_CONFIRMED',
         dr: customer,
         cr: revenue,
+        criteria: {},
+      },
+      {
+        kind: 'RESERVATION_PAYABLE',
+        dr: hotelCost,
+        cr: hotelPayable,
         criteria: {},
       },
       { kind: 'RECEIVABLE_DEPOSITED', dr: notes, cr: customer, criteria: {} },
@@ -640,7 +765,36 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       count: 2,
       amount: '700000000',
     });
-    expect(balance(bank)).toBe('700000000');
+    const cashPosted = await readCashOrder();
+    expect(cashPosted.purchases).toMatchObject([
+      { paid: '0', remaining: '650000000' },
+    ]);
+    const journalFor = (kind: string) => {
+      const effect = cashPosted.effects.find((e) => e.kind === kind)!;
+      expect(effect.state).toBe('POSTED');
+      expect(effect.lines).toHaveLength(2);
+      return effect.lines[0]!.line.journalId;
+    };
+    const tradeJournal = journalFor('SALES_CONTRACT_CONFIRMED');
+    expect(journalFor('RESERVATION_PAYABLE')).toBe(tradeJournal);
+    expect(journalFor('CUSTOMER_RECEIPT')).not.toBe(tradeJournal);
+    expect(cashPosted.postedAccounts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: '9901',
+          debit: '1000000000',
+          credit: '1000000000',
+          balance: '0',
+        }),
+        expect.objectContaining({ code: '9903', balance: '1000000000' }),
+        expect.objectContaining({ code: '9905', balance: '650000000' }),
+        expect.objectContaining({ code: '9906', balance: '-650000000' }),
+      ]),
+    );
+    expect(posted.postedAccounts).toContainEqual(
+      expect.objectContaining({ code: '9903', balance: '700000000' }),
+    );
+    expect(balance(bank)).toBe('1700000000');
     expect(balance(customer)).toBe('500000000');
     expect(balance(notes)).toBe('0');
   }, 120000);
@@ -866,6 +1020,137 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       }),
     ).toBe(0);
   }, 30000);
+  it('keeps an 80m toman purchase open until the bank debits its 50m cheque exactly once', async () => {
+    const sale = await contract(deposit);
+    const purchase = await hotelPurchase(sale.id, '800000000');
+    await run(() =>
+      decidePurchase(
+        db,
+        'SERVICE',
+        purchase.id,
+        {
+          action: 'APPROVE',
+          operationId: randomUUID(),
+          expectedFinanceVersion: 0,
+          sourceVersion: 1,
+        },
+        {
+          ...actor,
+          permissions: [...actor.permissions, 'finance.purchase.approve'],
+        },
+      ),
+    );
+    const current = await service.view(db, sale.id);
+    const instrument = await run(() =>
+      service.registerInstrument(
+        sale.id,
+        {
+          type: 'PAYABLE',
+          sourceId: purchase.id,
+          operationId: randomUUID(),
+          contractVersion: current!.contractVersion,
+          check: { ...checkInput(), amount: '500000000' },
+        },
+        actor,
+      ),
+    );
+    const check = instrument!.checks.find((c) => c.type === 'PAYABLE')!;
+    let version = 1;
+    const act = async (
+      action: FinanceCheckCommand['action'],
+      movement: Partial<FinanceCheckCommand> = {},
+    ) => {
+      const command = {
+        action,
+        operationId: randomUUID(),
+        expectedVersion: version,
+        occurredAt: new Date().toISOString(),
+        reason: 'Synthetic cheque proof',
+        ...(await proof(check.id)),
+        ...movement,
+      };
+      await run(() => service.decideCheck(check.id, command, actor));
+      await run(() => service.decideCheck(check.id, command, actor));
+      version++;
+    };
+    for (const action of [
+      'IMAGE_APPROVED',
+      'ORIGINAL_RECEIVED',
+      'ORIGINAL_APPROVED',
+      'ISSUED',
+      'HANDED_OVER',
+    ] as const) {
+      await act(action);
+    }
+    const activity = () =>
+      db.$transaction((tx) =>
+        contractLedgerActivity(
+          tx,
+          { id: book, branchId: branch },
+          sale.id,
+          scope.period!,
+        ),
+      );
+    expect((await activity()).purchases[0]).toMatchObject({
+      paid: '0',
+      remaining: '800000000',
+    });
+    expect(
+      await db.financeCheckEvent.count({
+        where: { checkId: check.id, bankAmount: { lt: 0 } },
+      }),
+    ).toBe(0);
+    const paid = await db.financeSupplierPaymentRevision.create({
+      data: {
+        purchaseId: purchase.id,
+        version: 1,
+        status: 'PARTIALLY_PAID',
+        paidAmount: '500000000',
+        cumulativePaid: '500000000',
+        remainingAmount: '300000000',
+        accountId,
+        bankId,
+        transferAt: new Date(),
+        actorUserId: user,
+        reason: 'Synthetic bank debit',
+        paymentReference: check.number,
+      },
+    });
+    await run(() =>
+      db.$transaction((tx) =>
+        recordFinancialEvent(tx, {
+          source: 'RESERVATIONS',
+          recordId: paid.id,
+          requestId: purchase.id,
+          kind: 'RESERVATION_PAYMENT',
+          branchId: branch,
+          actorId: user,
+          occurredAt: paid.transferAt!,
+          currency: 'IRR',
+          amount: '500000000',
+          settlementAccountId: accountId,
+        }),
+      ),
+    );
+    await act('BANK_DEBIT', {
+      amount: '500000000',
+      supplierPaymentId: paid.id,
+    });
+    const after = await activity();
+    expect(after.purchases[0]).toMatchObject({
+      paid: '500000000',
+      remaining: '300000000',
+    });
+    const movements = await db.financeCheckEvent.findMany({
+      where: { checkId: check.id, bankAmount: { lt: 0 } },
+    });
+    expect(movements.map((event) => event.bankAmount!.toString())).toEqual([
+      '-500000000',
+    ]);
+    expect(
+      after.effects.filter((effect) => effect.kind === 'RESERVATION_PAYMENT'),
+    ).toHaveLength(1);
+  }, 60000);
   it('records actual partial cheque collection and disbursement once against a real source', async () => {
     const c = await contract(deposit),
       data = {
@@ -1177,16 +1462,31 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           ],
         },
         caseSvc = new FinanceContractCases({ client: db } as never, service);
-      const intake = await db.reservationIntake.create({
-        data: {
-          requestId: randomUUID(),
-          contractId: c.id,
-          contractVersion: 1,
-          branchId: branch,
-          fingerprint: 'a'.repeat(64),
-          snapshot: {},
-        },
-      });
+      const purchase = await hotelPurchase(c.id, '450000000');
+      await run(() =>
+        decidePurchase(
+          db,
+          'SERVICE',
+          purchase.id,
+          {
+            action: 'APPROVE',
+            operationId: randomUUID(),
+            expectedFinanceVersion: 0,
+            sourceVersion: purchase.version,
+          },
+          {
+            ...actor,
+            permissions: [...actor.permissions, 'finance.purchase.approve'],
+          },
+        ),
+      );
+      const outcome = {
+        sourceId: purchase.id,
+        status: 'CANCELLED' as const,
+        fee: '12500000',
+        currencyCode: 'IRR',
+        reference: 'Synthetic supplier cancellation receipt',
+      };
       await expect(
         service.assertReservationCancellation(db, c.id, 'CANCEL'),
       ).rejects.toThrow();
@@ -1209,8 +1509,41 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           ),
         );
       await grant('DOCUMENT_RELEASE', 1);
-      if (mode === 'INSTALLMENTS') await grant('CANCELLATION', 1);
-      else
+      if (mode === 'INSTALLMENTS') {
+        const guarantees = await run(() =>
+          service.registerGuarantees(
+            c.id,
+            {
+              operationId: randomUUID(),
+              contractVersion: 1,
+              checks: [checkInput()],
+            },
+            actor,
+          ),
+        );
+        const check = guarantees!.checks[0]!;
+        const evidence = await proof(check.id);
+        const rejected = await run(() =>
+          service.decideCheck(
+            check.id,
+            {
+              operationId: randomUUID(),
+              expectedVersion: check.version,
+              action: 'IMAGE_REJECTED',
+              reason: 'Rejected guarantee image on the installment purchase',
+              ...evidence,
+            },
+            actor,
+          ),
+        );
+        expect(rejected).toMatchObject({
+          guaranteeStatus: 'CORRECTION_REQUIRED',
+        });
+        await expect(
+          service.assertReservationCancellation(db, c.id, 'CANCEL'),
+        ).rejects.toThrow();
+        await grant('CANCELLATION', 1);
+      } else
         await new SalesRepository({
           client: db,
         } as never).requestReservationCancellation(
@@ -1222,7 +1555,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       await service.assertReservationCancellation(db, c.id, 'CANCEL');
       await db.reservationWorkflowRevision.create({
         data: {
-          intakeId: intake.id,
+          intakeId: purchase.intakeId,
           version: 1,
           actorUserId: user,
           state: { supplierStatus: 'CANCELLED' },
@@ -1235,6 +1568,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           contractVersion: 1,
           kind: 'CANCELLATION_RESULT',
           reason: 'Supplier confirmed',
+          outcomes: [outcome],
         },
         owner,
       );
@@ -1285,6 +1619,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           })
         ).snapshot,
       ).toMatchObject({
+        outcomes: [outcome],
         refundReview:
           mode === 'DEPOSIT'
             ? { status: 'FINANCE_REVIEW_REQUIRED', acceptedPolicy: policy }
@@ -1298,6 +1633,29 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         status: 'CANCELLED',
         contractNumber: c.contractNumber,
       });
+      const readActivity = () =>
+        db.$transaction((tx) =>
+          contractLedgerActivity(
+            tx,
+            { id: book, branchId: branch },
+            c.id,
+            scope.period!,
+          ),
+        );
+      const cancelled = await readActivity();
+      expect(cancelled.purchases).toContainEqual(
+        expect.objectContaining({
+          amount: '450000000',
+          paid: '0',
+          remaining: '450000000',
+        }),
+      );
+      const savedOutcome = () =>
+        db.financeOperationalRevision.findFirstOrThrow({
+          where: { requestId: row.id, action: 'SUBMIT' },
+          select: { id: true, snapshot: true },
+        });
+      const recorded = await savedOutcome();
       const resumed = await grant('REACTIVATION', 2);
       expect(resumed).toMatchObject({
         releaseAllowed: false,
@@ -1309,6 +1667,27 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         status: 'CONFIRMED',
         contractNumber: c.contractNumber,
       });
+      const reopened = await readActivity();
+      expect(reopened.purchases).toEqual(cancelled.purchases);
+      expect(reopened.effects).toEqual(cancelled.effects);
+      expect(reopened.postedAccounts).toEqual(cancelled.postedAccounts);
+      expect(await savedOutcome()).toEqual(recorded);
+      const reservation = await db.reservationWorkflowRevision.findFirstOrThrow(
+        {
+          where: { intakeId: purchase.intakeId },
+          orderBy: { version: 'desc' },
+        },
+      );
+      expect(reservation.state).toMatchObject({ supplierStatus: 'CANCELLED' });
+      expect(
+        (await run(() => inbox.detail(row.id, actor))).contractRefunds,
+      ).toEqual([
+        expect.objectContaining({
+          title: customerReceipt.id,
+          requested: '25',
+          paid: '0',
+        }),
+      ]);
       expect(
         await db.salesContractStatusHistory.count({
           where: { contractId: c.id },
@@ -1397,6 +1776,25 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           requestFingerprint: 'b'.repeat(64),
         },
       });
+      const capture = () =>
+        run(() =>
+          db.$transaction((tx) =>
+            recordFinancialEvent(tx, {
+              source: 'SALES',
+              recordId: r.id,
+              requestId: c.id,
+              kind: 'CUSTOMER_RECEIPT',
+              branchId: branch,
+              actorId: user,
+              occurredAt: r.financeConfirmedAt!,
+              currency: 'IRR',
+              amount,
+              settlementAccountId: accountId,
+            }),
+          ),
+        );
+      await capture();
+      await capture();
       ids.push(r.id);
     }
     const operationId = randomUUID();
@@ -1415,6 +1813,20 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         amount: i ? '400' : '600',
       })),
     };
+    const mismatched = randomUUID();
+    await expect(
+      run(async () =>
+        svc.register(
+          {
+            ...cmd,
+            operationId: mismatched,
+            fee: '10',
+            ...(await proof(mismatched, 'gateway_bank_settlement')),
+          },
+          actor,
+        ),
+      ),
+    ).rejects.toThrow('کارمزد');
     expect((await run(() => svc.register(cmd, actor))).status).toBe('NEW');
     await run(() => svc.register(cmd, actor));
     const decision = {
@@ -1461,7 +1873,153 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
         ...(await proof(second, 'gateway_bank_settlement')),
       };
     await expect(run(() => svc.register(over, actor))).rejects.toThrow(/تخصیص/);
-  });
+    const { command, account } = postingCommands();
+    const group = await account('8', 'GROUP');
+    const general = await account('88', 'GENERAL', group);
+    const bank = await account('8801', 'SUBSIDIARY', general);
+    const clearing = await account('8802', 'SUBSIDIARY', general);
+    const fee = await account('8803', 'SUBSIDIARY', general);
+    const customer = await account('8804', 'SUBSIDIARY', general);
+    await command(
+      'daily-rule',
+      {
+        code: 'TEST_ONLINE_RECEIPT',
+        kind: 'CUSTOMER_RECEIPT',
+        currency: 'IRR',
+        effectiveFrom: '2020-01-01',
+        definition: {
+          typeId: dailyVoucherType,
+          criteria: { method: 'ONLINE_GATEWAY' },
+          lines: [
+            { accountId: clearing, side: 'debit', component: 'amount' },
+            { accountId: customer, side: 'credit', component: 'amount' },
+          ],
+        },
+      },
+      0,
+    );
+    await command(
+      'daily-rule',
+      {
+        code: 'TEST_GATEWAY_PAYOUT',
+        kind: 'GATEWAY_SETTLEMENT',
+        currency: 'IRR',
+        effectiveFrom: '2020-01-01',
+        definition: {
+          typeId: dailyVoucherType,
+          lines: [
+            { accountId: bank, side: 'debit', component: 'net' },
+            { accountId: clearing, side: 'credit', component: 'gross' },
+            { accountId: fee, side: 'debit', component: 'fee' },
+          ],
+        },
+      },
+      0,
+    );
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      let date = settlementEffect.targetDate;
+      vi.setSystemTime(new Date(settlementEffect.dueAt.getTime() + 1000));
+      let prepared = await command('daily-run', { date, category: 'FUNDS' });
+      if (prepared.state === 'DEFERRED') {
+        const deferred = await db.accountingPostingEffect.findUniqueOrThrow({
+          where: { id: settlementEffect.id },
+        });
+        date = deferred.nextDate!;
+        vi.setSystemTime(new Date(deferred.nextDueAt!.getTime() + 1000));
+        prepared = await command('daily-run', { date, category: 'FUNDS' });
+      }
+      expect(prepared.state).toBe('PREPARED');
+      const payload = { date, category: 'FUNDS' };
+      const posted = await command(
+        'daily-finalize',
+        payload,
+        Number(prepared.journalVersion),
+      );
+      expect(posted.state).toBe('POSTED');
+      expect(await command('daily-run', payload)).toMatchObject({
+        state: 'POSTED',
+        posted: 0,
+      });
+      const lines = await db.accountingPostingLine.findMany({
+        where: { effectId: settlementEffect.id },
+        include: { line: true },
+      });
+      expect(lines).toHaveLength(3);
+      expect(
+        lines.every(({ line }) => line.journalId === posted.journalId),
+      ).toBe(true);
+      const amounts = lines.map(({ line }) => [
+        line.accountId,
+        line.debit.toString(),
+        line.credit.toString(),
+      ]);
+      expect(amounts).toEqual(
+        expect.arrayContaining([
+          [bank, '980', '0'],
+          [fee, '20', '0'],
+          [clearing, '0', '1000'],
+        ]),
+      );
+      expect(
+        await db.salesContractPaymentEntry.count({
+          where: { contractId: { in: contracts } },
+        }),
+      ).toBe(2);
+      const captured = await db.accountingPostingEffect.findMany({
+        where: {
+          bookId: book,
+          contractId: { in: contracts },
+          kind: 'CUSTOMER_RECEIPT',
+        },
+        include: { event: true, lines: { include: { line: true } } },
+      });
+      expect(captured).toHaveLength(2);
+      expect(new Set(captured.map((e) => e.event?.recordId))).toEqual(
+        new Set(ids),
+      );
+      for (const e of captured) {
+        expect(e.state).toBe('POSTED');
+        expect(
+          e.lines.map(({ line }) => [
+            line.accountId,
+            line.debit.toString(),
+            line.credit.toString(),
+          ]),
+        ).toEqual(
+          expect.arrayContaining([
+            [clearing, e.amount.toString(), '0'],
+            [customer, '0', e.amount.toString()],
+          ]),
+        );
+        expect(e.lines).toHaveLength(2);
+      }
+      const movements = await db.accountingJournalLine.groupBy({
+        by: ['accountId'],
+        where: {
+          accountId: {
+            in: [String(bank), String(clearing), String(fee), String(customer)],
+          },
+          journal: { bookId: book, status: 'POSTED' },
+        },
+        _sum: { debit: true, credit: true },
+      });
+      const balances = Object.fromEntries(
+        movements.map((row) => [
+          row.accountId,
+          row._sum.debit!.minus(row._sum.credit!).toString(),
+        ]),
+      );
+      expect(balances).toEqual({
+        [String(bank)]: '980',
+        [String(clearing)]: '0',
+        [String(fee)]: '20',
+        [String(customer)]: '-1000',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 120000);
   it('retains each final packet review independently of open money', async () => {
     const c = await contract(deposit);
     const owner = {
@@ -1543,20 +2101,32 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     await expect(
       run(() => service.assertOperation(db, sale.id, 'RESERVATION')),
     ).rejects.toThrow();
-    await receipt(sale.id, '300000000');
+    const { pending, confirm, delivery } = cashReceipts(sale.id);
+    const first = await pending('300000000');
+    await expect(
+      service.assertOperation(db, sale.id, 'RESERVATION', actor),
+    ).rejects.toThrow();
+    await confirm(first.id);
+    await service.assertOperation(db, sale.id, 'RESERVATION', actor);
+    await service.assertOperation(db, sale.id, 'ISSUE', actor);
+    await expect(
+      service.assertOperation(db, sale.id, 'RELEASE', actor),
+    ).rejects.toThrow();
     expect(await service.view(db, sale.id)).toMatchObject({
       reservationAllowed: true,
       issueAllowed: true,
       releaseAllowed: false,
       balances: [{ outstanding: '700000000' }],
     });
-    await receipt(sale.id, '700000000');
-    const delivery = new FinanceDeliveryService(
-      { client: db } as never,
-      {} as never,
-      undefined,
-      service,
-    );
+    const remaining = await pending('700000000');
+    expect(await delivery.readCustomerContract(sale.id)).toMatchObject({
+      approved: false,
+    });
+    await confirm(remaining.id);
+    await service.assertOperation(db, sale.id, 'RELEASE', actor);
+    expect((await service.view(db, sale.id))?.balances).toMatchObject([
+      { outstanding: '0' },
+    ]);
     expect(await delivery.readCustomerContract(sale.id)).toMatchObject({
       approved: true,
     });
@@ -1767,7 +2337,284 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       guaranteeStatus: 'NOT_REQUIRED',
     });
   });
-  it('starts one deadline after every required image, preserves it on replacement, and keeps timely receipt independent of approval', async () => {
+  it('isolates reservation, issue, release, travel and extension authority for a balance due after departure', async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.setSystemTime(new Date('2027-01-15T13:00:00+03:30'));
+    const sale = await contract({
+      ...deposit,
+      plans: [{ ...deposit.plans[0]!, balanceDueAt: '2027-03-02' }],
+    });
+    await receipt(sale.id, '300000000');
+    let view = (await run(() =>
+      service.registerGuarantees(
+        sale.id,
+        {
+          operationId: randomUUID(),
+          contractVersion: 1,
+          checks: [checkInput()],
+        },
+        actor,
+      ),
+    ))!;
+    const checkId = view.checks[0]!.id;
+    const evidence = await proof(checkId);
+    for (const action of [
+      'IMAGE_APPROVED',
+      'ORIGINAL_RECEIVED',
+      'ORIGINAL_APPROVED',
+    ] as const) {
+      view = (await run(() =>
+        service.decideCheck(
+          checkId,
+          {
+            operationId: randomUUID(),
+            expectedVersion: view.checks[0]!.version,
+            action,
+            reason: 'Reviewed deferred balance guarantee',
+            ...(action === 'IMAGE_APPROVED' ? evidence : {}),
+            ...(action === 'ORIGINAL_RECEIVED'
+              ? { occurredAt: new Date().toISOString() }
+              : {}),
+          },
+          actor,
+        ),
+      ))!;
+    }
+    const blocked = {
+      reservationAllowed: false,
+      issueAllowed: false,
+      releaseAllowed: false,
+    };
+    expect(view).toMatchObject({
+      ...blocked,
+      guaranteeStatus: 'COMPLETE',
+      balances: [{ outstanding: '700000000' }],
+    });
+    const authorization = (
+      type: FinanceAuthorizationType,
+      action: 'GRANT' | 'REVOKE',
+      expectedVersion: number,
+      expiresAt?: string,
+    ) =>
+      run(() =>
+        service.authorize(
+          sale.id,
+          {
+            operationId: randomUUID(),
+            contractVersion: 1,
+            expectedVersion,
+            action,
+            type,
+            ...(expiresAt ? { expiresAt } : {}),
+            reason: 'Synthetic decision for a single action',
+          },
+          actor,
+        ),
+      );
+    for (const [type, field] of [
+      ['RESERVATION_START', 'reservationAllowed'],
+      ['DOCUMENT_ISSUE', 'issueAllowed'],
+      ['DOCUMENT_RELEASE', 'releaseAllowed'],
+    ] as const) {
+      expect(await authorization(type, 'GRANT', 0)).toMatchObject({
+        ...blocked,
+        [field]: true,
+        deadlineAt: view.deadlineAt,
+      });
+      expect(await authorization(type, 'REVOKE', 1)).toMatchObject(blocked);
+    }
+    const beforeTravel = new Date('2027-02-26T13:00:00+03:30').toISOString();
+    const afterTravel = new Date('2027-03-03T13:00:00+03:30').toISOString();
+    expect(
+      await authorization('CHECK_DEADLINE_EXTENSION', 'GRANT', 0, beforeTravel),
+    ).toMatchObject({
+      ...blocked,
+      deadlineAt: beforeTravel,
+    });
+    await expect(
+      authorization('CHECK_DEADLINE_EXTENSION', 'GRANT', 1, afterTravel),
+    ).rejects.toThrow('مجوز مستقل ادامه سفر');
+    expect(
+      await authorization('TRAVEL_WITHOUT_ORIGINAL', 'GRANT', 0),
+    ).toMatchObject({ ...blocked, deadlineAt: beforeTravel });
+    const result = await authorization(
+      'CHECK_DEADLINE_EXTENSION',
+      'GRANT',
+      1,
+      afterTravel,
+    );
+    expect(result).toMatchObject({
+      ...blocked,
+      deadlineAt: afterTravel,
+      balances: [{ outstanding: '700000000' }],
+    });
+    const kind = 'GUARANTEE_ORIGINAL_APPROVED';
+    const effect = await db.accountingPostingEffect.findFirstOrThrow({
+      where: { bookId: book, contractId: sale.id, kind },
+    });
+    const activity = () =>
+      db.$transaction((tx) =>
+        contractLedgerActivity(
+          tx,
+          { id: book, branchId: branch },
+          sale.id,
+          scope.period!,
+        ),
+      );
+    const baseline = await activity();
+    expect(baseline.effects).toContainEqual(
+      expect.objectContaining({ id: effect.id, state: 'READY', lines: [] }),
+    );
+    const { command } = postingCommands();
+    let date = effect.targetDate;
+    vi.setSystemTime(new Date(effect.dueAt.getTime() + 1000));
+    // Prior settled batches in this shared fixture can defer a newly approved source.
+    let attempt = await command('daily-run', {
+      date,
+      category: effect.category,
+    });
+    while (attempt.state === 'DEFERRED') {
+      const queued = await db.accountingPostingEffect.findUniqueOrThrow({
+        where: { id: effect.id },
+      });
+      expect(queued.nextDate! > date).toBe(true);
+      date = queued.nextDate!;
+      vi.setSystemTime(new Date(queued.nextDueAt!.getTime() + 1000));
+      attempt = await command('daily-run', { date, category: effect.category });
+    }
+    const invalid = await db.accountingPostingEffect.findUniqueOrThrow({
+      where: { id: effect.id },
+    });
+    expect(invalid).toMatchObject({ state: 'ERROR', ruleId: null });
+    expect((await activity()).effects).toContainEqual(
+      expect.objectContaining({ id: effect.id, state: 'ERROR', lines: [] }),
+    );
+    const approvedRule = await command(
+      'daily-rule',
+      {
+        code: 'TEST_GUARANTEE_DISCLOSURE',
+        kind,
+        currency: 'IRR',
+        effectiveFrom: '2020-01-01',
+        definition: { noEntry: true, lines: [] },
+      },
+      0,
+    );
+    await command(
+      'daily-retry',
+      { id: effect.id, reason: 'Reviewed the synthetic no-entry policy' },
+      invalid.version,
+    );
+    await command('daily-run', { date, category: effect.category });
+    const resolved = await activity();
+    expect(resolved.effects).toContainEqual(
+      expect.objectContaining({ id: effect.id, state: 'NO_ENTRY', lines: [] }),
+    );
+    expect(resolved.postedAccounts).toEqual(baseline.postedAccounts);
+    expect(resolved.balances).toEqual(baseline.balances);
+    expect(
+      await db.accountingPostingEffect.findUniqueOrThrow({
+        where: { id: effect.id },
+      }),
+    ).toMatchObject({
+      ruleId: approvedRule.id,
+      state: 'NO_ENTRY',
+      error: null,
+    });
+  }, 120000);
+  it('waives only the installment deposit and still requires the guarantee image and original', async () => {
+    const sale = await contract({
+      ...deposit,
+      mode: 'INSTALLMENTS',
+      plans: [
+        {
+          ...deposit.plans[0]!,
+          balanceDueAt: null,
+          downPayment: '0',
+          installments: [{ amount: '1000000000', dueAt: '2027-02-01' }],
+        },
+      ],
+    });
+    const registered = (await run(() =>
+      service.registerGuarantees(
+        sale.id,
+        {
+          operationId: randomUUID(),
+          contractVersion: 1,
+          checks: [{ ...checkInput(), amount: '1000000000' }],
+        },
+        actor,
+      ),
+    ))!;
+    const setWaiver = (action: 'GRANT' | 'REVOKE', expectedVersion: number) =>
+      run(() =>
+        service.authorize(
+          sale.id,
+          {
+            operationId: randomUUID(),
+            contractVersion: 1,
+            expectedVersion,
+            action,
+            type: 'INSTALLMENTS_WITHOUT_DEPOSIT',
+            reason: 'Synthetic credit decision',
+          },
+          actor,
+        ),
+      );
+    expect(await setWaiver('GRANT', 0)).toMatchObject({
+      reservationAllowed: false,
+      issueAllowed: false,
+      releaseAllowed: false,
+    });
+    await setWaiver('REVOKE', 1);
+    const check = registered.checks[0]!;
+    const image = await proof(check.id);
+    const withoutWaiver = await run(() =>
+      service.decideCheck(
+        check.id,
+        {
+          operationId: randomUUID(),
+          expectedVersion: check.version,
+          action: 'IMAGE_APPROVED',
+          reason: 'Receipt of guarantee image',
+          ...image,
+        },
+        actor,
+      ),
+    );
+    expect(withoutWaiver).toMatchObject({
+      reservationAllowed: false,
+      issueAllowed: false,
+      releaseAllowed: false,
+    });
+    expect(await setWaiver('GRANT', 2)).toMatchObject({
+      reservationAllowed: true,
+      issueAllowed: true,
+      releaseAllowed: false,
+      guaranteeStatus: 'ORIGINALS_PENDING',
+      balances: [{ outstanding: '1000000000' }],
+    });
+    expect(
+      await db.salesContractPaymentEntry.count({
+        where: { contractId: sale.id },
+      }),
+    ).toBe(0);
+  });
+  it('starts one deadline after every required image, preserves it on replacement, and keeps timely receipt independent of approval', async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const at = (day: number, time: string) =>
+      new Date(`2027-01-${day}T${time}:00+03:30`);
+    vi.setSystemTime(at(15, '13:00'));
     const terms: SalesAgreedPaymentTerms = {
       ...deposit,
       mode: 'INSTALLMENTS',
@@ -1784,7 +2631,10 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     const input = {
       operationId: randomUUID(),
       contractVersion: 1,
-      checks: [checkInput(), checkInput()],
+      checks: [
+        { ...checkInput(), amount: '350000000' },
+        { ...checkInput(), amount: '350000000' },
+      ],
     };
     let view = (await run(() =>
       service.registerGuarantees(sale.id, input, actor),
@@ -1809,6 +2659,12 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       ))!;
       expect(Boolean(view.deadlineAt)).toBe(index === 1);
     }
+    await service.assertOperation(db, sale.id, 'RESERVATION', actor);
+    await service.assertOperation(db, sale.id, 'ISSUE', actor);
+    await expect(
+      service.assertOperation(db, sale.id, 'RELEASE', actor),
+    ).rejects.toThrow();
+    expect(view.balances[0]!.outstanding).toBe('700000000');
     const deadline = view.deadlineAt!;
     expect(
       new Date(deadline).getTime() -
@@ -1818,15 +2674,35 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
           })
         ).startedAt!.getTime(),
     ).toBe(86400000);
-    const overdue = (await service.view(
-      db,
-      sale.id,
-      new Date(new Date(deadline).getTime() + 1),
-    ))!;
-    expect(overdue.guaranteeStatus).toBe('OVERDUE');
+    expect(deadline).toBe(at(16, '13:00').toISOString());
+    const journalCount = await db.accountingJournal.count({
+      where: { bookId: book },
+    });
+    vi.setSystemTime(at(16, '14:00'));
+    expect(await run(() => service.followups(actor))).toContainEqual(
+      expect.objectContaining({
+        contractId: sale.id,
+        reason: 'مهلت دریافت اصل چک پایان یافته',
+      }),
+    );
+    const overdue = (await service.view(db, sale.id))!;
+    expect(overdue).toMatchObject({
+      guaranteeStatus: 'OVERDUE',
+      releaseAllowed: false,
+      cancellationAuthorized: false,
+      authorizations: [],
+      balances: [{ outstanding: '700000000' }],
+      checks: view.checks,
+    });
     expect(
-      await db.financeAccountingEvent.count({ where: { requestId: sale.id } }),
-    ).toBe(0);
+      await db.salesContract.findUniqueOrThrow({ where: { id: sale.id } }),
+    ).toMatchObject({
+      status: 'CONFIRMED',
+      version: 1,
+    });
+    expect(await db.accountingJournal.count({ where: { bookId: book } })).toBe(
+      journalCount,
+    );
     for (const check of view.checks) {
       const received = await run(() =>
         service.decideCheck(
@@ -1836,7 +2712,7 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
             expectedVersion: check.version,
             action: 'ORIGINAL_RECEIVED',
             reason: 'Original received at company',
-            occurredAt: new Date().toISOString(),
+            occurredAt: at(16, '12:59').toISOString(),
           },
           actor,
         ),
@@ -1859,26 +2735,99 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
       originalsReceivedOnTime: true,
       releaseAllowed: true,
     });
+    await service.assertOperation(db, sale.id, 'RELEASE', actor);
+    expect(view.balances[0]!.outstanding).toBe('700000000');
     const old = view.checks[0]!;
+    const rejected = (await run(() =>
+      service.decideCheck(
+        old.id,
+        {
+          operationId: randomUUID(),
+          expectedVersion: old.version,
+          action: 'ORIGINAL_REJECTED',
+          reason: 'Original discrepancies verified by Finance',
+        },
+        actor,
+      ),
+    ))!;
+    expect(rejected.guaranteeStatus).toBe('CORRECTION_REQUIRED');
+    const extendedDeadline = at(18, '13:00').toISOString();
+    await run(() =>
+      service.authorize(
+        sale.id,
+        {
+          operationId: randomUUID(),
+          expectedVersion: 0,
+          contractVersion: 1,
+          type: 'CHECK_DEADLINE_EXTENSION',
+          action: 'GRANT',
+          expiresAt: extendedDeadline,
+          reason: 'Finance approved a replacement deadline',
+        },
+        actor,
+      ),
+    );
     view = (await run(() =>
       service.replaceCheck(
         old.id,
         {
           operationId: randomUUID(),
-          expectedVersion: old.version,
+          expectedVersion: rejected.checks.find((c) => c.id === old.id)!
+            .version,
           reason: 'Replacement by Finance',
-          check: checkInput(),
+          check: { ...checkInput(), amount: old.amount },
         },
         actor,
       ),
     ))!;
-    expect(view.deadlineAt).toBe(deadline);
+    expect(view.deadlineAt).toBe(extendedDeadline);
+    expect(view.checks.find((c) => c.id === old.id)).toMatchObject({
+      status: 'REPLACED',
+      originalStatus: 'REJECTED',
+      history: expect.arrayContaining([
+        expect.objectContaining({ action: 'ORIGINAL_REJECTED' }),
+      ]),
+    });
     expect(view.releaseAllowed).toBe(false);
     expect(
       view.checks.some(
         (c) => c.replacementOfId === old.id && c.imageStatus === 'PENDING',
       ),
     ).toBe(true);
+    const replacement = view.checks.find((c) => c.replacementOfId === old.id)!;
+    for (const version of [replacement.version, replacement.version + 1]) {
+      const evidence = await proof(replacement.id);
+      view = (await run(() =>
+        service.decideCheck(
+          replacement.id,
+          {
+            operationId: randomUUID(),
+            expectedVersion: version,
+            action: 'IMAGE_APPROVED',
+            reason: 'Check the updated replacement image',
+            ...evidence,
+          },
+          actor,
+        ),
+      ))!;
+      expect(view.deadlineAt).toBe(extendedDeadline);
+    }
+    vi.setSystemTime(at(18, '13:01'));
+    const visits = await run(() => service.followups(actor));
+    expect(visits.filter((c) => c.contractId === sale.id)).toEqual([
+      expect.objectContaining({ reason: 'مهلت دریافت اصل چک پایان یافته' }),
+    ]);
+    const afterDeadline = (await service.view(db, sale.id))!;
+    expect(afterDeadline).toMatchObject({
+      checks: view.checks,
+      authorizations: view.authorizations,
+      releaseAllowed: false,
+      guaranteeStatus: 'OVERDUE',
+      balances: view.balances,
+    });
+    expect(await db.accountingJournal.count({ where: { bookId: book } })).toBe(
+      journalCount,
+    );
     expect(view.balances[0]!.outstanding).toBe('700000000');
     expect(
       await db.financeCheckEvent.count({

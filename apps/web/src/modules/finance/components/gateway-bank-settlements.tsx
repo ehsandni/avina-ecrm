@@ -3,6 +3,7 @@ import { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { FinanceSettlementAccountV1 } from '@nora/contracts';
 import { FinanceContractWorkflowPanel } from './finance-contract-workflow';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { FinanceBoundProof } from './finance-bound-proof';
 import { apiRequest } from '../api/finance-inbox-api';
@@ -251,14 +252,15 @@ export function GatewayBankSettlements({
                       onChange={(e) => charge(e.target.value)}
                     />
                   </label>
-                  <label>
-                    زمان واریز
-                    <input
-                      type="datetime-local"
+                  <div>
+                    <label htmlFor="gateway-settlement-date">زمان واریز</label>
+                    <DatePicker
+                      id="gateway-settlement-date"
+                      includeTime
                       value={date}
-                      onChange={(e) => when(e.target.value)}
+                      onChange={when}
                     />
-                  </label>
+                  </div>
                   <FinanceBoundProof
                     key={id}
                     branchId={chosen.branchId}

@@ -1,6 +1,11 @@
 'use client';
-import { useState } from 'react';
-import { useAccessActor } from '@/modules/iam/access-context';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { FinanceExportButtons } from './finance-export-buttons';
+import {
+  useAccessActor,
+  useAccessPermissions,
+} from '@/modules/iam/access-context';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/finance-inbox-api';
 import { completionJournalHref } from '../accounting-completion-routes';
@@ -10,9 +15,17 @@ import { AccountingDate } from './accounting-date';
 import Link from '@/i18n/link';
 import type { ReactNode } from 'react';
 import { formatReportMoney } from '@/modules/reports/model/report-money-format';
-const money = (amount: string | null | undefined) =>
+const displayMoney = (amount: string | null | undefined) =>
   amount == null ? null : formatReportMoney(amount);
 interface Activity {
+  postedAccounts?: {
+    code: string;
+    title: string;
+    currency: string;
+    debit: string;
+    credit: string;
+    balance: string;
+  }[];
   contractId: string;
   hasNext: boolean;
   operationTotals: {
@@ -146,9 +159,11 @@ function Table({
   title,
   columns,
   rows,
+  emptyMessage = 'ردیفی برای نمایش در این صفحه وجود ندارد.',
 }: {
   title: string;
   columns: string[];
+  emptyMessage?: string;
   rows: { id: string; values: ReactNode[] }[];
 }) {
   return (
@@ -178,7 +193,7 @@ function Table({
           </table>
         </div>
       ) : (
-        <p>ردیفی برای نمایش در این صفحه وجود ندارد.</p>
+        <p>{emptyMessage}</p>
       )}
     </section>
   );
@@ -221,7 +236,9 @@ export function AccountingContractActivity({
 }) {
   const actorId = useAccessActor()?.userId;
   const [page, setPage] = useState(1);
-  const [sourceOpen, setSourceOpen] = useState(false);
+  const canExport = useAccessPermissions()?.includes('finance.export');
+  const [forExport, setForExport] = useState<Activity | null>(null);
+  const exportRoot = useRef<HTMLDivElement>(null);
   const report = useQuery({
     queryKey: [
       'contract-ledger-activity',
@@ -240,10 +257,117 @@ export function AccountingContractActivity({
   if (report.isError) return <p role="alert">{report.error.message}</p>;
   if (!report.data || report.isFetching)
     return <p role="status">در حال خواندن گردش قرارداد…</p>;
-  const { effects, purchases, checks, settlements, allocations } = report.data;
   return (
     <section aria-label="گردش مالی قرارداد" className="space-y-4 border p-3">
       <h3>گردش مالی قرارداد {number}</h3>
+      {canExport && (
+        <FinanceExportButtons
+          key={[actorId, bookId, periodId, number].join(':')}
+          load={async (isCurrent) => {
+            const data = await apiRequest<Activity>(
+              `/finance/accounting/books/${bookId}/reports/contract-activity?${new URLSearchParams({ number, periodId, export: 'true' })}`,
+            );
+            if (!isCurrent()) return [];
+            flushSync(() => setForExport(data));
+            try {
+              if (!exportRoot.current)
+                throw new Error('زمینه گزارش تغییر کرده است.');
+              const rows = [
+                ['گردش مالی قرارداد', number, 'دفتر', bookId, 'دوره', periodId],
+              ];
+              for (const section of exportRoot.current.querySelectorAll(
+                'section',
+              )) {
+                const heading = section.querySelector('h4')?.textContent;
+                if (heading) rows.push([heading]);
+                const empty = section.querySelector(':scope > p')?.textContent;
+                if (empty) rows.push([empty]);
+                for (const tr of section.querySelectorAll('tr')) {
+                  rows.push(
+                    Array.from(tr.cells, (c) => c.textContent?.trim() ?? ''),
+                  );
+                }
+              }
+              return rows;
+            } finally {
+              setForExport(null);
+            }
+          }}
+        />
+      )}
+      {forExport && (
+        <div hidden ref={exportRoot}>
+          <ContractTables
+            data={forExport}
+            bookId={bookId}
+            number={number}
+            exporting
+          />
+        </div>
+      )}
+      <ContractTables data={report.data} bookId={bookId} number={number} />
+      <nav aria-label="صفحات گردش قرارداد" className="flex items-center gap-3">
+        <button
+          type="button"
+          disabled={page === 1}
+          onClick={() => setPage(page - 1)}
+        >
+          صفحه قبل
+        </button>
+        <span>صفحه {page.toLocaleString('fa-IR')}</span>
+        <button
+          type="button"
+          disabled={!report.data.hasNext}
+          onClick={() => setPage(page + 1)}
+        >
+          صفحه بعد
+        </button>
+      </nav>
+    </section>
+  );
+}
+
+function ContractTables({
+  data,
+  bookId,
+  number,
+  exporting = false,
+}: {
+  data: Activity;
+  bookId: string;
+  number: string;
+  exporting?: boolean;
+}) {
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const { effects, purchases, checks, settlements, allocations } = data;
+  const money = exporting
+    ? (value: string | null | undefined) => value
+    : displayMoney;
+  return (
+    <>
+      <Table
+        title="گردش و مانده آرتیکل‌های قطعی منتسب به قرارداد در دوره"
+        emptyMessage="مانده دفتری منتسب به این قرارداد در دوره تعیین نشده است."
+        columns={[
+          'کد حساب',
+          'عنوان',
+          'ارز دفتر',
+          'بدهکار',
+          'بستانکار',
+          'مانده بدهکار منهای بستانکار',
+        ]}
+        rows={(data.postedAccounts ?? []).map((a) => ({
+          id: a.code,
+          values: [
+            a.code,
+            a.title,
+            a.currency,
+            money(a.debit),
+            money(a.credit),
+            money(a.balance),
+          ],
+        }))}
+      />
       <Table
         title="تعهد مشتری و دریافت‌های تأییدشده در کل قرارداد"
         columns={[
@@ -253,7 +377,7 @@ export function AccountingContractActivity({
           'در انتظار تأیید',
           'مانده عملیاتی مشتری',
         ]}
-        rows={report.data.balances.map((b) => ({
+        rows={data.balances.map((b) => ({
           id: b.currencyCode,
           values: [
             b.currencyCode,
@@ -275,7 +399,7 @@ export function AccountingContractActivity({
           'وضعیت بررسی',
           'تاریخ درخواست',
         ]}
-        rows={report.data.requests.map((r) => ({
+        rows={data.requests.map((r) => ({
           id: r.id,
           values: [
             r.title,
@@ -290,7 +414,7 @@ export function AccountingContractActivity({
       />
       <details onToggle={(e) => setSourceOpen(e.currentTarget.open)}>
         <summary>قرارداد، دریافت‌های عملیاتی و برنامه اقساط</summary>
-        {sourceOpen && <FinanceContractReadView id={report.data.contractId} />}
+        {sourceOpen && <FinanceContractReadView id={data.contractId} />}
       </details>
       <Table
         title="خریدها و نسخه‌های ثبت‌شده"
@@ -396,7 +520,7 @@ export function AccountingContractActivity({
       <Table
         title="استردادهای ثبت‌شده این دوره"
         columns={['مرجع دریافت', 'مبلغ استرداد', 'ارز', 'تاریخ']}
-        rows={report.data.refunds.map((r) => ({
+        rows={data.refunds.map((r) => ({
           id: r.id,
           values: [
             r.payment.paymentReference,
@@ -489,7 +613,7 @@ export function AccountingContractActivity({
       <Table
         title="جمع عملیات به تفکیک وضعیت ثبت، نوع و ارز در کل دوره"
         columns={['وضعیت ثبت', 'عملیات', 'ارز', 'تعداد', 'مبلغ عملیات']}
-        rows={report.data.operationTotals.map((r) => ({
+        rows={data.operationTotals.map((r) => ({
           id: [r.state, r.kind, r.currency].join(':'),
           values: [
             status[r.state] ?? r.state,
@@ -531,7 +655,7 @@ export function AccountingContractActivity({
       <Table
         title="اسناد متصل از گردش‌های قبلی"
         columns={['مرجع', 'وضعیت', 'سند']}
-        rows={(report.data.workflows ?? []).flatMap((w) =>
+        rows={(data.workflows ?? []).flatMap((w) =>
           w.journal
             ? [
                 {
@@ -556,23 +680,6 @@ export function AccountingContractActivity({
             : [],
         )}
       />
-      <nav aria-label="صفحات گردش قرارداد" className="flex items-center gap-3">
-        <button
-          type="button"
-          disabled={page === 1}
-          onClick={() => setPage(page - 1)}
-        >
-          صفحه قبل
-        </button>
-        <span>صفحه {page.toLocaleString('fa-IR')}</span>
-        <button
-          type="button"
-          disabled={!report.data.hasNext}
-          onClick={() => setPage(page + 1)}
-        >
-          صفحه بعد
-        </button>
-      </nav>
-    </section>
+    </>
   );
 }

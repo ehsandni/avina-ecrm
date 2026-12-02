@@ -10,8 +10,8 @@ export async function contractLedgerActivity(
   contractId: string,
   period: { id: string; startDate: string; endDate: string },
   page = 1,
+  pageSize = 50,
 ) {
-  const pageSize = 50;
   const pagination = { skip: (page - 1) * pageSize, take: pageSize + 1 };
   const range = financeFiscalUtcRange(period.startDate, period.endDate);
   const effectScope = { bookId: book.id, contractId, periodId: period.id };
@@ -179,7 +179,31 @@ export async function contractLedgerActivity(
       journal: { select: { id: true, number: true, status: true } },
     },
   });
+  // Attribute only persisted journal lines, in the chosen period and book currency.
+  const postedAccounts = await tx.$queryRaw<
+    {
+      code: string;
+      title: string;
+      currency: string;
+      debit: string;
+      credit: string;
+      balance: string;
+    }[]
+  >(Prisma.sql`SELECT a.code, a.title, b."baseCurrency" AS currency,
+       trim_scale(sum(l.debit))::text AS debit, trim_scale(sum(l.credit))::text AS credit,
+       trim_scale(sum(l.debit-l.credit))::text AS balance
+    FROM accounting_journal_lines l JOIN accounting_journals j ON j.id=l."journalId"
+    JOIN accounting_books b ON b.id=j."bookId"
+    JOIN accounting_accounts a ON a.id=l."accountId" AND a."bookId"=b.id
+    WHERE b.id=${book.id}::uuid AND j."periodId"=${period.id}::uuid AND j.status='POSTED'
+      AND (EXISTS (SELECT 1 FROM accounting_posting_lines t JOIN accounting_posting_effects e ON e.id=t."effectId"
+          WHERE t."lineId"=l.id AND e."bookId"=b.id AND e."contractId"=${contractId}::uuid)
+        OR (NOT EXISTS (SELECT 1 FROM accounting_posting_slots slot WHERE slot."journalId"=j.id)
+            AND EXISTS (SELECT 1 FROM finance_accounting_workflows w
+                WHERE w."journalId"=j.id AND w."bookId"=b.id AND w."contractId"=${contractId}::uuid)))
+    GROUP BY a.id, a.code, a.title, b."baseCurrency" ORDER BY a.code, a.id`);
   return {
+    postedAccounts,
     contractId,
     periodId: period.id,
     operationTotals: operationTotals.map((row) => ({
