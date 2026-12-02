@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { FormField, Input } from '@/components/ui/form-controls';
 import { commerceWebsites } from '../site-publication-model';
 import type { SeoCommand, SeoJob, SeoSite } from '../api/seo';
 
@@ -29,6 +30,96 @@ function websiteUrl(site: SeoSite, raw?: string) {
   } catch {
     return null;
   }
+}
+type LinkFinding = { url: string; issue: string; target?: string };
+
+export function linkResolutionCommand(
+  site: SeoSite,
+  jobId: string,
+  finding: LinkFinding,
+  input: string,
+): Request | null {
+  const raw = input.trim();
+  if (
+    !site.capabilities.includes('draft') ||
+    !finding.target ||
+    !['broken_link', 'permanent_redirect'].includes(finding.issue) ||
+    !/^(?:https:\/\/|\/(?!\/))/i.test(raw)
+  )
+    return null;
+  const url = websiteUrl(site, raw);
+  if (
+    !url ||
+    new URL(url).search ||
+    new URL(url).hash ||
+    url === websiteUrl(site, finding.target)
+  )
+    return null;
+  return {
+    action: 'resolveLink',
+    message: 'پیش‌نمایش اصلاح لینک',
+    sourceJobId: jobId,
+    url: finding.url,
+    fromUrl: finding.target,
+    toUrl: url,
+  };
+}
+
+function LinkResolution({
+  site,
+  jobId,
+  finding,
+  busy,
+  submit,
+}: {
+  site: SeoSite;
+  jobId: string;
+  finding: LinkFinding;
+  busy: boolean;
+  submit: (v: Request) => void;
+}) {
+  const id = useId();
+  const [input, setInput] = useState('');
+  const [error, setError] = useState('');
+  return (
+    <form
+      className="my-2 grid gap-2 rounded-lg border border-border p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const request = linkResolutionCommand(site, jobId, finding, input);
+        if (!request) {
+          setError('یک آدرس عمومی متفاوت از همین سایت وارد کنید.');
+          return;
+        }
+        setError('');
+        submit(request);
+      }}
+    >
+      <FormField id={id} label="آدرس جایگزین در همین سایت" error={error}>
+        <Input
+          id={id}
+          dir="ltr"
+          inputMode="url"
+          required
+          maxLength={2000}
+          aria-invalid={Boolean(error)}
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setError('');
+          }}
+        />
+      </FormField>
+      <Button
+        className="justify-self-start"
+        variant="outline"
+        type="submit"
+        disabled={busy || !input.trim()}
+      >
+        پیش‌نمایش اصلاح
+      </Button>
+    </form>
+  );
 }
 function SiteLink({
   site,
@@ -257,6 +348,25 @@ export function SeoJobCard({
                     · <SiteLink site={site} raw={f.target} />
                   </>
                 )}
+                {allowed('draft') &&
+                  f.target &&
+                  ['broken_link', 'permanent_redirect'].includes(f.issue) &&
+                  !repairs.some(
+                    (repair) =>
+                      repair.url === f.url &&
+                      repair.newVersion &&
+                      repair.replacements?.some(
+                        (link) => link.from === f.target,
+                      ),
+                  ) && (
+                    <LinkResolution
+                      site={site}
+                      jobId={job.id}
+                      finding={f}
+                      busy={busy}
+                      submit={submit}
+                    />
+                  )}
               </li>
             ))}
           </ul>

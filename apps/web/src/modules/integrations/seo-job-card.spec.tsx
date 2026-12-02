@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import { SeoJobCard } from './components/seo-job-card';
+import { linkResolutionCommand, SeoJobCard } from './components/seo-job-card';
+import { SiteChat } from './components/seo-workspace';
 import { chatCommand, type SeoJob, type SeoSite } from './api/seo';
 
 const site: SeoSite = {
@@ -42,6 +43,87 @@ function card(job: SeoJob, scope = site) {
     />,
   );
 }
+it('offers a reviewed same-brand replacement scoped to the precise unresolved finding', () => {
+  const finding = {
+    issue: 'broken_link',
+    url: 'https://niyayeshseir.ir/articles/a',
+    target: 'https://niyayeshseir.ir/tours/old',
+  };
+  const job = { ...draft, action: 'audit', result: { findings: [finding] } };
+  expect(card(job)).toContain('پیش‌نمایش اصلاح');
+  expect(card(job, { ...site, capabilities: ['read'] })).not.toContain(
+    'پیش‌نمایش اصلاح',
+  );
+  expect(linkResolutionCommand(site, job.id, finding, '/tours/new')).toEqual({
+    action: 'resolveLink',
+    message: 'پیش‌نمایش اصلاح لینک',
+    sourceJobId: job.id,
+    url: finding.url,
+    fromUrl: finding.target,
+    toUrl: 'https://niyayeshseir.ir/tours/new',
+  });
+  expect(
+    linkResolutionCommand(
+      site,
+      job.id,
+      finding,
+      'https://ghestiroo.ir/tours/new',
+    ),
+  ).toBeNull();
+  expect(
+    linkResolutionCommand(site, job.id, finding, finding.target),
+  ).toBeNull();
+  expect(
+    linkResolutionCommand(
+      site,
+      job.id,
+      { ...finding, issue: 'empty_title' },
+      '/tours/new',
+    ),
+  ).toBeNull();
+});
+it('distinguishes configured Google credentials from the recorded branch catalog receipt for a read-only user', () => {
+  const scoped = {
+    ...site,
+    capabilities: ['read'],
+    readiness: {
+      adapterConfigured: true,
+      modelConfigured: false,
+      searchConfigured: true,
+      analyticsConfigured: false,
+      catalogCurrent: false,
+      deliveredRevision: 'r-17',
+      deliveredAt: '2026-12-01T10:00:00Z',
+    },
+  };
+  const html = renderToStaticMarkup(
+    <SiteChat site={scoped} refreshSites={vi.fn()} />,
+  );
+  expect(html).toContain('niyayeshseir.ir');
+  expect(html).toContain('بررسی صفحات');
+  expect(html).toContain('پیکربندی ناقص');
+  expect(html).toContain('۳ مورد نیازمند بررسی');
+  expect(html).toContain('آخرین تحویل ثبت‌شده در روبی');
+  expect(html).toContain('تحویل نسخهٔ جاری تأیید نشده');
+  expect(html).toContain('r-17');
+  expect(html).toContain('2026-12-01T10:00:00Z');
+  expect(html).not.toContain('توقف نوشتن این سایت');
+  const pending = renderToStaticMarkup(
+    <SiteChat
+      site={{
+        ...scoped,
+        readiness: {
+          ...scoped.readiness,
+          deliveredAt: null,
+          deliveredRevision: '0',
+        },
+      }}
+      refreshSites={vi.fn()}
+    />,
+  );
+  expect(pending).toContain('رسید تحویل هنوز ثبت نشده');
+  expect(pending).not.toContain('نسخهٔ تحویل‌شده');
+});
 it('binds chat approvals and revisions to the exact selected version', () => {
   expect(chatCommand(' منتشر کن ', site, draft.id, [draft])).toMatchObject({
     action: 'publish',

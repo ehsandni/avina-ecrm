@@ -108,7 +108,91 @@ export function SeoWorkspace({ onBack }: { onBack: () => void }) {
   );
 }
 
-function SiteChat({
+function ConnectionReadiness({
+  site,
+  refresh,
+}: {
+  site: SeoSite;
+  refresh: () => void;
+}) {
+  const ready = site.readiness;
+  const settings = ready
+    ? [
+        { name: 'رابط محتوای سایت', configured: ready.adapterConfigured },
+        { name: 'سرویس تولید محتوا', configured: ready.modelConfigured },
+        {
+          name: 'دارایی و اعتبارنامهٔ سرچ کنسول',
+          configured: ready.searchConfigured,
+        },
+        {
+          name: 'دارایی و اعتبارنامهٔ GA4',
+          configured: ready.analyticsConfigured,
+        },
+      ]
+    : [];
+  const issueCount =
+    settings.filter((s) => !s.configured).length +
+    (ready && !ready.catalogCurrent ? 1 : 0);
+  return (
+    <details className="rounded-xl border border-border p-3">
+      <summary>
+        وضعیت اتصال {site.name}
+        {issueCount > 0
+          ? ' · ' + issueCount.toLocaleString('fa-IR') + ' مورد نیازمند بررسی'
+          : ''}
+      </summary>
+      <div className="mt-3 grid gap-2 text-sm">
+        {ready ? (
+          <>
+            <dl className="grid gap-1">
+              {settings.map((setting) => (
+                <div key={setting.name} className="flex flex-wrap gap-2">
+                  <dt>{setting.name}</dt>
+                  <dd>
+                    {setting.configured ? 'پیکربندی شده' : 'پیکربندی ناقص'}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <strong>آخرین تحویل ثبت‌شده در روبی</strong>
+            <p>
+              {ready.catalogCurrent
+                ? 'تحویل آخرین نسخه ثبت شده است.'
+                : ready.deliveredAt
+                  ? 'تحویل نسخهٔ جاری تأیید نشده است.'
+                  : 'رسید تحویل هنوز ثبت نشده است.'}
+            </p>
+            {ready.deliveredAt && ready.deliveredRevision && (
+              <p>
+                نسخهٔ تحویل‌شده · <bdi>{ready.deliveredRevision}</bdi>
+              </p>
+            )}
+            {ready.deliveredAt && (
+              <p>
+                زمان تحویل ·{' '}
+                <time dateTime={ready.deliveredAt}>
+                  {new Date(ready.deliveredAt).toLocaleString('fa-IR')}
+                </time>
+              </p>
+            )}
+          </>
+        ) : (
+          <p>وضعیت پیکربندی و رسید تحویل در دسترس نیست.</p>
+        )}
+        <Button
+          className="justify-self-start"
+          variant="outline"
+          type="button"
+          onClick={refresh}
+        >
+          بازخوانی وضعیت اتصال
+        </Button>
+      </div>
+    </details>
+  );
+}
+
+export function SiteChat({
   site,
   refreshSites,
 }: {
@@ -168,6 +252,7 @@ function SiteChat({
     };
   }, [site.site, tick]);
   const can = (cap: string) => site.capabilities.includes(cap);
+  const domain = commerceWebsites.find((w) => w.code === site.site)?.url;
   const filteredJobs = jobs?.filter((job) => !filter || job.state === filter);
   const source = jobs?.find((j) => j.id === sourceId && j.result?.reviewable);
   async function submit(input: Request) {
@@ -224,7 +309,13 @@ function SiteChat({
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>
-          {site.name} · {site.paused ? 'نوشتن متوقف است' : 'نوشتن فعال است'}
+          {site.name}{' '}
+          {domain && (
+            <>
+              · <bdi>{new URL(domain).hostname}</bdi>{' '}
+            </>
+          )}
+          · {site.paused ? 'نوشتن متوقف است' : 'نوشتن فعال است'}
         </strong>
         {can('manage') && (
           <Button
@@ -237,11 +328,12 @@ function SiteChat({
           </Button>
         )}
       </div>
+      <ConnectionReadiness site={site} refresh={refreshSites} />
       <details className="rounded-xl border border-border p-3">
         <summary>ابزارهای سایت</summary>
         <div className="mt-3 grid gap-3">
           <div className="flex flex-wrap gap-2">
-            {can('draft') && (
+            {can('read') && (
               <Button
                 variant="outline"
                 type="button"

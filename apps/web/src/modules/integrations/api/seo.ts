@@ -6,6 +6,15 @@ export interface SeoSite {
   name: string;
   capabilities: string[];
   paused: boolean;
+  readiness?: {
+    adapterConfigured: boolean;
+    modelConfigured: boolean;
+    searchConfigured: boolean;
+    analyticsConfigured: boolean;
+    catalogCurrent: boolean;
+    deliveredRevision: string | null;
+    deliveredAt: string | null;
+  };
 }
 export interface SeoItem {
   resourceId: string;
@@ -122,6 +131,7 @@ export interface SeoCommand {
   action:
     | 'chat'
     | 'audit'
+    | 'resolveLink'
     | 'report'
     | 'inspect'
     | 'publish'
@@ -136,6 +146,8 @@ export interface SeoCommand {
   url?: string;
   kind?: TechnicalKind;
   resourceId?: string;
+  fromUrl?: string;
+  toUrl?: string;
 }
 const headers = { 'X-Rubi-Seo': '1' };
 export const seoApi = {
