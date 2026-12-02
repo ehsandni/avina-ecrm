@@ -422,13 +422,33 @@ export async function googleReport(site: CommerceSite, urls?: string[]) {
     }),
   );
   const complete = periods.every(
-    (p) => p.search.status === 'observed' && p.analytics.status === 'observed',
+    (p) =>
+      p.search.status === 'observed' &&
+      p.analytics.status === 'observed' &&
+      (!cfg.keyEvent ||
+        ('keyEvents' in p.analytics &&
+          p.analytics.keyEvents.status === 'observed')),
   );
+  // The job re-queries both periods and providers, so honor the longest outstanding cooldown.
+  const retryAt = periods
+    .flatMap(({ search, analytics }) => [
+      search,
+      analytics,
+      ...('keyEvents' in analytics ? [analytics.keyEvents] : []),
+    ])
+    .flatMap((part) =>
+      part.status === 'quota_limited' && 'retryAt' in part && part.retryAt
+        ? [part.retryAt]
+        : [],
+    )
+    .sort()
+    .at(-1);
   return {
     checkedAt: new Date().toISOString(),
     timeZone,
     periods,
     sourceDelayDays: 3,
+    ...(retryAt ? { retryAt } : {}),
     reply: complete
       ? 'گزارش جست‌وجو و ورودی طبیعی برای دو دورهٔ ۲۸ روزه آماده است.'
       : 'گزارش آماده است. بعضی داده‌های گوگل در دسترس نبودند.',

@@ -21,7 +21,9 @@ beforeEach(() => {
   settings(cfg);
   vi.stubEnv(
     'SITE_COMMERCE_BINDINGS',
-    JSON.stringify({ nss: { branchId: 'test-branch' } }),
+    JSON.stringify({
+      nss: { branchId: '00000000-0000-4000-8000-000000000001' },
+    }),
   );
   vi.stubEnv(
     'SEO_NSS_GOOGLE_SERVICE_ACCOUNT_JSON',
@@ -125,6 +127,27 @@ describe('Google SEO observations', () => {
     expect(report.periods[0]?.analytics).toMatchObject({
       sessions: { rows: [{ url: page, value: 9 }] },
       keyEvents: { status: 'unknown' },
+    });
+  });
+  it('exposes Google report retry time even when only key-event measurement was rate-limited', async () => {
+    settings({ ...cfg, keyEvent: 'lead_created' });
+    const now = Date.now();
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.includes('oauth2.googleapis.com')) return access();
+      const request = JSON.parse(String(init?.body));
+      if (request.metrics?.[0]?.name === 'keyEvents')
+        return Response.json(
+          { error: { status: 'RESOURCE_EXHAUSTED' } },
+          { status: 429, headers: { 'retry-after': '240' } },
+        );
+      return Response.json({ rows: [] });
+    });
+    const report = await googleReport(site);
+    expect(Date.parse(report.retryAt!)).toBeGreaterThanOrEqual(now + 240000);
+    expect(report.periods[0]?.analytics).toMatchObject({
+      status: 'observed',
+      sessions: { rows: [] },
+      keyEvents: { status: 'quota_limited' },
     });
   });
 });

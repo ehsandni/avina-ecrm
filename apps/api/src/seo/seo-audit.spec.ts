@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { auditSite, linkPatch, verifyPublished } from './seo-audit';
+import {
+  auditSite,
+  linkPatch,
+  verifyPublished,
+  prepareLinkProposal,
+} from './seo-audit';
 import type { Item } from './seo-domain';
 
 const origin = 'https://ghestiroo.ir';
@@ -40,7 +45,9 @@ beforeEach(() => {
   );
   vi.stubEnv(
     'SITE_COMMERCE_BINDINGS',
-    JSON.stringify({ ghestiroo: { branchId: 'b' } }),
+    JSON.stringify({
+      ghestiroo: { branchId: '00000000-0000-4000-8000-000000000001' },
+    }),
   );
   vi.stubEnv('SEO_GHESTIROO_TOKEN', 'fixture-credential-'.repeat(3));
 });
@@ -65,6 +72,7 @@ function server(lostResponse = false) {
       );
     if (req.pathname === '/api/v1/seo/inventory')
       return Response.json({ items: [before] });
+    if (req.pathname === '/api/v1/seo/read') return Response.json(before);
     if (req.pathname === '/api/v1/seo/update') {
       const body = JSON.parse(String(init?.body));
       expect(body.expectedVersion).toBe('1');
@@ -109,8 +117,8 @@ describe('SEO public evidence', () => {
   it('verifies live body, link, metadata and sitemap independently', async () => {
     server();
     expect(await verifyPublished('ghestiroo', before)).toMatchObject({
-      verified: true,
-      issues: [],
+      verified: false,
+      issues: ['links'],
     });
     expect(
       await verifyPublished('ghestiroo', {
@@ -118,6 +126,29 @@ describe('SEO public evidence', () => {
         data: { ...before.data, title: 'Wrong' },
       }),
     ).toMatchObject({ verified: false, checks: { heading: false } });
+  });
+  it('prepares an editor-selected replacement from the matching finding without writing', async () => {
+    const writes = server();
+    const input = {
+      url,
+      fromUrl: origin + '/tours/old',
+      toUrl: origin + '/tours/new',
+    };
+    const findings = [{ url, target: input.fromUrl, issue: 'broken_link' }];
+    expect(
+      await prepareLinkProposal('ghestiroo', findings, input),
+    ).toMatchObject({
+      reviewable: true,
+      mode: 'update',
+      before,
+      patch: {
+        body: 'See [details](/tours/new) and [reverse](/tours/oldish).',
+      },
+    });
+    await expect(prepareLinkProposal('ghestiroo', [], input)).rejects.toThrow(
+      'FINDING_CHANGED',
+    );
+    expect(writes).toEqual([]);
   });
   it('persists before sending, retries identically and verifies the visible repair', async () => {
     const writes = server(true);
