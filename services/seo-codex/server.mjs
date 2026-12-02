@@ -31,7 +31,7 @@ function callback(uri) {
     u.protocol === 'http:' &&
     ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) &&
     u.port &&
-    u.pathname === '/callback' &&
+    /^\/callback(?:\/[A-Za-z0-9_-]{1,128})?$/.test(u.pathname) &&
     !u.username &&
     !u.password &&
     !u.search &&
@@ -107,7 +107,7 @@ export function gateway(fetcher = fetch) {
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader(
       'content-security-policy',
-      "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      "default-src 'none'; form-action 'self' http://127.0.0.1:* http://localhost:* http://[::1]:*; frame-ancestors 'none'; base-uri 'none'",
     );
     function json(status, data) {
       res.writeHead(status, { 'content-type': 'application/json' });

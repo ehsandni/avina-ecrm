@@ -30,7 +30,7 @@ test('consent binds PKCE, brand, current rights and submit/status to a single gr
   t.after(() => server.close());
   const base = 'http://127.0.0.1:' + server.address().port;
   const verifier = 'v'.repeat(50),
-    uri = 'http://127.0.0.1:49175/callback';
+    uri = 'http://127.0.0.1:49175/callback/per-login-id';
   const q = new URLSearchParams({
     resource,
     scope: 'seo.read seo.draft',
