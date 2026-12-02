@@ -13834,3 +13834,9 @@ Reserve the reservation report filter layout, result status badges, per-route br
 ## FLOATING-REPORT-TOGGLE-1201 — PC-A
 
 Reserve the reservation report controls and focused UI regression. Show the floating report toggle beside Search for Flight only. No API, migration or dependency changes.
+
+## SEO MANAGEMENT 1202 · PC-B
+
+Owner-requested three-site SEO integration, chat and approval flow. Reserve additive SEO-owned migration, IAM SEO permissions, integration entry, worker registration and scoped assistant transport. Sales publication and passenger records are read only. No deployment.
+
+Implementation and local verification completed on the task branch. Migration, dependency and central-file reservations for this work item are released. Operator rollout and the external acceptance checks are described in [SEO management](docs/tasks/SEO-MANAGEMENT-1202.md).

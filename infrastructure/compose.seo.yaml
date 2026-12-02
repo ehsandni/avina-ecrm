@@ -1,0 +1,28 @@
+# Add after compose.apps.yaml and compose.assistant.yaml when enabling SEO.
+services:
+  api:
+    environment:
+      SEO_MODEL_BASE_URL: ${SEO_MODEL_BASE_URL:?Set the HTTPS origin for the Rubi web bridge}
+      SEO_MODEL_TOKEN: ${SEO_MODEL_TOKEN:?Set the shared API-to-composer secret}
+      SEO_WORKER_TOKEN: ${SEO_WORKER_TOKEN:?Set the worker service secret}
+  web:
+    environment:
+      SEO_MODEL_TOKEN: ${SEO_MODEL_TOKEN:?Set the shared API-to-composer secret}
+  assistant:
+    environment:
+      SEO_MODEL_TOKEN: ${SEO_MODEL_TOKEN:?Set the shared API-to-composer secret}
+  seo-worker:
+    image: ${RUBI_APP_IMAGE:-rubi-app-local:latest}
+    network_mode: service:api
+    environment:
+      NODE_ENV: production
+      REDIS_URL: ${SEO_REDIS_URL:?Set the internal Redis connection for the worker}
+      WORKER_QUEUE_NAME: rubi
+      WORKER_HEALTH_PORT: '4102'
+      SEO_WORKER_API_URL: http://127.0.0.1:4000/api/v1
+      SEO_WORKER_TOKEN: ${SEO_WORKER_TOKEN:?Set the worker service secret}
+    command: ['node', 'apps/worker/dist/main.js']
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
