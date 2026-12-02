@@ -105,16 +105,59 @@ async function resource(
 
 function parsePage(site: CommerceSite, page: Resource) {
   const $ = load(page.body);
+  // React's streamed HTML places completed Suspense segments after the shell.
+  // Follow only literal mount instructions with matching server-generated markers.
+  // This parser does not run page scripts or include arbitrary hidden elements.
+  let streamed = false;
+  for (const script of $('script').toArray()) {
+    const text = $(script).text();
+    for (const mount of text.matchAll(
+      /(?:^|[;}])\s*\$R(C|S|R)\("([BSP]:[\da-f]+)","([BSP]:[\da-f]+)"(?=\)|,\[)/gi,
+    )) {
+      const completed = mount[1] !== 'S';
+      const marker = completed ? mount[2] : mount[3],
+        source = completed ? mount[3] : mount[2];
+      if (
+        !marker?.startsWith(completed ? 'B:' : 'P:') ||
+        !source?.startsWith('S:')
+      )
+        continue;
+      const slot = $('template[id="' + marker + '"]'),
+        segment = $('[hidden][id="' + source + '"]');
+      if (slot.length !== 1 || segment.length !== 1) continue;
+      if (completed) {
+        let depth = 0;
+        const fallback = [];
+        for (let n = slot[0]?.nextSibling; n; n = n.nextSibling) {
+          if (n.type === 'comment') {
+            if (n.data === '/$' && depth-- === 0) {
+              for (const node of fallback) $(node).remove();
+              break;
+            }
+            if (['$', '$?', '$~', '$!'].includes(n.data)) depth++;
+          }
+          fallback.push(n);
+        }
+      }
+      slot.replaceWith(segment.contents());
+      segment.remove();
+      streamed = true;
+    }
+  }
   $('script,style,template,noscript,[hidden]').remove();
-  const canonical = $('head link[rel]').filter((_, el) =>
-    ($(el).attr('rel') || '').toLowerCase().split(/\s+/).includes('canonical'),
+  const canonical = $(streamed ? 'link[rel]' : 'head link[rel]').filter(
+    (_, el) =>
+      ($(el).attr('rel') || '')
+        .toLowerCase()
+        .split(/\s+/)
+        .includes('canonical'),
   );
   const robots = [
     $('meta[name="robots" i]').attr('content'),
     $('meta[name="googlebot" i]').attr('content'),
     page.robots,
   ].join(', ');
-  const article = $('article').length ? $('article') : $('main');
+  const article = $('main').length ? $('main') : $('article');
   const links = [
     ...new Set(
       article
@@ -135,11 +178,19 @@ function parsePage(site: CommerceSite, page: Resource) {
       ? asPublic(site, canonical.attr('href') || '', page.url)
       : null;
   return {
-    title: clean($('head title').first().text()),
+    title: clean(
+      $(streamed ? 'title' : 'head title')
+        .first()
+        .text(),
+    ),
     heading: clean($('h1').first().text()),
     h1Count: $('h1').length,
     description: clean(
-      $('head meta[name="description" i]').attr('content') || '',
+      $(
+        streamed
+          ? 'meta[name="description" i]'
+          : 'head meta[name="description" i]',
+      ).attr('content') || '',
     ),
     links,
     htmlText,

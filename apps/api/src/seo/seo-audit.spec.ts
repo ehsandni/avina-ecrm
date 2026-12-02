@@ -127,6 +127,26 @@ describe('SEO public evidence', () => {
       }),
     ).toMatchObject({ verified: false, checks: { heading: false } });
   });
+  it('reads completed React stream segments and ignores stale fallback and unmounted HTML', async () => {
+    server();
+    const fetchSite = fetch;
+    vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
+      if (String(raw) !== url) return fetchSite(raw, init);
+      return new Response(
+        `<html><head></head><body><main><!--$?--><template id="B:0"></template><h1>Loading</h1><!--/$--></main>
+        <div id="S:0" hidden><title>Test Article</title><link rel="canonical" href="${url}"><meta name="description" content="Public summary">
+        <h1>Test Article</h1><p>Live details</p><article>Related tour</article></div><script>$RC("B:0","S:0")</script>
+        <div id="S:1" hidden><h1>Never mounted</h1></div></body></html>`,
+        { headers },
+      );
+    });
+    expect(
+      await verifyPublished('ghestiroo', {
+        ...before,
+        data: { ...before.data, body: 'Live details' },
+      }),
+    ).toMatchObject({ verified: true });
+  });
   it('prepares an editor-selected replacement from the matching finding without writing', async () => {
     const writes = server();
     const input = {
