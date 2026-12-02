@@ -252,30 +252,42 @@ test('one publisher cannot produce a reviewable article even with several result
 });
 test('keyless search returns independently attributed pages only from the two public catalogues', async () => {
   const search = travelSearch('', async (url) =>
-    new URL(url).hostname === 'www.gov.uk'
+    new URL(url).pathname.startsWith('/api/content/')
       ? Response.json({
-          results: [
-            {
-              title: 'Travel advice',
-              link: '/foreign-travel-advice/turkey',
-              description: quote.repeat(4),
-            },
-            {
-              title: 'External',
-              link: '//other.example',
-              description: quote.repeat(4),
-            },
-          ],
+          details: {
+            parts: [
+              {
+                slug: 'safety-and-security',
+                title: 'Safety',
+                body: quote.repeat(4),
+              },
+            ],
+          },
         })
-      : Response.json({
-          results: [
-            {
-              name_en: 'Historic Areas of Istanbul',
-              id_no: 356,
-              short_description_en: quote.repeat(4),
-            },
-          ],
-        }),
+      : new URL(url).hostname === 'www.gov.uk'
+        ? Response.json({
+            results: [
+              {
+                title: 'Travel advice',
+                link: '/foreign-travel-advice/turkey',
+                description: quote.repeat(4),
+              },
+              {
+                title: 'External',
+                link: '//other.example',
+                description: quote.repeat(4),
+              },
+            ],
+          })
+        : Response.json({
+            results: [
+              {
+                name_en: 'Historic Areas of Istanbul',
+                id_no: 356,
+                short_description_en: quote.repeat(4),
+              },
+            ],
+          }),
   );
   const pages = await search('Istanbul');
   assert.deepEqual(
