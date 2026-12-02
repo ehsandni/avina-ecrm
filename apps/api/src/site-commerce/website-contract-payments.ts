@@ -15,9 +15,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { AuthenticatedActor } from '@nora/contracts';
+import { Prisma } from '@nora/database';
 import { DatabaseService } from '../database/database.service';
+import { captureGuestPosting } from '../finance/accounting/guest-receipt-posting';
 import {
   VerifiedGatewayReceiptPublic,
+  gatewayProofMessage,
   type VerifiedGatewayProof,
 } from '../finance/payments/verified-gateway-receipt.public';
 import { AuthGuard } from '../iam/auth.guard';
@@ -108,21 +111,44 @@ export class WebsiteContractPayments {
     );
     if (proof.branchId !== branchId || proof.amount !== details.amount)
       throw new ConflictException();
-    const row = await this.db.client.websiteContractPayment.upsert({
-      where: { attempt: input.attempt },
-      create: {
-        attempt: input.attempt,
-        branchId,
-        customerName: details.customerName,
-        contractNumber: details.contractNumber,
-        amountRial: details.amount,
-        terminalId: proof.terminalId,
-        bankReference: proof.bankReference,
-        trackingNumber: proof.reference,
-        verifiedAt: new Date(proof.verifiedAt),
-      },
-      update: {},
-    });
+    const row = await this.db.client.websiteContractPayment
+      .upsert({
+        where: { attempt: input.attempt },
+        create: {
+          attempt: input.attempt,
+          branchId,
+          customerName: details.customerName,
+          contractNumber: details.contractNumber,
+          amountRial: details.amount,
+          terminalId: proof.terminalId,
+          bankReference: proof.bankReference,
+          trackingNumber: proof.reference,
+          proofSignature: input.gatewayReceipt.signature,
+          signedMessage: gatewayProofMessage(
+            site,
+            `guest:${target}:${input.attempt}`,
+            input.gatewayReceipt,
+          ),
+          destinationAccountId: proof.accountId,
+          verifiedAt: new Date(proof.verifiedAt),
+        },
+        update: {},
+      })
+      .catch(async (error: unknown) => {
+        if (
+          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+          error.code !== 'P2002'
+        )
+          throw error;
+        const previous = await this.db.client.websiteContractPayment.findUnique(
+          { where: { attempt: input.attempt } },
+        );
+        if (!previous)
+          throw new ConflictException(
+            'مشخصات رسید بانکی با درخواست مطابقت ندارد.',
+          );
+        return previous;
+      });
     if (
       row.branchId !== branchId ||
       row.customerName !== details.customerName ||
@@ -131,9 +157,14 @@ export class WebsiteContractPayments {
       row.terminalId !== proof.terminalId ||
       row.bankReference !== proof.bankReference ||
       row.trackingNumber !== proof.reference ||
+      (row.destinationAccountId &&
+        row.destinationAccountId !== proof.accountId) ||
+      (row.proofSignature &&
+        row.proofSignature !== input.gatewayReceipt.signature) ||
       row.verifiedAt.toISOString() !== new Date(proof.verifiedAt).toISOString()
     )
       throw new ConflictException();
+    await this.db.client.$transaction((tx) => captureGuestPosting(tx, row.id));
     return { data: { state: 'recorded' as const } };
   }
 

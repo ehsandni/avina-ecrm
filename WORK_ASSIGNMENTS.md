@@ -1,3 +1,7 @@
+## FIN-POSTING-04 — PC-D — verified guest receipt allocation
+
+Delivered on finance: standalone verified receipts, Sales allocation ownership, Finance inbox review, and daily posting rules. Isolated PostgreSQL covers concurrent allocation and posting to real test journals. Schema reservation released. Operating account mappings and production rollout remain with Finance and the product owner.
+
 ## FIN-POSTING-04 — PC-D — daily ledger integration on finance
 
 Implemented on finance following the data architecture gate. Scope includes database guards, operational source ownership, rules, the daily scheduler, error recovery, Finance UI and acceptance tests. Database changes were exercised on independent synthetic PostgreSQL. Delivery and outstanding operating decisions are recorded in [the Phase 04 report](docs/tasks/FIN-POSTING-04.md).

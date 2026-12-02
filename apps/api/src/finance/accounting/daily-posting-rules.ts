@@ -11,6 +11,8 @@ import * as v from './accounting.validation';
 import { DecimalValue } from '../finance.money';
 import { validateSalesContractAccountingSource } from './sales-contract-accounting.public';
 import { assertCurrentApprovedSale } from '../../sales/finance-sale-review.public';
+import { guestAllocationPostingSource } from '../../sales/sales-receipt-allocation.public';
+import { verifiedGuestReceipt } from '../../site-commerce/guest-receipt-source.public';
 import { assertFinancialProofVersion } from '../../documents/financial-proof.public';
 import { servicePurchaseReviewSource } from '../../reservations/bank-obligation.public';
 
@@ -37,6 +39,8 @@ export const postingKinds = [
     checkStages.map((stage) => type + '_' + stage),
   ),
   'GATEWAY_SETTLEMENT',
+  'GUEST_GATEWAY_RECEIPT',
+  'GUEST_RECEIPT_ALLOCATION',
   'TRADE_CORRECTION',
   'FUNDS_CORRECTION',
 ];
@@ -139,6 +143,31 @@ export async function publishRule(
   )
     v.invalid('نوع عملیات، ارز یا تاریخ اعتبار معتبر نیست.');
   const d = definition(p.definition);
+  if (
+    d.enabled &&
+    ['GUEST_GATEWAY_RECEIPT', 'GUEST_RECEIPT_ALLOCATION'].includes(kind)
+  ) {
+    const debit = d.lines.find((l) => l.side === 'debit'),
+      credit = d.lines.find((l) => l.side === 'credit');
+    if (
+      currency !== 'IRR' ||
+      d.lines.length !== 2 ||
+      !debit ||
+      !credit ||
+      debit.accountId === credit.accountId ||
+      d.lines.some(
+        (l) =>
+          l.component !== 'amount' ||
+          !new Prisma.Decimal(l.percent).eq(100) ||
+          Object.values(l.details).includes('@bank'),
+      ) ||
+      (kind === 'GUEST_RECEIPT_ALLOCATION' &&
+        !Object.values(credit.details).includes('@customer'))
+    )
+      v.rule(
+        'برای وجوه مهمان دو ردیف مستقل ریالی با تمام مبلغ لازم است. تخصیص باید حساب مشتری را با تفصیلی خود مشتری بستانکار کند.',
+      );
+  }
   if (kind === 'SALES_CONTRACT_CONFIRMED' && d.enabled && !d.salesTreatment)
     v.rule('سیاست مصوب شناسایی درآمد فروش را انتخاب کنید.');
   if (d.noEntry && !kind.startsWith('GUARANTEE_'))
@@ -427,6 +456,14 @@ export async function proposedLines(tx: Tx, book: Book, e: Effect) {
   )
     v.rule('نرخ مصوب یکتای تاریخ عملیات پیدا نشد.');
   const edits = e.override ? v.object(e.override) : {};
+  if (e.guestReceiptId || e.guestAllocationId) {
+    if (
+      Object.values(edits).some(
+        (edit) => v.object(edit).accountId || v.object(edit).details,
+      )
+    )
+      v.rule('تغییر حساب یا تفصیلی وجوه مهمان به نگاشت مصوب جدید نیاز دارد.');
+  }
   const lines: AccountingLineV1[] = [];
   for (const [index, entry] of d.lines.entries()) {
     const value =
@@ -522,6 +559,65 @@ export async function proposedLines(tx: Tx, book: Book, e: Effect) {
         : e.amount.toString();
     if (gross.compare(DecimalValue.parse(control)) !== 0)
       v.rule('جمع آرتیکل‌ها با مبلغ مصوب مبدأ برابر نیست.');
+  }
+  if (e.guestReceiptId) {
+    const source = await verifiedGuestReceipt(tx, e.guestReceiptId);
+    if (
+      source.branchId !== book.branchId ||
+      !source.amountRial.eq(e.amount) ||
+      source.attempt !== e.sourceVersion
+    )
+      v.rule('رسید تأییدشده با مبلغ یا نسخه اثر مطابقت ندارد.');
+  }
+  if (e.guestAllocationId) {
+    const allocation = await guestAllocationPostingSource(
+      tx,
+      e.guestAllocationId,
+      book.id,
+      book.branchId,
+    );
+    if (
+      !allocation?.websiteReceiptId ||
+      allocation.matchedCustomerId !== facts.customerId ||
+      allocation.targetContractId !== e.contractId ||
+      allocation.fingerprint !== e.sourceVersion ||
+      !allocation.amount.eq(e.amount)
+    )
+      v.rule('تخصیص تأییدشده با منبع ثبت مطابقت ندارد.');
+    const basis = await tx.accountingPostingEffect.findFirst({
+      where: {
+        guestReceiptId: allocation.websiteReceiptId,
+        bookId: book.id,
+        currency: e.currency,
+        state: 'POSTED',
+        slot: { journal: { status: 'POSTED' } },
+      },
+      include: { lines: { include: { line: true } } },
+    });
+    const suspense = basis?.lines.find((l) => l.line.credit.gt(0))?.line;
+    const clearing = basis?.lines.find((l) => l.line.debit.gt(0))?.line;
+    const debit = lines.find((l) => new Prisma.Decimal(l.debit).gt(0)),
+      credit = lines.find((l) => new Prisma.Decimal(l.credit).gt(0));
+    if (
+      !basis ||
+      !suspense ||
+      !clearing ||
+      !debit ||
+      !credit ||
+      lines.length !== 2 ||
+      debit.accountId !== suspense.accountId ||
+      credit.accountId === clearing.accountId ||
+      credit.accountId === debit.accountId ||
+      detailFields.some(
+        (field) => (debit[field] ?? null) !== suspense[field],
+      ) ||
+      !new Prisma.Decimal(debit.debit)
+        .mul(basis.amount)
+        .eq(suspense.credit.mul(e.amount))
+    )
+      v.rule(
+        'ابتدا ثبت قطعی وجه شناسایی‌نشده و نگاشت انتقال از همان حساب و تفصیلی به مشتری را بررسی کنید.',
+      );
   }
   return { ruleId: rule.id, typeId: d.typeId, lines };
 }

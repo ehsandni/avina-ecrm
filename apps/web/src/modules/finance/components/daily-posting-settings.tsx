@@ -20,6 +20,8 @@ export function kindName(kind: string) {
     TRADE_CORRECTION: 'اصلاح خرید و فروش',
     FUNDS_CORRECTION: 'اصلاح پرداخت و دریافت',
     GATEWAY_SETTLEMENT: 'تسویه بانکی درگاه',
+    GUEST_GATEWAY_RECEIPT: 'وجوه درگاهی شناسایی‌نشده',
+    GUEST_RECEIPT_ALLOCATION: 'انتقال وجوه شناسایی‌نشده به حساب مشتری',
   };
   const stage: Record<string, string> = {
     REGISTERED: 'ثبت',

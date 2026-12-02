@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { GatewayBankSettlements } from './gateway-bank-settlements';
+import { GuestReceipts } from './guest-receipts';
 import { useFinanceFiscalContext as useSettlementScope } from '../finance-fiscal-context';
 import { FinanceSaleReview } from './finance-sale-review';
 import { MissionDetails } from '@/modules/workbench/mission-fields';
@@ -168,7 +169,8 @@ function sourceTone(source: FinanceInboxSource) {
 
 export function FinanceInboxLiveWorkspace() {
   const permissions = useAccessPermissions();
-  const settlementScope = useSettlementScope()?.key ?? '';
+  const fiscalScope = useSettlementScope();
+  const settlementScope = fiscalScope?.key ?? '';
   const [voidItem, setVoidItem] = useState<FinanceInboxItemV1 | null>(null);
   const supplierPaymentKey = useRef<string | null>(null);
   const uploadedTransferProof = useRef<{
@@ -1060,6 +1062,17 @@ export function FinanceInboxLiveWorkspace() {
         </div>
       </Card>
 
+      {fiscalScope?.data?.companySelection === 'NIYAYESH_SEIR_SAHAR' &&
+        fiscalScope.period &&
+        fiscalScope.data.bookId &&
+        permissions?.includes('finance.read') && (
+          <GuestReceipts
+            key={settlementScope}
+            scope={settlementScope}
+            bookId={fiscalScope.data.bookId}
+            canApprove={permissions.includes('finance.receipt.approve')}
+          />
+        )}
       <GatewayBankSettlements
         key={settlementScope}
         scope={settlementScope}

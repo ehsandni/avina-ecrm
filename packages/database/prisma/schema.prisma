@@ -3155,6 +3155,7 @@ enum CustomerDuplicateReviewStatus {
 }
 
 model Customer {
+  matchedGuestAllocations SalesReceiptAllocation[]
   bankAccountSignatures      FinanceBankAccountSigner[]
   ledgerCompanyCode          String?                      @db.VarChar(20)
   ledgerCompanyEnvelope      String?                      @db.Text
@@ -3694,6 +3695,7 @@ model DocumentAccessGrant {
 }
 
 model DocumentVersion {
+  guestReceiptAllocations SalesReceiptAllocation[]
   dailyCorrections AccountingPostingEffect[]
   checkImages        FinanceCheck[]
   gatewaySettlements FinanceGatewaySettlement[]
@@ -5036,6 +5038,7 @@ model TreasuryCashierAssignment {
 }
 
 model FinanceSettlementAccount {
+  verifiedWebsiteReceipts WebsiteContractPayment[]
   checkMovements             FinanceCheckEvent[]
   gatewaySettlements         FinanceGatewaySettlement[]
   bankProfile                FinanceBankAccountProfile?             @relation("BankAccountProfile")
@@ -7558,6 +7561,7 @@ model MasterBrokerCity {
 }
 
 model AccountingBook {
+  guestReceiptAllocations SalesReceiptAllocation[]
   dailyReservations AccountingPostingReservation[]
   postingPolicy AccountingPostingPolicy?
   postingEffects AccountingPostingEffect[]
@@ -8033,6 +8037,10 @@ model AccountingPostingRule {
 }
 
 model AccountingPostingEffect {
+  guestReceiptId String? @unique @db.Uuid
+  guestReceipt WebsiteContractPayment? @relation(fields: [guestReceiptId], references: [id], onDelete: Restrict)
+  guestAllocationId String? @unique @db.Uuid
+  guestAllocation SalesReceiptAllocation? @relation(fields: [guestAllocationId], references: [id], onDelete: Restrict)
   id                String                      @id @default(uuid()) @db.Uuid
   identity          String                      @unique @db.VarChar(240)
   bookId            String                      @db.Uuid
@@ -8851,8 +8859,17 @@ model IntegrationTelephonyAudit {
 
 model SalesReceiptAllocation {
   id               String                    @id @db.Uuid
-  sourcePaymentId  String                    @db.Uuid
-  sourcePayment    SalesContractPaymentEntry @relation(fields: [sourcePaymentId], references: [id], onDelete: Restrict)
+  sourcePaymentId  String?                    @db.Uuid
+  sourcePayment    SalesContractPaymentEntry? @relation(fields: [sourcePaymentId], references: [id], onDelete: Restrict)
+  websiteReceiptId String? @db.Uuid
+  websiteReceipt WebsiteContractPayment? @relation(fields: [websiteReceiptId], references: [id], onDelete: Restrict)
+  bookId String? @db.Uuid
+  book AccountingBook? @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  matchedCustomerId String? @db.Uuid
+  matchedCustomer Customer? @relation(fields: [matchedCustomerId], references: [id], onDelete: Restrict)
+  proofVersionId String? @db.Uuid
+  proofVersion DocumentVersion? @relation(fields: [proofVersionId], references: [id], onDelete: Restrict)
+  guestPosting AccountingPostingEffect?
   targetContractId String                    @db.Uuid
   targetContract   SalesContract             @relation(fields: [targetContractId], references: [id], onDelete: Restrict)
   branchId         String                    @db.Uuid
@@ -8869,6 +8886,7 @@ model SalesReceiptAllocation {
   createdAt        DateTime                  @default(now()) @db.Timestamptz(3)
 
   @@index([sourcePaymentId, createdAt], map: "sales_receipt_allocations_source_idx")
+  @@index([websiteReceiptId, createdAt])
   @@index([targetContractId, createdAt], map: "sales_receipt_allocations_target_idx")
   @@index([branchId, createdAt], map: "sales_receipt_allocations_branch_idx")
   @@map("sales_receipt_allocations")
@@ -9482,6 +9500,12 @@ model WebsiteCheckoutSession {
 }
 
 model WebsiteContractPayment {
+  contractAllocations SalesReceiptAllocation[]
+  guestPosting AccountingPostingEffect?
+  proofSignature String? @db.Char(64)
+  signedMessage String? @db.Text
+  destinationAccountId String? @db.Uuid
+  destinationAccount FinanceSettlementAccount? @relation(fields: [destinationAccountId], references: [id], onDelete: Restrict)
   gatewayAllocations FinanceGatewaySettlementAllocation[]
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   branchId       String   @db.Uuid

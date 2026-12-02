@@ -38,6 +38,80 @@ function fixture(kind: string, currency = 'IRR') {
       proposedLines(tx as unknown as Prisma.TransactionClient, book, effect),
   };
 }
+it('reclassifies only against the posted suspense line and the matched customer, with no second clearing or bank debit', async () => {
+  const f = fixture('GUEST_RECEIPT_ALLOCATION');
+  const receiptId = randomUUID(),
+    customerId = randomUUID(),
+    customerDetail = randomUUID(),
+    clearing = randomUUID();
+  f.effect.guestAllocationId = randomUUID();
+  f.effect.contractId = randomUUID();
+  f.effect.sourceVersion = 'match';
+  f.effect.facts = { customerId };
+  f.lines[1]!.details.detail4Id = '@customer';
+  f.tx.accountingDetail.findMany.mockResolvedValue([{ id: customerDetail }]);
+  const blank = Object.fromEntries(
+    Array.from({ length: 9 }, (_, i) => ['detail' + (4 + i) + 'Id', null]),
+  );
+  const suspense = {
+    ...blank,
+    accountId: f.lines[0]!.accountId,
+    debit: new Prisma.Decimal(0),
+    credit: new Prisma.Decimal(300),
+  };
+  const posted = {
+    amount: new Prisma.Decimal(300),
+    lines: [
+      { line: suspense },
+      {
+        line: {
+          ...blank,
+          accountId: clearing,
+          debit: new Prisma.Decimal(300),
+          credit: new Prisma.Decimal(0),
+        },
+      },
+    ],
+  };
+  const basis = vi.fn().mockResolvedValue(null);
+  Object.assign(f.tx, {
+    salesReceiptAllocation: {
+      findFirst: async () => ({
+        websiteReceiptId: receiptId,
+        matchedCustomerId: customerId,
+        targetContractId: f.effect.contractId,
+        fingerprint: 'match',
+        amount: new Prisma.Decimal(100),
+      }),
+    },
+    accountingPostingEffect: { findFirst: basis },
+  });
+  await expect(f.propose()).rejects.toThrow(/ثبت قطعی/);
+  basis.mockResolvedValue(posted);
+  const proposal = await f.propose();
+  expect(proposal.lines).toMatchObject([
+    { accountId: suspense.accountId, debit: '100', credit: '0' },
+    {
+      accountId: f.lines[1]!.accountId,
+      debit: '0',
+      credit: '100',
+      detail4Id: customerDetail,
+    },
+  ]);
+  expect(basis).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        guestReceiptId: receiptId,
+        state: 'POSTED',
+      }),
+    }),
+  );
+  f.lines[1]!.accountId = clearing;
+  await expect(f.propose()).rejects.toThrow(/ثبت قطعی/);
+  f.lines[1]!.accountId = randomUUID();
+  f.lines[0]!.accountId = randomUUID();
+  await expect(f.propose()).rejects.toThrow(/ثبت قطعی/);
+});
 it.each([8, 12])(
   'preserves independent detail levels through level %i in both articles',
   async (max) => {

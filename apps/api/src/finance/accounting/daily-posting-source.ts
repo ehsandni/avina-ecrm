@@ -34,6 +34,8 @@ type Capture = {
   saleDecisionId?: string;
   checkEventId?: string;
   settlementId?: string;
+  guestReceiptId?: string;
+  guestAllocationId?: string;
   originalId?: string;
   correctionProofId?: string;
   category?: PostingCategory;

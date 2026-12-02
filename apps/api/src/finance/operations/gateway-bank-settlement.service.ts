@@ -1,3 +1,4 @@
+import { gatewayBankIdentity } from '../../site-commerce/guest-receipt-source.public';
 import { capturePostingEffect } from '../accounting/daily-posting-source';
 import {
   standaloneReceiptChoices,
@@ -96,7 +97,7 @@ export class GatewayBankSettlementService {
           where: { id: book.legalEntityId, code: 'NIYAYESH_SEIR_SAHAR' },
         })) &&
         account.currencyCode === 'IRR'
-          ? await standaloneReceiptChoices(tx, account.branchId, q)
+          ? await standaloneReceiptChoices(tx, account.branchId, q, account.id)
           : [];
       return [
         ...native.map((r) => ({
@@ -319,13 +320,16 @@ export class GatewayBankSettlementService {
             allocation.websiteReceiptId!,
             account.branchId,
           );
-          if (!source) throw new NotFoundException();
-          bankIdentity =
-            'SEP-' +
-            createHash('sha256')
-              .update(source.terminalId + ':' + source.bankReference)
-              .digest('hex')
-              .slice(0, 40);
+          if (
+            !source ||
+            (source.destinationAccountId &&
+              source.destinationAccountId !== accountId)
+          )
+            throw new NotFoundException();
+          bankIdentity = gatewayBankIdentity(
+            source.terminalId,
+            source.bankReference,
+          );
           sourceAmount = source.amountRial;
           sourceCurrency = 'IRR';
         }

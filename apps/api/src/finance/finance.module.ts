@@ -1,3 +1,5 @@
+import { GuestReceiptController } from './operations/guest-receipt.controller';
+import { GuestReceiptService } from './operations/guest-receipt.service';
 import { GatewayBankSettlementController } from './operations/gateway-bank-settlement.controller';
 import { GatewayBankSettlementService } from './operations/gateway-bank-settlement.service';
 import { FinanceContractWorkflowModule } from './operations/contract-workflow.module';
@@ -73,6 +75,7 @@ import { FinanceTicketCostModule } from './finance-ticket-cost.module';
   ],
   controllers: [
     GatewayBankSettlementController,
+    GuestReceiptController,
     FinanceContractWorkflowController,
     BankControlsController,
     FinanceSourceReadController,
@@ -88,6 +91,7 @@ import { FinanceTicketCostModule } from './finance-ticket-cost.module';
   ],
   providers: [
     GatewayBankSettlementService,
+    GuestReceiptService,
     FinanceSourceReferences,
     FinanceFiscalContextService,
     { provide: APP_INTERCEPTOR, useClass: FinanceFiscalInterceptor },

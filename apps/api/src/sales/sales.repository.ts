@@ -1,3 +1,7 @@
+import {
+  lockGatewayIdentity,
+  assertGuestHasNoEffect,
+} from '../site-commerce/guest-receipt-source.public';
 import { queueContractAmendment } from '../finance/operations/contract-amendment.public';
 import { assertFinancialProofVersion } from '../documents/financial-proof.public';
 import { assertFinanceFiscalWrite } from '../finance/fiscal-context/finance-fiscal-storage';
@@ -1586,6 +1590,11 @@ export class SalesRepository {
   }): Promise<'confirmed' | 'replayed' | 'not-found'> {
     return this.database.client.$transaction(
       async (tx) => {
+        const gatewayIdentity = /^SEP-[a-f0-9]{40}$/.test(
+          event.financePaymentReference,
+        );
+        if (gatewayIdentity)
+          await lockGatewayIdentity(tx, event.financePaymentReference);
         await tx.$queryRaw`SELECT id FROM sales_contracts WHERE id=${event.contractId}::uuid FOR UPDATE`;
         const payment = await tx.salesContractPaymentEntry.findFirst({
           where: {
@@ -1625,6 +1634,8 @@ export class SalesRepository {
             );
           return 'replayed';
         }
+        if (gatewayIdentity)
+          await assertGuestHasNoEffect(tx, event.financePaymentReference);
         if (
           payment.status !== 'PENDING_FINANCE_CONFIRMATION' &&
           !(payment.status === 'SCHEDULED' && payment.dueAt <= new Date())

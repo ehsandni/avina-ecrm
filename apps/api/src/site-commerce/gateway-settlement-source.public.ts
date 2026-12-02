@@ -11,6 +11,7 @@ export async function standaloneGatewayReceipt(
       amountRial: true,
       terminalId: true,
       bankReference: true,
+      destinationAccountId: true,
     },
   });
 }
@@ -19,10 +20,19 @@ export async function standaloneReceiptChoices(
   tx: Prisma.TransactionClient,
   branchId: string,
   search: string,
+  accountId: string,
 ) {
   return tx.websiteContractPayment.findMany({
     where: {
       branchId,
+      AND: [
+        {
+          OR: [
+            { destinationAccountId: null },
+            { destinationAccountId: accountId },
+          ],
+        },
+      ],
       OR: [
         { contractNumber: { contains: search } },
         { bankReference: { contains: search } },

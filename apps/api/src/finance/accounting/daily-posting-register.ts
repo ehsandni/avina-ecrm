@@ -172,6 +172,8 @@ export async function dailyRegister(
       originalId: e.originalId,
       corrections: e.corrections,
       sourceId:
+        e.guestReceiptId ??
+        e.guestAllocationId ??
         e.event?.recordId ??
         e.decision?.requestId ??
         e.checkEventId ??

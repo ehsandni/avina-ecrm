@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@nora/database';
 import { calculateSalesBalances } from './sales.domain';
+import { receiptMatchCustomers } from '../customers/accounting-owner.directory';
 import {
   netReceiptAmount,
   netSalesPayments,
@@ -290,8 +291,125 @@ export async function persistReceiptAllocation(
   return row;
 }
 
-/** Scoped source returned above is the only input; no cross-module table reads are required. */
+export async function guestAllocationTargets(
+  tx: Prisma.TransactionClient,
+  branchId: string,
+  legalEntityId: string,
+  number: string,
+) {
+  const rows = await tx.salesContract.findMany({
+    where: {
+      branchId,
+      legalEntityId,
+      financeHiddenAt: null,
+      status: { not: 'CANCELLED' },
+      contractNumber: { equals: number, mode: 'insensitive' },
+    },
+    select: targetSelect,
+    take: 20,
+  });
+  const customers = new Map(
+    (
+      await receiptMatchCustomers(
+        tx,
+        rows.map((row) => row.customerId),
+        branchId,
+      )
+    ).map((c) => [c.id, c.displayName]),
+  );
+  return rows
+    .filter((row) => customers.has(row.customerId))
+    .map((row) => ({
+      id: row.id,
+      contractNumber: row.contractNumber,
+      customerId: row.customerId,
+      customerName: customers.get(row.customerId)!,
+      version: row.version,
+      outstanding: guestOutstanding(row),
+    }))
+    .filter((row) => new Prisma.Decimal(row.outstanding).gt(0));
+}
+
+function guestOutstanding(
+  row: Prisma.SalesContractGetPayload<{ select: typeof targetSelect }>,
+) {
+  return (
+    calculateSalesBalances(
+      row.priceComponents.map((c) => ({ ...c, amount: c.amount.toString() })),
+      netSalesPayments(row.payments, row.receiptAllocations),
+    ).find((b) => b.currencyCode === 'IRR')?.outstanding ?? '0'
+  );
+}
+
+export async function allocateGuestToContract(
+  tx: Prisma.TransactionClient,
+  input: {
+    id: string;
+    websiteReceiptId: string;
+    bookId: string;
+    legalEntityId: string;
+    branchId: string;
+    targetContractId: string;
+    matchedCustomerId: string;
+    version: number;
+    actorId: string;
+    reason: string;
+    amount: Prisma.Decimal;
+    fingerprint: string;
+    proofVersionId: string | null;
+  },
+) {
+  const { legalEntityId, version, ...data } = input;
+  await tx.$queryRaw`SELECT id FROM sales_contracts WHERE id=${data.targetContractId}::uuid AND branch_id=${data.branchId}::uuid AND legal_entity_id=${legalEntityId}::uuid FOR UPDATE`;
+  const target = await tx.salesContract.findFirst({
+    where: {
+      id: data.targetContractId,
+      branchId: data.branchId,
+      legalEntityId,
+      customerId: data.matchedCustomerId,
+      status: { not: 'CANCELLED' },
+      financeHiddenAt: null,
+    },
+    select: targetSelect,
+  });
+  if (
+    !target ||
+    !(await receiptMatchCustomers(tx, [data.matchedCustomerId], data.branchId))
+      .length
+  )
+    throw new NotFoundException(
+      'قرارداد و مشتری در محدوده دفتر انتخابی یافت نشدند.',
+    );
+  if (target.version !== version || data.amount.gt(guestOutstanding(target)))
+    throw new ConflictException('نسخه یا مانده ریالی قرارداد تغییر کرده است.');
+  const row = await tx.salesReceiptAllocation.create({
+    data: { ...data, currencyCode: 'IRR' },
+  });
+  await recalculateSalesSettlement(tx, target.id, input.actorId);
+  return row;
+}
+
 export const unallocatedReceiptAmount = netReceiptAmount;
+
+export function unpostedGuestAllocations(
+  tx: Prisma.TransactionClient,
+  websiteReceiptId: string,
+  bookId: string,
+) {
+  return tx.salesReceiptAllocation.findMany({
+    where: { websiteReceiptId, bookId, guestPosting: null },
+  });
+}
+export function guestAllocationPostingSource(
+  tx: Prisma.TransactionClient,
+  id: string,
+  bookId: string,
+  branchId: string,
+) {
+  return tx.salesReceiptAllocation.findFirst({
+    where: { id, bookId, branchId },
+  });
+}
 
 export async function assertNoActiveReceiptAllocations(
   tx: Prisma.TransactionClient,
