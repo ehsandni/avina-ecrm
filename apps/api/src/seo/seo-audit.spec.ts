@@ -1,0 +1,164 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { auditSite, linkPatch, verifyPublished } from './seo-audit';
+import type { Item } from './seo-domain';
+
+const origin = 'https://ghestiroo.ir';
+const url = origin + '/articles/test';
+const before: Item = {
+  resourceId: 'item',
+  version: '1',
+  url,
+  data: {
+    kind: 'article',
+    state: 'published',
+    title: 'Test Article',
+    summary: 'Public summary',
+    body: 'See [details](/tours/old) and [reverse](/tours/oldish).',
+  },
+};
+const headers = { 'content-type': 'text/html;charset=utf-8' };
+function html(old: boolean) {
+  return (
+    '<html><head><title>Test Article | Ghestiroo</title><link rel="canonical" href="' +
+    url +
+    '"><meta name="description" content="Public summary"></head><body><main><article><h1>Test Article</h1>' +
+    '<p>See <a href="/tours/' +
+    (old ? 'old' : 'new') +
+    '">details</a> and <a href="/tours/oldish">reverse</a>.</p></article></main></body></html>'
+  );
+}
+beforeEach(() => {
+  vi.stubEnv(
+    'SEO_SITES_JSON',
+    JSON.stringify({
+      ghestiroo: {
+        enabled: true,
+        linkReplacements: { '/tours/old': '/tours/new' },
+        crawlLimit: 12,
+      },
+    }),
+  );
+  vi.stubEnv(
+    'SITE_COMMERCE_BINDINGS',
+    JSON.stringify({ ghestiroo: { branchId: 'b' } }),
+  );
+  vi.stubEnv('SEO_GHESTIROO_TOKEN', 'fixture-credential-'.repeat(3));
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+function server(lostResponse = false) {
+  let applied = false;
+  const writes: unknown[] = [];
+  vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
+    const req = new URL(raw, origin);
+    if (req.origin !== origin) throw new Error('Other brand reached');
+    if (req.pathname === '/robots.txt')
+      return new Response('User-agent: *\nDisallow: /admin', {
+        headers: { 'content-type': 'text/plain' },
+      });
+    if (req.pathname === '/sitemap.xml')
+      return new Response(
+        '<urlset><url><loc>' + url + '</loc></url></urlset>',
+        { headers: { 'content-type': 'application/xml' } },
+      );
+    if (req.pathname === '/api/v1/seo/inventory')
+      return Response.json({ items: [before] });
+    if (req.pathname === '/api/v1/seo/update') {
+      const body = JSON.parse(String(init?.body));
+      expect(body.expectedVersion).toBe('1');
+      expect(body.data.body).toBe(
+        'See [details](/tours/new) and [reverse](/tours/oldish).',
+      );
+      writes.push(body);
+      applied = true;
+      if (lostResponse && writes.length === 1)
+        throw new Error('Response lost after site commit');
+      return Response.json({
+        ...before,
+        version: '2',
+        data: { ...before.data, ...body.data },
+      });
+    }
+    if (req.pathname === '/tours/old')
+      return new Response(null, { status: 404 });
+    if (req.href === url) return new Response(html(!applied), { headers });
+    return new Response('<main>Tour</main>', { headers });
+  });
+  return writes;
+}
+
+describe('SEO public evidence', () => {
+  it('only edits explicit link targets and preserves similar paths', () => {
+    expect(
+      linkPatch('ghestiroo', before, [
+        { from: origin + '/tours/old', to: origin + '/tours/new' },
+      ]),
+    ).toEqual({
+      body: 'See [details](/tours/new) and [reverse](/tours/oldish).',
+    });
+    expect(
+      linkPatch(
+        'ghestiroo',
+        { ...before, data: { body: 'Do not edit plain /tours/old.' } },
+        [{ from: origin + '/tours/old', to: origin + '/tours/new' }],
+      ),
+    ).toEqual({});
+  });
+  it('verifies live body, link, metadata and sitemap independently', async () => {
+    server();
+    expect(await verifyPublished('ghestiroo', before)).toMatchObject({
+      verified: true,
+      issues: [],
+    });
+    expect(
+      await verifyPublished('ghestiroo', {
+        ...before,
+        data: { ...before.data, title: 'Wrong' },
+      }),
+    ).toMatchObject({ verified: false, checks: { heading: false } });
+  });
+  it('persists before sending, retries identically and verifies the visible repair', async () => {
+    const writes = server(true);
+    let checkpoint: Record<string, unknown> = {};
+    const saveEvidence = async (value: Record<string, unknown>) => {
+      checkpoint = structuredClone(value);
+    };
+    await expect(
+      auditSite('ghestiroo', 'job', { autoFix: true, saveEvidence }),
+    ).rejects.toThrow('Response lost');
+    expect(checkpoint.repairs).toBeTruthy();
+    const report = await auditSite('ghestiroo', 'job', {
+      autoFix: true,
+      saveEvidence,
+      priorEvidence: checkpoint,
+    });
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toEqual(writes[0]);
+    expect(report.repairs[0]).toMatchObject({
+      expectedVersion: '1',
+      newVersion: '2',
+      verified: true,
+    });
+    const final = await auditSite('ghestiroo', 'job', {
+      autoFix: true,
+      saveEvidence,
+      priorEvidence: checkpoint,
+    });
+    expect(writes).toHaveLength(2);
+    expect(final.repairs).toEqual(report.repairs);
+  });
+  it('records broken links during a read-only audit without any writes', async () => {
+    const writes = server();
+    const report = await auditSite('ghestiroo', 'read-only', {
+      autoFix: false,
+    });
+    expect(report.findings).toContainEqual({
+      url,
+      issue: 'broken_link',
+      target: origin + '/tours/old',
+    });
+    expect(writes).toEqual([]);
+  });
+});
