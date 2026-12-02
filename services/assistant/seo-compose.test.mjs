@@ -214,8 +214,8 @@ test('research rejects invented quotations and unreachable provider configuratio
     null,
   );
   await assert.rejects(
-    travelSearch('')('topic'),
-    /SEO_RESEARCH_NOT_CONFIGURED/,
+    travelSearch('', async () => Response.json({}, { status: 503 }))('topic'),
+    /SEO_RESEARCH_UNAVAILABLE/,
   );
 });
 test('one publisher cannot produce a reviewable article even with several results', async () => {
@@ -249,4 +249,40 @@ test('one publisher cannot produce a reviewable article even with several result
   assert.equal(count, 3);
   assert.equal(result.action, 'reply');
   assert.equal(result.body, undefined);
+});
+test('keyless search returns independently attributed pages only from the two public catalogues', async () => {
+  const search = travelSearch('', async (url) =>
+    new URL(url).hostname === 'www.gov.uk'
+      ? Response.json({
+          results: [
+            {
+              title: 'Travel advice',
+              link: '/foreign-travel-advice/turkey',
+              description: quote.repeat(4),
+            },
+            {
+              title: 'External',
+              link: '//other.example',
+              description: quote.repeat(4),
+            },
+          ],
+        })
+      : Response.json({
+          results: [
+            {
+              name_en: 'Historic Areas of Istanbul',
+              id_no: 356,
+              short_description_en: quote.repeat(4),
+            },
+          ],
+        }),
+  );
+  const pages = await search('Istanbul');
+  assert.deepEqual(
+    pages.map((page) => page.publisher),
+    ['gov.uk', 'unesco.org'],
+  );
+  assert.ok(
+    pages.every((page) => page.passage.includes(quote) && page.checkedAt),
+  );
 });

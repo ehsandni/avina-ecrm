@@ -64,6 +64,29 @@ function contextItems(ctx: Record<string, unknown> | null): Item[] {
       },
     }));
 }
+export function topicRecords(items: Item[], topic: string): Item[] {
+  const words = (value: string) =>
+    value
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/ي/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .match(/[\p{L}\p{N}]+/gu) ?? [];
+  const query = new Set(words(topic).filter((word) => word.length > 1));
+  const score = (item: Item) => {
+    const title = new Set(words(item.data.title ?? ''));
+    const summary = new Set(words(item.data.summary ?? ''));
+    return [...query].reduce(
+      (sum, term) => sum + (title.has(term) ? 4 : summary.has(term) ? 1 : 0),
+      0,
+    );
+  };
+  return items
+    .filter((i) => i.url && i.data.state === 'published')
+    .map((item) => ({ item, rank: score(item) }))
+    .sort((a, b) => b.rank - a.rank)
+    .map(({ item }) => item);
+}
 function publicRecord(i: Item) {
   return {
     resourceId: i.resourceId,
@@ -736,10 +759,8 @@ export class SeoExecutor {
       const products = contextItems(ctx);
       const editable = new Set(items.map((i) => i.resourceId));
       const records = [
-        ...products
-          .filter((i) => i.url && i.data.state === 'published')
-          .slice(0, 12),
-        ...items.filter((i) => i.url && i.data.state === 'published'),
+        ...topicRecords(products, job.message).slice(0, 12),
+        ...topicRecords(items, job.message),
       ].slice(0, 35);
       const reports = await this.jobs.db.seoJob.findFirst({
         where: {
@@ -797,7 +818,8 @@ export class SeoExecutor {
         body: JSON.stringify({
           site: job.site,
           message: job.message,
-          research: job.action === 'compose',
+          research: job.action === 'compose' || Boolean(source),
+          previousEvidence: source?.source.result?.researchSources,
           history: history.reverse().flatMap((h) => [
             { role: 'user', content: h.message.slice(0, 400) },
             {
@@ -829,7 +851,7 @@ export class SeoExecutor {
       if (!['reply', 'compose', 'audit', 'report'].includes(g.action))
         throw new Error('MODEL_INVALID_OUTPUT');
       if (
-        job.action === 'compose' &&
+        (job.action === 'compose' || source) &&
         g.action === 'compose' &&
         (!Array.isArray(g.researchSources) || g.researchSources.length < 2)
       )

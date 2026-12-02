@@ -8,6 +8,8 @@ import time
 
 TARGETS = {b'CONNECT api.groq.com:443 HTTP/1.1': ('api.groq.com', 443)}
 if os.environ.get('SEO_RESEARCH_EGRESS') == 'true':
+    for host in ('www.gov.uk', 'data.unesco.org'):
+        TARGETS[f'CONNECT {host}:443 HTTP/1.1'.encode()] = (host, 443)
     TARGETS[b'CONNECT api.tavily.com:443 HTTP/1.1'] = ('api.tavily.com', 443)
 SLOTS = threading.BoundedSemaphore(8)
 
