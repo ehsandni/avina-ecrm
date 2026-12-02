@@ -1,4 +1,7 @@
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { parseRedisUrl } from '@nora/config';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -23,6 +26,7 @@ import { SeoController, SeoWorkerController } from '../src/seo/seo.controller';
 
 // Supply an empty, migrated scratch database. This suite never uses the application's DATABASE_URL.
 const databaseUrl = process.env.RUBI_SEO_TEST_DATABASE_URL;
+const redisUrl = process.env.RUBI_SEO_TEST_REDIS_URL;
 const origin = 'https://ghestiroo.ir';
 const source = {
   id: 'public-tour',
@@ -53,7 +57,8 @@ const password = fixtureSecret();
 const prefix = '/integrations/v1/seo';
 const sitePrefix = prefix + '/ghestiroo';
 
-function installTransport() {
+function installTransport(workerOrigin: () => string | undefined) {
+  const nativeFetch = globalThis.fetch;
   let page: Item | undefined;
   const receipts = new Map<string, { command: unknown; result: Item }>();
   const writes: string[] = [];
@@ -61,6 +66,11 @@ function installTransport() {
   let modelCalls = 0;
   const transport = vi.fn(async (raw: string | URL, init?: RequestInit) => {
     const url = new URL(raw);
+    if (
+      url.origin === workerOrigin() &&
+      url.pathname.startsWith('/internal/seo-worker/')
+    )
+      return nativeFetch(raw, init);
     const authorization = new Headers(init?.headers).get('authorization');
     if (
       url.origin === 'https://seo-model.test' &&
@@ -260,6 +270,7 @@ describe
         branchId = randomUUID();
       const username = 'seo_' + suffix;
       let transport: ReturnType<typeof installTransport>;
+      let workerOrigin: string | undefined;
       async function start() {
         const module = await Test.createTestingModule({
           imports: [JwtModule.register({ secret: jwtKey })],
@@ -324,6 +335,7 @@ describe
         vi.stubEnv('DATABASE_URL', databaseUrl!);
         vi.stubEnv('SEO_WORKER_TOKEN', workerKey);
         vi.stubEnv('SEO_GHESTIROO_TOKEN', adapterKey);
+        vi.stubEnv('SEO_NSS_TOKEN', fixtureSecret());
         vi.stubEnv('SEO_MODEL_TOKEN', modelKey);
         vi.stubEnv('SEO_MODEL_BASE_URL', 'https://seo-model.test');
         vi.stubEnv(
@@ -417,7 +429,7 @@ describe
           },
         });
         userId = user.id;
-        transport = installTransport();
+        transport = installTransport(() => workerOrigin);
         cookie = await login();
       }, 60000);
       afterAll(async () => {
@@ -521,6 +533,70 @@ describe
           submit({ ...approval, requestId: randomUUID() }).expect(201),
         ]);
         expect(one.body.id).toBe(two.body.id);
+        const approvalId = one.body.id;
+        const settings = process.env.SEO_SITES_JSON!;
+        const cfg = JSON.parse(settings);
+        const ready = () =>
+          db.client.seoJob.update({
+            where: { id: approvalId },
+            data: { available_at: new Date(0) },
+          });
+        // A freshness wait must survive the ordinary three-attempt network retry budget.
+        await db.client.websiteCatalogDelivery.update({
+          where: { siteCode: 'ghestiroo' },
+          data: { deliveredRevision: 6n },
+        });
+        for (let i = 0; i < 4; i++) {
+          await ready();
+          await processJob(approvalId);
+        }
+        expect(await app.get(SeoJobs).load(approvalId)).toMatchObject({
+          state: 'queued',
+          error: 'CATALOG_NOT_CURRENT',
+        });
+        await db.client.websiteCatalogDelivery.update({
+          where: { siteCode: 'ghestiroo' },
+          data: { deliveredRevision: 7n },
+        });
+        await ready();
+        cfg.ghestiroo.dailyPublishLimit = 0;
+        vi.stubEnv('SEO_SITES_JSON', JSON.stringify(cfg));
+        await processJob(approvalId);
+        expect(await app.get(SeoJobs).load(approvalId)).toMatchObject({
+          state: 'queued',
+          error: 'PUBLISH_LIMIT_REACHED',
+        });
+        vi.stubEnv('SEO_SITES_JSON', settings);
+        await ready();
+        vi.stubEnv('SEO_GHESTIROO_TOKEN', '');
+        await processJob(approvalId);
+        expect(await app.get(SeoJobs).load(approvalId)).toMatchObject({
+          state: 'attention',
+          error: 'SEO_ADAPTER_TOKEN',
+        });
+        vi.stubEnv('SEO_GHESTIROO_TOKEN', adapterKey);
+        expect(
+          (await submit({ ...approval, requestId: randomUUID() }).expect(201))
+            .body.id,
+        ).toBe(approvalId);
+        await db.client.seoControl.upsert({
+          where: { site: 'ghestiroo' },
+          update: { paused: true },
+          create: { site: 'ghestiroo', branch_id: branchId, paused: true },
+        });
+        await processJob(approvalId);
+        expect(await app.get(SeoJobs).load(approvalId)).toMatchObject({
+          state: 'attention',
+          error: 'WRITES_PAUSED',
+        });
+        await db.client.seoControl.update({
+          where: { site: 'ghestiroo' },
+          data: { paused: false },
+        });
+        expect(
+          (await submit({ ...approval, requestId: randomUUID() }).expect(201))
+            .body.id,
+        ).toBe(approvalId);
         await processJob(one.body.id);
         const publication = await app.get(SeoJobs).load(one.body.id);
         expect(publication).toMatchObject({
@@ -584,6 +660,78 @@ describe
           result: { scope: 'changed-pages', periods: [period, period] },
         });
       });
+      it.skipIf(!redisUrl)(
+        'drains a real BullMQ job through the authenticated worker API into PostgreSQL',
+        async () => {
+          const cache = new URL(redisUrl!);
+          if (
+            !['redis:', 'rediss:'].includes(cache.protocol) ||
+            !['127.0.0.1', 'localhost'].includes(cache.hostname) ||
+            !cache.port ||
+            !['', '/', '/0'].includes(cache.pathname)
+          )
+            throw new Error(
+              'Provide a loopback Redis test service in database 0 with an explicit port.',
+            );
+          // The worker is an independent deployable package. Load its built entry and its own BullMQ dependency.
+          const workerRequire = createRequire(
+            resolve(__dirname, '../../worker/package.json'),
+          );
+          const { SeoWorker } = workerRequire('./dist/seo-worker.js');
+          const { Queue, QueueEvents } = workerRequire('bullmq');
+          const instance = new SeoWorker();
+          const name = 'seo-ci-' + randomUUID();
+          const queueName = name + '-seo-v1';
+          const options = { connection: parseRedisUrl(redisUrl!) };
+          const queue = new Queue(queueName, options);
+          const events = new QueueEvents(queueName, {
+            ...options,
+            lastEventId: '0-0',
+          });
+          const completed: string[] = [];
+          events.on('completed', ({ jobId }: { jobId: string }) =>
+            completed.push(jobId),
+          );
+          try {
+            await events.waitUntilReady();
+            await app.listen(0, '127.0.0.1');
+            workerOrigin = await app.getUrl();
+            vi.stubEnv('SEO_WORKER_API_URL', workerOrigin);
+            vi.stubEnv('REDIS_URL', redisUrl!);
+            vi.stubEnv('WORKER_QUEUE_NAME', name);
+            const response = await submit({
+              action: 'report',
+              requestId: randomUUID(),
+            }).expect(201);
+            const id = response.body.id as string;
+            instance.onModuleInit();
+            await vi.waitFor(() => expect(completed).toContain(id), {
+              timeout: 20000,
+              interval: 75,
+            });
+            expect(await app.get(SeoJobs).load(id)).toMatchObject({
+              state: 'done',
+              attempt: 1,
+              result: {
+                periods: [
+                  { search: { status: 'observed' } },
+                  { analytics: { status: 'observed' } },
+                ],
+              },
+            });
+          } finally {
+            await instance.onModuleDestroy();
+            workerOrigin = undefined;
+            await events.close();
+            try {
+              await queue.obliterate();
+            } finally {
+              await queue.close();
+            }
+          }
+        },
+        30000,
+      );
       it('atomically enforces a site model budget across parallel workers', async () => {
         const before = transport.modelCalls();
         const settings = process.env.SEO_SITES_JSON!;
