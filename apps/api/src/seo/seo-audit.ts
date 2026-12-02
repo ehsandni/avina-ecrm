@@ -257,7 +257,22 @@ export async function verifyPublished(site: CommerceSite, item: Item) {
       ]
         .map((href) => asPublic(site, href, url))
         .filter((v): v is string => !!v);
-      checks.links = expected.every((link) => page.links.includes(link));
+      const targets = [...new Set(expected)];
+      checks.links =
+        targets.length <= 40 &&
+        targets.every((link) => page.links.includes(link));
+      if (checks.links)
+        for (const link of targets) {
+          const target = await resource(site, link, false).catch(() => null);
+          if (
+            !target ||
+            target.status !== 200 ||
+            !target.contentType.includes('text/html')
+          ) {
+            checks.links = false;
+            break;
+          }
+        }
     }
   }
   const issues = Object.keys(checks).filter((key) => checks[key] !== true);
@@ -318,6 +333,61 @@ export function linkPatch(
   if (links.some((link) => replace(link.href) !== link.href))
     patch.links = links.map((link) => ({ ...link, href: replace(link.href) }));
   return patch;
+}
+
+export async function assertLinkTarget(site: CommerceSite, url: string) {
+  const res = await resource(site, url, false);
+  if (
+    res.redirects.length ||
+    res.status !== 200 ||
+    !res.contentType.includes('text/html')
+  )
+    throw new Error('LINK_TARGET_UNAVAILABLE');
+}
+export async function prepareLinkProposal(
+  site: CommerceSite,
+  findings: unknown,
+  payload: Record<string, unknown>,
+) {
+  const url = publicUrl(site, String(payload.url)),
+    from = publicUrl(site, String(payload.fromUrl)),
+    to = publicUrl(site, String(payload.toUrl));
+  if (
+    from === to ||
+    !Array.isArray(findings) ||
+    !findings.some(
+      (f) =>
+        f.url === url &&
+        f.target === from &&
+        ['broken_link', 'permanent_redirect'].includes(f.issue),
+    )
+  )
+    throw new Error('FINDING_CHANGED');
+  const entry = (await inventory(site)).find(
+    (i) =>
+      i.data.state === 'published' &&
+      normal(publicUrl(site, i.url)) === normal(url),
+  );
+  if (!entry) throw new Error('TARGET_NOT_EDITABLE');
+  const before = await adapter<Item>(site, 'read', {
+    resourceId: entry.resourceId,
+    data: {},
+  });
+  if (before.data.state !== 'published' || before.version !== entry.version)
+    throw new Error('SITE_409');
+  await assertLinkTarget(site, to);
+  const patch = linkPatch(site, before, [{ from, to }]);
+  if (!Object.keys(patch).length) throw new Error('FINDING_CHANGED');
+  return {
+    reviewable: true,
+    mode: 'update',
+    before,
+    item: { ...before, data: { ...before.data, ...patch } },
+    patch,
+    linkTo: to,
+    sources: [to],
+    reply: 'پیش‌نمایش اصلاح لینک آمادهٔ تأیید است.',
+  };
 }
 
 async function applyRepair(
