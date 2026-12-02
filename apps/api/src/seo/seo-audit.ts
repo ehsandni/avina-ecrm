@@ -287,6 +287,7 @@ type Repair = {
 };
 type Options = {
   autoFix: boolean;
+  onlyUrls?: string[];
   priorEvidence?: Record<string, unknown>;
   saveEvidence?: (e: Record<string, unknown>) => Promise<void>;
 };
@@ -365,6 +366,15 @@ export async function auditSite(
 ) {
   const cfg = config(site);
   const origin = commerceSites[site].origin;
+  const allowed =
+    options.onlyUrls &&
+    new Set(
+      options.onlyUrls
+        .map((raw) => asPublic(site, raw, origin))
+        .filter((url): url is string => !!url)
+        .map(normal),
+    );
+  const inScope = (url: string) => !allowed || allowed.has(normal(url));
   const items = (await inventory(site)).filter(
     (item) => item.data.state === 'published',
   );
@@ -372,10 +382,13 @@ export async function auditSite(
     crawlPolicy(site).catch(() => null),
     mapUrls(site).catch(() => null),
   ]);
-  const repairs = (options.priorEvidence?.repairs ?? {}) as Record<
+  const saved = (options.priorEvidence?.repairs ?? {}) as Record<
     string,
     Repair
   >;
+  const repairs = Object.fromEntries(
+    Object.entries(saved).filter(([, repair]) => inScope(repair.url)),
+  );
   const persist = async () => {
     await options.saveEvidence?.({ repairs });
   };
@@ -389,10 +402,10 @@ export async function auditSite(
   const targets = new Map<string, { url: string; item?: Item }>();
   for (const item of items) {
     const url = asPublic(site, item.url, origin);
-    if (url) targets.set(normal(url), { url, item });
+    if (url && inScope(url)) targets.set(normal(url), { url, item });
   }
   for (const [path, url] of sitemap || []) {
-    if (!targets.has(path)) targets.set(path, { url });
+    if (inScope(url) && !targets.has(path)) targets.set(path, { url });
   }
   const inspectLink = async (url: string) => {
     if (!cache.has(url)) {

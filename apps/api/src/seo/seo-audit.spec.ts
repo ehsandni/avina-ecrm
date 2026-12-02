@@ -161,4 +161,22 @@ describe('SEO public evidence', () => {
     });
     expect(writes).toEqual([]);
   });
+  it('limits a catalog-triggered audit and replay of saved repairs to its affected URLs', async () => {
+    const writes = server();
+    const first = await auditSite('ghestiroo', 'limited', {
+      autoFix: true,
+      onlyUrls: ['/articles/another'],
+      priorEvidence: {
+        repairs: { item: { url, resourceId: 'item', requestId: 'prior' } },
+      },
+    });
+    expect(first).toMatchObject({ visited: 0, knownPages: 0, repairs: [] });
+    expect(writes).toEqual([]);
+    expect(
+      await auditSite('ghestiroo', 'limited', {
+        autoFix: false,
+        onlyUrls: [url],
+      }),
+    ).toMatchObject({ visited: 1 });
+  });
 });
