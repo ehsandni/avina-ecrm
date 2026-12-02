@@ -772,7 +772,17 @@ function AccessibleHrSection({
                       onSelect(currentItems[index]!, source),
                   }
                 : {})}
-              {...(source.section === 'recruitment' && source.tab === 'applicants' ? { onOpen: (index: number) => setApplicant(currentItems.find(row => row.id === dataset.recordIds?.[index]) ?? null) } : {})}
+              {...(source.section === 'recruitment' &&
+              source.tab === 'applicants'
+                ? {
+                    onOpen: (index: number) =>
+                      setApplicant(
+                        currentItems.find(
+                          (row) => row.id === dataset.recordIds?.[index],
+                        ) ?? null,
+                      ),
+                  }
+                : {})}
               {...(writable
                 ? {
                     onEdit: (index: number) =>
@@ -782,7 +792,13 @@ function AccessibleHrSection({
                   }
                 : {})}
             />
-            {applicant && <ApplicantDetails key={applicant.id} record={applicant} close={() => setApplicant(null)} />}
+            {applicant && (
+              <ApplicantDetails
+                key={applicant.id}
+                record={applicant}
+                close={() => setApplicant(null)}
+              />
+            )}
             {attendanceEdit && store.data!.capabilities.manualAttendance && (
               <HrAttendanceEditor
                 record={attendanceEdit}
@@ -816,7 +832,7 @@ function AccessibleHrSection({
                       'claims',
                       missionCosts.items,
                     )}
-              {...(writable
+                    {...(writable
                       ? {
                           onEdit: (i: number) => {
                             onForm({
