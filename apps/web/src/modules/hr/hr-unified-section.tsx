@@ -1,6 +1,7 @@
 'use client';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { HrAttendanceActivationForm } from './hr-attendance-activation-form';
+import { ApplicantDetails } from './applicant-details';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { DatePicker } from '@/components/ui/date-picker';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
@@ -96,6 +97,7 @@ function AccessibleHrSection({
     group.sources.find((item) => item.tab === sourceTab) ?? group.sources[0]!;
   const definition = getHrResource(source.section, source.tab);
   const [activationOpen, setActivationOpen] = useState(false);
+  const [applicant, setApplicant] = useState<HrRecordDto | null>(null);
   const [attendanceEdit, setAttendanceEdit] = useState<HrRecordDto | null>(
     null,
   );
@@ -749,6 +751,7 @@ function AccessibleHrSection({
                       onSelect(currentItems[index]!, source),
                   }
                 : {})}
+              {...(source.section === 'recruitment' && source.tab === 'applicants' ? { onOpen: (index: number) => setApplicant(currentItems.find(row => row.id === dataset.recordIds?.[index]) ?? null) } : {})}
               {...(writable
                 ? {
                     onEdit: (index: number) =>
@@ -758,6 +761,7 @@ function AccessibleHrSection({
                   }
                 : {})}
             />
+            {applicant && <ApplicantDetails key={applicant.id} record={applicant} close={() => setApplicant(null)} />}
             {attendanceEdit && store.data!.capabilities.manualAttendance && (
               <HrAttendanceEditor
                 record={attendanceEdit}
@@ -791,7 +795,7 @@ function AccessibleHrSection({
                       'claims',
                       missionCosts.items,
                     )}
-                    {...(writable
+              {...(writable
                       ? {
                           onEdit: (i: number) => {
                             onForm({
