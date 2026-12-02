@@ -27,6 +27,8 @@ function Attachment({ id, photo = false }: { id: string; photo?: boolean }) {
       {url ? (
         <>
           {photo ? (
+            // The protected photo is fetched locally and displayed using a browser object URL.
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={url} alt={title} className="max-h-64 rounded-xl" />
           ) : (
             <iframe
