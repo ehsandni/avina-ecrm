@@ -10984,3 +10984,5 @@ The daily attendance and check-in tables expose an Excel download in the panel h
 SEO topic research now uses a bounded search loop and source excerpts in the three-site approval workflow. Activation requires the research provider key and egress configuration documented in the SEO runbook.
 
 Codex can read brand-scoped public SEO context and submit authored Markdown with sources to the Rubi versioned review flow. The gateway and API must both be rolled out before enabling this path.
+
+The source atlas includes both Codex editorial routes. Regeneration and the discovery check pass on the corrected snapshot. No migration is required.

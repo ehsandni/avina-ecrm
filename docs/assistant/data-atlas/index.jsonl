@@ -1653,6 +1653,8 @@
 {"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#cancel","method":"POST","route":"/sales/contracts/:id/cancel","directCalls":["service.cancel"],"module":"sales","access":"inventory-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/settled-hotel-contracts.public.ts","module":"sales","tableNameReferences":["sales_contracts"],"access":"internal-only"}
 {"kind":"api-route","id":"apps/api/src/seo/seo.controller.ts#sites","method":"GET","route":"/integrations/v1/seo/sites","directCalls":["jobs.sites"],"module":"seo","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/seo/seo.controller.ts#context","method":"GET","route":"/integrations/v1/seo/:site/editorial-context","directCalls":[],"module":"seo","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/seo/seo.controller.ts#saveDraft","method":"POST","route":"/integrations/v1/seo/:site/editorial-drafts","directCalls":["jobs.enqueue"],"module":"seo","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/seo/seo.controller.ts#history","method":"GET","route":"/integrations/v1/seo/:site/jobs","directCalls":["jobs.history"],"module":"seo","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/seo/seo.controller.ts#submit","method":"POST","route":"/integrations/v1/seo/:site/jobs","directCalls":["jobs.enqueue"],"module":"seo","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/seo/seo.controller.ts#settings","method":"POST","route":"/integrations/v1/seo/:site/settings","directCalls":["jobs.settings"],"module":"seo","access":"inventory-only"}
