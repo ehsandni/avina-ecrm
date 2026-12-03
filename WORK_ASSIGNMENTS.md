@@ -13848,3 +13848,5 @@ SEO-MANAGEMENT-1202 follow-up: PC-B implemented and tested topic research and ci
 PC-B | Codex-authored SEO drafts | Scoped public context, direct draft intake and existing review flow.
 
 PC-B · SEO editorial API atlas · 2026-12-03. Scope limited to generated entries for context and draft submission. Verified offline and released for integration.
+
+PC-B · HR attendance export filters and Radan polling · 2026-12-03.

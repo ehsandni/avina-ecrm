@@ -1,4 +1,7 @@
 {
+  "دریافت فایل اکسل": "Download Excel file",
+  "فقط ردیف‌های انتخاب‌شده": "Selected rows only",
+  "فیلترهای خروجی اکسل ·": "Excel export filters ·",
   "این پرونده در قرارداد، سند یا پیش‌فاکتور استفاده شده است. برای خارج کردن آن از فهرست فعال، غیرفعال‌سازی را انتخاب کنید.": "This record is used by a contract, document or quote. Deactivate it to remove it from the active list.",
   "رکورد دیگری به این پرونده وابسته است. می‌توانید پرونده را غیرفعال کنید.": "Another record depends on this customer. You can deactivate this record.",
   "با کد مشتری": "with customer code",
