@@ -10,6 +10,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Query,
   Post,
   Req,
   Res,
@@ -20,6 +21,8 @@ import type { Response } from 'express';
 import { AuthGuard } from '../iam/auth.guard';
 import type { AuthenticatedRequest } from '../iam/iam.types';
 import { authorize, permission, type CommerceSite } from './seo-domain';
+import { authoredDraft, authoredRequestId } from './seo-authored';
+import { editorialContext } from './seo-executor';
 import { SeoJobs, type Command } from './seo-jobs';
 import { SeoExecutor } from './seo-executor';
 function writeHeader(marker?: string) {
@@ -99,6 +102,36 @@ export class SeoController {
     @Req() r: AuthenticatedRequest,
   ) {
     return this.jobs.sites(r.actor);
+  }
+  @Get(':site/editorial-context')
+  @Header('Cache-Control', 'private, no-store')
+  async context(
+    @Req() r: AuthenticatedRequest,
+    @Param('site') site: CommerceSite,
+    @Query('offset') raw = '0',
+  ) {
+    authorize(r.actor, site, 'read');
+    const offset = Number(raw);
+    if (!Number.isSafeInteger(offset) || offset < 0)
+      throw new BadRequestException();
+    return editorialContext(site, offset);
+  }
+  @Post(':site/editorial-drafts')
+  async saveDraft(
+    @Req() r: AuthenticatedRequest,
+    @Param('site') site: CommerceSite,
+    @Body() input: { article?: unknown; requestId?: string },
+    @Headers('x-rubi-seo') marker?: string,
+  ) {
+    writeHeader(marker);
+    authorize(r.actor, site, 'draft');
+    const draft = authoredDraft(input?.article);
+    return this.jobs.enqueue(r.actor, site, {
+      action: 'compose',
+      requestId: input.requestId ?? authoredRequestId(draft),
+      message: draft.title,
+      article: input.article,
+    });
   }
   @Get(':site/jobs') @Header('Cache-Control', 'private, no-store') history(
     @Req() r: AuthenticatedRequest,

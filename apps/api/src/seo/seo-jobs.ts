@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+import { authoredDraft } from './seo-authored';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -34,6 +36,7 @@ export function uuid(value: unknown) {
 export interface Command {
   action: Action;
   requestId: string;
+  article?: unknown;
   message?: string;
   sourceJobId?: string;
   expectedVersion?: string;
@@ -237,6 +240,11 @@ export class SeoJobs {
     if (input.action === 'chat' && !input.message?.trim())
       throw new BadRequestException();
     const payload: Record<string, unknown> = {};
+    if (input.article !== undefined) {
+      if (input.action !== 'compose' || input.sourceJobId || input.resourceId)
+        throw new BadRequestException();
+      payload.article = authoredDraft(input.article);
+    }
     if (input.kind) payload.kind = String(input.kind);
     if (input.resourceId) payload.resourceId = String(input.resourceId);
     if (input.url) {
@@ -337,6 +345,7 @@ export class SeoJobs {
       const prior = await this.load(id);
       if (
         prior.action !== input.action ||
+        !isDeepStrictEqual(prior.payload.article, payload.article) ||
         prior.message !== (input.message ?? '') ||
         [
           'sourceJobId',
