@@ -802,6 +802,62 @@ describe
           });
         }
       });
+      it('saves the Codex article verbatim and returns a reviewable site ID without calling a model', async () => {
+        const http = request(app.getHttpServer());
+        const refs = [
+          {
+            title: 'Public guide',
+            url: 'https://example.org/guide',
+            checkedAt: '2026-12-03T00:00:00Z',
+            quote: 'Original excerpt',
+          },
+        ];
+        const article = {
+          slug: 'codex-draft',
+          title: 'Codex article',
+          summary: 'Original summary',
+          body: 'Original  text.\n\n## Second section [1]',
+          metaTitle: 'SEO title',
+          metaDescription: 'SEO description',
+          sources: refs,
+        };
+        const editor = (input: unknown) =>
+          http
+            .post(sitePrefix + '/editorial-drafts')
+            .set('Cookie', cookie)
+            .set('x-rubi-seo', '1')
+            .send({ article: input });
+        const context = await http
+          .get(sitePrefix + '/editorial-context')
+          .set('Cookie', cookie)
+          .expect(200);
+        expect(context.body.items).toContainEqual(
+          expect.objectContaining({ url: source.url }),
+        );
+        await http
+          .get(prefix + '/nss/editorial-context')
+          .set('Cookie', cookie)
+          .expect(403);
+        await editor({
+          ...article,
+          sources: [{ ...refs[0], url: 'javascript:alert(1)' }],
+        }).expect(400);
+        const before = transport.modelCalls();
+        const { id } = (await editor(article).expect(201)).body;
+        expect((await editor(article).expect(201)).body.id).toBe(id);
+        await processJob(id);
+        expect(await app.get(SeoJobs).load(id)).toMatchObject({
+          state: 'review',
+          result: {
+            item: {
+              resourceId: expect.any(String),
+              data: { body: article.body, slug: article.slug, state: 'draft' },
+            },
+            researchSources: [{ ...refs[0], id: 1, publisher: 'example.org' }],
+          },
+        });
+        expect(transport.modelCalls()).toBe(before);
+      });
       it('enforces live session revocation after queuing a job', async () => {
         const id = (
           await submit({

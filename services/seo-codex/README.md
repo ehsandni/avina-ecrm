@@ -17,3 +17,7 @@ after 30 minutes or when the Avina session stops being valid. Restarting the
 gateway clears its grants. Public publication is handled in the Avina panel.
 
 Run the protocol and authorization checks with `node --test server.test.mjs`.
+
+## Writing in Codex
+
+For a Codex-authored article, call seo_site_context on the intended brand and follow nextOffset as needed. Research and write in Codex, then pass the final Markdown and citation details to seo_save_draft. Source excerpts are supplied by the editor and available for human review. The API preserves the article fields and does not send this job to a model. An identical submission resolves to the same job for this user and site. Poll seo_job_status with the returned job ID until review. Its result.item.resourceId and version identify the saved draft. Approval and publication take place in the brand panel. Deploy the Rubi API and SEO executor together before enabling the updated gateway.

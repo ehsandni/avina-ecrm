@@ -1,3 +1,4 @@
+import { contextTool, draftTool } from './editorial-tools.mjs';
 import { createServer } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -38,12 +39,12 @@ function callback(uri) {
     !u.hash
   );
 }
-async function body(req) {
+async function body(req, limit = 32768) {
   let size = 0;
   const chunks = [];
   for await (const part of req) {
     size += part.length;
-    if (size > 32768) reject(413, 'request_too_large');
+    if (size > limit) reject(413, 'request_too_large');
     chunks.push(part);
   }
   return Buffer.concat(chunks).toString('utf8');
@@ -85,7 +86,7 @@ export function gateway(fetcher = fetch) {
     });
     if (!r.ok)
       reject(
-        r.status === 401 ? 401 : r.status === 403 ? 403 : 502,
+        [400, 401, 403, 409, 413, 429].includes(r.status) ? r.status : 502,
         'upstream_rejected',
       );
     const data = await r.json();
@@ -195,7 +196,7 @@ export function gateway(fetcher = fetch) {
         return html(
           '<h1>اتصال Codex به ' +
             brands[brand] +
-            '</h1><p>با حساب فعلی آوینا، Codex می‌تواند پیش‌نویس سئو بسازد و نتیجهٔ درخواست‌های همین اتصال را بخواند. این مجوز ۳۰ دقیقه اعتبار دارد. انتشار در پنل آوینا تأیید می‌شود.</p><form method="post" action="/seo-connect/consent"><input type="hidden" name="csrf" value="' +
+            '</h1><p>با حساب فعلی آوینا، Codex می‌تواند اطلاعات عمومی این برند را بخواند، متن و منابع مقاله را برای بازبینی ذخیره کند و نتیجهٔ درخواست‌های همین اتصال را بخواند. این مجوز ۳۰ دقیقه اعتبار دارد. انتشار در پنل آوینا تأیید می‌شود.</p><form method="post" action="/seo-connect/consent"><input type="hidden" name="csrf" value="' +
             escape(csrf) +
             '"><button name="choice" value="allow">اجازهٔ اتصال</button> <button name="choice" value="deny">انصراف</button></form>',
         );
@@ -268,7 +269,7 @@ export function gateway(fetcher = fetch) {
       if (req.headers.origin && req.headers.origin !== origin)
         reject(403, 'access_denied');
       await membership(site, g.cookie);
-      const b = JSON.parse(await body(req));
+      const b = JSON.parse(await body(req, 256 * 1024));
       if (!b || b.jsonrpc !== '2.0' || typeof b.method !== 'string')
         reject(400, 'invalid_request');
       const rpc = (result) => json(200, { jsonrpc: '2.0', id: b.id, result });
@@ -296,9 +297,12 @@ export function gateway(fetcher = fetch) {
       if (b.method === 'tools/list')
         return rpc({
           tools: [
+            contextTool,
+            draftTool,
             {
               name: 'seo_compose',
-              description: 'تهیهٔ پیش‌نویس مستند برای بازبینی در آوینا',
+              description:
+                'Use only when the user explicitly delegates writing to the Rubi model. For ordinary Codex writing requests, research in Codex with seo_site_context and save using seo_save_draft.',
               inputSchema: {
                 type: 'object',
                 additionalProperties: false,
@@ -324,7 +328,23 @@ export function gateway(fetcher = fetch) {
       if (b.method !== 'tools/call') return fail('Unknown method');
       const args = b.params?.arguments ?? {};
       let result;
-      if (
+      if (b.params?.name === contextTool.name) {
+        const offset = args.offset ?? 0;
+        if (!Number.isSafeInteger(offset) || offset < 0)
+          return fail('Invalid offset');
+        result = await api(
+          site,
+          'editorial-context?offset=' + offset,
+          g.cookie,
+        );
+      } else if (b.params?.name === draftTool.name) {
+        if (g.jobs.size >= 100) reject(429, 'grant_limit');
+        result = await api(site, 'editorial-drafts', g.cookie, {
+          article: args,
+        });
+        if (!uuid.test(result.id)) reject(502, 'upstream_rejected');
+        g.jobs.add(result.id);
+      } else if (
         b.params?.name === 'seo_compose' &&
         uuid.test(args.requestId) &&
         typeof args.message === 'string' &&

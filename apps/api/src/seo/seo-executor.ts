@@ -16,6 +16,7 @@ import {
   type Job,
   type Item,
   type Action,
+  type CommerceSite,
 } from './seo-domain';
 import {
   auditSite,
@@ -82,6 +83,58 @@ function publicRecord(i: Item) {
       revision: i.data.revision,
       receivedAt: i.data.receivedAt,
     },
+  };
+}
+async function catalogItems(
+  site: CommerceSite,
+  local: Record<string, unknown>,
+  revision: string,
+) {
+  const items = contextItems(local);
+  const data = local.data as Record<string, unknown> | undefined;
+  let cursor = data?.nextCursor;
+  const seen = new Set<string>();
+  while (typeof cursor === 'string' && cursor) {
+    if (seen.has(cursor)) throw new Error('CATALOG_CURSOR');
+    seen.add(cursor);
+    const page = await adapter<Record<string, unknown>>(site, 'context', {
+      data: { cursor },
+    });
+    if (String(page.version) !== revision)
+      throw new Error('CATALOG_NOT_CURRENT');
+    items.push(...contextItems(page));
+    cursor = (page.data as Record<string, unknown>)?.nextCursor;
+  }
+  return items;
+}
+export async function editorialContext(site: CommerceSite, offset: number) {
+  const [catalog, pages] = await Promise.all([
+    adapter<Record<string, unknown>>(site, 'context', { data: {} }),
+    inventory(site),
+  ]);
+  const records = [
+    ...(await catalogItems(site, catalog, String(catalog.version))),
+    ...pages,
+  ];
+  const seen = new Set<string>();
+  const items = [];
+  for (const item of records) {
+    if (item.data.state !== 'published' || !item.url) continue;
+    let url: string;
+    try {
+      url = publicUrl(site, item.url);
+    } catch {
+      continue;
+    }
+    if (seen.has(url)) continue;
+    seen.add(url);
+    items.push({ ...publicRecord(item), url });
+  }
+  return {
+    site,
+    revision: catalog.version,
+    items: items.slice(offset, offset + 50),
+    nextOffset: offset + 50 < items.length ? offset + 50 : null,
   };
 }
 function safeCode(err: unknown) {
@@ -539,22 +592,8 @@ export class SeoExecutor {
     const all = await inventory(job.site);
     const items = [
       ...all.filter((i) => i.data.kind === 'tour'),
-      ...contextItems(local),
+      ...(await catalogItems(job.site, local, revision)),
     ];
-    const data = local.data as Record<string, unknown> | undefined;
-    let cursor = data?.nextCursor;
-    const seen = new Set<string>();
-    while (typeof cursor === 'string' && cursor) {
-      if (seen.has(cursor)) throw new Error('CATALOG_CURSOR');
-      seen.add(cursor);
-      const page = await adapter<Record<string, unknown>>(job.site, 'context', {
-        data: { cursor },
-      });
-      if (String(page.version) !== revision)
-        throw new Error('CATALOG_NOT_CURRENT');
-      items.push(...contextItems(page));
-      cursor = (page.data as Record<string, unknown>)?.nextCursor;
-    }
     const current = items.map((i) => ({
       id: i.resourceId,
       url: i.url,
@@ -708,8 +747,23 @@ export class SeoExecutor {
   ): Promise<Result> {
     const cfg = config(job.site);
     const source = job.payload.sourceJobId ? await this.jobs.source(job) : null;
-    const items = await inventory(job.site);
+    const items = job.payload.article ? [] : await inventory(job.site);
     let g = job.plan?.generation as Generation | undefined;
+    if (!g && job.payload.article) {
+      const draft = job.payload.article as Record<string, unknown>;
+      const { revision } = await this.catalog(job);
+      g = {
+        ...draft,
+        action: 'compose',
+        kind: 'article',
+        reply: 'Codex',
+        sources: [],
+      };
+      await this.jobs.checkpoint(job, {
+        generation: g,
+        sourceRevision: revision,
+      });
+    }
     if (!g) {
       const history = await this.jobs.db.seoJob.findMany({
         where: {

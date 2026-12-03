@@ -11,6 +11,7 @@ test('consent binds PKCE, brand, current rights and submit/status to a single gr
     cookie = 'nora_access=fixture';
   const job = '36eb54bf-2453-493c-91df-a2da690e88af';
   let active = true;
+  let submission;
   const server = gateway(async (url, init) => {
     assert.equal(init.headers.cookie, cookie);
     if (url.endsWith('/sites'))
@@ -19,6 +20,12 @@ test('consent binds PKCE, brand, current rights and submit/status to a single gr
           sites: active ? [{ site, capabilities: ['read', 'draft'] }] : [],
         },
       });
+    if (url.endsWith('/editorial-context?offset=0'))
+      return Response.json({ data: { site, items: [], nextOffset: null } });
+    if (url.endsWith('/editorial-drafts')) {
+      submission = JSON.parse(init.body);
+      return Response.json({ data: { id: job } });
+    }
     if (url.endsWith('/jobs')) {
       assert.equal(JSON.parse(init.body).action, 'compose');
       return Response.json({ data: { id: job } });
@@ -92,12 +99,28 @@ test('consent binds PKCE, brand, current rights and submit/status to a single gr
   assert.equal((await call('tools/list', {}, 'nss')).status, 401);
   assert.deepEqual(
     (await (await call('tools/list')).json()).result.tools.map((t) => t.name),
-    ['seo_compose', 'seo_job_status'],
+    ['seo_site_context', 'seo_save_draft', 'seo_compose', 'seo_job_status'],
   );
   const tool = async (name, args) =>
     (await call('tools/call', { name, arguments: args })).json();
   assert.ok((await tool('seo_publish', {})).error);
   assert.ok((await tool('seo_job_status', { id: job })).error);
+  assert.equal(
+    JSON.parse((await tool('seo_site_context', {})).result.content[0].text)
+      .site,
+    site,
+  );
+  const article = {
+    title: 'عنوان',
+    body: 'متن اصلی با  دو فاصله',
+    sources: [{ url: 'https://example.org/a' }],
+  };
+  assert.equal(
+    JSON.parse((await tool('seo_save_draft', article)).result.content[0].text)
+      .id,
+    job,
+  );
+  assert.deepEqual(submission, { article });
   assert.ok(
     (await tool('seo_compose', { requestId: job, message: 'موضوع' })).result,
   );
