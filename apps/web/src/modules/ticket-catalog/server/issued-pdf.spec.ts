@@ -10,6 +10,8 @@ describe('issued report PDF', () => {
             ticketNumber: '001234',
             flightNumber: 'T-1',
             direction: 'RETURN',
+            reportStatus: 'ALLOCATED',
+            status: 'issued',
             issuedAt: '2026-10-01T21:00:00Z',
           },
         ],
@@ -20,6 +22,9 @@ describe('issued report PDF', () => {
     expect(html).toContain('&lt;script&gt;');
     expect(html).toContain('001234');
     expect(html).toContain('T-1');
+    expect(html).toContain('صادرشده');
+    expect(html).not.toContain('وضعیت خدمت');
+    expect(html).not.toContain('تخصیص‌یافته');
     expect(html).not.toContain('تعداد ردیف:');
     expect(html).toContain('برگشت');
     expect(html).toContain('break-inside:avoid');

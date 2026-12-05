@@ -1,3 +1,7 @@
+## Reservation report exports (PC-A, 2026-12-05)
+
+Removed the service-status column from reservation report Excel (all service types, including hotel-only) and PDF exports. The export filters and document status field retain their existing behavior.
+
 ## SEO management for the three storefronts (PC-B, 2026-12-02)
 
 The integrations workspace now has brand-scoped Persian chat, approval and rollback cards, manual destination selection for ambiguous links, verified public URL checks and technical PR review. The optional worker schedules catalog monitoring, audits, Google inspection and weekly drafting/reporting. The additive migration records permissions, durable operations, receipts from site changes and per-site usage reservations. Each storefront has a companion adapter change. Rollout instructions and a staged acceptance procedure are in [SEO management](tasks/SEO-MANAGEMENT-1202.md).
