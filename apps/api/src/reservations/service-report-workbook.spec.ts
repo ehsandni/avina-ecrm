@@ -67,13 +67,15 @@ it('counts identities across directions/services and keeps equal passenger names
   cell('C5', '2');
   expect(xml).toContain('2026-11-10 00:30');
   expect(xml).toContain('2026-11-10 03:00');
-  cell('T4', '2026-11-10');
-  cell('U4', '2026-11-14');
-  cell('V4', '4');
+  cell('S4', '2026-11-10');
+  cell('T4', '2026-11-14');
+  cell('U4', '4');
   expect(xml).toContain('تاریخ چک این هتل');
   expect(xml).toContain('تاریخ چک اوت هتل');
+  expect(xml).not.toContain('وضعیت خدمت');
+  expect(xml).not.toContain('تخصیص‌یافته');
   expect(xml).not.toContain('<pane');
-  expect(xml).toContain('autoFilter ref="A1:V5"');
+  expect(xml).toContain('autoFilter ref="A1:U5"');
   expect(xml).toContain(
     '<c r="A1" s="1" t="inlineStr"><is><t xml:space="preserve">شماره قرارداد</t>',
   );
@@ -93,7 +95,7 @@ it('counts identities across directions/services and keeps equal passenger names
   expect(rows[0]?.departureAt).toBe('2026-11-09T21:00:00Z');
 });
 it('exports only a filterable header for empty results, preserving formula safety', () => {
-  expect(sheet([])).toContain('autoFilter ref="A1:V1"');
+  expect(sheet([])).toContain('autoFilter ref="A1:U1"');
   const xml = sheet([row({ passengerDisplayName: '=HYPERLINK("test")' })]);
   expect(xml).not.toContain('<f>');
   expect(xml).toContain('=HYPERLINK(&quot;test&quot;)');
@@ -103,13 +105,16 @@ it('exports only hotel columns when the hotel service is selected', () => {
   const hotel = row({
     serviceKind: 'HOTEL',
     serviceTitle: 'Stay',
+    reportStatus: 'ALLOCATED',
     hotelName: 'Hotel',
     checkInDate: '2026-11-10',
     checkOutDate: '2026-11-14',
   });
 
   const xml = sheet([hotel], true);
-  expect(xml).toContain('autoFilter ref="A1:K2"');
+  expect(xml).toContain('autoFilter ref="A1:J2"');
+  expect(xml).not.toContain('وضعیت خدمت');
+  expect(xml).not.toContain('تخصیص‌یافته');
   expect(xml).toContain('تاریخ چک این هتل');
   expect(xml).toContain('تاریخ چک اوت هتل');
   expect(xml).toContain('2026-11-10</t>');
@@ -127,7 +132,7 @@ it('exports only hotel columns when the hotel service is selected', () => {
     expect(xml).not.toContain(flightData);
   }
 
-  expect(sheet([], true)).toContain('autoFilter ref="A1:K1"');
+  expect(sheet([], true)).toContain('autoFilter ref="A1:J1"');
 });
 
 it('formats defined Gregorian local time across UTC midnight and preserves date-only stays', () => {

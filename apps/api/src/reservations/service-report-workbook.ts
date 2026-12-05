@@ -38,7 +38,6 @@ const columns = [
   ['passengerCount', 'تعداد مسافران قرارداد در گزارش'],
   ['serviceKind', 'نوع خدمت'],
   ['serviceTitle', 'خدمت'],
-  ['reportStatus', 'وضعیت خدمت'],
   ['ticketNumber', 'شماره بلیط'],
   ['pnr', 'PNR'],
   ['issuedAt', 'تاریخ صدور / ثبت درخواست'],
@@ -63,7 +62,6 @@ const hotelColumnKeys = new Set<(typeof columns)[number][0]>([
   'passengerCount',
   'serviceKind',
   'serviceTitle',
-  'reportStatus',
   'issuedAt',
   'hotelName',
   'checkInDate',
@@ -101,12 +99,6 @@ export function buildServiceReportWorkbook(
         if (['issuedAt', 'departureAt', 'arrivalAt'].includes(key))
           return reportGregorianTime(value);
         if (key === 'serviceKind') return kinds[value] ?? value;
-        if (key === 'reportStatus')
-          return value === 'ALLOCATED'
-            ? 'تخصیص‌یافته'
-            : value === 'CANCELLED'
-              ? 'باطل‌شده'
-              : 'صادرشده';
         if (key === 'direction')
           return value === 'OUTBOUND'
             ? 'رفت'

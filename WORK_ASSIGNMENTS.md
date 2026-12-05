@@ -1,3 +1,7 @@
+## RESERVATION-REPORT-HIDE-STATUS-1205 — PC-A
+
+Reservation report Excel and PDF presentation and focused tests on codex/pc-a-reservation-report-hide-status-1205. No schema, dependency, shared API or runtime lock.
+
 ## PC-D · Finance-approved website travel documents
 
 PC-D · Site publication header navigation and removal of the disconnected-site notice. Web only.
