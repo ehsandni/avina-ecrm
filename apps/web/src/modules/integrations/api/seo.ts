@@ -179,6 +179,7 @@ export interface SeoObservation {
   state: ObservationState;
 }
 export interface ObservationList {
+  configurations?: { provider: string; configured: boolean | null }[];
   rows: SeoObservation[];
   health: {
     provider: string;

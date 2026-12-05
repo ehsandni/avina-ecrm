@@ -46,13 +46,16 @@ export function providerOrigin() {
     throw new Error('PROVIDER_ORIGIN_INVALID');
   return url.origin;
 }
-export async function callRunner(endpoint: 'run' | 'compose', body: unknown) {
+export async function callRunner(
+  endpoint: 'run' | 'compose' | 'configuration',
+  body: unknown,
+) {
   const token = process.env.SEO_TOOLS_TOKEN;
   if (!token || token.length < 32) throw new Error('SEO_TOOLS_NOT_CONFIGURED');
   const response = await fetch(new URL('/' + endpoint, providerOrigin()), {
     method: 'POST',
     redirect: 'error',
-    signal: AbortSignal.timeout(181000),
+    signal: AbortSignal.timeout(endpoint === 'configuration' ? 2000 : 181000),
     headers: {
       authorization: 'Bearer ' + token,
       'content-type': 'application/json',
@@ -423,6 +426,18 @@ export async function executeWorkflow(jobs: SeoJobs, job: Job) {
     ON CONFLICT(scope_key) DO UPDATE SET job_id=excluded.job_id,record_key=excluded.record_key,
       detail=excluded.detail,data=excluded.data,observed_at=excluded.observed_at
     WHERE excluded.observed_at>=seo_observations.observed_at`;
+  if (kind === 'monitor') {
+    // Drop bulky replay material only after the new provider job is terminal and 90 days old.
+    // Findings, assignments, source dates, and editorial version receipts remain available.
+    const cutoff = new Date(+job.created_at - 90 * 86400000);
+    await jobs.db
+      .$executeRaw`UPDATE seo_jobs SET plan=plan-'providers' WHERE site=${job.site} AND branch_id=${job.branch_id}::uuid
+      AND action='toolkit' AND state IN ('done','unverified','attention') AND plan ? 'providers' AND created_at<${cutoff}`;
+    await jobs.db
+      .$executeRaw`UPDATE seo_observations o SET data=o.data-'response' FROM seo_jobs j
+      WHERE j.id=o.job_id AND j.site=${job.site} AND j.branch_id=${job.branch_id}::uuid AND o.observed_at<${cutoff}
+      AND o.data ? 'response'`;
+  }
   const complete =
     output.providers.length > 0 &&
     output.providers.every((p) => p.status === 'observed');
@@ -458,7 +473,23 @@ export async function listObservations(
     FROM seo_observations o JOIN seo_jobs j ON j.id=o.job_id
     WHERE j.site=${site} AND j.branch_id=${cfg.branchId}::uuid AND o.data ? 'check'
     ORDER BY o.provider,o.observed_at DESC, (o.data->>'check'='observed') ASC,o.id`;
-  return { rows, health };
+  const settings =
+    cfg.providerWorkflows === true
+      ? await callRunner('configuration', {
+          site,
+          ga4PropertyId: cfg.ga4PropertyId,
+        }).catch(() => null)
+      : null;
+  const configurations = [...allowedProviders]
+    .filter((p) => p !== 'Rubi' && p !== 'Search Console')
+    .map((provider) => ({
+      provider,
+      configured:
+        typeof settings?.[provider] === 'boolean'
+          ? Boolean(settings[provider])
+          : null,
+    }));
+  return { rows, health, configurations };
 }
 
 export async function trackObservation(

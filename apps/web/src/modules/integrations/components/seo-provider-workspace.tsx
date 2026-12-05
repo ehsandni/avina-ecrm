@@ -267,6 +267,18 @@ export function ProviderWorkspace({
         <>
           <details>
             <summary>وضعیت اتصال ابزارها</summary>
+            <ul>
+              {result.configurations?.map((c) => (
+                <li key={c.provider}>
+                  {c.provider} ·
+                  {c.configured === null
+                    ? ' وضعیت تنظیمات در دسترس نیست'
+                    : c.configured
+                      ? ' پیکربندی شده'
+                      : ' نیازمند تنظیم'}
+                </li>
+              ))}
+            </ul>
             {!result.health.length && (
               <p>هنوز اتصالی برای این برند آزمایش نشده است.</p>
             )}

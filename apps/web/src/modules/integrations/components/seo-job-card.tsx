@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormField, Input } from '@/components/ui/form-controls';
 import { commerceWebsites } from '../site-publication-model';
-import type { SeoCommand, SeoJob, SeoSite } from '../api/seo';
+import type { JobResult, SeoCommand, SeoJob, SeoSite } from '../api/seo';
 
 export type Request = Omit<SeoCommand, 'requestId'>;
 export const providerStatus: Record<string, string> = {
@@ -197,6 +197,41 @@ function SearchRows({
   );
 }
 
+function MonthlyChange({
+  periods,
+}: {
+  periods: NonNullable<JobResult['periods']>;
+}) {
+  if (periods.length !== 2) return null;
+  const [current, previous] = periods.map((p) => ({
+    clicks:
+      p.search?.status === 'observed' && !p.search.limited
+        ? p.search.pages?.reduce((n, r) => n + r.clicks, 0)
+        : undefined,
+    visits:
+      p.analytics?.status === 'observed' && !p.analytics.sessions?.limited
+        ? p.analytics.sessions?.rows.reduce((n, r) => n + r.value, 0)
+        : undefined,
+    events:
+      p.analytics?.keyEvents?.status === 'observed' &&
+      !p.analytics.keyEvents.limited
+        ? p.analytics.keyEvents.rows.reduce((n, r) => n + r.value, 0)
+        : undefined,
+  }));
+  function delta(k: 'clicks' | 'visits' | 'events') {
+    const a = current?.[k],
+      b = previous?.[k];
+    return typeof a === 'number' && typeof b === 'number'
+      ? (a > b ? '+' : '') + fa(a - b)
+      : 'نامشخص';
+  }
+  return (
+    <p>
+      تغییر نسبت به ماه قبل · کلیک <bdi>{delta('clicks')}</bdi> · نشست ارگانیک{' '}
+      <bdi>{delta('visits')}</bdi> · رویداد موفق <bdi>{delta('events')}</bdi>
+    </p>
+  );
+}
 export function SeoJobCard({
   site,
   job,
@@ -511,6 +546,9 @@ export function SeoJobCard({
       {r?.periods && (
         <div className="text-sm">
           <p>منابع · Google Search Console و GA4</p>
+          {r.providerWorkflow === 'monthly' && (
+            <MonthlyChange periods={r.periods} />
+          )}
           {r.sourceDelayDays !== undefined && (
             <p>فاصلهٔ انتهای بازه تا امروز · {fa(r.sourceDelayDays)} روز</p>
           )}

@@ -93,6 +93,8 @@ function installTransport(workerOrigin: () => string | undefined) {
       expect(authorization).toBe('Bearer ' + modelKey);
       const input = JSON.parse(String(init?.body));
       expect(input.site).toBe('ghestiroo');
+      if (url.pathname === '/configuration')
+        return Response.json({ OpenSERP: true, OpenSEO: false });
       if (url.pathname === '/compose')
         return Response.json({ action: 'reply', reply: 'شواهد کافی نیست' });
       expect(url.pathname).toBe('/run');
@@ -748,6 +750,10 @@ describe
             .set('Cookie', cookie)
             .expect(200);
           expect(rows.body.rows).toHaveLength(1);
+          expect(rows.body.configurations).toContainEqual({
+            provider: 'OpenSERP',
+            configured: true,
+          });
           expect(rows.body.health).toEqual(
             expect.arrayContaining([
               expect.objectContaining({
@@ -805,6 +811,49 @@ describe
               { search: { status: 'observed' } },
             ],
           });
+          const expired = await jobs.insert(
+            'ghestiroo',
+            branchId,
+            'test:expired',
+            'toolkit',
+            'fixture',
+            { kind: 'technical' },
+          );
+          await db.client.seoJob.update({
+            where: { id: expired },
+            data: {
+              state: 'done',
+              created_at: new Date('2020-01-01'),
+              plan: { providers: { output: 'old' } },
+            },
+          });
+          await db.client.seoObservation.create({
+            data: {
+              job_id: expired,
+              record_key: 'old',
+              scope_key: randomUUID(),
+              kind: 'technical',
+              provider: 'CrawlSEO',
+              title: 'summary',
+              detail: 'summary',
+              data: { response: 'raw evidence', rule: 'seo' },
+              observed_at: new Date('2020-01-01'),
+            },
+          });
+          const monitor = await submit({
+            action: 'toolkit',
+            kind: 'monitor',
+            requestId: randomUUID(),
+          }).expect(201);
+          await processJob(monitor.body.id);
+          expect((await jobs.load(expired)).plan).toEqual({});
+          expect(
+            (
+              await db.client.seoObservation.findFirstOrThrow({
+                where: { job_id: expired },
+              })
+            ).data,
+          ).toEqual({ rule: 'seo' });
           const now = new Date('2025-03-01T04:00:00Z');
           await executor.schedule(now);
           await executor.schedule(now);

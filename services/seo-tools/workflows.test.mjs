@@ -99,6 +99,18 @@ test('real HTTP runner checks the token, brand and kind and calls the bound Open
     (await post({ ...input('nss', 'competitors'), kind: 'publish' })).status,
     400,
   );
+  const setup = await fetch(api + '/configuration', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + secret },
+    body: JSON.stringify({ site: 'nss', ga4PropertyId: '42' }),
+  });
+  assert.equal(setup.status, 200);
+  const configured = await setup.json();
+  assert.equal(configured.OpenSERP, true);
+  assert.equal(Object.keys(configured).length, 7);
+  assert.ok(
+    Object.values(configured).every((value) => typeof value === 'boolean'),
+  );
   const r = await post(input('nss', 'competitors'));
   assert.equal(r.status, 200);
   const o = await r.json();
