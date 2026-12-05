@@ -1,3 +1,7 @@
+## Linked Search Console reports for three storefronts (PC-B, 2026-12-05)
+
+The three verified Search Console domains are linked to their matching GA4 web streams. The SEO report can read Google Search clicks, impressions, click-through rate and average position for public landing pages through each confirmed link when direct Search Analytics returns an HTML 403. The report card links to the brand’s Search Console performance report for query details. Monthly reports count the pages received and keyword workflows keep missing query evidence explicit. This change uses the existing report storage.
+
 ## Reservation report exports (PC-A, 2026-12-05)
 
 Removed the service-status column from reservation report Excel (all service types, including hotel-only) and PDF exports. The export filters and document status field retain their existing behavior.

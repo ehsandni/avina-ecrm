@@ -11,6 +11,7 @@ class ApiFailure extends Error {
     readonly status: number,
     readonly reason: string,
     readonly retryAt?: string,
+    readonly htmlForbidden = false,
   ) {
     super(reason);
   }
@@ -131,6 +132,8 @@ async function google<T>(
       result.status,
       code,
       wait > 0 ? new Date(Date.now() + wait * 1000).toISOString() : undefined,
+      result.status === 403 &&
+        /^text\/html\b/i.test(result.headers.get('content-type') || ''),
     );
   }
   return (raw ? JSON.parse(raw) : {}) as T;
@@ -320,35 +323,102 @@ async function searchMetrics(
       limited: rows.length === 25000 || scoped.length > 500,
     };
   };
-  const [pages, queries] = await Promise.all([
-    fetchRows(['page']),
-    fetchRows(['page', 'query']),
-  ]);
-  return {
-    status: 'observed',
-    source: 'Search Console',
-    pages: pages.rows,
-    queries: queries.rows,
-    limited: pages.limited || queries.limited,
-  };
+  try {
+    const [pages, queries] = await Promise.all([
+      fetchRows(['page']),
+      fetchRows(['page', 'query']),
+    ]);
+    return {
+      status: 'observed',
+      source: 'Search Console',
+      pages: pages.rows,
+      queryStatus: 'observed',
+      queries: queries.rows,
+      limited: pages.limited || queries.limited,
+    };
+  } catch (error) {
+    const cfg = config(site);
+    if (
+      !(error instanceof ApiFailure && error.htmlForbidden) ||
+      !cfg.linkedSearchGa4PropertyId ||
+      String(cfg.linkedSearchGa4PropertyId) !== String(cfg.ga4PropertyId)
+    )
+      throw error;
+    return linkedSearchPages(site, period, selected);
+  }
 }
 
 type AnalyticsRow = {
   dimensionValues?: { value: string }[];
   metricValues?: { value: string }[];
 };
+function ga4ReportEndpoint(site: CommerceSite) {
+  const { ga4PropertyId } = config(site);
+  if (!/^\d+$/.test(String(ga4PropertyId ?? '')))
+    throw new ApiFailure(0, 'ga4_property_unverified');
+  return `https://analyticsdata.googleapis.com/v1beta/properties/${ga4PropertyId}:runReport`;
+}
+
+async function linkedSearchPages(
+  site: CommerceSite,
+  period: Period,
+  selected: Set<string> | null,
+) {
+  const metricNames = [
+    'organicGoogleSearchClicks',
+    'organicGoogleSearchImpressions',
+    'organicGoogleSearchClickThroughRate',
+    'organicGoogleSearchAveragePosition',
+  ];
+  const { rows = [], rowCount } = await google<{
+    rows?: AnalyticsRow[];
+    rowCount?: number;
+  }>(site, 'analytics.readonly', ga4ReportEndpoint(site), 'POST', {
+    dateRanges: [period],
+    dimensions: [{ name: 'landingPagePlusQueryString' }],
+    metrics: metricNames.map((name) => ({ name })),
+    orderBys: [
+      { metric: { metricName: 'organicGoogleSearchClicks' }, desc: true },
+      { metric: { metricName: 'organicGoogleSearchImpressions' }, desc: true },
+    ],
+    limit: '25000',
+  });
+  const pages: SearchRow[] = [];
+  for (const row of rows) {
+    const path = row.dimensionValues?.[0]?.value;
+    if (!path?.startsWith('/') || path.startsWith('//')) continue;
+    const url = scopedUrl(site, path, selected);
+    if (!url) continue;
+    const values = row.metricValues?.map(({ value }) =>
+      typeof value === 'string' && value.trim() ? Number(value) : NaN,
+    );
+    if (values?.length !== metricNames.length || !values.every(Number.isFinite))
+      throw new ApiFailure(0, 'google_search_metrics_invalid');
+    const [clicks, impressions, ctr, position] = values as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    pages.push({ keys: [url], clicks, impressions, ctr, position });
+  }
+  return {
+    status: 'observed',
+    source: 'Search Console via GA4',
+    searchConsoleProperty: property(site),
+    pages: pages.slice(0, 500),
+    queryStatus: 'unavailable',
+    limited: Number(rowCount) > rows.length || pages.length > 500,
+  };
+}
+
 async function analyticsMetrics(
   site: CommerceSite,
   period: Period,
   selected: Set<string> | null,
 ) {
   const cfg = config(site);
-  if (!/^\d+$/.test(String(cfg.ga4PropertyId ?? '')))
-    throw new ApiFailure(0, 'ga4_property_unverified');
-  const endpoint =
-    'https://analyticsdata.googleapis.com/v1beta/properties/' +
-    cfg.ga4PropertyId +
-    ':runReport';
+  const endpoint = ga4ReportEndpoint(site);
   const filter = (fieldName: string, value: string) => ({
     filter: { fieldName, stringFilter: { matchType: 'EXACT', value } },
   });
@@ -431,6 +501,8 @@ export async function googleReport(
   const complete = periods.every(
     (p) =>
       p.search.status === 'observed' &&
+      'queryStatus' in p.search &&
+      p.search.queryStatus === 'observed' &&
       p.analytics.status === 'observed' &&
       (!cfg.keyEvent ||
         ('keyEvents' in p.analytics &&
@@ -462,6 +534,12 @@ export async function googleReport(
         ? 'گزارش دو ماه تقویمی آماده است.'
         : complete
           ? 'گزارش جست‌وجو و ورودی طبیعی برای دو دورهٔ ۲۸ روزه آماده است.'
-          : 'گزارش آماده است. بعضی داده‌های گوگل در دسترس نبودند.',
+          : periods.some(
+                (p) =>
+                  'queryStatus' in p.search &&
+                  p.search.queryStatus === 'unavailable',
+              )
+            ? 'آمار صفحات از پیوند سرچ کنسول با آنالیتیکس دریافت شد. جزئیات عبارت‌های جست‌وجو در این مسیر در دسترس نیست.'
+            : 'گزارش آماده است. بعضی داده‌های گوگل در دسترس نبودند.',
   };
 }

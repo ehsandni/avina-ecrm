@@ -9880,5 +9880,6 @@
   "ابزارهای این سایت فعال نیستند.": "SEO tools are disabled for this site.",
   "اجرای گردش کار ابزارهای سئوی برند": "Run a brand SEO workflow",
   "کار سئو نامعتبر است.": "Invalid SEO workflow.",
-  "کنترل نسخهٔ پیش‌نویس": "Draft version checks"
+  "کنترل نسخهٔ پیش‌نویس": "Draft version checks",
+  "آمار صفحات از پیوند سرچ کنسول با آنالیتیکس دریافت شد. جزئیات عبارت‌های جست‌وجو در این مسیر در دسترس نیست.": "Page metrics came from the Search Console link to Analytics. Search query details are unavailable through this link."
 }
