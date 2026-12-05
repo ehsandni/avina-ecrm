@@ -9876,5 +9876,9 @@
   "Tagها": "Tags",
   "Timezone باید شناسه معتبر IANA باشد.": "Timezone must be a valid IANA identifier.",
   "version برای ویرایش آدرس الزامی است.": "version is required to edit the address.",
-  "version برای ویرایش الزامی است.": "version is required for editing."
+  "version برای ویرایش الزامی است.": "version is required for editing.",
+  "ابزارهای این سایت فعال نیستند.": "SEO tools are disabled for this site.",
+  "اجرای گردش کار ابزارهای سئوی برند": "Run a brand SEO workflow",
+  "کار سئو نامعتبر است.": "Invalid SEO workflow.",
+  "کنترل نسخهٔ پیش‌نویس": "Draft version checks"
 }

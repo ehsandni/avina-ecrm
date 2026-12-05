@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/form-controls';
+import { DatePicker } from '@/components/ui/date-picker';
+import { FormField, Input } from '@/components/ui/form-controls';
 import {
   seoApi,
   workflowLabels,
@@ -112,14 +113,9 @@ function Finding({
               ))}
             </select>
           </label>
-          <label>
-            موعد{' '}
-            <Input
-              type="date"
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-            />
-          </label>
+          <FormField label="موعد">
+            <DatePicker aria-label="موعد" value={due} onChange={setDue} />
+          </FormField>
           <Button type="button" disabled={pending} onClick={() => void save()}>
             ثبت پیگیری به نام من
           </Button>
