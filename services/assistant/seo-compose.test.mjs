@@ -250,3 +250,30 @@ test('one publisher cannot produce a reviewable article even with several result
   assert.equal(result.action, 'reply');
   assert.equal(result.body, undefined);
 });
+
+test('Rubi runs a scoped, structured editorial playbook without tools', async () => {
+  const input = {
+    mode: 'playbook',
+    site: 'nss',
+    kind: 'outreach',
+    instructions: ['Use the supplied prospect for a private outreach draft.'],
+    evidence: { site: 'nss', results: [] },
+  };
+  const expected = {
+    rows: [{ title: 'پیشنهاد', detail: 'پیش‌نویس', url: '', target: '' }],
+  };
+  const runner = model(expected, (dest, init) => {
+    assert.equal(new URL(dest).hostname, 'api.groq.com');
+    const req = JSON.parse(init.body);
+    assert.equal(req.model, 'openai/gpt-oss-120b');
+    assert.equal(req.tools, undefined);
+    assert.deepEqual(
+      JSON.parse(req.messages[1].content).workflow,
+      input.instructions,
+    );
+  });
+  const result = await runner.compose(seoInput(input));
+  assert.deepEqual(result.value, expected);
+  assert.throws(() => seoInput({ ...input, evidence: { site: 'ghestiroo' } }));
+  await assert.rejects(() => model({ rows: [{}] }).compose(seoInput(input)));
+});

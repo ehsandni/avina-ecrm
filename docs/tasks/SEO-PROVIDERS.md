@@ -7,7 +7,7 @@
 | [CrawlSEO](https://github.com/crawlseo/crawlseo) | MCP خواندنی، توکن و شناسهٔ سایت | آخرین خزش، مشکلات، Core Web Vitals و فرصت‌ها. خزش دوره‌ای را در خود CrawlSEO تنظیم کنید. |
 | [OpenSERP](https://github.com/karust/openserp) | HTTP، آدرس پایهٔ نمونهٔ خودمیزبان | نمونهٔ نتایج فارسی، رتبه و رقیب، استخراج متن منابع و بررسی اشارهٔ برند |
 | [OpenSEO](https://github.com/every-app/open-seo) | MCP با توکن و پروژهٔ جدا برای هر برند، به‌علاوهٔ مهارت keyword-clustering | خوشه و نیت، پروفایل بک‌لینک و دامنه‌های ارجاع‌دهنده. تحلیل تجاری به اعتبار DataForSEO نیاز دارد. |
-| [SEO Machine](https://github.com/TheCraigHewitt/seomachine) | فرمان‌های مشخص upstream در Claude Code با خروجی JSON | بریف، نگارش فارسی، بازنویسی و پیشنهاد لینک داخلی |
+| [SEO Machine](https://github.com/TheCraigHewitt/seomachine) | دستورالعمل‌های نسخهٔ مشخص با خروجی JSON در دستیار روبی یا Claude Code | بریف، نگارش فارسی، بازنویسی و پیشنهاد لینک داخلی |
 | [SquirrelScan](https://github.com/squirrelscan/squirrelscan) | باینری رسمی محلی | بررسی محدود صفحات با قواعد محتوا، خزش، تصویر، لینک و عملکرد |
 | [BeyondSEO](https://github.com/beyondtahir/beyondseo) | دو playbook روابط عمومی و پیگیری در اجراکنندهٔ مدل | پیشنهاد ناشر و پیش‌نویس مکاتبه برای مسئول پیگیری |
 | [Google Analytics MCP](https://github.com/googleanalytics/google-analytics-mcp) | Streamable HTTP با OAuth خواندنی و Property همان برند | نشست ارگانیک و رویداد موفق، با فیلتر hostname و کانال |
@@ -50,3 +50,5 @@ pnpm --filter @nora/api test --run test/seo-workflow.spec.ts
 ```
 
 برای آزمون یکپارچهٔ Nest، متغیر `RUBI_SEO_TEST_DATABASE_URL` باید به یک PostgreSQL محلی و مهاجرت‌یافته با نام `seo_workflow_test_*` روی پورت آزمایشی اشاره کند. `RUBI_SEO_TEST_REDIS_URL` مسیر Redis محلی تست BullMQ است.
+
+اجراکننده با تنظیم SEO_MODEL_BASE_URL و SEO_MODEL_TOKEN همان دستورالعمل‌های SEO Machine و BeyondSEO را از طریق مدل پیکربندی‌شدهٔ دستیار سئوی روبی اجرا می‌کند. کنترل سهمیه و اعتبارسنجی منابع در روبی انجام می‌شود. کلید Groq در دستیار می‌ماند. مکاتبات تولیدشده پیش‌نویس هستند.

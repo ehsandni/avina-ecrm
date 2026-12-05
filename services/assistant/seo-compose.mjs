@@ -1,3 +1,9 @@
+import {
+  readPlaybook,
+  playbookPolicy,
+  playbookSchema,
+  matchesPlaybookSchema,
+} from './seo-playbook.mjs';
 import { timingSafeEqual } from 'node:crypto';
 import { boundedAgentJson } from './agent-provider.mjs';
 import { ServiceError } from './errors.mjs';
@@ -93,6 +99,8 @@ function source(raw, site) {
 }
 
 export function seoInput(raw) {
+  if (plain(raw) && raw.mode === 'playbook' && origins.has(raw.site))
+    return readPlaybook(raw);
   if (!plain(raw) || !origins.has(raw.site) || !string(raw.message, 1, 8000))
     inputError();
   const history = raw.history ?? [];
@@ -274,6 +282,16 @@ export function seoComposer(
           modelError();
         }
         return value;
+      }
+      if (input.mode === 'playbook') {
+        const schema = playbookSchema(input.kind);
+        const value = await ask(playbookPolicy, {
+          workflow: input.instructions,
+          evidence: input.evidence,
+          schema,
+        });
+        if (!matchesPlaybookSchema(schema, value)) modelError();
+        return { value, provider: 'Groq', model: 'openai/gpt-oss-120b' };
       }
       if (!input.research) return output(await ask(system, input), input);
       const pages = await researchArticle(input.message, search, ask, signal);

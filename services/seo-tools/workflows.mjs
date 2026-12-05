@@ -1,3 +1,4 @@
+import { rowsSchema, articleSchema } from '../assistant/seo-playbook.mjs';
 import { callMcp, boundedText } from './transport.mjs';
 import { skill, squirrel, draftScan } from './local-tools.mjs';
 
@@ -10,42 +11,6 @@ import { publishers as facts } from '../assistant/seo-research.mjs';
 const services = { mcp: callMcp, skill, squirrel, fetch };
 const text = (v, max = 600) =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
-const string = { type: 'string' };
-const fields = (properties, required = Object.keys(properties)) => ({
-  type: 'object',
-  additionalProperties: false,
-  properties,
-  required,
-});
-const rowsSchema = fields({
-  rows: {
-    type: 'array',
-    maxItems: 15,
-    items: fields({
-      title: string,
-      detail: string,
-      url: string,
-      target: string,
-    }),
-  },
-});
-const articleSchema = fields({
-  action: { type: 'string', enum: ['compose', 'reply'] },
-  reply: string,
-  kind: { type: 'string', enum: ['article', 'guide'] },
-  title: string,
-  slug: string,
-  body: string,
-  summary: string,
-  metaTitle: string,
-  metaDescription: string,
-  sources: { type: 'array', items: string },
-  evidence: {
-    type: 'array',
-    items: fields({ id: { type: 'integer' }, quote: string }),
-  },
-});
-
 export function httpsUrl(value, base) {
   try {
     const u = new URL(value, base);
