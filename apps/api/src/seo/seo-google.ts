@@ -93,6 +93,9 @@ async function token(site: CommerceSite, scope: string) {
   return body.access_token;
 }
 
+export const analyticsReadToken = (site: CommerceSite) =>
+  token(site, 'analytics.readonly');
+
 async function google<T>(
   site: CommerceSite,
   scope: string,
@@ -401,7 +404,11 @@ async function analyticsMetrics(
   return { status: 'observed', source: 'GA4', sessions, keyEvents };
 }
 
-export async function googleReport(site: CommerceSite, urls?: string[]) {
+export async function googleReport(
+  site: CommerceSite,
+  urls?: string[],
+  windows?: Period[],
+) {
   const cfg = config(site);
   const timeZone = cfg.timeZone || 'Asia/Tehran';
   const selected = urls
@@ -413,7 +420,7 @@ export async function googleReport(site: CommerceSite, urls?: string[]) {
       )
     : null;
   const periods = await Promise.all(
-    dateWindows(timeZone).map(async (period) => {
+    (windows ?? dateWindows(timeZone)).map(async (period) => {
       const [search, analytics] = await Promise.all([
         searchMetrics(site, period, selected).catch(failure),
         analyticsMetrics(site, period, selected).catch(failure),
@@ -447,10 +454,14 @@ export async function googleReport(site: CommerceSite, urls?: string[]) {
     checkedAt: new Date().toISOString(),
     timeZone,
     periods,
-    sourceDelayDays: 3,
+    ...(windows ? {} : { sourceDelayDays: 3 }),
     ...(retryAt ? { retryAt } : {}),
-    reply: complete
-      ? 'گزارش جست‌وجو و ورودی طبیعی برای دو دورهٔ ۲۸ روزه آماده است.'
-      : 'گزارش آماده است. بعضی داده‌های گوگل در دسترس نبودند.',
+    complete,
+    reply:
+      complete && windows
+        ? 'گزارش دو ماه تقویمی آماده است.'
+        : complete
+          ? 'گزارش جست‌وجو و ورودی طبیعی برای دو دورهٔ ۲۸ روزه آماده است.'
+          : 'گزارش آماده است. بعضی داده‌های گوگل در دسترس نبودند.',
   };
 }

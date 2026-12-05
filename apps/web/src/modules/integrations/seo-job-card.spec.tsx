@@ -2,7 +2,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { linkResolutionCommand, SeoJobCard } from './components/seo-job-card';
 import { SiteChat } from './components/seo-workspace';
-import { chatCommand, type SeoJob, type SeoSite } from './api/seo';
+import {
+  chatCommand,
+  workflowLabels,
+  type SeoJob,
+  type SeoSite,
+} from './api/seo';
 
 const site: SeoSite = {
   site: 'nss',
@@ -222,4 +227,30 @@ it('displays the retrieved evidence in the article approval card', () => {
   });
   for (const text of [ref.url, ref.quote, ref.title, ref.publisher])
     expect(html).toContain(text);
+});
+
+it('exposes all ten provider workflows only for an enabled brand and labels partial evidence', () => {
+  const render = (enabled: boolean) =>
+    renderToStaticMarkup(
+      <SiteChat
+        site={{ ...site, providerWorkflows: enabled }}
+        refreshSites={() => {}}
+      />,
+    );
+  expect(render(false)).not.toContain('گردش‌کارهای سئو');
+  for (const name of Object.values(workflowLabels))
+    expect(render(true)).toContain(name);
+  const html = card({
+    ...draft,
+    state: 'unverified',
+    result: {
+      providerWorkflow: 'technical',
+      providerChecks: [
+        { provider: 'CrawlSEO', status: 'unavailable', at: '2025-03-01' },
+      ],
+      observationCount: 0,
+    },
+  });
+  expect(html).toContain('بخشی از داده‌ها در دسترس نیست');
+  expect(html).toContain('CrawlSEO');
 });

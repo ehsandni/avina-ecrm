@@ -19,6 +19,7 @@ export const capabilities = [
 ] as const;
 export type Capability = (typeof capabilities)[number];
 export type Action =
+  | 'toolkit'
   | 'chat'
   | 'audit'
   | 'resolveLink'
@@ -100,7 +101,7 @@ export function authorize(
 export function permission(action: Action): Capability {
   if (action === 'technical' || action === 'approveTechnical') return 'manage';
   if (action === 'publish' || action === 'rollback') return action;
-  if (action === 'compose' || action === 'refresh' || action === 'resolveLink')
+  if (['compose', 'refresh', 'resolveLink', 'toolkit'].includes(action))
     return 'draft';
   return 'read';
 }

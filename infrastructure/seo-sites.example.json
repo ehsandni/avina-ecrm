@@ -3,6 +3,8 @@
     "enabled": true,
     "allowWrites": false,
     "schedule": false,
+    "providerWorkflows": false,
+    "writer": "rubi",
     "searchConsoleProperty": "sc-domain:jahanbastan.ir",
     "ga4PropertyId": "REPLACE_WITH_NUMERIC_PROPERTY_ID",
     "keyEvent": "REPLACE_AFTER_VERIFYING_EVENT",
@@ -19,6 +21,8 @@
     "enabled": true,
     "allowWrites": false,
     "schedule": false,
+    "providerWorkflows": false,
+    "writer": "rubi",
     "searchConsoleProperty": "sc-domain:ghestiroo.ir",
     "timeZone": "Asia/Tehran"
   },
@@ -26,6 +30,8 @@
     "enabled": true,
     "allowWrites": false,
     "schedule": false,
+    "providerWorkflows": false,
+    "writer": "rubi",
     "searchConsoleProperty": "sc-domain:niyayeshseir.ir",
     "timeZone": "Asia/Tehran"
   }

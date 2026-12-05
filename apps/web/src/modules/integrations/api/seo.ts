@@ -6,6 +6,7 @@ export interface SeoSite {
   name: string;
   capabilities: string[];
   paused: boolean;
+  providerWorkflows?: boolean;
   readiness?: {
     adapterConfigured: boolean;
     modelConfigured: boolean;
@@ -31,6 +32,16 @@ export interface Repair {
 }
 export interface JobResult {
   checkedAt?: string;
+  providerWorkflow?: Workflow;
+  providerUsage?: { provider: string; usd: number }[];
+  modelUsage?: { usd: number };
+  providerChecks?: {
+    provider: string;
+    status: string;
+    at: string;
+    reason?: string;
+  }[];
+  observationCount?: number;
   sourceDelayDays?: number;
   changed?: Array<{ url: string; at: string }>;
   pageLimitReached?: boolean;
@@ -130,8 +141,52 @@ export interface SeoJob {
   message: string;
   state: string;
   created_at: string;
+  qa?: {
+    id: string;
+    state: string;
+    error?: string | null;
+    result: JobResult | null;
+  };
   result?: JobResult | null;
   error?: string | null;
+}
+export const workflowLabels = {
+  monitor: 'پایش ورودی و ایندکس',
+  keywords: 'تحقیق کلمات',
+  competitors: 'تحلیل رقبا',
+  technical: 'ممیزی فنی',
+  calendar: 'تقویم و بریف محتوا',
+  preflight: 'کنترل کیفیت انتشار',
+  refresh: 'فرصت‌های بازنویسی',
+  links: 'لینک‌های داخلی',
+  outreach: 'پیگیری لینک‌های خارجی',
+  monthly: 'گزارش ماهانه',
+} as const;
+export type Workflow = keyof typeof workflowLabels;
+export type ObservationState = 'open' | 'in_progress' | 'done';
+export interface SeoObservation {
+  id: string;
+  job_id: string;
+  kind: Workflow;
+  provider: string;
+  title: string;
+  detail: string;
+  url: string | null;
+  observed_at: string;
+  owner_id: string | null;
+  due_date: string | null;
+  data: Record<string, unknown>;
+  state: ObservationState;
+}
+export interface ObservationList {
+  rows: SeoObservation[];
+  health: {
+    provider: string;
+    status: string;
+    detail: string;
+    observed_at: string;
+    last_success: string | null;
+  }[];
 }
 export type TechnicalKind =
   'robots_sitemap' | 'article_canonical' | 'sitemap_completeness';
@@ -140,6 +195,7 @@ export interface SeoCommand {
     | 'compose'
     | 'chat'
     | 'audit'
+    | 'toolkit'
     | 'resolveLink'
     | 'report'
     | 'inspect'
@@ -153,7 +209,7 @@ export interface SeoCommand {
   sourceJobId?: string;
   expectedVersion?: string;
   url?: string;
-  kind?: TechnicalKind;
+  kind?: TechnicalKind | Workflow;
   resourceId?: string;
   fromUrl?: string;
   toUrl?: string;
@@ -164,6 +220,30 @@ export const seoApi = {
     request<{ sites: SeoSite[] }>('/seo/sites', signal ? { signal } : {}),
   jobs: (site: CommerceWebsiteCode, signal: AbortSignal) =>
     request<{ jobs: SeoJob[] }>(`/seo/${site}/jobs`, { signal }),
+  observations: (
+    site: CommerceWebsiteCode,
+    kind: Workflow,
+    signal: AbortSignal,
+  ) =>
+    request<ObservationList>('/seo/' + site + '/observations?kind=' + kind, {
+      signal,
+    }),
+  track: (
+    site: CommerceWebsiteCode,
+    id: string,
+    state: ObservationState,
+    dueDate: string | null,
+  ) =>
+    request<{ id: string }>('/seo/' + site + '/observations/' + id, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ state, dueDate }),
+    }),
+  observationJob: (
+    site: CommerceWebsiteCode,
+    id: string,
+    signal: AbortSignal,
+  ) => request<SeoJob>('/seo/' + site + '/jobs/' + id, { signal }),
   enqueue: async (
     site: CommerceWebsiteCode,
     { action, ...args }: SeoCommand,

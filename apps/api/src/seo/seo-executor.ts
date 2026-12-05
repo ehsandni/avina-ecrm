@@ -6,6 +6,13 @@ import { catalogDeliveryReceipt } from '../site-commerce/catalog-delivery-receip
 import { stableFingerprint } from '../site-commerce/site-commerce.policy';
 import { SeoJobs } from './seo-jobs';
 import {
+  callRunner,
+  executeWorkflow,
+  monthlyWindows,
+  workflowNames,
+  type Workflow,
+} from './seo-providers';
+import {
   adapter,
   authorize,
   config,
@@ -207,6 +214,30 @@ export class SeoExecutor {
         'گزارش هفتگی عملکرد',
         {},
       );
+      if (cfg.providerWorkflows === true) {
+        const month = monthlyWindows(at, cfg.timeZone || 'Asia/Tehran')[0]!
+          .endDate;
+        const batch: Array<[Workflow, string]> = [
+          ['monitor', day],
+          ['keywords', week],
+          ['competitors', week],
+          ['technical', week],
+          ['refresh', week],
+          ['links', week],
+          ['outreach', week],
+          ['calendar', month],
+          ['monthly', month],
+        ];
+        for (const [kind, period] of batch)
+          await this.jobs.insert(
+            site,
+            cfg.branchId,
+            ['tools', kind, period].join(':'),
+            'toolkit',
+            workflowNames[kind],
+            { kind },
+          );
+      }
       if (!paused)
         await this.jobs.insert(
           site,
@@ -237,18 +268,67 @@ export class SeoExecutor {
             )
           : null;
       const cfg = actor
-        ? authorize(actor, job.site, permission(job.action))
+        ? authorize(
+            actor,
+            job.site,
+            job.action === 'toolkit' &&
+              job.payload.parentJobId &&
+              job.payload.kind === 'preflight'
+              ? 'read'
+              : permission(job.action),
+          )
         : config(job.site);
       if (
         cfg.branchId !== job.branch_id ||
         (!actor &&
           (!cfg.schedule ||
-            !['audit', 'compose', 'inspect', 'report', 'refresh'].includes(
-              job.action,
-            )))
+            ![
+              'audit',
+              'compose',
+              'inspect',
+              'report',
+              'refresh',
+              'toolkit',
+            ].includes(job.action)))
       )
         throw new Error('AUTHORITY_CHANGED');
       const result = await this.execute(job, actor);
+      const item = result.item as Item | undefined;
+      if (
+        cfg.providerWorkflows === true &&
+        item?.url &&
+        item.version &&
+        (result.reviewable ||
+          (job.action === 'publish' && result.verified === true))
+      ) {
+        const draft = Boolean(result.reviewable);
+        const patch = (result.patch || {}) as Record<string, unknown>;
+        const fields = { ...item.data, ...patch };
+        const editorial = Object.fromEntries(
+          ['title', 'body', 'metaTitle', 'metaDescription'].map((k) => [
+            k,
+            String(fields[k] || '')
+              .trim()
+              .slice(0, k === 'body' ? 20000 : 350),
+          ]),
+        );
+        await this.jobs.insert(
+          job.site,
+          job.branch_id,
+          'qa:' + job.id,
+          'toolkit',
+          workflowNames.preflight,
+          {
+            kind: 'preflight',
+            parentJobId: job.id,
+            stage: draft ? 'draft' : 'live',
+            version: item.version,
+            url: item.url,
+            ...(draft ? { editorial } : {}),
+          },
+          actor ?? undefined,
+        );
+      }
       const state = result.reviewable
         ? 'review'
         : result.verified === false
@@ -420,6 +500,8 @@ export class SeoExecutor {
   ): Promise<Result> {
     const { site } = job;
     switch (job.action) {
+      case 'toolkit':
+        return executeWorkflow(this.jobs, job);
       case 'resolveLink': {
         const source = await this.jobs.load(String(job.payload.sourceJobId));
         if (source.site !== site || source.branch_id !== job.branch_id)
@@ -817,69 +899,109 @@ export class SeoExecutor {
             .filter((s): s is string => !!s && s.length < 500),
         ),
       ].slice(0, 25);
-      const target = source
+      let targetItem = source?.item;
+      if (job.action === 'compose' && job.payload.url && !targetItem) {
+        const requested = publicUrl(job.site, String(job.payload.url));
+        const match = items.find(
+          (i) =>
+            i.data.state === 'published' &&
+            i.url &&
+            new URL(i.url, cfg.origin).href === requested,
+        );
+        if (!match) throw new Error('TARGET_NOT_EDITABLE');
+        targetItem = await adapter<Item>(job.site, 'read', {
+          resourceId: match.resourceId,
+          data: {},
+        });
+      }
+      const target = targetItem
         ? {
-            ...publicRecord(source.item),
+            ...publicRecord(targetItem),
             data: {
-              ...publicRecord(source.item).data,
-              body: source.item.data.body?.slice(0, 10000),
+              ...publicRecord(targetItem).data,
+              body: targetItem.data.body?.slice(0, 10000),
             },
           }
         : undefined;
-      const origin = new URL(
-        process.env.SEO_MODEL_BASE_URL ||
-          process.env.ASSISTANT_SERVICE_URL ||
-          'http://127.0.0.1:4300',
-      );
-      const secret = process.env.SEO_MODEL_TOKEN;
-      if (
-        !secret ||
-        secret.length < 32 ||
-        (!['localhost', '127.0.0.1'].includes(origin.hostname) &&
-          origin.protocol !== 'https:')
-      )
-        throw new Error('MODEL_NOT_CONFIGURED');
-      await this.jobs.reserve(job, 'model', cfg.dailyModelLimit ?? 15);
-      const r = await fetch(new URL('/internal/seo/compose', origin), {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(190000),
-        headers: {
-          authorization: 'Bearer ' + secret,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          site: job.site,
-          message: job.message,
-          research: job.action === 'compose',
-          history: history.reverse().flatMap((h) => [
-            { role: 'user', content: h.message.slice(0, 400) },
-            {
-              role: 'assistant',
-              content: String((h.result as Result)?.reply ?? '').slice(0, 450),
-            },
-          ]),
-          context: records.map((i) => ({
-            ...publicRecord(i),
-            resourceId: editable.has(i.resourceId) ? i.resourceId : undefined,
-          })),
-          target,
-          queries,
-        }),
-      });
-      if (!r.ok) {
-        const failure = (await r.json().catch(() => null)) as {
-          error?: { code?: string };
-        } | null;
-        const code = failure?.error?.code;
-        if (
-          code === 'SEO_RESEARCH_NOT_CONFIGURED' ||
-          code === 'SEO_RESEARCH_UNAVAILABLE'
-        )
-          throw new Error(code);
-        throw new Error('MODEL_' + r.status);
+      let message = job.message;
+      if (!actor && job.action === 'compose' && cfg.writer === 'seo-machine') {
+        const briefs = await this.jobs.db.seoObservation.findMany({
+          where: {
+            kind: 'calendar',
+            state: { not: 'done' },
+            provider: 'SEO Machine',
+            job: { site: job.site, branch_id: job.branch_id },
+            NOT: { title: 'SEO Machine' },
+          },
+          orderBy: [{ observed_at: 'desc' }, { id: 'asc' }],
+          take: 8,
+          select: { title: true, detail: true },
+        });
+        const pick = briefs.length
+          ? briefs[Math.floor(+job.created_at / (7 * dayMs)) % briefs.length]
+          : undefined;
+        const topic = pick?.title || queries[0] || records[0]?.data.title;
+        if (topic) message = topic + '\n' + (pick?.detail || job.message);
       }
-      g = (await r.json()) as Generation;
+      const requestBody = {
+        site: job.site,
+        message,
+        research: job.action === 'compose',
+        history: history.reverse().flatMap((h) => [
+          { role: 'user', content: h.message.slice(0, 400) },
+          {
+            role: 'assistant',
+            content: String((h.result as Result)?.reply ?? '').slice(0, 450),
+          },
+        ]),
+        context: records.map((i) => ({
+          ...publicRecord(i),
+          resourceId: editable.has(i.resourceId) ? i.resourceId : undefined,
+        })),
+        target,
+        queries,
+      };
+      await this.jobs.reserve(job, 'model', cfg.dailyModelLimit ?? 15);
+      if (job.action === 'compose' && cfg.writer === 'seo-machine') {
+        g = (await callRunner('compose', requestBody)) as Generation;
+      } else {
+        const origin = new URL(
+          process.env.SEO_MODEL_BASE_URL ||
+            process.env.ASSISTANT_SERVICE_URL ||
+            'http://127.0.0.1:4300',
+        );
+        const secret = process.env.SEO_MODEL_TOKEN;
+        if (
+          !secret ||
+          secret.length < 32 ||
+          (!['localhost', '127.0.0.1'].includes(origin.hostname) &&
+            origin.protocol !== 'https:')
+        )
+          throw new Error('MODEL_NOT_CONFIGURED');
+        const r = await fetch(new URL('/internal/seo/compose', origin), {
+          method: 'POST',
+          redirect: 'error',
+          signal: AbortSignal.timeout(190000),
+          headers: {
+            authorization: 'Bearer ' + secret,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+        });
+        if (!r.ok) {
+          const failure = (await r.json().catch(() => null)) as {
+            error?: { code?: string };
+          } | null;
+          const code = failure?.error?.code;
+          if (
+            code === 'SEO_RESEARCH_NOT_CONFIGURED' ||
+            code === 'SEO_RESEARCH_UNAVAILABLE'
+          )
+            throw new Error(code);
+          throw new Error('MODEL_' + r.status);
+        }
+        g = (await r.json()) as Generation;
+      }
       if (!['reply', 'compose', 'audit', 'report'].includes(g.action))
         throw new Error('MODEL_INVALID_OUTPUT');
       if (
@@ -891,9 +1013,14 @@ export class SeoExecutor {
       await this.jobs.checkpoint(job, {
         generation: g,
         sourceRevision: ctx?.version ?? null,
+        ...(targetItem ? { targetVersion: targetItem.version } : {}),
       });
     }
-    if (g.action === 'reply') return { reply: g.reply };
+    if (g.action === 'reply')
+      return {
+        reply: g.reply,
+        ...(g.modelUsage ? { modelUsage: g.modelUsage } : {}),
+      };
     if (g.action === 'report') return googleReport(job.site);
     if (g.action === 'audit') {
       return this.execute({ ...job, action: 'audit' }, actor);
@@ -913,6 +1040,7 @@ export class SeoExecutor {
           patch: cmd.body.data,
           sources: g.sources,
           ...(g.researchSources ? { researchSources: g.researchSources } : {}),
+          ...(g.modelUsage ? { modelUsage: g.modelUsage } : {}),
           revision: job.plan.sourceRevision,
           reply: 'پیش‌نویس ذخیره شد و آمادهٔ بازبینی است.',
         };
@@ -935,6 +1063,7 @@ export class SeoExecutor {
         patch: cmd.body.data,
         sources: g.sources,
         ...(g.researchSources ? { researchSources: g.researchSources } : {}),
+        ...(g.modelUsage ? { modelUsage: g.modelUsage } : {}),
         revision,
         reply: 'پیش‌نویس ذخیره شد و آمادهٔ بازبینی است.',
       };
@@ -962,7 +1091,14 @@ export class SeoExecutor {
       if (typeof g[k] === 'string' && g[k]) patch[k] = g[k] as string;
     if (!patch.title || !patch.body || !patch.summary)
       throw new Error('MODEL_DRAFT_INCOMPLETE');
-    if (target && old && target.version !== old.version && !job.plan?.saved)
+    if (
+      target &&
+      old &&
+      (target.version !== old.version ||
+        (job.plan?.targetVersion &&
+          target.version !== job.plan.targetVersion)) &&
+      !job.plan?.saved
+    )
       throw new Error('SITE_409');
     // Reviews of live resources are immutable local proposals until publication is approved.
     if (target?.data.state === 'published' || target?.data.kind === 'tour') {
@@ -978,6 +1114,7 @@ export class SeoExecutor {
         patch,
         sources: g.sources,
         ...(g.researchSources ? { researchSources: g.researchSources } : {}),
+        ...(g.modelUsage ? { modelUsage: g.modelUsage } : {}),
         revision,
         reply: 'تغییر پیشنهادی آمادهٔ بازبینی است.',
       };
@@ -1021,6 +1158,7 @@ export class SeoExecutor {
       patch,
       sources: g.sources,
       ...(g.researchSources ? { researchSources: g.researchSources } : {}),
+      ...(g.modelUsage ? { modelUsage: g.modelUsage } : {}),
       revision,
       reply: 'پیش‌نویس ذخیره شد و آمادهٔ بازبینی است.',
     };

@@ -18,6 +18,7 @@ import {
 } from '../api/seo';
 import { IntegrationsApiError } from '../api/client';
 import { commerceWebsites } from '../site-publication-model';
+import { ProviderWorkspace } from './seo-provider-workspace';
 import { SeoJobCard, states, type Request } from './seo-job-card';
 
 function message(error: unknown) {
@@ -329,6 +330,22 @@ export function SiteChat({
         )}
       </div>
       <ConnectionReadiness site={site} refresh={refreshSites} />
+      {site.providerWorkflows && (
+        <ProviderWorkspace
+          key={site.site}
+          site={site}
+          busy={busy}
+          submit={submit}
+          selectJob={choose}
+          refreshKey={
+            jobs
+              ?.filter((j) => j.action === 'toolkit')
+              .slice(0, 12)
+              .map((j) => j.id + j.state)
+              .join('|') || ''
+          }
+        />
+      )}
       <details className="rounded-xl border border-border p-3">
         <summary>ابزارهای سایت</summary>
         <div className="mt-3 grid gap-3">
