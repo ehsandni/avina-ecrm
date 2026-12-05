@@ -10990,3 +10990,5 @@ The source atlas includes both Codex editorial routes. Regeneration and the disc
 ## SEO provider workflows (PC-B, 2026-12-05)
 
 The three brand workspaces support ten recurring workflows and a selectable research-backed writer. Findings retain their source, observation time, assignee and due date across repeat runs. The additive `20261205090000_seo_observations` migration, private provider configuration and opt-in per-site rollout are described in [SEO providers](tasks/SEO-PROVIDERS.md). The local acceptance suite uses isolated PostgreSQL and Redis and synthetic site/provider responses. The source atlas includes the observation model and read/tracking routes. Production credentials and activation are environment-specific.
+
+The SEO runner reads SquirrelScan's JSON export from a private file and applies its 12 MiB output limit. A 20-page audit produced a valid report through this export. The process test also covers incomplete console output, cleanup and oversized reports.

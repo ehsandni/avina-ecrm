@@ -13854,3 +13854,5 @@ PC-B · HR attendance export filters and Radan polling · 2026-12-03.
 ## SEO provider workflows · PC-B · 2026-12-05
 
 Implemented the three-brand SEO workspace, provider runner, optional Compose sources, job scheduling and additive observation migration. Provider calls and trials use the existing publishing and approval contracts. Migration ownership released for integration.
+
+PC-B · SEO scanner report transport · 2026-12-05. Verified SquirrelScan's file export and the runner's output limit in a private Linux container. Runner scope released.
