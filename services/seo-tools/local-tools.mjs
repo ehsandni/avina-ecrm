@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
+import { createReadStream } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,35 +24,51 @@ const skills = {
   ],
 };
 
-async function run(binary, args, input, env, signal, accept = [0]) {
+const maxOutputBytes = 12 * 1024 * 1024;
+
+async function run(
+  binary,
+  args,
+  input,
+  env,
+  signal,
+  { accept = [0], reportFile } = {},
+) {
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'rubi-seo-'));
   try {
-    return await new Promise((resolve, reject) => {
-      const child = spawn(binary, args, {
+    const reportPath = reportFile && path.join(cwd, reportFile);
+    const child = spawn(
+      binary,
+      reportPath ? [...args, '--output', reportPath] : args,
+      {
         cwd,
         env,
         shell: false,
         windowsHide: true,
         signal,
-        stdio: ['pipe', 'pipe', 'ignore'],
-      });
-      child.once('error', reject);
-      const output = boundedText(child.stdout, 12 * 1024 * 1024);
-      output.catch((err) => {
-        child.kill();
-        reject(err);
-      });
-      child.once('close', async (code) => {
-        try {
-          if (!accept.includes(code)) throw new Error('TOOL_EXIT_' + code);
-          resolve(JSON.parse(await output));
-        } catch (error) {
-          reject(error);
-        }
-      });
-      child.stdin.on('error', () => {});
-      child.stdin.end(input);
+        stdio: ['pipe', reportPath ? 'ignore' : 'pipe', 'ignore'],
+      },
+    );
+    let failure;
+    child.once('error', (error) => {
+      failure = error;
     });
+    const closed = new Promise((resolve) => child.once('close', resolve));
+    const stdout = boundedText(child.stdout, maxOutputBytes).catch((error) => {
+      failure = error;
+      child.kill();
+      return '';
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(input);
+    const [code, output] = await Promise.all([closed, stdout]);
+    if (failure) throw failure;
+    if (!accept.includes(code)) throw new Error('TOOL_EXIT_' + code);
+    // SquirrelScan's file export contains the complete machine-readable report.
+    const text = reportPath
+      ? await boundedText(createReadStream(reportPath), maxOutputBytes)
+      : output;
+    return JSON.parse(text);
   } finally {
     await rm(cwd, { force: true, recursive: true });
   }
@@ -101,7 +118,7 @@ export async function squirrel(
     '',
     { ...childEnv(), NO_TELEMETRY: '1', NO_COLOR: '1' },
     signal,
-    [0, 1],
+    { accept: [0, 1], reportFile: 'audit.json' },
   );
 }
 
