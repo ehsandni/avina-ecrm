@@ -254,3 +254,24 @@ it('exposes all ten provider workflows only for an enabled brand and labels part
   expect(html).toContain('بخشی از داده‌ها در دسترس نیست');
   expect(html).toContain('CrawlSEO');
 });
+
+it('reports an unknown monthly conversion change when GA returns no event rows', () => {
+  const month = (startDate: string, clicks: number) => ({
+    startDate,
+    endDate: startDate,
+    search: {
+      status: 'observed',
+      pages: [{ keys: [], clicks, impressions: 4 }],
+    },
+    analytics: { status: 'observed', keyEvents: { status: 'observed' } },
+  });
+  const html = card({
+    ...draft,
+    result: {
+      providerWorkflow: 'monthly',
+      periods: [month('2025-03-01', 3), month('2025-02-01', 1)],
+    },
+  });
+  expect(html).toContain('تغییر نسبت به ماه قبل');
+  expect(html).toContain('نامشخص');
+});

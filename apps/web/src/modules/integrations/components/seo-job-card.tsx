@@ -215,7 +215,7 @@ function MonthlyChange({
     events:
       p.analytics?.keyEvents?.status === 'observed' &&
       !p.analytics.keyEvents.limited
-        ? p.analytics.keyEvents.rows.reduce((n, r) => n + r.value, 0)
+        ? p.analytics.keyEvents.rows?.reduce((n, r) => n + r.value, 0)
         : undefined,
   }));
   function delta(k: 'clicks' | 'visits' | 'events') {
