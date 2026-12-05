@@ -10986,3 +10986,7 @@ SEO topic research now uses a bounded search loop and source excerpts in the thr
 Codex can read brand-scoped public SEO context and submit authored Markdown with sources to the Rubi versioned review flow. The gateway and API must both be rolled out before enabling this path.
 
 The source atlas includes both Codex editorial routes. Regeneration and the discovery check pass on the corrected snapshot. No migration is required.
+
+## SEO provider workflows (PC-B, 2026-12-05)
+
+The three brand workspaces support ten recurring workflows and a selectable research-backed writer. Findings retain their source, observation time, assignee and due date across repeat runs. The additive `20261205090000_seo_observations` migration, private provider configuration and opt-in per-site rollout are described in [SEO providers](tasks/SEO-PROVIDERS.md). The local acceptance suite uses isolated PostgreSQL and Redis and synthetic site/provider responses. The source atlas includes the observation model and read/tracking routes. Production credentials and activation are environment-specific.

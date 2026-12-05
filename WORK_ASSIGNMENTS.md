@@ -13850,3 +13850,7 @@ PC-B | Codex-authored SEO drafts | Scoped public context, direct draft intake an
 PC-B · SEO editorial API atlas · 2026-12-03. Scope limited to generated entries for context and draft submission. Verified offline and released for integration.
 
 PC-B · HR attendance export filters and Radan polling · 2026-12-03.
+
+## SEO provider workflows · PC-B · 2026-12-05
+
+Implemented the three-brand SEO workspace, provider runner, optional Compose sources, job scheduling and additive observation migration. Provider calls and trials use the existing publishing and approval contracts. Migration ownership released for integration.

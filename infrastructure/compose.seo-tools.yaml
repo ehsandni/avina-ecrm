@@ -1,0 +1,67 @@
+# Add after compose.apps.yaml, compose.assistant.yaml and compose.seo.yaml.
+services:
+  api:
+    environment:
+      SEO_TOOLS_URL: http://seo-tools:4311
+      SEO_TOOLS_TOKEN: ${SEO_TOOLS_TOKEN:?Set the private API-to-tools secret}
+  seo-tools:
+    build:
+      context: ..
+      dockerfile: services/seo-tools/Dockerfile
+    environment:
+      SEO_TOOLS_CONFIG_FILE: /run/rubi-seo/providers.json
+      SEO_TOOLS_TOKEN: ${SEO_TOOLS_TOKEN:?Set the private API-to-tools secret}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - type: bind
+        source: ${SEO_TOOLS_CONFIG_PATH:?Set the absolute path to the private provider bindings}
+        target: /run/rubi-seo/providers.json
+        read_only: true
+    init: true
+    networks: [nora-internal]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4311/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  openserp:
+    profiles: [seo-local-sources]
+    image: karust/openserp:0.8.22@sha256:725317b7c5ca781dc63eed58e08099e59b944e108761ecc29ac11fc936bb618f
+    command: ['serve', '-a', '0.0.0.0', '-p', '7000']
+    init: true
+    networks: [nora-internal]
+    restart: unless-stopped
+
+  analytics-mcp:
+    profiles: [seo-local-sources]
+    build:
+      context: ..
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        RUN pip install --no-cache-dir 'https://files.pythonhosted.org/packages/a0/1e/15f984496daf3a6f9c11ee02c7d1d96a9c63741c58791bc2853b87f10292/analytics_mcp-1.1.0-py3-none-any.whl#sha256=c19e41ddae408218bc29044aac860bf0652f22f163e41a568902f95ead8e771b'
+        USER 65532:65532
+    command:
+      [
+        'analytics-mcp',
+        '--transport',
+        'http',
+        '--stateless-http',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '8000',
+      ]
+    networks: [nora-internal]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped

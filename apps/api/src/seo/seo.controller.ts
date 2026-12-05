@@ -22,13 +22,15 @@ import { AuthGuard } from '../iam/auth.guard';
 import type { AuthenticatedRequest } from '../iam/iam.types';
 import { authorize, permission, type CommerceSite } from './seo-domain';
 import { authoredDraft, authoredRequestId } from './seo-authored';
+import { listObservations, trackObservation } from './seo-providers';
 import { editorialContext } from './seo-executor';
-import { SeoJobs, type Command } from './seo-jobs';
+import { SeoJobs, uuid, type Command } from './seo-jobs';
 import { SeoExecutor } from './seo-executor';
 function writeHeader(marker?: string) {
   if (marker !== '1') throw new ForbiddenException();
 }
 const ops = [
+  'toolkit',
   'chat',
   'compose',
   'audit',
@@ -44,6 +46,7 @@ const ops = [
 const tools = ops.map((op) => ({
   name: 'seo_' + op,
   description: {
+    toolkit: 'اجرای گردش کار ابزارهای سئوی برند',
     chat: 'گفت‌وگو با دستیار سئوی سایت',
     compose: 'تحقیق درباره موضوع پیام و تهیه پیش‌نویس مستند برای تأیید',
     audit: 'بررسی صفحه‌ها و اصلاح لینک قطعی',
@@ -79,9 +82,11 @@ const tools = ops.map((op) => ({
       ? ['requestId', 'sourceJobId', 'expectedVersion']
       : op === 'chat'
         ? ['requestId', 'message']
-        : op === 'resolveLink'
-          ? ['requestId', 'sourceJobId', 'url', 'fromUrl', 'toUrl']
-          : ['requestId'],
+        : op === 'toolkit'
+          ? ['requestId', 'kind']
+          : op === 'resolveLink'
+            ? ['requestId', 'sourceJobId', 'url', 'fromUrl', 'toUrl']
+            : ['requestId'],
   },
 }));
 const statusTool = {
@@ -148,6 +153,53 @@ export class SeoController {
     writeHeader(marker);
     return this.jobs.enqueue(r.actor, s, b);
   }
+  @Get(':site/jobs/:id')
+  @Header('Cache-Control', 'private, no-store')
+  async observationJob(
+    @Req() r: AuthenticatedRequest,
+    @Param('site') site: CommerceSite,
+    @Param('id') id: string,
+  ) {
+    const cfg = authorize(r.actor, site, 'read');
+    const job = await this.jobs.load(uuid(id));
+    if (job.site !== site || job.branch_id !== cfg.branchId)
+      throw new ForbiddenException();
+    return {
+      id: job.id,
+      state: job.state,
+      action: job.action,
+      message: job.message,
+      result: job.result,
+      error: job.error,
+      created_at: job.created_at,
+    };
+  }
+  @Get(':site/observations')
+  @Header('Cache-Control', 'private, no-store')
+  observations(
+    @Req() r: AuthenticatedRequest,
+    @Param('site') site: CommerceSite,
+    @Query('kind') kind?: string,
+  ) {
+    return listObservations(this.jobs, r.actor, site, kind);
+  }
+  @Post(':site/observations/:id') track(
+    @Req() r: AuthenticatedRequest,
+    @Param('site') site: CommerceSite,
+    @Param('id') id: string,
+    @Body() input: { state?: unknown; dueDate?: unknown },
+    @Headers('x-rubi-seo') marker?: string,
+  ) {
+    writeHeader(marker);
+    return trackObservation(
+      this.jobs,
+      r.actor,
+      site,
+      uuid(id),
+      input?.state,
+      input?.dueDate,
+    );
+  }
   @Post(':site/settings') settings(
     @Req() r: AuthenticatedRequest,
     @Param('site') s: CommerceSite,
@@ -199,10 +251,12 @@ export class SeoController {
       result = {
         tools: [
           statusTool,
-          ...tools.filter((t) =>
-            scope.capabilities.includes(
-              permission(ops.find((op) => t.name === 'seo_' + op)!),
-            ),
+          ...tools.filter(
+            (t) =>
+              (t.name !== 'seo_toolkit' || scope.providerWorkflows) &&
+              scope.capabilities.includes(
+                permission(ops.find((op) => t.name === 'seo_' + op)!),
+              ),
           ),
         ],
       };

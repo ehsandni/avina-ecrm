@@ -1,0 +1,39 @@
+{
+  "seomachine": {
+    "repository": "TheCraigHewitt/seomachine",
+    "revision": "120e7b46dc07c98382cd4f68ac5b6515ab9f2604",
+    "files": {
+      ".claude/commands/write.md": "b99c5247128ff34e3f22bc21d81d7ce59d8dd6910c3bb5c821f3666a529b173a",
+      ".claude/commands/research.md": "206386dbb37a98e57f6796815934d2be40e8e7ae3a47378e875ea6a6bc1862e9",
+      ".claude/commands/rewrite.md": "3035ad0ff600b09ea55561a21698daa19711eeef766176d21de07de2856d04d1",
+      ".claude/agents/internal-linker.md": "8d69c89aef7adf1d4b75fdf284c4b9c000830a5fde3291a352e47047eab218b7",
+      "LICENSE": "78f5ddf97cb2712e768ba39d764b3b55a1dd03212fc9c9a97a25ff3fec7523f9"
+    }
+  },
+  "beyondseo": {
+    "repository": "beyondtahir/beyondseo",
+    "revision": "6e44f2f2e30681335b6c7bda51bca69ae844bc4e",
+    "files": {
+      "playbooks/backlink-system/backlink-outreach-prompts.md": "b2a83651ff0999a73fc4df3fac1f269e1a97aa0cfc45bcb131182322b518c14e",
+      "playbooks/backlink-system/digital-pr-system.md": "4b6dce87ef6ec0cc17525e103c414fc88d1de276e4f57a58fe3bdf53fe55b620",
+      "LICENSE": "ccd9da58aecd30bb9319350d1dff720a19e1a157b4de2810227da1e830d4ea29"
+    }
+  },
+  "openseo": {
+    "repository": "every-app/open-seo",
+    "revision": "67c22388ece0ed8a7cdc0ea99120875263459a53",
+    "files": {
+      ".agents/skills/keyword-clustering/SKILL.md": "b6766e4b57c31198557d98fd9e80946325b82deb181ba1f6133dd5e60382fe93",
+      "LICENSE": "c23e0aa0cdc924726993ffc8eb96e5283a7e8aaa7e068f1200277eb6df0f0f06"
+    }
+  },
+  "squirrel": {
+    "repository": "squirrelscan/squirrelscan",
+    "release": "0.0.191",
+    "sha256": {
+      "linux-x64": "fe84166988558db3056fbb748f2b2568822b4eea8c56f15c3e881c08a00b78cd",
+      "linux-arm64": "0b87c376fd6a80a6f31686ddc8cfa104351e890f77e5218ab74bb36f635316db",
+      "windows-x64.exe": "449c7fcfd22dc3d694705a89958927c866ce0b2dc51a503a3051a2d44c7a48df"
+    }
+  }
+}

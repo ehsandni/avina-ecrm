@@ -1,0 +1,323 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
+import { FormField, Input } from '@/components/ui/form-controls';
+import {
+  seoApi,
+  workflowLabels,
+  type Workflow,
+  type SeoSite,
+  type SeoJob,
+  type ObservationList,
+  type SeoObservation,
+  type ObservationState,
+} from '../api/seo';
+import { SeoJobCard, providerStatus, type Request } from './seo-job-card';
+
+const stateLabels = {
+  open: 'باز',
+  in_progress: 'در حال پیگیری',
+  done: 'تکمیل شده',
+};
+const groups: Array<[string, Workflow[]]> = [
+  ['فرصت‌ها و تقویم', ['keywords', 'competitors', 'calendar', 'refresh']],
+  ['مشکلات فنی', ['monitor', 'technical', 'preflight']],
+  ['لینک‌ها', ['links', 'outreach']],
+  ['گزارش', ['monthly']],
+];
+const field = 'min-h-11 rounded-xl border border-input bg-surface px-3';
+const date = (s: string) => new Date(s).toLocaleString('fa-IR');
+const errorText = (e: unknown) =>
+  e instanceof Error ? e.message : 'دریافت اطلاعات ناموفق بود.';
+
+function Finding({
+  row,
+  site,
+  onSave,
+  onJob,
+  submit,
+}: {
+  row: SeoObservation;
+  site: SeoSite;
+  onSave: () => void;
+  onJob: () => void;
+  submit: (v: Request) => Promise<boolean>;
+}) {
+  const [state, setState] = useState(row.state);
+  const [due, setDue] = useState(row.due_date?.slice(0, 10) || '');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  async function save() {
+    setPending(true);
+    setError('');
+    try {
+      await seoApi.track(site.site, row.id, state, due || null);
+      onSave();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <details className="rounded-xl border border-border p-3">
+      <summary>
+        {row.title} · {row.provider} · {stateLabels[row.state]}
+      </summary>
+      <p className="my-2 whitespace-pre-wrap break-words">{row.detail}</p>
+      <p className="text-sm">
+        {date(row.observed_at)}{' '}
+        {row.due_date && ' · موعد ' + row.due_date.slice(0, 10)}{' '}
+        {row.owner_id && (
+          <>
+            {' '}
+            · مسئول <bdi>{row.owner_id}</bdi>
+          </>
+        )}
+      </p>
+      {row.url && (
+        <a
+          className="break-all underline"
+          href={row.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <bdi>{row.url}</bdi>
+        </a>
+      )}
+      {Object.keys(row.data).length > 0 && (
+        <details>
+          <summary>شواهد و مقادیر ثبت‌شده</summary>
+          <pre dir="auto" className="whitespace-pre-wrap break-all text-sm">
+            {JSON.stringify(row.data, null, 2)}
+          </pre>
+        </details>
+      )}
+      <Button type="button" variant="outline" onClick={onJob}>
+        مشاهدهٔ کار مبدأ
+      </Button>
+      {site.capabilities.includes('draft') && (
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <label>
+            وضعیت{' '}
+            <select
+              className={field}
+              value={state}
+              onChange={(e) => setState(e.target.value as ObservationState)}
+            >
+              {Object.entries(stateLabels).map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <FormField label="موعد">
+            <DatePicker aria-label="موعد" value={due} onChange={setDue} />
+          </FormField>
+          <Button type="button" disabled={pending} onClick={() => void save()}>
+            ثبت پیگیری به نام من
+          </Button>
+          {['calendar', 'refresh'].includes(row.kind) && !site.paused && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                void submit({
+                  action: 'compose',
+                  message: (row.title + '\n' + row.detail).slice(0, 3000),
+                  ...(row.kind === 'refresh' && row.url
+                    ? { url: row.url }
+                    : {}),
+                })
+              }
+            >
+              تهیهٔ پیش‌نویس از این مورد
+            </Button>
+          )}
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </details>
+  );
+}
+export function ProviderWorkspace({
+  site,
+  busy,
+  submit,
+  selectJob,
+  refreshKey,
+}: {
+  site: SeoSite;
+  busy: boolean;
+  submit: (v: Request) => Promise<boolean>;
+  selectJob: (j: SeoJob) => void;
+  refreshKey: string;
+}) {
+  const [kind, setKind] = useState<Workflow>('keywords'),
+    [topic, setTopic] = useState(''),
+    [url, setUrl] = useState('');
+  const [result, setResult] = useState<ObservationList | null>(null),
+    [error, setError] = useState('');
+  const [revision, setRevision] = useState(0),
+    [originJob, setOriginJob] = useState<SeoJob | null>(null);
+  const sourceRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => sourceRequest.current?.abort(), []);
+  useEffect(() => {
+    const c = new AbortController();
+    seoApi
+      .observations(site.site, kind, c.signal)
+      .then((data) => {
+        if (!c.signal.aborted) {
+          setResult(data);
+          setError('');
+        }
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          setResult(null);
+          setError(errorText(e));
+        }
+      });
+    return () => c.abort();
+  }, [site.site, kind, revision, refreshKey]);
+  function choose(v: Workflow) {
+    setKind(v);
+    setResult(null);
+    setOriginJob(null);
+    sourceRequest.current?.abort();
+  }
+  async function show(id: string) {
+    sourceRequest.current?.abort();
+    const c = new AbortController();
+    sourceRequest.current = c;
+    try {
+      const job = await seoApi.observationJob(site.site, id, c.signal);
+      if (!c.signal.aborted) setOriginJob(job);
+    } catch (e) {
+      if (!c.signal.aborted) setError(errorText(e));
+    }
+  }
+  return (
+    <section
+      aria-label="گردش‌کارهای سئو"
+      className="grid gap-3 rounded-xl border border-border p-4"
+    >
+      <h3 className="font-semibold">گردش‌کارهای سئو</h3>
+      <label>
+        نوع کار{' '}
+        <select
+          className={field}
+          value={kind}
+          onChange={(e) => choose(e.target.value as Workflow)}
+        >
+          {groups.map(([group, items]) => (
+            <optgroup key={group} label={group}>
+              {items.map((k) => (
+                <option key={k} value={k}>
+                  {workflowLabels[k]}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      {site.capabilities.includes('draft') && (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit({
+              action: 'toolkit',
+              kind,
+              message: topic.trim(),
+              ...(url.trim() ? { url: url.trim() } : {}),
+            });
+          }}
+        >
+          <label>
+            عبارت یا موضوع اختیاری{' '}
+            <Input
+              maxLength={120}
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+            />
+          </label>
+          <label>
+            صفحهٔ اختیاری همین برند{' '}
+            <Input
+              dir="ltr"
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </label>
+          <Button type="submit" disabled={busy}>
+            اجرای {workflowLabels[kind]}
+          </Button>
+        </form>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {result && (
+        <>
+          <details>
+            <summary>وضعیت اتصال ابزارها</summary>
+            <ul>
+              {result.configurations?.map((c) => (
+                <li key={c.provider}>
+                  {c.provider} ·
+                  {c.configured === null
+                    ? ' وضعیت تنظیمات در دسترس نیست'
+                    : c.configured
+                      ? ' پیکربندی شده'
+                      : ' نیازمند تنظیم'}
+                </li>
+              ))}
+            </ul>
+            {!result.health.length && (
+              <p>هنوز اتصالی برای این برند آزمایش نشده است.</p>
+            )}
+            <ul>
+              {result.health.map((h) => (
+                <li key={h.provider}>
+                  {h.provider} · {providerStatus[h.status] || h.status}
+                  {h.status !== 'observed' && (
+                    <>
+                      {' '}
+                      · <bdi>{h.detail}</bdi>
+                    </>
+                  )}{' '}
+                  · بررسی {date(h.observed_at)} · آخرین پاسخ موفق{' '}
+                  {h.last_success ? date(h.last_success) : 'ثبت نشده'}
+                </li>
+              ))}
+            </ul>
+          </details>
+          {result.rows.length === 0 && (
+            <p>یافته‌ای برای این کار ثبت نشده است.</p>
+          )}
+          {result.rows.map((row) => (
+            <Finding
+              key={row.id + row.state + row.due_date}
+              row={row}
+              site={site}
+              submit={submit}
+              onJob={() => void show(row.job_id)}
+              onSave={() => setRevision((n) => n + 1)}
+            />
+          ))}
+        </>
+      )}
+      {originJob && (
+        <SeoJobCard
+          site={site}
+          job={originJob}
+          busy={busy}
+          submit={(v) => void submit(v)}
+          select={selectJob}
+        />
+      )}
+    </section>
+  );
+}

@@ -2,7 +2,7 @@ import { boundedAgentJson } from './agent-provider.mjs';
 import { ServiceError } from './errors.mjs';
 
 // Each entry represents a publisher, including its subdomains.
-const publishers = [
+export const publishers = [
   'unesco.org',
   'unwto.org',
   'iata.org',
@@ -127,7 +127,8 @@ export function evidenceFor(value, pages) {
       evidence.some((e) => e.id === page.id)
     )
       return null;
-    const { passage, ...record } = page;
+    const record = { ...page };
+    delete record.passage;
     evidence.push({ ...record, quote: citation.quote });
   }
   const ids = new Set(evidence.map((e) => e.id));

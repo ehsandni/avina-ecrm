@@ -22,6 +22,7 @@ import { MfaTotpService } from '../src/iam/mfa-totp';
 import type { Item } from '../src/seo/seo-domain';
 import { SeoExecutor } from '../src/seo/seo-executor';
 import { SeoJobs } from '../src/seo/seo-jobs';
+import { monthlyWindows } from '../src/seo/seo-providers';
 import { SeoController, SeoWorkerController } from '../src/seo/seo.controller';
 
 // Supply an empty, migrated scratch database. This suite never uses the application's DATABASE_URL.
@@ -61,6 +62,14 @@ const workerKey = fixtureSecret(),
   adapterKey = fixtureSecret(),
   modelKey = fixtureSecret(),
   jwtKey = fixtureSecret();
+it('uses the brand time zone and two complete calendar months, including leap day', () => {
+  expect(
+    monthlyWindows(new Date('2024-02-29T21:00:00Z'), 'Asia/Tehran'),
+  ).toEqual([
+    { startDate: '2024-02-01', endDate: '2024-02-29' },
+    { startDate: '2024-01-01', endDate: '2024-01-31' },
+  ]);
+});
 const password = fixtureSecret();
 const prefix = '/integrations/v1/seo';
 const sitePrefix = prefix + '/ghestiroo';
@@ -80,6 +89,39 @@ function installTransport(workerOrigin: () => string | undefined) {
     )
       return nativeFetch(raw, init);
     const authorization = new Headers(init?.headers).get('authorization');
+    if (url.origin === 'https://seo-tools.test') {
+      expect(authorization).toBe('Bearer ' + modelKey);
+      const input = JSON.parse(String(init?.body));
+      expect(input.site).toBe('ghestiroo');
+      if (url.pathname === '/configuration')
+        return Response.json({ OpenSERP: true, OpenSEO: false });
+      if (url.pathname === '/compose')
+        return Response.json({ action: 'reply', reply: 'شواهد کافی نیست' });
+      expect(url.pathname).toBe('/run');
+      const now = new Date().toISOString();
+      return Response.json({
+        kind: input.kind,
+        checkedAt: now,
+        providers: [
+          { provider: 'OpenSERP', status: 'observed', at: now, count: 1 },
+          {
+            provider: 'OpenSEO',
+            status: 'unavailable',
+            at: now,
+            reason: 'UPSTREAM_UNAVAILABLE',
+          },
+        ],
+        rows: [
+          {
+            provider: 'OpenSERP',
+            title: 'رتبهٔ مشاهده‌شده',
+            url: articleUrl,
+            detail: 'شاهد برند',
+            data: { rank: 2 },
+          },
+        ],
+      });
+    }
     if (
       url.origin === 'https://seo-model.test' &&
       url.pathname === '/internal/seo/compose'
@@ -669,6 +711,173 @@ describe
           result: { scope: 'changed-pages', periods: [period, period] },
         });
       });
+      it('keeps scheduled work and provider evidence scoped, trackable and idempotent', async () => {
+        const original = process.env.SEO_SITES_JSON!;
+        const cfg = JSON.parse(original);
+        cfg.ghestiroo.providerWorkflows = true;
+        cfg.ghestiroo.schedule = true;
+        cfg.ghestiroo.writer = 'seo-machine';
+        vi.stubEnv('SEO_SITES_JSON', JSON.stringify(cfg));
+        vi.stubEnv('SEO_TOOLS_URL', 'https://seo-tools.test');
+        vi.stubEnv('SEO_TOOLS_TOKEN', modelKey);
+        try {
+          const http = request(app.getHttpServer());
+          const jobs = app.get(SeoJobs),
+            executor = app.get(SeoExecutor);
+          await submit({
+            action: 'toolkit',
+            kind: 'bogus',
+            requestId: randomUUID(),
+          }).expect(400);
+          const requestId = randomUUID();
+          const args = {
+            action: 'toolkit',
+            kind: 'competitors',
+            requestId,
+            message: 'رتبه سفر',
+          };
+          const first = await submit(args).expect(201),
+            again = await submit(args).expect(201);
+          expect(first.body.id).toBe(again.body.id);
+          await processJob(first.body.id);
+          await processJob(first.body.id);
+          expect(await jobs.load(first.body.id)).toMatchObject({
+            state: 'unverified',
+            result: { providerWorkflow: 'competitors', observationCount: 1 },
+          });
+          const rows = await http
+            .get(sitePrefix + '/observations?kind=competitors')
+            .set('Cookie', cookie)
+            .expect(200);
+          expect(rows.body.rows).toHaveLength(1);
+          expect(rows.body.configurations).toContainEqual({
+            provider: 'OpenSERP',
+            configured: true,
+          });
+          expect(rows.body.health).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({
+                provider: 'OpenSERP',
+                status: 'observed',
+                last_success: expect.any(String),
+              }),
+            ]),
+          );
+          const id = rows.body.rows[0].id;
+          await http
+            .post(sitePrefix + '/observations/' + id)
+            .set('Cookie', cookie)
+            .set('x-rubi-seo', '1')
+            .send({ state: 'in_progress', dueDate: '2027-01-19' })
+            .expect(201);
+          await http
+            .get(prefix + '/nss/observations')
+            .set('Cookie', cookie)
+            .expect(403);
+          const result = await http
+            .get(sitePrefix + '/observations?kind=competitors')
+            .set('Cookie', cookie);
+          expect(result.body.rows[0]).toMatchObject({
+            state: 'in_progress',
+            owner_id: userId,
+            job_id: first.body.id,
+          });
+          const next = await submit({
+            ...args,
+            requestId: randomUUID(),
+          }).expect(201);
+          await processJob(next.body.id);
+          const latest = await http
+            .get(sitePrefix + '/observations?kind=competitors')
+            .set('Cookie', cookie)
+            .expect(200);
+          expect(latest.body.rows).toHaveLength(1);
+          expect(latest.body.rows[0]).toMatchObject({
+            id,
+            job_id: next.body.id,
+            state: 'in_progress',
+            owner_id: userId,
+          });
+          const monthly = await submit({
+            action: 'toolkit',
+            kind: 'monthly',
+            requestId: randomUUID(),
+          }).expect(201);
+          await processJob(monthly.body.id);
+          expect((await jobs.load(monthly.body.id)).result).toMatchObject({
+            providerWorkflow: 'monthly',
+            periods: [
+              { search: { status: 'observed' } },
+              { search: { status: 'observed' } },
+            ],
+          });
+          const expired = await jobs.insert(
+            'ghestiroo',
+            branchId,
+            'test:expired',
+            'toolkit',
+            'fixture',
+            { kind: 'technical' },
+          );
+          await db.client.seoJob.update({
+            where: { id: expired },
+            data: {
+              state: 'done',
+              created_at: new Date('2020-01-01'),
+              plan: { providers: { output: 'old' } },
+            },
+          });
+          await db.client.seoObservation.create({
+            data: {
+              job_id: expired,
+              record_key: 'old',
+              scope_key: randomUUID(),
+              kind: 'technical',
+              provider: 'CrawlSEO',
+              title: 'summary',
+              detail: 'summary',
+              data: { response: 'raw evidence', rule: 'seo' },
+              observed_at: new Date('2020-01-01'),
+            },
+          });
+          const monitor = await submit({
+            action: 'toolkit',
+            kind: 'monitor',
+            requestId: randomUUID(),
+          }).expect(201);
+          await processJob(monitor.body.id);
+          expect((await jobs.load(expired)).plan).toEqual({});
+          expect(
+            (
+              await db.client.seoObservation.findFirstOrThrow({
+                where: { job_id: expired },
+              })
+            ).data,
+          ).toEqual({ rule: 'seo' });
+          const now = new Date('2025-03-01T04:00:00Z');
+          await executor.schedule(now);
+          await executor.schedule(now);
+          const scheduled = await db.client.seoJob.findMany({
+            where: {
+              branch_id: branchId,
+              request_key: { startsWith: 'tools:' },
+            },
+          });
+          expect(scheduled).toHaveLength(9);
+          const writer = await submit({
+            action: 'compose',
+            requestId: randomUUID(),
+            message: 'writer check',
+          }).expect(201);
+          await processJob(writer.body.id);
+          expect(await jobs.load(writer.body.id)).toMatchObject({
+            state: 'done',
+            result: { reply: 'شواهد کافی نیست' },
+          });
+        } finally {
+          vi.stubEnv('SEO_SITES_JSON', original);
+        }
+      }, 45000);
       it.skipIf(!redisUrl)(
         'drains a real BullMQ job through the authenticated worker API into PostgreSQL',
         async () => {

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { authoredDraft } from './seo-authored';
+import { workflow } from './seo-providers';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -106,10 +107,15 @@ export class SeoJobs {
           ),
         ),
         paused: await this.paused(site),
+        providerWorkflows: cfg.providerWorkflows === true,
         readiness: {
           adapterConfigured:
             (process.env[prefix + '_TOKEN']?.length ?? 0) >= 32,
-          modelConfigured: (process.env.SEO_MODEL_TOKEN?.length ?? 0) >= 32,
+          modelConfigured:
+            ((cfg.writer === 'seo-machine'
+              ? process.env.SEO_TOOLS_TOKEN
+              : process.env.SEO_MODEL_TOKEN
+            )?.length ?? 0) >= 32,
           searchConfigured:
             google &&
             [
@@ -171,7 +177,23 @@ export class SeoJobs {
         updated_at: true,
       },
     });
-    return { jobs };
+    if (cfg.providerWorkflows !== true || !jobs.length) return { jobs };
+    const checks = await this.db.seoJob.findMany({
+      where: {
+        site,
+        branch_id: cfg.branchId,
+        request_key: { in: jobs.map((j) => 'qa:' + j.id) },
+      },
+      select: {
+        id: true,
+        request_key: true,
+        state: true,
+        result: true,
+        error: true,
+      },
+    });
+    const byParent = new Map(checks.map((c) => [c.request_key.slice(3), c]));
+    return { jobs: jobs.map((j) => ({ ...j, qa: byParent.get(j.id) })) };
   }
   async load(id: string) {
     const [job] = await this.db.$queryRaw<
@@ -216,6 +238,7 @@ export class SeoJobs {
     if (
       !input ||
       ![
+        'toolkit',
         'chat',
         'audit',
         'resolveLink',
@@ -240,6 +263,15 @@ export class SeoJobs {
     if (input.action === 'chat' && !input.message?.trim())
       throw new BadRequestException();
     const payload: Record<string, unknown> = {};
+    if (input.action === 'toolkit') {
+      if (cfg.providerWorkflows !== true)
+        throw new BadRequestException('ابزارهای این سایت فعال نیستند.');
+      payload.kind = workflow(input.kind);
+      if (input.message?.trim())
+        payload.topic = input.message.trim().slice(0, 120);
+      if (input.sourceJobId || input.resourceId)
+        throw new BadRequestException();
+    }
     if (input.article !== undefined) {
       if (input.action !== 'compose' || input.sourceJobId || input.resourceId)
         throw new BadRequestException();
@@ -250,7 +282,9 @@ export class SeoJobs {
     if (input.url) {
       if (typeof input.url !== 'string' || input.url.length > 2000)
         throw new BadRequestException();
-      payload.url = input.url;
+      payload.url = ['toolkit', 'compose'].includes(input.action)
+        ? publicUrl(site, input.url)
+        : input.url;
     }
     if (input.action === 'resolveLink') {
       if (

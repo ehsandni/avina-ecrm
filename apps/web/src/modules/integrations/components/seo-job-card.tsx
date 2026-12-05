@@ -2,9 +2,14 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormField, Input } from '@/components/ui/form-controls';
 import { commerceWebsites } from '../site-publication-model';
-import type { SeoCommand, SeoJob, SeoSite } from '../api/seo';
+import type { JobResult, SeoCommand, SeoJob, SeoSite } from '../api/seo';
 
 export type Request = Omit<SeoCommand, 'requestId'>;
+export const providerStatus: Record<string, string> = {
+  observed: 'داده دریافت شد',
+  not_configured: 'اتصال تنظیم نشده',
+  unavailable: 'داده در دسترس نبود',
+};
 export const states: Record<string, string> = {
   queued: 'در صف',
   running: 'در حال اجرا',
@@ -192,6 +197,41 @@ function SearchRows({
   );
 }
 
+function MonthlyChange({
+  periods,
+}: {
+  periods: NonNullable<JobResult['periods']>;
+}) {
+  if (periods.length !== 2) return null;
+  const [current, previous] = periods.map((p) => ({
+    clicks:
+      p.search?.status === 'observed' && !p.search.limited
+        ? p.search.pages?.reduce((n, r) => n + r.clicks, 0)
+        : undefined,
+    visits:
+      p.analytics?.status === 'observed' && !p.analytics.sessions?.limited
+        ? p.analytics.sessions?.rows.reduce((n, r) => n + r.value, 0)
+        : undefined,
+    events:
+      p.analytics?.keyEvents?.status === 'observed' &&
+      !p.analytics.keyEvents.limited
+        ? p.analytics.keyEvents.rows?.reduce((n, r) => n + r.value, 0)
+        : undefined,
+  }));
+  function delta(k: 'clicks' | 'visits' | 'events') {
+    const a = current?.[k],
+      b = previous?.[k];
+    return typeof a === 'number' && typeof b === 'number'
+      ? (a > b ? '+' : '') + fa(a - b)
+      : 'نامشخص';
+  }
+  return (
+    <p>
+      تغییر نسبت به ماه قبل · کلیک <bdi>{delta('clicks')}</bdi> · نشست ارگانیک{' '}
+      <bdi>{delta('visits')}</bdi> · رویداد موفق <bdi>{delta('events')}</bdi>
+    </p>
+  );
+}
 export function SeoJobCard({
   site,
   job,
@@ -216,10 +256,55 @@ export function SeoJobCard({
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">{job.message || 'عملیات مدیریت سئو'}</h3>
         <span className="text-xs text-muted-foreground">
-          {date(job.created_at)} · {states[job.state] ?? job.state}
+          {date(job.created_at)} ·{' '}
+          {r?.providerWorkflow && job.state === 'unverified'
+            ? 'بخشی از داده‌ها در دسترس نیست'
+            : (states[job.state] ?? job.state)}
         </span>
       </header>
       {r?.reply && <p className="whitespace-pre-line text-sm">{r.reply}</p>}
+      {r?.modelUsage && (
+        <p>
+          هزینهٔ ثبت‌شدهٔ نویسنده · <bdi>{r.modelUsage.usd} USD</bdi>
+        </p>
+      )}
+      {r?.providerUsage?.map((u) => (
+        <p key={u.provider}>
+          هزینهٔ ثبت‌شدهٔ {u.provider} · <bdi>{u.usd} USD</bdi>
+        </p>
+      ))}
+      {job.qa && (
+        <details>
+          <summary>کنترل کیفیت این نسخه</summary>
+          <p>
+            {job.qa.state === 'unverified'
+              ? 'بخشی از بررسی انجام نشد'
+              : states[job.qa.state] || job.qa.state}{' '}
+            · {job.qa.result?.observationCount ?? 0} یافته
+          </p>
+          <ul>
+            {job.qa.result?.providerChecks?.map((check, i) => (
+              <li key={i}>
+                {check.provider} · {providerStatus[check.status]} {check.reason}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {r?.providerWorkflow && (
+        <details>
+          <summary>نتایج ابزارها · {r.observationCount ?? 0} مورد</summary>
+          <ul>
+            {r.providerChecks?.map((check, i) => (
+              <li key={check.provider + i}>
+                <bdi>{check.provider}</bdi> ·{' '}
+                {providerStatus[check.status] || check.status}{' '}
+                {check.reason && <bdi>({check.reason})</bdi>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {r?.checkedAt && (
         <p className="text-sm">آخرین بررسی · {date(r.checkedAt)}</p>
       )}
@@ -461,6 +546,9 @@ export function SeoJobCard({
       {r?.periods && (
         <div className="text-sm">
           <p>منابع · Google Search Console و GA4</p>
+          {r.providerWorkflow === 'monthly' && (
+            <MonthlyChange periods={r.periods} />
+          )}
           {r.sourceDelayDays !== undefined && (
             <p>فاصلهٔ انتهای بازه تا امروز · {fa(r.sourceDelayDays)} روز</p>
           )}
