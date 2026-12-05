@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { linkResolutionCommand, SeoJobCard } from './components/seo-job-card';
-import { SiteChat } from './components/seo-workspace';
+import { recentSeoTasks, SiteChat } from './components/seo-workspace';
 import {
   chatCommand,
   workflowLabels,
@@ -303,4 +303,14 @@ it('reports an unknown monthly conversion change when GA returns no event rows',
   });
   expect(html).toContain('تغییر نسبت به ماه قبل');
   expect(html).toContain('نامشخص');
+});
+
+it('applies the status filter within the latest ten tasks', () => {
+  const jobs = Array.from({ length: 12 }, (_, i) => ({
+    ...draft,
+    id: String(i),
+    state: i >= 9 ? 'review' : 'done',
+  }));
+  expect(recentSeoTasks(jobs, '')).toEqual(jobs.slice(0, 10));
+  expect(recentSeoTasks(jobs, 'review').map((job) => job.id)).toEqual(['9']);
 });
