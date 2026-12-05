@@ -255,6 +255,35 @@ it('exposes all ten provider workflows only for an enabled brand and labels part
   expect(html).toContain('CrawlSEO');
 });
 
+it('shows linked landing pages and opens the correct Search Console property for query details', () => {
+  const html = card({
+    ...draft,
+    result: {
+      periods: [
+        {
+          startDate: '2026-11-01',
+          endDate: '2026-11-30',
+          search: {
+            status: 'observed',
+            queryStatus: 'unavailable',
+            searchConsoleProperty: 'sc-domain:niyayeshseir.ir',
+            pages: [
+              {
+                keys: ['https://niyayeshseir.ir/tours'],
+                clicks: 6,
+                impressions: 24,
+              },
+            ],
+          },
+        },
+      ],
+    },
+  });
+  expect(html).toContain('صفحات جست‌وجو');
+  expect(html).toContain('گزارش عملکرد در سرچ کنسول');
+  expect(html).toContain('resource_id=sc-domain%3Aniyayeshseir.ir');
+});
+
 it('reports an unknown monthly conversion change when GA returns no event rows', () => {
   const month = (startDate: string, clicks: number) => ({
     startDate,

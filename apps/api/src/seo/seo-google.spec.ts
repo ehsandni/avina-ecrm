@@ -151,3 +151,147 @@ describe('Google SEO observations', () => {
     });
   });
 });
+
+describe('linked Search Console page metrics', () => {
+  const period = { startDate: '2026-11-01', endDate: '2026-11-30' };
+  const confirmed = { ...cfg, linkedSearchGa4PropertyId: cfg.ga4PropertyId };
+  const denied = () =>
+    new Response('<html>Forbidden</html>', {
+      status: 403,
+      headers: { 'content-type': 'text/html; charset=UTF-8' },
+    });
+
+  function responses(
+    direct: () => Response,
+    linked: (body: object) => Response,
+  ) {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.includes('oauth2.googleapis.com')) return access();
+      if (url.includes('/searchAnalytics/query')) return direct();
+      const body = JSON.parse(String(init?.body));
+      if (body.dimensions[0]?.name === 'landingPagePlusQueryString') {
+        expect(url).toBe(
+          'https://analyticsdata.googleapis.com/v1beta/properties/12345:runReport',
+        );
+        return linked(body);
+      }
+      return Response.json({ rows: [] });
+    });
+  }
+
+  it('keeps only selected public pages and preserves the scale of all four Google metrics', async () => {
+    settings(confirmed);
+    responses(denied, (body) => {
+      expect(body).toMatchObject({
+        dateRanges: [period],
+        dimensions: [{ name: 'landingPagePlusQueryString' }],
+        metrics: [
+          'organicGoogleSearchClicks',
+          'organicGoogleSearchImpressions',
+          'organicGoogleSearchClickThroughRate',
+          'organicGoogleSearchAveragePosition',
+        ].map((name) => ({ name })),
+      });
+      return Response.json({
+        rowCount: 40000,
+        rows: [
+          '/articles/test',
+          '/tours/another',
+          '/account',
+          '//foreign.invalid/articles/test',
+          '/articles/test?preview=1',
+          '(not set)',
+        ].map((value) => ({
+          dimensionValues: [{ value }],
+          metricValues: ['4', '20', '0.2', '3.7'].map((value) => ({ value })),
+        })),
+      });
+    });
+    const report = await googleReport(site, [page], [period]);
+    expect(report.complete).toBe(false);
+    expect(report.periods[0]?.search).toEqual({
+      status: 'observed',
+      source: 'Search Console via GA4',
+      searchConsoleProperty: cfg.searchConsoleProperty,
+      queryStatus: 'unavailable',
+      limited: true,
+      pages: [
+        { keys: [page], clicks: 4, impressions: 20, ctr: 0.2, position: 3.7 },
+      ],
+    });
+  });
+
+  it('requires an explicitly confirmed property and keeps permission and quota errors intact', async () => {
+    const linked = vi.fn(() => Response.json({}));
+    settings({ ...confirmed, linkedSearchGa4PropertyId: '98765' });
+    responses(denied, linked);
+    const readSearch = async () =>
+      (await googleReport(site, undefined, [period])).periods[0]?.search;
+    expect(await readSearch()).toMatchObject({
+      status: 'unknown',
+      reason: 'google_http_403',
+    });
+    settings(confirmed);
+    responses(
+      () =>
+        Response.json(
+          { error: { status: 'PERMISSION_DENIED' } },
+          { status: 403 },
+        ),
+      linked,
+    );
+    expect(await readSearch()).toMatchObject({
+      status: 'unknown',
+      reason: 'PERMISSION_DENIED',
+    });
+    responses(
+      () =>
+        Response.json(
+          { error: { status: 'RESOURCE_EXHAUSTED' } },
+          { status: 429 },
+        ),
+      linked,
+    );
+    expect(await readSearch()).toMatchObject({
+      status: 'quota_limited',
+      retryAt: expect.any(String),
+    });
+    expect(linked).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes an empty linked report from an invalid metric or a missing Google association', async () => {
+    settings(confirmed);
+    const readSearch = async () =>
+      (await googleReport(site, undefined, [period])).periods[0]?.search;
+    responses(denied, () => Response.json({ rowCount: 0 }));
+    expect(await readSearch()).toMatchObject({
+      status: 'observed',
+      pages: [],
+      queryStatus: 'unavailable',
+    });
+    responses(denied, () =>
+      Response.json({
+        rows: [
+          {
+            dimensionValues: [{ value: '/tours' }],
+            metricValues: [{ value: '' }],
+          },
+        ],
+      }),
+    );
+    expect(await readSearch()).toMatchObject({
+      status: 'unknown',
+      reason: 'google_search_metrics_invalid',
+    });
+    responses(denied, () =>
+      Response.json(
+        { error: { status: 'FAILED_PRECONDITION' } },
+        { status: 400 },
+      ),
+    );
+    expect(await readSearch()).toMatchObject({
+      status: 'unknown',
+      reason: 'FAILED_PRECONDITION',
+    });
+  });
+});

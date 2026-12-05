@@ -222,7 +222,9 @@ export async function runWorkflow(input, config, signal, deps = services) {
   const pages = (input.pages || [])
     .filter((p) => ownPage(site, p.url))
     .slice(0, 50);
-  const gsc = (input.queries || [])
+  const gsc = (
+    input.searchQueryStatus === 'unavailable' ? [] : input.queries || []
+  )
     .filter((q) => ownPage(site, q.url) && typeof q.term === 'string')
     .slice(0, 50);
   const terms = [
@@ -313,16 +315,25 @@ export async function runWorkflow(input, config, signal, deps = services) {
       input.searchPeriod &&
       Date.now() - Date.parse(input.searchPeriod) <
         (kind === 'monthly' ? 45 : 17) * 86400000;
-    const ok = input.searchStatus === 'observed' && current;
+    const needsQueries = kind !== 'monthly';
+    const missingQueries =
+      needsQueries && input.searchQueryStatus === 'unavailable';
+    const ok = input.searchStatus === 'observed' && current && !missingQueries;
     providers.push({
       provider: 'Search Console',
       status: ok ? 'observed' : 'unavailable',
       at: new Date().toISOString(),
       ...(ok
-        ? { count: gsc.length }
+        ? {
+            count:
+              !needsQueries && Number.isInteger(input.searchPageCount)
+                ? input.searchPageCount
+                : gsc.length,
+          }
         : {
-            reason:
-              input.searchStatus === 'observed'
+            reason: missingQueries
+              ? 'SEARCH_QUERIES_UNAVAILABLE'
+              : input.searchStatus === 'observed'
                 ? 'STALE_SEARCH_PERIOD'
                 : 'SEARCH_DATA_UNAVAILABLE',
           }),

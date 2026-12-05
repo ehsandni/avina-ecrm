@@ -2,7 +2,13 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormField, Input } from '@/components/ui/form-controls';
 import { commerceWebsites } from '../site-publication-model';
-import type { JobResult, SeoCommand, SeoJob, SeoSite } from '../api/seo';
+import type {
+  JobResult,
+  SearchMetricRow,
+  SeoCommand,
+  SeoJob,
+  SeoSite,
+} from '../api/seo';
 
 export type Request = Omit<SeoCommand, 'requestId'>;
 export const providerStatus: Record<string, string> = {
@@ -160,7 +166,7 @@ function SearchRows({
   label,
 }: {
   site: SeoSite;
-  rows: Array<{ keys: string[]; clicks: number; impressions: number }>;
+  rows: SearchMetricRow[];
   label: string;
 }) {
   const [shown, setShown] = useState(false);
@@ -179,6 +185,17 @@ function SearchRows({
               {row.keys[1] && <span> · {row.keys[1]}</span>}
               <p>
                 کلیک {fa(row.clicks)} · نمایش {fa(row.impressions)}
+                {row.ctr != null &&
+                  ' · نرخ کلیک ' +
+                    row.ctr.toLocaleString('fa-IR', {
+                      style: 'percent',
+                      maximumFractionDigits: 2,
+                    })}
+                {row.position != null &&
+                  ' · میانگین جایگاه ' +
+                    row.position.toLocaleString('fa-IR', {
+                      maximumFractionDigits: 2,
+                    })}
               </p>
             </div>
           ))}
@@ -251,6 +268,9 @@ export function SeoJobCard({
   const base = { sourceJobId: job.id, expectedVersion: item?.version ?? '' };
   const repairs = r?.repairs ?? Object.values(r?.evidence?.repairs ?? {});
   const plan = r?.technical;
+  const searchProperty = r?.periods?.find(
+    (p) => p.search?.queryStatus === 'unavailable',
+  )?.search?.searchConsoleProperty;
   return (
     <article className="grid gap-3 rounded-xl border border-border bg-surface p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
@@ -546,6 +566,23 @@ export function SeoJobCard({
       {r?.periods && (
         <div className="text-sm">
           <p>منابع · Google Search Console و GA4</p>
+          {searchProperty && (
+            <p>
+              جزئیات عبارت‌های جست‌وجو در{' '}
+              <a
+                className="text-primary underline"
+                href={
+                  'https://search.google.com/search-console/performance/search-analytics?resource_id=' +
+                  encodeURIComponent(searchProperty)
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                گزارش عملکرد در سرچ کنسول
+              </a>{' '}
+              در دسترس است.
+            </p>
+          )}
           {r.providerWorkflow === 'monthly' && (
             <MonthlyChange periods={r.periods} />
           )}

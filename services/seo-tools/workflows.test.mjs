@@ -328,6 +328,29 @@ test('research writer uses extracted evidence, an editable brand page and two in
   assert.equal(insufficient.value.action, 'reply');
 });
 
+test('linked page evidence counts monthly pages while keyword workflows report unavailable queries', async () => {
+  const linked = {
+    searchQueryStatus: 'unavailable',
+    searchPageCount: 12,
+    queries: [],
+  };
+  const run = async (kind) => {
+    const output = await runWorkflow(
+      { ...input('nss', kind), ...linked },
+      {},
+      signal,
+      {},
+    );
+    return output.providers.find((p) => p.provider === 'Search Console');
+  };
+  const monthly = await run('monthly');
+  assert.equal(monthly.status, 'observed');
+  assert.equal(monthly.count, 12);
+  const refresh = await run('refresh');
+  assert.equal(refresh.status, 'unavailable');
+  assert.equal(refresh.reason, 'SEARCH_QUERIES_UNAVAILABLE');
+});
+
 test('private draft rendering escapes HTML and reaches the SEO scanner on loopback', async () => {
   const editorial = {
     title: 'راهنما',

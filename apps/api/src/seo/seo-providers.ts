@@ -217,7 +217,12 @@ export async function executeWorkflow(jobs: SeoJobs, job: Job) {
       periods?: {
         startDate: string;
         endDate: string;
-        search?: { status?: string; queries?: SourceRow[] };
+        search?: {
+          status?: string;
+          queryStatus?: string;
+          queries?: SourceRow[];
+          pages?: SourceRow[];
+        };
       }[];
     } | null;
     const search = metrics?.periods?.[0]?.search;
@@ -283,6 +288,8 @@ export async function executeWorkflow(jobs: SeoJobs, job: Job) {
           ? { editorial: job.payload.editorial }
           : {}),
         searchStatus: search?.status,
+        searchQueryStatus: search?.queryStatus,
+        searchPageCount: search?.pages?.length,
         searchPeriod: metrics?.periods?.[0]?.endDate,
         url,
         stage: job.payload.stage,

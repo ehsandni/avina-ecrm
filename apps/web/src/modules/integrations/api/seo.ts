@@ -30,6 +30,13 @@ export interface Repair {
   verified?: boolean;
   replacements?: Array<{ from: string; to: string }>;
 }
+export interface SearchMetricRow {
+  keys: string[];
+  clicks: number;
+  impressions: number;
+  ctr?: number;
+  position?: number;
+}
 export interface JobResult {
   checkedAt?: string;
   providerWorkflow?: Workflow;
@@ -71,9 +78,11 @@ export interface JobResult {
     endDate: string;
     search?: {
       status: string;
+      queryStatus?: string;
+      searchConsoleProperty?: string;
       limited?: boolean;
-      pages?: Array<{ keys: string[]; clicks: number; impressions: number }>;
-      queries?: Array<{ keys: string[]; clicks: number; impressions: number }>;
+      pages?: SearchMetricRow[];
+      queries?: SearchMetricRow[];
     };
     analytics?: {
       status: string;
