@@ -205,24 +205,25 @@ export function ProviderWorkspace({
       className="grid gap-3 rounded-xl border border-border p-4"
     >
       <h3 className="font-semibold">گردش‌کارهای سئو</h3>
-      <label>
-        نوع کار{' '}
-        <select
-          className={field}
-          value={kind}
-          onChange={(e) => choose(e.target.value as Workflow)}
-        >
-          {groups.map(([group, items]) => (
-            <optgroup key={group} label={group}>
-              {items.map((k) => (
-                <option key={k} value={k}>
-                  {workflowLabels[k]}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <div
+        role="group"
+        aria-label="نوع کار"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+      >
+        {groups.flatMap(([, items]) =>
+          items.map((k) => (
+            <Button
+              key={k}
+              type="button"
+              variant={kind === k ? 'primary' : 'outline'}
+              aria-pressed={kind === k}
+              onClick={() => choose(k)}
+            >
+              {workflowLabels[k]}
+            </Button>
+          )),
+        )}
+      </div>
       {site.capabilities.includes('draft') && (
         <form
           className="flex flex-wrap items-end gap-2"

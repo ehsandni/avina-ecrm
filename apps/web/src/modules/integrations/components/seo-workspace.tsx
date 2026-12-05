@@ -193,6 +193,10 @@ function ConnectionReadiness({
   );
 }
 
+export function recentSeoTasks(jobs: SeoJob[], state: string) {
+  return jobs.slice(0, 10).filter((job) => !state || job.state === state);
+}
+
 export function SiteChat({
   site,
   refreshSites,
@@ -210,7 +214,6 @@ export function SiteChat({
   const [url, setUrl] = useState('');
   const [kind, setKind] = useState<TechnicalKind>('robots_sitemap');
   const [sourceId, setSourceId] = useState('');
-  const [limit, setLimit] = useState(10);
   const [filter, setFilter] = useState('');
   const composer = useRef<HTMLTextAreaElement>(null);
   const lock = useRef(false);
@@ -254,7 +257,7 @@ export function SiteChat({
   }, [site.site, tick]);
   const can = (cap: string) => site.capabilities.includes(cap);
   const domain = commerceWebsites.find((w) => w.code === site.site)?.url;
-  const filteredJobs = jobs?.filter((job) => !filter || job.state === filter);
+  const filteredJobs = jobs && recentSeoTasks(jobs, filter);
   const source = jobs?.find((j) => j.id === sourceId && j.result?.reviewable);
   async function submit(input: Request) {
     if (lock.current) return false;
@@ -439,58 +442,7 @@ export function SiteChat({
           )}
         </div>
       </details>
-      <section aria-label="تاریخچهٔ گفت‌وگو" className="grid gap-3">
-        {!!jobs?.length && (
-          <FormField id="seo-status" label="فیلتر وضعیت کارها">
-            <select
-              id="seo-status"
-              value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value);
-                setLimit(10);
-              }}
-              className={fieldClass}
-            >
-              <option value="">همهٔ کارها</option>
-              {Object.entries(states).map(([v, label]) => (
-                <option key={v} value={v}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </FormField>
-        )}
-        {readError && <Alert tone="error" title={readError} />}
-        {jobs === null && !readError && <Skeleton className="h-24" />}
-        {jobs && jobs.length === 0 && (
-          <p>هنوز گفت‌وگویی برای این سایت ثبت نشده است.</p>
-        )}
-        {!!jobs?.length && filteredJobs?.length === 0 && (
-          <p>کاری با این وضعیت پیدا نشد.</p>
-        )}
-        {filteredJobs && filteredJobs.length > limit && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setLimit((n) => n + 20)}
-          >
-            نمایش پیام‌های قدیمی‌تر
-          </Button>
-        )}
-        {filteredJobs
-          ?.slice(0, limit)
-          .reverse()
-          .map((job) => (
-            <SeoJobCard
-              key={job.id}
-              site={site}
-              job={job}
-              busy={busy}
-              select={choose}
-              submit={(v) => void submit(v)}
-            />
-          ))}
-      </section>
+
       {error && <Alert title={error} tone="error" />}
       <p role="status" className="text-sm">
         {status}
@@ -560,6 +512,49 @@ export function SiteChat({
           </Button>
         )}
       </form>
+      <section
+        aria-label="تاریخچهٔ گفت‌وگو"
+        className="grid gap-3 rounded-xl border border-border p-4"
+      >
+        <h3 className="font-semibold">تاریخچهٔ گفت‌وگو</h3>
+        {!!jobs?.length && (
+          <FormField id="seo-status" label="فیلتر وضعیت کارها">
+            <select
+              id="seo-status"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+              }}
+              className={fieldClass}
+            >
+              <option value="">همهٔ کارها</option>
+              {Object.entries(states).map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        )}
+        {readError && <Alert tone="error" title={readError} />}
+        {jobs === null && !readError && <Skeleton className="h-24" />}
+        {jobs && jobs.length === 0 && (
+          <p>هنوز گفت‌وگویی برای این سایت ثبت نشده است.</p>
+        )}
+        {!!jobs?.length && filteredJobs?.length === 0 && (
+          <p>کاری با این وضعیت پیدا نشد.</p>
+        )}
+        {filteredJobs?.map((job) => (
+          <SeoJobCard
+            key={job.id}
+            site={site}
+            job={job}
+            busy={busy}
+            select={choose}
+            submit={(v) => void submit(v)}
+          />
+        ))}
+      </section>
     </div>
   );
 }
