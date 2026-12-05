@@ -1057,5 +1057,9 @@
   "هزینهٔ ثبت‌شدهٔ نویسنده ·": "Recorded writer cost ·",
   "هنوز اتصالی برای این برند آزمایش نشده است.": "No connections have been checked for this brand yet.",
   "یافته": "Finding",
-  "یافته‌ای برای این کار ثبت نشده است.": "No findings have been recorded for this workflow."
+  "یافته‌ای برای این کار ثبت نشده است.": "No findings have been recorded for this workflow.",
+  "· میانگین جایگاه": "· Average position",
+  "· نرخ کلیک": "· Click-through rate",
+  "مشاهدهٔ عبارت‌های جست‌وجو در سرچ کنسول": "View search queries in Search Console",
+  "آمار صفحات از پیوند سرچ کنسول با آنالیتیکس دریافت شد. جزئیات عبارت‌های جست‌وجو در این مسیر در دسترس نیست.": "Page metrics came from the Search Console link to Analytics. Search query details are unavailable through this link."
 }

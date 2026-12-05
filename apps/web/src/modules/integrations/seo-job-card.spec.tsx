@@ -280,7 +280,7 @@ it('shows linked landing pages and opens the correct Search Console property for
     },
   });
   expect(html).toContain('صفحات جست‌وجو');
-  expect(html).toContain('گزارش عملکرد در سرچ کنسول');
+  expect(html).toContain('مشاهدهٔ عبارت‌های جست‌وجو در سرچ کنسول');
   expect(html).toContain('resource_id=sc-domain%3Aniyayeshseir.ir');
 });
 

@@ -568,7 +568,6 @@ export function SeoJobCard({
           <p>منابع · Google Search Console و GA4</p>
           {searchProperty && (
             <p>
-              جزئیات عبارت‌های جست‌وجو در{' '}
               <a
                 className="text-primary underline"
                 href={
@@ -578,9 +577,8 @@ export function SeoJobCard({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                گزارش عملکرد در سرچ کنسول
-              </a>{' '}
-              در دسترس است.
+                مشاهدهٔ عبارت‌های جست‌وجو در سرچ کنسول
+              </a>
             </p>
           )}
           {r.providerWorkflow === 'monthly' && (
