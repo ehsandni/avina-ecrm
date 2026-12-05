@@ -1,5 +1,6 @@
+import { ticketBookWhere } from '../ticket-cost/ticket-book-scope';
 import { bankContractVisible } from '../../sales/finance-bank-contract.public';
-import { currentFinanceFiscalRequest } from '../fiscal-context/finance-fiscal-storage';
+import { financeIssuerIds } from '../fiscal-context/finance-fiscal-storage';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@nora/database';
 import type { Source } from './broker-transfer';
@@ -14,6 +15,7 @@ export async function readBankObligation(
   branchId: string,
   historical = false,
   asOf?: Date,
+  allowUnassigned = false,
 ) {
   let brokerId: string | null = null,
     organizationId: string | null = null,
@@ -22,7 +24,7 @@ export async function readBankObligation(
   let total: Prisma.Decimal, remaining: Prisma.Decimal, currency: string;
   if ('purchaseId' in source) {
     const p = await reservationBankPurchase(tx, source.purchaseId, branchId);
-    const issuer = currentFinanceFiscalRequest()?.issuerCompanyId;
+    const issuer = financeIssuerIds();
     if (
       !p ||
       (issuer &&
@@ -51,7 +53,11 @@ export async function readBankObligation(
       (p.intake.snapshot as { contractNumber?: string }).contractNumber ?? null;
   } else if ('costId' in source) {
     const cost = await tx.financeTicketPurchaseCostRevision.findFirst({
-      where: { id: source.costId, branchId },
+      where: {
+        ...(ticketBookWhere(allowUnassigned) ?? {}),
+        id: source.costId,
+        branchId,
+      },
       include: { payments: { orderBy: { version: 'desc' }, take: 1 } },
     });
     if (
@@ -70,7 +76,7 @@ export async function readBankObligation(
       tx,
       source.invoiceId,
       branchId,
-      currentFinanceFiscalRequest()?.issuerCompanyId,
+      financeIssuerIds(),
     );
     const revision = await tx.financeProcurementInvoiceRevision.findFirst({
       where: { sourceId: source.invoiceId, branchId },

@@ -1,4 +1,5 @@
 import type { Prisma } from '@nora/database';
+import { randomUUID } from 'node:crypto';
 import { voidedSalesReceiptEvent } from '../../sales/sales-receipt-void.public';
 import { isReceiptAllocation } from './receipt-funds.public';
 import {
@@ -17,11 +18,12 @@ import {
 } from './accounting.financial-events';
 import * as v from './accounting.validation';
 
-/** Durable, retryable draft creation. Never posts or approves a journal. */
+/** Dispatch legacy drafts and process the explicitly enabled daily posting books. */
 @Injectable()
 export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private running = false;
+  private runningDaily = false;
   private readonly logger = new Logger(FinancialEventDispatcher.name);
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
@@ -30,6 +32,9 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => {
+      void this.tickDaily().catch(() =>
+        this.logger.warn('Daily ledger queue could not be read.'),
+      );
       void this.tick().catch(() =>
         this.logger.warn(
           'Financial event dispatch failed; durable sources retained.',
@@ -41,6 +46,82 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() {
     if (this.timer) clearInterval(this.timer);
   }
+  async tickDaily(bookId?: string) {
+    if (this.runningDaily) return;
+    this.runningDaily = true;
+    try {
+      const slots = await this.database.client.$queryRaw<
+        {
+          bookId: string;
+          branchId: string;
+          actorId: string;
+          date: string;
+          category: string;
+        }[]
+      >`
+        SELECT e."bookId",b."branchId",p."actorId",coalesce(e."nextDate",e."targetDate") AS date,e.category
+        FROM accounting_posting_effects e JOIN accounting_books b ON b.id=e."bookId"
+        JOIN accounting_posting_policies p ON p."bookId"=b.id
+        WHERE p.enabled AND e.state='READY' AND coalesce(e."nextDueAt",e."dueAt")<=now()
+        AND (${bookId ?? null}::uuid IS NULL OR e."bookId"=${bookId ?? null}::uuid)
+        GROUP BY e."bookId",b."branchId",p."actorId",date,e.category ORDER BY date,e."bookId",e.category`;
+      for (const row of slots) {
+        try {
+          const actor = await this.iam.reminderPrincipal(
+            row.actorId,
+            row.branchId,
+          );
+          if (
+            !actor ||
+            !actor.permissions.includes('finance.read') ||
+            !actor.permissions.includes('finance.account.manage')
+          )
+            throw new Error('مجوز مسئول اجرای دفتر معتبر نیست.');
+          await this.accounting.command(
+            row.bookId,
+            'daily-run',
+            {
+              key: 'daily:' + randomUUID(),
+              payload: { date: row.date, category: row.category },
+            },
+            actor,
+            true,
+          );
+        } catch (error) {
+          this.logger.warn(
+            'Daily posting did not complete for book ' + row.bookId,
+          );
+          if (
+            error instanceof Error &&
+            (error.message === 'مجوز مسئول اجرای دفتر معتبر نیست.' ||
+              error.name === 'ForbiddenException')
+          ) {
+            await this.database.client.accountingPostingEffect.updateMany({
+              where: {
+                bookId: row.bookId,
+                state: 'READY',
+                category: row.category,
+                OR: [
+                  { nextDate: row.date },
+                  { nextDate: null, targetDate: row.date },
+                ],
+                book: { postingPolicy: { actorId: row.actorId } },
+              },
+              data: {
+                state: 'BLOCKED',
+                error: 'دسترسی مسئول اجرای دفتر معتبر نیست.',
+                lastAttemptAt: new Date(),
+                version: { increment: 1 },
+                attempts: { increment: 1 },
+              },
+            });
+          }
+        }
+      }
+    } finally {
+      this.runningDaily = false;
+    }
+  }
   async tick(scope?: { branchId?: string; requestId?: string }) {
     if (this.running) return;
     this.running = true;
@@ -49,6 +130,8 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
         Prisma.FinanceAccountingEventGetPayload<object>[]
       >`SELECT e.* FROM finance_accounting_events e
         WHERE e."journalId" IS NULL
+          AND NOT EXISTS (SELECT 1 FROM accounting_posting_effects d WHERE d."eventId"=e.id)
+          AND NOT EXISTS (SELECT 1 FROM accounting_posting_reservations r WHERE r."eventId"=e.id)
           AND NOT (${voidedSalesReceiptEvent})
           AND (${scope?.branchId ?? null}::uuid IS NULL OR e."branchId" = ${scope?.branchId ?? null}::uuid)
           AND (${scope?.requestId ?? null}::uuid IS NULL OR e."requestId" = ${scope?.requestId ?? null}::uuid)
@@ -66,10 +149,18 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
             const basis = event.basisEventId
               ? await this.database.client.financeAccountingEvent.findUnique({
                   where: { id: event.basisEventId },
-                  include: { journal: { select: { bookId: true } } },
+                  include: {
+                    journal: { select: { bookId: true } },
+                    postingEffect: { select: { state: true, bookId: true } },
+                  },
                 })
               : null;
-            if (!basis?.journal)
+            const bookId =
+              basis?.journal?.bookId ??
+              (basis?.postingEffect?.state === 'POSTED'
+                ? basis.postingEffect.bookId
+                : null);
+            if (!bookId)
               throw new Error('سند دریافت اصلی تخصیص در دسترس نیست.');
             const actor = await this.iam.reminderPrincipal(
               event.actorId,
@@ -82,7 +173,7 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
             )
               throw new Error('دسترسی ثبت‌کننده تخصیص معتبر نیست.');
             await this.accounting.command(
-              basis.journal.bookId,
+              bookId,
               'financial-event-journal',
               {
                 key: `financial-allocation:${event.id}`,

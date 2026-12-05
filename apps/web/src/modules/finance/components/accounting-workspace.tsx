@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderOpen, FileText } from 'lucide-react';
 import {
   useId,
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -130,20 +131,24 @@ type Field = {
 };
 type Draft = Record<string, string | boolean>;
 const writableJournalLines = (lines: AccountingLineV1[]) =>
-  lines.map((line) => ({
-    ...line,
-    attributes: {
-      ...(line.attributes.descriptionEn !== undefined
-        ? { descriptionEn: line.attributes.descriptionEn }
-        : {}),
-      ...(line.attributes.trackingNumber !== undefined
-        ? { trackingNumber: line.attributes.trackingNumber }
-        : {}),
-      ...(line.attributes.trackingDate !== undefined
-        ? { trackingDate: line.attributes.trackingDate }
-        : {}),
-    },
-  }));
+  lines.map((source) => {
+    const line = { ...source };
+    delete line.postingSource;
+    return {
+      ...line,
+      attributes: {
+        ...(line.attributes.descriptionEn !== undefined
+          ? { descriptionEn: line.attributes.descriptionEn }
+          : {}),
+        ...(line.attributes.trackingNumber !== undefined
+          ? { trackingNumber: line.attributes.trackingNumber }
+          : {}),
+        ...(line.attributes.trackingDate !== undefined
+          ? { trackingDate: line.attributes.trackingDate }
+          : {}),
+      },
+    };
+  });
 const statuses: Record<string, string> = journalStates;
 const internalSections: readonly (readonly [string, string])[] = [
   ['general-ledger/documents/list', 'فهرست اسناد'],
@@ -1554,7 +1559,7 @@ function JournalWorkspace(
       );
     return (
       <JournalEditorWorkspace
-        key={`${record.id}:${record.version}:${copyFrom}`}
+        key={`${record.id}:${record.version}:${copyFrom}:${params.get('lineId') ?? ''}:${params.get('contractNumber') ?? ''}`}
         {...props}
         {...(copyFrom && !params.get('journalId')
           ? { copySource: record }
@@ -1594,6 +1599,7 @@ function JournalEditorWorkspace({
 }) {
   const router = useRouter();
   const editorPath = usePathname();
+  const fiscalContext = useFinanceFiscalContext();
   const actorId = useAccessActor()?.userId;
   const currentMaker = useSyncExternalStore(
     subscribeHeaderSession,
@@ -1656,7 +1662,8 @@ function JournalEditorWorkspace({
     'main' | 'notes' | 'history' | 'conversations' | 'processes'
   >('main');
   const [printOpen, setPrintOpen] = useState(false);
-  const linkedId = useSearchParams().get('journalId') ?? '';
+  const journalParams = useSearchParams();
+  const linkedId = journalParams.get('journalId') ?? '';
   const fixedStatus =
     mode === 'review'
       ? 'PENDING_APPROVAL'
@@ -1706,6 +1713,37 @@ function JournalEditorWorkspace({
     setNotes(parseSetupNotes(j.attributes.notes));
     setOpenVisible(false);
   };
+  const dirty = journal
+    ? JSON.stringify(lines) !== JSON.stringify(journal.lines) ||
+      JSON.stringify(head) !== JSON.stringify(journalHeader(journal)) ||
+      JSON.stringify(notes) !==
+        JSON.stringify(parseSetupNotes(journal.attributes.notes))
+    : lines.length > 0 ||
+      notes.length > 0 ||
+      JSON.stringify(head) !== JSON.stringify(defaultHead());
+  useEffect(() => {
+    if (!dirty) return;
+    const before = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const navigate = (event: MouseEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('a[href]') &&
+        !window.confirm('تغییرات سند هنوز ذخیره نشده است. خارج می‌شوید؟')
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', before);
+    document.addEventListener('click', navigate, true);
+    return () => {
+      window.removeEventListener('beforeunload', before);
+      document.removeEventListener('click', navigate, true);
+    };
+  }, [dirty]);
   const openFromList = (record: AccountingJournalV1) => {
     open(record);
     if (!setupOpening && record.id !== linkedId)
@@ -1717,6 +1755,7 @@ function JournalEditorWorkspace({
     !can('finance.journal.create') ||
     (journal !== null &&
       (!['DRAFT', 'MEMORANDUM'].includes(journal.status) ||
+        journal.sourceKey?.startsWith('DAILY:') ||
         Boolean(journal.attributes.revaluationSourceChecksum)));
   const action = async (name: string) => {
     if (!journal) return;
@@ -2240,12 +2279,87 @@ function JournalEditorWorkspace({
               disabled={readonly}
               set={(key, value) => setHead((h) => ({ ...h, [key]: value }))}
             />
+            <div
+              className="flex flex-wrap gap-3 text-xs"
+              aria-label="زمینه سند"
+            >
+              {fiscalContext?.data?.company && (
+                <span>شرکت مالی {fiscalContext.data.company.title}</span>
+              )}
+              <span>دفتر {book.book.title}</span>
+              {journal?.periodId && (
+                <span>
+                  دوره مالی{' '}
+                  {
+                    book.configurations.find(
+                      (c) =>
+                        c.id ===
+                        book.periods.find((p) => p.id === journal.periodId)
+                          ?.fiscalYearId,
+                    )?.title
+                  }
+                </span>
+              )}
+              {journal?.dailySlot && (
+                <>
+                  <span>
+                    {journal.dailySlot.category === 'TRADE'
+                      ? 'سند تجمیعی خرید و فروش'
+                      : 'سند تجمیعی دریافت و پرداخت'}
+                  </span>
+                  <span>
+                    {journal.dailySlot.automatic
+                      ? 'ثبت خودکار'
+                      : 'ثبت با تأیید مالی'}
+                  </span>
+                  {journal.dailySlot.lastRunAt && (
+                    <span>
+                      آخرین اجرای موتور{' '}
+                      {new Date(journal.dailySlot.lastRunAt).toLocaleString(
+                        'fa-IR',
+                        { timeZone: 'Asia/Tehran' },
+                      )}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
             <AccountingJournalLines
               key={`${journal?.id ?? 'new'}:${journal?.version ?? 0}`}
               book={book}
               rows={lines}
               onChange={setLines}
               readonly={readonly}
+              initialLineId={journalParams.get('lineId') ?? undefined}
+              initialContract={journalParams.get('contractNumber') ?? ''}
+              saved={!!journal}
+              onOverride={
+                can('finance.journal.approve')
+                  ? async (row, change, reason) => {
+                      const source = row.postingSource;
+                      if (source?.state !== 'PREPARED' || !journal)
+                        return false;
+                      const result = await run(
+                        'daily-override',
+                        {
+                          id: source.id,
+                          index: Number(row.attributes.dailyRulePosition),
+                          ...change,
+                          reason,
+                        },
+                        source.version,
+                      );
+                      if (result) {
+                        const refreshed = await accountingApi.journals(
+                          book.book.id,
+                          { id: journal.id },
+                        );
+                        if (refreshed.items[0]) open(refreshed.items[0]);
+                      }
+                      return !!result;
+                    }
+                  : undefined
+              }
               journalId={
                 journal &&
                 JSON.stringify(lines) === JSON.stringify(journal.lines)

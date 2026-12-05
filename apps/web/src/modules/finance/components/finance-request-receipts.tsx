@@ -8,9 +8,13 @@ import { paymentReceiptsApi } from '@/modules/sales/api/payment-receipts';
 export function FinanceRequestReceipts({
   contractId,
   paymentId,
+  selection,
+  onSelect,
 }: {
   contractId: string;
   paymentId: string;
+  selection?: { documentId: string; versionId: string } | null;
+  onSelect?: (value: { documentId: string; versionId: string }) => void;
 }) {
   const [page, setPage] = useState(1);
   const query = useQuery({
@@ -42,12 +46,38 @@ export function FinanceRequestReceipts({
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             {query.data?.data.map((item) => (
-              <Receipt
-                key={`${item.id}:${item.currentVersion.id}:${item.currentVersion.scanStatus}:${item.capabilities.download}`}
-                item={item}
-                contractId={contractId}
-                paymentId={paymentId}
-              />
+              <div key={item.id}>
+                {onSelect &&
+                  item.currentVersion.scanStatus === 'CLEAN' &&
+                  item.type.code === 'RECEIPT' &&
+                  item.type.domain === 'FINANCE' &&
+                  item.archiveStatus === 'ACTIVE' &&
+                  !item.isIncomplete &&
+                  item.capabilities.viewFile && (
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="finance-receipt-evidence"
+                        checked={
+                          selection?.documentId === item.id &&
+                          selection.versionId === item.currentVersion.id
+                        }
+                        onChange={() =>
+                          onSelect({
+                            documentId: item.id,
+                            versionId: item.currentVersion.id,
+                          })
+                        }
+                      />
+                      وصول وجه را بر اساس این مدرک بانکی تأیید می‌کنم
+                    </label>
+                  )}
+                <Receipt
+                  item={item}
+                  contractId={contractId}
+                  paymentId={paymentId}
+                />
+              </div>
             ))}
           </div>
         </>

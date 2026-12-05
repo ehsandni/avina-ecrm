@@ -1,3 +1,8 @@
+import { missionExpensePaymentSource } from '../../hr/hr-mission-expense.public';
+import {
+  lockMissionFinanceSource,
+  MISSION_PETTY_KIND,
+} from './mission-petty-referral.public';
 import { validatePayee } from '../payments/bank-payee';
 import { grossAccrualCovers } from '../accounting/accounting.workflows';
 import {
@@ -20,7 +25,6 @@ import {
   recordFinancialEvent,
   isNewAccountingSource,
 } from '../accounting/financial-event.public';
-import { isOptionalOperationReason } from '@nora/contracts';
 import { createHash } from 'node:crypto';
 import { paymentSource } from '../payments/payment-source';
 import {
@@ -37,6 +41,7 @@ import { Prisma } from '@nora/database';
 import { DatabaseService } from '../../database/database.service';
 import { HrPayrollFinancePublicService } from '../../hr/hr-payroll-finance-public.service';
 import * as validate from '../../hr/hr.validation';
+import { ContractCompanyScope } from '../../sales/contract-company-scope.public';
 import { SalesService } from '../../sales/sales.service';
 import { DocumentsService } from '../../documents/documents.service';
 import { MasterProcurementDirectory } from '../../master-data/master-procurement-directory';
@@ -60,6 +65,9 @@ export class FinancePayrollService {
     @Optional()
     @Inject(MasterOrganizationDirectory)
     private readonly partners?: MasterOrganizationDirectory,
+    @Optional()
+    @Inject(ContractCompanyScope)
+    private readonly companies?: ContractCompanyScope,
   ) {}
   async detail(id: string, actor: AuthenticatedActor) {
     if (!actor.permissions.includes('finance.read'))
@@ -67,11 +75,26 @@ export class FinancePayrollService {
     const row = await this.database.client.financeOperationalRequest.findFirst({
       where: {
         id: validate.uuid(id),
+        kind: { not: 'PURCHASE_REVIEW' },
         branchId: { in: actor.branchIds },
+        AND: [(await this.companies?.operationalWhere(actor)) ?? {}],
       },
       include: { revisions: { orderBy: { version: 'asc' } } },
     });
     if (!row) throw new NotFoundException('درخواست حقوق یافت نشد.');
+    if (
+      row.contractId &&
+      (!row.fiscalPeriodId ||
+        currentFinanceFiscalRequest()?.period?.id !== row.fiscalPeriodId ||
+        (await this.database.client.accountingBook.count({
+          where: {
+            branchId: row.branchId,
+            active: true,
+            legalEntityId: { not: null },
+          },
+        })) !== 1)
+    )
+      throw new NotFoundException();
     if (
       currentFinanceFiscalRequest() &&
       row.fiscalPeriodId &&
@@ -82,8 +105,41 @@ export class FinancePayrollService {
       )?.bookId !== currentFinanceFiscalRequest()?.bookId
     )
       throw new NotFoundException('درخواست در شرکت فعال در دسترس نیست.');
+    const refunds =
+      row.kind === 'CANCELLATION_RESULT' && row.contractId
+        ? await this.database.client.financeOperationalRequest.findMany({
+            where: {
+              kind: 'REFUND',
+              branchId: row.branchId,
+              refundReceipt: { contractId: row.contractId },
+              fiscalPeriodId: row.fiscalPeriodId,
+              AND: [(await this.companies?.operationalWhere(actor)) ?? {}],
+            },
+            select: {
+              id: true,
+              title: true,
+              currencyCode: true,
+              status: true,
+              amount: true,
+              revisions: {
+                orderBy: { version: 'desc' },
+                take: 1,
+                select: { cumulativePaid: true },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          })
+        : [];
     return {
       id: row.id,
+      contractRefunds: refunds.map((r) => ({
+        id: r.id,
+        title: r.title,
+        currencyCode: r.currencyCode,
+        status: r.status,
+        requested: r.amount.toString(),
+        paid: r.revisions[0]?.cumulativePaid.toString() ?? '0',
+      })),
       version: row.version,
       status: row.status,
       amount: row.amount.toString(),
@@ -94,8 +150,14 @@ export class FinancePayrollService {
       reference: row.reference,
       requesterId: row.requesterId,
       documentId: row.documentId,
-      dueAt: row.dueAt.toISOString(),
+      dueAt: row.dueAt?.toISOString() ?? null,
       kind: row.kind,
+      missionFinance: row.kind === MISSION_PETTY_KIND && !!row.hrRecordId,
+      caseSummary: row.contractId
+        ? row.revisions
+            .filter((r) => ['SUBMIT', 'RESUBMIT'].includes(r.action))
+            .at(-1)?.snapshot
+        : undefined,
       pettyFundId: row.pettyFundId,
       pettyBalance:
         row.kind === 'PETTY_CASH_ADVANCE'
@@ -134,6 +196,7 @@ export class FinancePayrollService {
       'methodId',
       'transferAt',
       'paymentReference',
+      'paymentProof',
     ]);
     const operationId = validate.uuid(input.operationId),
       expectedVersion = validate.version(input.expectedVersion);
@@ -154,8 +217,7 @@ export class FinancePayrollService {
     const transition = transitions[action];
     if (
       !transition ||
-      (['CORRECTION_REQUIRED', 'REJECT', 'RESUBMIT'].includes(action) &&
-        !isOptionalOperationReason(reason))
+      (['CORRECTION_REQUIRED', 'REJECT'].includes(action) && !reason?.trim())
     )
       throw new BadRequestException('عملیات یا علت معتبر نیست.');
     if (
@@ -171,7 +233,9 @@ export class FinancePayrollService {
       await this.database.client.financeOperationalRequest.findFirst({
         where: {
           id: validate.uuid(id),
+          kind: { not: 'PURCHASE_REVIEW' },
           branchId: { in: actor.branchIds },
+          AND: [(await this.companies?.operationalWhere(actor)) ?? {}],
         },
       });
     if (!initial) throw new NotFoundException('درخواست حقوق یافت نشد.');
@@ -185,6 +249,10 @@ export class FinancePayrollService {
       )?.bookId !== currentFinanceFiscalRequest()?.bookId
     )
       throw new NotFoundException('درخواست در شرکت فعال در دسترس نیست.');
+    if (initial.contractId)
+      throw new BadRequestException(
+        'برای پرونده قرارداد از بررسی پرونده استفاده کنید.',
+      );
     if (initial.kind === PAYROLL_WORKSHEET_KIND && !initial.hrRecordId)
       throw new ConflictException('منبع درخواست مالی حقوق معتبر نیست.');
     if (
@@ -211,8 +279,15 @@ export class FinancePayrollService {
       !actor.permissions.includes('finance.receipt.approve')
     )
       throw new ForbiddenException('مجوز تأیید دستی دریافت وجه لازم است.');
-    const source =
-      initial.kind === PAYROLL_WORKSHEET_KIND && initial.hrRecordId
+    const missionSource =
+      initial.kind === MISSION_PETTY_KIND ? initial.hrRecordId : null;
+    const source = missionSource
+      ? await missionExpensePaymentSource(
+          this.database.client,
+          missionSource,
+          actor.branchIds,
+        )
+      : initial.kind === PAYROLL_WORKSHEET_KIND && initial.hrRecordId
         ? await payrollWorksheetPaymentSource(
             this.database.client,
             initial.hrRecordId,
@@ -310,6 +385,22 @@ export class FinancePayrollService {
           await lockCustomerSettlement(tx, sourceReceipt.contractId, [
             initial.branchId,
           ]);
+        }
+        if (missionSource) {
+          await lockMissionFinanceSource(tx, missionSource);
+          const latest = await missionExpensePaymentSource(
+            tx,
+            missionSource,
+            actor.branchIds,
+          );
+          if (latest.version !== source.version)
+            throw new ConflictException(
+              'نسخه هزینه منابع انسانی تغییر کرده است.',
+            );
+          if (action === 'RESUBMIT')
+            throw new ConflictException(
+              'پرونده اصلاح‌شده را از منابع انسانی ارسال کنید.',
+            );
         }
         const isPetty = PETTY_KINDS.includes(initial.kind);
         const fundId = initial.pettyFundId ?? initial.id;
@@ -505,11 +596,56 @@ export class FinancePayrollService {
           )
             throw new BadRequestException('زمان UTC معتبر لازم است.');
           transferAt = new Date(instant);
+          if (missionSource && transferAt > new Date())
+            throw new BadRequestException('زمان واقعی پرداخت معتبر نیست.');
           if (
             transferAt.toISOString().replace('.000Z', 'Z') !==
             instant.replace('.000Z', 'Z')
           )
             throw new BadRequestException('زمان پرداخت معتبر نیست.');
+          if (missionSource) {
+            const proof = validate.object(input.paymentProof, [
+              'documentId',
+              'documentVersionId',
+            ]);
+            const documentId = validate.uuid(proof.documentId),
+              versionId = validate.uuid(proof.documentVersionId);
+            if (
+              !(await tx.document.count({
+                where: {
+                  id: documentId,
+                  sourceModule: 'FINANCE',
+                  sourceEntityType: 'finance_mission_payment',
+                  sourceEntityId: id,
+                  documentType: { domain: 'FINANCE' },
+                },
+              }))
+            )
+              throw new BadRequestException(
+                'رسید پرداخت باید به همین درخواست متصل باشد.',
+              );
+            await assertFinancialProofVersion(tx, {
+              documentId,
+              versionId,
+              branchId: current.branchId,
+            });
+            if (!validate.text(input.paymentReference, 'شماره رسید', 160, true))
+              throw new BadRequestException('شماره رسید واقعی لازم است.');
+            if (
+              await tx.financeOperationalRevision.count({
+                where: {
+                  action: 'PAY',
+                  snapshot: {
+                    path: ['paymentDocumentVersionId'],
+                    equals: versionId,
+                  },
+                },
+              })
+            )
+              throw new ConflictException(
+                'این رسید پرداخت قبلاً استفاده شده است.',
+              );
+          }
           if (isPetty) {
             const balance = await pettyBalance(tx, fundId);
             if (
@@ -557,8 +693,25 @@ export class FinancePayrollService {
             snapshot: {
               sourceId: source.id,
               sourceVersion: source.version,
+              branchId: current.branchId,
+              bookId: currentFinanceFiscalRequest()?.bookId ?? null,
+              permission:
+                action === 'PAY'
+                  ? 'finance.payment.create'
+                  : 'finance.request.manage',
+              assignedRoleIds: actor.assignedRoleIds ?? null,
               methodName,
               payingSupplierName,
+              ...(action === 'PAY' && missionSource
+                ? {
+                    paymentDocumentId: (
+                      input.paymentProof as { documentId: string }
+                    ).documentId,
+                    paymentDocumentVersionId: (
+                      input.paymentProof as { documentVersionId: string }
+                    ).documentVersionId,
+                  }
+                : {}),
             },
             paidAmount,
             cumulativePaid,

@@ -4,7 +4,7 @@ import {
   type SalesContractCreateRequest,
   type AuthenticatedActor,
 } from '@nora/contracts';
-import { validateSalesContract } from './sales.domain';
+import { salesFingerprint, validateSalesContract } from './sales.domain';
 import { SalesService, presentSalesContract } from './sales.service';
 import { SalesRepository, type SalesContractRow } from './sales.repository';
 import type {
@@ -281,11 +281,53 @@ describe('Contract-only flights remain outside ticket inventory', () => {
       ),
     ).not.toThrow();
   });
+  it('returns the winner of a concurrent create with the same key and rejects reuse from a different branch', async () => {
+    const existing = {
+      ...row(),
+      createRequestFingerprint: salesFingerprint(input),
+    };
+    const findByCreateKey = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue(existing);
+    const create = vi.fn().mockRejectedValue({ code: 'P2002' });
+    const service = new SalesService(
+      { findByCreateKey, create } as never,
+      {
+        resolveSnapshot: async () => ({ displayName: 'Synthetic' }),
+        assertPassengers: async () => {},
+      } as never,
+      {} as never,
+    );
+    const creator: AuthenticatedActor = {
+      ...actor,
+      branchIds: ['branch', 'second'],
+      permissions: ['sales.contracts.create'],
+    };
+    const key = 'synthetic-contract-replay';
+    const result = await service.create(input, creator, 'branch', key);
+    expect(result.meta.idempotentReplay).toBe(true);
+    expect(result.data.contractNumber).toBe(existing.contractNumber);
+    await expect(
+      service.create(input, creator, 'second', key),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it('persists the service metadata and never writes a ticket selection', async () => {
     const create = vi.fn().mockResolvedValue({ id: 'service' }),
       ticketCreate = vi.fn();
     const tx = {
-      $queryRaw: vi.fn().mockResolvedValue([{ value: 120123n }]),
+      legalEntity: {
+        findFirst: vi.fn().mockResolvedValue({ code: 'JAHAN_ACADEMIA' }),
+      },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      systemNumberingScheme: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'scheme' }),
+      },
+      systemNumberingSequence: {
+        upsert: vi.fn().mockResolvedValue({ lastValue: 1n }),
+      },
       salesContract: { create: vi.fn().mockResolvedValue({ id: 'contract' }) },
       salesContractService: { create },
       salesContractPassenger: {
@@ -315,9 +357,9 @@ describe('Contract-only flights remain outside ticket inventory', () => {
     expect(tx.salesContract.create.mock.calls[0]![0].data.legalEntityId).toBe(
       'manually-selected-company',
     );
-    expect(tx.salesContract.create.mock.calls[0]![0].data.contractNumber).toBe(
-      '120123',
-    );
+    expect(
+      tx.salesContract.create.mock.calls[0]![0].data.contractNumber,
+    ).toMatch(/^\d{2}200001$/);
     expect(presentSalesContract(row()).servicesDetail[0]?.metadata).toEqual(
       input.services[0]!.metadata,
     );

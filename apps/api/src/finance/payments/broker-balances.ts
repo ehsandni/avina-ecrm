@@ -6,7 +6,7 @@ export async function brokerBalances(
   tx: Prisma.TransactionClient,
   book: { id: string; branchId: string },
   brokerId: string,
-  issuer: string | null,
+  issuers: string[] | null,
   end: Date,
 ) {
   return tx.$queryRaw<
@@ -21,7 +21,7 @@ export async function brokerBalances(
  WITH transfers AS (
    SELECT * FROM finance_broker_transfers WHERE "bookId"=${book.id}::uuid AND "brokerId"=${brokerId}::uuid AND "sentAt"<${end}
  ), purchases AS (
-   SELECT p.id,p.amount,p.currency,'R' AS kind FROM (${brokerPurchasesSql(book.branchId, brokerId, issuer, end)}) p
+   SELECT p.id,p.amount,p.currency,'R' AS kind FROM (${brokerPurchasesSql(book.branchId, brokerId, issuers, end)}) p
    UNION ALL
    SELECT c.id,c."invoiceAmount",c."currencyCode",'T' FROM "FinanceTicketPurchaseCostRevision" c WHERE c.id IN(SELECT "costId" FROM transfers)
    UNION ALL

@@ -31,7 +31,9 @@ import { SalesBuyerContactCrypto } from './sales-buyer-contact.crypto';
 import { MasterDataService } from '../master-data/master-data.service';
 import { assertFloatingFlightAirports } from './floating-flight-airports';
 import { assertHotelJourneyAirports } from './hotel-journey-airports';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { SettingsRuntimeService } from '../settings/settings-runtime.service';
+import type { SalesCancellationPolicy } from '@nora/contracts';
 import Joi from 'joi';
 import { buildSalesXlsx, SALES_EXPORT_LIMIT } from './sales.xlsx';
 import {
@@ -53,6 +55,7 @@ import {
 import { TourPublicService } from '../ticket-catalog/tour-public.service';
 import { HotelPurchaseRatesPublicService } from '../reservations/hotel-purchase-rates.public';
 import type {
+  LegalEntityCode,
   SalesRoomCategory,
   SalesServicePricingV1,
   SalesAccommodationKind,
@@ -531,7 +534,57 @@ export class SalesService {
     @Optional()
     @Inject(ContractCompanyScope)
     private readonly companyScope?: ContractCompanyScope,
+    @Optional()
+    @Inject(SettingsRuntimeService)
+    private readonly settings?: SettingsRuntimeService,
   ) {}
+
+  async cancellationPolicy(
+    actor: AuthenticatedActor,
+    requestedBranch?: string,
+    site?: LegalEntityCode,
+  ) {
+    if (!has(actor, 'sales.contracts.create')) throw new ForbiddenException();
+    const branchId = branch(actor, requestedBranch);
+    const entityId = site
+      ? await this.companyScope?.siteIssuer(actor, site)
+      : await this.companyScope?.selected(actor, true);
+    return { data: await this.resolveCancellationPolicy(branchId, entityId) };
+  }
+
+  private async resolveCancellationPolicy(
+    branchId: string,
+    legalEntityId?: string | null,
+  ): Promise<SalesCancellationPolicy | null> {
+    if (!legalEntityId) return null;
+    const active = await this.settings?.resolve<{
+      enabled?: boolean;
+      terms?: string;
+    }>('sales', 'cancellation', { branchId, legalEntityId });
+    const text = active?.value?.terms;
+    if (
+      !active ||
+      active.value?.enabled !== true ||
+      typeof text !== 'string' ||
+      !text.trim() ||
+      text.length > 2000
+    )
+      return null;
+    const reference = createHash('sha256')
+      .update(
+        JSON.stringify([
+          'D23',
+          legalEntityId,
+          branchId,
+          active.scope,
+          active.scopeId,
+          active.version,
+          text,
+        ]),
+      )
+      .digest('hex');
+    return { reference, version: active.version, text };
+  }
 
   async availableHotelRoomRates(
     input: { hotelId: string; checkIn: string; checkOut: string },
@@ -1169,6 +1222,9 @@ export class SalesService {
       direction: 'RECEIPT' as const,
       title: 'دریافت قرارداد ' + row.contract.contractNumber,
       occurredAt: row.financeConfirmedAt!.toISOString(),
+      approvedAt: row.financeConfirmedAt!.toISOString(),
+      branchId: row.contract.branchId,
+      party: row.contract.customerNameSnapshot,
       amount: row.amount.toString(),
       currencyCode: row.currencyCode,
       accountId: row.financeReceiptAccountId,
@@ -1193,7 +1249,7 @@ export class SalesService {
     const rows = await this.repository.pendingFinancePayments(
       actor.branchIds,
       includeConfirmed,
-      (await this.companyScope?.where(actor)) ?? {},
+      (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ?? {},
     );
     const names = new Map(
       (
@@ -1202,10 +1258,25 @@ export class SalesService {
         )
       ).map((user) => [user.id, user.displayName]),
     );
+    const checkIds = rows.filter((r) => r.method === 'CHECK').map((r) => r.id);
+    const held = checkIds.length
+      ? await this.repository.financeChecks(checkIds)
+      : new Map<string, 'COLLECTION' | 'GUARANTEE'>();
     return rows.map((row) => ({
       version: 1,
+      ...(held.has(row.id) ? { checkCustody: held.get(row.id)! } : {}),
       financeConfirmed: row.status === 'FINANCE_CONFIRMED',
+      confirmedAt: row.financeConfirmedAt?.toISOString() ?? null,
       financeVoided: row.status === 'FINANCE_VOIDED',
+      ...(row.status === 'FINANCE_REJECTED'
+        ? {
+            correction: {
+              reason: row.financeDecisionReason,
+              actorId: row.financeReviewedByUserId,
+              reviewedAt: row.financeReviewedAt?.toISOString() ?? null,
+            },
+          }
+        : {}),
       paymentId: row.id,
       contractId: row.contract.id,
       contractNumber: row.contract.contractNumber,
@@ -1243,13 +1314,15 @@ export class SalesService {
   ) {
     const row = await this.repository.findById(id);
     if (!row) throw new NotFoundException('قرارداد یافت نشد.');
-    if (!(
+    if (
       financeRead &&
       paymentId &&
       has(actor, 'finance.read') &&
+      has(actor, 'documents.finance.read') &&
       actor.branchIds.includes(row.branchId)
-    ))
-      this.assertRead(row, actor);
+    ) {
+      await this.companyScope?.assertVisible(id, actor);
+    } else this.assertRead(row, actor);
     if (paymentId && !row.payments.some((p) => p.id === paymentId))
       throw new NotFoundException('پرداخت متعلق به این قرارداد نیست.');
     return {
@@ -1303,6 +1376,10 @@ export class SalesService {
       ),
       this.buyerCrypto,
     );
+    if (detail.paymentTerms?.version === 2)
+      detail.cancellationProgress = await this.repository.cancellationProgress(
+        row.id,
+      );
     if (this.tickets.currentSelections)
       detail.ticketSelections = await this.tickets.currentSelections(
         detail.ticketSelections,
@@ -1320,18 +1397,25 @@ export class SalesService {
     idempotencyKey: string | undefined,
     traceId?: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
+    siteIssuerCode?: LegalEntityCode,
   ) {
     if (!has(actor, 'sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
     assertCreateKey(idempotencyKey);
     domainCall(() => validateSalesContract(input));
     const fingerprint = salesFingerprint(input);
-    const existing = await this.repository.findByCreateKey(
-      actor.userId,
-      idempotencyKey,
-    );
-    if (existing) {
-      if (existing.createRequestFingerprint !== fingerprint)
+    const branchId = branch(actor, requestedBranch);
+    const legalEntityId = siteIssuerCode
+      ? await this.companyScope?.siteIssuer(actor, siteIssuerCode)
+      : ((await this.companyScope?.selected(actor, true)) ?? undefined);
+    const replay = (existing: SalesContractRow) => {
+      if (
+        existing.branchId !== branchId ||
+        (existing.legalEntityId &&
+          legalEntityId &&
+          existing.legalEntityId !== legalEntityId) ||
+        existing.createRequestFingerprint !== fingerprint
+      )
         throw new ConflictException({
           code: 'IDEMPOTENCY_CONFLICT',
           message: 'این کلید با درخواست متفاوت استفاده شده است.',
@@ -1340,12 +1424,44 @@ export class SalesService {
         data: presentSalesContract(existing, undefined, this.buyerCrypto),
         meta: { idempotentReplay: true },
       };
+    };
+    const existing = await this.repository.findByCreateKey(
+      actor.userId,
+      idempotencyKey,
+    );
+    if (existing) return replay(existing);
+    if (
+      input.paymentTerms?.version === 2 &&
+      input.paymentTerms.cancellationPolicy
+    ) {
+      const offered = await this.resolveCancellationPolicy(
+        branchId,
+        legalEntityId,
+      );
+      const accepted = input.paymentTerms.cancellationPolicy;
+      if (
+        !offered ||
+        offered.reference !== accepted.reference ||
+        offered.version !== accepted.version ||
+        offered.text !== accepted.text
+      )
+        throw new ConflictException(
+          'شرایط استرداد تغییر کرده است. نسخه فعلی را دوباره بررسی کنید.',
+        );
+      input = {
+        ...input,
+        paymentTerms: { ...input.paymentTerms, cancellationPolicy: offered },
+      };
     }
-    // Preserve recorded legacy idempotent replays; enforce terms for new cheque sales.
+    if (
+      input.paymentTerms?.version === 2 &&
+      Boolean(siteIssuerCode) !== (input.paymentTerms.channel === 'WEBSITE')
+    )
+      throw new BadRequestException(
+        'کانال قرارداد باید با مبدأ واقعی ثبت آن یکسان باشد.',
+      );
+    // Preserve recorded legacy replays. New contracts must satisfy current terms.
     domainCall(() => validateSalesContract(input, true));
-    const branchId = branch(actor, requestedBranch);
-    const legalEntityId =
-      (await this.companyScope?.selected(actor, true)) ?? undefined;
     await assertFloatingFlightAirports(input.services, this.references);
     await assertHotelJourneyAirports(input, this.references);
     let validatedPublishedHotelId: string | undefined;
@@ -1369,16 +1485,36 @@ export class SalesService {
       actor,
     );
     await this.customers.assertPassengers(input.passengers, actor);
-    const row = await this.repository.create(
-      input,
-      customer.displayName,
-      idempotencyKey,
-      fingerprint,
-      {
-        ...this.context(actor, branchId, traceId),
-        ...(legalEntityId ? { legalEntityId } : {}),
-      },
-    );
+    let row: SalesContractRow;
+    try {
+      row = await this.repository.create(
+        input.paymentTerms?.version === 2 &&
+          input.paymentTerms.channel !== 'WEBSITE'
+          ? { ...input, assignedUserId: input.assignedUserId ?? actor.userId }
+          : input,
+        customer.displayName,
+        idempotencyKey,
+        fingerprint,
+        {
+          ...this.context(actor, branchId, traceId),
+          ...(legalEntityId ? { legalEntityId } : {}),
+        },
+      );
+    } catch (error) {
+      if (
+        !error ||
+        typeof error !== 'object' ||
+        !('code' in error) ||
+        error.code !== 'P2002'
+      )
+        throw error;
+      const winner = await this.repository.findByCreateKey(
+        actor.userId,
+        idempotencyKey,
+      );
+      if (!winner) throw error;
+      return replay(winner);
+    }
     return {
       data: presentSalesContract(row, undefined, this.buyerCrypto),
       meta: { idempotentReplay: false },
@@ -1521,6 +1657,74 @@ export class SalesService {
               }),
             };
           }),
+        },
+      };
+    }
+    const savedTerms =
+      row.paymentTerms as unknown as SalesContractDetail['paymentTerms'];
+    if (savedTerms?.version === 2 && input.paymentTerms?.version === 2) {
+      const accepted = input.paymentTerms.cancellationPolicy,
+        original = savedTerms.cancellationPolicy;
+      if (
+        accepted &&
+        (!original ||
+          original.reference !== accepted.reference ||
+          original.version !== accepted.version ||
+          original.text !== accepted.text)
+      )
+        throw new ConflictException(
+          'نسخه شرایط استرداد پذیرفته‌شده قرارداد قابل جایگزینی نیست.',
+        );
+      if (original)
+        input = {
+          ...input,
+          paymentTerms: { ...input.paymentTerms, cancellationPolicy: original },
+        };
+    }
+    if (input.paymentTerms?.version === 2 && savedTerms?.version !== 2)
+      throw new BadRequestException(
+        'ورود قرارداد قبلی به گردش جدید به الحاقیه و تصمیم مجاز نیاز دارد.',
+      );
+    if (
+      input.paymentTerms?.version === 2 &&
+      savedTerms?.version === 2 &&
+      input.paymentTerms.channel !== savedTerms.channel
+    )
+      throw new BadRequestException(
+        'مبدأ ثبت قرارداد از مسیر ویرایش شرایط پرداخت تغییر نمی‌کند.',
+      );
+    if (
+      savedTerms?.version === 2 &&
+      input.paymentTerms !== undefined &&
+      input.paymentTerms?.version !== 2
+    )
+      throw new BadRequestException(
+        'نسخه شرایط پرداخت قرارداد قابل بازگرداندن نیست.',
+      );
+    if (
+      savedTerms?.version === 2 &&
+      savedTerms.channel === 'WEBSITE' &&
+      input.paymentTerms?.version === 2
+    ) {
+      if (input.paymentTerms.mode !== savedTerms.mode)
+        throw new BadRequestException(
+          'تغییر روش پرداخت سایت به سیاست معتبر سایت نیاز دارد.',
+        );
+      const { websiteGuarantee: requestedGuarantee, ...agreed } =
+        input.paymentTerms;
+      if (
+        requestedGuarantee &&
+        JSON.stringify(requestedGuarantee) !==
+          JSON.stringify(savedTerms.websiteGuarantee)
+      )
+        throw new ConflictException('سیاست تضمین سایت تغییر کرده است.');
+      input = {
+        ...input,
+        paymentTerms: {
+          ...agreed,
+          ...(savedTerms.websiteGuarantee
+            ? { websiteGuarantee: savedTerms.websiteGuarantee }
+            : {}),
         },
       };
     }
@@ -1938,7 +2142,14 @@ export class SalesService {
     domainCall(() => validateSalesPayment(input));
     if (
       (row.paymentTerms as unknown as SalesContractDetail['paymentTerms'])
-        ?.mode === 'CASH' &&
+        ?.mode &&
+      ['CASH', 'FULL_PAYMENT'].includes(
+        (
+          row.paymentTerms as unknown as NonNullable<
+            SalesContractDetail['paymentTerms']
+          >
+        ).mode,
+      ) &&
       input.method === 'CHECK'
     )
       throw new BadRequestException('فروش نقدی پرداخت چکی ندارد.');
@@ -2154,6 +2365,47 @@ export class SalesService {
     };
   }
 
+  async requestWebsiteCancellation(
+    contractId: string,
+    version: number,
+    reason: string,
+    actor: AuthenticatedActor,
+  ) {
+    if (
+      !Number.isSafeInteger(version) ||
+      version < 1 ||
+      typeof reason !== 'string' ||
+      !reason.trim() ||
+      reason.length > 500
+    )
+      throw new BadRequestException(
+        'نسخه قرارداد و علت درخواست کنسلی لازم است.',
+      );
+    const contract = await this.repository.findById(contractId);
+    if (
+      !contract ||
+      !actor.branchIds.includes(contract.branchId) ||
+      actor.userId !== contract.ownerUserId
+    )
+      throw new NotFoundException();
+    if (
+      (contract.paymentTerms as { version?: number } | null)?.version !== 2 ||
+      ['CANCELLED', 'DRAFT', 'PENDING_CONFIRMATION'].includes(contract.status)
+    )
+      throw new ConflictException(
+        'این قرارداد در گردش درخواست کنسلی سایت نیست.',
+      );
+    await this.repository.requestReservationCancellation(
+      contractId,
+      version,
+      reason.trim(),
+      this.context(actor, contract.branchId),
+    );
+    return {
+      data: { status: 'REQUESTED', contractNumber: contract.contractNumber },
+    };
+  }
+
   async cancel(
     id: string,
     version: number,
@@ -2174,6 +2426,20 @@ export class SalesService {
         message: 'قرارداد یافت نشد.',
       });
     this.assertRead(row, actor);
+    if (
+      (row.paymentTerms as { version?: number } | null)?.version === 2 &&
+      !['DRAFT', 'PENDING_CONFIRMATION'].includes(row.status)
+    ) {
+      if (!reason?.trim())
+        throw new BadRequestException('علت درخواست کنسلی را وارد کنید.');
+      await this.repository.requestReservationCancellation(
+        id,
+        version,
+        reason.trim(),
+        this.context(actor, row.branchId, traceId),
+      );
+      return this.detail(id, actor);
+    }
     const changed = await this.repository.transition(
       id,
       version,
@@ -2490,7 +2756,7 @@ export class SalesService {
     return (await this.companyScope?.where(actor)) ?? {};
   }
 
-  financeReceipt(
+  async financeReceipt(
     paymentId: string,
     contractId: string,
     actor: AuthenticatedActor,
@@ -2501,6 +2767,7 @@ export class SalesService {
       paymentId,
       contractId,
       actor.branchIds,
+      (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ?? {},
     );
   }
 
@@ -2518,23 +2785,57 @@ export class SalesService {
     return this.repository.applyFinanceRefund(tx, input);
   }
 
-  applyFinancePaymentConfirmed(event: {
-    version: 1;
-    eventId: string;
-    contractId: string;
-    paymentId: string;
-    financePaymentReference: string;
-    receiptAccountId: string | null;
-    confirmedAt: string;
-    reviewedByUserId?: string;
-    reason?: string;
-  }) {
+  async recordCheckCustody(
+    contractId: string,
+    paymentId: string,
+    kind: 'GUARANTEE' | 'COLLECTION',
+    actor: AuthenticatedActor,
+  ) {
+    if (!has(actor, 'finance.receipt.approve')) throw new ForbiddenException();
+    return this.repository.recordCheckCustody(
+      contractId,
+      paymentId,
+      actor.userId,
+      actor.branchIds,
+      (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ?? {},
+      kind,
+    );
+  }
+
+  async applyFinancePaymentConfirmed(
+    event: {
+      version: 1;
+      eventId: string;
+      contractId: string;
+      paymentId: string;
+      financePaymentReference: string;
+      receiptAccountId: string | null;
+      confirmedAt: string;
+      reviewedByUserId?: string;
+      reason?: string;
+      evidence?: { documentId: string; versionId: string };
+      checkCleared?: boolean;
+    },
+    actor?: AuthenticatedActor,
+  ) {
+    const scope = actor
+      ? {
+          AND: [
+            (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ??
+              {},
+            { branchId: { in: actor.branchIds } },
+          ],
+        }
+      : undefined;
     return this.repository.applyFinanceConfirmation({
       contractId: event.contractId,
       paymentId: event.paymentId,
       financePaymentReference: event.financePaymentReference,
       receiptAccountId: event.receiptAccountId,
       financeConfirmationId: event.eventId,
+      ...(scope ? { scope } : {}),
+      ...(event.evidence ? { evidence: event.evidence } : {}),
+      ...(event.checkCleared ? { checkCleared: true } : {}),
       confirmedAt: event.confirmedAt,
       ...(event.reviewedByUserId
         ? { reviewedByUserId: event.reviewedByUserId }
@@ -2543,14 +2844,24 @@ export class SalesService {
     });
   }
 
-  applyFinancePaymentCorrection(event: {
-    contractId: string;
-    paymentId: string;
-    reason: string;
-    reviewedByUserId: string;
-    branchId: string;
-  }) {
+  async applyFinancePaymentCorrection(
+    event: {
+      contractId: string;
+      paymentId: string;
+      reason: string;
+      reviewedByUserId: string;
+      branchId: string;
+    },
+    actor: AuthenticatedActor,
+  ) {
     return this.repository.applyFinanceCorrection({
+      scope: {
+        AND: [
+          (await this.companyScope?.where(actor, false, 'financeHiddenAt')) ??
+            {},
+          { branchId: { in: actor.branchIds } },
+        ],
+      },
       contractId: event.contractId,
       paymentId: event.paymentId,
       reason: event.reason,

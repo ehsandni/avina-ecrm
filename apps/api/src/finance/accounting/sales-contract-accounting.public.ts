@@ -202,6 +202,7 @@ export async function hasPendingSalesContractAccounting(
     >`SELECT e.* FROM finance_accounting_events e
       LEFT JOIN accounting_journals j ON j.id=e."journalId"
       WHERE e.kind=${SALES_CONTRACT_EVENT} AND e."branchId"=${branchId}::uuid
+      AND NOT EXISTS (SELECT 1 FROM accounting_posting_effects d WHERE d."eventId"=e.id)
       AND (e."journalId" IS NULL OR j.status='CANCELLED')
       AND (${after}::uuid IS NULL OR e.id>${after}::uuid)
       AND (e."occurredAt" AT TIME ZONE 'Asia/Tehran')::date BETWEEN ${start}::date AND ${end}::date
@@ -220,6 +221,28 @@ export async function salesContractDeferredBasis(
   currency: string,
   bookId: string,
 ) {
+  const daily = await tx.accountingPostingEffect.findFirst({
+    where: { bookId, contractId, currency, kind: SALES_CONTRACT_EVENT },
+    include: {
+      rule: true,
+      lines: { include: { line: true } },
+      corrections: { select: { id: true } },
+    },
+  });
+  if (daily) {
+    const credits = daily.lines.filter((item) => item.line.credit.gt(0));
+    if (
+      daily.state !== 'POSTED' ||
+      (daily.rule?.definition as { salesTreatment?: string } | null)
+        ?.salesTreatment !== 'DEFERRED' ||
+      credits.length !== 1 ||
+      daily.corrections.length
+    )
+      throw new ConflictException(
+        'مبنای قطعی یکتای درآمد انتقالی برای آزادسازی تعیین نشده است.',
+      );
+    return { event: daily, line: credits[0]!.line };
+  }
   const events = await tx.financeAccountingEvent.findMany({
     where: {
       source: 'SALES',

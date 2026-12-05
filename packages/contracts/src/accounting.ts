@@ -238,6 +238,16 @@ export interface AccountingJournalStateEventV1 {
   occurredAt: string;
 }
 export interface AccountingLineV1 extends AccountingDetailIds {
+  postingSource?: {
+    id: string;
+    version: number;
+    state: string;
+    kind: string;
+    contractId: string | null;
+    contractNumber: string | null;
+    occurredAt: string;
+  };
+
   id?: string;
   accountId: string | null;
   description: string;
@@ -257,6 +267,11 @@ export type AccountingJournalStatus =
   | 'POSTED'
   | 'CANCELLED';
 export interface AccountingJournalV1 {
+  dailySlot?: {
+    category: string;
+    automatic: boolean;
+    lastRunAt: string | null;
+  };
   hasVisibleAttachment?: boolean;
   id: string;
   bookId: string;

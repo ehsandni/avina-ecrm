@@ -2797,11 +2797,15 @@ export function SalesContractForm() {
               )}
               <InsuranceExtraSummary state={state} />
               <SalesChequeCalculator
+                allowNewAgreement={!savedId}
                 state={pricedState}
                 onChange={patchState}
               />
               <SalesPaymentPlan
-                allowChecks={state.paymentTerms?.mode === 'CHECK'}
+                allowChecks={
+                  state.paymentTerms?.mode === 'CHECK' ||
+                  state.paymentTerms?.mode === 'INSTALLMENTS'
+                }
                 payments={state.payments}
                 currencies={references.currencies}
                 banks={references.banks}
@@ -2874,7 +2878,11 @@ export function SalesContractForm() {
               نوع فروش:{' '}
               {state.paymentTerms?.mode === 'CHECK'
                 ? 'چکی · سود ماهیانه ۵٪'
-                : 'نقدی'}
+                : state.paymentTerms?.mode === 'DEPOSIT'
+                  ? 'پیش‌پرداخت و تسویه مانده'
+                  : state.paymentTerms?.mode === 'INSTALLMENTS'
+                    ? 'اقساط توافقی'
+                    : 'پرداخت یکجا'}
             </p>
             <div className="grid gap-3 md:grid-cols-2">
               <Card className="p-4">

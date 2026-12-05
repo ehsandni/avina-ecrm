@@ -99,7 +99,9 @@ export async function exportAccountingView(
 export async function exportAccountingRows(
   rows: string[][],
   format: 'xlsx' | 'pdf',
+  isCurrent: () => boolean = () => true,
 ) {
+  if (!isCurrent()) throw new Error('زمینه گزارش تغییر کرده است.');
   if (!rows.length)
     throw new Error('اطلاعاتی برای خروجی در این صفحه نمایش داده نشده است.');
   const title = rows[0]?.[0] || 'حسابداری';
@@ -110,28 +112,35 @@ export async function exportAccountingRows(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
   }
+  const maxLines = 34 * 100;
+  const pageLimitError = () =>
+    new Error('خروجی PDF بیش از صد صفحه است. از خروجی اکسل استفاده کنید.');
+  if (rows.length > maxLines) throw pageLimitError();
   await document.fonts.ready;
+  if (!isCurrent()) throw new Error('زمینه گزارش تغییر کرده است.');
   const measure = document.createElement('canvas').getContext('2d');
   if (!measure) throw new Error('امکان ساخت PDF در این مرورگر موجود نیست.');
   measure.font = '24px Vazirmatn, sans-serif';
-  const lines = rows.flatMap((row) => {
-    const wrapped: string[] = [];
+  const lines: string[] = [];
+  for (const row of rows) {
     let line = '';
     for (const character of row.join(' | ')) {
       if (
         character === '\n' ||
         (line && measure.measureText(line + character).width > 1050)
       ) {
-        wrapped.push(line);
+        lines.push(line);
+        if (lines.length >= maxLines) throw pageLimitError();
         line = '';
       }
       if (character !== '\n') line += character;
     }
-    wrapped.push(line);
-    return wrapped;
-  });
+    if (lines.length >= maxLines) throw pageLimitError();
+    lines.push(line);
+  }
   const pages: PdfPage[] = [];
   for (let offset = 0; offset < lines.length; offset += 34) {
+    if (!isCurrent()) throw new Error('زمینه گزارش تغییر کرده است.');
     const canvas = document.createElement('canvas');
     canvas.width = 1190;
     canvas.height = 1684;
@@ -166,6 +175,7 @@ export async function exportAccountingRows(
       lines: pageLines,
     });
   }
+  if (!isCurrent()) throw new Error('زمینه گزارش تغییر کرده است.');
   return download(
     buildSearchablePdf(pages),
     'accounting-view.pdf',

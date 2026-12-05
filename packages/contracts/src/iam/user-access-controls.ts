@@ -40,6 +40,8 @@ export const SYSTEM_SETTING_EDITABLE_KEYS = [
   'sales.discount',
   'sales.contracts',
   'sales.delivery',
+  'sales.installments',
+  'sales.cancellation',
   'catalog.window',
   'catalog.fares',
   'operations.manifest',

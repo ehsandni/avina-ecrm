@@ -1,5 +1,10 @@
 import { DocumentsService } from '../../documents/documents.service';
 import {
+  dailyCommand,
+  type Journal as DailyJournal,
+} from './daily-posting-engine';
+import { dailyRegister } from './daily-posting-register';
+import {
   allowsManualFinanceCode,
   financeCodingProfile,
   financeCodingProfiles,
@@ -68,6 +73,7 @@ import {
   paddedDetailCode,
   accountingFinancialEventLabels,
 } from '@nora/contracts';
+import { validateAcademySalesDetail } from './academy-sales-detail';
 import {
   accountingDetailLevels,
   accountingDetailTypeIds,
@@ -90,6 +96,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import {
   ConflictException,
+  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -115,6 +122,8 @@ import { accountingCurrencies } from './accounting.currency-directory';
 import { IamFinanceDirectory } from '../../iam/iam-finance-directory';
 import { DecimalValue } from '../finance.money';
 import * as v from './accounting.validation';
+import { contractLedgerActivity } from './contract-ledger-activity';
+import { SalesFinanceContractRead } from '../../sales/finance-contract-read.public';
 import { readAccountBrowser } from './accounting-account-browser';
 import {
   importTaxReference,
@@ -321,6 +330,9 @@ export class AccountingService {
     @Optional()
     @Inject(DocumentsService)
     private readonly documents?: DocumentsService,
+    @Optional()
+    @Inject(SalesFinanceContractRead)
+    private readonly salesReader?: SalesFinanceContractRead,
   ) {}
   private require(
     actor: AuthenticatedActor,
@@ -662,6 +674,15 @@ export class AccountingService {
       { isolationLevel: 'RepeatableRead' },
     );
   }
+  private async reportContract(
+    number: string | undefined,
+    actor: AuthenticatedActor,
+  ) {
+    if (!number) return undefined;
+    if (!this.salesReader) throw new ForbiddenException();
+    return (await this.salesReader.byNumber(v.text(number, 40, true), actor))
+      .id;
+  }
   async journals(
     bookId: string,
     query: Record<string, string>,
@@ -676,6 +697,7 @@ export class AccountingService {
           : { ...query, periodId: period.id };
     }
     const book = await this.book(this.database.client, bookId, actor);
+    const contractId = await this.reportContract(query.contractNumber, actor);
     const exporting = query.export === 'true';
     if (query.sourceKind && query.sourceKind !== 'revaluation')
       v.invalid('نوع فهرست معتبر نیست.');
@@ -816,12 +838,18 @@ export class AccountingService {
         let filteredIds: string[] | undefined;
         let filteredTotal: number | undefined;
         if (
+          query.contractNumber ||
           query.filter ||
           query.sort ||
           query.group ||
           query.editable === 'true'
         ) {
           const scopes: Prisma.Sql[] = [Prisma.sql`j."bookId"=${bookId}::uuid`];
+          if (contractId) {
+            scopes.push(
+              Prisma.sql`(EXISTS (SELECT 1 FROM finance_accounting_workflows w WHERE w."journalId"=j.id AND w."bookId"=j."bookId" AND w."contractId"=${contractId}::uuid) OR EXISTS (SELECT 1 FROM accounting_posting_effects e JOIN accounting_posting_slots slot ON slot.id=e."slotId" AND slot."bookId"=e."bookId" WHERE e."bookId"=j."bookId" AND slot."journalId"=j.id AND e.state IN ('PREPARED','POSTED') AND e."contractId"=${contractId}::uuid))`,
+            );
+          }
           if (query.editable === 'true') {
             scopes.push(
               Prisma.sql`j.status IN ('DRAFT', 'MEMORANDUM') AND COALESCE(j.attributes->>'revaluationSourceChecksum','')=''`,
@@ -895,6 +923,60 @@ export class AccountingService {
           );
           items.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
         }
+        const slot =
+          query.id && items.length
+            ? await tx.accountingPostingSlot.findFirst({
+                where: { bookId, journalId: items[0]!.id },
+                select: {
+                  category: true,
+                  automatic: true,
+                  runs: {
+                    orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+                    take: 1,
+                    select: { startedAt: true },
+                  },
+                },
+              })
+            : null;
+        const sources =
+          query.id && items.length
+            ? await tx.accountingPostingEffect.findMany({
+                where: {
+                  bookId,
+                  slot: { journalId: items[0]!.id, bookId },
+                  state: { in: ['PREPARED', 'POSTED'] },
+                },
+                select: {
+                  id: true,
+                  version: true,
+                  kind: true,
+                  contractId: true,
+                  occurredAt: true,
+                  state: true,
+                  lines: { select: { lineId: true } },
+                },
+              })
+            : [];
+        const contractNumbers = new Map(
+          (
+            (await this.salesReader?.references(
+              [
+                ...new Set(
+                  sources.flatMap((e) => (e.contractId ? [e.contractId] : [])),
+                ),
+              ],
+              actor,
+            )) ?? []
+          ).map((c) => [c.id, c.number]),
+        );
+        const postedSources = new Map(
+          sources.flatMap((effect) =>
+            effect.lines.map((link) => [link.lineId, effect] as const),
+          ),
+        );
+        const preparedSources = new Map(
+          sources.filter((e) => e.state === 'PREPARED').map((e) => [e.id, e]),
+        );
         const deletionEvents =
           query.status === 'CANCELLED'
             ? await tx.accountingJournalStateEvent.findMany({
@@ -907,7 +989,44 @@ export class AccountingService {
               })
             : [];
         return {
-          items,
+          items: items.map((j) => ({
+            ...j,
+            ...(slot
+              ? {
+                  dailySlot: {
+                    category: slot.category,
+                    automatic: slot.automatic,
+                    lastRunAt: slot.runs[0]?.startedAt.toISOString() ?? null,
+                  },
+                }
+              : {}),
+            lines: j.lines.map((line) => {
+              const effect =
+                postedSources.get(line.id) ??
+                preparedSources.get(
+                  String(v.attributes(line.attributes).dailyEffectId ?? ''),
+                );
+              return effect
+                ? {
+                    ...line,
+                    postingSource: {
+                      id: effect.id,
+                      version: effect.version,
+                      state: effect.state,
+                      kind: effect.kind,
+                      contractId:
+                        effect.contractId &&
+                        contractNumbers.has(effect.contractId)
+                          ? effect.contractId
+                          : null,
+                      contractNumber:
+                        contractNumbers.get(effect.contractId ?? '') ?? null,
+                      occurredAt: effect.occurredAt.toISOString(),
+                    },
+                  }
+                : line;
+            }),
+          })),
           deletionEvents,
           total: filteredTotal ?? (await tx.accountingJournal.count({ where })),
           page,
@@ -1000,10 +1119,11 @@ export class AccountingService {
     >`
       WITH classified AS (
         SELECT e.kind, e.currency, e.amount,
-          CASE WHEN ${voidedSalesReceiptEvent} THEN 'VOIDED' WHEN j.id IS NULL THEN 'UNLINKED' WHEN j."bookId"<>${book.id}::uuid THEN 'OTHER_BOOK'
+            CASE WHEN ${voidedSalesReceiptEvent} THEN 'VOIDED' WHEN d.id IS NOT NULL AND d."bookId"=${book.id}::uuid THEN d.state WHEN j.id IS NULL THEN 'UNLINKED' WHEN j."bookId"<>${book.id}::uuid THEN 'OTHER_BOOK'
             WHEN EXISTS (SELECT 1 FROM accounting_journals r WHERE r."reversalOfId"=j.id AND r.status='POSTED') THEN 'REVERSED'
             ELSE j.status END AS state
         FROM finance_accounting_events e LEFT JOIN accounting_journals j ON j.id=e."journalId"
+        LEFT JOIN accounting_posting_effects d ON d."eventId"=e.id
         WHERE e."branchId"=${book.branchId}::uuid AND (${companyWhere})
           AND (${period ? Prisma.sql`(e."occurredAt" AT TIME ZONE 'Asia/Tehran')::date BETWEEN ${period.startDate}::date AND ${period.endDate}::date AND (e."fiscalPeriodId" IS NULL OR e."fiscalPeriodId"=${period.id}::uuid)` : Prisma.sql`true`})
       ) SELECT kind,currency,state,COUNT(*)::int AS count,SUM(amount)::text AS amount FROM classified
@@ -1011,6 +1131,81 @@ export class AccountingService {
     return { version: 1 as const, rows };
   }
 
+  async contractActivity(
+    bookId: string,
+    number: string,
+    actor: AuthenticatedActor,
+    query: Record<string, string> = {},
+  ) {
+    this.require(actor);
+    const book = await this.book(this.database.client, bookId, actor);
+    const period = this.fiscal?.assertPeriod(bookId, query.periodId);
+    if (
+      !this.salesReader ||
+      !period ||
+      this.fiscal?.current()?.actorId !== actor.userId
+    )
+      throw new ForbiddenException();
+    const fullExport = query.export === 'true';
+    if (fullExport) this.require(actor, 'finance.export');
+    const page = Number(query.page ?? 1);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 100000)
+      throw new BadRequestException('شماره صفحه معتبر نیست.');
+    if (fullExport && page !== 1) v.invalid('صفحه خروجی کامل باید یک باشد.');
+    const contract = await this.salesReader.byNumber(
+      v.text(number, 40, true),
+      actor,
+    );
+    if (!book.legalEntityId) throw new NotFoundException();
+    const owner = await this.database.client.legalEntity.findUnique({
+      where: { id: book.legalEntityId },
+      select: { code: true },
+    });
+    if (
+      !contract.legalEntity ||
+      contract.branchId !== book.branchId ||
+      !owner ||
+      owner.code !==
+        (contract.legalEntity.code === 'JAHAN_ACADEMIA'
+          ? 'JAHAN_BASTAN'
+          : contract.legalEntity.code)
+    )
+      throw new NotFoundException();
+    return this.database.client.$transaction(
+      async (tx) => {
+        const result = await contractLedgerActivity(
+          tx,
+          book,
+          contract.id,
+          period,
+          page,
+          fullExport ? 500 : 50,
+        );
+        if (fullExport && result.hasNext)
+          v.invalid(
+            'پرونده بیش از ۵۰۰ ردیف در یک بخش دارد. خروجی کامل این پرونده نیازمند پردازش حجیم است.',
+          );
+        return result;
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
+  async dailyPosting(
+    bookId: string,
+    actor: AuthenticatedActor,
+    query: Record<string, string>,
+  ) {
+    this.require(actor, 'finance.journal.read');
+    const book = await this.book(this.database.client, bookId, actor);
+    return dailyRegister(
+      this.database.client,
+      book,
+      actor,
+      this.fiscal?.require(bookId)?.id,
+      query,
+    );
+  }
   async financialEvents(
     bookId: string,
     actor: AuthenticatedActor,
@@ -1043,6 +1238,7 @@ export class AccountingService {
         ...(query.pending === 'true'
           ? {
               journalId: null,
+              postingEffect: { is: null },
               NOT: {
                 source: 'SALES',
                 kind: 'CUSTOMER_RECEIPT',
@@ -1067,6 +1263,25 @@ export class AccountingService {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 51,
       include: {
+        postingEffect: {
+          select: {
+            bookId: true,
+            state: true,
+            error: true,
+            slot: {
+              select: {
+                journal: {
+                  select: {
+                    id: true,
+                    bookId: true,
+                    status: true,
+                    version: true,
+                  },
+                },
+              },
+            },
+          },
+        },
         journal: {
           select: { id: true, bookId: true, status: true, version: true },
         },
@@ -1097,8 +1312,17 @@ export class AccountingService {
         currency: e.currency,
         occurredAt: e.occurredAt.toISOString(),
         createdAt: e.createdAt.toISOString(),
-        lastError: e.lastError,
-        journal: e.journal,
+        lastError:
+          (e.postingEffect?.bookId === book.id
+            ? e.postingEffect.error
+            : null) ?? e.lastError,
+        journal:
+          e.journal ??
+          (e.postingEffect?.bookId === book.id &&
+          ['PREPARED', 'POSTED'].includes(e.postingEffect.state)
+            ? e.postingEffect.slot?.journal
+            : null) ??
+          null,
       })),
       nextCursor: events.length > 50 ? items.at(-1)!.id : null,
     };
@@ -1133,70 +1357,79 @@ export class AccountingService {
     action: string,
     body: unknown,
     actor: AuthenticatedActor,
+    scheduled = false,
   ) {
-    const permission: IamPermissionCode =
-      action === 'workflow-cancel' || action === 'bank-statement-finalize'
-        ? 'finance.journal.approve'
-        : action.startsWith('workflow-')
-          ? 'finance.journal.create'
-          : ['export-batch', 'seasonal-finalize'].includes(action)
-            ? 'finance.export'
-            : [
-                  'approve',
-                  'approve-fx',
-                  'review-document',
-                  'unreview-document',
-                  'review-documents',
-                  'unreview-documents',
-                  'review-all-preview',
-                  'review-all-documents',
-                ].includes(action)
-              ? 'finance.journal.approve'
+    const permission: IamPermissionCode = [
+      'daily-run',
+      'daily-finalize',
+      'daily-retry',
+      'daily-override',
+    ].includes(action)
+      ? 'finance.journal.create'
+      : action === 'daily-correct'
+        ? 'finance.journal.reverse'
+        : action === 'workflow-cancel' || action === 'bank-statement-finalize'
+          ? 'finance.journal.approve'
+          : action.startsWith('workflow-')
+            ? 'finance.journal.create'
+            : ['export-batch', 'seasonal-finalize'].includes(action)
+              ? 'finance.export'
               : [
-                    'post',
-                    'document-posting-preview',
-                    'post-documents',
-                    'general-document-preview',
-                    'general-document-issue',
-                    'general-document-date',
+                    'approve',
+                    'approve-fx',
+                    'review-document',
+                    'unreview-document',
+                    'review-documents',
+                    'unreview-documents',
+                    'review-all-preview',
+                    'review-all-documents',
                   ].includes(action)
-                ? 'finance.journal.post'
-                : action === 'reverse'
-                  ? 'finance.journal.reverse'
-                  : [
-                        'close-period',
-                        'year-end-closing',
-                        'year-end-opening',
-                        'year-end-preview',
-                        'year-end-final',
-                        'year-end-nature-adjustment',
-                      ].includes(action)
-                    ? 'finance.period.close'
+                ? 'finance.journal.approve'
+                : [
+                      'post',
+                      'document-posting-preview',
+                      'post-documents',
+                      'general-document-preview',
+                      'general-document-issue',
+                      'general-document-date',
+                    ].includes(action)
+                  ? 'finance.journal.post'
+                  : action === 'reverse'
+                    ? 'finance.journal.reverse'
                     : [
-                          'source-journal',
-                          'financial-event-journal',
-                          'allocation-run',
-                          'allocation-preview',
-                          'automatic-preview',
-                          'automatic-run',
-                          'document-revaluation-preview',
-                          'document-revaluation-run',
-                          'document-transfer-preview',
-                          'document-transfer-run',
-                          'document-import-run',
-                          'revaluation-preview',
-                          'revaluation-run',
-                          'number-drafts',
-                          'number-journal-preview',
-                          'move-drafts',
-                          'reorder-journals',
-                        ].includes(action) ||
-                        action.startsWith('journal') ||
-                        ['submit', 'return', 'cancel', 'restore'].includes(
-                          action,
-                        )
-                      ? 'finance.journal.create'
-                      : 'finance.account.manage';
+                          'close-period',
+                          'year-end-closing',
+                          'year-end-opening',
+                          'year-end-preview',
+                          'year-end-final',
+                          'year-end-nature-adjustment',
+                        ].includes(action)
+                      ? 'finance.period.close'
+                      : [
+                            'source-journal',
+                            'financial-event-journal',
+                            'allocation-run',
+                            'allocation-preview',
+                            'automatic-preview',
+                            'automatic-run',
+                            'document-revaluation-preview',
+                            'document-revaluation-run',
+                            'document-transfer-preview',
+                            'document-transfer-run',
+                            'document-import-run',
+                            'revaluation-preview',
+                            'revaluation-run',
+                            'number-drafts',
+                            'number-journal-preview',
+                            'move-drafts',
+                            'reorder-journals',
+                          ].includes(action) ||
+                          action.startsWith('journal') ||
+                          ['submit', 'return', 'cancel', 'restore'].includes(
+                            action,
+                          )
+                        ? 'finance.journal.create'
+                        : 'finance.account.manage';
     this.require(actor, permission);
     const c = v.object(body) as unknown as AccountingCommandV1;
     const key = v.text(c.key, 100, true),
@@ -1218,9 +1451,11 @@ export class AccountingService {
       .digest('hex');
     return this.database.client.$transaction(
       async (tx) => {
-        if (this.ledgerCompanies)
+        if (this.ledgerCompanies && !scheduled)
           await this.ledgerCompanies.current(actor, true);
-        await this.book(tx, bookId, actor, action === 'save-book');
+        if (scheduled && action !== 'daily-run') throw new ForbiddenException();
+        if (!scheduled)
+          await this.book(tx, bookId, actor, action === 'save-book');
         // A per-book lock serializes configuration, period closure, serials and journal posting.
         await tx.$queryRaw`SELECT id FROM accounting_books WHERE id=${bookId}::uuid FOR UPDATE`;
         const previous = await tx.accountingCommand.findUnique({
@@ -1231,7 +1466,18 @@ export class AccountingService {
             throw new ConflictException('کلید درخواست قبلاً استفاده شده است.');
           return previous.result;
         }
-        const book = await this.book(tx, bookId, actor, action === 'save-book');
+        const book = scheduled
+          ? await tx.accountingBook.findFirst({
+              where: {
+                id: bookId,
+                active: true,
+                branchId: { in: actor.branchIds },
+                legalEntity: { isActive: true },
+                postingPolicy: { actorId: actor.userId, enabled: true },
+              },
+            })
+          : await this.book(tx, bookId, actor, action === 'save-book');
+        if (!book) throw new ForbiddenException();
         const commandId = randomUUID();
         const stateEvents: BufferedStateEvent[] = [];
         const result = await this.execute(
@@ -1267,7 +1513,7 @@ export class AccountingService {
           });
         return result;
       },
-      { timeout: 20000 },
+      { timeout: action.startsWith('daily-') ? 180000 : 20000 },
     );
   }
   private version(actual: number, expected: unknown) {
@@ -1341,6 +1587,71 @@ export class AccountingService {
       !accountingFiscalMetadataActions.has(action)
     )
       await assertAccountingFiscalCommand(tx, bookId, action, p, this.fiscal);
+    if (
+      !internal &&
+      p.id &&
+      [
+        'journal-save',
+        'journal-document-save',
+        'journal-memorandum-save',
+        'submit',
+        'approve',
+        'post',
+        'cancel',
+        'reverse',
+        'return',
+        'reject',
+      ].includes(action) &&
+      (await tx.accountingPostingSlot.findFirst({
+        where: { bookId, journalId: v.uuid(p.id)! },
+        select: { id: true },
+      }))
+    )
+      v.rule('این سند تجمیعی باید از گردش ثبت روزانه بررسی یا اصلاح شود.');
+    if (action.startsWith('daily-'))
+      return dailyCommand(
+        tx,
+        book,
+        action,
+        p,
+        expected,
+        actor,
+        this.fiscal?.require(bookId)?.id,
+        {
+          save: async (payload, version) =>
+            (await this.execute(
+              tx,
+              book,
+              'journal-save',
+              payload,
+              version,
+              actor,
+              true,
+              stateEvents,
+              true,
+            )) as DailyJournal,
+          transition: async (name, id, version) =>
+            (await this.execute(
+              tx,
+              book,
+              name,
+              { id },
+              version,
+              actor,
+              true,
+              stateEvents,
+            )) as DailyJournal,
+          validate: (journal) => this.validatePosting(tx, book, journal),
+          checkpoint: () => stateEvents.length,
+          rewind: (index) => {
+            stateEvents.length = index;
+          },
+          authorizeProof: async (documentId) => {
+            if (!this.documents) throw new ForbiddenException();
+            await this.documents.detail(documentId, actor, {});
+          },
+        },
+      );
     if (
       [
         'standard-map',
@@ -1425,11 +1736,22 @@ export class AccountingService {
       });
       if (!period) throw new NotFoundException();
       await assertWorkflowsClosed(tx, book, period.startDate, period.endDate);
+      if (
+        await tx.accountingPostingEffect.count({
+          where: {
+            bookId,
+            periodId: period.id,
+            state: { notIn: ['POSTED', 'NO_ENTRY'] },
+          },
+        })
+      )
+        v.rule('عملیات روزانه ثبت‌نشده این دوره را تعیین تکلیف کنید.');
       const [pending] = await tx.$queryRaw<
         { count: number }[]
       >`SELECT count(*)::int AS count FROM finance_accounting_events e
         LEFT JOIN accounting_journals j ON j.id=e."journalId"
         WHERE e.kind<>${SALES_CONTRACT_EVENT} AND e."branchId"=${book.branchId}::uuid AND (e."journalId" IS NULL OR j.status='CANCELLED')
+          AND NOT EXISTS (SELECT 1 FROM accounting_posting_effects d WHERE d."eventId"=e.id)
           AND (e."occurredAt" AT TIME ZONE 'Asia/Tehran')::date BETWEEN ${period.startDate}::date AND ${period.endDate}::date`;
       if (
         pending?.count ||
@@ -3206,6 +3528,16 @@ export class AccountingService {
     ) {
       const eventId = v.uuid(p.eventId)!;
       await tx.$queryRaw`SELECT id FROM finance_accounting_events WHERE id=${eventId}::uuid FOR UPDATE`;
+      if (
+        action === 'financial-event-journal' &&
+        ((await tx.accountingPostingEffect.findUnique({
+          where: { eventId },
+        })) ||
+          (await tx.accountingPostingReservation.findUnique({
+            where: { eventId },
+          })))
+      )
+        v.rule('این رویداد از مسیر ثبت روزانه پیگیری می‌شود.');
       const event = await tx.financeAccountingEvent.findFirst({
         where: { id: eventId, branchId: book.branchId },
       });
@@ -3690,6 +4022,11 @@ export class AccountingService {
           ),
         );
       if (kind === 'approval-policies') {
+        if (
+          attributes.allowSelfApproval === true &&
+          !actor.permissions.includes('finance.journal.approve')
+        )
+          throw new ForbiddenException();
         if (
           attributes.currency !== book.baseCurrency ||
           attributes.permission !== 'finance.journal.approve'
@@ -4223,6 +4560,20 @@ export class AccountingService {
         where: { id, bookId },
         include: { type: { select: { code: true } } },
       });
+      // Older clients may omit the mark when editing other title fields.
+      if (
+        detailAttrs.academySalesDetail === undefined &&
+        existing &&
+        v.attributes(existing.attributes).academySalesDetail === true
+      )
+        detailAttrs.academySalesDetail = true;
+      if (detailAttrs.academySalesDetail !== undefined) {
+        if (typeof detailAttrs.academySalesDetail !== 'boolean')
+          v.invalid('وضعیت انتخاب تفصیلی معتبر نیست.');
+        if (detailAttrs.academySalesDetail)
+          await validateAcademySalesDetail(tx, bookId, id, p.active !== false);
+        else delete detailAttrs.academySalesDetail;
+      }
       const codingProfile = financeCodingProfile(detailType.code);
       if (
         existing &&
@@ -4686,6 +5037,8 @@ export class AccountingService {
           for (const level of accountingDetailLevels) {
             const detailId = templateDetails[`detail${level}Id`];
             if (!detailId) continue;
+            if (!isAccountingDetailLevelEnabled(attrs, level))
+              v.rule('نوع تفصیلی با سطح حساب ردیف الگو سازگار نیست.');
             const allowed = Array.isArray(attrs[`detail${level}TypeIds`])
               ? (attrs[`detail${level}TypeIds`] as string[])
               : [String(attrs[`detail${level}TypeId`] ?? '')].filter(Boolean);
@@ -5029,7 +5382,13 @@ export class AccountingService {
         if (existing.status === 'MEMORANDUM' && !documentSave)
           v.rule('سند یادداشت باید از فرم صدور سند ثبت موقت یا یادداشت شود.');
       }
-      const rows = v.lines(p.lines, internal);
+      const rows = v.lines(
+        p.lines,
+        internal,
+        internal &&
+          typeof p.sourceKey === 'string' &&
+          p.sourceKey.startsWith('DAILY:'),
+      );
       if (existing) {
         for (const [i, row] of rows.entries()) {
           const old = existing.lines[i];
@@ -5741,11 +6100,29 @@ export class AccountingService {
       )
         v.rule('قاعده تأیید سند تغییر کرده است؛ سند دوباره تأیید شود.');
 
-      if (action === 'approve' && journal.makerId === actor.userId)
-        v.rule('ایجادکننده نمی‌تواند سند خودش را تأیید کند.');
+      let selfApprovalId = journal.selfApprovalId;
+      if (action === 'approve') {
+        selfApprovalId = null;
+        if (journal.makerId === actor.userId) {
+          if (v.attributes(policy.attributes).allowSelfApproval !== true)
+            v.rule('ایجادکننده نمی‌تواند سند خودش را تأیید کند.');
+          const evidence = await tx.accountingSelfApproval.create({
+            data: {
+              journalId: journal.id,
+              actorId: actor.userId,
+              policyId: policy.id,
+              policyVersion: policy.version,
+            },
+          });
+          selfApprovalId = evidence.id;
+        }
+      }
       if (
         action === 'post' &&
-        (!journal.approverId || journal.approverId === journal.makerId)
+        (!journal.approverId ||
+          (journal.approverId === journal.makerId &&
+            (!selfApprovalId ||
+              v.attributes(policy.attributes).allowSelfApproval !== true)))
       )
         v.rule('تأیید مستقل سند لازم است.');
       let number: number | null = journal.number;
@@ -5768,6 +6145,7 @@ export class AccountingService {
           ...(action === 'approve'
             ? {
                 approverId: actor.userId,
+                selfApprovalId,
                 attributes: {
                   ...v.attributes(journal.attributes),
                   approvalPolicyId: policy.id,
@@ -6216,7 +6594,7 @@ export class AccountingService {
         )
           v.rule(`تفصیلی سطح ${n} لازم است.`);
         if (id && !journal.reversalOfId) {
-          if (n > 6 && !isAccountingDetailLevelEnabled(attrs, n))
+          if (!isAccountingDetailLevelEnabled(attrs, n))
             v.rule(`تفصیلی سطح ${n} برای این حساب فعال نیست.`);
           const detail = await tx.accountingDetail.findFirst({
             where: { id, bookId: book.id, active: true },
@@ -6286,13 +6664,17 @@ export class AccountingService {
               },
             })
           : null;
+        const valuationAt = journal.sourceKey?.startsWith('DAILY:')
+          ? new Date(String(v.attributes(row.attributes).sourceOccurredAt))
+          : (financialValuationAt ?? new Date());
         if (
           !fx ||
           !fx.approverId ||
           fx.makerId === fx.approverId ||
           (!historicalCarry &&
-            (fx.validFrom > (financialValuationAt ?? new Date()) ||
-              fx.validTo < (financialValuationAt ?? new Date()))) ||
+            (!Number.isFinite(valuationAt.getTime()) ||
+              fx.validFrom > valuationAt ||
+              fx.validTo < valuationAt)) ||
           !row.foreignAmount ||
           !row.rate ||
           fx.rate.toString() !== row.rate.toString()
@@ -6577,6 +6959,33 @@ export class AccountingService {
       this.database.client,
       bookId,
       v.uuid(journalId)!,
+    );
+  }
+
+  async journalForExport(
+    bookId: string,
+    journalId: string,
+    periodId: string,
+    actor: AuthenticatedActor,
+  ) {
+    this.require(actor, 'finance.export');
+    this.require(actor);
+    const period = this.fiscal?.assertPeriod(bookId, periodId);
+    if (!period || this.fiscal?.current()?.actorId !== actor.userId)
+      throw new ForbiddenException();
+    return this.database.client.$transaction(
+      async (tx) => {
+        await this.book(tx, bookId, actor);
+        const journal = await tx.accountingJournal.findFirst({
+          where: { id: v.uuid(journalId)!, bookId, periodId: period.id },
+          select: { id: true, _count: { select: { lines: true } } },
+        });
+        if (!journal) throw new NotFoundException();
+        if (journal._count.lines > 2000)
+          v.invalid('خروجی سند بیش از ۲۰۰۰ آرتیکل نیازمند پردازش حجیم است.');
+        return readAccountingJournal(tx, bookId, journal.id);
+      },
+      { isolationLevel: 'RepeatableRead' },
     );
   }
 
@@ -6993,7 +7402,9 @@ export class AccountingService {
     }
     if (kind !== 'standard-mapping')
       query = this.fiscal?.query(bookId, query) ?? query;
-    if (kind === 'account-browser')
+    if (kind === 'account-browser') {
+      if (query.export === 'true') this.require(actor, 'finance.export');
+      const contractId = await this.reportContract(query.contractNumber, actor);
       return this.database.client.$transaction(
         async (tx) => {
           await this.book(tx, bookId, actor);
@@ -7002,10 +7413,22 @@ export class AccountingService {
             bookId,
             query,
           );
-          return readAccountBrowser(tx, bookId, period.id, from, to, query);
+          return readAccountBrowser(
+            tx,
+            bookId,
+            period.id,
+            from,
+            to,
+            query,
+            contractId,
+            this.salesReader
+              ? (ids) => this.salesReader!.references(ids, actor)
+              : undefined,
+          );
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
+    }
     if (kind === 'standard-mapping' || kind === 'standard-turnover')
       return this.database.client.$transaction(
         async (tx) => {

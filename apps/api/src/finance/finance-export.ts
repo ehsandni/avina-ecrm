@@ -96,7 +96,11 @@ export async function financeExportSnapshot(
     },
   };
   if (scope === 'INBOX') {
-    const result = await inbox.list(actor, !!query.approvalGroup);
+    const result = await inbox.list(
+      actor,
+      !!query.approvalGroup,
+      query.category === 'PURCHASE',
+    );
     if (result.sources.some((source) => source.connection === 'UNAVAILABLE'))
       throw new ServiceUnavailableException(
         'یکی از منابع مالی در دسترس نیست؛ خروجی ناقص ساخته نمی‌شود.',

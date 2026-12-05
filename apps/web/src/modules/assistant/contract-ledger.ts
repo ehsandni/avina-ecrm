@@ -25,7 +25,10 @@ export function ledgerEvidence(c: SalesContractDetail) {
         (p) => p.currencyCode === currency,
       );
       const valid = pay.filter(
-        (p) => p.status !== 'FINANCE_VOIDED' && p.status !== 'FINANCE_REJECTED',
+        (p) =>
+          !['FINANCE_VOIDED', 'FINANCE_REJECTED', 'CHECK_INSTRUMENT'].includes(
+            p.status,
+          ),
       );
       const scheduled = sum(valid);
       const total = balance ? moneyUnits(balance.amount) : undefined;

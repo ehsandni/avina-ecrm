@@ -1,3 +1,4 @@
+import { FinanceContractWorkflow } from '../finance/operations/contract-workflow.service';
 import {
   allocatedServiceRows,
   reservationFlightRows,
@@ -42,6 +43,9 @@ export class ReservationTicketDocumentsService {
     @Optional()
     @Inject(MasterTravelDirectory)
     private readonly directory?: MasterTravelDirectory,
+    @Optional()
+    @Inject(FinanceContractWorkflow)
+    private readonly contractWorkflow?: FinanceContractWorkflow,
   ) {}
   async report(query: Record<string, unknown>, actor: AuthenticatedActor) {
     if (!actor.permissions.includes('reservations.read'))
@@ -316,7 +320,7 @@ export class ReservationTicketDocumentsService {
       throw new BadRequestException(
         'شماره بلیط را با ۶ رقم انگلیسی وارد کنید.',
       );
-    return this.writeNumber(id, choice.customerId, input, actor);
+    return this.writeNumber(id, choice.customerId, input, actor, true);
   }
   /** Called only after Sales row authorization and the Finance delivery permit. */
   async issueFloatingForDelivery(
@@ -356,6 +360,7 @@ export class ReservationTicketDocumentsService {
     customerId: string,
     input: { number?: unknown; expectedNumber?: unknown },
     actor: AuthenticatedActor,
+    staffIssue = false,
   ): Promise<ReservationTicketDocumentV1> {
     const supplied =
       typeof input.number === 'string' ? input.number.trim() : '';
@@ -376,6 +381,12 @@ export class ReservationTicketDocumentsService {
         { supplierStatus?: string } | undefined;
       if (!intake || state?.supplierStatus === 'CANCELLED')
         throw new BadRequestException('درخواست موجود نیست یا ابطال شده است.');
+      await this.contractWorkflow?.assertOperation(
+        tx,
+        intake.contractId,
+        'ISSUE',
+        staffIssue ? actor : undefined,
+      );
       const old = await tx.reservationTicketDocument.findUnique({
         where: {
           intakeId_customerId: { intakeId: id, customerId },

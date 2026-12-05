@@ -37,14 +37,25 @@ const statuses = [
   'OPEN',
   'CLOSED',
 ];
+const archivedStates = new Set<FinanceInboxItemV1['status']>([
+  'CORRECTION_REQUIRED',
+  'REJECTED',
+  'CANCELLED',
+  'RETURNED',
+  'RECEIPT_VOIDED',
+]);
 export function isClosedFinanceItem(item: FinanceInboxItemV1) {
   return item.status === 'APPROVED'
-    ? item.kind === 'HR_REFERRAL'
-    : CLOSED_FINANCE_STATUSES.has(item.status);
+    ? ['HR_REFERRAL', 'SALE_REVIEW', 'PURCHASE_REVIEW'].includes(item.kind)
+    : CLOSED_FINANCE_STATUSES.has(item.status) ||
+        archivedStates.has(item.status);
 }
 /** Reservation purchases are ready on handoff, before any Finance decision. */
 export function isFinanceApproved(item: FinanceInboxItemV1) {
-  if (item.source === 'RESERVATIONS' && item.status === 'READY_FOR_PAYMENT')
+  if (
+    (item.source === 'RESERVATIONS' || item.ticketPurchase) &&
+    item.status === 'READY_FOR_PAYMENT'
+  )
     return false;
   return [
     'APPROVED',
@@ -52,7 +63,6 @@ export function isFinanceApproved(item: FinanceInboxItemV1) {
     'PAYING',
     'PAID',
     'RECEIPT_CONFIRMED',
-    'RECEIPT_VOIDED',
   ].includes(item.status);
 }
 /** Eight fractional digits, compared without binary floating-point conversion. */
@@ -111,8 +121,18 @@ export function validateInboxQuery(
     (query.fiscalBucket &&
       !['CURRENT', 'CARRY_FORWARD'].includes(query.fiscalBucket)) ||
     (query.approvalGroup &&
-      !['PENDING', 'APPROVED'].includes(query.approvalGroup)) ||
-    (query.category && !['PURCHASE', 'RECEIPT'].includes(query.category)) ||
+      !['PENDING', 'APPROVED', 'ARCHIVED'].includes(query.approvalGroup)) ||
+    (query.category &&
+      ![
+        'SALE',
+        'PURCHASE',
+        'RECEIPT',
+        'PAYMENT',
+        'TREASURY',
+        'PETTY_CASH',
+        'CORRECTION',
+        'OTHER',
+      ].includes(query.category)) ||
     (query.sortBy &&
       !['createdAt', 'dueAt', 'amount'].includes(query.sortBy)) ||
     (query.sortDirection && !['asc', 'desc'].includes(query.sortDirection)) ||
@@ -171,8 +191,56 @@ const normalized = (value: string) =>
     .normalize('NFKC')
     .replace(/ي/g, 'ی')
     .replace(/ك/g, 'ک')
+    .replace(/[۰-۹٠-٩]/g, (c) => String(c.charCodeAt(0) % 16))
     .trim()
     .toLocaleLowerCase('fa');
+function inCategory(
+  item: FinanceInboxItemV1,
+  category: FinanceInboxQueryV1['category'],
+) {
+  switch (category) {
+    case 'SALE':
+      return item.kind === 'SALE_REVIEW';
+    case 'RECEIPT':
+      return (
+        item.kind === 'RECEIPT_VERIFICATION' || item.direction === 'RECEIPT'
+      );
+    case 'PURCHASE':
+      if (item.kind === 'PURCHASE_REVIEW') return true;
+      if (
+        currentFinanceFiscalRequest() &&
+        (item.ticketPurchase || item.source === 'RESERVATIONS')
+      )
+        return false;
+      return (
+        item.kind === 'PAYMENT_REQUEST' &&
+        ['RESERVATIONS', 'PURCHASES'].includes(item.source)
+      );
+    case 'PAYMENT':
+      return (
+        item.direction === 'PAYMENT' ||
+        item.kind === 'PAYMENT_REQUEST' ||
+        item.kind === 'PAYROLL_REQUEST'
+      );
+    case 'TREASURY':
+      return item.operationSubtype === 'CHECK';
+    case 'PETTY_CASH':
+      return item.operationSubtype?.startsWith('PETTY_CASH') ?? false;
+    case 'CORRECTION':
+      return (
+        item.kind === 'RETURN_CORRECTION' ||
+        item.status === 'CORRECTION_REQUIRED'
+      );
+    case 'OTHER':
+      return (
+        item.kind === 'HR_REFERRAL' ||
+        (item.kind === 'OPERATIONAL_REQUEST' &&
+          !item.operationSubtype?.startsWith('PETTY_CASH'))
+      );
+    default:
+      return true;
+  }
+}
 function financeInboxPredicate(query: FinanceInboxQueryV1) {
   const min = query.minAmount ? decimalUnits(query.minAmount) : null;
   const max = query.maxAmount ? decimalUnits(query.maxAmount) : null;
@@ -187,7 +255,21 @@ function financeInboxPredicate(query: FinanceInboxQueryV1) {
   const person = query.person && normalized(query.person);
   const search = query.search && normalized(query.search);
   return (item: FinanceInboxItemV1) => {
-    const amount = item.amount ? decimalUnits(item.amount.amount) : null;
+    const amounts =
+      item.saleReview?.totals ??
+      item.reservationPurchase?.totals ??
+      (item.amount ? [item.amount] : []);
+    const moneyMatches =
+      (!query.currencyCode && min === null && max === null) ||
+      amounts.some((m) => {
+        if (query.currencyCode && m.currencyCode !== query.currencyCode)
+          return false;
+        if (min === null && max === null) return true;
+        const units = m.amount.startsWith('-')
+          ? -decimalUnits(m.amount.slice(1))
+          : decimalUnits(m.amount);
+        return (min === null || units >= min) && (max === null || units <= max);
+      });
     const status =
       !query.status ||
       (query.status === 'OPEN'
@@ -195,21 +277,21 @@ function financeInboxPredicate(query: FinanceInboxQueryV1) {
         : query.status === 'CLOSED'
           ? isClosedFinanceItem(item)
           : item.status === query.status);
+    const group =
+      archivedStates.has(item.status) || item.status === 'CLOSED'
+        ? 'ARCHIVED'
+        : isFinanceApproved(item)
+          ? 'APPROVED'
+          : 'PENDING';
     return (
       (!currentFinanceFiscalRequest() ||
         item.fiscalBucket === (query.fiscalBucket ?? 'CURRENT')) &&
       status &&
-      (!query.approvalGroup ||
-        (query.approvalGroup === 'APPROVED') === isFinanceApproved(item)) &&
-      (!query.category ||
-        (query.category === 'RECEIPT'
-          ? item.kind === 'RECEIPT_VERIFICATION'
-          : item.kind === 'PAYMENT_REQUEST' &&
-            ['RESERVATIONS', 'PURCHASES'].includes(item.source))) &&
+      (!query.approvalGroup || query.approvalGroup === group) &&
+      inCategory(item, query.category) &&
       (!query.source || item.source === query.source) &&
       (!query.branchId || item.branchReference === query.branchId) &&
-      (!query.currencyCode ||
-        item.amount?.currencyCode === query.currencyCode) &&
+      moneyMatches &&
       (!person ||
         normalized(
           [item.partyDisplaySnapshot, item.requesterDisplaySnapshot].join(' '),
@@ -219,14 +301,23 @@ function financeInboxPredicate(query: FinanceInboxQueryV1) {
           [
             item.title,
             item.description,
+            item.reservationPurchase?.lines.map((l) => l.purchaseId).join(' '),
+            item.id,
+            item.sourceContextReference,
+            item.branchReference,
+            item.operationSubtype,
+            item.saleReview?.issuerName,
+            item.saleReview?.financialCompany,
+            item.saleReview?.site,
+            item.saleReview?.salespersonId,
+            item.destinationAccountTitle,
+            item.destinationAccountId,
             item.sourceReference,
             item.contractReference,
             item.partyDisplaySnapshot,
             item.requesterDisplaySnapshot,
           ].join(' '),
         ).includes(search)) &&
-      (min === null || (amount !== null && amount >= min)) &&
-      (max === null || (amount !== null && amount <= max)) &&
       inDays(item.createdAt, createdFrom, createdTo) &&
       inDays(item.dueAt, dueFrom, dueTo)
     );
@@ -312,8 +403,16 @@ export function selectFinanceInboxPage(
     retainRankedRow(heap, { item, index }, capacity, compare);
     if (isClosedFinanceItem(item)) continue;
     summary.openCount++;
-    if (item.dueAt && item.dueAt < generatedAt) summary.overdueCount++;
-    if (item.source === 'SALES' || item.direction === 'RECEIPT')
+    if (
+      item.checkCustody !== 'GUARANTEE' &&
+      item.dueAt &&
+      item.dueAt < generatedAt
+    )
+      summary.overdueCount++;
+    if (
+      (item.kind === 'RECEIPT_VERIFICATION' && item.direction !== 'NON_CASH') ||
+      item.direction === 'RECEIPT'
+    )
       summary.receiptCount++;
     if (
       ['PAYMENT_REQUEST', 'PAYROLL_REQUEST', 'OPERATIONAL_REQUEST'].includes(

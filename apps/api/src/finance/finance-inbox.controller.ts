@@ -14,6 +14,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type {
+  FinanceReviewCommandV1,
   FinanceHistoryQueryV1,
   FinanceInboxQueryV1,
   FinanceExportQueryV1,
@@ -117,6 +118,17 @@ export class FinanceInboxController {
     @Query('untilUtc') untilUtc?: string,
   ) {
     return this.inbox.salesReceiptRecords(request.actor, { fromUtc, untilUtc });
+  }
+
+  @Post('inbox/purchase-reviews/:type/:id/decision')
+  @RequirePermissions('finance.read')
+  purchaseReview(
+    @Param('type') type: 'SERVICE' | 'TICKET',
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: FinanceReviewCommandV1,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.inbox.decidePurchase(type, id, input, req.actor);
   }
 
   @Get('inbox/page')
@@ -290,8 +302,18 @@ export class FinanceInboxController {
     };
   }
 
+  @Post('inbox/sale-contracts/:contractId/decision')
+  @RequirePermissions('finance.read')
+  async saleDecision(
+    @Param('contractId', ParseUUIDPipe) id: string,
+    @Body() input: FinanceReviewCommandV1,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return { data: await this.inbox.decideSale(id, input, req.actor) };
+  }
+
   @Post('inbox/sales/:paymentId/decision')
-  @RequirePermissions('finance.receipt.approve')
+  @RequirePermissions('finance.read')
   async receiptDecision(
     @Param('paymentId', ParseUUIDPipe) paymentId: string,
     @Body() input: FinanceReceiptDecisionCommandV1,
@@ -321,7 +343,7 @@ export class FinanceInboxController {
   }
 
   @Post('inbox/purchases/invoices/:invoiceId/decision')
-  @RequirePermissions('finance.receipt.approve')
+  @RequirePermissions('finance.read')
   async procurementInvoiceDecision(
     @Param('invoiceId', ParseUUIDPipe) invoiceId: string,
     @Body() input: FinanceProcurementInvoiceDecisionCommandV1,
@@ -353,7 +375,7 @@ export class FinanceInboxController {
   }
 
   @Post('inbox/purchases/corrections/:eventId/decision')
-  @RequirePermissions('finance.receipt.approve')
+  @RequirePermissions('finance.read')
   async procurementCorrectionDecision(
     @Param('eventId', ParseUUIDPipe) eventId: string,
     @Body() input: FinanceProcurementCorrectionDecisionCommandV1,

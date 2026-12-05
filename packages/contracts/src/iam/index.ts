@@ -164,6 +164,11 @@ export const IAM_PERMISSION_CODES = [
   'finance.read',
   'finance.export',
   'finance.request.manage',
+  'finance.sale.approve',
+  'finance.sale.reject',
+  'finance.review.return',
+  'finance.purchase.approve',
+  'finance.purchase.reject',
   'finance.receipt.approve',
   'finance.payment.create',
   'finance.account.manage',
@@ -186,6 +191,7 @@ export type IamPermissionCode =
   | `ui.deny.${string}`;
 
 export interface AuthenticatedActor {
+  assignedRoleIds?: string[];
   userId: string;
   sessionId: string;
   permissions: IamPermissionCode[];

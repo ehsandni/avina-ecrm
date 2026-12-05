@@ -507,6 +507,16 @@ describe.skipIf(!enabled)('Salary workflow isolated real PostgreSQL', () => {
         command(1, 'CORRECTION_REQUIRED'),
         f.actor,
       ),
+    ).rejects.toThrow('عملیات یا علت معتبر');
+    await expect(
+      f.service.action(
+        f.result.requestId,
+        {
+          ...command(1, 'CORRECTION_REQUIRED'),
+          reason: 'مبلغ پرداخت نیاز به اصلاح دارد',
+        },
+        f.actor,
+      ),
     ).resolves.toMatchObject({ status: 'CORRECTION_REQUIRED' });
   }, 60000);
   it('replaces a returned unpaid salary source with a new approved input without rewriting history', async () => {

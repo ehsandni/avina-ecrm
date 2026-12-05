@@ -254,8 +254,14 @@ it('allows Finance to read payment evidence only in its branch without granting 
   const s = setup();
   const finance = {
     ...actor,
-    permissions: ['finance.read'],
+    permissions: ['finance.read', 'documents.finance.read'],
   } as AuthenticatedActor;
+  await expect(
+    s.service.list('contract', 'payment', {
+      ...finance,
+      permissions: ['finance.read'],
+    }),
+  ).rejects.toThrow();
   await s.service.list('contract', 'payment', finance);
   await s.service.download('contract', 'payment', 'document', finance, {});
   expect(s.documents.download).toHaveBeenCalled();
@@ -301,3 +307,29 @@ it.each([
     );
   },
 );
+
+it('verifies only the chosen active clean version of the exact receipt', async () => {
+  const s = setup();
+  const proof = {
+    id: 'd',
+    type: { code: 'RECEIPT', domain: 'FINANCE' },
+    archiveStatus: 'ACTIVE',
+    isIncomplete: false,
+    currentVersion: { id: 'v2', scanStatus: 'CLEAN' },
+    capabilities: { viewFile: true },
+  };
+  s.documents.list.mockResolvedValue({
+    data: [proof] as never[],
+    meta: { total: 1 },
+  });
+  const verify = (documentId: string, versionId: string) =>
+    s.service.verifiedEvidence('contract', 'payment', actor, {
+      documentId,
+      versionId,
+    });
+  expect(await verify('d', 'v2')).toEqual({ documentId: 'd', versionId: 'v2' });
+  expect(await verify('d', 'v1')).toBeNull();
+  expect(await verify('wrong', 'v2')).toBeNull();
+  proof.currentVersion.scanStatus = 'PENDING_SCAN';
+  expect(await verify('d', 'v2')).toBeNull();
+});

@@ -1,3 +1,4 @@
+import { captureEventPosting } from './daily-posting-source';
 import { isReceiptAllocation } from './receipt-funds.public';
 import { financialDate } from './accounting.financial-events';
 export { financialDate };
@@ -46,6 +47,7 @@ export async function isNewAccountingSource(
 export async function recordFinancialEvent(
   tx: Prisma.TransactionClient,
   input: FinancialEventV1,
+  verifiedGateway = false,
 ): Promise<string> {
   if (
     !Number.isFinite(input.occurredAt.getTime()) ||
@@ -154,7 +156,7 @@ export async function recordFinancialEvent(
   const fingerprint = createHash('sha256')
     .update(JSON.stringify(Object.fromEntries(Object.entries(body).sort())))
     .digest('hex');
-  await tx.financeAccountingEvent.createMany({
+  const inserted = await tx.financeAccountingEvent.createMany({
     data: [
       {
         ...body,
@@ -180,5 +182,16 @@ export async function recordFinancialEvent(
     throw new ConflictException(
       'رویداد مالی قبلاً به سال مالی دیگری اختصاص یافته است.',
     );
+  if (
+    inserted.count &&
+    (scope ||
+      verifiedGateway ||
+      [
+        'SALES_CONTRACT_CONFIRMED',
+        'TICKET_PAYABLE',
+        'RESERVATION_PAYABLE',
+      ].includes(saved.kind))
+  )
+    await captureEventPosting(tx, saved, verifiedGateway);
   return saved.id;
 }

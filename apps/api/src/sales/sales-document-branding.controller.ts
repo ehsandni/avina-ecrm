@@ -49,7 +49,7 @@ export class SalesDocumentBrandingController {
       [contract.branchId],
       'preview',
     );
-    const release = await this.delivery.readCustomerContract(id);
+    const release = await this.delivery.readCustomerContract(id, req.actor);
     if (
       !release.approved ||
       contract.status === 'CANCELLED' ||
@@ -79,7 +79,7 @@ export class SalesDocumentBrandingController {
       [contract.branchId],
       'preview',
     );
-    const release = await this.delivery.readCustomerContract(id);
+    const release = await this.delivery.readCustomerContract(id, req.actor);
     if (
       !release.approved ||
       contract.status === 'CANCELLED' ||

@@ -1,3 +1,13 @@
+import type { AuthenticatedActor } from '@nora/contracts';
+import { FinanceContractWorkflow } from '../operations/contract-workflow.service';
+import { FinanceContractWorkflowModule } from '../operations/contract-workflow.module';
+import { verifyTransferProofReplay } from '../payments/transfer-proof';
+import {
+  validatePaymentKey,
+  verifyPaymentReplay,
+} from '../payments/payment-replay';
+import { financeIssuerIds } from '../fiscal-context/finance-fiscal-storage';
+import { bankContractVisible } from '../../sales/finance-bank-contract.public';
 import {
   assertPurchaseReturnable,
   verifyBankPayment,
@@ -46,6 +56,35 @@ const brokerPurchaseServices = (snapshot: SalesReservationRequestV1) =>
     (service) => service.kind === 'HOTEL' || service.kind === 'TRANSFER',
   );
 
+function supplierPaymentResult(
+  row: Prisma.FinanceSupplierPaymentRevisionGetPayload<object>,
+  accountTitle: string | null,
+  methodName: string | null,
+  purchaseAmount: Prisma.Decimal,
+) {
+  return {
+    id: row.id,
+    version: row.version,
+    status: row.status,
+    bankId: row.bankId,
+    accountId: row.accountId,
+    accountTitle:
+      row.exchangeOfficeName ?? row.payingSupplierName ?? accountTitle,
+    paymentMethodId: row.paymentMethodId,
+    paymentMethodName: methodName,
+    paidAmount: row.cumulativePaid?.toString() ?? '0',
+    remainingAmount:
+      row.remainingAmount?.toString() ?? purchaseAmount.toString(),
+    exchangeRateToIrr: row.exchangeRateToIrr?.toString() ?? null,
+    rialEquivalent: row.rialEquivalent?.toString() ?? null,
+    transferAt: row.transferAt?.toISOString() ?? null,
+    paymentReference: row.paymentReference,
+    reason: row.reason,
+    updatedAt: row.createdAt.toISOString(),
+    updatedByUserId: row.actorUserId,
+  };
+}
+
 @Injectable()
 export class FinanceDeliveryService {
   constructor(
@@ -55,6 +94,9 @@ export class FinanceDeliveryService {
     @Optional()
     @Inject(MasterProcurementDirectory)
     private readonly supplierDirectory?: MasterProcurementDirectory,
+    @Optional()
+    @Inject(FinanceContractWorkflow)
+    private readonly contractWorkflow?: FinanceContractWorkflow,
   ) {}
 
   private presentPurchase(row: {
@@ -237,6 +279,7 @@ export class FinanceDeliveryService {
     actorUserId: string,
     branchIds?: readonly string[],
   ) {
+    validatePaymentKey(command?.operationId);
     const paid = command?.status === 'PAID';
     const transferAt = paid ? new Date(command.transferAt ?? '') : null;
     let paidAmount: Prisma.Decimal | null = null;
@@ -257,7 +300,7 @@ export class FinanceDeliveryService {
       (command.reason !== undefined &&
         !isOptionalOperationReason(command.reason)) ||
       (command.reason?.trim().length ?? 0) > 500 ||
-      (!paid && !isOptionalOperationReason(command.reason)) ||
+      (!paid && !command.reason?.trim()) ||
       (paid &&
         ((!command.accountId &&
           !command.payingSupplierId &&
@@ -277,11 +320,55 @@ export class FinanceDeliveryService {
       );
       const purchase = await tx.reservationServicePurchase.findFirst({
         where: { id: purchaseId, intakeId },
-        include: { intake: { select: { branchId: true } } },
+        include: { intake: { select: { branchId: true, contractId: true } } },
       });
       if (!purchase) throw new NotFoundException('خرید خدمت یافت نشد.');
+      const issuers = financeIssuerIds();
+      if (
+        issuers &&
+        !(await bankContractVisible(
+          tx,
+          purchase.intake.contractId,
+          purchase.intake.branchId,
+          issuers,
+        ))
+      )
+        throw new NotFoundException('خرید در شرکت فعال یافت نشد.');
       if (branchIds && !branchIds.includes(purchase.intake.branchId))
         throw new NotFoundException('خرید خدمت در شعب مجاز یافت نشد.');
+      if (command.operationId) {
+        const key = 'supplier-payment:' + command.operationId.toLowerCase();
+        await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+        const row = await tx.financeSupplierPaymentRevision.findUnique({
+          where: { id: command.operationId },
+          include: {
+            brokerTransfer: { select: { receiptId: true } },
+            account: { select: { title: true } },
+            paymentMethod: { select: { name: true } },
+          },
+        });
+        if (row) {
+          await verifyTransferProofReplay(
+            tx,
+            row.id,
+            row.beneficiaryId,
+            command.transferProofId,
+          );
+          verifyPaymentReplay(
+            row,
+            command,
+            paid,
+            actorUserId,
+            row.purchaseId === purchaseId,
+          );
+          return supplierPaymentResult(
+            row,
+            row.account?.title ?? null,
+            row.paymentMethod?.name ?? null,
+            purchase.amount,
+          );
+        }
+      }
       let account: {
         id: string;
         title: string;
@@ -379,6 +466,7 @@ export class FinanceDeliveryService {
       const row = await tx.financeSupplierPaymentRevision.create({
         data: {
           purchaseId,
+          ...(command.operationId ? { id: command.operationId } : {}),
           ...verified,
           version: command.expectedVersion + 1,
           status: nextStatus,
@@ -452,33 +540,24 @@ export class FinanceDeliveryService {
             : `${purchase.supplierBrokerId ?? purchase.supplierOrganizationId ?? purchaseId}:${payingSupplierId ?? ''}`,
           reference: row.paymentReference,
         });
-      return {
-        id: row.id,
-        version: row.version,
-        status: row.status,
-        bankId: row.bankId,
-        accountId: row.accountId,
-        accountTitle:
-          exchangeOfficeName ?? payingSupplierName ?? account?.title ?? null,
-        paymentMethodId: row.paymentMethodId,
-        paymentMethodName: paymentMethod?.name ?? null,
-        paidAmount: row.cumulativePaid?.toString() ?? '0',
-        remainingAmount:
-          row.remainingAmount?.toString() ?? purchase.amount.toString(),
-        exchangeRateToIrr: row.exchangeRateToIrr?.toString() ?? null,
-        rialEquivalent: row.rialEquivalent?.toString() ?? null,
-        transferAt: row.transferAt?.toISOString() ?? null,
-        paymentReference: row.paymentReference,
-        reason: row.reason,
-        updatedAt: row.createdAt.toISOString(),
-        updatedByUserId: row.actorUserId,
-      };
+      return supplierPaymentResult(
+        row,
+        account?.title ?? null,
+        paymentMethod?.name ?? null,
+        purchase.amount,
+      );
     });
   }
   async approvedCustomerContractIds(
     contractIds: readonly string[],
   ): Promise<string[]> {
     if (!contractIds.length) return [];
+    if (this.contractWorkflow) {
+      const result: string[] = [];
+      for (const id of [...new Set(contractIds)])
+        if ((await this.readCustomerContract(id)).approved) result.push(id);
+      return result;
+    }
     const latest =
       await this.database.client.financeCustomerDocumentDeliveryRevision.findMany(
         {
@@ -493,6 +572,7 @@ export class FinanceDeliveryService {
 
   async readCustomerContract(
     contractId: string,
+    actor?: AuthenticatedActor,
   ): Promise<FinanceCustomerDocumentDeliveryAuthorizationV1> {
     const row =
       await this.database.client.financeCustomerDocumentDeliveryRevision.findFirst(
@@ -501,6 +581,38 @@ export class FinanceDeliveryService {
           orderBy: { version: 'desc' },
         },
       );
+    const workflow = await this.contractWorkflow?.view(
+      this.database.client,
+      contractId,
+      new Date(),
+      false,
+    );
+    if (workflow && actor)
+      await this.contractWorkflow!.assertStaffScope(
+        this.database.client,
+        contractId,
+        actor,
+      );
+    if (workflow)
+      return {
+        version: row?.version ?? 0,
+        approved: workflow.releaseAllowed,
+        basis: !workflow.releaseAllowed
+          ? null
+          : workflow.balances.every((b) =>
+                new Prisma.Decimal(b.outstanding).lte(0),
+              )
+            ? 'FULL_SETTLEMENT'
+            : workflow.guaranteeStatus === 'COMPLETE'
+              ? 'AFTER_RECEIPT'
+              : 'MANAGER_EXCEPTION',
+        reason: workflow.releaseAllowed
+          ? 'شرایط معتبر تحویل مدارک احراز شد.'
+          : workflow.blockers.join(' '),
+        exceptionExpiresAt: null,
+        updatedAt: row?.createdAt.toISOString() ?? null,
+        updatedByUserId: row?.actorUserId ?? null,
+      };
     return row
       ? {
           version: row.version,
@@ -533,6 +645,19 @@ export class FinanceDeliveryService {
   ): Promise<FinanceCustomerDocumentDeliveryAuthorizationV1> {
     const reason = command?.reason?.trim() ?? '';
     const basis = command?.basis;
+    const workflow = await this.contractWorkflow?.view(
+      this.database.client,
+      facts.contractId,
+    );
+    if (
+      workflow &&
+      (!command.approved ||
+        basis === 'RESERVATION_PERMISSION' ||
+        !workflow.releaseAllowed)
+    )
+      throw new ConflictException(
+        'برای این قرارداد از مجوز مستقل صدور یا آزادسازی در گردش مالی استفاده کنید.',
+      );
     const isUuid = (value: string | null | undefined) =>
       !!value &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -696,7 +821,29 @@ export class FinanceDeliveryService {
       };
     });
   }
-  async read(intakeId: string): Promise<TravelDeliveryAuthorizationV1> {
+  async read(
+    intakeId: string,
+    actor?: AuthenticatedActor,
+  ): Promise<TravelDeliveryAuthorizationV1> {
+    if (this.contractWorkflow) {
+      const intake = await this.database.client.reservationIntake.findUnique({
+        where: { id: intakeId },
+        select: { contractId: true },
+      });
+      if (
+        intake &&
+        (await this.contractWorkflow.view(
+          this.database.client,
+          intake.contractId,
+          new Date(),
+          false,
+        ))
+      ) {
+        const { version, approved, reason, updatedAt, updatedByUserId } =
+          await this.readCustomerContract(intake.contractId, actor);
+        return { version, approved, reason, updatedAt, updatedByUserId };
+      }
+    }
     const row = await this.database.client.financeDeliveryRevision.findFirst({
       where: { intakeId },
       orderBy: { version: 'desc' },
@@ -741,6 +888,10 @@ export class FinanceDeliveryService {
       await tx.$queryRaw(
         Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${intakeId}, 0))`,
       );
+      if (await this.contractWorkflow?.view(tx, contractId, new Date(), false))
+        throw new ConflictException(
+          'مجوز تحویل این قرارداد را در گردش مالی قرارداد ثبت کنید.',
+        );
       const current = await tx.financeDeliveryRevision.findFirst({
         where: { intakeId },
         orderBy: { version: 'desc' },
@@ -839,7 +990,11 @@ export class FinanceDeliveryService {
   }
 }
 @Module({
-  imports: [NotificationsModule, MasterDataModule],
+  imports: [
+    FinanceContractWorkflowModule,
+    NotificationsModule,
+    MasterDataModule,
+  ],
   providers: [FinanceDeliveryService],
   exports: [FinanceDeliveryService],
 })

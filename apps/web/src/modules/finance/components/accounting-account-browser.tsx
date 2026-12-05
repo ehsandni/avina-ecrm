@@ -1,4 +1,6 @@
 'use client';
+import { journalDisplayTotals } from '../accounting-money';
+import { kindName } from './daily-posting-settings';
 import { accountingDetailLevels } from '@nora/contracts';
 import { chartDetailLevelTitles } from '../accounting-chart-form';
 
@@ -6,6 +8,13 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { AccountingSnapshotV1 } from '@nora/contracts';
 import Link from '@/i18n/link';
+import { AccountingContractActivity } from './accounting-contract-activity';
+import { useRouter } from 'next/navigation';
+import { FinanceExportButtons } from './finance-export-buttons';
+import {
+  useAccessActor,
+  useAccessPermissions,
+} from '@/modules/iam/access-context';
 import { FormField } from '@/components/ui/form-controls';
 import { DatePicker } from '@/components/ui/date-picker';
 import { SearchCombobox } from '@/components/ui/search-combobox';
@@ -14,7 +23,9 @@ import { completionJournalHref } from '../accounting-completion-routes';
 import { AccountingDate } from './accounting-date';
 import { AccountingButton as Button } from './accounting-operations';
 
+import { formatReportMoney } from '@/modules/reports/model/report-money-format';
 const axes: readonly (readonly [string, string])[] = [
+  ['STRUCTURE', 'درخت حساب‌ها'],
   ['GROUP', 'گروه حساب'],
   ['GENERAL', 'حساب کل'],
   ['SUBSIDIARY', 'حساب معین'],
@@ -36,9 +47,22 @@ type Filter = {
   traceableOnly: boolean;
   currencyOnly: boolean;
   accountIds: string[];
+  contractNumber: string;
+  number: string;
+  currency: string;
+  trackingNumber: string;
+  operationFrom: string;
+  operationTo: string;
+  kind: string;
+  checkNumber: string;
+  supplierName: string;
+  issuerName: string;
+  partyDetailId: string;
+  detailIds: Record<string, string>;
 };
 type Result = {
   hasNext: boolean;
+  availableKinds?: string[];
   rows: {
     key: string;
     code: string;
@@ -51,6 +75,18 @@ type Result = {
   lines: {
     id: string;
     journalId: string;
+    position: number;
+    account: string;
+    currency: string | null;
+    foreignAmount: string | null;
+    rate: string | null;
+    contractNumber: string | null;
+    operationDate: string | null;
+    kind: string | null;
+    trackingNumber: string | null;
+    trackingDate: string | null;
+    checkNumber: string | null;
+    details: (string | null)[];
     number: number;
     date: string;
     description: string;
@@ -60,31 +96,102 @@ type Result = {
 };
 export function AccountingAccountBrowser({
   book,
+  initialAccountId,
+  initialTree = false,
 }: {
+  initialAccountId?: string;
+  initialTree?: boolean;
   book: AccountingSnapshotV1;
 }) {
-  const [form, setForm] = useState<Filter>({
-    periodId: book.periods[0]?.id ?? '',
-    from: '',
-    to: '',
-    minAmount: '',
-    maxAmount: '',
-    typeId: '',
-    traceableOnly: false,
-    currencyOnly: false,
-    accountIds: [],
-  });
+  const router = useRouter();
+  const actorId = useAccessActor()?.userId;
+  const scope = [
+    actorId,
+    book.book.id,
+    book.periods.map((p) => p.id).join(','),
+    initialAccountId ?? '',
+    initialTree ? 'tree' : '',
+  ].join(':');
+  const previous =
+    typeof window !== 'undefined' &&
+    window.history.state?.accountBrowser?.scope === scope
+      ? (window.history.state.accountBrowser as {
+          form: Filter;
+          axis: string;
+          term: string;
+          selected: { key: string; title: string } | null;
+          page: number;
+          groupPage: number;
+          detailType: string;
+        })
+      : undefined;
+  const canExport = useAccessPermissions()?.includes('finance.export');
+  const [openContract, setOpenContract] = useState('');
+  const [form, setForm] = useState<Filter>(
+    previous?.form ?? {
+      periodId: book.periods[0]?.id ?? '',
+      from: '',
+      to: '',
+      minAmount: '',
+      maxAmount: '',
+      typeId: '',
+      traceableOnly: false,
+      currencyOnly: false,
+      accountIds: initialAccountId ? [initialAccountId] : [],
+      contractNumber: '',
+      number: '',
+      currency: '',
+      trackingNumber: '',
+      operationFrom: '',
+      operationTo: '',
+      kind: '',
+      checkNumber: '',
+      supplierName: '',
+      issuerName: '',
+      partyDetailId: '',
+      detailIds: {},
+    },
+  );
   const [applied, setApplied] = useState(form);
-  const [axis, setAxis] = useState('GROUP'),
-    [search, setSearch] = useState(''),
-    [term, setTerm] = useState('');
-  const [detailType, setDetailType] = useState('');
+  const [axis, setAxis] = useState(
+      previous?.axis ??
+        (initialTree ? 'STRUCTURE' : initialAccountId ? 'SUBSIDIARY' : 'GROUP'),
+    ),
+    [search, setSearch] = useState(previous?.term ?? ''),
+    [term, setTerm] = useState(previous?.term ?? '');
+  const [folded, setFolded] = useState<string[]>([]);
+  const treeAccounts = new Map(book.accounts.map((a) => [a.id, a]));
+  function hiddenByParent(id: string) {
+    const parent = treeAccounts.get(id)?.parentId;
+    const group = parent && treeAccounts.get(parent)?.parentId;
+    return Boolean(
+      (parent && folded.includes(parent)) || (group && folded.includes(group)),
+    );
+  }
+  const [detailType, setDetailType] = useState(previous?.detailType ?? '');
   const [selected, setSelected] = useState<{
     key: string;
     title: string;
-  } | null>(null);
-  const [page, setPage] = useState(1),
-    [groupPage, setGroupPage] = useState(1);
+  } | null>(previous?.selected ?? null);
+  const [page, setPage] = useState(previous?.page ?? 1),
+    [groupPage, setGroupPage] = useState(previous?.groupPage ?? 1);
+  const remember = () =>
+    window.history.replaceState(
+      {
+        ...window.history.state,
+        accountBrowser: {
+          scope,
+          form: applied,
+          axis,
+          term,
+          selected,
+          page,
+          groupPage,
+          detailType,
+        },
+      },
+      '',
+    );
   const [accountSearch, setAccountSearch] = useState('');
   const change = <K extends keyof Filter>(key: K, value: Filter[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -93,8 +200,10 @@ export function AccountingAccountBrowser({
     setGroupPage(1);
     setPage(1);
   };
+  const { detailIds, ...scalars } = applied;
   const params = {
-    ...applied,
+    ...scalars,
+    ...detailIds,
     accountIds: applied.accountIds.join(','),
     traceableOnly: String(applied.traceableOnly),
     currencyOnly: String(applied.currencyOnly),
@@ -105,7 +214,7 @@ export function AccountingAccountBrowser({
     page: String(selected ? page : groupPage),
   };
   const report = useQuery({
-    queryKey: ['accounting', 'account-browser', book.book.id, params],
+    queryKey: ['accounting', 'account-browser', actorId, book.book.id, params],
     enabled: !!applied.periodId,
     queryFn: () =>
       accountingApi.analytical<Result>(book.book.id, 'account-browser', params),
@@ -114,6 +223,139 @@ export function AccountingAccountBrowser({
   const accounts = book.accounts.filter((row) =>
     (row.code + ' ' + row.title).includes(accountSearch.trim()),
   );
+  const exportScope = JSON.stringify([scope, params, canExport]);
+  const loadExportRows = async (all: boolean): Promise<string[][]> => {
+    const exported = await accountingApi.analytical<Result>(
+      book.book.id,
+      'account-browser',
+      {
+        ...params,
+        export: 'true',
+        ...(all ? { page: '1', exportScope: 'all' } : {}),
+      },
+    );
+    const sums = journalDisplayTotals(
+      selected ? exported.lines : exported.rows,
+    );
+    return [
+      ['گزارش قطعی دفتر کل', book.book.title, book.book.baseCurrency],
+      [
+        'دوره',
+        book.configurations.find(
+          (c) =>
+            c.id ===
+            book.periods.find((p) => p.id === applied.periodId)?.fiscalYearId,
+        )?.title ?? '',
+        applied.from ||
+          book.periods.find((p) => p.id === applied.periodId)?.startDate ||
+          '',
+        applied.to ||
+          book.periods.find((p) => p.id === applied.periodId)?.endDate ||
+          '',
+      ],
+      [
+        all ? 'تمام نتایج فیلترشده' : 'فقط صفحه جاری',
+        all ? '' : String(selected ? page : groupPage),
+        'قرارداد',
+        applied.contractNumber,
+      ],
+      [
+        'محور گزارش',
+        axes.find(([key]) => key === axis)?.[1] ?? axis,
+        selected?.title ?? '',
+      ],
+      ...Object.entries({
+        'شماره سند': applied.number,
+        ارز: applied.currency,
+        'شماره پیگیری': applied.trackingNumber,
+        'شماره چک': applied.checkNumber,
+        صادرکننده: applied.issuerName,
+        تأمین‌کننده: applied.supplierName,
+        'نوع عملیات': applied.kind,
+        'تاریخ واقعی از': applied.operationFrom,
+        'تاریخ واقعی تا': applied.operationTo,
+        'حداقل مبلغ': applied.minAmount,
+        'حداکثر مبلغ': applied.maxAmount,
+        جست‌وجو: term,
+        'نوع سند': book.configurations.find((c) => c.id === applied.typeId)
+          ?.title,
+        حساب‌ها: book.accounts
+          .filter((a) => applied.accountIds.includes(a.id))
+          .map((a) => a.code + ' ' + a.title)
+          .join('، '),
+        تفصیلی: book.details.find((d) => d.id === applied.partyDetailId)?.title,
+        'نوع تفصیلی': book.configurations.find((c) => c.id === detailType)
+          ?.title,
+        'فقط ارزی': applied.currencyOnly ? 'بله' : '',
+        'فقط پیگیری‌دار': applied.traceableOnly ? 'بله' : '',
+      }).flatMap(([label, value]) => (value ? [[label, value]] : [])),
+      ...Object.entries(detailIds).flatMap(([key, id]) => {
+        const d = book.details.find((d) => d.id === id);
+        return d
+          ? [[key.replace(/detail(\d+)Id/, 'سطح $1'), d.code, d.title]]
+          : [];
+      }),
+      ...(selected
+        ? [
+            [
+              'شماره سند',
+              'تاریخ',
+              'معین',
+              'شرح',
+              'بدهکار',
+              'بستانکار',
+              'ارز',
+              'مبلغ ارزی',
+              'نرخ ثبت‌شده',
+              'قرارداد',
+              'شماره پیگیری',
+              'شماره چک',
+            ],
+            ...exported.lines.map((r) => [
+              String(r.number),
+              r.date,
+              r.account,
+              r.description,
+              r.debit,
+              r.credit,
+              r.currency ?? book.book.baseCurrency,
+              r.foreignAmount ?? '',
+              r.rate ?? '',
+              r.contractNumber ?? applied.contractNumber,
+              r.trackingNumber ?? '',
+              r.checkNumber ?? '',
+            ]),
+          ]
+        : [
+            [
+              'کد',
+              'عنوان',
+              'مانده ابتدا',
+              'گردش بدهکار',
+              'گردش بستانکار',
+              'مانده پایان',
+            ],
+            ...exported.rows.map((r) => [
+              r.code,
+              r.title,
+              r.opening,
+              r.debit,
+              r.credit,
+              r.balance,
+            ]),
+          ]),
+      ...(selected || !['STRUCTURE', 'DETAIL'].includes(axis)
+        ? [
+            [
+              all ? 'جمع گردش نتایج' : 'جمع گردش صفحه',
+              sums.debit,
+              sums.credit,
+              book.book.baseCurrency,
+            ],
+          ]
+        : []),
+    ];
+  };
   return (
     <section className="space-y-4" dir="rtl">
       <h2 className="text-lg font-black">مرور حساب‌ها</h2>
@@ -167,6 +409,66 @@ export function AccountingAccountBrowser({
               value={form.maxAmount}
               inputMode="decimal"
               onChange={(e) => change('maxAmount', e.target.value)}
+            />
+          </FormField>
+          {(
+            [
+              ['contractNumber', 'شماره قرارداد'],
+              ['number', 'شماره سند'],
+              ['checkNumber', 'شماره چک'],
+              ['supplierName', 'نام تأمین‌کننده یا کارگزار در عملیات'],
+              ['currency', 'ارز آرتیکل'],
+              ['trackingNumber', 'شماره پیگیری'],
+              ['issuerName', 'نام صادرکننده تجاری'],
+            ] as const
+          ).map(([field, label]) => (
+            <FormField key={field} label={label}>
+              <input
+                value={form[field]}
+                onChange={(e) => change(field, e.target.value)}
+              />
+            </FormField>
+          ))}
+          {(
+            [
+              ['operationFrom', 'از تاریخ واقعی عملیات'],
+              ['operationTo', 'تا تاریخ واقعی عملیات'],
+            ] as const
+          ).map(([field, label]) => (
+            <FormField key={field} label={label}>
+              <DatePicker
+                aria-label={label}
+                value={form[field]}
+                onChange={(v) => change(field, v)}
+              />
+            </FormField>
+          ))}
+          <FormField label="مشتری، پرسنل یا حساب بانکی تفصیلی">
+            <SearchCombobox
+              label="طرف حساب تفصیلی"
+              value={form.partyDetailId}
+              onValueChange={(v) => change('partyDetailId', v)}
+              options={[
+                { value: '', label: 'همه' },
+                ...book.details.map((d) => ({
+                  value: d.id,
+                  label: d.code + ' — ' + d.title,
+                })),
+              ]}
+            />
+          </FormField>
+          <FormField label="نوع عملیات">
+            <SearchCombobox
+              label="نوع عملیات"
+              value={form.kind}
+              onValueChange={(v) => change('kind', v)}
+              options={[
+                { value: '', label: 'همه عملیات' },
+                ...(report.data?.availableKinds ?? []).map((k) => ({
+                  value: k,
+                  label: kindName(k),
+                })),
+              ]}
             />
           </FormField>
           <FormField label="نوع سند">
@@ -227,6 +529,33 @@ export function AccountingAccountBrowser({
             ))}
           </div>
         </details>
+        <details className="border p-2">
+          <summary>ترکیب سطوح تفصیلی</summary>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {accountingDetailLevels.map((level) => {
+              const field = `detail${level}Id`;
+              const title = 'تفصیلی ' + chartDetailLevelTitles[level];
+              return (
+                <FormField key={level} label={title}>
+                  <SearchCombobox
+                    label={title}
+                    value={form.detailIds?.[field] ?? ''}
+                    options={[
+                      { value: '', label: 'همه' },
+                      ...book.details.map((d) => ({
+                        value: d.id,
+                        label: d.code + ' — ' + d.title,
+                      })),
+                    ]}
+                    onValueChange={(value) =>
+                      change('detailIds', { ...form.detailIds, [field]: value })
+                    }
+                  />
+                </FormField>
+              );
+            })}
+          </div>
+        </details>
         <FormField label="جستجوی کد یا عنوان">
           <input value={search} onChange={(e) => setSearch(e.target.value)} />
         </FormField>
@@ -278,23 +607,84 @@ export function AccountingAccountBrowser({
           <Button onClick={() => setSelected(null)}>بازگشت به فهرست</Button>
         </div>
       )}
+      {applied.contractNumber && (
+        <details
+          key={applied.contractNumber}
+          onToggle={(e) =>
+            setOpenContract(e.currentTarget.open ? applied.contractNumber : '')
+          }
+        >
+          <summary>پرونده مالی قرارداد {applied.contractNumber}</summary>
+          {openContract === applied.contractNumber && (
+            <AccountingContractActivity
+              key={JSON.stringify([
+                book.book.id,
+                applied.periodId,
+                applied.contractNumber,
+              ])}
+              bookId={book.book.id}
+              number={applied.contractNumber}
+              periodId={applied.periodId}
+            />
+          )}
+        </details>
+      )}
       {report.isFetching && <p role="status">در حال دریافت گزارش…</p>}
       {report.error && <p role="alert">{report.error.message}</p>}
-      {report.data && (
+      {report.data && !report.isError && !report.isFetching && (
         <>
+          <p>
+            گردش اسناد قطعی · {book.book.title} · {book.book.baseCurrency}
+          </p>
+          {canExport && (
+            <div className="flex gap-2">
+              <FinanceExportButtons
+                key={exportScope + '-page'}
+                load={() => loadExportRows(false)}
+                xlsxLabel="خروجی اکسل صفحه جاری"
+                pdfLabel="نسخه چاپی PDF صفحه جاری"
+              />
+              <FinanceExportButtons
+                key={exportScope + '-all'}
+                load={() => loadExportRows(true)}
+                xlsxLabel="اکسل تمام نتایج فیلترشده"
+                pdfLabel="PDF تمام نتایج فیلترشده"
+              />
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-start">
               <thead>
                 <tr>
                   {(selected
-                    ? ['شماره سند', 'تاریخ', 'شرح', 'بدهکار', 'بستانکار']
+                    ? [
+                        'شماره سند',
+                        'تاریخ سند',
+                        'ردیف',
+                        'معین',
+                        'سطوح تفصیلی',
+                        'شرح',
+                        'بدهکار',
+                        'بستانکار',
+                        'ارز',
+                        'مبلغ ارزی ثبت‌شده',
+                        'نرخ ثبت‌شده',
+                        'قرارداد',
+                        'تاریخ واقعی عملیات',
+                        'نوع عملیات',
+                        'شماره چک',
+                        'شماره پیگیری',
+                        'تاریخ پیگیری',
+                      ]
                     : [
                         'کد',
                         'عنوان',
-                        'مانده اول دوره گزارش',
+                        'مانده بدهکار ابتدا',
+                        'مانده بستانکار ابتدا',
                         'بدهکار',
                         'بستانکار',
-                        'مانده پایان',
+                        'مانده بدهکار پایان',
+                        'مانده بستانکار پایان',
                         'گردش حساب',
                       ]
                   ).map((t) => (
@@ -305,13 +695,29 @@ export function AccountingAccountBrowser({
               <tbody>
                 {selected
                   ? report.data.lines.map((l) => (
-                      <tr key={l.id}>
+                      <tr
+                        key={l.id}
+                        onDoubleClick={() => {
+                          remember();
+                          router.push(
+                            completionJournalHref(
+                              book.book.id,
+                              l.journalId,
+                              l.id,
+                              applied.contractNumber,
+                            ),
+                          );
+                        }}
+                      >
                         <td>
                           <Link
                             className="text-primary underline"
+                            onClick={remember}
                             href={completionJournalHref(
                               book.book.id,
                               l.journalId,
+                              l.id,
+                              applied.contractNumber,
                             )}
                           >
                             {l.number}
@@ -320,31 +726,114 @@ export function AccountingAccountBrowser({
                         <td>
                           <AccountingDate value={l.date} />
                         </td>
-                        <td>{l.description}</td>
-                        <td>{l.debit}</td>
-                        <td>{l.credit}</td>
-                      </tr>
-                    ))
-                  : report.data.rows.map((r) => (
-                      <tr key={r.key}>
-                        <td>{r.code}</td>
-                        <td>{r.title}</td>
-                        <td>{r.opening}</td>
-                        <td>{r.debit}</td>
-                        <td>{r.credit}</td>
-                        <td>{r.balance}</td>
+                        <td>{l.position + 1}</td>
+                        <td>{l.account}</td>
                         <td>
-                          <Button
-                            onClick={() => {
-                              setSelected(r);
-                              setPage(1);
-                            }}
-                          >
-                            مشاهده گردش
-                          </Button>
+                          {l.details?.map((id, i) => {
+                            const d = book.details.find((d) => d.id === id);
+                            return d ? (
+                              <div key={i}>
+                                {i + 4} · {d.code} — {d.title}
+                              </div>
+                            ) : null;
+                          })}
+                        </td>
+                        <td>{l.description}</td>
+                        <td dir="ltr">{formatReportMoney(l.debit)}</td>
+                        <td dir="ltr">{formatReportMoney(l.credit)}</td>
+                        <td>{l.currency ?? book.book.baseCurrency}</td>
+                        <td>
+                          {l.foreignAmount
+                            ? formatReportMoney(l.foreignAmount)
+                            : '—'}
+                        </td>
+                        <td>{l.rate ? formatReportMoney(l.rate) : '—'}</td>
+                        <td>{l.contractNumber ?? applied.contractNumber}</td>
+                        <td>
+                          {l.operationDate && (
+                            <AccountingDate value={l.operationDate} />
+                          )}
+                        </td>
+                        <td>{l.kind && kindName(l.kind)}</td>
+                        <td>{l.checkNumber}</td>
+                        <td>{l.trackingNumber}</td>
+                        <td>
+                          {l.trackingDate && (
+                            <AccountingDate value={l.trackingDate} />
+                          )}
                         </td>
                       </tr>
-                    ))}
+                    ))
+                  : report.data.rows
+                      .filter(
+                        (r) => axis !== 'STRUCTURE' || !hiddenByParent(r.key),
+                      )
+                      .map((r) => (
+                        <tr
+                          key={r.key}
+                          onDoubleClick={() => {
+                            setSelected(r);
+                            setPage(1);
+                          }}
+                        >
+                          <td>{r.code}</td>
+                          <td>
+                            {axis === 'STRUCTURE' &&
+                              ['GROUP', 'GENERAL'].includes(
+                                treeAccounts.get(r.key)?.level ?? '',
+                              ) && (
+                                <button
+                                  type="button"
+                                  aria-label={'باز و بسته کردن ' + r.title}
+                                  aria-expanded={!folded.includes(r.key)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setFolded((ids) =>
+                                      ids.includes(r.key)
+                                        ? ids.filter((id) => id !== r.key)
+                                        : [...ids, r.key],
+                                    );
+                                  }}
+                                >
+                                  {folded.includes(r.key) ? '＋' : '−'}
+                                </button>
+                              )}{' '}
+                            {r.title}
+                          </td>
+                          <td>
+                            {r.opening.startsWith('-')
+                              ? '0'
+                              : formatReportMoney(r.opening)}
+                          </td>
+                          <td>
+                            {r.opening.startsWith('-')
+                              ? formatReportMoney(r.opening.slice(1))
+                              : '0'}
+                          </td>
+                          <td dir="ltr">{formatReportMoney(r.debit)}</td>
+                          <td dir="ltr">{formatReportMoney(r.credit)}</td>
+                          <td>
+                            {r.balance.startsWith('-')
+                              ? '0'
+                              : formatReportMoney(r.balance)}
+                          </td>
+                          <td>
+                            {r.balance.startsWith('-')
+                              ? formatReportMoney(r.balance.slice(1))
+                              : '0'}
+                          </td>
+                          <td>
+                            <Button
+                              onClick={() => {
+                                setSelected(r);
+                                setPage(1);
+                              }}
+                            >
+                              مشاهده گردش
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
               </tbody>
             </table>
           </div>

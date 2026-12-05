@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type {
   AuthenticatedActor,
+  LegalEntityCode,
   SalesContractCreateRequest,
 } from '@nora/contracts';
 
@@ -65,6 +66,20 @@ export function siteBinding(
   return binding;
 }
 
+const siteIssuers: ReadonlyMap<string, LegalEntityCode> = new Map([
+  ['nss', 'NIYAYESH_SEIR_SAHAR'],
+  ['jahan-bastan', 'JAHAN_BASTAN'],
+  ['jahan-academy', 'JAHAN_ACADEMIA'],
+  ['ghestiroo', 'GHESATI_RO'],
+]);
+
+/** Called only after siteBinding authorizes the integration identity and branch. */
+export function siteContractIssuer(site: string) {
+  const issuer = siteIssuers.get(site);
+  if (!issuer) throw new BadRequestException('کد شرکت صادرکننده معتبر نیست.');
+  return issuer;
+}
+
 export function externalOrderId(value: string) {
   if (
     typeof value !== 'string' ||
@@ -76,6 +91,12 @@ export function externalOrderId(value: string) {
 
 /** No arbitrary legacy/manual services, discount, owner override or payment in a draft. */
 export function assertWebsiteDraft(input: SalesContractCreateRequest) {
+  if (
+    input?.paymentTerms?.version === 2 &&
+    (input.paymentTerms.channel !== 'WEBSITE' ||
+      input.paymentTerms.mode === 'DEPOSIT')
+  )
+    throw new BadRequestException('روش فروش برای سایت مجاز نیست.');
   if (
     !input ||
     !Array.isArray(input.services) ||

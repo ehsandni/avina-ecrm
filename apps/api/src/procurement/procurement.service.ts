@@ -180,6 +180,7 @@ export class ProcurementService {
   }
   async savePettyFund(body: unknown, actor: AuthenticatedActor) {
     const input = v.object(body, [
+      'id',
       'branchId',
       'balance',
       'currencyCode',

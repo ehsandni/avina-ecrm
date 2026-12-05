@@ -110,6 +110,24 @@ export class SiteCommerceController {
       : this.service.catalog(site, req.actor, floatingTours === 'true');
   }
 
+  @Get('cancellation-policy')
+  @Header('Cache-Control', 'private, no-store')
+  cancellationPolicy(
+    @Param('site') site: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.cancellationPolicy(site, req.actor);
+  }
+
+  @Get('installment-policy')
+  @Header('Cache-Control', 'private, no-store')
+  installmentPolicy(
+    @Param('site') site: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.installmentPolicy(site, req.actor);
+  }
+
   @Get('exchange-rates')
   @Header('Cache-Control', 'private, no-store')
   async exchangeRates(
@@ -303,6 +321,15 @@ export class SiteCommerceController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.draft(site, id, body, req.actor);
+  }
+  @Post('orders/:externalId/cancellation-request')
+  requestCancellation(
+    @Param('site') site: string,
+    @Param('externalId') id: string,
+    @Body() input: { contractVersion: number; reason: string },
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.requestCancellation(site, id, input, req.actor);
   }
   @Get('orders/:externalId')
   @Header('Cache-Control', 'private, no-store')

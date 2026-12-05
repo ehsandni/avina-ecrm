@@ -1,0 +1,240 @@
+{
+  "scope": "Synthetic local database and component browser. SQL wall times include psql launch. Memory is per plan node, not process RSS. File measurements are from actual downloads.",
+  "performance": {
+    "fixture": {
+      "journals": 1582,
+      "lines": 9154,
+      "effects": 1872,
+      "books": 229,
+      "dbBytes": 94141463
+    },
+    "runs": {
+      "journal": {
+        "queriesPerRun": 1,
+        "repetitions": [
+          {
+            "dbMs": 5.925,
+            "wallMs": 372.78
+          },
+          {
+            "dbMs": 2.411,
+            "wallMs": 816.01
+          },
+          {
+            "dbMs": 4.159,
+            "wallMs": 1413.08
+          }
+        ],
+        "rows": 285,
+        "sharedHits": 65,
+        "reads": 0,
+        "tempWrites": 0,
+        "planNode": "Sort",
+        "memoryNodesKB": [
+          [
+            "Sort",
+            38
+          ],
+          [
+            "Hash",
+            124
+          ]
+        ]
+      },
+      "book_turnover": {
+        "queriesPerRun": 1,
+        "repetitions": [
+          {
+            "dbMs": 32.858,
+            "wallMs": 3930.58
+          },
+          {
+            "dbMs": 5.456,
+            "wallMs": 1389.97
+          },
+          {
+            "dbMs": 4.077,
+            "wallMs": 1064.42
+          }
+        ],
+        "rows": 62,
+        "sharedHits": 320,
+        "reads": 0,
+        "tempWrites": 0,
+        "planNode": "Aggregate",
+        "memoryNodesKB": [
+          [
+            "Aggregate",
+            93
+          ],
+          [
+            "Hash",
+            10
+          ]
+        ]
+      },
+      "contract_lines": {
+        "queriesPerRun": 1,
+        "repetitions": [
+          {
+            "dbMs": 9.362,
+            "wallMs": 1495.93
+          },
+          {
+            "dbMs": 20.081,
+            "wallMs": 1969.42
+          },
+          {
+            "dbMs": 1.101,
+            "wallMs": 1720.19
+          }
+        ],
+        "rows": 12,
+        "sharedHits": 65,
+        "reads": 0,
+        "tempWrites": 0,
+        "planNode": "Sort",
+        "memoryNodesKB": [
+          [
+            "Sort",
+            25
+          ]
+        ]
+      },
+      "journal_balances": {
+        "queriesPerRun": 1,
+        "repetitions": [
+          {
+            "dbMs": 36.218,
+            "wallMs": 1966.41
+          },
+          {
+            "dbMs": 9.068,
+            "wallMs": 730.51
+          },
+          {
+            "dbMs": 8.883,
+            "wallMs": 1490.48
+          }
+        ],
+        "rows": 0,
+        "sharedHits": 400,
+        "reads": 0,
+        "tempWrites": 0,
+        "planNode": "Aggregate",
+        "memoryNodesKB": [
+          [
+            "Aggregate",
+            297
+          ],
+          [
+            "Hash",
+            35
+          ]
+        ]
+      },
+      "contract_trace": {
+        "queriesPerRun": 1,
+        "repetitions": [
+          {
+            "dbMs": 24.022,
+            "wallMs": 523.96
+          },
+          {
+            "dbMs": 11.583,
+            "wallMs": 670.63
+          },
+          {
+            "dbMs": 18.768,
+            "wallMs": 788.81
+          }
+        ],
+        "rows": 0,
+        "sharedHits": 525,
+        "reads": 0,
+        "tempWrites": 0,
+        "planNode": "Aggregate",
+        "memoryNodesKB": [
+          [
+            "Aggregate",
+            64
+          ],
+          [
+            "Hash",
+            35
+          ],
+          [
+            "Hash",
+            28
+          ],
+          [
+            "Hash",
+            38
+          ]
+        ]
+      },
+      "duplicate_trace": {
+        "queriesPerRun": 1,
+        "repetitions": [
+          {
+            "dbMs": 46.008,
+            "wallMs": 602.73
+          },
+          {
+            "dbMs": 3.003,
+            "wallMs": 709.13
+          },
+          {
+            "dbMs": 2.908,
+            "wallMs": 2057.08
+          }
+        ],
+        "rows": 0,
+        "sharedHits": 35,
+        "reads": 0,
+        "tempWrites": 0,
+        "planNode": "Aggregate",
+        "memoryNodesKB": [
+          [
+            "Aggregate",
+            721
+          ]
+        ]
+      }
+    }
+  },
+  "downloads": {
+    "fin06-contract.xlsx": {
+      "bytes": 9010,
+      "worksheetRows": 29,
+      "formulaCells": 0
+    },
+    "fin06-journal.xlsx": {
+      "bytes": 279222,
+      "worksheetRows": 288,
+      "formulaCells": 0
+    },
+    "fin06-اکسل تمام نتایج فیلترشده.xlsx": {
+      "bytes": 3960,
+      "worksheetRows": 7,
+      "formulaCells": 0
+    },
+    "fin06-خروجی اکسل صفحه جاری.xlsx": {
+      "bytes": 3947,
+      "worksheetRows": 7,
+      "formulaCells": 0
+    },
+    "fin06-contract.pdf": {
+      "bytes": 290410
+    },
+    "fin06-journal.pdf": {
+      "bytes": 4202716
+    },
+    "fin06-PDF تمام نتایج فیلترشده.pdf": {
+      "bytes": 70136
+    },
+    "fin06-نسخه چاپی PDF صفحه جاری.pdf": {
+      "bytes": 69849
+    }
+  }
+}

@@ -1,4 +1,6 @@
 'use client';
+import { FinanceBoundProof } from './finance-bound-proof';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
   BrokerPaymentControls,
   emptyBankSelection,
@@ -9,6 +11,7 @@ import { currencySymbol } from '@/lib/currency-symbol';
 import { useEffect, useRef, useState } from 'react';
 import type {
   FinanceInboxItemV1,
+  SalesCancellationPolicy,
   FinanceSettlementAccountV1,
   FinancePaymentMethodOptionV1,
 } from '@nora/contracts';
@@ -21,6 +24,14 @@ import { FinanceHistoryPanel } from './finance-history-panel';
 import { PayingSupplierPicker } from './paying-supplier-picker';
 
 type Detail = {
+  contractRefunds?: {
+    id: string;
+    title: string;
+    currencyCode: string;
+    requested: string;
+    paid: string;
+  }[];
+  missionFinance?: boolean;
   kind: string;
   pettyFundId: string | null;
   pettyBalance: {
@@ -31,6 +42,38 @@ type Detail = {
   } | null;
   version: number;
   status: string;
+  caseSummary?: {
+    refundReview?: {
+      status: string;
+      acceptedPolicy: SalesCancellationPolicy | null;
+    };
+    outcomes?: {
+      sourceId: string;
+      status: string;
+      fee: string;
+      currencyCode: string;
+      reference: string;
+    }[];
+    workflow: {
+      balances: {
+        currencyCode: string;
+        confirmedPaid: string;
+        outstanding: string;
+      }[];
+    };
+    reservations: {
+      id: string;
+      servicePurchases: {
+        id: string;
+        serviceTitleSnapshot: string;
+        supplierNameSnapshot: string;
+        amount: string;
+        currencyCode: string;
+      }[];
+      ticketDocuments: { number: string }[];
+    }[];
+    reason: string;
+  };
   remainingAmount: string;
   revisions: {
     id: string;
@@ -61,6 +104,11 @@ export function FinancePayrollActions({
   onChanged: () => void;
 }) {
   const permissions = useAccessPermissions();
+  const [proof, setProof] = useState<{
+      documentId: string;
+      documentVersionId: string;
+    } | null>(null),
+    [paidAt, setPaidAt] = useState('');
   const [detail, setDetail] = useState<Detail | null>(null);
   const [reason, setReason] = useState('');
   const [amount, setAmount] = useState('');
@@ -118,6 +166,11 @@ export function FinancePayrollActions({
       active = false;
     };
   }, [detail?.kind]);
+  const caseReview = [
+    'CONTRACT_FINAL_REVIEW',
+    'CONTRACT_AMENDMENT',
+    'CANCELLATION_RESULT',
+  ].includes(item.operationSubtype ?? '');
   async function act(action: string) {
     if (lock.current || !detail) return;
     if (attempt.current && attempt.current.action !== action) {
@@ -140,7 +193,10 @@ export function FinancePayrollActions({
                 ? { beneficiaryId: selection.beneficiaryId }
                 : {}),
               methodId,
-              transferAt: new Date().toISOString(),
+              transferAt: detail.missionFinance
+                ? paidAt
+                : new Date().toISOString(),
+              ...(detail.missionFinance ? { paymentProof: proof } : {}),
               paymentReference: reference,
             }
           : {}),
@@ -152,20 +208,43 @@ export function FinancePayrollActions({
     setError('');
     try {
       const value = await apiRequest<Detail>(
-        `/finance/requests/${item.sourceReference}/action`,
+        `/finance/requests/${item.sourceReference}/${caseReview ? 'case-review' : 'action'}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: payload,
         },
       );
-      setDetail(value);
+      if (caseReview) {
+        setDetail(
+          (previous) =>
+            previous && {
+              ...previous,
+              status: value.status,
+              version: value.version,
+            },
+        );
+      } else setDetail(value);
       attempt.current = null;
       setUncertain(false);
       setReason('');
       setAmount('');
+      setProof(null);
+      setPaidAt('');
       onChanged();
       window.dispatchEvent(new Event('finance-transactions-changed'));
+      if (caseReview) {
+        try {
+          const refreshed = await apiRequest<Detail>(
+            `/finance/requests/${item.sourceReference}`,
+          );
+          setDetail(refreshed);
+        } catch {
+          setError(
+            'تصمیم ثبت شد. برای دریافت جزئیات تازه، پرونده را دوباره باز کنید.',
+          );
+        }
+      }
     } catch (cause) {
       if (
         cause instanceof FinanceInboxApiError &&
@@ -190,13 +269,86 @@ export function FinancePayrollActions({
   const status = detail?.status ?? item.status;
   return (
     <div className="space-y-3 rounded-xl border p-3">
-      <p>
-        {item.kind === 'PAYROLL_REQUEST'
-          ? 'حقوق قابل پرداخت تأییدشده منابع انسانی'
-          : 'درخواست مستقیم مالی'}{' '}
-        — مانده: {detail?.remainingAmount ?? item.amount?.amount}{' '}
-        {currencySymbol(item.amount?.currencyCode ?? '')}
-      </p>
+      {caseReview && detail?.caseSummary ? (
+        <section>
+          <strong>
+            {item.title} · {item.contractReference}
+          </strong>
+          <p>{detail.caseSummary.reason}</p>
+          {item.operationSubtype === 'CANCELLATION_RESULT' && (
+            <div className="space-y-1">
+              <strong>مبنای بررسی استرداد</strong>
+              {detail.caseSummary.refundReview?.acceptedPolicy ? (
+                <p className="whitespace-pre-wrap">
+                  نسخه {detail.caseSummary.refundReview.acceptedPolicy.version}{' '}
+                  · {detail.caseSummary.refundReview.acceptedPolicy.text}
+                </p>
+              ) : (
+                <p>نسخهٔ پذیرفته‌شدهٔ شرایط استرداد ثبت نشده است.</p>
+              )}
+              <p>
+                تعیین مبلغ استرداد به تصمیم مالی نیاز دارد. پرداخت از درخواست
+                استردادِ رسید مشتری پیگیری می‌شود.
+              </p>
+              {!!detail.contractRefunds?.length && (
+                <div>
+                  <strong>
+                    درخواست‌های استرداد همین قرارداد در دورهٔ مالی پرونده
+                  </strong>
+                  {detail.contractRefunds.map((r) => (
+                    <p key={r.id}>
+                      {r.title} · مبلغ درخواستی {r.requested} · پرداخت واقعی{' '}
+                      {r.paid} {r.currencyCode}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {detail.caseSummary.outcomes?.map((o) => (
+            <p key={o.sourceId}>
+              {
+                (
+                  {
+                    CANCELLED: 'کنسل شد',
+                    RETAINED: 'برقرار ماند',
+                    PENDING: 'در انتظار پاسخ',
+                  } as Record<string, string>
+                )[o.status]
+              }{' '}
+              · {o.reference} · هزینه {o.fee} {o.currencyCode}
+            </p>
+          ))}
+          {detail.caseSummary.workflow.balances.map((b) => (
+            <p key={b.currencyCode}>
+              دریافت تأییدشده {b.confirmedPaid} · مانده {b.outstanding}{' '}
+              {b.currencyCode}
+            </p>
+          ))}
+          {detail.caseSummary.reservations.map((r) => (
+            <div key={r.id}>
+              {r.servicePurchases.map((p) => (
+                <p key={p.id}>
+                  {p.serviceTitleSnapshot} · {p.supplierNameSnapshot} ·{' '}
+                  {p.amount} {p.currencyCode}
+                </p>
+              ))}
+              {r.ticketDocuments.map((t) => (
+                <p key={t.number}>بلیت {t.number}</p>
+              ))}
+            </div>
+          ))}
+        </section>
+      ) : null}
+      {!caseReview && (
+        <p>
+          {item.kind === 'PAYROLL_REQUEST'
+            ? 'حقوق قابل پرداخت تأییدشده منابع انسانی'
+            : 'درخواست مستقیم مالی'}{' '}
+          — مانده: {detail?.remainingAmount ?? item.amount?.amount}{' '}
+          {currencySymbol(item.amount?.currencyCode ?? '')}
+        </p>
+      )}
       {detail?.kind === 'PETTY_CASH_ADVANCE' ? (
         <p>شناسه تنخواه: {item.sourceReference}</p>
       ) : null}
@@ -218,29 +370,35 @@ export function FinancePayrollActions({
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        {manage && status === 'NEW' ? (
+        {manage && !caseReview && status === 'NEW' ? (
           <Button disabled={busy} onClick={() => void act('REVIEW')}>
             شروع بررسی
           </Button>
         ) : null}
-        {manage && status === 'UNDER_REVIEW' ? (
-          <Button disabled={busy} onClick={() => void act('APPROVE')}>
-            {detail?.kind === 'PETTY_CASH_EXPENSE'
-              ? 'تأیید مدرک و ثبت هزینه تنخواه'
-              : 'تأیید برای پرداخت یا دریافت'}
+        {manage &&
+        (status === 'UNDER_REVIEW' || (caseReview && status === 'NEW')) ? (
+          <Button
+            disabled={busy || (caseReview && !reason.trim())}
+            onClick={() => void act('APPROVE')}
+          >
+            {caseReview
+              ? 'تأیید پرونده'
+              : detail?.kind === 'PETTY_CASH_EXPENSE'
+                ? 'تأیید مدرک و ثبت هزینه تنخواه'
+                : 'تأیید برای پرداخت یا دریافت'}
           </Button>
         ) : null}
         {manage && ['NEW', 'UNDER_REVIEW'].includes(status) ? (
           <>
             <Button
-              disabled={busy || !isOptionalOperationReason(reason)}
+              disabled={busy || !reason.trim()}
               variant="outline"
               onClick={() => void act('CORRECTION_REQUIRED')}
             >
               برگشت با علت
             </Button>
             <Button
-              disabled={busy || !isOptionalOperationReason(reason)}
+              disabled={busy || !reason.trim()}
               variant="outline"
               onClick={() => void act('REJECT')}
             >
@@ -249,6 +407,8 @@ export function FinancePayrollActions({
           </>
         ) : null}
         {manage &&
+        !caseReview &&
+        !detail?.missionFinance &&
         detail?.kind !== 'PAYROLL_WORKSHEET' &&
         status === 'CORRECTION_REQUIRED' ? (
           <Button
@@ -271,6 +431,7 @@ export function FinancePayrollActions({
         </Button>
       ) : null}
       {canPay &&
+      !caseReview &&
       detail &&
       detail.kind !== 'PAYROLL_WORKSHEET' &&
       ['APPROVED', 'PAYING'].includes(status) ? (
@@ -360,9 +521,26 @@ export function FinancePayrollActions({
               onChange={(event) => setReference(event.target.value)}
             />
           </label>
+          {detail.missionFinance && item.branchReference && (
+            <>
+              <label>
+                زمان واقعی پرداخت
+                <DatePicker includeTime value={paidAt} onChange={setPaidAt} />
+              </label>
+              <FinanceBoundProof
+                key={detail.version}
+                branchId={item.branchReference}
+                sourceType="finance_mission_payment"
+                sourceId={item.sourceReference}
+                onSelect={setProof}
+              />
+            </>
+          )}
           <Button
             disabled={
               busy ||
+              (detail.missionFinance &&
+                (!proof || !paidAt || !reference.trim())) ||
               !amount ||
               !(foreignPayment ? payingSupplierId : accountId) ||
               !methodId

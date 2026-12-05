@@ -1,3 +1,43 @@
+## FIN-FINAL-ACCEPTANCE-06 — PC-D — finance
+
+Delivered the finance-only reporting fixes, scoped export and reconciliation checks, and isolated evidence. [Final acceptance and remaining gates](docs/tasks/FIN-FINAL-ACCEPTANCE-06.md). Reservation released.
+
+## FIN-UI-REPORTS-05 — PC-D — ledger screens and reports on finance
+
+Implemented journal interactions, book-scoped reports, contract activity and isolated acceptance tests on finance. [Evidence, open decisions and handoff](docs/tasks/FIN-UI-REPORTS-05.md).
+
+## FIN-POSTING-04 — PC-D — verified guest receipt allocation
+
+Delivered on finance: standalone verified receipts, Sales allocation ownership, Finance inbox review, and daily posting rules. Isolated PostgreSQL covers concurrent allocation and posting to real test journals. Schema reservation released. Operating account mappings and production rollout remain with Finance and the product owner.
+
+## FIN-POSTING-04 — PC-D — daily ledger integration on finance
+
+Implemented on finance following the data architecture gate. Scope includes database guards, operational source ownership, rules, the daily scheduler, error recovery, Finance UI and acceptance tests. Database changes were exercised on independent synthetic PostgreSQL. Delivery and outstanding operating decisions are recorded in [the Phase 04 report](docs/tasks/FIN-POSTING-04.md).
+
+## FIN-POSTING-04 — PC-D — data architecture review on finance
+
+Delivered the Phase 04 [architecture gate](docs/tasks/FIN-POSTING-04-DATA-ARCHITECTURE-GATE.md), read-only schema inspection and a PostgreSQL regression for legacy receipt traceability. The scope is the finance branch. No schema or lockfile reservation is held. Schema changes and dependent development await the owner's Phase 04 decision.
+
+## FIN-WORKFLOW-03 — PC-D — verified corrections and reviewer handoff on finance
+
+Delivered the deferred-balance guarantee, independent action grants, active-cycle followups and issuer-scoped storefront policy on the finance branch. The handoff records test boundaries and the outstanding business decisions. The schema and lockfile reservation is free. [Phase 03 reviewer handoff](docs/tasks/FIN-WORKFLOW-03.md)
+
+## FIN-WORKFLOW-03 — PC-D — follow-up delivered on finance
+
+Delivered the check/receipt, supplier payment and statement links, scoped cancellation policy snapshots, website order recovery and the related Sales and Finance screens. The additive migration ran on the independent test database. Released the schema reservation. See [the acceptance results and outstanding dependencies](docs/tasks/FIN-WORKFLOW-03.md).
+
+## FIN-WORKFLOW-03 — PC-D — DELIVERED FOR REVIEW — finance
+
+Owner supplied Phase 03 parts A and B and the mandatory safety addendum. Reserve the scoped Sales payment-terms contract, native Finance authorization/check/payment integration, Reservations amendments and delivery guards, existing Site Commerce adapters, the HR claim handoff to the existing Finance petty-cash request, Documents owner access hooks, focused UI and regressions, and this handoff. Producers retain their data ownership. Additive optional contract fields preserve legacy callers and stored version-one terms. Shared contracts are reserved for these producer/consumer changes. No dependency or lockfile change. Owner separately approved additive structure execution and tests solely on disposable PostgreSQL. PC-D holds the Finance workflow Schema/migration reservation for 20261130090000 and its additive follow-ups. Production and develop are outside scope. Local migration and focused regressions completed on synthetic databases. Browser acceptance and external site rollouts remain open. Release the migration reservation for this task. See [the handoff and evidence](docs/tasks/FIN-WORKFLOW-03.md).
+
+## FIN-OPERATIONS-02 — PC-D — finance
+
+Delivered separate operational reviews, source links, bank evidence, role checks and payment replay controls on the finance branch. The owner authorized additive schema testing on disposable PostgreSQL. Results and remaining product decisions are in [the Phase 02 handoff](docs/tasks/FIN-OPERATIONS-02.md).
+
+## FIN-FOUNDATION-01 — PC-D — COMPLETE
+
+Delivered company/year contract numbering, the shared Jahan Bastan and Academy ledger with an explicit sales detail, and configurable subsidiary levels on `finance`. Verified on disposable PostgreSQL and with API and web builds. See [the Phase 01 audit and handoff](docs/tasks/FIN-FOUNDATION-01.md).
+
 ## RESERVATION-REPORT-HIDE-STATUS-1205 — PC-A
 
 Reservation report Excel and PDF presentation and focused tests on codex/pc-a-reservation-report-hide-status-1205. No schema, dependency, shared API or runtime lock.

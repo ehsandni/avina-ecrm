@@ -65,7 +65,10 @@ export class SalesInsuranceDocumentsController {
   }
   private async releasedIntake(id: string, req: AuthenticatedRequest) {
     const { data: contract } = await this.sales.detail(id, req.actor);
-    const authorization = await this.delivery.readCustomerContract(id);
+    const authorization = await this.delivery.readCustomerContract(
+      id,
+      req.actor,
+    );
     if (!authorization.approved)
       throw new ForbiddenException(
         'مدارک مسافر تا تأیید تحویل مدارک توسط مالی در دسترس فروش نیست.',

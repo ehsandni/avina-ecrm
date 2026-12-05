@@ -1,3 +1,5 @@
+import { ticketBookWhere } from './ticket-cost/ticket-book-scope';
+import { visibleBankInvoiceIds } from '../procurement/bank-obligation.public';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type {
   AuthenticatedActor,
@@ -195,6 +197,9 @@ export async function readFinanceHistory(
           ],
         }
       : {};
+  const invoiceIds = enabled('INVOICE')
+    ? await visibleBankInvoiceIds(db, actor.branchIds, query.requestId)
+    : null;
   const take = pageSize + 1;
   const [receipts, tickets, invoices, descriptors, operational] =
     await Promise.all([
@@ -216,6 +221,7 @@ export async function readFinanceHistory(
             where: {
               ...fiscalRecords('TICKET'),
               cost: {
+                ...(ticketBookWhere() ?? {}),
                 branchId: { in: [...actor.branchIds] },
                 ...(query.requestId ? { requestId: query.requestId } : {}),
               },
@@ -235,7 +241,11 @@ export async function readFinanceHistory(
               branchId: { in: [...actor.branchIds] },
               paidAmount: { gt: 0 },
               transferAt: { not: null },
-              ...(query.requestId ? { sourceId: query.requestId } : {}),
+              ...(invoiceIds
+                ? { sourceId: { in: invoiceIds } }
+                : query.requestId
+                  ? { sourceId: query.requestId }
+                  : {}),
               ...historyAfter(cursor, 'INVOICE', 'transferAt'),
               ...historyDateRange(query, 'transferAt'),
               ...(query.recordId ? { id: query.recordId } : {}),
@@ -324,6 +334,10 @@ export async function readFinanceHistory(
     ...operational.map((row) => ({
       id: row.id,
       source: 'OPERATIONAL' as const,
+      sourceVersion: row.version,
+      approvedAt: row.createdAt?.toISOString() ?? null,
+      branchId: row.request.branchId,
+      party: row.request.party,
       direction:
         row.request.kind === 'PETTY_CASH_RETURN'
           ? ('RECEIPT' as const)
@@ -362,6 +376,9 @@ export async function readFinanceHistory(
     ...tickets.map((row) => ({
       id: row.id,
       source: 'TICKET' as const,
+      sourceVersion: row.version,
+      approvedAt: row.createdAt?.toISOString() ?? null,
+      branchId: row.cost.branchId,
       direction: 'PAYMENT' as const,
       requestId: row.cost.requestId,
       title: 'خرید بلیت',
@@ -383,6 +400,9 @@ export async function readFinanceHistory(
     ...invoices.map((row) => ({
       id: row.id,
       source: 'INVOICE' as const,
+      sourceVersion: row.version,
+      approvedAt: row.createdAt?.toISOString() ?? null,
+      branchId: row.branchId,
       direction: 'PAYMENT' as const,
       requestId: row.sourceId,
       title: 'پرداخت فاکتور خرید',
@@ -404,6 +424,9 @@ export async function readFinanceHistory(
     ...payments.map((row) => ({
       id: row.id,
       source: 'RESERVATIONS' as const,
+      sourceVersion: row.version,
+      approvedAt: row.createdAt?.toISOString() ?? null,
+      party: purchases.get(row.purchaseId)!.supplierNameSnapshot,
       direction: 'PAYMENT' as const,
       requestId: row.purchaseId,
       title:

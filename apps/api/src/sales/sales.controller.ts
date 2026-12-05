@@ -62,6 +62,15 @@ export class SalesController {
     private readonly ticketDocuments?: ReservationTicketDocumentsService,
   ) {}
 
+  @Get('cancellation-policy')
+  @Header('Cache-Control', 'private, no-store')
+  cancellationPolicy(
+    @Req() req: AuthenticatedRequest,
+    @Query('branchId') branchId?: string,
+  ) {
+    return this.service.cancellationPolicy(req.actor, branchId);
+  }
+
   @Patch('contracts/:id/amend')
   amend(
     @Param('id', ParseUUIDPipe) id: string,
@@ -105,7 +114,10 @@ export class SalesController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { data: contract } = await this.service.detail(id, req.actor);
-    const authorization = await this.delivery.readCustomerContract(id);
+    const authorization = await this.delivery.readCustomerContract(
+      id,
+      req.actor,
+    );
     const intake = await this.travel.forContract(
       id,
       [contract.branchId],
@@ -147,7 +159,10 @@ export class SalesController {
       [contract.branchId],
       'preview',
     );
-    const authorization = await this.delivery.readCustomerContract(id);
+    const authorization = await this.delivery.readCustomerContract(
+      id,
+      req.actor,
+    );
     if (
       !authorization.approved ||
       contract.status === 'CANCELLED' ||

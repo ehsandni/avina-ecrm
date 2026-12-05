@@ -27,6 +27,7 @@ import { hasSentReservationForm } from '../model/voucher-readiness';
 export async function travelRequest<T>(
   path: string,
   body?: unknown,
+  method: 'PATCH' | 'POST' = 'PATCH',
 ): Promise<T> {
   const base = getPublicApiBaseUrl();
   if (!base) throw new Error('نشانی سرور تنظیم نشده است.');
@@ -37,7 +38,7 @@ export async function travelRequest<T>(
       ...(body === undefined
         ? {}
         : {
-            method: 'PATCH',
+            method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
           }),
@@ -56,7 +57,16 @@ export async function travelRequest<T>(
     );
   return result as T;
 }
-type WorkflowIntake = ReservationIntakeV1 & { workflow: TravelWorkflowStateV1 };
+type WorkflowIntake = ReservationIntakeV1 & {
+  financeCase?: {
+    purchaseSources: { id: string; label: string; currencyCode: string }[];
+    version: number;
+    cancellationRequested: boolean;
+    cancellationReason?: string;
+    cases: { title: string; status: string; reason: string }[];
+  };
+  workflow: TravelWorkflowStateV1;
+};
 export function workflowOperationNote(
   operation: TravelWorkflowCommandV1['action'],
   note: string,
@@ -92,6 +102,17 @@ export function TravelWorkflowForm({
   const [reference, setReference] = useState('');
   const [acknowledge, setAcknowledge] = useState(false);
   const [error, setError] = useState('');
+  const [outcomes, setOutcomes] = useState<
+    Record<
+      string,
+      { status: string; fee: string; currencyCode: string; reference: string }
+    >
+  >({});
+  const [caseKind, setCaseKind] = useState('CONTRACT_FINAL_REVIEW');
+  const [caseAttempt, setCaseAttempt] = useState<{
+    signature: string;
+    operationId: string;
+  }>();
   const [busy, setBusy] = useState(false);
   const [ticket, setTicket] = useState(false);
   const [order, setOrder] = useState<string[]>([]);
@@ -248,6 +269,147 @@ export function TravelWorkflowForm({
     );
   return (
     <div className="grid gap-4" dir="rtl">
+      {!readOnly && intake.financeCase && (
+        <section className="grid gap-2 rounded border p-3">
+          <strong>ارجاع پرونده به مالی</strong>
+          {intake.financeCase.cancellationRequested && (
+            <p>درخواست کنسلی فروش · {intake.financeCase.cancellationReason}</p>
+          )}
+          {intake.financeCase.cases.map((r, i) => (
+            <p key={i}>
+              {r.title} ·{' '}
+              {(
+                {
+                  APPROVED: 'تأیید شد',
+                  NEW: 'در انتظار بررسی',
+                  REJECTED: 'رد شد',
+                  CORRECTION_REQUIRED: 'نیازمند اصلاح',
+                } as Record<string, string>
+              )[r.status] ?? r.status}{' '}
+              · {r.reason}
+            </p>
+          ))}
+          <select
+            aria-label="نوع ارجاع"
+            value={caseKind}
+            onChange={(e) => setCaseKind(e.target.value)}
+          >
+            <option value="CONTRACT_FINAL_REVIEW">رسیدگی نهایی پرونده</option>
+            <option value="CONTRACT_AMENDMENT">بررسی الحاقیه</option>
+            <option value="CANCELLATION_RESULT">
+              نتیجه کنسلی و هزینه‌های واقعی خدمات
+            </option>
+          </select>
+          {caseKind === 'CANCELLATION_RESULT' &&
+            intake.financeCase.purchaseSources.map((p) => {
+              const row = outcomes[p.id] ?? {
+                status: '',
+                fee: '',
+                currencyCode: p.currencyCode,
+                reference: '',
+              };
+              const patch = (v: Partial<typeof row>) =>
+                setOutcomes((all) => ({ ...all, [p.id]: { ...row, ...v } }));
+              return (
+                <fieldset
+                  key={p.id}
+                  className="grid gap-2 border p-2 sm:grid-cols-2"
+                >
+                  <legend>{p.label}</legend>
+                  <label>
+                    نتیجه واقعی
+                    <select
+                      value={row.status}
+                      onChange={(e) => patch({ status: e.target.value })}
+                    >
+                      <option value="">انتخاب کنید</option>
+                      <option value="CANCELLED">کنسل شد</option>
+                      <option value="RETAINED">برقرار ماند</option>
+                      <option value="PENDING">در انتظار پاسخ</option>
+                    </select>
+                  </label>
+                  <label>
+                    هزینه قطعی
+                    <input
+                      value={row.fee}
+                      inputMode="decimal"
+                      onChange={(e) => patch({ fee: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    ارز
+                    <input
+                      readOnly={!!p.currencyCode}
+                      value={row.currencyCode}
+                      onChange={(e) =>
+                        patch({ currencyCode: e.target.value.toUpperCase() })
+                      }
+                    />
+                  </label>
+                  <label>
+                    مرجع پاسخ تأمین‌کننده
+                    <input
+                      value={row.reference}
+                      onChange={(e) => patch({ reference: e.target.value })}
+                    />
+                  </label>
+                </fieldset>
+              );
+            })}
+          <label>
+            شرح نتیجه و مستندات
+            <Textarea
+              value={note}
+              maxLength={500}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          <Button
+            disabled={busy || !note.trim()}
+            onClick={async () => {
+              if (!intake.financeCase) return;
+              setBusy(true);
+              setError('');
+              const v = intake.financeCase.version;
+              const rows =
+                caseKind === 'CANCELLATION_RESULT'
+                  ? intake.financeCase.purchaseSources.map((p) => ({
+                      sourceId: p.id,
+                      ...outcomes[p.id],
+                    }))
+                  : undefined;
+              const signature = JSON.stringify([id, caseKind, v, note, rows]);
+              const operationId =
+                caseAttempt?.signature === signature
+                  ? caseAttempt.operationId
+                  : crypto.randomUUID();
+              setCaseAttempt({ signature, operationId });
+              try {
+                await travelRequest(
+                  'reservations/requests/' + id + '/finance-review',
+                  {
+                    kind: caseKind,
+                    contractVersion: v,
+                    operationId,
+                    reason: note,
+                    outcomes: rows,
+                  },
+                  'POST',
+                );
+                setNote('');
+                setCaseAttempt(undefined);
+                setDataRevision((r) => r + 1);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'ارجاع انجام نشد.');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            ارسال برای بررسی مالی
+          </Button>
+        </section>
+      )}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -519,7 +681,8 @@ export function TravelWorkflowForm({
               />
             </label>
           )}
-          {(action === 'واچر' || action === 'Confirmation') &&
+          {(action === 'واچر' ||
+            (action === 'Confirmation' && !intake.financeCase)) &&
             !state.insuranceIssued && (
               <label className="rounded border border-amber-500 p-3">
                 <p>
@@ -541,14 +704,20 @@ export function TravelWorkflowForm({
                   disabled={
                     busy ||
                     settingsDirty ||
-                    (requiresParty && !state.voucherSettings?.brokerId) ||
+                    (!intake.financeCase &&
+                      requiresParty &&
+                      !state.voucherSettings?.brokerId) ||
                     !hasSentReservationForm(state) ||
                     state.supplierStatus !== 'REQUESTED' ||
-                    (!state.insuranceIssued && !acknowledge)
+                    (!intake.financeCase &&
+                      !state.insuranceIssued &&
+                      !acknowledge)
                   }
                   onClick={() => void run('CONFIRM_SUPPLIER')}
                 >
-                  تأیید کارگزار و صدور واچر هتل برای فروش
+                  {intake.financeCase
+                    ? 'ثبت تأیید کارگزار'
+                    : 'تأیید کارگزار و صدور واچر هتل برای فروش'}
                 </Button>
                 <Button disabled={busy} onClick={() => void run('CANCEL')}>
                   ابطال درخواست با دلیل
@@ -567,7 +736,11 @@ export function TravelWorkflowForm({
                   settingsDirty ||
                   (requiresParty && !state.voucherSettings?.brokerId) ||
                   !hasSentReservationForm(state) ||
-                  !['REQUESTED', 'CONFIRMED'].includes(state.supplierStatus) ||
+                  !(
+                    intake.financeCase
+                      ? ['CONFIRMED']
+                      : ['REQUESTED', 'CONFIRMED']
+                  ).includes(state.supplierStatus) ||
                   (!state.insuranceIssued && !acknowledge)
                 }
                 onClick={() =>
@@ -578,7 +751,7 @@ export function TravelWorkflowForm({
                   )
                 }
               >
-                تأیید کارگزار و صدور واچر
+                {intake.financeCase ? 'صدور واچر' : 'تأیید کارگزار و صدور واچر'}
               </Button>
             )}
             {action === 'واچر' && (

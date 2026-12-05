@@ -12,6 +12,8 @@ export interface FinanceFiscalPeriodV1 extends AccountingPeriodV1 {
 /** Shared default; personal temporary choices are deliberately not persisted. */
 export interface FinanceFiscalContextV1 {
   issuerCompanyId: string | null;
+  /** Authorized commercial issuers sharing this accounting company. */
+  issuerCompanyIds?: string[];
   company: AccountingLedgerCompanyV1 | null;
   companySelection: string;
   isAggregate: boolean;
