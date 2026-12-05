@@ -2,6 +2,7 @@
 import { uiConfirm } from '@/i18n/dialogs';
 
 import { CustomerBasicFields } from './customer-basic-fields';
+import { useOverviewIdentity } from './use-overview-identity';
 import { CustomerDossierPanel } from './customer-dossier-panel';
 
 import type {
@@ -26,6 +27,7 @@ import type {
 import {
   AlertTriangle,
   Ban,
+  CircleCheck,
   Download,
   Eye,
   FilePenLine,
@@ -34,6 +36,7 @@ import {
   RefreshCw,
   Search,
   ShoppingBag,
+  Trash2,
   TrendingUp,
   Upload,
   UserRound,
@@ -379,6 +382,14 @@ export function CustomerDrawer({
   const [auditState, setAuditState] = useState<RequestState>('loading');
   const readonly = mode === 'view';
   const displayedCustomer = revealedDetail ?? customer;
+  const overviewIdentity = useOverviewIdentity(
+    customer,
+    activeTab === 'overview',
+  );
+  const nationalIdDisplay =
+    overviewIdentity?.nationalId ?? customer?.maskedNationalId;
+  const passportDisplay =
+    overviewIdentity?.passportNumber ?? customer?.maskedPassportNumber;
 
   const requestTimelines = useCallback(() => {
     if (!customer) return;
@@ -1092,10 +1103,9 @@ export function CustomerDrawer({
       );
       if (requestId !== sensitiveRequestId.current) return;
       setRevealedDetail(response.data);
-      const hasRevealedValue =
-        activeTab === 'contacts'
-          ? response.data.contacts.some((item) => Boolean(item.value))
-          : Boolean(response.data.nationalId);
+      const hasRevealedValue = response.data.contacts.some((item) =>
+        Boolean(item.value),
+      );
       const feedback = hasRevealedValue
         ? {
             kind: 'success' as const,
@@ -1108,13 +1118,11 @@ export function CustomerDrawer({
               'Backend پاسخ داد، اما شماره کاملی در این پرونده برنگرداند. ثبت تماس و تنظیمات رمزگشایی را بررسی کنید.',
           };
       setSensitiveFeedback(feedback);
-      if (activeTab !== 'contacts') setMessage(feedback.message);
       requestTimelines();
     } catch (error) {
       setRevealedDetail(null);
       const feedback = customerSensitiveRevealFeedback(error);
       setSensitiveFeedback(feedback);
-      if (activeTab !== 'contacts') setMessage(feedback.message);
     } finally {
       setBusy(false);
     }
@@ -1393,8 +1401,8 @@ export function CustomerDrawer({
                   </FormField>
                   <FormField
                     description={
-                      customer?.maskedNationalId
-                        ? `ثبت‌شده: ${customer.maskedNationalId} — فقط برای تغییر دوباره وارد کنید`
+                      !readonly && nationalIdDisplay
+                        ? `ثبت‌شده: ${nationalIdDisplay} — فقط برای تغییر دوباره وارد کنید`
                         : ''
                     }
                     id="customer-national-id"
@@ -1416,11 +1424,11 @@ export function CustomerDrawer({
                         }))
                       }
                       pattern="[0-9۰-۹٠-٩]{10}"
-                      placeholder={customer?.maskedNationalId ?? '0123456789'}
+                      placeholder={nationalIdDisplay ?? '0123456789'}
                       required={false}
                       value={
                         readonly
-                          ? (customer?.maskedNationalId ?? 'ثبت نشده')
+                          ? (nationalIdDisplay ?? 'ثبت نشده')
                           : (draft.nationalId ?? '')
                       }
                     />
@@ -1445,8 +1453,8 @@ export function CustomerDrawer({
                   />
                   <FormField
                     description={
-                      customer?.maskedPassportNumber
-                        ? `ثبت‌شده: ${customer.maskedPassportNumber} — فقط برای تغییر دوباره وارد کنید`
+                      !readonly && passportDisplay
+                        ? `ثبت‌شده: ${passportDisplay} — فقط برای تغییر دوباره وارد کنید`
                         : 'اختیاری؛ با حروف لاتین و عدد'
                     }
                     id="customer-passport-number"
@@ -1465,12 +1473,10 @@ export function CustomerDrawer({
                         }))
                       }
                       pattern="[A-Za-z0-9-]{4,24}"
-                      placeholder={
-                        customer?.maskedPassportNumber ?? 'A12345678'
-                      }
+                      placeholder={passportDisplay ?? 'A12345678'}
                       value={
                         readonly
-                          ? (customer?.maskedPassportNumber ?? 'ثبت نشده')
+                          ? (passportDisplay ?? 'ثبت نشده')
                           : (draft.passportNumber ?? '')
                       }
                     />
@@ -2140,13 +2146,11 @@ export function CustomerDrawer({
                 <div>
                   <p className="text-xs text-muted-foreground">کد ملی</p>
                   <p dir="ltr" className="text-right font-mono">
-                    {revealedDetail?.nationalId ??
-                      customer.maskedNationalId ??
-                      'ثبت نشده'}
+                    {nationalIdDisplay ?? 'ثبت نشده'}
                   </p>
                   {customer.maskedNationalId ? (
                     <Badge className="mt-2">
-                      {revealedDetail?.nationalId
+                      {overviewIdentity?.nationalId
                         ? 'نمایش Audit‌شده'
                         : 'ماسک‌شده'}
                     </Badge>
@@ -2159,13 +2163,11 @@ export function CustomerDrawer({
                 <div>
                   <p className="text-xs text-muted-foreground">شماره پاسپورت</p>
                   <p dir="ltr" className="text-right font-mono">
-                    {revealedDetail?.passportNumber ??
-                      customer.maskedPassportNumber ??
-                      'ثبت نشده'}
+                    {passportDisplay ?? 'ثبت نشده'}
                   </p>
                   {customer.maskedPassportNumber ? (
                     <Badge className="mt-2">
-                      {revealedDetail?.passportNumber
+                      {overviewIdentity?.passportNumber
                         ? 'نمایش Audit‌شده'
                         : 'ماسک‌شده'}
                     </Badge>
@@ -2187,25 +2189,8 @@ export function CustomerDrawer({
                   <p className="mt-1 font-semibold">—</p>
                 </div>
               </Card>
-              {customer.maskedNationalId && !revealedDetail?.nationalId ? (
-                <Card className="grid gap-3 p-4 sm:grid-cols-[1fr_auto]">
-                  <div>
-                    <p className="font-semibold">نمایش امن کد ملی</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      دلیل ثبت‌شده در Audit: درخواست پشتیبانی
-                    </p>
-                  </div>
-                  <Button
-                    className="self-end"
-                    disabled={busy}
-                    onClick={() => void revealSensitive()}
-                    type="button"
-                    variant="outline"
-                  >
-                    <Eye className="size-4" />
-                    نمایش کد ملی
-                  </Button>
-                </Card>
+              {overviewIdentity?.error ? (
+                <p role="alert">{overviewIdentity.error}</p>
               ) : null}
             </TabsContent>
             <TabsContent className="space-y-4" value="dossier">
@@ -3086,6 +3071,19 @@ export function CustomerWorkspace() {
     await load();
   }
 
+  async function remove(record: CustomerSummary) {
+    try {
+      await customersApi.remove(record.id, record.version);
+      setNotice(`پرونده «${record.displayName}» حذف شد.`);
+      if (page > 1 && records.length === 1) setPage(page - 1);
+      else await load();
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : 'حذف پرونده ناموفق بود.',
+      );
+    }
+  }
+
   async function toggle(record: CustomerSummary) {
     try {
       await customersApi.status(record.id, {
@@ -3818,22 +3816,22 @@ export function CustomerWorkspace() {
                     {formatCustomerDate(record.updatedAt, calendarMode)}
                   </td>
                   <td className="p-4">
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
                       <Button
+                        aria-label={`مشاهده پرونده ۳۶۰ ${record.displayName}`}
                         onClick={() => void open('view', record.id)}
-                        size="sm"
+                        size="icon"
                         variant="outline"
                       >
                         <Eye className="size-4" />
-                        پرونده ۳۶۰
                       </Button>
                       <Button
+                        aria-label={`ویرایش پرونده ${record.displayName}`}
                         onClick={() => void open('edit', record.id)}
-                        size="sm"
+                        size="icon"
                         variant="outline"
                       >
                         <FilePenLine className="size-4" />
-                        ویرایش
                       </Button>
                       <ConfirmDialog
                         description="این تغییر با دلیل استاندارد، زمان UTC و Actor در Audit ثبت می‌شود."
@@ -3844,10 +3842,37 @@ export function CustomerWorkspace() {
                             : 'فعال‌سازی پرونده شخص'
                         }
                         trigger={
-                          <Button size="sm" variant="ghost">
-                            {record.status === 'active'
-                              ? 'غیرفعال‌سازی'
-                              : 'فعال‌سازی'}
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            title={
+                              record.status === 'active'
+                                ? 'غیرفعال‌سازی'
+                                : 'فعال‌سازی'
+                            }
+                            aria-label={`${record.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'} پرونده ${record.displayName}`}
+                          >
+                            {record.status === 'active' ? (
+                              <Ban className="size-4" />
+                            ) : (
+                              <CircleCheck className="size-4" />
+                            )}
+                          </Button>
+                        }
+                      />
+                      <ConfirmDialog
+                        destructive
+                        title="حذف دائمی پرونده"
+                        description={`پرونده «${record.displayName}»${record.customerCode ? ` با کد مشتری ${record.customerCode}` : ''} و اطلاعات ثبت‌شده در آن برای همیشه حذف می‌شود. از حذف این پرونده مطمئن هستید؟`}
+                        onConfirm={() => void remove(record)}
+                        trigger={
+                          <Button
+                            permission="customers.delete"
+                            aria-label={`حذف دائمی پرونده ${record.displayName}`}
+                            size="icon"
+                            variant="destructive"
+                          >
+                            <Trash2 className="size-4" />
                           </Button>
                         }
                       />

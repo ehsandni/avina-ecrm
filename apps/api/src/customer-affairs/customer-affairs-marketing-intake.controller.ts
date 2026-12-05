@@ -47,6 +47,20 @@ export class CustomerAffairsMarketingIntakeController {
     return this.service.list(req.actor);
   }
 
+  @Get(':id/phone')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions(
+    'customer_affairs.lead.read',
+    'marketing.audience.read',
+    'customers.sensitive.read',
+  )
+  phone(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.phone(id, req.actor);
+  }
+
   @Get('lead-activity')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('marketing.read')

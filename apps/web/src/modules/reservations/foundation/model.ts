@@ -145,10 +145,10 @@ export function reservationWindowQuery(query: Query, now: string): Query {
   };
 }
 export const serviceLabels: Record<RequestView['services'][number], string> = {
-  FLIGHT: 'هواپیما',
+  HOTEL: 'هتل',
+  FLIGHT: 'پرواز',
   TRAIN: 'قطار',
   BUS: 'اتوبوس',
-  HOTEL: 'هتل',
   INSURANCE: 'بیمه',
   OTHER: 'سایر خدمات',
 };

@@ -396,12 +396,8 @@ export function validateFinanceActionDraft(
   outstandingAmount?: string,
 ): readonly string[] {
   const errors: string[] = [];
-  if (!draft.accountReference.trim())
-    errors.push(
-      kind === 'RECEIPT_VERIFICATION'
-        ? 'انتخاب حساب مقصد الزامی است.'
-        : 'انتخاب حساب مبدأ الزامی است.',
-    );
+  if (kind === 'PAYMENT_REQUEST' && !draft.accountReference.trim())
+    errors.push('انتخاب حساب مبدأ الزامی است.');
   if (kind === 'PAYMENT_REQUEST' && !draft.partyReference.trim())
     errors.push('طرف‌حساب معتبر برای پرداخت الزامی است.');
   const paymentTotal = sumDecimalAmounts(

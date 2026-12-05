@@ -43,6 +43,7 @@ import { issuedColumns, issuedValues } from './issued-ticket-report';
 import { buildIssuedTicketWorkbook } from './issued-ticket-workbook';
 import { buildServiceReportWorkbook } from './service-report-workbook';
 import { ReservationTicketDocumentsService } from './reservation-ticket-documents';
+import { IssuedDocumentReportController } from './issued-document-report.controller';
 import {
   SalesReservationTableModule,
   SalesReservationTableService,
@@ -177,10 +178,15 @@ export class ReservationRequestsController {
       query,
       req.actor!,
     );
-    return new StreamableFile(buildServiceReportWorkbook(data, query), {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      disposition: 'attachment; filename="service-report.xlsx"',
-    });
+    return new StreamableFile(
+      buildServiceReportWorkbook(data, {
+        hotelOnly: query.serviceKind === 'HOTEL',
+      }),
+      {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        disposition: 'attachment; filename="service-report.xlsx"',
+      },
+    );
   }
   @Get('purchases')
   @Header('Cache-Control', 'private, no-store')
@@ -384,12 +390,17 @@ export class ReservationRequestsController {
     if (!req.actor.permissions.includes('reservations.read'))
       throw new ForbiddenException();
     const intake = await this.workflow.detail(id, req.actor.branchIds);
-    const [delivery, recorded, historical] = await Promise.all([
+    const [delivery, recorded, historical, correction] = await Promise.all([
       this.delivery.read(id, req.actor),
       this.iam.latestReservationOperation(id, intake.branchId, req.actor),
       this.service.lastRecordedOperation(id, req.actor.branchIds),
+      this.table?.latestContractCorrection(
+        intake.contractId,
+        intake.branchId,
+        req.actor,
+      ) ?? null,
     ]);
-    const latest = [recorded, historical]
+    const latest = [recorded, historical, correction]
       .filter((row) => row !== null)
       .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0];
     const ids = [delivery.updatedByUserId, latest?.actorUserId].filter(
@@ -1011,6 +1022,7 @@ export class ReservationRequestsController {
     TicketRuntimeModule,
   ],
   controllers: [
+    IssuedDocumentReportController,
     ReservationInsuranceController,
     StandaloneInsuranceController,
     InsuranceDocumentsController,

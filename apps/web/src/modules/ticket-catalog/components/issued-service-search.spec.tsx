@@ -96,3 +96,54 @@ it('uses the shared searchable control for service, hotel and date basis without
   (basis.props.onValueChange as (value: string) => void)('TRAVEL');
   expect(search).not.toHaveBeenCalled();
 });
+
+it('opens the floating report from beside Search for flights only', () => {
+  const search = vi.fn();
+  const render = () => {
+    state.index = 0;
+    return nodes(
+      IssuedTicketsWorkspace({
+        tickets: [],
+        onDatesChange: search,
+        floatingReport: <div id="floating-report" />,
+      }),
+    );
+  };
+  const toggle = (tree: ReturnType<typeof render>) =>
+    tree.find(
+      (node) => node.type === 'input' && node.props.type === 'checkbox',
+    );
+  const panel = (tree: ReturnType<typeof render>) =>
+    tree.find((node) => node.props.id === 'floating-report');
+  const selectService = (tree: ReturnType<typeof render>, value: string) => {
+    const control = tree.find(
+      (node) =>
+        node.type === SearchCombobox && node.props.id === 'report-service',
+    )!;
+    (control.props.onValueChange as (value: string) => void)(value);
+  };
+
+  let tree = render();
+  const checkbox = toggle(tree)!;
+  const searchIndex = tree.findIndex(
+    (node) => node.type === Button && node.props.children === 'جست‌وجو',
+  );
+  expect(tree.indexOf(checkbox)).toBeGreaterThan(searchIndex);
+  expect(checkbox.props.checked).toBe(false);
+  expect(panel(tree)).toBeUndefined();
+
+  (checkbox.props.onChange as (event: unknown) => void)({
+    target: { checked: true },
+  });
+  tree = render();
+  expect(panel(tree)).toBeDefined();
+  selectService(tree, 'HOTEL');
+  tree = render();
+  expect(toggle(tree)).toBeUndefined();
+  expect(panel(tree)).toBeUndefined();
+  selectService(tree, 'FLIGHT');
+  tree = render();
+  expect(toggle(tree)?.props.checked).toBe(false);
+  expect(panel(tree)).toBeUndefined();
+  expect(search).not.toHaveBeenCalled();
+});

@@ -38,13 +38,65 @@ Delivered separate operational reviews, source links, bank evidence, role checks
 
 Delivered company/year contract numbering, the shared Jahan Bastan and Academy ledger with an explicit sales detail, and configurable subsidiary levels on `finance`. Verified on disposable PostgreSQL and with API and web builds. See [the Phase 01 audit and handoff](docs/tasks/FIN-FOUNDATION-01.md).
 
-## NORA-SOURCE-REPORT-EVIDENCE-1129 — PC-C — ACTIVE
+## RESERVATION-REPORT-HIDE-STATUS-1205 — PC-A
+
+Reservation report Excel and PDF presentation and focused tests on codex/pc-a-reservation-report-hide-status-1205. No schema, dependency, shared API or runtime lock.
+
+## PC-D · Finance-approved website travel documents
+
+PC-D · Site publication header navigation and removal of the disconnected-site notice. Web only.
+
+Sales delivery, branding and insurance reads for site-originated reservation intakes. No migration.
+
+## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
+
+PC-D · Sales website contract preview, private draft PDF and travel-document readiness. Scope: Sales Web/API. No migration.
+
+Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
+
+## NORA-REPORT-DEFINITIONS-1201 — PC-C — RELEASED (#1998)
+
+Production acceptance and release handoff on `codex/pc-c-nora-live-report-results-1201`, based on `dd1466546`. All 220 questions were reconciled on the live service. The 182 complete results, 27 verified source limitations and 11 partial results are documented in `docs/PROJECT_STATUS.md`. Runtime source locks for this unit are released. No schema or dependency lock was taken.
+
+Base ee71b408f, branch codex/pc-c-nora-report-definitions-1201. Reserve Nora Web reporting intent, native read adapters, answer formatting, focused tests, report labels and current atlas/workflow fingerprints. Consume the existing owner-authorized APIs for ticket segments, vouchers, workbench open work and registered ownership. Any necessary additive GET-only owner projection must preserve existing callers and session scoping. Record staff-confirmed Visa and delivery limitations and independently reconcile production answers. No migration, dependency change or write workflow. Existing local changes in sales.module.ts, report-search-index.mjs and the untracked Python cache belong to other work.
+
+Producer/consumer reservation: Tasks automation-tasks.service.ts and Workbench workbench.controller.ts provide an additive authenticated GET projection of the actor's assigned open work for the Nora reader. Finance supplier-transaction-report.ts and its spec preserve canonical transfer identity across payment mirrors. Nora's new owner-registered-ownership.ts and spec distinguish an explicit null issuer from absent or inaccessible data. No expansion of the actor's native scope.
+
+Reservations read projection: issued-document-report.controller.ts and its tests, registration in reservations-runtime.module.ts, and the Sales public reference issued-document-scope.public.ts. Nora consumes GET /reservations/reports/issued-documents and retains native Sales visibility. Scope includes new owner-travel-document-report.ts, its spec, and docs/tasks/NORA-TRAVEL-DOCUMENT-REPORT-1201.md. Existing panel endpoints are unchanged.
+
+Workbench assembly includes workbench.module.ts and a read-only source-ID check in procurement.service.ts that preserves native procurement authorization for linked work. No change to approval actions or task creation.
+
+## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — RELEASED (#1983)
+
+Reserve the shared Sales hotel-pair measure in sales-dashboard-activity.public.ts and sales-finalized-hotels.ts, and the opt-in Sales contract list projection in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts with the Nora Web records intent, read model, tests, labels, inventory fingerprints and handoff. Reuse the dashboard definition of a distinct hotel per finalized contract, scoped by native Sales permissions and the current company and branches. Production reporting acceptance. No migration or dependency change.
+
+## NORA-REGISTERED-OWNER-COVERAGE-1129 — PC-C — RELEASED (#1982)
+
+Reserve the Nora Web latest contract query and ownership breakdown, focused regression tests, labels and covered-source fingerprints. Count explicit registered issuers separately from missing producer evidence. Preserve partially authorized visible totals and prevent disclosure of hidden contract ownership. No changes to permissions, domain tables, money or the handover policy.
+
+## NORA-CONTRACT-RECEIPT-EVIDENCE-1129 — PC-C — RELEASED (#1981)
+
+Reserve Nora native report routing and focused acceptance for the latest visible Sales contract and date-bounded confirmed receipts. The Finance reports/sales-receipts producer retains its existing response for unfiltered requests and exposes a bounded read-only, currency-separated view of Sales-confirmed transactions when an explicit interval is supplied. Consumers preserve native actor, company, branch, hidden-record and payment permissions. Scope includes focused tests, bilingual labels and dependent coverage hashes. No migrations, deployment settings, dependency locks or writes to operational records.
+
+## NORA-DOCUMENT-REPORT-EVIDENCE-1129 — PC-C — RELEASED (#1980)
+
+Reserve the additive, read-only evidence fields on the existing Sales document-readiness endpoint, the Reservations evidence classifier and focused tests, and Nora's owner-record routing, renderer, bilingual labels and access tests. For a current case, readiness requires an active Finance permit and issuance of every required document. Pending handover additionally requires evidence that actual delivery has not been recorded. Unobservable issuance and handover are reported as unknown. Also reserve the read-only Procurement invoice adapter and its tests for Q181/189. Use the existing authorized Requests and invoice-record list. Reserve the dependent atlas and workflow hashes. The active allocation branch remains separate. No migration or workflow write.
+
+## NORA-ALLOCATION-EVIDENCE-1129 — PC-C — RELEASED (#1979)
+
+Reserve the additive Sales contract list projection for native passenger/service allocation IDs in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts; the Nora owner-record intent, record report, focused tests, dependent workflow fingerprints and additive English labels. Consumer is the authenticated ERP reporting planner. Preserve hidden contracts, scoped permissions, legacy list responses and registered ownership. No migration or dependency change.
+
+## NORA-SOURCE-REPORT-EVIDENCE-1129 — PC-C — RELEASED (#1978)
 
 Reserve Nora Web report routing in question-plan.ts and planned-conversation.ts, read-only adapters for monthly Sales price and recorded contract cost, their focused tests, the dependent generated coverage fingerprints and additive English report labels. Use only native owner APIs, preserve fiscal and user access guards, and reconcile the authenticated browser results with independent production references. No migration or dependency change. Previous owner report PR #1977 is merged at 1a2264822; its rollout and receipts are tracked separately.
 
-## NORA-OWNER-REPORT-PARITY-1129 — PC-C — ACTIVE
+The confirmed basis for questions 51 and 73 is actual supplier transfers. Reserve the Finance owner read projection and tests, the existing inbox service/controller and GET-only fiscal route classification, plus the consumer in Nora, its labels and atlas. Reserve the additive registered branch projection on ReservationsPublicService.financeHistoryPurchases for this Finance consumer; existing consumer fields are preserved. The public report requires Finance and aggregate company access, uses native authorized branches and Reservations purchase visibility, and returns only transaction identifiers and branch attribution. A recorded broker transfer identifies the same payment across mirrors. Two independently recorded installments on one obligation count separately. No write operation or schema change.
+
+## NORA-OWNER-REPORT-PARITY-1129 — PC-C — RELEASED
 
 Reserve Nora's owner record intent, read-only report adapters, planned-answer.ts and its report-list regression, their targeted tests and inventory fingerprints; verify against the authenticated 220-question production corpus. Messaging and Notifications own new authenticated unread-report GET projections (total, first ten IDs and registered branch totals) for the Nora Web reader. Existing endpoints remain compatible. Reserve an additive human-session order-report projection in Site Commerce and its single controller registration in sales.module.ts. Use the native Sales registered-contract list for its ownership, branch, hidden-record and company checks. Also cover the existing flight management and purchase-rate history readers in Nora. No schema or permission change. Use owner-authorized data and preserve unknown ownership. Reserve the existing Nora-owned English catalog for the thirteen new report labels required by CI.
+
+PR #1977 deployed from 1a2264822ec5. The eight API and six Web file hashes and twelve runtime probes passed. The primary UI reported all nine Q195 contract numbers and statuses and the correct sale amount at the observed cutoff.
 
 ## NORA-REPORT-COMPLETENESS-1129 — PC-C — RELEASED
 
@@ -13776,3 +13828,75 @@ PC-C | codex/pc-c-nora-sales-receipts-fiscal-1128 | Finance sales receipt report
 PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status reporting and live acceptance after PR 1973. No migration.
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
+
+## CHARTER-VALID-DATE-FILTER-1201 — PC-A — READY_FOR_CI
+
+Reserve the charter flight grid date controls, interaction test and generated workflow fingerprint. Owner authorizes develop merge.
+
+## MANIFEST-DIRECTION-TITLES-1201 — PC-A — READY_FOR_CI
+
+Reserve the Reservations manifest table titles and their English labels. Owner authorizes develop merge.
+
+## RESERVATION-SERVICE-FILTER-1201 — PC-A — READY_FOR_CI
+
+Reserve the Reservations service labels and request-filter order. Owner authorizes merging to develop. No API, schema or dependency changes.
+
+## RESERVATION-LAST-AMENDMENT-1201 — PC-A — READY_FOR_CI
+
+Scope: read successful Sales corrections for the authorized intake's contract and include them in latest reservation activity. Queue refresh if a save overlaps an existing request. No audit writes, schema or permission changes.
+
+## WEEKDAY-RETURN-LIMITS-1201 — PC-A — READY_FOR_CI
+
+Scope: weekday schedule form and builder keep separate return-window limits for each selected day, with focused tests. Owner authorizes develop merge and Avina deployment. No schema or dependency changes for this task.
+
+## MARKETING-LEAD-CONTACT-1201 — PC-B
+
+Reserve the branch-scoped Customer Affairs intake phone detail read, Marketing dialog and tests. The detail consumer reads one authorized contact. No schema or dependency changes.
+
+## CUSTOMER-ROW-ACTIONS-1201 — PC-B
+
+B2C customer row icon actions and permanent dossier deletion. Includes the additive customers.delete API and IAM contract, permission seed and migration, plus reference checks exposed by the owning modules.
+
+## CUSTOMER-OVERVIEW-IDENTITY-1201 — PC-B
+
+Reserve the Customer overview identity read, Web drawer and focused tests. The detail-only response contains the permitted identity numbers for one dossier. No schema or numbering changes.
+
+## B2C-NUMBERING-1201 — PC-B — COMPLETE
+
+Verified website passenger identity conflicts and transactional customer numbering. Migration and fixture reservation released.
+
+PC-D · Passenger receipt destination selection in Finance inbox and Sales confirmation. Own migration 20261201160000_optional_passenger_receipt_account, focused tests and generated workflow fingerprints.
+
+## RESERVATION-MANIFEST-DEFAULTS-1201 — PC-A
+
+Move floating export to Reservation Reports and keep the charter manifest in Reservations. No API or migration changes.
+
+## RESERVATION-REPORT-DATE-LAYOUT-1201 — PC-A
+
+Reserve the reservation report filter layout, result status badges, per-route breakdown and corresponding guide text. Sequence the hotel-only workbook columns after the details-only export in PR #2004. Keep report filters, permission checks, existing report rows and mixed-service exports intact. No migration or dependency changes.
+
+## SEO MANAGEMENT 1202 · PC-B
+
+Owner-requested three-site SEO integration, chat and approval flow. Reserve additive SEO-owned migration, IAM SEO permissions, integration entry, worker registration and scoped assistant transport. Sales publication and passenger records are read only. No deployment.
+
+Implementation and local verification completed on the task branch. Migration, dependency and central-file reservations for this work item are released. Operator rollout and the external acceptance checks are described in [SEO management](docs/tasks/SEO-MANAGEMENT-1202.md).
+
+## FLOATING-REPORT-TOGGLE-1201 — PC-A
+
+Reserve the reservation report controls and focused UI regression. Show the floating report toggle beside Search for Flight only. No API, migration or dependency changes.
+
+## HR-ATTENDANCE-EXCEL-1202 — PC-B — READY_FOR_CI
+
+Export filtered or selected attendance and check-in rows from the live HR time panel. Web only. No migration or dependency changes.
+SEO-MANAGEMENT-1202 follow-up: PC-B implemented and tested topic research and cited approval drafts.
+PC-B | Codex-authored SEO drafts | Scoped public context, direct draft intake and existing review flow.
+
+PC-B · SEO editorial API atlas · 2026-12-03. Scope limited to generated entries for context and draft submission. Verified offline and released for integration.
+
+PC-B · HR attendance export filters and Radan polling · 2026-12-03.
+
+## SEO provider workflows · PC-B · 2026-12-05
+
+PC-B completed native linked Search Console page metrics, provider evidence and the SEO report card on `codex/pc-b-linked-seo-search-1205`. The 21 SEO API tests, 10 report-card tests and 8 provider workflow tests passed. No database migration or dependency change is required.
+
+Implemented the three-brand SEO workspace, provider runner, optional Compose sources, job scheduling and additive observation migration. Provider calls and trials use the existing publishing and approval contracts. Migration ownership released for integration.

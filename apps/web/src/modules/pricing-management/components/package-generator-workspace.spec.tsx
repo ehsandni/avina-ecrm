@@ -49,7 +49,7 @@ describe('package generator workspace', () => {
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-template-refresh',
+      '/package-generator/index.html?v=rubi-excel-sale-banner',
     );
   });
 
@@ -88,7 +88,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-template-refresh"',
+      'src="/package-generator/index.html?v=rubi-excel-sale-banner"',
     );
   });
 
@@ -98,7 +98,7 @@ describe('package generator workspace', () => {
     const loader = readFileSync(resolve(publicRoot, 'mode-loader.js'), 'utf8');
 
     expect(html).toContain(
-      '<script defer src="mode-loader.js?v=20260928b"></script>',
+      '<script defer src="mode-loader.js?v=20261130"></script>',
     );
     expect(html).not.toContain('<script defer src="installment-assets.js">');
     expect(html).not.toContain('<script defer src="sticker-assets.js">');

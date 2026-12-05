@@ -38,7 +38,6 @@ const columns = [
   ['passengerCount', 'تعداد مسافران قرارداد در گزارش'],
   ['serviceKind', 'نوع خدمت'],
   ['serviceTitle', 'خدمت'],
-  ['reportStatus', 'وضعیت خدمت'],
   ['ticketNumber', 'شماره بلیط'],
   ['pnr', 'PNR'],
   ['issuedAt', 'تاریخ صدور / ثبت درخواست'],
@@ -57,50 +56,37 @@ const columns = [
   ['nights', 'تعداد شب اقامت'],
 ] as const;
 
+const hotelColumnKeys = new Set<(typeof columns)[number][0]>([
+  'contractNumber',
+  'passengerDisplayName',
+  'passengerCount',
+  'serviceKind',
+  'serviceTitle',
+  'issuedAt',
+  'hotelName',
+  'checkInDate',
+  'checkOutDate',
+  'nights',
+]);
+
 export function buildServiceReportWorkbook(
   rows: ServiceReportRow[],
-  query: Record<string, unknown>,
+  { hotelOnly = false }: { hotelOnly?: boolean } = {},
 ) {
+  const exportColumns = hotelOnly
+    ? columns.filter(([key]) => hotelColumnKeys.has(key))
+    : columns;
   // Names are never identity keys: different passengers can have the same name.
   const identity = (r: ServiceReportRow) => r.customerId || r.id;
-  const passengers = new Set(rows.map(identity));
   const contracts = new Map<string, Set<string>>();
   for (const r of rows) {
     const group = contracts.get(r.contractNumber) ?? new Set<string>();
     group.add(identity(r));
     contracts.set(r.contractNumber, group);
   }
-  const count = (status: string) =>
-    String(rows.filter((r) => r.reportStatus === status).length);
-  const summary = [
-    ['گزارش خدمات مسافران', 'خلاصه بر اساس تمام ردیف‌های منطبق با فیلترها'],
-    [
-      'بازه گزارش (میلادی)',
-      `${String(query.issuedFrom ?? '')} تا ${String(query.issuedTo ?? '')}`,
-    ],
-    [
-      'مبنای تاریخ',
-      query.dateBasis === 'TRAVEL' ? 'حرکت / ورود هتل' : 'صدور / ثبت درخواست',
-    ],
-    ['تعداد مسافر یکتا', String(passengers.size)],
-    ['تعداد قرارداد', String(contracts.size)],
-    ['تعداد خدمات مسافران', String(rows.length)],
-    ['خدمات صادرشده', count('ISSUED')],
-    ['خدمات تخصیص‌یافته', count('ALLOCATED')],
-    ['خدمات باطل‌شده', count('CANCELLED')],
-    [
-      'تعداد هتل',
-      String(new Set(rows.map((r) => r.hotelId).filter(Boolean)).size),
-    ],
-    [
-      'تاریخ و ساعت',
-      'میلادی به وقت تعریف بلیت (تهران)؛ تاریخ اقامت بدون تبدیل منطقه زمانی',
-    ],
-    [],
-  ];
   return buildIssuedTicketWorkbook(
     rows.map((r) =>
-      columns.map(([key]) => {
+      exportColumns.map(([key]) => {
         if (key === 'passengerCount')
           return String(contracts.get(r.contractNumber)?.size ?? 0);
         if (key === 'nights') {
@@ -113,12 +99,6 @@ export function buildServiceReportWorkbook(
         if (['issuedAt', 'departureAt', 'arrivalAt'].includes(key))
           return reportGregorianTime(value);
         if (key === 'serviceKind') return kinds[value] ?? value;
-        if (key === 'reportStatus')
-          return value === 'ALLOCATED'
-            ? 'تخصیص‌یافته'
-            : value === 'CANCELLED'
-              ? 'باطل‌شده'
-              : 'صادرشده';
         if (key === 'direction')
           return value === 'OUTBOUND'
             ? 'رفت'
@@ -134,7 +114,6 @@ export function buildServiceReportWorkbook(
         return value;
       }),
     ),
-    columns.map(([, label]) => label),
-    summary,
+    exportColumns.map(([, label]) => label),
   );
 }

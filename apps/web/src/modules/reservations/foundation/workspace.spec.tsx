@@ -481,6 +481,7 @@ it('does not render generic reservation operation cards on the MANIFEST pane', (
     />,
   );
   expect(html).toContain('MANIFEST بلیط‌ها');
+  expect(html).not.toContain('گزارش پروازهای شناور');
   expect(html).not.toContain('فرم رزواسیون داخلی');
   expect(html).not.toContain('TEST-001');
   expect(html).not.toContain('قرارداد انتخاب‌شده');

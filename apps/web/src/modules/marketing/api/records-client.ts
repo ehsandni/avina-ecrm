@@ -379,6 +379,11 @@ export const marketingApi = {
     request<{ data: CustomerAffairsMarketingIntakeViewV1[] }>(
       '/customer-affairs/marketing-intakes',
     ),
+  intakePhone: (id: string, signal: AbortSignal) =>
+    request<{ data: { phone: string | null } }>(
+      `/customer-affairs/marketing-intakes/${encodeURIComponent(id)}/phone`,
+      { signal },
+    ),
   createIntake: (
     input: CustomerAffairsMarketingIntakeInputV1,
     branchId?: string,

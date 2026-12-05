@@ -142,6 +142,8 @@ export function flightScheduleDefaults(
     return {
       date: departure.date,
       scheduledReturnDate: item.scheduledReturnDate,
+      returnMinDays: item.returnMinDays ?? null,
+      returnMaxDays: item.returnMaxDays ?? null,
       time: {
         departure: departure.time,
         arrival: arrival.time,
@@ -162,7 +164,7 @@ export function flightScheduleDefaults(
       returnLegs.find((candidate) => candidate.date >= outboundLeg.date)?.date;
     const stayDays = returnDate
       ? Math.max(
-          1,
+          0,
           Math.round(
             (Date.parse(`${returnDate}T00:00:00Z`) -
               Date.parse(`${outboundLeg.date}T00:00:00Z`)) /
@@ -171,7 +173,17 @@ export function flightScheduleDefaults(
         )
       : 2;
     const day = new Date(`${outboundLeg.date}T00:00:00Z`).getUTCDay();
-    if (!weekdays.has(day)) weekdays.set(day, { day, stayDays });
+    if (!weekdays.has(day))
+      weekdays.set(day, {
+        day,
+        stayDays,
+        ...(primaryReturn.length
+          ? {
+              returnMinDays: outboundLeg.returnMinDays,
+              returnMaxDays: outboundLeg.returnMaxDays,
+            }
+          : {}),
+      });
   }
   const returnInput = primaryReturn[0];
   const returnSegment = returnInput?.segments[0];
@@ -247,8 +259,6 @@ export function FlightScheduleForm({
     defaults.mode,
   );
   const [advanced, setAdvanced] = useState(false);
-  const [maxEdited, setMaxEdited] = useState(editing);
-  const [minEdited, setMinEdited] = useState(editing);
   const [input, setInput] = useState<ProductInput>(defaults.input);
   const [multipleDestinations, setMultipleDestinations] = useState(
     Boolean(defaults.input.saleRoutes?.length),
@@ -411,8 +421,8 @@ export function FlightScheduleForm({
         returnTime,
         batchId.current,
         scheduleToUtc,
-        !maxEdited,
-        !minEdited,
+        true,
+        true,
       )
         .map((definition) =>
           editing && (initials?.length ?? 0) <= 1
@@ -717,6 +727,50 @@ export function FlightScheduleForm({
                       }
                     />
                   ) : null}
+                  {mode === 'round-trip' &&
+                    selected &&
+                    (['returnMinDays', 'returnMaxDays'] as const).map(
+                      (field) => (
+                        <label key={field}>
+                          <b>{field === 'returnMinDays' ? 'Min' : 'Max'}</b>
+                          <Input
+                            aria-label={
+                              (field === 'returnMinDays'
+                                ? 'حداقل روز تا برگشت'
+                                : 'حداکثر روز تا برگشت') +
+                              ' · ' +
+                              day.name
+                            }
+                            placeholder="نامحدود"
+                            type="number"
+                            min={0}
+                            max={365}
+                            step={1}
+                            disabled={saving}
+                            value={
+                              selected[field] === undefined
+                                ? Number.isFinite(selected.stayDays)
+                                  ? defaultReturnMaxDays(selected.stayDays)
+                                  : ''
+                                : (selected[field] ?? '')
+                            }
+                            onChange={(event) => {
+                              const value =
+                                event.target.value === ''
+                                  ? null
+                                  : Number(event.target.value);
+                              setWeekdays((current) =>
+                                current.map((entry) =>
+                                  entry.day === day.day
+                                    ? { ...entry, [field]: value }
+                                    : entry,
+                                ),
+                              );
+                            }}
+                          />
+                        </label>
+                      ),
+                    )}
                 </div>
               );
             })}
@@ -738,8 +792,6 @@ export function FlightScheduleForm({
                   <th>ساعت رسیدن</th>
                   <th>روز رسیدن</th>
                   <th>بار مجاز</th>
-                  <th>Min روز</th>
-                  <th>Max روز</th>
                 </tr>
               </thead>
               <tbody>
@@ -871,55 +923,6 @@ export function FlightScheduleForm({
                           }
                         />
                       </td>
-                      {(['returnMinDays', 'returnMaxDays'] as const).map(
-                        (field) => (
-                          <td key={field}>
-                            {back || mode === 'one-way' ? (
-                              <span>—</span>
-                            ) : (
-                              <Input
-                                aria-label={
-                                  field === 'returnMinDays'
-                                    ? 'حداقل روز تا برگشت'
-                                    : 'حداکثر روز تا برگشت'
-                                }
-                                placeholder="نامحدود"
-                                type="number"
-                                min={0}
-                                max={365}
-                                step={1}
-                                value={
-                                  !(field === 'returnMaxDays'
-                                    ? maxEdited
-                                    : minEdited) &&
-                                  weekdays.length > 0 &&
-                                  weekdays.every((w) =>
-                                    Number.isFinite(w.stayDays),
-                                  )
-                                    ? defaultReturnMaxDays(
-                                        Math.max(
-                                          ...weekdays.map((w) => w.stayDays),
-                                        ),
-                                      )
-                                    : (input[field] ?? '')
-                                }
-                                onChange={(event) => {
-                                  if (field === 'returnMaxDays')
-                                    setMaxEdited(true);
-                                  else setMinEdited(true);
-                                  setInput((c) => ({
-                                    ...c,
-                                    [field]:
-                                      event.target.value === ''
-                                        ? null
-                                        : Number(event.target.value),
-                                  }));
-                                }}
-                              />
-                            )}
-                          </td>
-                        ),
-                      )}
                     </tr>
                   );
                 })}

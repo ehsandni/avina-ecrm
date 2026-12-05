@@ -36,7 +36,11 @@ it('serves only the saved logo after contract scope and financial release, witho
   const x = setup();
   await x.controller.logo('contract', x.req);
   expect(x.detail).toHaveBeenCalledWith('contract', x.req['actor']);
-  expect(x.forContract).toHaveBeenCalledWith('contract', ['contract-branch']);
+  expect(x.forContract).toHaveBeenCalledWith(
+    'contract',
+    ['contract-branch'],
+    'preview',
+  );
   expect(x.preview).toHaveBeenCalledWith(
     'saved-logo',
     expect.objectContaining({

@@ -282,9 +282,9 @@ export const salesApi = {
       true,
     );
   },
-  output: (id: string, reservationPreview = false) =>
+  output: (id: string, mode?: 'sales-preview' | 'reservation-preview') =>
     request<{ data: SalesContractOutputV1 }>(
-      `/contracts/${encodeURIComponent(id)}/output${reservationPreview ? '?mode=reservation-preview' : ''}`,
+      `/contracts/${encodeURIComponent(id)}/output${mode ? '?mode=' + mode : ''}`,
     ),
   dashboard: () => request<SalesDashboard>('/dashboard'),
   receivables: (query: SalesReceivablesQuery = {}) =>
@@ -330,6 +330,7 @@ export const salesApi = {
   documentReadiness: (id: string) =>
     request<{
       data: {
+        contractStatus: SalesContractDetail['status'];
         deliverable: boolean;
         financeApproved: boolean;
         tickets: number;

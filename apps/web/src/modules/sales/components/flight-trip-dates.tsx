@@ -140,7 +140,11 @@ export function FlightTripDates({
             (roundTrip && offer.roundTripSalePrices?.length)),
       )
     : [];
-  const days = [...new Set(outbound.map(flightDay))];
+  const days = [
+    ...new Set(
+      outbound.filter((offer) => offer.supplyType === 'COMPANY').map(flightDay),
+    ),
+  ];
   const selectedOutbound = outbound.filter(
     (offer) => flightDay(offer) === value.from,
   );
@@ -159,7 +163,11 @@ export function FlightTripDates({
             )),
       )
     : [];
-  const returnDays = [...new Set(returns.map(flightDay))];
+  const returnDays = [
+    ...new Set(
+      returns.filter((offer) => offer.supplyType === 'COMPANY').map(flightDay),
+    ),
+  ];
   const canPair = (out: TicketOfferV1, offer: TicketOfferV1) =>
     eligibleReturn(out, offer) &&
     (!requireFare ||
@@ -254,8 +262,8 @@ export function FlightTripDates({
         ) : null}
       </div>
       <p className="text-xs text-muted-foreground">
-        نقطهٔ قرمز تاریخ بلیط‌های ثبت‌شدهٔ قابل فروش در این مسیر را نشان می‌دهد؛
-        روزهای بدون نقطه نیز برای بلیط شناور قابل انتخاب‌اند.
+        نقطهٔ قرمز فقط تاریخ بلیط‌های چارترِ قابل فروش را نشان می‌دهد؛ بلیط‌های
+        شناور نقطهٔ قرمز ایجاد نمی‌کنند و روزهای بدون نقطه نیز قابل انتخاب‌اند.
       </p>
       {!readyRoute ? (
         <p className="text-sm">ابتدا مبدأ و مقصد را انتخاب کنید.</p>
@@ -274,9 +282,9 @@ export function FlightTripDates({
         <p role="status" className="text-sm">
           در حال دریافت روزهای پرواز…
         </p>
-      ) : !days.length ? (
+      ) : !outbound.length ? (
         <p className="text-sm">پرواز قابل فروش برای این مسیر پیدا نشد.</p>
-      ) : roundTrip && value.from && !returnDays.length ? (
+      ) : roundTrip && value.from && !returns.length ? (
         <p className="text-sm">برای این روز رفت، برگشت مجاز پیدا نشد.</p>
       ) : null}
     </div>

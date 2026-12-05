@@ -138,6 +138,58 @@ describe('weekly flight schedule', () => {
       ),
     ).toThrow(/Min/);
   });
+  it('saves distinct Sunday and Tuesday limits on every matching outbound', () => {
+    const dates = scheduleDates(
+      '2026-10-04',
+      '2026-10-13',
+      [
+        { day: 0, stayDays: 2, returnMinDays: 1, returnMaxDays: 4 },
+        { day: 2, stayDays: 5, returnMinDays: 3, returnMaxDays: null },
+      ],
+      true,
+    );
+    const products = buildWeekdayTickets(
+      dates,
+      outbound,
+      returning,
+      time,
+      time,
+      'batch',
+      utc,
+      true,
+      true,
+    );
+    expect(
+      products
+        .filter((p) => p.journeyRole !== 'return')
+        .map((p) => [
+          p.serviceDate,
+          p.returnMinDays,
+          p.returnMaxDays,
+          p.scheduledReturnDate,
+        ]),
+    ).toEqual([
+      ['2026-10-04', 1, 4, '2026-10-06'],
+      ['2026-10-06', 3, null, '2026-10-11'],
+      ['2026-10-11', 1, 4, '2026-10-13'],
+      ['2026-10-13', 3, null, '2026-10-18'],
+    ]);
+    expect(() =>
+      buildWeekdayTickets(
+        dates.map((pair) =>
+          pair.outbound === '2026-10-06' ? { ...pair, returnMaxDays: 2 } : pair,
+        ),
+        outbound,
+        returning,
+        time,
+        time,
+        'batch',
+        utc,
+        true,
+        true,
+      ),
+    ).toThrow('بازه حداقل و حداکثر روزهای برگشت معتبر نیست.');
+  });
   it('requires explicit arrival day for overnight flights', () => {
     const dates = [{ outbound: '2026-10-03' }];
     expect(() =>

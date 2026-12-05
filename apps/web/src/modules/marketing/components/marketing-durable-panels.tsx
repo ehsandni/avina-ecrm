@@ -575,6 +575,23 @@ function AssetPageControls({
 
 const leadStages = { LEAD: 'سرنخ', ORDER: 'سفارش', SALE: 'فروش' } as const;
 
+function LeadContactPhone({ id }: { id: string }) {
+  const [value, setValue] = useState('در حال دریافت اطلاعات کامل تماس…');
+  useEffect(() => {
+    const controller = new AbortController();
+    void marketingApi.intakePhone(id, controller.signal).then(
+      ({ data }) => {
+        if (!controller.signal.aborted) setValue(data.phone ?? '—');
+      },
+      () => {
+        if (!controller.signal.aborted) setValue('دریافت اطلاعات انجام نشد.');
+      },
+    );
+    return () => controller.abort();
+  }, [id]);
+  return <bdi dir="auto">{value}</bdi>;
+}
+
 export function DurableIntakesPanel({
   mode,
   onNotice,
@@ -1164,49 +1181,60 @@ export function DurableIntakesPanel({
             className="max-h-[85vh] max-w-3xl overflow-y-auto text-right"
           >
             <DialogTitle>جزئیات سرنخ</DialogTitle>
-            <DialogDescription>اطلاعات محافظت‌شدهٔ مخاطب</DialogDescription>
+            <DialogDescription>اطلاعات تماس</DialogDescription>
             <div className="grid gap-3 md:grid-cols-3">
-              <strong className="md:col-span-3">جزئیات سرنخ محافظت‌شده</strong>
-              {[
-                ['نام', selected.firstName ?? '—'],
-                ['نام خانوادگی', selected.lastName ?? '—'],
-                ['تاریخ', selected.entryDate ?? '—'],
-                ['تلفن', selected.maskedPhone],
+              {(
                 [
-                  'منبع',
-                  selected.firstName
-                    ? selected.sourceCategory
-                    : audienceSourceLabel(selected.sourceCategory),
-                ],
-                [
-                  'وضعیت',
-                  mode === 'leads'
-                    ? leadStages[selected.stage ?? 'LEAD']
-                    : (audienceStatusLabels[selected.status] ?? 'نامشخص'),
-                ],
-                [
-                  'کمپین',
-                  data.campaigns.find(
-                    (campaign) => campaign.id === selected.campaignId,
-                  )?.name ??
-                    (selected.campaignId ? 'کمپین متصل' : 'بدون کمپین'),
-                ],
-                [
-                  'کارشناس',
-                  selected.assigneeUserId ? 'کارشناس تعیین‌شده' : 'تعیین نشده',
-                ],
-                ['آخرین پیگیری', selected.lastFollowUpAt ?? '—'],
-                ['امتیاز', String(selected.score)],
-                [
-                  'قواعد امتیاز',
-                  selected.scoreRuleIds
-                    .map((rule) => audienceRuleLabels[rule] ?? 'قاعده دیگر')
-                    .join('، ') || '—',
-                ],
-                ['نسخه', String(selected.version)],
-                ['ایجاد', selected.createdAt],
-                ['به‌روزرسانی', selected.updatedAt],
-              ].map(([label, value]) => (
+                  ['نام', selected.firstName ?? '—'],
+                  ['نام خانوادگی', selected.lastName ?? '—'],
+                  ['تاریخ', selected.entryDate ?? '—'],
+                  [
+                    'تلفن',
+                    data.actor?.permissions?.includes(
+                      'customers.sensitive.read',
+                    ) ? (
+                      <LeadContactPhone key={selected.id} id={selected.id} />
+                    ) : (
+                      <bdi dir="ltr">{selected.maskedPhone}</bdi>
+                    ),
+                  ],
+                  [
+                    'منبع',
+                    selected.firstName
+                      ? selected.sourceCategory
+                      : audienceSourceLabel(selected.sourceCategory),
+                  ],
+                  [
+                    'وضعیت',
+                    mode === 'leads'
+                      ? leadStages[selected.stage ?? 'LEAD']
+                      : (audienceStatusLabels[selected.status] ?? 'نامشخص'),
+                  ],
+                  [
+                    'کمپین',
+                    data.campaigns.find(
+                      (campaign) => campaign.id === selected.campaignId,
+                    )?.name ??
+                      (selected.campaignId ? 'کمپین متصل' : 'بدون کمپین'),
+                  ],
+                  [
+                    'کارشناس',
+                    selected.assigneeUserId
+                      ? 'کارشناس تعیین‌شده'
+                      : 'تعیین نشده',
+                  ],
+                  ['آخرین پیگیری', selected.lastFollowUpAt ?? '—'],
+                  ['امتیاز', String(selected.score)],
+                  [
+                    'قواعد امتیاز',
+                    selected.scoreRuleIds
+                      .map((rule) => audienceRuleLabels[rule] ?? 'قاعده دیگر')
+                      .join('، ') || '—',
+                  ],
+                  ['ایجاد', selected.createdAt],
+                  ['به‌روزرسانی', selected.updatedAt],
+                ] as const
+              ).map(([label, value]) => (
                 <div key={label}>
                   <small className="text-muted-foreground">{label}</small>
                   <p className="break-all font-bold">{value}</p>

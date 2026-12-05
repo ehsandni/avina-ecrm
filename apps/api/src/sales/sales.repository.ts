@@ -1579,7 +1579,7 @@ export class SalesRepository {
     contractId: string;
     paymentId: string;
     financePaymentReference: string;
-    receiptAccountId: string;
+    receiptAccountId: string | null;
     financeConfirmationId: string;
     confirmedAt: string;
     reviewedByUserId?: string;

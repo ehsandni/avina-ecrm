@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
@@ -32,6 +33,7 @@ import {
   CustomerCompanionDto,
   CustomerConsentDto,
   CustomerContactDto,
+  CustomerDeleteDto,
   CustomerListQueryDto,
   CustomerMutationDto,
   CustomerRegistrationLookupDto,
@@ -229,6 +231,17 @@ export class CustomersController {
     );
   }
 
+  @Delete(':id')
+  @RequirePermissions('customers.delete')
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CustomerDeleteDto,
+    @Req() request: AuthenticatedRequest,
+    @Headers('x-request-id') traceId?: string,
+  ) {
+    return this.service.remove(id, dto.version, request.actor, traceId);
+  }
+
   @Get(':id/status-history')
   @Header('Cache-Control', 'private, no-store')
   @Header('Vary', 'Cookie')
@@ -264,6 +277,17 @@ export class CustomersController {
   ) {
     if (!this.dossier) throw new Error('Customer dossier service unavailable');
     return this.dossier.read(id, request.actor);
+  }
+
+  @Get(':id/identity-numbers')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('customers.read', 'customers.sensitive.read')
+  identityNumbers(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Headers('x-request-id') traceId?: string,
+  ) {
+    return this.service.identityNumbers(id, request.actor, traceId);
   }
 
   @Get(':id')

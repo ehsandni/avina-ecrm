@@ -21,8 +21,8 @@ it('starts with a date-range ticket search before showing manifest cards', () =>
   expect(html).toContain('از تاریخ حرکت');
   expect(html).toContain('تا تاریخ حرکت');
   expect(html).toContain('جست‌وجوی بلیط‌ها');
-  expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>چارتر<\/button>/);
-  expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>شناور<\/button>/);
+  expect(html).toContain('MANIFEST بلیط‌ها');
+  expect(html).not.toContain('نوع بلیط منیفست');
   expect(html).not.toContain('بازه را انتخاب کنید، سپس');
   expect(html).not.toContain('قالب انتخاب‌شده');
   expect(html).not.toContain('MANIFEST ایران ایرتور');
@@ -61,7 +61,7 @@ it('renders the physical origin to destination order in the RTL table', () => {
 
 it('defaults every ticket to the PNL layout and explicitly switches to Report or a registered template', () => {
   expect(manifestBuiltinOptions).toEqual([
-    { value: 'DEFAULT_MANIFEST', label: 'دیفالت منیفست' },
+    { value: 'DEFAULT_MANIFEST', label: 'منیفست ایران ایر تور' },
     { value: 'REPORT', label: 'گزارش‌گیری' },
   ]);
   expect(manifestTemplateInput()).toEqual({

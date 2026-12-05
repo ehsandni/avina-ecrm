@@ -229,7 +229,7 @@ function compositionGeneratorData(
   };
 }
 
-function packageDestinationTemplate(destination: string) {
+export function packageDestinationTemplate(destination: string) {
   if (/استانبول|istanbul/i.test(destination)) return 'istanbul-4';
   if (/آنتالیا|انتالیا|antalya/i.test(destination)) return 'antalya';
   if (/کوش|kusadasi|kuşadası/i.test(destination)) return 'kus';

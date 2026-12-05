@@ -8,6 +8,7 @@ import {
 import {
   ArrowLeft,
   ArrowUpRight,
+  ArrowRight,
   Building2,
   Cable,
   FileCheck2,
@@ -19,7 +20,7 @@ import {
   Tags,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/surfaces';
 import Link from '@/i18n/link';
 import { useUiTranslation } from '@/i18n/locale-context';
@@ -71,11 +72,13 @@ export function WebsiteManagementWorkspace({
   actor,
   ticketLink,
   initialSite,
+  onBackToIntegrations,
   onOpenConnection,
 }: {
   actor: AuthenticatedActor;
   ticketLink?: URLSearchParams | undefined;
   initialSite?: CommerceWebsiteCode | undefined;
+  onBackToIntegrations: () => void;
   onOpenConnection: (site: CommerceWebsiteCode) => void;
 }) {
   const t = useUiTranslation();
@@ -93,16 +96,33 @@ export function WebsiteManagementWorkspace({
     canPublishWebsiteView(actor.permissions, id),
   );
 
+  const backToIntegrations = (
+    <Button type="button" variant="ghost" onClick={onBackToIntegrations}>
+      {t('بازگشت به یکپارچه‌سازی‌ها')}
+    </Button>
+  );
+
   if (showDeepLink || publication)
     return (
       <section className="grid min-w-0 gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" onClick={() => setPublication(null)}>
-            {t('بازگشت به مدیریت سایت')}
-          </Button>
+        <nav
+          className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border pb-3"
+          aria-label={t('مدیریت سایت')}
+        >
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPublication(null)}
+            >
+              <ArrowRight aria-hidden="true" className="size-4" />
+              {t('بازگشت به مدیریت سایت')}
+            </Button>
+            {backToIntegrations}
+          </div>
           {!showDeepLink && (
             <a
-              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              className={buttonVariants({ variant: 'outline' })}
               href={website.url}
               target="_blank"
               rel="noopener noreferrer"
@@ -111,7 +131,7 @@ export function WebsiteManagementWorkspace({
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </a>
           )}
-        </div>
+        </nav>
         <SiteManagement
           actor={actor}
           initialView={publication ?? undefined}
@@ -123,7 +143,7 @@ export function WebsiteManagementWorkspace({
 
   return (
     <section className="grid min-w-0 gap-6">
-      <PageHeader title={t('مدیریت سایت')} />
+      <PageHeader title={t('مدیریت سایت')} actions={backToIntegrations} />
       <div
         className="grid gap-3 sm:grid-cols-3"
         role="group"

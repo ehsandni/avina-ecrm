@@ -5,14 +5,15 @@ import { useDisplayLanguage } from '@/i18n/locale-context';
 
 import { Skeleton } from '@/components/ui/surfaces';
 import type { PackageGeneratorData } from '../model/package-generator-data';
+import type { ExcelPackageGeneratorData } from '../model/excel-package-generator-data';
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-template-refresh';
+  '/package-generator/index.html?v=rubi-excel-sale-banner';
 
 export function SourcePackageGenerator({
   importData,
-}: { importData?: PackageGeneratorData } = {}) {
+}: { importData?: PackageGeneratorData | ExcelPackageGeneratorData } = {}) {
   const [loaded, setLoaded] = useState(false);
   const language = useDisplayLanguage();
   const frame = useRef<HTMLIFrameElement>(null);

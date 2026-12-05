@@ -44,7 +44,11 @@ export class SalesDocumentBrandingController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { data: contract } = await this.sales.detail(id, req.actor);
-    const intake = await this.travel.forContract(id, [contract.branchId]);
+    const intake = await this.travel.forContract(
+      id,
+      [contract.branchId],
+      'preview',
+    );
     const release = await this.delivery.readCustomerContract(id, req.actor);
     if (
       !release.approved ||
@@ -70,7 +74,11 @@ export class SalesDocumentBrandingController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { data: contract } = await this.sales.detail(id, req.actor);
-    const intake = await this.travel.forContract(id, [contract.branchId]);
+    const intake = await this.travel.forContract(
+      id,
+      [contract.branchId],
+      'preview',
+    );
     const release = await this.delivery.readCustomerContract(id, req.actor);
     if (
       !release.approved ||

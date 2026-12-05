@@ -89,7 +89,6 @@ export async function salesContractAccountingSource(
           status: 'FINANCE_CONFIRMED',
           financeConfirmedAt: { not: null },
           financeConfirmedByRef: { not: null },
-          financeReceiptAccountId: { not: null },
         },
         select: { id: true },
         take: 1,

@@ -9,7 +9,8 @@ describe('manifest template field', () => {
     const defaultHtml = renderToStaticMarkup(
       <ManifestTemplatePicker value={null} onChange={() => undefined} />,
     );
-    expect(defaultHtml).toContain('انتخاب قالب منیفست');
+    expect(defaultHtml).toContain('انتخاب قالب');
+    expect(defaultHtml).not.toContain('انتخاب قالب منیفست');
     expect(defaultHtml).toContain('پیش‌فرض');
     expect(defaultHtml).toContain('aria-expanded="false"');
     const selectedHtml = renderToStaticMarkup(
@@ -73,7 +74,7 @@ it('loads registered templates beyond the first page and does not hide an incomp
 
 it('shows the explicit builtin label in the export dropdown while preserving ordinary offer defaults', () => {
   const options = [
-    { value: 'DEFAULT_MANIFEST', label: 'دیفالت منیفست' },
+    { value: 'DEFAULT_MANIFEST', label: 'منیفست ایران ایر تور' },
     { value: 'REPORT', label: 'گزارش‌گیری' },
   ];
   for (const option of options) {

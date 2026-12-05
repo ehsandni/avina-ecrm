@@ -65,6 +65,8 @@ import { SalesService } from '../sales/sales.service';
 import { ProcurementPublicService } from '../procurement/procurement-public.service';
 import { FinanceDeliveryService } from './document-delivery/finance-delivery.module';
 import { FinanceTicketCostService } from './ticket-cost/finance-ticket-cost.service';
+import { confirmedReceiptWindow } from './confirmed-receipt-window';
+import { supplierTransactionReport } from './supplier-transaction-report';
 import { readFinanceHistory } from './finance-history';
 import { readFinanceInvoiceQueueStates } from './operations/finance-invoice-queue-read';
 import type { FinanceHistoryQueryV1 } from '@nora/contracts';
@@ -283,7 +285,29 @@ export class FinanceInboxService {
     };
   }
 
-  async salesReceiptRecords(actor: AuthenticatedActor) {
+  supplierTransactionRecords(actor: AuthenticatedActor) {
+    return supplierTransactionReport(
+      this.database,
+      this.reservations,
+      this.companyScope,
+      actor,
+    );
+  }
+
+  async salesReceiptRecords(
+    actor: AuthenticatedActor,
+    window?: { fromUtc?: unknown; untilUtc?: unknown },
+  ) {
+    if (
+      window &&
+      (window.fromUtc !== undefined || window.untilUtc !== undefined)
+    )
+      return confirmedReceiptWindow(
+        window,
+        actor,
+        this.sales,
+        this.companyScope,
+      );
     const receipts = await this.sales.financeInbox(actor, true);
     return receipts
       .filter((receipt) => !receipt.financeVoided && !receipt.correction)
@@ -1283,7 +1307,8 @@ export class FinanceInboxService {
       throw new BadRequestException(
         'حساب مقصد ثبت‌شده در پرداخت قابل تغییر نیست.',
       );
-    const receiptAccountId = receipt.destinationAccountId ?? input.accountId;
+    const receiptAccountId =
+      receipt.destinationAccountId ?? input.accountId ?? null;
     if (receipt.status === 'FINANCE_CONFIRMED') {
       if (
         (input.checkAction !== undefined &&
@@ -1369,23 +1394,25 @@ export class FinanceInboxService {
             'مدرک بانکی معتبر مربوط به همین دریافت لازم است.',
           );
       }
-      if (!receiptAccountId)
+      if (input.checkAction === 'CLEAR' && !receiptAccountId)
         throw new BadRequestException('حساب مقصد دریافت را انتخاب کنید.');
-      const account =
-        await this.database.client.financeSettlementAccount.findFirst({
-          where: {
-            id: receiptAccountId,
-            ...settlementAccountBookWhere(),
-            branchId: payment.branchId,
-            currencyCode: payment.currencyCode,
-            isActive: true,
-          },
-          select: { id: true },
-        });
-      if (!account)
-        throw new BadRequestException(
-          'حساب مقصد فعال و هم‌ارز با پرداخت نیست.',
-        );
+      if (receiptAccountId !== null) {
+        const account =
+          await this.database.client.financeSettlementAccount.findFirst({
+            where: {
+              id: receiptAccountId,
+              ...settlementAccountBookWhere(),
+              branchId: payment.branchId,
+              currencyCode: payment.currencyCode,
+              isActive: true,
+            },
+            select: { id: true },
+          });
+        if (!account)
+          throw new BadRequestException(
+            'حساب مقصد فعال و هم‌ارز با پرداخت نیست.',
+          );
+      }
       const eventId = randomUUID();
       const result = await this.sales.applyFinancePaymentConfirmed(
         {
@@ -1394,7 +1421,7 @@ export class FinanceInboxService {
           contractId: input.contractId,
           paymentId,
           financePaymentReference: `FIN-RCPT-${eventId}`,
-          receiptAccountId: account.id,
+          receiptAccountId,
           confirmedAt: new Date().toISOString(),
           reviewedByUserId: actor.userId,
           reason,

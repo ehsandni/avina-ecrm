@@ -26,6 +26,8 @@ import { describeReportSources } from './report-source-discovery';
 import { runNativeReport } from './planned-native-report';
 import { runOperationalPanel } from './planned-operational';
 import { ownerRecordRequest } from './owner-record-intent';
+import { contractReceiptIntent } from './contract-receipt-intent';
+import { contractReceiptReport } from './contract-receipt-evidence';
 import { monthlyFinancialIntent } from './monthly-financial-intent';
 import { monthlyFinancialReport } from './monthly-financial-report';
 import { runOwnerRecordReport } from './owner-record-report';
@@ -420,6 +422,36 @@ export async function runPlannedConversation(
           step.kind === 'rolling-sales' ||
           step.kind === 'records'
         ) {
+          const nativeWindow =
+            step.kind === 'records' && contractReceiptIntent(question);
+          if (nativeWindow) {
+            if (
+              !canOpen(
+                nativeWindow === 'receipts' ? '/finance/requests' : '/sales',
+              ) ||
+              (nativeWindow === 'receipts' &&
+                !first.actor.permissions.includes('finance.read')) ||
+              (first.company?.selection === 'ALL' &&
+                !first.actor.permissions.includes(
+                  'legal-entity.aggregate.read',
+                ))
+            )
+              return [
+                issue(
+                  step,
+                  'denied',
+                  'مجوز مشاهدهٔ این گزارش در حساب فعلی وجود ندارد.',
+                ),
+              ];
+            return [
+              await contractReceiptReport(
+                question,
+                nativeWindow,
+                observedTime,
+                read,
+              ),
+            ];
+          }
           const month =
             step.kind === 'records' &&
             monthlyFinancialIntent(question, observedTime);

@@ -31,9 +31,9 @@ import {
 
 export async function loadContractPrint(
   id: string,
-  reservationPreview = false,
+  mode: 'sales-preview' | 'reservation-preview',
 ) {
-  const { data: output } = await salesApi.output(id, reservationPreview);
+  const { data: output } = await salesApi.output(id, mode);
   const c = output.contract;
   const keys: [MasterDataResource, string][] = [
     ['cities', c.originId],
@@ -169,7 +169,7 @@ export function ContractOutputButton({
     setHtml('');
     setOutput(null);
     try {
-      const result = await loadContractPrint(contractId);
+      const result = await loadContractPrint(contractId, 'sales-preview');
       if (version !== request.current) return;
       setOutput(result.output);
       setHtml(result.html);
@@ -183,11 +183,14 @@ export function ContractOutputButton({
       if (version === request.current) setBusy(false);
     }
   }
+  const draft =
+    !!output &&
+    ['DRAFT', 'PENDING_CONFIRMATION'].includes(output.contract.status);
   async function download() {
     setDownloading(true);
     setError('');
     try {
-      const response = await downloadContractResponse(contractId);
+      const response = await downloadContractResponse(contractId, draft);
       if (
         !response.ok ||
         !response.headers.get('content-type')?.includes('application/pdf')
@@ -203,7 +206,8 @@ export function ContractOutputButton({
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'contract-' + contractId + '.pdf';
+      link.download =
+        (draft ? 'draft-contract-' : 'contract-') + contractId + '.pdf';
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -274,7 +278,11 @@ export function ContractOutputButton({
               disabled={!output || busy || downloading}
               onClick={() => void download()}
             >
-              {downloading ? 'در حال ساخت PDF…' : 'دانلود PDF'}
+              {downloading
+                ? 'در حال ساخت PDF…'
+                : draft
+                  ? 'دانلود PDF پیش‌نویس'
+                  : 'دانلود PDF'}
             </Button>
             <Button
               variant="outline"

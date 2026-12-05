@@ -18,6 +18,7 @@ describe('CustomersController permission metadata', () => {
     ['statusHistory', 'customers.read'],
     ['activity', 'customers.read'],
     ['update', 'customers.update'],
+    ['remove', 'customers.delete'],
     ['status', 'customers.update'],
     ['contacts', 'customers.read'],
     ['addContact', 'customers.update'],

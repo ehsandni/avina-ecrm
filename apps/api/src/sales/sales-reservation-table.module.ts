@@ -20,6 +20,19 @@ import { TicketRuntimeModule } from '../ticket-catalog/ticket-runtime.module';
 import { TicketPublicService } from '../ticket-catalog/ticket-public.service';
 import { calculateSalesBalances } from './sales.domain';
 
+const reservationContractCorrections: Prisma.SalesContractAuditEventWhereInput[] =
+  [
+    { action: 'OPERATIONAL_FORM_AMENDMENT' },
+    {
+      action: 'sales.contract.updated',
+      afterSnapshot: { path: ['correction'], equals: 'CONTRACT' },
+    },
+    {
+      action: 'sales.contract.updated',
+      afterSnapshot: { path: ['correction'], equals: 'PARTY' },
+    },
+  ];
+
 /** Sales-owned, branch-scoped read projection for the Reservations inbox. */
 @Injectable()
 export class SalesReservationTableService {
@@ -30,6 +43,27 @@ export class SalesReservationTableService {
     @Inject(SalesBuyerContactCrypto)
     private readonly buyerCrypto?: SalesBuyerContactCrypto,
   ) {}
+  async latestContractCorrection(
+    contractId: string,
+    branchId: string,
+    actor: AuthenticatedActor,
+  ) {
+    if (
+      !actor.permissions.includes('reservations.read') ||
+      !actor.branchIds.includes(branchId)
+    )
+      throw new ForbiddenException();
+    return this.database.client.salesContractAuditEvent.findFirst({
+      where: {
+        contractId,
+        contract: { branchId },
+        outcome: 'SUCCESS',
+        OR: reservationContractCorrections,
+      },
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      select: { actorUserId: true, occurredAt: true },
+    });
+  }
   async generalDetails(
     id: string,
     actor: AuthenticatedActor,
@@ -233,17 +267,7 @@ export class SalesReservationTableService {
           where: {
             contractId: { in: rows.map((row) => row.id) },
             outcome: 'SUCCESS',
-            OR: [
-              { action: 'OPERATIONAL_FORM_AMENDMENT' },
-              {
-                action: 'sales.contract.updated',
-                afterSnapshot: { path: ['correction'], equals: 'CONTRACT' },
-              },
-              {
-                action: 'sales.contract.updated',
-                afterSnapshot: { path: ['correction'], equals: 'PARTY' },
-              },
-            ],
+            OR: reservationContractCorrections,
           },
           orderBy: { occurredAt: 'desc' },
           distinct: ['contractId'],

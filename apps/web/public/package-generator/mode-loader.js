@@ -20,7 +20,7 @@ window.PackageGeneratorModeLoader = (() => {
     'installment-assets.js',
     'installment-layouts.js',
     'installment.js',
-    'banner.js?v=20261015',
+    'banner.js?v=20261130',
   ];
   const stickerSources = ['sticker-assets.js', 'sticker.js'];
   const header = document.querySelector('.app-header');

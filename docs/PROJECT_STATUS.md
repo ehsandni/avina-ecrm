@@ -1,3 +1,87 @@
+## Linked Search Console reports for three storefronts (PC-B, 2026-12-05)
+
+The three verified Search Console domains are linked to their matching GA4 web streams. The SEO report can read Google Search clicks, impressions, click-through rate and average position for public landing pages through each confirmed link when direct Search Analytics returns an HTML 403. The report card links to the brand’s Search Console performance report for query details. Monthly reports count the pages received and keyword workflows keep missing query evidence explicit. This change uses the existing report storage.
+
+## Reservation report exports (PC-A, 2026-12-05)
+
+Removed the service-status column from reservation report Excel (all service types, including hotel-only) and PDF exports. The export filters and document status field retain their existing behavior.
+
+## SEO management for the three storefronts (PC-B, 2026-12-02)
+
+The integrations workspace now has brand-scoped Persian chat, approval and rollback cards, manual destination selection for ambiguous links, verified public URL checks and technical PR review. The optional worker schedules catalog monitoring, audits, Google inspection and weekly drafting/reporting. The additive migration records permissions, durable operations, receipts from site changes and per-site usage reservations. Each storefront has a companion adapter change. Rollout instructions and a staged acceptance procedure are in [SEO management](tasks/SEO-MANAGEMENT-1202.md).
+
+Local verification used a freshly migrated synthetic PostgreSQL database and authenticated Nest HTTP routes. It covered loss of a site response, stale delivery recovery, simultaneous approval, budget exhaustion, suspension, role or session revocation, rollback and Google report/inspection fixtures. The API, web and worker built successfully. Provider credentials and the operational acceptance results remain environment-specific.
+
+## Finance-approved website travel documents
+
+PC-D · Publication pages group the two return actions and place the selected storefront link across the toolbar. Removed the disconnected-site notice from the shared list.
+
+Sales can open the passenger document panel for a website reservation after Finance authorizes delivery, including while its sales contract is awaiting confirmation.
+
+## B2C customer numbering (PC-B, 2026-12-01)
+
+Renumbered 1,590 customer and passenger dossiers in creation order, from 4000001 through 4001590. The database counter advances on a successful insert. A private backup preserves the previous code mapping. The identity audit found no repeated national ID or passport fingerprints and no confirmed duplicate candidates. Website sync now checks identity conflicts before trying to create a passenger.
+
+## Nora production report acceptance (PC-C, 2026-12-01)
+
+PR #1998 shipped Nora revision `a40f7d552a9b648d8301be553fde4b1e8cbd17c9` after eight successful checks. Four further checks passed on the merge commit. API, Web, private read, assistant, ingress and the authorization checks on both new routes passed in production. No database migration was necessary.
+
+All 220 questions in `docs/assistant/role-report-acceptance.jsonl` were submitted through the production chat with the Original system administrator and all companies selected. Independent evidence confirmed 182 complete results, 27 reports of a verified source limitation and 11 partial results with every provable component matched. The comparison found zero unexplained differences. One Call Center question was replayed on the same release after a session refresh interrupted the first native reference observation. Both receipts are retained privately. The fortnight sales report matched the currency total and every contract number and status. Monthly gross sales, net sales and the stated coverage of profit were reconciled separately.
+
+The eleven partial results concern the registered issuer of purchases, flight services or standalone insurance, and incomplete historic evidence for individual hotel vouchers or complete travel-document issuance. The 27 source limitations cover operating records for a Visa unit, independent ticket-leg cancellation, actual handover and company ownership fields absent from the source. These reports explain precisely which facts the ERP can establish. The remaining coverage gaps require owner-supplied records or a future change to the recording workflow.
+
+During the initial run an independent Finance release replaced both containers. The original receipts were retained separately. The complete final cohort ran on the replacement images, which inherited the Nora revision. The reviewed source files, compiled API modules and Web conversation route matched the certified release. Runtime identity and health were verified around the final cohort. The question-by-question comparison, raw receipts, independent read-only references and runtime evidence remain private.
+
+## Nora production report acceptance (PC-C, 2026-11-29)
+
+Sales displays saved contract previews and labeled draft PDFs. Travel document status is visible before Finance releases tickets and vouchers.
+
+Production API and Web run the reviewed reporting changes through #1983 (`7ffefcc83f2538559a89427e1c2cf14a74cf3941`). The final PR passed eight checks and its merge passed four develop checks. Runtime hashes matched all seven API and eight Web overlay files before and after acceptance. Twelve health and access probes passed. This release did not run a database migration.
+
+All 220 versioned questions were asked through production Nora with the system administrator in the all-companies scope. Independent references confirmed **178 of 220**. The other 42 comprised 17 partial results, 10 clarifications, 10 denied reads and five unavailable results. They remain open. One changing call count was rechecked between stable native snapshots. Both receipts were retained. The complete fortnight sales list and statuses, monthly currency totals, verified-payment window, latest registered contract, and distinct finalized contract/hotel count and branch split reconciled. The profit report was validated for its stated scope and cost-coverage limits.
+
+Open topics by question count are registered company ownership (11), tickets and vouchers (8), document readiness and actual handover (6), Visa unit queues and referrals (14), and open tasks (3). Use the recorded business definitions for actual supplier payments, document readiness and registered ownership. Obtain the source of actual passenger handover and the outstanding scope decisions before expanding those metrics. The private row-by-row HTML report, machine-readable comparison, independent query scripts and UI receipts remain in the acceptance workspace on the device running the tests (`release-1983`). Customer records and session evidence are kept outside Git.
+
+## Charter flight load date range (PC-A, 2026-12-01)
+
+Valid Dates locks both charter date filters to the automatic range. Turning it off enables manual date entry and search. The focused grid, model and workflow tests passed (25 tests).
+
+## Manifest table headings (PC-A, 2026-12-01)
+
+Reservations shows concise outbound and return manifest headings in Persian and English. The focused manifest and translation suites passed (16 tests).
+
+## Reservations service filter (PC-A, 2026-12-01)
+
+The request filter lists Hotel and Flight below All Services and displays «پرواز» for flight. Reservations workspace and translation coverage passed (35 tests).
+
+## Nora hotel booking reports (PC-C, 2026-11-29)
+
+The optional Sales contract projection and dashboard use one contract/hotel measure. Nora reports the confirmed contract and distinct hotel pairs in the native actor scope, including branch breakdown. No migration. Release and production acceptance are tracked separately.
+
+## مالکیت قابل اثبات در گزارش‌های نورا
+
+پس از انتشار ۱۹۷۹ تمام ۲۲۰ سؤال از چت سرور اصلی اجرا شدند. ۱۷۱ پاسخ همهٔ اجزای مقایسهٔ مستقل را گذراندند، ۴۷ پاسخ ناقص یا خطادار بودند و ۲ مورد به مرجع بیشتر نیاز داشتند. در داده‌های قابل مشاهدهٔ خرید، وجود یک قرارداد خارج از فهرست مجاز فروش باعث حذف تفکیک شرکت برای تمام ردیف‌ها می‌شد. اکنون بخش قابل تطبیق جداگانه نمایش داده می‌شود و بخش نامعلوم همچنان صریحاً ناقص است. برای پرسش آخرین قرارداد ثبت‌شده، فیلتر رسمی مجموعهٔ ثبت‌شده به ترتیب تاریخ ثبت اعمال می‌شود.
+
+در PR #1980 هر هشت فایل اصلاح در دو سرویس فعال و ۱۲ بررسی سلامت و دسترسی تأیید شد. در بازآزمایی، گزارش آمادگی تحویل پرونده‌های قطعی و پرونده‌های فاقد شاهد کافی را جدا کرد. منبع ثبت دریافت واقعی مسافر همچنان نیازمند تعیین رویهٔ شرکت است.
+
+## گزارش قرارداد اخیر و دریافت‌های تأییدشده
+
+در بازآزمایی نورا روی سرور اصلی، سؤال ۹ شماره و مبلغ قرارداد را پیدا می‌کرد اما وضعیت تسویه در منبع انتخابی آن نبود. خلاصهٔ مجاز همان پنل فروش هر چهار مؤلفه را دارد. برای سؤال ۴۵ گزارش مالی از زمان تأیید دریافت، با شروع شامل و پایان غیرشامل در تهران، استفاده می‌کند. مجموع ارزها جداست. اصلاح فیلتر تاریخ افزایشی است و فراخوانی قبلی فهرست رسیدها برقرار است.
+
+اصلاح پرداخت‌ها و تخصیص‌های PR #1979 روی سرور اصلی با کامیت `7f993799e3b70d687985bbae59c11bd5602f76b2` فعال شد. ۷ فایل API و ۴ فایل وب با تصویر فعال مطابقت داشتند و ۱۲ بررسی سلامت و دسترسی گذشت. PR #1980 با کامیت `315a8a9b354c6401f8b7668fe88a5cb7d04f7b1b` پس از هشت بررسی موفق مرج شد. نتیجهٔ اجرای زندهٔ هر نسخه جدا ثبت می‌شود.
+
+## پذیرش گزارش مالی آبان و شواهد تحویل
+
+اصلاح گزارش مالی آبان در PR #1978 با کامیت `25b8b6100eaba438e7d9df7af0d99eb9adfda4fc` روی ERP اصلی فعال است. پنج اثرانگشت وب و هر دوازده بررسی سلامت و دسترسی با نسخهٔ منتشرشده تطبیق داشتند. پرسش‌های ۶۷ و ۶۸ با کوئری مستقل در زمان مشاهده، با حفظ ارزها و تعداد قراردادها تطبیق داشتند. در پرسش ۶۹ مجموعهٔ قراردادها از دیتابیس ساخته شد و وضعیت هزینهٔ هر قرارداد از پنل مالک مستقل از چت خوانده شد. پاسخ نورا با نتیجهٔ پنل هم‌خوان بود.
+
+PR #1979 پس از موفقیت هر هشت بررسی شاخه در کامیت `7f993799e3b70d687985bbae59c11bd5602f76b2` مرج شد. وضعیت استقرار و پذیرش این نسخه جداگانه ثبت می‌شود. واحد بعدی شواهد صدور بلیت هر مسافر، پوشش واچر هر اقامت و فاکتورهای واقعی پنل خرید را می‌خواند. برای تحویل به مشتری، ثبت مجوز مالی و صدور مدارک به‌تنهایی شاهد دریافت مسافر محسوب نمی‌شود. تعیین منبع ثبت واقعی تحویل و پذیرش نهایی آن با تأیید تعریف عملیاتی شرکت انجام می‌شود.
+
+## پذیرش زندهٔ منابع گزارش نورا در ۸ آذر
+
+PR #1977 با کامیت `1a2264822ec500f53fdefcc8fd9131b5ca25be6b` روی ERP اصلی فعال شد. هر ۱۴ فایل API و وب با تصویر نهایی یکسان بود و هر ۱۲ آزمون سلامت و احراز هویت گذشت. ۲۳ پاسخ از ۲۵ بازآزمایی هدفمند با مرجع مستقل تطبیق کردند. سؤال ۱۹۵ همهٔ شماره‌ها و وضعیت‌ها را در کنار شمار و مبلغ درست نمایش داد. دو گزارش شرکتِ مالک پرواز و پرونده‌های آمادهٔ تحویل هنوز کامل نبودند.
+
+در پرسش‌های ۵۱ و ۷۳ مبنای مورد تأیید کاربر تعداد واقعی پرداخت‌های انجام‌شده به تأمین‌کننده است. در منبع مالی، هر قسط مثبت و ثبت‌شده یک تراکنش است. رکورد تکراری یک مبدأ یا رکوردهایی که شناسهٔ قطعی حوالهٔ مشترک دارند، یک‌بار شمرده می‌شوند. مبالغ همسان به‌تنهایی دلیل تکراری بودن نیستند. منبع فروش برای تخصیص مسافر به پرواز شناسهٔ خود تخصیص و برای متقاضی ویزا شناسهٔ مسافر یکتای همان قرارداد را ارائه می‌کند.
+
 ## ممیزی نهایی مالی، مرحله ششم
 
 روی شاخه `finance` خروجی دفتر و قرارداد و گردش قطعی تفکیک‌شده هر قرارداد در پایگاه مستقل آزموده شد. نتیجه بهره‌برداری برای سه شرکت NO-GO است. مغایرت سیاست اقساط فروشگاه نیایش، پذیرش نقش‌ها، تنظیمات مصوب دفاتر و مجوز انتشار باز هستند. [نتایج، شواهد و تصمیم‌ها](tasks/FIN-FINAL-ACCEPTANCE-06.md)
@@ -10918,3 +11002,35 @@ PC-C: The read-only Nora sales receipt status report uses Sales actor scope inde
 PC-C: The finance document-delivery queue reads current authorization revisions by contract independently of fiscal year. Changes to authorization remain fiscal-year guarded.
 
 Nora reports globally defined roles and master organizations once under shared ownership, keeping unresolved ownership distinct.
+
+PC-B: Marketing lead details retrieve the selected phone on demand for sensitive-contact readers within their permitted branches. The version row is removed. Lead lists continue to use their existing summary response. Focused API and Web tests passed (54).
+
+PC-B: B2C customer row actions are icon-only. Permanent deletion is version- and branch-scoped, requires customers.delete, and preserves independent business records. Includes an additive permission migration and regression tests.
+
+PC-B: Customer overview automatically reads branch-authorized identity numbers with field-level checks and an audited non-cacheable response. The form keeps edit values separate. Customer numbering was verified without changing records. Focused API and Web tests passed (118).
+
+PC-D · Finance can confirm passenger receipts without a destination account. Existing declared accounts, scoped account validation, audit, accounting event and independent document-delivery approval are preserved.
+
+## Flight reports and manifest (PC-A, 2026-12-01)
+
+The Manifest tab shows charter tickets and defaults to Default Manifest. Reservation Reports offers an optional floating flight table, with Reporting selected by default. Each ticket can still use a different template.
+
+## Reservation report layout and hotel export (PC-A, 2026-12-01)
+
+The issue-date range occupies the second and third filter positions. Allocation badges are hidden on report result cards and the per-route breakdown is removed. The Excel export for Hotel uses only common and hotel-stay columns.
+
+## Floating report toggle (PC-A, 2026-12-01)
+
+Reservation Reports shows the floating flight report switch next to Search when the service filter is Flight. The table opens below the filters.
+## HR attendance and check-in Excel export (PC-B, 2026-12-02)
+
+The daily attendance and check-in tables expose an Excel download in the panel header. The workbook includes the selected rows, or all filtered results across pages when the selection is empty. Daily attendance preserves multiple arrivals and departures in their respective columns.
+SEO topic research now uses a bounded search loop and source excerpts in the three-site approval workflow. Activation requires the research provider key and egress configuration documented in the SEO runbook.
+
+Codex can read brand-scoped public SEO context and submit authored Markdown with sources to the Rubi versioned review flow. The gateway and API must both be rolled out before enabling this path.
+
+The source atlas includes both Codex editorial routes. Regeneration and the discovery check pass on the corrected snapshot. No migration is required.
+
+## SEO provider workflows (PC-B, 2026-12-05)
+
+The three brand workspaces support ten recurring workflows and a selectable research-backed writer. Findings retain their source, observation time, assignee and due date across repeat runs. The additive `20261205090000_seo_observations` migration, private provider configuration and opt-in per-site rollout are described in [SEO providers](tasks/SEO-PROVIDERS.md). The local acceptance suite uses isolated PostgreSQL and Redis and synthetic site/provider responses. The source atlas includes the observation model and read/tracking routes. Production credentials and activation are environment-specific.

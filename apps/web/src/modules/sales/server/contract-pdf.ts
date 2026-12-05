@@ -110,7 +110,14 @@ export async function prepareContractHtml(
 ): Promise<string> {
   const { fontPath: font } = await resolveContractPdfRuntime();
   if (language === 'en') await loadEnglishUiCatalog();
-  let html = localizeDocumentHtml(contractPrintHtml(output, refs), language);
+  let html = localizeDocumentHtml(
+    contractPrintHtml(output, refs, {
+      savedDraft: ['DRAFT', 'PENDING_CONFIRMATION'].includes(
+        output.contract.status,
+      ),
+    }),
+    language,
+  );
   if (font) {
     const fontBytes = await readFile(/* turbopackIgnore: true */ font);
     if (fontBytes.length && fontBytes.length <= 5_000_000)

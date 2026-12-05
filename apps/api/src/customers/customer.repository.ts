@@ -20,6 +20,9 @@ import {
 } from '@nora/database';
 
 import { DatabaseService } from '../database/database.service';
+import { findCustomerDocumentReference } from '../documents/customer-document-reference.public';
+import { findCustomerQuoteReference } from '../package-pricing/customer-quote-reference.public';
+import { findCustomerContractReference } from '../sales/customer-dossier.public';
 import {
   childAuditSnapshot,
   controlledAuditReason,
@@ -831,6 +834,67 @@ export class CustomerRepository {
     return existingTransaction
       ? work(existingTransaction)
       : this.database.client.$transaction(work);
+  }
+
+  async remove(
+    id: string,
+    version: number,
+    branchIds: readonly string[],
+    actorUserId: string,
+    traceId?: string,
+  ) {
+    return this.database.client.$transaction(async (tx) => {
+      const where = {
+        id,
+        version,
+        ownerBranchId: { in: [...branchIds] },
+        mergedIntoId: null,
+      };
+      const claim = await tx.customer.updateMany({
+        where,
+        data: { version: { increment: 1 } },
+      });
+      if (!claim.count) return false;
+      const customer = await tx.customer.findUniqueOrThrow({
+        where: { id },
+        select: { ownerBranchId: true },
+      });
+      const references = await Promise.all([
+        findCustomerContractReference(tx, id),
+        findCustomerDocumentReference(tx, id),
+        findCustomerQuoteReference(tx, id),
+      ]);
+      if (references.some(Boolean))
+        throw new ConflictException(
+          'این پرونده در قرارداد، سند یا پیش‌فاکتور استفاده شده است. برای خارج کردن آن از فهرست فعال، غیرفعال‌سازی را انتخاب کنید.',
+        );
+
+      const owned = { where: { customerId: id } };
+      await tx.customerContact.deleteMany(owned);
+      await tx.customerAddress.deleteMany(owned);
+      await tx.customerConsent.deleteMany(owned);
+      await tx.customerStatusHistory.deleteMany(owned);
+      await tx.customerRelationship.deleteMany({
+        where: { OR: [{ customerId: id }, { relatedCustomerId: id }] },
+      });
+      await tx.customerDuplicateCandidate.deleteMany({
+        where: { OR: [{ sourceCustomerId: id }, { candidateCustomerId: id }] },
+      });
+      await tx.customer.delete({ where: { id } });
+      await tx.customerAuditEvent.create({
+        data: {
+          actorUserId,
+          actorBranchId: customer.ownerBranchId,
+          traceId: traceId ?? null,
+          action: 'customers.delete',
+          entityType: 'customer',
+          entityId: id,
+          outcome: AuditOutcome.SUCCESS,
+          beforeSnapshot: { version },
+        },
+      });
+      return true;
+    });
   }
 
   async setStatus(

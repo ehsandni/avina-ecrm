@@ -874,7 +874,7 @@ export function FinanceInboxLiveWorkspace() {
             ? { checkAction }
             : {}),
           action: actionKind,
-          accountId: actionKind === 'APPROVE' ? accountId : null,
+          accountId: actionKind === 'APPROVE' && accountId ? accountId : null,
           reason: (reason ?? '').trim() || null,
           ...(actionKind === 'APPROVE' && issueDocumentDelivery
             ? {
@@ -2480,12 +2480,23 @@ export function FinanceInboxLiveWorkspace() {
                   </div>
                 ) : (
                   <label className="grid gap-2">
-                    <span>واریز به حساب</span>
-                    <Select value={accountId} onValueChange={setAccountId}>
+                    <span>
+                      {actionItem.operationSubtype === 'CHECK' &&
+                      checkAction === 'CLEAR'
+                        ? 'واریز به حساب'
+                        : 'واریز به حساب (اختیاری)'}
+                    </span>
+                    <Select
+                      value={accountId || 'none'}
+                      onValueChange={(value) =>
+                        setAccountId(value === 'none' ? '' : value)
+                      }
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="انتخاب حساب مقصد" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="none">بدون انتخاب حساب</SelectItem>
                         {accounts
                           .filter(
                             (account) =>
@@ -2576,6 +2587,9 @@ export function FinanceInboxLiveWorkspace() {
                     actionItem?.source === 'SALES' &&
                     (actionItem.operationSubtype !== 'CHECK' ||
                       checkAction === 'CLEAR') &&
+                    (!!actionItem.destinationAccountId ||
+                      (actionItem.operationSubtype === 'CHECK' &&
+                        checkAction === 'CLEAR')) &&
                     !accountId) ||
                   (actionKind === 'PAYMENT' &&
                     ((supplierPayment &&

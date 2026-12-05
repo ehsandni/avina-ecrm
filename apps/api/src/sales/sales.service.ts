@@ -1,3 +1,4 @@
+import { finalizedHotels } from './sales-finalized-hotels';
 import { reservationSnapshot } from './reservation-snapshot.public';
 import { fullySettledStatuses } from '../finance/document-delivery/financial-release.public';
 import type { PackagePublishedSaleV1 } from '@nora/contracts';
@@ -1074,6 +1075,36 @@ export class SalesService {
     return {
       data: details.map((detail, index) => ({
         ...summary(detail),
+        ...(query.reportProjection === 'FINALIZED_HOTELS'
+          ? {
+              bookedHotels: result.data[index]!.confirmedAt
+                ? finalizedHotels(detail.status, detail.hotelSelection)
+                : [],
+            }
+          : {}),
+        ...(query.reportProjection === 'FLIGHT_ALLOCATIONS' ||
+        query.reportProjection === 'VISA_APPLICANTS'
+          ? {
+              allocationRows: result.data[index]!.passengers.flatMap(
+                (passenger) => {
+                  const kind =
+                    query.reportProjection === 'FLIGHT_ALLOCATIONS'
+                      ? 'FLIGHT'
+                      : 'VISA';
+                  const matches = passenger.allocations.filter(
+                    (a) =>
+                      a.service.kind === kind &&
+                      a.service.contractId === detail.id,
+                  );
+                  return kind === 'VISA'
+                    ? matches.length
+                      ? [{ id: passenger.id }]
+                      : []
+                    : matches.map((a) => ({ id: a.id }));
+                },
+              ),
+            }
+          : {}),
         ...(query.reportProjection === 'PASSENGER_ROWS'
           ? {
               passengerRows: detail.passengersDetail.map((p) => ({
@@ -2778,7 +2809,7 @@ export class SalesService {
       contractId: string;
       paymentId: string;
       financePaymentReference: string;
-      receiptAccountId: string;
+      receiptAccountId: string | null;
       confirmedAt: string;
       reviewedByUserId?: string;
       reason?: string;

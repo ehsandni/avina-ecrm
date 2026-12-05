@@ -8,7 +8,9 @@ window.PackagePricingBridge = {
     };
     if (!input || !Array.isArray(input.groups) || !input.groups.length || input.groups.length > 500) throw Error('Invalid hotel table');
     const compositionMode = input.version === 2;
-    const priceKeys = compositionMode ? ['double','single'] : ['double','single','child'];
+    const excelMode = input.version === 3;
+    const priceKeys = excelMode ? input.priceKeys : compositionMode ? ['double','single'] : ['double','single','child'];
+    if(excelMode && (!Array.isArray(priceKeys) || !priceKeys.length || priceKeys.length > 6 || new Set(priceKeys).size !== priceKeys.length || priceKeys.some(key => !['double','single','extra','child','small','infant'].includes(key)))) throw Error('Invalid sale columns');
     const cards = {};
     const fields = input.priceFields ?? [];
     if (!Array.isArray(fields) || fields.length > 50) throw Error('Invalid footer prices');
@@ -24,26 +26,48 @@ window.PackagePricingBridge = {
     }
     return {
       sourceId: text(input.sourceId, 100), title: text(input.title), date: text(input.date), duration: text(input.duration),
-      sheetName: 'قیمت منتشرشده پکیج', priceKeys, hasRoom: true,
-      template: typeof input.template === 'string' && /^(?:antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
+      sheetName: 'قیمت منتشرشده پکیج', priceKeys, hasRoom: true, saleTableOnly: excelMode,
+      bannerPriceKey: excelMode && priceKeys.includes(input.bannerPriceKey) ? input.bannerPriceKey : priceKeys[0],
+      priceLabels: excelMode ? {small:'کودک بدون تخت',infant:'نوزاد'} : {},
+      template: excelMode && input.template === 'combined' ? 'combined' : typeof input.template === 'string' && /^(?:antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
       cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: '', services: text(input.services || '',2000), warnings: [],
       groups: input.groups.map(group => {
-        if (!Array.isArray(group.hotels) || group.hotels.length !== 1) throw Error('Invalid hotel');
-        const hotel = group.hotels[0];
+        if (!Array.isArray(group.hotels) || (excelMode ? !group.hotels.length || group.hotels.length > 10 : group.hotels.length !== 1)) throw Error('Invalid hotel');
         return {
-          hotels: [{hotel:text(hotel.hotel), room:text(hotel.room,1000), service:text(hotel.service), city:'', stars:''}],
+          hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel), room:text(hotel.room,1000), service:text(hotel.service), city:excelMode ? text(hotel.city || '') : '', stars:''})),
           prices: Object.fromEntries(priceKeys.map(key => {
             const parts = group.prices?.[key]?.parts;
+            if(excelMode && (parts === undefined || Array.isArray(parts) && !parts.length)) return [key,{value:'',currency:'',parts:[]}];
             if(compositionMode && parts === undefined) return [key,{value:'',currency:'',parts:[]}];
             if (!Array.isArray(parts) || !parts.length || parts.length > 50) throw Error('Invalid sale price');
             return [key,{value:'published',currency:'ISO',parts:parts.map(part => {
-              if (!/^(0|[1-9]\d{0,23})(\.\d{1,2})?$/.test(part.amount) || !/^[A-Z]{3}$/.test(part.currencyCode) || (part.currencyCode === 'IRR' && /\./.test(part.amount))) throw Error('Invalid sale currency');
+              if (!(excelMode ? /^(0|[1-9]\d{0,23})(\.\d{1,4})?$/ : /^(0|[1-9]\d{0,23})(\.\d{1,2})?$/).test(part.amount) || !/^[A-Z]{3}$/.test(part.currencyCode) || (!excelMode && part.currencyCode === 'IRR' && /\./.test(part.amount))) throw Error('Invalid sale currency');
               return {amount:part.amount,currencyCode:part.currencyCode};
             })}];
           })),
         };
       }),
     };
+  },
+  bannerModel(data) {
+    if (!data?.saleTableOnly) return null;
+    const labels = {double:'دو تخته',single:'یک تخته',extra:'تخت اضافه',child:'کودک با تخت',small:'کودک بدون تخت',infant:'نوزاد'};
+    return {
+      sourceId: data.sourceId,
+      fields: {city:data.title, offer:data.duration, date:data.date, tagline:labels[data.bannerPriceKey]+' · نرخ نفری', feature1:data.services},
+      hotels: data.groups.map((group,index) => ({
+        id:'sale-'+index, name:group.hotels.map(h=>h.hotel).join(' / '),
+        service:group.hotels.map(h=>[h.room,h.service].filter(Boolean).join(' · ')).join(' / '),
+        price:{parts:structuredClone(group.prices[data.bannerPriceKey]?.parts || [])},unit:'ISO',stars:'',photo:'',dirty:true,
+      })),
+    };
+  },
+  bannerPrice(value) {
+    return value.parts.map(part => {
+      const [whole, fraction] = part.amount.split('.');
+      const amount = whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(fraction===undefined?'':'.'+fraction);
+      return amount+' '+({IRR:'ریال',EUR:'€',USD:'$',TRY:'TRY'}[part.currencyCode] || part.currencyCode);
+    }).join(' + ') || '—';
   },
   connect(apply) {
     let sourceId = '';

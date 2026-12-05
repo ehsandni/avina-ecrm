@@ -7,7 +7,7 @@ import type { AuthenticatedActor } from '@nora/contracts';
 import { isOptionalOperationReason } from '@nora/contracts';
 import { TicketPublicService } from '../ticket-catalog/ticket-public.service';
 import { InsuranceAutomation } from './insurance/insurance-automation';
-import { Optional } from '@nestjs/common';
+import { ForbiddenException, Optional } from '@nestjs/common';
 import { hotelPurchaseSavingsEvidence } from '@nora/contracts';
 import {
   parsePurchaseQuery,
@@ -676,7 +676,10 @@ export class ReservationsPublicService {
     branchIds: readonly string[],
     requestId?: string,
     actor?: AuthenticatedActor,
+    enforceCompanyScope = false,
   ) {
+    if (enforceCompanyScope && (!actor || !this.companyScope))
+      throw new ForbiddenException();
     const ids = actor ? await this.companyScope?.ids(actor) : undefined;
     return this.database.client.reservationServicePurchase.findMany({
       where: {
@@ -688,6 +691,7 @@ export class ReservationsPublicService {
       },
       select: {
         id: true,
+        intake: { select: { branchId: true } },
         currencyCode: true,
         serviceTitleSnapshot: true,
         supplierNameSnapshot: true,

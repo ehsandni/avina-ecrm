@@ -7,6 +7,7 @@ import { requestDisplayLanguage } from '../common/i18n/language';
 import { SalesProfitService } from './sales-profit.service';
 import { ForbiddenException } from '@nestjs/common';
 import { TravelWorkflowService } from '../reservations/travel-workflow.service';
+import { requiredDocumentEvidence } from '../reservations/required-document-evidence.public';
 import { ReservationTicketDocumentsService } from '../reservations/reservation-ticket-documents';
 import { isFloatingSalesContract } from '@nora/contracts';
 import { FinanceDeliveryService } from '../finance/document-delivery/finance-delivery.module';
@@ -124,12 +125,16 @@ export class SalesController {
     );
     return {
       data: {
+        contractStatus: contract.status,
         deliverable:
           authorization.approved &&
-          !['CANCELLED', 'DRAFT', 'PENDING_CONFIRMATION'].includes(
-            contract.status,
-          ) &&
+          contract.status !== 'CANCELLED' &&
           intake.workflow.supplierStatus !== 'CANCELLED',
+        requiredDocuments: requiredDocumentEvidence(
+          intake.snapshot,
+          intake.workflow,
+          intake.ticketDocuments,
+        ),
         financeApproved: authorization.approved,
         tickets: intake.ticketDocuments.length,
         insured: intake.workflow.insuranceIssued,
@@ -149,7 +154,11 @@ export class SalesController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { data: contract } = await this.service.detail(id, req.actor);
-    const intake = await this.travel.forContract(id, [contract.branchId]);
+    const intake = await this.travel.forContract(
+      id,
+      [contract.branchId],
+      'preview',
+    );
     const authorization = await this.delivery.readCustomerContract(
       id,
       req.actor,
@@ -183,7 +192,9 @@ export class SalesController {
       id,
       request.actor,
       traceId,
-      mode === 'reservation-preview',
+      mode === 'reservation-preview' || mode === 'sales-preview'
+        ? mode
+        : undefined,
     );
   }
 

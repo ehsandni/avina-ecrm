@@ -154,6 +154,43 @@ describe('current identity for authorized contract output', () => {
 });
 
 describe('CustomerService', () => {
+  it('reads only permitted overview identity numbers and audits the disclosure', async () => {
+    const repository = {
+      find: vi.fn().mockResolvedValue(row),
+      auditSensitiveRead: vi.fn(),
+    } as unknown as CustomerRepository;
+    const { service, contactCrypto, nationalIdProtector } =
+      createService(repository);
+    await expect(service.identityNumbers(row.id, actor)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(repository.find).not.toHaveBeenCalled();
+    vi.mocked(nationalIdProtector.decryptPassportNumber).mockReturnValue(
+      'TEST12345',
+    );
+    const reader: AuthenticatedActor = {
+      ...actor,
+      permissions: [
+        ...actor.permissions,
+        'customers.sensitive.read',
+        'ui.deny.field.customers.nationalId',
+      ],
+    };
+    await expect(service.identityNumbers(row.id, reader)).resolves.toEqual({
+      data: { nationalId: null, passportNumber: 'TEST12345' },
+    });
+    expect(repository.find).toHaveBeenCalledWith(row.id, reader.branchIds);
+    expect(nationalIdProtector.decrypt).not.toHaveBeenCalled();
+    expect(contactCrypto.decrypt).not.toHaveBeenCalled();
+    expect(repository.auditSensitiveRead).toHaveBeenCalledWith(
+      row.id,
+      reader.userId,
+      row.ownerBranchId,
+      'customer-verification',
+      undefined,
+      ['passportNumber'],
+    );
+  });
   it('uses actor-scoped receipt persistence for a contract creator without Customer permissions', async () => {
     const repository = {
       createSalesRegistration: vi.fn().mockResolvedValue(row),
@@ -1131,6 +1168,7 @@ describe('website passenger identity synchronization', () => {
   const trace = 'site:nss:passenger-sync';
   function fixture(existing: unknown = row) {
     const repository = {
+      websiteIdentityCandidates: vi.fn().mockResolvedValue([]),
       findRegistration: vi
         .fn<(...args: unknown[]) => Promise<unknown>>()
         .mockResolvedValue(existing),

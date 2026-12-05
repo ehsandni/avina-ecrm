@@ -1,3 +1,4 @@
+import { SeoWorker } from './seo-worker';
 import { TelephonyWorker } from './telephony-worker';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -18,6 +19,11 @@ import { WorkerHealthServer } from './worker-health-server';
       validationSchema: environmentValidationSchema,
     }),
   ],
-  providers: [TelephonyWorker, WorkerHealthService, WorkerHealthServer],
+  providers: [
+    SeoWorker,
+    TelephonyWorker,
+    WorkerHealthService,
+    WorkerHealthServer,
+  ],
 })
 export class WorkerModule {}

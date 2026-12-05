@@ -1,6 +1,7 @@
 'use client';
 import { ReservationInsuranceDocuments } from '@/modules/reservations/components/reservation-insurance-documents';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { salesApi } from '../api/client';
 import { isFloatingSalesContract } from '@nora/contracts';
 import type {
   ReservationIntakeV1,
@@ -70,6 +71,9 @@ export function SalesTravelDocuments({
   className?: string;
   label?: string;
 }) {
+  const [readiness, setReadiness] =
+    useState<Awaited<ReturnType<typeof salesApi.documentReadiness>>['data']>();
+  const request = useRef(0);
   const [intake, setIntake] = useState<Intake>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,21 +81,29 @@ export function SalesTravelDocuments({
   const [unbranded, setUnbranded] = useState(false);
   const [open, setOpen] = useState(false);
   async function load(showTicket = false) {
+    const version = ++request.current;
+    setOpen(true);
+    setReadiness(undefined);
     setBusy(true);
     setError('');
     setIntake(undefined);
     setTicket(false);
     try {
+      const { data: status } = await salesApi.documentReadiness(contractId);
+      if (request.current !== version) return;
+      setReadiness(status);
+      if (!status.deliverable) return;
       const { data } = await travelRequest<{ data: Intake }>(
         `sales/contracts/${contractId}/travel-documents`,
       );
+      if (request.current !== version) return;
       setIntake(data);
-      setOpen(true);
       setTicket(showTicket);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'مدارک در دسترس نیست.');
+      if (request.current === version)
+        setError(e instanceof Error ? e.message : 'مدارک در دسترس نیست.');
     } finally {
-      setBusy(false);
+      if (request.current === version) setBusy(false);
     }
   }
   return (
@@ -105,16 +117,14 @@ export function SalesTravelDocuments({
       >
         {label}
       </Button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+
       <Dialog
         open={open}
         onOpenChange={(value) => {
           setOpen(value);
           if (!value) {
+            request.current++;
+            setBusy(false);
             setIntake(undefined);
             setTicket(false);
             setUnbranded(false);
@@ -129,23 +139,50 @@ export function SalesTravelDocuments({
           <DialogDescription>
             دسترسی در هر بار دریافت با مجوز مالی کنترل می‌شود.
           </DialogDescription>
+          {busy && <p role="status">در حال دریافت اطلاعات…</p>}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {readiness && !readiness.deliverable && (
+            <section className="space-y-2 rounded-xl border p-4">
+              <p>
+                {['DRAFT', 'PENDING_CONFIRMATION'].includes(
+                  readiness.contractStatus,
+                )
+                  ? 'قرارداد در انتظار تأیید نهایی است.'
+                  : 'تحویل مدارک هنوز مجاز نیست.'}
+              </p>
+              <p>
+                {readiness.financeApproved
+                  ? 'تحویل مدارک به تأیید مالی رسیده است.'
+                  : 'تحویل مدارک در انتظار تأیید مالی است.'}
+              </p>
+              <p>
+                تعداد بلیط‌های صادرشده:{' '}
+                {readiness.tickets.toLocaleString('fa-IR')}
+              </p>
+              {readiness.voucher && <p>واچر صادر شده است.</p>}
+              {readiness.insured && <p>بیمه‌نامه صادر شده است.</p>}
+            </section>
+          )}
+          {readiness && (
+            <section
+              aria-labelledby="sales-contract-terms-title"
+              className="rounded-xl border border-border bg-muted/30 p-4"
+            >
+              <h3 id="sales-contract-terms-title" className="text-sm font-bold">
+                مفاد قرارداد
+              </h3>
+              <p className="mt-1 mb-3 text-xs text-muted-foreground">
+                نسخهٔ مرجع مفاد قرارداد را می‌توانید دریافت کنید.
+              </p>
+              <SalesContractTermsDownload />
+            </section>
+          )}
           {intake && (
             <>
-              <section
-                aria-labelledby="sales-contract-terms-title"
-                className="rounded-xl border border-border bg-muted/30 p-4"
-              >
-                <h3
-                  id="sales-contract-terms-title"
-                  className="text-sm font-bold"
-                >
-                  مفاد قرارداد
-                </h3>
-                <p className="mt-1 mb-3 text-xs text-muted-foreground">
-                  نسخهٔ مرجع مفاد قرارداد را می‌توانید دریافت کنید.
-                </p>
-                <SalesContractTermsDownload />
-              </section>
               {intake.snapshot.serviceSelections.some(
                 (service) => service.kind === 'INSURANCE',
               ) && <ReservationInsuranceDocuments id={contractId} sales />}

@@ -69,9 +69,14 @@ export function ReservationResponsibility({ id }: { id: string }) {
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true,
-      running = false;
+      running = false,
+      refreshPending = false;
     const refresh = async () => {
-      if (running || document.visibilityState === 'hidden') return;
+      if (!active || document.visibilityState === 'hidden') return;
+      if (running) {
+        refreshPending = true;
+        return;
+      }
       running = true;
       try {
         const result = await travelRequest<{
@@ -85,6 +90,10 @@ export function ReservationResponsibility({ id }: { id: string }) {
         if (active) setError('وضعیت تحویل و مسئول عملیات دریافت نشد.');
       } finally {
         running = false;
+        if (refreshPending) {
+          refreshPending = false;
+          void refresh();
+        }
       }
     };
     void refresh();

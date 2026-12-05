@@ -6,6 +6,34 @@ import { ownerRecordRequest } from './owner-record-intent';
 import { runOwnerRecordReport } from './owner-record-report';
 const actor = { permissions: [...IAM_PERMISSION_CODES], branchIds: ['west'] };
 const context = { selection: 'ALL' };
+it.each([
+  ['تعداد بلیت‌های صادرشده چنده؟', 'issuedTickets'],
+  ['فهرست واچرهای هتل رو بده', 'hotelVouchers'],
+  ['تعداد بلیت‌های باطل‌شده رو به تفکیک شعبه و در کل بده', 'voidedTickets'],
+  ['فهرست تماس‌های ارجاعی به واحد ویزا رو بده', 'visaUnit'],
+  ['تعداد قراردادهای دارای خدمت ویزا چنده؟', 'visaContracts'],
+  ['فهرست کارهای باز رو بده', 'openWork'],
+])('uses the specific registered report for %s', (q, subject) => {
+  expect(planQuestion(q)).toEqual([{ kind: 'records', question: q }]);
+  expect(ownerRecordRequest(q)?.subject).toBe(subject);
+});
+
+it.each(['تعداد بلیت‌های باطل‌شده چنده؟', 'تعداد وظایف واحد ویزا چنده؟'])(
+  'explains an unrecorded event without counting unrelated rows for %s',
+  async (q) => {
+    const read = vi.fn();
+    const part = await runOwnerRecordReport(
+      q,
+      ownerRecordRequest(q)!,
+      actor,
+      context,
+      read,
+    );
+    expect(part.status).toBe('unavailable');
+    expect(part.text).toContain('نورا');
+    expect(read).not.toHaveBeenCalled();
+  },
+);
 it('routes each role reporting scenario to a data reader and preserves its qualifications', () => {
   const corpus = readFileSync(
     new URL(
@@ -397,4 +425,166 @@ it('scans all authorized contract pages even when the first yields no website or
   expect(a.status).toBe('answer');
   expect(a.text).toContain('۱');
   expect(read).toHaveBeenLastCalledWith('/sales/website-order-report?page=2');
+});
+
+it.each([
+  'الان تعداد پرداخت‌های خرید چنده؟',
+  'الان تعداد پرداخت‌های تأمین‌کنندگان چنده؟',
+])('uses only actual supplier transactions for %s', async (q) => {
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      { id: 'tx-1', branchId: 'west' },
+      { id: 'tx-2', branchId: 'west' },
+    ],
+    observedAt: '2026-11-29T06:00:00.000Z',
+  });
+  const result = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    actor,
+    context,
+    read,
+  );
+  expect(read).toHaveBeenCalledWith('/finance/reports/supplier-transactions');
+  expect(result).toMatchObject({
+    status: 'answer',
+    source: 'finance/reports/supplier-transactions',
+    observedAt: '2026-11-29T06:00:00.000Z',
+  });
+  expect(result.text).toContain('۲');
+});
+it('shows the allocation row identities rather than a service or contract identifier', async () => {
+  const q =
+    'فهرست تخصیص‌های مسافر به پرواز رو بده؛ اگه بیشتر از ده مورده ده مورد اول رو به ترتیب شناسه با تعداد کل نشون بده.';
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      {
+        id: 'contract',
+        contractNumber: 'example',
+        branchId: 'west',
+        settlementStatus: 'UNPAID',
+        balances: [],
+        allocationRows: [{ id: 'allocation-b' }, { id: 'allocation-a' }],
+      },
+    ],
+    meta: { page: 1, total: 1 },
+  });
+  const result = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    actor,
+    context,
+    read,
+  );
+  expect(read.mock.calls[0]?.[0]).toContain(
+    'reportProjection=FLIGHT_ALLOCATIONS',
+  );
+  expect(result.text).toContain('allocation-a — example');
+  expect(result.text.indexOf('allocation-a')).toBeLessThan(
+    result.text.indexOf('allocation-b'),
+  );
+});
+
+it('keeps proven issuer totals visible without assigning inaccessible rows to a company', async () => {
+  const q = 'شرکت‌ها رو به ترتیب تعداد بیمه‌نامه‌های مسافرتی مرتب کن';
+  const insurance = (id: string, contractId: string) => ({
+    id,
+    contractId,
+    branchId: 'west',
+    contractNumber: 'Q',
+    policyNumber: null,
+    status: 'ISSUED',
+  });
+  const contract = (
+    id: string,
+    issuerCompany: { id: string; persianName: string } | null,
+  ) => ({
+    id,
+    contractNumber: 'Q',
+    branchId: 'west',
+    settlementStatus: 'UNPAID',
+    issuerCompany,
+    balances: [],
+  });
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({
+      page: 1,
+      count: 3,
+      data: [
+        insurance('p1', 'visible'),
+        insurance('p2', 'no-issuer'),
+        insurance('p3', 'unavailable'),
+      ],
+    })
+    .mockResolvedValueOnce({
+      data: [
+        contract('visible', { id: 'c', persianName: 'شرکت نمونه' }),
+        contract('no-issuer', null),
+      ],
+      meta: { page: 1, total: 2 },
+    });
+  const result = await runOwnerRecordReport(
+    q,
+    ownerRecordRequest(q)!,
+    actor,
+    context,
+    read,
+  );
+  expect(result.status).toBe('partial');
+  for (const line of [
+    'شرکت نمونه — ۱',
+    'بدون شرکت — ۱',
+    'مالکیت شرکت نامشخص در منبع — ۱',
+  ])
+    expect(result.text).toContain(line);
+  expect(result.text).not.toContain('unavailable');
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it('reads distinct contract/hotel pairs through the native register and retains the observation cutoff', async () => {
+  const question = 'الان تعداد رزروهای هتل چنده؟';
+  const row = {
+    id: 'contract',
+    contractNumber: 'example',
+    branchId: 'west',
+    settlementStatus: 'UNPAID',
+    balances: [],
+    confirmedAt: '2026-01-01T00:00:00.000Z',
+    bookedHotels: [
+      { hotelId: 'a', hotelNameSnapshot: 'نمونه' },
+      { hotelId: 'b', hotelNameSnapshot: 'نمونه' },
+    ],
+  };
+  const read = vi.fn().mockResolvedValue({
+    data: [
+      row,
+      { ...row, id: 'future', confirmedAt: '2999-01-01T00:00:00.000Z' },
+    ],
+    meta: { page: 1, total: 2 },
+  });
+  const req = ownerRecordRequest(question)!;
+  expect(req.subject).toBe('hotelReservations');
+  const result = await runOwnerRecordReport(
+    question,
+    req,
+    actor,
+    context,
+    read,
+  );
+  expect(result.status).toBe('answer');
+  expect(result.text).toContain('۲');
+  expect(result.source).toBe('sales/contracts (finalized hotels)');
+  const query = new URL(read.mock.calls[0]?.[0], 'https://example.invalid')
+    .searchParams;
+  expect(query.get('reportProjection')).toBe('FINALIZED_HOTELS');
+  expect(query.get('recordSet')).toBe('REGISTERED');
+  expect(query.get('createdTo')).toBe(result.observedAt);
+  const noEvidence = vi.fn().mockResolvedValue({
+    data: [{ ...row, bookedHotels: undefined }],
+    meta: { page: 1, total: 1 },
+  });
+  await expect(
+    runOwnerRecordReport(question, req, actor, context, noEvidence),
+  ).rejects.toThrow('INCOMPLETE_HOTEL_BOOKINGS');
 });

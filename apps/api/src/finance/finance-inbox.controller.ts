@@ -102,11 +102,22 @@ export class FinanceInboxController {
     return this.inbox.list(request.actor);
   }
 
+  @Get('reports/supplier-transactions')
+  @RequirePermissions('finance.read', 'legal-entity.aggregate.read')
+  @Header('Cache-Control', 'private, no-store')
+  reportSupplierTransactions(@Req() request: AuthenticatedRequest) {
+    return this.inbox.supplierTransactionRecords(request.actor);
+  }
+
   @Get('reports/sales-receipts')
   @RequirePermissions('finance.read')
   @Header('Cache-Control', 'private, no-store')
-  reportSalesReceipts(@Req() request: AuthenticatedRequest) {
-    return this.inbox.salesReceiptRecords(request.actor);
+  reportSalesReceipts(
+    @Req() request: AuthenticatedRequest,
+    @Query('fromUtc') fromUtc?: string,
+    @Query('untilUtc') untilUtc?: string,
+  ) {
+    return this.inbox.salesReceiptRecords(request.actor, { fromUtc, untilUtc });
   }
 
   @Post('inbox/purchase-reviews/:type/:id/decision')

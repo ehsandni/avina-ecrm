@@ -102,7 +102,10 @@ describe('reservation mutation responsibility', () => {
 });
 
 function summaryFixture() {
-  const detail = vi.fn().mockResolvedValue({ branchId: 'allowed' });
+  const detail = vi
+    .fn()
+    .mockResolvedValue({ branchId: 'allowed', contractId: 'contract' });
+  const correction = vi.fn().mockResolvedValue(null);
   const read = vi.fn().mockResolvedValue({
     approved: true,
     updatedAt: '2026-09-29T08:00:00.000Z',
@@ -122,6 +125,7 @@ function summaryFixture() {
       ['finance', 'Financial responsible'],
       ['files', 'File responsible'],
       ['reservation', 'Reservation responsible'],
+      ['editor', 'Contract editor'],
     ]),
   );
   const controller = new ReservationRequestsController(
@@ -135,13 +139,40 @@ function summaryFixture() {
       latestReservationOperation: latest,
       reservationResponsibilityNames: names,
     } as never,
+    { latestContractCorrection: correction } as never,
   );
   const request = {
     actor: { permissions: ['reservations.read'], branchIds: ['allowed'] },
   } as never;
-  return { controller, request, detail, read, latest, historical, names };
+  return {
+    controller,
+    request,
+    detail,
+    read,
+    latest,
+    historical,
+    correction,
+    names,
+  };
 }
 describe('authorized compact operation summary', () => {
+  it('uses the editor and server timestamp when a saved contract correction is newer', async () => {
+    const s = summaryFixture();
+    s.correction.mockResolvedValue({
+      actorUserId: 'editor',
+      occurredAt: new Date('2026-09-29T11:00:00Z'),
+    });
+    const { data } = await s.controller.operationSummary('intake', s.request);
+    expect(s.correction).toHaveBeenCalledWith(
+      'contract',
+      'allowed',
+      expect.anything(),
+    );
+    expect(data.lastOperation).toEqual({
+      actorName: 'Contract editor',
+      occurredAt: '2026-09-29T11:00:00.000Z',
+    });
+  });
   it('shows independent Finance approval and latest reservation actor with server times', async () => {
     const s = summaryFixture();
     const { data } = await s.controller.operationSummary('intake', s.request);
@@ -199,6 +230,7 @@ describe('authorized compact operation summary', () => {
       s.controller.operationSummary('intake', s.request),
     ).rejects.toThrow(NotFoundException);
     expect(s.read).not.toHaveBeenCalled();
+    expect(s.correction).not.toHaveBeenCalled();
     expect(s.names).not.toHaveBeenCalled();
   });
 });

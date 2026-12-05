@@ -24,6 +24,7 @@ describe('Customers HTTP integration', () => {
       meta: { page: 1, pageSize: 25, total: 0 },
     }),
     create: vi.fn().mockResolvedValue({ data: { id: 'customer-id' } }),
+    remove: vi.fn().mockResolvedValue({ data: { id: 'customer-id' } }),
     detail: vi.fn().mockResolvedValue({ data: { id: 'customer-id' } }),
     statusHistory: vi.fn().mockResolvedValue({ data: [] }),
     activity: vi.fn().mockResolvedValue({ data: [] }),
@@ -61,6 +62,28 @@ describe('Customers HTTP integration', () => {
   afterEach(async () => {
     if (app) await app.close();
     vi.clearAllMocks();
+  });
+
+  it('requires a valid ID and positive version to permanently delete a dossier', async () => {
+    const id = '44444444-4444-4444-8444-444444444444';
+    const endpoint = '/api/v1/customers/';
+    for (const [target, version] of [
+      [id, 0],
+      ['invalid', 2],
+    ] as const) {
+      await request(app.getHttpServer())
+        .delete(endpoint + target)
+        .set('Cookie', 'nora_access=test')
+        .send({ version })
+        .expect(400);
+    }
+    expect(service.remove).not.toHaveBeenCalled();
+    await request(app.getHttpServer())
+      .delete(endpoint + id)
+      .set('Cookie', 'nora_access=test')
+      .send({ version: 2 })
+      .expect(200);
+    expect(service.remove).toHaveBeenCalledWith(id, 2, actor, undefined);
   });
 
   it('serves the versioned list route with actor context', async () => {
