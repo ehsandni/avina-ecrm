@@ -139,7 +139,9 @@ export function ReferencePicker({
             }
             disabled={!enabled}
             remote
-            minDropdownWidth={resource === 'aircraft-types' ? 240 : undefined}
+            {...(resource === 'aircraft-types'
+              ? { minDropdownWidth: 240 }
+              : {})}
             options={(current?.rows ?? []).map((row) => ({
               value: row.id,
               label: ticketReferenceDisplayName(row),

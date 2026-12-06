@@ -13857,6 +13857,10 @@ PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and
 
 Reserve the Site Management tour summary and its group model. Owner authorizes develop merge.
 
+## PACKAGE-TICKET-CALENDAR-DOTS-1206 — PC-A
+
+Reserve the tour departure date indicators, bounded calendar-range lookup and focused tests. Owner authorizes develop merge.
+
 ## CHARTER-VALID-DATE-FILTER-1201 — PC-A — READY_FOR_CI
 
 Reserve the charter flight grid date controls, interaction test and generated workflow fingerprint. Owner authorizes develop merge.

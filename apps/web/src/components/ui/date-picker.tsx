@@ -31,7 +31,10 @@ function formatCalendarNumber(value: number, system: CalendarSystem): string {
   }).format(value);
 }
 
+export type CalendarDateRange = { start: string; end: string };
+
 export interface DatePickerProps {
+  onVisibleDateRangeChange?: (range: CalendarDateRange) => void;
   filterCalendar?: boolean;
   availableDates?: readonly string[];
   markedDates?: readonly string[];
@@ -78,6 +81,7 @@ export function DatePicker({
   name,
   onChange,
   onCalendarSystemChange,
+  onVisibleDateRangeChange,
   placeholder = 'انتخاب تاریخ',
   readOnly,
   required,
@@ -118,6 +122,12 @@ export function DatePicker({
   const selectedDate = currentValue.slice(0, 10);
 
   const days = calendarMonthDays(anchor, calendarSystem);
+  const visibleStart = days[0]?.isoDate;
+  const visibleEnd = days.at(-1)?.isoDate;
+  React.useEffect(() => {
+    if (open && calendarView === 'days' && visibleStart && visibleEnd)
+      onVisibleDateRangeChange?.({ start: visibleStart, end: visibleEnd });
+  }, [open, calendarView, visibleStart, visibleEnd, onVisibleDateRangeChange]);
   const calendarEnglish = filterCalendar
     ? calendarSystem === 'gregorian'
     : english;

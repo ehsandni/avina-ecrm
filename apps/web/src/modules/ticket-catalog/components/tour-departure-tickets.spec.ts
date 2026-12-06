@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TicketOfferV1 } from '@nora/contracts';
-import { loadTourDepartureTickets } from './tour-departure-tickets';
+import {
+  loadTourDepartureTickets,
+  tourCalendarTicketDays,
+} from './tour-departure-tickets';
 
 const pack = {
   originId: 'tehran',
@@ -56,4 +59,32 @@ describe('dated tour inventory', () => {
       ['kish', 'tehran', '2036-01-18'],
     ]);
   });
+});
+
+it('marks active tickets on the visible return calendar before a return day is selected', async () => {
+  const valid = {
+    branchId: 'niyayesh',
+    status: 'ACTIVE',
+    departureAt: '2030-01-09T22:00:00Z',
+  } as TicketOfferV1;
+  const search = vi
+    .fn()
+    .mockResolvedValue([
+      valid,
+      valid,
+      { ...valid, status: 'PAUSED', departureAt: '2030-01-11T09:00:00Z' },
+      { ...valid, branchId: 'hq', departureAt: '2030-01-12T09:00:00Z' },
+    ]);
+  const range = { start: '2029-12-30', end: '2030-02-09' };
+  expect(await tourCalendarTicketDays(pack, 'back', range, search)).toEqual([
+    '2030-01-10',
+  ]);
+  expect(search).toHaveBeenCalledWith('kish', 'tehran', range.start, range.end);
+  await tourCalendarTicketDays(pack, 'out', range, search);
+  expect(search).toHaveBeenLastCalledWith(
+    'tehran',
+    'kish',
+    range.start,
+    range.end,
+  );
 });
