@@ -497,17 +497,15 @@ it('reuses active room types and links a newly imported type only once per name'
   const tx = {
     $queryRaw: vi.fn(),
     masterRoomType: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'standard',
-            name: 'استاندارد',
-            englishName: 'Standard Room',
-            code: 'STD',
-            isActive: true,
-          },
-        ]),
+      findMany: vi.fn().mockResolvedValue([
+        {
+          id: 'standard',
+          name: 'استاندارد',
+          englishName: 'Standard Room',
+          code: 'STD',
+          isActive: true,
+        },
+      ]),
       upsert,
     },
     masterHotelRoomType: { createMany },
