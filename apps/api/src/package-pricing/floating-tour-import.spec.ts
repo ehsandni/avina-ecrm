@@ -198,11 +198,58 @@ it('uses the configured destination count for merged Excel groups', () => {
   expect(template[1]?.[5]?.mergedRows).toEqual({ first: 2, last: 5 });
 });
 it('reads the actual customer template, keeping guide content out of data', () => {
+  const currentHeaders = [...headers];
+  [currentHeaders[3], currentHeaders[4]] = ['service', 'room'];
   expect(
     readFloatingWorkbook(
       readFileSync('../web/public/templates/floating-tour-price.xlsx'),
     )[0]?.map((v) => v.value),
-  ).toEqual(headers);
+  ).toEqual(currentHeaders);
+});
+it.each([false, true])(
+  'imports room and service by header (swapped: %s)',
+  (swapped) => {
+    const workbook = book();
+    if (swapped) {
+      for (const row of workbook) [row[3], row[4]] = [row[4]!, row[3]!];
+    }
+    const result = parseFloatingRows(workbook, options, tour, hotels);
+    expect(result).toEqual(parseFloatingRows(book(), options, tour, hotels));
+    expect(result[0]?.stays[0]).toMatchObject({
+      room: 'Standard',
+      service: 'UALL',
+    });
+  },
+);
+
+it('generates service before room for ordinary and combined templates', () => {
+  for (const count of [1, 2, 3]) {
+    const workbook = readFloatingWorkbook(
+      buildFloatingTourTemplate(tour, count),
+    );
+    expect(workbook[0]?.slice(3, 5).map((cell) => cell.value)).toEqual([
+      'service',
+      'room',
+    ]);
+    const values: Record<string, string> = {
+      departure_date: '2027-01-12',
+      hotel_name: 'Hotel One',
+      service: 'UALL',
+      room: 'Deluxe',
+      DBL: '€300',
+    };
+    const cells = workbook[0]!.map((cell) => c(values[cell.value] ?? ''));
+    const parsed = parseFloatingRows(
+      [workbook[0]!, cells],
+      options,
+      tour,
+      hotels,
+    );
+    expect(parsed[0]?.stays[0]).toMatchObject({
+      room: 'Deluxe',
+      service: 'UALL',
+    });
+  }
 });
 it('keeps DBL per person, combines currencies, and does not invent blank groups', () => {
   const row = parseFloatingRows(book(), options, tour, hotels)[0]!;
@@ -492,12 +539,12 @@ function mergedWorkbook(
     B2: 'Hotel One',
     B3: 'Hotel Two',
     B4: 'Hotel Three',
-    D2: 'Standard',
-    D3: 'Suite',
-    D4: 'Sea View',
-    E2: 'UALL',
-    E3: 'BB',
-    E4: 'ALL',
+    E2: 'Standard',
+    E3: 'Suite',
+    E4: 'Sea View',
+    D2: 'UALL',
+    D3: 'BB',
+    D4: 'ALL',
     F2: '300 EUR',
     G2: '500 EUR',
     K2: '1000000',

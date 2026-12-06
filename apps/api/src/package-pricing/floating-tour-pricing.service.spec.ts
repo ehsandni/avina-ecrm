@@ -42,8 +42,8 @@ function workbook(date = '2026-08-01', hotel = 'Hotel One', price = '€300') {
     date,
     hotel,
     '',
-    'Standard',
     'UALL',
+    'Standard',
     price,
     '',
     '',
@@ -647,7 +647,7 @@ it('sorts by full DBL equivalent rather than the Excel order or the foreign comp
   const f = fixture(),
     base = unzipSync(workbook('2026-08-01', 'Hotel Two', '€400'));
   const row =
-    '<row r="3"><c r="A3" t="inlineStr"><is><t>2026-08-01</t></is></c><c r="B3" t="inlineStr"><is><t>Hotel One</t></is></c><c r="D3" t="inlineStr"><is><t>Standard</t></is></c><c r="F3" t="inlineStr"><is><t>€200</t></is></c><c r="K3" t="inlineStr"><is><t>50000000</t></is></c></row>';
+    '<row r="3"><c r="A3" t="inlineStr"><is><t>2026-08-01</t></is></c><c r="B3" t="inlineStr"><is><t>Hotel One</t></is></c><c r="E3" t="inlineStr"><is><t>Standard</t></is></c><c r="F3" t="inlineStr"><is><t>€200</t></is></c><c r="K3" t="inlineStr"><is><t>50000000</t></is></c></row>';
   const bytes = zipSync({
     ...base,
     'xl/worksheets/sheet1.xml': strToU8(
