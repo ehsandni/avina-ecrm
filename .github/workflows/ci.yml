@@ -228,6 +228,11 @@ jobs:
           pnpm --filter @nora/database db:seed
           pnpm --filter @nora/database db:seed
 
+      - name: Prove floating website publication constraints preserve existing rows
+        env:
+          WEBSITE_PUBLICATION_POSTGRES_TEST: '1'
+        run: pnpm --filter @nora/database exec vitest run test/website-floating-publication-postgres.spec.ts
+
       - name: Prove IAM user unit and company branch data upgrades
         env:
           IAM_USER_UNIT_TEST: '1'
