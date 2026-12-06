@@ -3,6 +3,8 @@ import {
   playbookPolicy,
   playbookSchema,
   playbookFormat,
+  groundedArticle,
+  playbookExcerpts,
   matchesPlaybookSchema,
 } from './seo-playbook.mjs';
 import { timingSafeEqual } from 'node:crypto';
@@ -253,7 +255,7 @@ export function seoComposer(
             body: JSON.stringify({
               model: 'openai/gpt-oss-120b',
               temperature: 0.3,
-              max_completion_tokens: 5000,
+              max_completion_tokens: input.mode === 'playbook' ? 2300 : 5000,
               reasoning_effort: 'low',
               response_format: responseFormat,
               messages: [
@@ -264,6 +266,13 @@ export function seoComposer(
           },
         );
         if (!response.ok) {
+          console.warn(
+            JSON.stringify({
+              event: 'seo.model.upstream',
+              status: response.status,
+              mode: input.mode ?? 'editorial',
+            }),
+          );
           await response.body?.cancel();
           throw new ServiceError(
             response.status === 429 ? 429 : 503,
@@ -290,15 +299,17 @@ export function seoComposer(
       }
       if (input.mode === 'playbook') {
         const schema = playbookSchema(input.kind);
-        const value = await ask(
-          playbookPolicy,
-          {
-            workflow: input.instructions,
-            evidence: input.evidence,
-            schema,
-          },
-          playbookFormat(input.kind, input.evidence),
-        );
+        const value = ['compose', 'revise'].includes(input.kind)
+          ? await groundedArticle(input, ask)
+          : await ask(
+              playbookPolicy,
+              {
+                workflow: playbookExcerpts(input.instructions),
+                evidence: input.evidence,
+                schema,
+              },
+              playbookFormat(input.kind, input.evidence),
+            );
         if (!matchesPlaybookSchema(schema, value)) modelError();
         return { value, provider: 'Groq', model: 'openai/gpt-oss-120b' };
       }

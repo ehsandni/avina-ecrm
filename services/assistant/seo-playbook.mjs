@@ -132,3 +132,140 @@ export function playbookFormat(kind, evidence) {
     },
   };
 }
+
+// Keep the model's choices attached to the text fetched by the research runner.
+export async function groundedArticle(input, ask) {
+  const { evidence } = input;
+  const empty = {
+    action: 'reply',
+    kind: 'article',
+    reply: 'شواهد کافی برای نگارش این موضوع پیدا نشد.',
+    title: '',
+    slug: '',
+    body: '',
+    summary: '',
+    metaTitle: '',
+    metaDescription: '',
+    sources: [],
+    evidence: [],
+  };
+  const references = [];
+  for (const page of (evidence.pages || []).slice(0, 5)) {
+    const sentences = page.passage
+      .split(/(?<=[.!?؟؛])\s+|\n+/u)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 20);
+    const pick = [
+      ...sentences.slice(0, 7),
+      ...sentences
+        .slice(7)
+        .filter((s) => s.length >= 65)
+        .slice(0, 4),
+    ];
+    for (const sentence of pick)
+      references.push({
+        id: references.length + 1,
+        source: page.id,
+        quote: sentence.slice(0, 245),
+      });
+  }
+  if (new Set(references.map((r) => r.source)).size < 2) return empty;
+  const related = (evidence.context || [])
+    .map((p) => ({ ...p, ...p.data }))
+    .filter((p) => p.url && p.state !== 'draft')
+    .slice(0, 12);
+  const number = { type: 'integer' };
+  const schema = fields({
+    action: { type: 'string', enum: ['compose', 'reply'] },
+    title: string,
+    slug: string,
+    summary: string,
+    metaTitle: string,
+    metaDescription: string,
+    sections: {
+      type: 'array',
+      items: fields({ text: string, reference: number }),
+    },
+    related: { type: 'array', items: number },
+  });
+  const result = await ask(
+    playbookPolicy +
+      ' Write an original article in clear Persian for an Iranian traveller. Never generalise foreign legal rules. No HTML, URLs, citation marks or bibliography in section text. Select one supplied numeric reference supporting each section. If the sources are insufficient use action reply. Choose at least one relevant existing internal link by its number when available. Create a short ASCII slug. Title <= 120 characters, summary 30-220, metaTitle <= 60, metaDescription 30-140.',
+    {
+      workflow: playbookExcerpts(input.instructions),
+      topic: evidence.topic,
+      sources: (evidence.pages || [])
+        .slice(0, 5)
+        .map((p) => ({ id: p.id, title: p.title, publisher: p.publisher })),
+      references,
+      internalLinks: related.map((p, i) => ({ number: i + 1, title: p.title })),
+    },
+    {
+      type: 'json_schema',
+      json_schema: { name: 'sourced_travel_brief', strict: true, schema },
+    },
+  );
+  if (result?.action !== 'compose' || !Array.isArray(result.sections))
+    return empty;
+  const citations = new Map(),
+    blocks = [];
+  for (const section of result.sections.slice(0, 24)) {
+    const ref = references.find((r) => r.id === section.reference);
+    if (
+      !ref ||
+      typeof section.text !== 'string' ||
+      section.text.trim().length < 15
+    )
+      return empty;
+    if (!citations.has(ref.source))
+      citations.set(ref.source, { id: ref.source, quote: ref.quote });
+    blocks.push(section.text.trim() + ' [' + ref.source + ']');
+  }
+  if (citations.size < 2) return empty;
+  const used = [...new Set(result.related || [])]
+    .map((n) => related[n - 1])
+    .filter(Boolean)
+    .slice(0, 3);
+  if (related.length && !used.length) return empty;
+  if (used.length)
+    blocks.push(
+      used
+        .map(
+          (p) =>
+            '[' +
+            String(p.title || 'مطالعهٔ بیشتر').replace(/[\[\]\n]/gu, ' ') +
+            '](' +
+            p.url +
+            ')',
+        )
+        .join(' · '),
+    );
+  return {
+    action: 'compose',
+    reply: 'پیش‌نویس برای بازبینی آماده شد.',
+    kind:
+      evidence.target?.kind === 'guide' && input.site === 'nss'
+        ? 'guide'
+        : 'article',
+    title: result.title,
+    slug: result.slug,
+    body: blocks.join('\n\n'),
+    summary: result.summary,
+    metaTitle: result.metaTitle,
+    metaDescription: result.metaDescription,
+    sources: used.map((p) => p.url),
+    evidence: [...citations.values()],
+  };
+}
+
+export function playbookExcerpts(instructions) {
+  return instructions.map((s) =>
+    s.length <= 2200
+      ? s
+      : s
+          .split('\n')
+          .filter((l) => /^#|^\s*[-*\d]/u.test(l))
+          .join('\n')
+          .slice(0, 2200),
+  );
+}
