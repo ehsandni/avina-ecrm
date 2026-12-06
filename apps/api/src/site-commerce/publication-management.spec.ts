@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AuthenticatedActor } from '@nora/contracts';
+import { packageRoomCode, type AuthenticatedActor } from '@nora/contracts';
 import { createHmac } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
+import type * as PackageTourPricingModule from '../package-pricing/package-tour-pricing.service';
 import { SiteCommerceService } from './site-commerce.service';
 import { commerceSites } from './commerce-sites';
 // Dependencies are injected below; unit publication tests must not start the application graph.
@@ -44,7 +45,7 @@ const actor = {
   branchIds: ['branch-a'],
   permissions: ['ticket_catalog.manage'],
 } as AuthenticatedActor;
-function setup(storageRoot?: string) {
+function setup(storageRoot?: string, packagePricing?: unknown) {
   vi.stubEnv(
     'SITE_COMMERCE_BINDINGS',
     JSON.stringify({
@@ -116,11 +117,11 @@ function setup(storageRoot?: string) {
     db as never,
     tickets as never,
     tours as never,
-    {
+    (packagePricing ?? {
       websitePublicationCandidates: vi
         .fn()
         .mockResolvedValue({ data: ['tour-a', 'id'] }),
-    } as never,
+    }) as never,
     { cancelledWebsiteContracts: vi.fn().mockResolvedValue([]) } as never,
     {} as never,
     references as never,
@@ -950,4 +951,115 @@ it('stores per-site tour edits on the publication rather than the canonical tour
   );
   expect(result.data).toMatchObject({ presentation, enabled: false });
   expect(f.tours.pricingDeparture).toHaveBeenCalledWith('tour-a', ['branch-a']);
+});
+
+it('publishes the charter Excel departure with its actual saved room quote in the site catalog', async () => {
+  const { PackageTourPricingService } = await vi.importActual<
+    typeof PackageTourPricingModule
+  >('../package-pricing/package-tour-pricing.service');
+  const { CharterExcelPricingService } =
+    await import('../package-pricing/charter-excel-pricing.service');
+  const tour = {
+    id: 'resource',
+    branchId: 'branch-a',
+    version: 3,
+    startsOn: '2090-11-20',
+    endsOn: '2090-11-27',
+    remainingCapacity: 5,
+    outbound: {
+      id: 'offer',
+      originId: 'origin',
+      destinationId: 'destination',
+      supplyType: 'COMPANY',
+    },
+    package: { hotelIds: [], definition: {} },
+    excelPriceVersions: [{ tourVersion: 3 }],
+  };
+  const sale = {
+    hotelId: 'hotel',
+    hotelName: 'Fixture Hotel',
+    roomTypeName: 'Standard Room',
+    roomCode: packageRoomCode({
+      roomTypeId: 'room',
+      adults: 2,
+      childAges: [],
+      board: 'BB',
+    }),
+    checkIn: tour.startsOn,
+    checkOut: tour.endsOn,
+    prices: [
+      { currencyCode: 'EUR', amount: '310.00' },
+      { currencyCode: 'IRR', amount: '1018000000' },
+    ],
+  };
+  const database = {
+    client: {
+      packagePricingTourDraft: { findMany: vi.fn().mockResolvedValue([]) },
+      tourDeparture: { findMany: vi.fn().mockResolvedValue([tour]) },
+      packagePricingCharterExcelVersion: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: 'excel-version',
+          tourVersion: 3,
+          rows: { sales: [sale] },
+        }),
+      },
+    },
+  };
+  const pricing = { tourCostGrid: vi.fn().mockResolvedValue({ tour }) };
+  const charter = new CharterExcelPricingService(
+    database as never,
+    pricing as never,
+    {} as never,
+  );
+  const packages = new PackageTourPricingService(
+    database as never,
+    pricing as never,
+    charter,
+  );
+  const f = setup(undefined, packages);
+  f.tours.pricingDeparture.mockResolvedValue(tour);
+  f.tickets.websiteOffer.mockResolvedValue(tour.outbound);
+  f.references.detail.mockImplementation(
+    async (resource: string, id: string) => ({
+      data:
+        resource === 'cities'
+          ? { name: id, attributes: { countryId: id } }
+          : { code: id === 'origin' ? 'IR' : 'TR' },
+    }),
+  );
+  expect(await packages.websitePublicationCandidates(actor)).toEqual({
+    data: [tour.id],
+  });
+  const result = await f.service.publish(
+    'nss',
+    'tour',
+    tour.id,
+    {
+      enabled: true,
+      version: 0,
+      branchId: 'branch-a',
+    },
+    actor,
+  );
+  expect(result.data).toMatchObject({ enabled: true, resourceId: tour.id });
+  f.publication.findMany.mockResolvedValueOnce([result.data]);
+  vi.stubEnv(
+    'SITE_COMMERCE_BINDINGS',
+    JSON.stringify({ nss: { branchId: 'branch-a', userId: 'site' } }),
+  );
+  const snapshot = await f.service.catalog('nss', {
+    ...actor,
+    userId: 'site',
+    permissions: ['sales.contracts.create'],
+  });
+  expect(snapshot.data).toEqual([
+    expect.objectContaining({
+      kind: 'tour',
+      resourceId: tour.id,
+      enabled: true,
+      salesStopped: false,
+      rooms: [{ ...sale, publicationId: 'excel-version' }],
+    }),
+  ]);
+  expect(f.references.publishedHotelProfiles).toHaveBeenCalledWith(['hotel']);
 });
