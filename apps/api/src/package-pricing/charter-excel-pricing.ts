@@ -2,7 +2,6 @@ import { BadRequestException } from '@nestjs/common';
 import {
   packageRoomCode,
   publishedSaleTotals,
-  tourStayPeriods,
   type FloatingTourMoney,
   type FloatingTourSaleRow,
   type PackagePublishedSaleV1,
@@ -40,7 +39,6 @@ export function charterExcelSales(
   tour: TourDepartureV1,
   hotels: readonly CharterExcelHotel[],
 ): CharterExcelSale[] {
-  const periods = tourStayPeriods(tour.package, tour.startsOn, tour.endsOn);
   return rows.flatMap((row) => {
     const fail = (reason: string): never => {
       throw new BadRequestException(
@@ -49,13 +47,28 @@ export function charterExcelSales(
     };
     if (row.startsOn !== tour.startsOn || row.endsOn !== tour.endsOn)
       fail('تاریخ اکسل باید با نوبت چارتر انتخاب‌شده یکی باشد.');
-    if (row.stays.length !== periods.length)
-      fail('اقامت‌های اکسل باید با مسیر نوبت چارتر یکی باشند.');
-    const stays = row.stays.map((stay, index) => {
-      const period = periods[index]!;
-      if (stay.cityId !== period.cityId || stay.nights !== period.nights)
-        fail('شهر یا تعداد شب اقامت با نوبت چارتر مطابقت ندارد.');
+    if (
+      !row.stays.length ||
+      row.stays.some(
+        (stay) => !Number.isInteger(stay.nights) || stay.nights < 1,
+      ) ||
+      row.stays.reduce((sum, stay) => sum + stay.nights, 0) !==
+        (Date.parse(tour.endsOn) - Date.parse(tour.startsOn)) / 86400000
+    )
+      fail('جمع شب‌های اقامت با نوبت چارتر مطابقت ندارد.');
+    let cursor = tour.startsOn;
+    const stays = row.stays.map((stay) => {
+      const period = {
+        checkIn: cursor,
+        checkOut: new Date(
+          Date.parse(cursor + 'T00:00:00Z') + stay.nights * 86400000,
+        )
+          .toISOString()
+          .slice(0, 10),
+      };
+      cursor = period.checkOut;
       const hotel = hotels.find((hotel) => hotel.id === stay.hotelId);
+      if (!hotel || hotel.cityId !== stay.cityId) fail('شهر هتل معتبر نیست.');
       const key = floatingHotelKey(stay.room);
       const matches =
         hotel?.roomTypes.filter(

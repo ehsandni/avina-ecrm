@@ -38,6 +38,20 @@ const selectionsSchema = Joi.object()
   .pattern(Joi.string().max(300), Joi.string().guid())
   .max(500)
   .required();
+const stayOptionsSchema = Joi.object({
+  mode: Joi.string().valid('DATED'),
+  nights: Joi.number().integer().min(1).max(365).required(),
+  combined: Joi.boolean().required(),
+  destinationNights: Joi.when('combined', {
+    is: true,
+    then: Joi.array()
+      .items(Joi.number().integer().min(1).max(365))
+      .min(2)
+      .max(10)
+      .required(),
+    otherwise: Joi.forbidden(),
+  }),
+});
 type StoredPrices = { rows: FloatingTourSaleRow[]; sales: CharterExcelSale[] };
 
 const editsSchema = Joi.array()
@@ -88,9 +102,15 @@ export class CharterExcelPricingService {
     });
   }
 
-  async template(tourId: string, actor: AuthenticatedActor) {
+  async template(tourId: string, actor: AuthenticatedActor, count?: string) {
     const { tour } = await this.pricing.tourCostGrid(tourId, actor);
-    return buildFloatingTourTemplate(tour.package);
+    const destinations = count === undefined ? undefined : Number(count);
+    if (
+      destinations !== undefined &&
+      (!Number.isInteger(destinations) || destinations < 1 || destinations > 10)
+    )
+      throw new BadRequestException('تعداد مقصد معتبر نیست.');
+    return buildFloatingTourTemplate(tour.package, destinations, true);
   }
 
   async read(tourId: string, actor: AuthenticatedActor) {
@@ -122,6 +142,7 @@ export class CharterExcelPricingService {
     bytes: Buffer,
     selections: unknown,
     actor: AuthenticatedActor,
+    rawOptions?: unknown,
   ): Promise<{
     tour: TourDepartureV1;
     preview: FloatingTourImportPreview;
@@ -148,16 +169,95 @@ export class CharterExcelPricingService {
     if (grid.purchaseBatches.some((batch) => batch.rows.length > 0))
       throw new BadRequestException('برای این نوبت نرخ خرید هتل ثبت شده است.');
     const periods = tourStayPeriods(tour.package, tour.startsOn, tour.endsOn);
-    const hotels = await this.hotelsFor(periods.map((stay) => stay.cityId));
-    const options: FloatingTourImportOptions = {
-      mode: 'DATED',
-      nights: grid.nights,
-      combined: periods.length > 1,
-      ...(periods.length > 1
-        ? { destinationNights: periods.map((stay) => stay.nights) }
-        : {}),
-    };
+    const supplied =
+      rawOptions === undefined
+        ? undefined
+        : stayOptionsSchema.validate(rawOptions, { convert: false });
+    if (supplied?.error)
+      throw new BadRequestException('تعداد شب و ترکیب مقصدها معتبر نیست.');
+    const options: FloatingTourImportOptions = supplied
+      ? { ...supplied.value, mode: 'DATED' }
+      : {
+          mode: 'DATED',
+          nights: grid.nights,
+          combined: periods.length > 1,
+          ...(periods.length > 1
+            ? { destinationNights: periods.map((stay) => stay.nights) }
+            : {}),
+        };
+    if (
+      options.nights !== grid.nights ||
+      (options.combined &&
+        options.destinationNights?.reduce((sum, n) => sum + n, 0) !==
+          options.nights)
+    )
+      throw new BadRequestException(
+        'مجموع شب‌های اقامت باید با فاصله رفت و برگشت بلیت برابر باشد.',
+      );
+    const hotels: CharterExcelHotel[] = [];
+    if (options.combined) {
+      for (let page = 1; page <= 100; page++) {
+        const result = await this.directory.floatingHotelReferences(page);
+        hotels.push(
+          ...result.data
+            .filter((hotel) => hotel.cityId)
+            .map((hotel) => ({ ...hotel, roomTypes: [] })),
+        );
+        if (page * result.meta.pageSize >= result.meta.total) break;
+        if (page === 100)
+          throw new BadRequestException('تعداد هتل‌ها از سقف مجاز بیشتر است.');
+      }
+    }
+    for (const cityId of new Set(
+      options.combined ? [] : [tour.package.destinationId],
+    )) {
+      for (let page = 1; page <= 100; page++) {
+        const result = await this.directory.hotelRatePackChoices(
+          'hotels',
+          '',
+          page,
+          cityId,
+        );
+        hotels.push(
+          ...result.data.map((hotel) => ({
+            ...hotel,
+            cityId,
+            roomTypes: ('roomTypes' in hotel && hotel.roomTypes) || [],
+          })),
+        );
+        if (page * result.meta.pageSize >= result.meta.total) break;
+        if (page === 100)
+          throw new BadRequestException('تعداد هتل‌ها از سقف مجاز بیشتر است.');
+      }
+    }
     const workbook = readFloatingWorkbook(bytes);
+    workbook[0] = Array.from(
+      workbook[0] ?? [],
+      (cell) => cell ?? { value: '', format: '', numeric: false },
+    );
+    // Charter travel dates are owned by the selected tickets, never by Excel.
+    let dateColumn =
+      workbook[0]?.findIndex(
+        (cell) => cell?.value.trim().toLowerCase() === 'departure_date',
+      ) ?? -1;
+    if (dateColumn < 0) {
+      workbook.forEach((row) =>
+        row.unshift({ value: '', format: '', numeric: false }),
+      );
+      dateColumn = 0;
+      workbook[0]![0]!.value = 'departure_date';
+    }
+    workbook.slice(1).forEach((row) => {
+      const hasData = row.some(
+        (cell, index) => index !== dateColumn && cell?.value.trim(),
+      );
+      row[dateColumn] = {
+        ...row[dateColumn],
+        value: hasData ? tour.startsOn : '',
+        format: '',
+        numeric: false,
+      };
+    });
     const hotelMatches = resolveFloatingHotelCells(
       workbook,
       hotels,
@@ -181,6 +281,31 @@ export class CharterExcelPricingService {
         missingRooms: new Map(),
       };
     const rows = parseFloatingRows(workbook, options, tour.package, hotels);
+    if (options.combined) {
+      for (const cityId of new Set(
+        rows.flatMap((row) => row.stays.map((stay) => stay.cityId)),
+      )) {
+        for (let page = 1; page <= 100; page++) {
+          const result = await this.directory.hotelRatePackChoices(
+            'hotels',
+            '',
+            page,
+            cityId,
+          );
+          for (const detail of result.data) {
+            const hotel = hotels.find((hotel) => hotel.id === detail.id);
+            if (hotel)
+              hotel.roomTypes =
+                ('roomTypes' in detail && detail.roomTypes) || [];
+          }
+          if (page * result.meta.pageSize >= result.meta.total) break;
+          if (page === 100)
+            throw new BadRequestException(
+              'تعداد هتل‌ها از سقف مجاز بیشتر است.',
+            );
+        }
+      }
+    }
     const missingRooms = new Map<string, { hotelId: string; name: string }>();
     for (const { stays } of rows) {
       for (const stay of stays) {
@@ -226,6 +351,7 @@ export class CharterExcelPricingService {
           tourVersion: tour.version,
           ticketVersions: [tour.outbound.version, tour.returning?.version],
           expectedVersion: preview.expectedVersion,
+          options,
           rows,
           sales,
         }),
@@ -247,8 +373,9 @@ export class CharterExcelPricingService {
     bytes: Buffer,
     selections: unknown,
     actor: AuthenticatedActor,
+    options?: unknown,
   ) {
-    return (await this.prepare(id, bytes, selections, actor)).preview;
+    return (await this.prepare(id, bytes, selections, actor, options)).preview;
   }
 
   async commit(
@@ -258,6 +385,7 @@ export class CharterExcelPricingService {
     digest: string,
     actor: AuthenticatedActor,
     edits?: unknown,
+    options?: unknown,
   ) {
     if (!/^[a-f0-9]{64}$/.test(digest))
       throw new BadRequestException('ابتدا پیش‌نمایش معتبر دریافت کنید.');
@@ -266,6 +394,7 @@ export class CharterExcelPricingService {
       bytes,
       selections,
       actor,
+      options,
     );
     if (preview.digest !== digest)
       throw new ConflictException(

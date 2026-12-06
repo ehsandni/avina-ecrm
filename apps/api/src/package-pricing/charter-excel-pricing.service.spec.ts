@@ -86,6 +86,17 @@ function fixture(
     })),
   };
   const directory = {
+    floatingHotelReferences: vi.fn(async () => ({
+      data: [
+        {
+          id: 'hotel',
+          name: 'Hotel One',
+          englishName: 'Hotel One',
+          cityId: 'city',
+        },
+      ],
+      meta: { total: 1, pageSize: 100 },
+    })),
     assignImportedRoomTypes: vi.fn(async () => [{ id: 'created-room' }]),
     hotelRatePackChoices: vi.fn(async () => ({
       data: [
@@ -139,11 +150,15 @@ it('publishes a real floating-format workbook into matching dated Sales room pri
   ).rejects.toThrow('پیش‌نمایش');
 });
 
-it('rejects an Excel date outside the selected departure and existing hotel costs', async () => {
+it('ignores workbook departure dates while still rejecting existing hotel costs', async () => {
   const { service, prices } = fixture();
   await expect(
     service.preview(tour.id, workbook('2026-12-25'), {}, actor),
-  ).rejects.toThrow('Row 2');
+  ).resolves.toMatchObject({
+    rows: [
+      expect.objectContaining({ startsOn: tour.startsOn, endsOn: tour.endsOn }),
+    ],
+  });
   await expect(
     fixture(tour, [{ rows: [{}] }]).service.preview(
       tour.id,
@@ -245,4 +260,153 @@ it('previews an unassigned room without writing and publishes using the assigned
       childAges: [],
     }),
   ).toHaveLength(1);
+});
+
+it.each(['', 'not-a-date', '2035-09-01'])(
+  'ignores a legacy departure date %s and accepts an omitted date column',
+  async (date) => {
+    const { service } = fixture();
+    const preview = await service.preview(tour.id, workbook(date), {}, actor);
+    expect(preview.rows[0]!.startsOn).toBe(tour.startsOn);
+    const files = unzipSync(workbook(date));
+    const key = 'xl/worksheets/sheet1.xml';
+    files[key] = strToU8(
+      strFromU8(files[key]!).replace(/<c r="A[0-9]+"[\s\S]*?<\/c>/g, ''),
+    );
+    expect(
+      (await service.preview(tour.id, Buffer.from(zipSync(files)), {}, actor))
+        .rows[0]!.startsOn,
+    ).toBe(tour.startsOn);
+  },
+);
+it('rejects nights that do not match tickets before writing', async () => {
+  const f = fixture();
+  await expect(
+    f.service.preview(tour.id, workbook(), {}, actor, {
+      nights: 4,
+      combined: false,
+    }),
+  ).rejects.toThrow('بلیت');
+  await expect(
+    f.service.preview(tour.id, workbook(), {}, actor, {
+      nights: 5,
+      combined: true,
+      destinationNights: [2, 2],
+    }),
+  ).rejects.toThrow('بلیت');
+  expect(f.prices.create).not.toHaveBeenCalled();
+});
+it('provides a left-to-right charter template without a departure date column', async () => {
+  const f = fixture();
+  const files = unzipSync(await f.service.template(tour.id, actor, '3'));
+  const sheet = strFromU8(files['xl/worksheets/sheet1.xml']!);
+  expect(sheet).toContain('rightToLeft="0"');
+  expect(sheet).not.toContain('departure_date');
+  expect(sheet).toContain('A2');
+  expect(sheet).toContain('A4');
+});
+
+it('stores combined city stays from Excel with each configured night count and ticket-owned dates', async () => {
+  const f = fixture();
+  const hotels = [
+    {
+      id: 'hotel',
+      name: 'Hotel One',
+      englishName: 'Hotel One',
+      cityId: 'city',
+    },
+    {
+      id: 'hotel-two',
+      name: 'Hotel Two',
+      englishName: 'Hotel Two',
+      cityId: 'city-two',
+    },
+  ];
+  f.directory.floatingHotelReferences.mockResolvedValue({
+    data: hotels,
+    meta: { total: 2, pageSize: 100 },
+  });
+  f.directory.hotelRatePackChoices.mockResolvedValue({
+    data: hotels.map((hotel) => ({
+      ...hotel,
+      roomTypes: [{ id: 'room', name: 'Standard', code: 'STD' }],
+    })),
+    meta: { total: 2, pageSize: 100 },
+  });
+  const files = unzipSync(workbook('invalid ignored date'));
+  const key = 'xl/worksheets/sheet1.xml';
+  const xml = strFromU8(files[key]!);
+  const source = xml.match(/<row r="2">[\s\S]*?<\/row>/)![0];
+  const second = source
+    .replaceAll('2"', '3"')
+    .replace('Hotel One', 'Hotel Two');
+  files[key] = strToU8(xml.replace('</sheetData>', second + '</sheetData>'));
+  const bytes = Buffer.from(zipSync(files));
+  const options = {
+    mode: 'DATED',
+    nights: 5,
+    combined: true,
+    destinationNights: [2, 3],
+  };
+  const generated = unzipSync(await f.service.template(tour.id, actor, '2'));
+  let generatedSheet = strFromU8(generated[key]!);
+  for (const [ref, value] of Object.entries({
+    A2: 'Hotel One',
+    C2: 'STD',
+    D2: 'BB',
+    E2: '100 EUR',
+    A3: 'Hotel Two',
+    C3: 'STD',
+    D3: 'BB',
+  })) {
+    generatedSheet = generatedSheet.replace(
+      new RegExp('(<c r="' + ref + '"[^>]*><is><t>).*?(</t></is></c>)'),
+      '$1' + value + '$2',
+    );
+  }
+  generated[key] = strToU8(generatedSheet);
+  const generatedPreview = await f.service.preview(
+    tour.id,
+    Buffer.from(zipSync(generated)),
+    {},
+    actor,
+    options,
+  );
+  expect(generatedPreview.rows).toHaveLength(1);
+  expect(generatedPreview.rows[0]!.prices.double).toEqual([
+    { currency: 'EUR', amount: '100' },
+  ]);
+  expect(generatedPreview.rows[0]!.stays.map((stay) => stay.nights)).toEqual([
+    2, 3,
+  ]);
+  const preview = await f.service.preview(tour.id, bytes, {}, actor, options);
+  expect(
+    preview.rows[0]!.stays.map((stay) => [stay.cityId, stay.nights]),
+  ).toEqual([
+    ['city', 2],
+    ['city-two', 3],
+  ]);
+  await expect(
+    f.service.commit(tour.id, bytes, {}, preview.digest, actor, undefined, {
+      ...options,
+      destinationNights: [3, 2],
+    }),
+  ).rejects.toThrow('پیش‌نمایش');
+  await f.service.commit(
+    tour.id,
+    bytes,
+    {},
+    preview.digest,
+    actor,
+    undefined,
+    options,
+  );
+  const sales = await f.service.catalog(tour);
+  expect(
+    sales[0]!.stays?.map((stay) => [stay.cityId, stay.checkIn, stay.checkOut]),
+  ).toEqual([
+    ['city', '2026-12-24', '2026-12-26'],
+    ['city-two', '2026-12-26', '2026-12-29'],
+  ]);
+  expect(tour.package.details?.isCombined).toBeUndefined();
 });

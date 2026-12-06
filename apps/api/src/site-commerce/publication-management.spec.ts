@@ -958,7 +958,7 @@ it('publishes the charter Excel departure with its actual saved room quote in th
     typeof PackageTourPricingModule
   >('../package-pricing/package-tour-pricing.service');
   const { CharterExcelPricingService } =
-    await import('../package-pricing/charter-excel-pricing.service');
+    await import('../package-pricing/charter-excel-pricing.service.js');
   const tour = {
     id: 'resource',
     branchId: 'branch-a',
