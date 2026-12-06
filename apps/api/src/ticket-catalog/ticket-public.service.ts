@@ -2239,26 +2239,41 @@ export class TicketPublicService {
       throw new ConflictException(
         'تغییر مسیر، کلاس یا نوع تأمین بلیط فروخته‌شده نیازمند اصلاح قراردادهای متصل است.',
       );
-    const scheduleOnlyRevision =
+    const flightFactsUnchanged =
       inventoryIdentityUnchanged &&
-      (row.originAirportId == null ||
-        row.originAirportId === originAirportId) &&
-      (row.destinationAirportId == null ||
-        row.destinationAirportId === destinationAirportId) &&
       baggageValue(row.economyBaggageKg) === baggageValue(economyBaggageKg) &&
       baggageValue(row.businessBaggageKg) === baggageValue(businessBaggageKg) &&
       (row.returnMinDays ?? null) === (min ?? null) &&
       (row.returnMaxDays ?? null) === (max ?? null) &&
       row.carrierName === value.carrierName &&
-      row.serviceNumber === value.serviceNumber &&
-      row.totalCapacity === value.totalCapacity;
-    const templateOnlyRevision =
-      scheduleOnlyRevision &&
+      row.serviceNumber === value.serviceNumber;
+    const manifestChanged =
       value.manifestTemplateId !== undefined &&
-      (value.manifestTemplateId ?? null) !== (row.manifestTemplateId ?? null) &&
+      (value.manifestTemplateId ?? null) !== (row.manifestTemplateId ?? null);
+    const capacityChanged = row.totalCapacity !== value.totalCapacity;
+    const flightTimesUnchanged = () =>
       row.departureAt.getTime() === new Date(value.departureAt).getTime() &&
       row.arrivalAt.getTime() === new Date(value.arrivalAt).getTime();
+    const capacityOnlyRevision =
+      capacityChanged &&
+      !manifestChanged &&
+      flightFactsUnchanged &&
+      row.originAirportId === originAirportId &&
+      row.destinationAirportId === destinationAirportId &&
+      (value.aircraftTypeId === undefined ||
+        value.aircraftTypeId === row.aircraftTypeId) &&
+      flightTimesUnchanged();
+    const templateOnlyRevision =
+      !capacityChanged &&
+      manifestChanged &&
+      flightFactsUnchanged &&
+      (row.originAirportId == null ||
+        row.originAirportId === originAirportId) &&
+      (row.destinationAirportId == null ||
+        row.destinationAirportId === destinationAirportId) &&
+      flightTimesUnchanged();
     if (
+      !capacityOnlyRevision &&
       !templateOnlyRevision &&
       (row.capacityHolds.length ||
         row.tourOutboundDepartures.length ||
@@ -2271,7 +2286,7 @@ export class TicketPublicService {
       where: { id },
       data: {
         ...offerFields(value),
-        ...(value.saleRoutes === undefined
+        ...(value.saleRoutes === undefined || capacityOnlyRevision
           ? {}
           : { saleRoutes: { deleteMany: {}, create: [...value.saleRoutes] } }),
         originAirportId,
