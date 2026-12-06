@@ -330,7 +330,8 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
     legacyBook?.id ??
     accountingBookId(
       books,
-      pathname.includes('/documents/')
+      pathname.includes('/documents/') ||
+        pathname.endsWith('/reports/trial-balance')
         ? requestedBookId || fiscal?.data?.bookId || selectedBookId
         : selectedBookId || requestedBookId,
     );

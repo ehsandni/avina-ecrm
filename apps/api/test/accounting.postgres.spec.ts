@@ -5351,9 +5351,20 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
     );
   });
   it('carries turnover balances across pages within one journal', async () => {
+    const pageVoucher = await command('save-configuration', {
+      kind: 'voucher-types',
+      code: '89',
+      title: 'Paged report test',
+    });
+    const window = {
+      periodId,
+      typeId: String(pageVoucher.id),
+      from: '2026-06-01',
+      to: '2026-06-01',
+    };
     let j = await command<AccountingJournalV1>('journal-save', {
       periodId,
-      typeId,
+      typeId: window.typeId,
       documentDate: '2026-06-01',
       description: 'Paged turnover',
       lines: Array.from({ length: 36 }, () => [
@@ -5371,12 +5382,12 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
     await command('post', { id: j.id }, j.version, checker);
     const first = await service.turnover(
       bookId,
-      { accountId: debitId, page: '1' },
+      { ...window, accountId: debitId, page: '1' },
       maker,
     );
     const second = await service.turnover(
       bookId,
-      { accountId: debitId, page: '2' },
+      { ...window, accountId: debitId, page: '2' },
       maker,
     );
     expect(first.rows).toHaveLength(30);
@@ -5385,6 +5396,28 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
       String(Number(first.rows.at(-1)!.balance) + 1),
     );
     expect(second.closing).toBe(first.closing);
+    const parent = await db.accountingAccount.findUniqueOrThrow({
+      where: { id: debitId },
+      select: { parent: { select: { id: true, parentId: true } } },
+    });
+    for (const accountId of [parent.parent!.id, parent.parent!.parentId!]) {
+      const scope = { ...window, accountId };
+      const pages = await Promise.all(
+        ['1', '2', '3'].map((page) =>
+          service.turnover(bookId, { ...scope, page }, maker),
+        ),
+      );
+      const entries = pages
+        .flatMap((result) => result.rows)
+        .filter((row) => row.journalId === j.id);
+      expect(entries).toHaveLength(72);
+      expect(new Set(entries.map((row) => row.lineId)).size).toBe(72);
+      const opening = BigInt(pages[0]!.opening);
+      expect(entries.map((row) => row.balance)).toEqual(
+        entries.map((_, i) => (opening + BigInt(1 - (i % 2))).toString()),
+      );
+      expect(pages[2]!.closing).toBe(pages[0]!.opening);
+    }
   });
   it('enforces traceability and blocking nature checks on posting', async () => {
     const base = await db.accountingAccount.findUniqueOrThrow({

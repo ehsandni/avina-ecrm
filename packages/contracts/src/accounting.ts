@@ -381,6 +381,8 @@ export interface AccountingTurnoverV1 {
   total: number;
   rows: {
     journalId: string;
+    lineId?: string;
+    accountCode?: string;
     number: number;
     date: string;
     description: string;
