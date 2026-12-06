@@ -962,7 +962,12 @@ export class SeoExecutor {
         queries,
       };
       await this.jobs.reserve(job, 'model', cfg.dailyModelLimit ?? 15);
-      if (job.action === 'compose' && cfg.writer === 'seo-machine') {
+      if (
+        job.action === 'compose' &&
+        (cfg.writer === 'seo-machine' ||
+          (cfg.providerWorkflows === true &&
+            job.payload.writer === 'seo-machine'))
+      ) {
         g = (await callRunner('compose', requestBody)) as Generation;
       } else {
         const origin = new URL(

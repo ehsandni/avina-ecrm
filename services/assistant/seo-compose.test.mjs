@@ -267,6 +267,8 @@ test('Rubi runs a scoped, structured editorial playbook without tools', async ()
     const req = JSON.parse(init.body);
     assert.equal(req.model, 'openai/gpt-oss-120b');
     assert.equal(req.tools, undefined);
+    const row = req.response_format.json_schema.schema.properties.rows.items;
+    assert.deepEqual(row.properties.url.enum, ['']);
     assert.deepEqual(
       JSON.parse(req.messages[1].content).workflow,
       input.instructions,

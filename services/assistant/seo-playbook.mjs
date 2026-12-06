@@ -101,3 +101,34 @@ export function matchesPlaybookSchema(schema, value) {
     typeof value === 'string' && (!schema.enum || schema.enum.includes(value))
   );
 }
+
+export function playbookFormat(kind, evidence) {
+  const schema = playbookSchema(kind);
+  if (schema !== rowsSchema)
+    return {
+      type: 'json_schema',
+      json_schema: { name: 'grounded_editorial_article', strict: true, schema },
+    };
+  const links = (items) =>
+    (items || []).map((x) => x.url).filter((x) => typeof x === 'string' && x);
+  const pages = links(evidence.pages),
+    prospects = links(evidence.results);
+  const all = [...new Set([...pages, ...prospects, ...links(evidence.search)])];
+  const choices = (values) => ({ type: 'string', enum: [...new Set(values)] });
+  const prospectsOnly = kind === 'outreach' && prospects.length;
+  const paired = kind === 'links' && pages.length >= 2;
+  const row = fields({
+    title: string,
+    detail: string,
+    url: choices(paired ? pages : prospectsOnly ? prospects : ['', ...all]),
+    target: choices(paired ? pages : ['', ...pages]),
+  });
+  return {
+    type: 'json_schema',
+    json_schema: {
+      name: 'grounded_editorial_rows',
+      strict: true,
+      schema: fields({ rows: { type: 'array', items: row } }),
+    },
+  };
+}

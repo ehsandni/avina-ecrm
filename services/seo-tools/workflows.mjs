@@ -1,3 +1,4 @@
+import { editorialReferences } from './editorial-references.mjs';
 import { rowsSchema, articleSchema } from '../assistant/seo-playbook.mjs';
 import { callMcp, boundedText } from './transport.mjs';
 import { skill, squirrel, draftScan } from './local-tools.mjs';
@@ -87,13 +88,19 @@ function authorizedPublisher(raw) {
 // The existing Rubi composer independently validates every quote and inline citation.
 export async function writeArticle(input, config, signal, deps = services) {
   if (!origins[input.site]) throw new Error('SITE_UNKNOWN');
-  const pages = [];
-  const hosts = new Set();
+  const pages = await editorialReferences(
+    input.site,
+    input.message,
+    signal,
+    deps.fetch,
+  );
+  const hosts = new Set(pages.map((page) => page.publisher));
   for (const group of [
     facts.slice(0, 7),
     facts.slice(7, 13),
     facts.slice(13),
   ]) {
+    if (hosts.size >= 2) break;
     const query =
       text(input.message, 180) +
       ' (' +

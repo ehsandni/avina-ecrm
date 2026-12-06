@@ -2,6 +2,7 @@ import {
   readPlaybook,
   playbookPolicy,
   playbookSchema,
+  playbookFormat,
   matchesPlaybookSchema,
 } from './seo-playbook.mjs';
 import { timingSafeEqual } from 'node:crypto';
@@ -236,7 +237,11 @@ export function seoComposer(
   return {
     token,
     async compose(input, signal) {
-      async function ask(instruction, payload) {
+      async function ask(
+        instruction,
+        payload,
+        responseFormat = { type: 'json_object' },
+      ) {
         const response = await transport.fetch(
           'https://api.groq.com/openai/v1/chat/completions',
           {
@@ -250,7 +255,7 @@ export function seoComposer(
               temperature: 0.3,
               max_completion_tokens: 5000,
               reasoning_effort: 'low',
-              response_format: { type: 'json_object' },
+              response_format: responseFormat,
               messages: [
                 { role: 'system', content: instruction },
                 { role: 'user', content: JSON.stringify(payload) },
@@ -285,11 +290,15 @@ export function seoComposer(
       }
       if (input.mode === 'playbook') {
         const schema = playbookSchema(input.kind);
-        const value = await ask(playbookPolicy, {
-          workflow: input.instructions,
-          evidence: input.evidence,
-          schema,
-        });
+        const value = await ask(
+          playbookPolicy,
+          {
+            workflow: input.instructions,
+            evidence: input.evidence,
+            schema,
+          },
+          playbookFormat(input.kind, input.evidence),
+        );
         if (!matchesPlaybookSchema(schema, value)) modelError();
         return { value, provider: 'Groq', model: 'openai/gpt-oss-120b' };
       }
