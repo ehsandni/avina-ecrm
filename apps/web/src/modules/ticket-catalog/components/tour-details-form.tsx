@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SearchCombobox } from '@/components/ui/search-combobox';
 import type {
   BranchReference,
@@ -95,7 +95,7 @@ export function TourDetailsForm({
   destinationAirports?: MasterDataRecord[];
   branches: BranchReference[];
   branchId: string;
-  imageBranchControl?: import('react').ReactNode;
+  imageBranchControl?: ReactNode;
   onImageChange?: (id: string | undefined) => void;
 }) {
   const [uploadOpen, setUploadOpen] = useState(false);
