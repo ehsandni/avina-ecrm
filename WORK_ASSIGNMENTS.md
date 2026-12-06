@@ -1,3 +1,7 @@
+## WEBSITE-FLOATING-PUBLICATION-KIND-1206 / IN PROGRESS
+
+User authorizes fixing the live floating-tour publication failure. Reserve only the new additive publication-kind constraint migration, its PostgreSQL preservation regression, the bounded CI step and this task's notes. Live read-only inspection confirms the old two-kind check remains despite the floating-period migration. No model fields, dependencies, operational records or other pending migrations are changed. See [the task note](docs/tasks/WEBSITE-FLOATING-PUBLICATION-KIND-1206.md).
+
 ## FIN-TRIAL-BALANCE-1206 / PC-D / VERIFIED
 
 Trial balance and turnover share the posted-journal scope. Group and general drill-downs include their chart descendants. The reporting API supplies optional line IDs and account codes to the Finance UI so each movement opens its source article. Isolated PostgreSQL checks cover operational sources, opening balances, pagination, posting replay and book scope. Chrome exercised the three levels and report refresh with fixture responses. No schema or operational data changes.
