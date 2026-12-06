@@ -57,15 +57,30 @@ export function ReferencePicker({
     if (!open || !enabled) return;
     const abort = new AbortController();
     const timer = setTimeout(() => {
-      void listReferences(resource, search, 1, abort.signal, {
+      const references = listReferences(resource, search, 1, abort.signal, {
         ...(countryId ? { countryId } : {}),
         ...(cityId ? { cityId } : {}),
-      })
-        .then((response) => {
+      });
+      const preferredCountries =
+        resource === 'countries' && !search.trim()
+          ? Promise.all(
+              ['IR', 'TR'].map(async (code) => {
+                const response = await listReferences(resource, code, 1, abort.signal);
+                return response.data.find((country) => country.code === code);
+              }),
+            )
+          : Promise.resolve([]);
+      void Promise.all([references, preferredCountries])
+        .then(([response, preferred]) => {
           if (abort.signal.aborted) return;
           setResult({
             key,
-            rows: response.data
+            rows: [
+              ...preferred.filter((record) => record !== undefined),
+              ...response.data.filter(
+                (record) => !preferred.some((country) => country?.id === record.id),
+              ),
+            ]
               .map(asReference)
               .filter((item): item is Reference => Boolean(item))
               .filter(

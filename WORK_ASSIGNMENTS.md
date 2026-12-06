@@ -1,3 +1,7 @@
+## TICKET-COUNTRY-PRIORITY-1206 / PC-A
+
+Country picker ordering in ticket definition. Scoped to the ticket-catalog reference picker.
+
 ## WEBSITE-FLOATING-PUBLICATION-KIND-1206 / IN PROGRESS
 
 User authorizes fixing the live floating-tour publication failure. Reserve only the new additive publication-kind constraint migration, its PostgreSQL preservation regression, the bounded CI step and this task's notes. Live read-only inspection confirms the old two-kind check remains despite the floating-period migration. No model fields, dependencies, operational records or other pending migrations are changed. See [the task note](docs/tasks/WEBSITE-FLOATING-PUBLICATION-KIND-1206.md).
