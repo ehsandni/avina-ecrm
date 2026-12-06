@@ -34,22 +34,18 @@ it('projects only active ERP airline identities and authorized sanitized artwork
   })
     .png()
     .toBuffer();
-  const list = vi
-    .fn()
-    .mockImplementation(async (_resource, query) => ({
-      data: query.search
-        ? [row('erp')]
-        : [row('erp'), row('inactive', 'Other', 'inactive')],
-      meta: { total: 2 },
-    }));
-  const previewWebsiteAirlineLogo = vi
-    .fn()
-    .mockImplementation(async () => ({
-      stream: Readable.from([png]),
-      mimeType: 'image/png',
-      sizeBytes: png.length,
-      fileName: 'PRIVATE',
-    }));
+  const list = vi.fn().mockImplementation(async (_resource, query) => ({
+    data: query.search
+      ? [row('erp')]
+      : [row('erp'), row('inactive', 'Other', 'inactive')],
+    meta: { total: 2 },
+  }));
+  const previewWebsiteAirlineLogo = vi.fn().mockImplementation(async () => ({
+    stream: Readable.from([png]),
+    mimeType: 'image/png',
+    sizeBytes: png.length,
+    fileName: 'PRIVATE',
+  }));
   const result = await websiteAirlineDirectory(
     actor,
     { list } as never,
@@ -71,12 +67,10 @@ it('projects only active ERP airline identities and authorized sanitized artwork
 });
 
 it('reads later pages without inventing a logo for missing artwork', async () => {
-  const list = vi
-    .fn()
-    .mockImplementation(async (_resource, query) => ({
-      data: [row(`page-${query.page}`)],
-      meta: { total: 101 },
-    }));
+  const list = vi.fn().mockImplementation(async (_resource, query) => ({
+    data: [row(`page-${query.page}`)],
+    meta: { total: 101 },
+  }));
   const result = await websiteAirlineDirectory(actor, { list } as never);
   expect(result.data.map((item) => item.id)).toEqual(['page-1', 'page-2']);
   expect(result.airlineLogos).toEqual([]);
