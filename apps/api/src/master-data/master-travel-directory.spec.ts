@@ -484,3 +484,56 @@ describe('public travel reference boundary', () => {
     ).resolves.toMatchObject({ id: 'active-b9', versionNumber: 4 });
   });
 });
+
+it('reuses active room types and links a newly imported type only once per name', async () => {
+  const upsert = vi.fn().mockResolvedValue({
+    id: 'new-room',
+    name: 'Family Room',
+    englishName: 'Family Room',
+    code: 'NEW',
+    isActive: true,
+  });
+  const createMany = vi.fn();
+  const tx = {
+    $queryRaw: vi.fn(),
+    masterRoomType: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          id: 'standard',
+          name: 'استاندارد',
+          englishName: 'Standard Room',
+          code: 'STD',
+          isActive: true,
+        },
+      ]),
+      upsert,
+    },
+    masterHotelRoomType: { createMany },
+  };
+  const directory = new MasterTravelDirectory({} as never);
+  const assigned = await directory.assignImportedRoomTypes(
+    tx as never,
+    [
+      { hotelId: 'hotel-a', name: 'STANDARD ROOM' },
+      { hotelId: 'hotel-a', name: 'Family Room' },
+      { hotelId: 'hotel-b', name: 'family  room' },
+    ],
+    'operator',
+  );
+  expect(assigned.map(({ id }) => id)).toEqual([
+    'standard',
+    'new-room',
+    'new-room',
+  ]);
+  expect(upsert).toHaveBeenCalledTimes(1);
+  expect(createMany).toHaveBeenCalledWith({
+    data: [
+      {
+        hotelId: 'hotel-b',
+        roomTypeId: 'new-room',
+        assignedByUserId: 'operator',
+      },
+    ],
+    skipDuplicates: true,
+  });
+});

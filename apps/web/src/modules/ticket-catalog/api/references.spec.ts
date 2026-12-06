@@ -402,3 +402,23 @@ it('hydrates the saved airport label and country through the catalog selection e
     getAirportReference('different-airport'),
   ).resolves.toBeUndefined();
 });
+it('retains the aircraft identity and original name while carrying its model for display', () => {
+  const record = {
+    id: 'existing-aircraft',
+    resource: 'aircraft-types' as const,
+    code: 'EXISTING',
+    name: 'Boeing',
+    status: 'active' as const,
+    attributes: { model: '737-400' },
+    version: 3,
+    createdAt: '',
+    updatedAt: '',
+  };
+  expect(asReference(record)).toMatchObject({
+    id: record.id,
+    name: 'Boeing',
+    model: '737-400',
+    code: 'EXISTING',
+  });
+  expect(record.name).toBe('Boeing');
+});

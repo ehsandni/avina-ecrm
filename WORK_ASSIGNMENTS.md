@@ -1,3 +1,11 @@
+## CHARTER-WEBSITE-LIST-1206 / PC-A
+
+Website publication candidates for charter departures with current Excel sale prices and focused regression coverage.
+
+## CHARTER-EXCEL-ROOM-TYPES-1206 / PC-A
+
+Charter Excel sale price import and its scoped Master Data room assignment operation. No schema or permission changes.
+
 ## TICKET-COUNTRY-PRIORITY-1206 / PC-A
 
 Country picker ordering in ticket definition. Scoped to the ticket-catalog reference picker.
@@ -13856,6 +13864,10 @@ PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and
 ## SITE-FLOATING-TOUR-BADGE-1206 — PC-A
 
 Reserve the Site Management tour summary and its group model. Owner authorizes develop merge.
+
+## PACKAGE-TICKET-CALENDAR-DOTS-1206 — PC-A
+
+Reserve the tour departure date indicators, bounded calendar-range lookup and focused tests. Owner authorizes develop merge.
 
 ## CHARTER-VALID-DATE-FILTER-1201 — PC-A — READY_FOR_CI
 

@@ -1,3 +1,11 @@
+## Charter Excel in website integrations (PC-A, 2026-12-06)
+
+The website publication list includes active charter departures with a current confirmed Excel price version, alongside existing price draft publications.
+
+## Charter Excel room types (PC-A, 2026-12-06)
+
+Confirmation of charter Excel sale prices assigns missing room types to the selected hotel, creating a catalog type when necessary. Preview remains read-only.
+
 ## ترتیب کشورها در تعریف بلیط — ۲۰۲۶-۱۲-۰۶
 
 در فهرست اولیهٔ کشور مبدأ و مقصد، ایران و ترکیه به ترتیب در اولویت هستند. جست‌وجو همچنان از اطلاعات پایه انجام می‌شود.
@@ -57,6 +65,10 @@ Open topics by question count are registered company ownership (11), tickets and
 ## Site Management floating tour tags (PC-A, 2026-12-06)
 
 The collapsed tour heading shows a Floating badge for floating definitions, including definitions without a price period. Five focused tests passed.
+
+## Package ticket calendar indicators (PC-A, 2026-12-06)
+
+Tour departure calendars mark days with active branch tickets for the displayed date range and direction. The selected-day ticket picker continues to use its existing search. Seventeen focused tests passed.
 
 ## Charter flight load date range (PC-A, 2026-12-01)
 

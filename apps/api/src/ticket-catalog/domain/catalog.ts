@@ -29,6 +29,7 @@ export interface Reference {
   countryId?: string;
   cityId?: string;
   timezone?: string;
+  model?: string;
 }
 export type ReferenceResolver = (
   kind: ReferenceKind,

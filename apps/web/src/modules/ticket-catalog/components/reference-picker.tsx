@@ -12,11 +12,19 @@ import {
 import type { Reference } from '../model/catalog';
 export function ticketReferenceDisplayName(
   reference: Pick<Reference, 'name'> &
-    Partial<Pick<Reference, 'kind' | 'code'>>,
+    Partial<Pick<Reference, 'kind' | 'code' | 'model'>>,
 ) {
   if (reference.kind === 'currency' && reference.code)
     return currencySymbol(reference.code);
-  return reference.name.trim();
+  const name = reference.name.trim();
+  const model = reference.model?.trim();
+  if (reference.kind !== 'aircraft' || !model) return name;
+  const key = (value: string) =>
+    value
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s\-_–—]+/g, '');
+  return key(name).endsWith(key(model)) ? name : `${name} ${model}`.trim();
 }
 export function ReferencePicker({
   id,
@@ -139,7 +147,9 @@ export function ReferencePicker({
             }
             disabled={!enabled}
             remote
-            minDropdownWidth={resource === 'aircraft-types' ? 240 : undefined}
+            {...(resource === 'aircraft-types'
+              ? { minDropdownWidth: 240 }
+              : {})}
             options={(current?.rows ?? []).map((row) => ({
               value: row.id,
               label: ticketReferenceDisplayName(row),
