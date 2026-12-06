@@ -89,7 +89,7 @@ export function SearchCombobox({
   minDropdownWidth,
 }: {
   optionLimit?: number;
-  minDropdownWidth?: number;
+  minDropdownWidth?: number | undefined;
   id?: string | undefined;
   value: string;
   options: readonly SearchOption[];
