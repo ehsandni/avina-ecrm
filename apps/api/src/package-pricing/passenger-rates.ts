@@ -1,7 +1,8 @@
 import { Prisma } from '@nora/database';
 
 type Money = { currencyCode: string; amount: string };
-export type PassengerRateKind = 'single' | 'double' | 'childWithBed' | 'extra';
+export type PassengerRateKind =
+  'single' | 'double' | 'childWithBed' | 'childWithoutBed' | 'infant' | 'extra';
 export type PassengerRate = {
   kind: PassengerRateKind;
   hotelId: string;

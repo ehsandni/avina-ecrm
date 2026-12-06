@@ -50,6 +50,7 @@ import {
 } from '@nora/contracts';
 import { DatabaseService } from '../database/database.service';
 import { passengerRate, type PassengerRate } from './passenger-rates';
+import { charterPassengerRates } from './charter-passenger-rates';
 import { PackagePricingService } from './package-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
@@ -585,7 +586,12 @@ export class PackageTourPricingService {
         ? data
         : await this.charterExcel.catalog(grid.tour);
     return includePassengerRates
-      ? { data: catalog, passengerRates }
+      ? {
+          data: catalog,
+          passengerRates: data.length
+            ? passengerRates
+            : charterPassengerRates(catalog),
+        }
       : { data: catalog };
   }
 
