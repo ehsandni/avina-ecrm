@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { Button, Input } from '@/components/ui';
 import { documentsApi } from '@/modules/documents/api/client';
 import { tourImageForm } from '../model/tour-image-upload';
@@ -29,7 +30,9 @@ export function TourImageUpload({
   const picker = useRef<HTMLInputElement>(null);
   const active = useRef(true);
   const changed = useRef(onChange);
-  changed.current = onChange;
+  useEffect(() => {
+    changed.current = onChange;
+  }, [onChange]);
   useEffect(() => {
     active.current = true;
     return () => {
@@ -39,20 +42,24 @@ export function TourImageUpload({
   useEffect(() => {
     const abort = new AbortController();
     let url = '';
-    setPreview('');
-    if (file) {
-      url = URL.createObjectURL(file);
-      setPreview(url);
-    } else if (documentId)
-      void documentsApi
-        .preview(documentId, undefined, abort.signal)
-        .then(({ blob }) => {
-          if (!abort.signal.aborted) {
-            url = URL.createObjectURL(blob);
-            setPreview(url);
-          }
-        })
-        .catch(() => {});
+    const source = file
+      ? Promise.resolve({ blob: file })
+      : documentId
+        ? documentsApi.preview(documentId, undefined, abort.signal)
+        : Promise.resolve(null);
+    void source
+      .then((result) => {
+        if (abort.signal.aborted) return;
+        if (!result) {
+          setPreview('');
+          return;
+        }
+        url = URL.createObjectURL(result.blob);
+        setPreview(url);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setPreview('');
+      });
     return () => {
       abort.abort();
       if (url) URL.revokeObjectURL(url);
@@ -148,7 +155,10 @@ export function TourImageUpload({
       </p>
       {preview && (
         <div className="flex justify-center rounded-lg bg-muted p-2">
-          <img
+          <Image
+            unoptimized
+            width={640}
+            height={400}
             src={preview}
             alt="پیش‌نمایش تصویر تور"
             className="max-h-40 max-w-full rounded-lg object-contain"
