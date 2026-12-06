@@ -13957,9 +13957,9 @@ Allow branch-scoped image attachment in the multi-branch tour definition. Tour W
 
 Reserve charter Excel pricing UI, versioned price edits, and website publication candidates. Keep the existing branch and pricing permissions. No migration or dependency changes.
 
-## ERP-PERSON-FARES-1206 — PC-A — IN PROGRESS
+## ERP-PERSON-FARES-1206 — PC-A — IMPLEMENTED
 
-Base origin/develop 1486da73c; branch codex/pc-a-erp-person-fares-1206. Owner explicitly authorizes develop merge. Reserve additive charter published-room passenger-rate projection, passenger-rates.ts kind extension, bounded package-tour-pricing.service.ts fallback wiring and regression tests. Excel amounts remain per traveler; existing room totals and authoritative Sales booking/payment are unchanged. Producer supplies all six passenger kinds to the Niayesh selector; consumer uses genuine published room identities and existing checkout. No changes to the active PC-D dated-tour route, charter importer/room assignment, schema, dependencies or operational data. Optional passengerRates remains backward compatible; legacy and hotel-cost publication behavior stays intact.
+Base origin/develop 1486da73c; branch codex/pc-a-erp-person-fares-1206. Owner explicitly authorizes develop merge. Reserve additive charter published-room passenger-rate projection, passenger-rates.ts kind extension, bounded package-tour-pricing.service.ts fallback wiring and regression tests. Excel amounts remain per traveler; existing room totals and authoritative Sales booking/payment are unchanged. Producer supplies all six passenger kinds to the Niayesh selector; consumer uses genuine published room identities and existing checkout. No changes to the active PC-D dated-tour route, charter importer/room assignment, schema, dependencies or operational data. Optional passengerRates remains backward compatible; legacy and hotel-cost publication behavior stays intact. Source reservation released for integration. Twenty targeted API tests, scoped ESLint, full API typecheck and production build pass; exact-head CI and owner-authorized develop merge are tracked in PR #2046.
 
 ## Tour photo upload and website cover — 2026-12-06
 
