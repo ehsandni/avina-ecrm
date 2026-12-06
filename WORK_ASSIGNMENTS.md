@@ -13960,3 +13960,7 @@ Reserve charter Excel pricing UI, versioned price edits, and website publication
 ## ERP-PERSON-FARES-1206 — PC-A — IN PROGRESS
 
 Base origin/develop 1486da73c; branch codex/pc-a-erp-person-fares-1206. Owner explicitly authorizes develop merge. Reserve additive charter published-room passenger-rate projection, passenger-rates.ts kind extension, bounded package-tour-pricing.service.ts fallback wiring and regression tests. Excel amounts remain per traveler; existing room totals and authoritative Sales booking/payment are unchanged. Producer supplies all six passenger kinds to the Niayesh selector; consumer uses genuine published room identities and existing checkout. No changes to the active PC-D dated-tour route, charter importer/room assignment, schema, dependencies or operational data. Optional passengerRates remains backward compatible; legacy and hotel-cost publication behavior stays intact.
+
+## Tour photo upload and website cover — 2026-12-06
+
+Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.

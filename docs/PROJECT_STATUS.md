@@ -11086,3 +11086,7 @@ Excel mode hides manual package pricing. Inline price edits are saved through th
 
 Charter Excel inputs remain per traveler. The optional website passengerRates projection now supplies single, double, extra, child with/without bed and infant amounts from the confirmed room quotes using Decimal, grouped by publication, room type, board and dates. Sales room quotes, booking totals and legacy hotel-cost publication behavior remain unchanged; no operational rows, migration or dependencies change. Niayesh uses native +/− fare tiles and carries genuine room identities/passenger assignments into its existing ERP checkout. Twenty targeted API tests pass, including source Excel-to-room-to-passenger parity and legacy publication coverage. Exact-head quality gates and owner-authorized develop integration are tracked in the task PR.
 
+
+
+## Tour photo upload and website cover — 2026-12-06
+Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.

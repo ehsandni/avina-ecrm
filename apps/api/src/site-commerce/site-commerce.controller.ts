@@ -112,6 +112,17 @@ export class SiteCommerceController {
     );
   }
 
+  @Get('tour-images/:publicationId/:documentId')
+  @Header('Cache-Control', 'private, no-store')
+  tourImage(
+    @Param('site') site: string,
+    @Param('publicationId', ParseUUIDPipe) publicationId: string,
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.tourImage(site, publicationId, documentId, req.actor);
+  }
+
   @Get('catalog')
   @Header('Cache-Control', 'private, no-store')
   catalog(
