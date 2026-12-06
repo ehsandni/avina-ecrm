@@ -13841,6 +13841,10 @@ PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status re
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
 
+## SITE-FLOATING-TOUR-BADGE-1206 — PC-A
+
+Reserve the Site Management tour summary and its group model. Owner authorizes develop merge.
+
 ## CHARTER-VALID-DATE-FILTER-1201 — PC-A — READY_FOR_CI
 
 Reserve the charter flight grid date controls, interaction test and generated workflow fingerprint. Owner authorizes develop merge.

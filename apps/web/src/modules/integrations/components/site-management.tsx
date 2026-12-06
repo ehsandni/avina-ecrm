@@ -947,7 +947,10 @@ export function SiteManagement({
                       className={styles.record}
                     >
                       <summary>
-                        <span>{group.name}</span>{' '}
+                        <span>{group.name}</span>
+                        {group.kind === 'floating-tour' ? (
+                          <small>{t('شناور')}</small>
+                        ) : null}
                         <small>
                           {group.periods.length.toLocaleString('fa-IR')}{' '}
                           {t('دوره')}
