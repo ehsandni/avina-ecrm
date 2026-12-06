@@ -11070,3 +11070,7 @@ The three brand workspaces support ten recurring workflows and a selectable rese
 ## Tour definition images (PC-A, 2026-12-06)
 
 Multi-branch tour definitions now accept one verified image per selected branch.
+
+## Charter Excel pricing (PC-A, 2026-12-06)
+
+Excel mode hides manual package pricing. Inline price edits are saved through the charter price version and saved charter departures appear under website publication candidates.

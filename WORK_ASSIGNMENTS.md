@@ -13944,3 +13944,7 @@ Implemented the three-brand SEO workspace, provider runner, optional Compose sou
 ## TOUR-IMAGE-CREATE-1206 — PC-A
 
 Allow branch-scoped image attachment in the multi-branch tour definition. Tour Web UI and translation only.
+
+## CHARTER-EXCEL-MANUAL-FIELDS-1206 — PC-A
+
+Reserve charter Excel pricing UI, versioned price edits, and website publication candidates. Keep the existing branch and pricing permissions. No migration or dependency changes.

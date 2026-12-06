@@ -1,4 +1,8 @@
 {
+  "» در اطلاعات پایه مبهم یا غیرفعال است.": "» is ambiguous or inactive in Master Data.",
+  "» غیرفعال است.": "» is inactive.",
+  "نام نوع اتاق باید بین ۱ تا ۱۶۰ نویسه باشد.": "The room type name must contain between 1 and 160 characters.",
+  "نوع اتاق «": "room type",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",
   "فیلتر شرح معتبر نیست.": "The description filter is invalid.",
   "تعداد اسناد به‌صورت یکتا و تعداد ردیف‌ها بر مبنای آخرین نسخهٔ ذخیره‌شده است.": "Journal counts are distinct and line counts use the latest saved version.",
