@@ -142,13 +142,6 @@ export function TourWorkspace({
   const [branches, setBranches] = useState<BranchReference[]>([]);
   const [branch, setBranch] = useState('');
   const [definitionBranches, setDefinitionBranches] = useState<string[]>([]);
-  const [imageBranch, setImageBranch] = useState('');
-  const [branchImages, setBranchImages] = useState<
-    Record<string, string | undefined>
-  >({});
-  const activeImageBranch = definitionBranches.includes(imageBranch)
-    ? imageBranch
-    : (definitionBranches[0] ?? '');
   const [references, setReferences] = useState<{
     countries: MasterDataRecord[];
     cities: MasterDataRecord[];
@@ -186,6 +179,13 @@ export function TourWorkspace({
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const [reload, setReload] = useState(0);
+  const [imageBranch, setImageBranch] = useState('');
+  const [branchImages, setBranchImages] = useState<
+    Record<string, string | undefined>
+  >({});
+  const activeImageBranch = definitionBranches.includes(imageBranch)
+    ? imageBranch
+    : (definitionBranches[0] ?? '');
   const attempts = useRef(new Map<string, string>());
   const pack = packages.find((item) => item.id === selected);
   const keyFor = (kind: string, payload: unknown) => {
