@@ -105,8 +105,13 @@ async function documentText(response) {
     doc.match(/<main\b[^>]*>([\s\S]*?)<\/main>/iu)?.[1] ||
     doc.match(/<article\b[^>]*>([\s\S]*?)<\/article>/iu)?.[1] ||
     doc;
+  // Some streamed tour pages start with a short loading placeholder in main.
+  const readable =
+    plain(main).length >= 100
+      ? main
+      : doc.slice(doc.search(/<h1\b/iu) >= 0 ? doc.search(/<h1\b/iu) : 0);
   const passage = plain(
-    main.replace(/<\/(?:p|li|h[1-6]|tr|section)>/giu, '. '),
+    readable.replace(/<\/(?:p|li|h[1-6]|tr|section)>/giu, '. '),
   ).slice(0, 9000);
   if (title && passage.length >= 100)
     return { title: title.slice(0, 240), passage };

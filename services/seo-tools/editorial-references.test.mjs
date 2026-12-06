@@ -36,3 +36,21 @@ test('reads public sources for this brand and retains independent publisher name
   );
   assert.ok(!rows[0].passage.includes('hidden'));
 });
+
+test('uses the rendered tour content after a short streaming placeholder', async () => {
+  const page = 'https://jahanbastan.ir/tours/kualalampur-u-pnang/';
+  const get = async () =>
+    new Response(
+      '<title>Title</title><main>Loading</main><section><h1>Tour</h1><p>' +
+        'Seven nights in two cities. '.repeat(7) +
+        '</p></section>',
+      { headers: { 'content-type': 'text/html' } },
+    );
+  const result = await editorialReferences(
+    'jahan-bastan',
+    page,
+    undefined,
+    get,
+  );
+  assert.match(result[0].passage, /Seven nights/);
+});
