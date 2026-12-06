@@ -174,6 +174,7 @@ export function TourWorkspace({
   const [notice, setNotice] = useState('');
   const [reload, setReload] = useState(0);
   const [imageBranch, setImageBranch] = useState('');
+  const [imageUploading, setImageUploading] = useState(false);
   const [branchImages, setBranchImages] = useState<
     Record<string, string | undefined>
   >({});
@@ -786,6 +787,7 @@ export function TourWorkspace({
                 }}
               />
               <TourDetailsForm
+                onImageBusyChange={setImageUploading}
                 value={{
                   ...(draft.details ?? { version: 1 }),
                   ...(!editing && branchImages[activeImageBranch]
@@ -843,7 +845,9 @@ export function TourWorkspace({
                 className="col-span-full justify-self-end"
                 size="sm"
                 disabled={
-                  !definitionBranches.length || draft.insuranceId === ''
+                  imageUploading ||
+                  !definitionBranches.length ||
+                  draft.insuranceId === ''
                 }
                 onClick={() =>
                   void run(async () => {
