@@ -9,23 +9,34 @@ export async function websiteAirlineDirectory(
   actor: AuthenticatedActor,
   references: Pick<MasterDataService, 'list'>,
   documents?: Pick<DocumentsService, 'previewWebsiteAirlineLogo'>,
+  requestedPage?: number,
 ) {
+  if (
+    requestedPage !== undefined &&
+    (!Number.isSafeInteger(requestedPage) ||
+      requestedPage < 1 ||
+      requestedPage > 32)
+  )
+    throw new BadRequestException();
+  const pageSize = requestedPage === undefined ? 100 : 32;
+  let total = 0;
   const rows = new Map<string, MasterDataRecord>();
-  for (let page = 1; page <= 10; page++) {
+  for (let page = requestedPage ?? 1; page <= (requestedPage ?? 10); page++) {
     const result = await references.list('airlines', {
       search: '',
       status: 'active',
       sortBy: 'name',
       sortDirection: 'asc',
       page,
-      pageSize: 100,
+      pageSize,
     });
+    total = result.meta.total;
     if (result.meta.total > 1000) throw new BadRequestException();
     for (const row of result.data) {
       if (row.resource === 'airlines' && row.status === 'active')
         rows.set(row.id, row);
     }
-    if (page * 100 >= result.meta.total) break;
+    if (requestedPage !== undefined || page * pageSize >= total) break;
   }
   const airlines = [...rows.values()];
   const flights: { carrierName: string; carrierLogoUrl?: string }[] =
@@ -48,6 +59,9 @@ export async function websiteAirlineDirectory(
     : [];
   return {
     version: 1,
+    ...(requestedPage === undefined
+      ? {}
+      : { meta: { page: requestedPage, pageSize, total } }),
     data: airlines.map((row, index) => ({
       id: row.id,
       name: row.name,

@@ -129,3 +129,63 @@ it('checks the bound NSS integration before accessing reference records and rest
   expect(list).not.toHaveBeenCalled();
   expect((await service.airlineDirectory('nss', actor)).data).toEqual([]);
 });
+
+it('pages artwork without dropping the logos of airline records after the first 32', async () => {
+  const records = Array.from({ length: 39 }, (_, index) => row(`erp-${index}`));
+  const list = vi.fn().mockImplementation(async (_resource, query) => ({
+    data: records.slice(
+      (query.page - 1) * query.pageSize,
+      query.page * query.pageSize,
+    ),
+    meta: { total: records.length },
+  }));
+  const previewWebsiteAirlineLogo = vi
+    .fn()
+    .mockImplementation(async ({ airlineId }) => {
+      const color = Number(airlineId.slice(4)) + 1;
+      const png = await sharp({
+        create: {
+          width: 4,
+          height: 4,
+          channels: 3,
+          background: `#${color.toString(16).padStart(6, '0')}`,
+        },
+      })
+        .png()
+        .toBuffer();
+      return {
+        stream: Readable.from([png]),
+        mimeType: 'image/png',
+        sizeBytes: png.length,
+      };
+    });
+  const pages = [];
+  for (const page of [1, 2])
+    pages.push(
+      await websiteAirlineDirectory(
+        actor,
+        { list } as never,
+        { previewWebsiteAirlineLogo } as never,
+        page,
+      ),
+    );
+  expect(pages.map((result) => result.data.length)).toEqual([32, 7]);
+  expect(pages.map((result) => result.airlineLogos.length)).toEqual([32, 7]);
+  expect(
+    pages
+      .flatMap((result) => result.data)
+      .every((item) => item.logoSha256 !== null),
+  ).toBe(true);
+  expect(pages[1]!.meta).toEqual({ page: 2, pageSize: 32, total: 39 });
+});
+
+it.each([0, 33, 1.5, NaN])(
+  'rejects invalid bounded directory page %s before reading records',
+  async (page) => {
+    const list = vi.fn();
+    await expect(
+      websiteAirlineDirectory(actor, { list } as never, undefined, page),
+    ).rejects.toThrow();
+    expect(list).not.toHaveBeenCalled();
+  },
+);

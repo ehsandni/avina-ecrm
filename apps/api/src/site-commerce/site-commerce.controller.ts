@@ -100,8 +100,16 @@ export class SiteCommerceController {
   }
   @Get('airlines')
   @Header('Cache-Control', 'private, no-store')
-  airlines(@Param('site') site: string, @Req() req: AuthenticatedRequest) {
-    return this.service.airlineDirectory(site, req.actor);
+  airlines(
+    @Param('site') site: string,
+    @Req() req: AuthenticatedRequest,
+    @Query('page') page?: string,
+  ) {
+    return this.service.airlineDirectory(
+      site,
+      req.actor,
+      page === undefined ? undefined : Number(page),
+    );
   }
 
   @Get('catalog')
