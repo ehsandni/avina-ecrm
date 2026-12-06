@@ -1,3 +1,7 @@
+## Charter Excel room types (PC-A, 2026-12-06)
+
+Confirmation of charter Excel sale prices assigns missing room types to the selected hotel, creating a catalog type when necessary. Preview remains read-only.
+
 ## ترتیب کشورها در تعریف بلیط — ۲۰۲۶-۱۲-۰۶
 
 در فهرست اولیهٔ کشور مبدأ و مقصد، ایران و ترکیه به ترتیب در اولویت هستند. جست‌وجو همچنان از اطلاعات پایه انجام می‌شود.

@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { MasterDataService } from './master-data.service';
 import { brokerEnglishDisplayName } from '@nora/contracts';
+import { Prisma } from '@nora/database';
+import { createHash } from 'node:crypto';
 
 /** Public, non-PII reference validation for Ticket Catalog consumers. */
 @Injectable()
@@ -213,6 +215,76 @@ export class MasterTravelDirectory {
       })),
       meta: result.meta,
     };
+  }
+
+  /** Called by the confirmed charter price import inside its publication transaction. */
+  async assignImportedRoomTypes(
+    tx: Prisma.TransactionClient,
+    rooms: readonly { hotelId: string; name: string }[],
+    userId: string,
+  ) {
+    await tx.$queryRaw(
+      Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended('charter-excel-room-types', 0))`,
+    );
+    const key = (name: string) =>
+      name
+        .normalize('NFKC')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLocaleLowerCase('en');
+    const catalog = await tx.masterRoomType.findMany({
+      select: {
+        id: true,
+        name: true,
+        englishName: true,
+        code: true,
+        isActive: true,
+      },
+    });
+    const assigned: { id: string }[] = [];
+    for (const { hotelId, name } of rooms) {
+      const roomKey = key(name);
+      const matches = catalog.filter((room) =>
+        [room.name, room.englishName ?? '', room.code].some(
+          (value) => key(value) === roomKey,
+        ),
+      );
+      const active = matches.filter((room) => room.isActive);
+      if (active.length > 1 || (!active.length && matches.length))
+        throw new BadRequestException(
+          `نوع اتاق «${name}» در اطلاعات پایه مبهم یا غیرفعال است.`,
+        );
+      let room = active[0];
+      if (!room) {
+        const code =
+          'XLS_' +
+          createHash('sha256')
+            .update(roomKey)
+            .digest('hex')
+            .slice(0, 28)
+            .toUpperCase();
+        room = await tx.masterRoomType.upsert({
+          where: { code },
+          update: {},
+          create: {
+            code,
+            name,
+            englishName: name,
+            createdByUserId: userId,
+            updatedByUserId: userId,
+          },
+        });
+        if (!room.isActive)
+          throw new BadRequestException(`نوع اتاق «${name}» غیرفعال است.`);
+        catalog.push(room);
+      }
+      await tx.masterHotelRoomType.createMany({
+        data: [{ hotelId, roomTypeId: room.id, assignedByUserId: userId }],
+        skipDuplicates: true,
+      });
+      assigned.push({ id: room.id });
+    }
+    return assigned;
   }
 
   /** Resolve every selected row through Master Data's public boundary. */

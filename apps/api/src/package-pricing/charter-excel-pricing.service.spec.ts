@@ -61,6 +61,7 @@ function workbook(date = tour.startsOn) {
 function fixture(
   departure = tour,
   purchaseBatches: { rows: unknown[] }[] = [],
+  roomTypes = [{ id: 'room', name: 'Standard', code: 'STD' }],
 ) {
   let stored: Record<string, unknown> | null = null;
   const prices = {
@@ -85,13 +86,14 @@ function fixture(
     })),
   };
   const directory = {
+    assignImportedRoomTypes: vi.fn(async () => [{ id: 'created-room' }]),
     hotelRatePackChoices: vi.fn(async () => ({
       data: [
         {
           id: 'hotel',
           name: 'Hotel One',
           englishName: 'Hotel One',
-          roomTypes: [{ id: 'room', name: 'Standard', code: 'STD' }],
+          roomTypes: [...roomTypes],
         },
       ],
       meta: { total: 1, pageSize: 100 },
@@ -102,7 +104,7 @@ function fixture(
     pricing as never,
     directory as never,
   );
-  return { service, prices };
+  return { service, prices, directory, tx };
 }
 
 it('publishes a real floating-format workbook into matching dated Sales room prices', async () => {
@@ -176,4 +178,31 @@ it('rejects full flights, a non-charter return, and missing pricing permission',
       { ...actor, permissions: [] },
     ),
   ).rejects.toThrow();
+});
+
+it('previews an unassigned room without writing and publishes using the assigned room ID', async () => {
+  const { service, directory, tx } = fixture(tour, [], []);
+  const bytes = workbook();
+  const preview = await service.preview(tour.id, bytes, {}, actor);
+  expect(directory.assignImportedRoomTypes).not.toHaveBeenCalled();
+  await expect(
+    service.commit(tour.id, bytes, {}, '0'.repeat(64), actor),
+  ).rejects.toThrow('پیش‌نمایش');
+  expect(directory.assignImportedRoomTypes).not.toHaveBeenCalled();
+  await service.commit(tour.id, bytes, {}, preview.digest, actor);
+  expect(directory.assignImportedRoomTypes).toHaveBeenCalledExactlyOnceWith(
+    tx,
+    [{ hotelId: 'hotel', name: 'STD' }],
+    actor.userId,
+  );
+  expect(
+    matchingPublishedRooms(await service.catalog(tour), {
+      hotelId: 'hotel',
+      roomTypeId: 'created-room',
+      checkIn: tour.startsOn,
+      checkOut: tour.endsOn,
+      adults: 2,
+      childAges: [],
+    }),
+  ).toHaveLength(1);
 });

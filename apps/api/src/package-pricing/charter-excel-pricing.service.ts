@@ -25,6 +25,7 @@ import {
   type CharterExcelSale,
 } from './charter-excel-pricing';
 import {
+  floatingHotelKey,
   parseFloatingRows,
   readFloatingWorkbook,
   resolveFloatingHotelCells,
@@ -92,7 +93,8 @@ export class CharterExcelPricingService {
   ): Promise<{
     tour: TourDepartureV1;
     preview: FloatingTourImportPreview;
-    sales: CharterExcelSale[];
+    hotels: CharterExcelHotel[];
+    missingRooms: Map<string, { hotelId: string; name: string }>;
   }> {
     if (!actor.permissions.includes('package_pricing.period.manage'))
       throw new ForbiddenException();
@@ -160,18 +162,42 @@ export class CharterExcelPricingService {
       digest: '',
     };
     if (hotelMatches.length)
-      return { tour, preview: { ...preview, hotelMatches }, sales: [] };
+      return {
+        tour,
+        preview: { ...preview, hotelMatches },
+        hotels,
+        missingRooms: new Map(),
+      };
     const rows = parseFloatingRows(workbook, options, tour.package, hotels);
+    const missingRooms = new Map<string, { hotelId: string; name: string }>();
+    for (const { stays } of rows) {
+      for (const stay of stays) {
+        const hotel = hotels.find(({ id }) => id === stay.hotelId)!;
+        const key = floatingHotelKey(stay.room);
+        if (
+          hotel.roomTypes.some(
+            (room) =>
+              floatingHotelKey(room.name) === key ||
+              floatingHotelKey(room.code) === key,
+          )
+        )
+          continue;
+        const name = stay.room.normalize('NFKC').trim().replace(/\s+/g, ' ');
+        if (!name || name.length > 160)
+          throw new BadRequestException(
+            'نام نوع اتاق باید بین ۱ تا ۱۶۰ نویسه باشد.',
+          );
+        const id = JSON.stringify([stay.hotelId, key]);
+        missingRooms.set(id, { hotelId: stay.hotelId, name });
+        hotel.roomTypes.push({ id, name, code: '' });
+      }
+    }
     const sales = charterExcelSales(rows, tour, hotels);
     if (sales.length > 1500)
       throw new BadRequestException(
         'تعداد ترکیب‌های قیمت از سقف مجاز بیشتر است.',
       );
-    const keys = sales.map((sale) =>
-      JSON.stringify([sale.hotelId, sale.roomCode]),
-    );
-    if (new Set(keys).size !== keys.length)
-      throw new BadRequestException('ترکیب اتاق تکراری در فایل مجاز نیست.');
+    this.assertUniqueSales(sales);
     preview.rows = rows;
     preview.warnings = rows.flatMap((row) =>
       row.stays
@@ -193,7 +219,15 @@ export class CharterExcelPricingService {
         }),
       )
       .digest('hex');
-    return { tour, preview, sales };
+    return { tour, preview, hotels, missingRooms };
+  }
+
+  private assertUniqueSales(sales: CharterExcelSale[]) {
+    const keys = sales.map((sale) =>
+      JSON.stringify([sale.hotelId, sale.roomCode]),
+    );
+    if (new Set(keys).size !== keys.length)
+      throw new BadRequestException('ترکیب اتاق تکراری در فایل مجاز نیست.');
   }
 
   async preview(
@@ -214,7 +248,7 @@ export class CharterExcelPricingService {
   ) {
     if (!/^[a-f0-9]{64}$/.test(digest))
       throw new BadRequestException('ابتدا پیش‌نمایش معتبر دریافت کنید.');
-    const { tour, preview, sales } = await this.prepare(
+    const { tour, preview, hotels, missingRooms } = await this.prepare(
       id,
       bytes,
       selections,
@@ -237,6 +271,23 @@ export class CharterExcelPricingService {
         throw new ConflictException(
           'اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره دریافت کنید.',
         );
+      if (missingRooms.size) {
+        const assigned = await this.directory.assignImportedRoomTypes(
+          tx,
+          [...missingRooms.values()],
+          actor.userId,
+        );
+        for (const [index, [temporaryId, { hotelId }]] of [
+          ...missingRooms,
+        ].entries()) {
+          const hotel = hotels.find(({ id }) => id === hotelId)!;
+          const room = hotel.roomTypes.find(({ id }) => id === temporaryId)!;
+          // Keep the workbook name as the matching key, even when it matched a catalog code.
+          room.id = assigned[index]!.id;
+        }
+      }
+      const sales = charterExcelSales(preview.rows, tour, hotels);
+      this.assertUniqueSales(sales);
       const version = preview.expectedVersion + 1;
       await tx.packagePricingCharterExcelVersion.create({
         data: {
