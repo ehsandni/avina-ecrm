@@ -13908,3 +13908,7 @@ PC-B · HR attendance export filters and Radan polling · 2026-12-03.
 PC-B completed native linked Search Console page metrics, provider evidence and the SEO report card on `codex/pc-b-linked-seo-search-1205`. The 21 SEO API tests, 10 report-card tests and 8 provider workflow tests passed. No database migration or dependency change is required.
 
 Implemented the three-brand SEO workspace, provider runner, optional Compose sources, job scheduling and additive observation migration. Provider calls and trials use the existing publishing and approval contracts. Migration ownership released for integration.
+
+PC-B · 2026-12-05 · SEO playbooks through the existing Rubi model and live runner validation. Scope: assistant SEO input, provider runner and deployment configuration.
+
+PC-B · 2026-12-06 · Follow-up for the live three-brand playbooks on the existing branch: constrain model links to submitted evidence and test sourced editorial briefs through the normal quota.

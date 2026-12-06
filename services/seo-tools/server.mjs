@@ -1,3 +1,4 @@
+import { rubiPlaybookEndpoint } from './local-tools.mjs';
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
@@ -23,7 +24,9 @@ async function configuration(cfg, property) {
       () => true,
       () => false,
     );
-  const model = Boolean(process.env.ANTHROPIC_API_KEY);
+  const model = Boolean(
+    rubiPlaybookEndpoint() || process.env.ANTHROPIC_API_KEY,
+  );
   return {
     CrawlSEO: Boolean(
       endpoint(cfg.crawlseo) &&

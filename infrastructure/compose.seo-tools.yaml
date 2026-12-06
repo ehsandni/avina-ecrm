@@ -11,6 +11,8 @@ services:
     environment:
       SEO_TOOLS_CONFIG_FILE: /run/rubi-seo/providers.json
       SEO_TOOLS_TOKEN: ${SEO_TOOLS_TOKEN:?Set the private API-to-tools secret}
+      SEO_MODEL_BASE_URL: ${SEO_MODEL_BASE_URL:-}
+      SEO_MODEL_TOKEN: ${SEO_MODEL_TOKEN:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - type: bind

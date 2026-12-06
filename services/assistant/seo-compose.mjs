@@ -1,3 +1,12 @@
+import {
+  readPlaybook,
+  playbookPolicy,
+  playbookSchema,
+  playbookFormat,
+  groundedArticle,
+  playbookExcerpts,
+  matchesPlaybookSchema,
+} from './seo-playbook.mjs';
 import { timingSafeEqual } from 'node:crypto';
 import { boundedAgentJson } from './agent-provider.mjs';
 import { ServiceError } from './errors.mjs';
@@ -93,6 +102,8 @@ function source(raw, site) {
 }
 
 export function seoInput(raw) {
+  if (plain(raw) && raw.mode === 'playbook' && origins.has(raw.site))
+    return readPlaybook(raw);
   if (!plain(raw) || !origins.has(raw.site) || !string(raw.message, 1, 8000))
     inputError();
   const history = raw.history ?? [];
@@ -228,7 +239,11 @@ export function seoComposer(
   return {
     token,
     async compose(input, signal) {
-      async function ask(instruction, payload) {
+      async function ask(
+        instruction,
+        payload,
+        responseFormat = { type: 'json_object' },
+      ) {
         const response = await transport.fetch(
           'https://api.groq.com/openai/v1/chat/completions',
           {
@@ -240,9 +255,9 @@ export function seoComposer(
             body: JSON.stringify({
               model: 'openai/gpt-oss-120b',
               temperature: 0.3,
-              max_completion_tokens: 5000,
+              max_completion_tokens: input.mode === 'playbook' ? 2300 : 5000,
               reasoning_effort: 'low',
-              response_format: { type: 'json_object' },
+              response_format: responseFormat,
               messages: [
                 { role: 'system', content: instruction },
                 { role: 'user', content: JSON.stringify(payload) },
@@ -251,6 +266,13 @@ export function seoComposer(
           },
         );
         if (!response.ok) {
+          console.warn(
+            JSON.stringify({
+              event: 'seo.model.upstream',
+              status: response.status,
+              mode: input.mode ?? 'editorial',
+            }),
+          );
           await response.body?.cancel();
           throw new ServiceError(
             response.status === 429 ? 429 : 503,
@@ -274,6 +296,22 @@ export function seoComposer(
           modelError();
         }
         return value;
+      }
+      if (input.mode === 'playbook') {
+        const schema = playbookSchema(input.kind);
+        const value = ['compose', 'revise'].includes(input.kind)
+          ? await groundedArticle(input, ask)
+          : await ask(
+              playbookPolicy,
+              {
+                workflow: playbookExcerpts(input.instructions),
+                evidence: input.evidence,
+                schema,
+              },
+              playbookFormat(input.kind, input.evidence),
+            );
+        if (!matchesPlaybookSchema(schema, value)) modelError();
+        return { value, provider: 'Groq', model: 'openai/gpt-oss-120b' };
       }
       if (!input.research) return output(await ask(system, input), input);
       const pages = await researchArticle(input.message, search, ask, signal);

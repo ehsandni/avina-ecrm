@@ -250,3 +250,96 @@ test('one publisher cannot produce a reviewable article even with several result
   assert.equal(result.action, 'reply');
   assert.equal(result.body, undefined);
 });
+
+test('Rubi runs a scoped, structured editorial playbook without tools', async () => {
+  const input = {
+    mode: 'playbook',
+    site: 'nss',
+    kind: 'outreach',
+    instructions: ['Use the supplied prospect for a private outreach draft.'],
+    evidence: { site: 'nss', results: [] },
+  };
+  const expected = {
+    rows: [{ title: 'پیشنهاد', detail: 'پیش‌نویس', url: '', target: '' }],
+  };
+  const runner = model(expected, (dest, init) => {
+    assert.equal(new URL(dest).hostname, 'api.groq.com');
+    const req = JSON.parse(init.body);
+    assert.equal(req.model, 'openai/gpt-oss-120b');
+    assert.equal(req.tools, undefined);
+    const row = req.response_format.json_schema.schema.properties.rows.items;
+    assert.deepEqual(row.properties.url.enum, ['']);
+    assert.deepEqual(
+      JSON.parse(req.messages[1].content).workflow,
+      input.instructions,
+    );
+  });
+  const result = await runner.compose(seoInput(input));
+  assert.deepEqual(result.value, expected);
+  assert.throws(() => seoInput({ ...input, evidence: { site: 'ghestiroo' } }));
+  await assert.rejects(() => model({ rows: [{}] }).compose(seoInput(input)));
+});
+
+test('sourced playbook preserves verified excerpts and emits only chosen brand links', async () => {
+  const { groundedArticle } = await import('./seo-playbook.mjs');
+  const data = {
+    site: 'nss',
+    instructions: ['Write a sourced private draft'],
+    evidence: {
+      topic: 'خواندن خدمات تور',
+      context: [
+        {
+          title: 'راهنمای تور',
+          url: 'https://niyayeshseir.ir/tours',
+          state: 'published',
+        },
+      ],
+      pages: [
+        {
+          id: 1,
+          title: 'پکیج',
+          publisher: 'niyayeshseir.ir',
+          passage: 'مدت اقامت در این برنامه هفت شب است.',
+        },
+        {
+          id: 2,
+          title: 'Package detail',
+          publisher: 'europa.eu',
+          passage: 'The description gives the number of nights.',
+        },
+      ],
+    },
+  };
+  const submit = async () => ({
+    action: 'compose',
+    title: 'راهنما',
+    slug: 'tour-guide',
+    summary: 'جزئیات خدمات درج شده در بسته',
+    metaTitle: 'راهنمای تور',
+    metaDescription: 'شیوه بررسی خدمات در بسته سفر',
+    sections: [
+      { reference: 1, text: 'در این نمونه، مسافر هفت شب در هتل اقامت دارد.' },
+      {
+        reference: 2,
+        text: 'مسافر می‌تواند تعداد شب‌های نوشته شده در بسته را بخواند.',
+      },
+    ],
+    related: [1],
+  });
+  const result = await groundedArticle(data, submit);
+  assert.deepEqual(result.evidence, [
+    { id: 1, quote: data.evidence.pages[0].passage },
+    { id: 2, quote: data.evidence.pages[1].passage },
+  ]);
+  assert.deepEqual(result.sources, ['https://niyayeshseir.ir/tours']);
+  assert.match(result.body, /\[2\]/);
+  assert.equal(
+    (
+      await groundedArticle(data, async () => ({
+        ...(await submit()),
+        sections: [{ text: 'متن بدون مدرک قابل بررسی', reference: 50 }],
+      }))
+    ).action,
+    'reply',
+  );
+});

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { stableFingerprint } from '../site-commerce/site-commerce.policy';
 
 function invalid(field: string): never {
@@ -65,9 +65,29 @@ export function authoredDraft(raw: unknown) {
   };
 }
 
+export function privateEditorialRevision(
+  state: string,
+  reviewable: unknown,
+  item: { data: Record<string, unknown> },
+) {
+  if (
+    state !== 'review' ||
+    reviewable !== true ||
+    item.data.state !== 'draft' ||
+    !['article', 'guide'].includes(String(item.data.kind))
+  ) {
+    throw new ConflictException(
+      'ویرایش تحریریه فقط برای پیش‌نویس خصوصی در حال بازبینی در دسترس است.',
+    );
+  }
+}
+
 // Repeating the same article on the same actor/site resolves to its original job.
-export function authoredRequestId(draft: ReturnType<typeof authoredDraft>) {
-  const hex = stableFingerprint(draft);
+export function authoredRequestId(
+  draft: ReturnType<typeof authoredDraft>,
+  target?: { sourceJobId: string; expectedVersion: string },
+) {
+  const hex = stableFingerprint(target ? { draft, target } : draft);
   return [
     hex.slice(0, 8),
     hex.slice(8, 12),
