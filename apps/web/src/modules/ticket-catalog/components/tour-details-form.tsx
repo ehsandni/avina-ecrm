@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SearchCombobox } from '@/components/ui/search-combobox';
 import type {
   BranchReference,
@@ -84,6 +84,8 @@ export function TourDetailsForm({
   destinationAirports = [],
   branches,
   branchId,
+  imageBranchControl,
+  onImageChange,
 }: {
   value?: Details;
   onChange: (value: Details) => void;
@@ -93,6 +95,8 @@ export function TourDetailsForm({
   destinationAirports?: MasterDataRecord[];
   branches: BranchReference[];
   branchId: string;
+  imageBranchControl?: ReactNode;
+  onImageChange?: (id: string | undefined) => void;
 }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [options, setOptions] = useState<
@@ -100,8 +104,14 @@ export function TourDetailsForm({
   >(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState('');
-  const [pendingImage, setPendingImage] = useState('');
-  const [imageName, setImageName] = useState('');
+  const [pendingImages, setPendingImages] = useState<Record<string, string>>(
+    {},
+  );
+  const [imageNames, setImageNames] = useState<Record<string, string>>({});
+  const pendingImage = pendingImages[branchId];
+  const imageName = imageNames[branchId];
+  const setPendingImage = (id: string) =>
+    setPendingImages((current) => ({ ...current, [branchId]: id }));
   function patch(key: keyof Details, item: unknown) {
     const next = { ...value, [key]: item };
     if (item === '' || item === undefined) delete next[key];
@@ -134,8 +144,9 @@ export function TourDetailsForm({
       throw new Error(
         'تصویر بارگذاری شد؛ پس از پایان بررسی امنیتی، «بررسی دوباره تصویر» را بزنید.',
       );
-    patch('imageDocumentId', id);
-    setImageName(data.title);
+    if (onImageChange) onImageChange(id);
+    else patch('imageDocumentId', id);
+    setImageNames((current) => ({ ...current, [branchId]: data.title }));
     setPendingImage('');
     setImageError('');
   }
@@ -396,6 +407,7 @@ export function TourDetailsForm({
         className="mt-0 max-h-72 space-y-2 overflow-y-auto overscroll-contain rounded-xl border p-3 data-[state=inactive]:hidden sm:h-64"
       >
         <h4 className="font-bold">تصویر تور</h4>
+        {imageBranchControl}
         <p className="text-xs text-muted-foreground">
           تصویر در آرشیو امن اسناد همین شعبه ذخیره می‌شود؛ فقط PNG یا JPEG
           تأییدشده قابل اتصال است.
@@ -440,7 +452,10 @@ export function TourDetailsForm({
             <Button
               type="button"
               variant="ghost"
-              onClick={() => patch('imageDocumentId', undefined)}
+              onClick={() => {
+                if (onImageChange) onImageChange(undefined);
+                else patch('imageDocumentId', undefined);
+              }}
             >
               حذف تصویر از تعریف تور
             </Button>

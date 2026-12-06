@@ -13928,3 +13928,7 @@ PC-B · HR attendance export filters and Radan polling · 2026-12-03.
 PC-B completed native linked Search Console page metrics, provider evidence and the SEO report card on `codex/pc-b-linked-seo-search-1205`. The 21 SEO API tests, 10 report-card tests and 8 provider workflow tests passed. No database migration or dependency change is required.
 
 Implemented the three-brand SEO workspace, provider runner, optional Compose sources, job scheduling and additive observation migration. Provider calls and trials use the existing publishing and approval contracts. Migration ownership released for integration.
+
+## TOUR-IMAGE-CREATE-1206 — PC-A
+
+Allow branch-scoped image attachment in the multi-branch tour definition. Tour Web UI and translation only.
