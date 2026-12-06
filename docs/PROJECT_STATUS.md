@@ -11045,4 +11045,3 @@ The three brand workspaces support ten recurring workflows and a selectable rese
 ## Tour Excel template column order (PC-A, 2026-12-06)
 
 Both the downloadable floating-tour workbook and itinerary-specific generated workbook place service before room. Imports continue to resolve columns by header, accepting the previous order. The 41 focused parser and pricing-service tests pass, including ordinary and merged itinerary templates. No stored prices or database structure change. Full API validation and ERP rollout are tracked on the task branch before owner-approved integration.
-
