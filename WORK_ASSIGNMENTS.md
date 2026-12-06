@@ -1,3 +1,7 @@
+## CHARTER-EXCEL-ROOM-TYPES-1206 / PC-A
+
+Charter Excel sale price import and its scoped Master Data room assignment operation. No schema or permission changes.
+
 ## TICKET-COUNTRY-PRIORITY-1206 / PC-A
 
 Country picker ordering in ticket definition. Scoped to the ticket-catalog reference picker.
