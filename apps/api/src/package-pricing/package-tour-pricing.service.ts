@@ -29,6 +29,7 @@ import type {
   PackageTourDraftV1,
   PackageTourPublicationV1,
   PackageTourPublishV1,
+  TourPackageInputV1,
 } from '@nora/contracts';
 import { Prisma } from '@nora/database';
 import {
@@ -293,27 +294,63 @@ export class PackageTourPricingService {
   async websitePublicationCandidates(actor: AuthenticatedActor) {
     if (!actor.permissions.includes('ticket_catalog.manage'))
       throw new ForbiddenException();
-    const rows = await this.database.client.packagePricingTourDraft.findMany({
-      where: {
-        branchId: { in: [...actor.branchIds] },
-        publications: { some: {} },
-        tour: { isActive: true, isDeleted: false },
-      },
-      select: {
-        tourDepartureId: true,
-        tour: { select: { version: true } },
-        publications: { select: { tourVersion: true } },
-      },
-    });
-    const manual = rows
-      .filter((row) =>
-        row.publications.some(
-          (publication) => publication.tourVersion === row.tour.version,
-        ),
+    const branchId = { in: [...actor.branchIds] };
+    const [drafts, charterDepartures] = await Promise.all([
+      this.database.client.packagePricingTourDraft.findMany({
+        where: {
+          branchId,
+          publications: { some: {} },
+          tour: { isActive: true, isDeleted: false },
+        },
+        select: {
+          tourDepartureId: true,
+          tour: { select: { version: true } },
+          publications: { select: { tourVersion: true } },
+        },
+      }),
+      this.database.client.tourDeparture.findMany({
+        where: {
+          branchId,
+          isActive: true,
+          isDeleted: false,
+          package: { archivedAt: null },
+          outboundOffer: { supplyType: 'COMPANY' },
+          OR: [
+            { returnOfferId: null },
+            { returnOffer: { supplyType: 'COMPANY' } },
+          ],
+          excelPriceVersions: { some: {} },
+        },
+        select: {
+          id: true,
+          version: true,
+          package: { select: { definition: true } },
+          excelPriceVersions: {
+            orderBy: { version: 'desc' },
+            take: 1,
+            select: { tourVersion: true },
+          },
+        },
+      }),
+    ]);
+    const ids = new Set(
+      drafts
+        .filter((row) =>
+          row.publications.some((p) => p.tourVersion === row.tour.version),
+        )
+        .map((row) => row.tourDepartureId),
+    );
+    for (const departure of charterDepartures) {
+      const definition = departure.package
+        .definition as unknown as TourPackageInputV1;
+      if (
+        departure.excelPriceVersions[0]?.tourVersion === departure.version &&
+        definition.publicationStatus !== 'DRAFT' &&
+        !definition.details?.isFloating
       )
-      .map((row) => row.tourDepartureId);
-    const excel = await this.charterExcel?.websiteCandidateIds(actor.branchIds);
-    return { data: [...new Set([...manual, ...(excel ?? [])])] };
+        ids.add(departure.id);
+    }
+    return { data: [...ids] };
   }
 
   async saleCatalog(

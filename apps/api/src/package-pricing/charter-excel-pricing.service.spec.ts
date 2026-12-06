@@ -66,7 +66,6 @@ function fixture(
   let stored: Record<string, unknown> | null = null;
   const prices = {
     findFirst: vi.fn(async () => stored),
-    findMany: vi.fn(),
     create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
       stored = { ...data, id: 'publication' };
       return stored;
@@ -179,28 +178,6 @@ it('rejects full flights, a non-charter return, and missing pricing permission',
       { ...actor, permissions: [] },
     ),
   ).rejects.toThrow();
-});
-
-it('includes current Excel versions in website candidates scoped to accessible branches', async () => {
-  const { service, prices } = fixture();
-  prices.findMany.mockResolvedValue([
-    { tourDepartureId: 'published', tourVersion: 4, tour: { version: 4 } },
-    { tourDepartureId: 'stale', tourVersion: 2, tour: { version: 3 } },
-  ]);
-  expect(await service.websiteCandidateIds(actor.branchIds)).toEqual([
-    'published',
-  ]);
-  expect(prices.findMany).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: {
-        tour: {
-          branchId: { in: ['branch'] },
-          isActive: true,
-          isDeleted: false,
-        },
-      },
-    }),
-  );
 });
 
 it('saves edited Excel amounts and updates the catalog without uploading the workbook again', async () => {

@@ -117,29 +117,6 @@ export class CharterExcelPricingService {
     }));
   }
 
-  async websiteCandidateIds(branchIds: readonly string[]) {
-    const versions =
-      await this.database.client.packagePricingCharterExcelVersion.findMany({
-        where: {
-          tour: {
-            branchId: { in: [...branchIds] },
-            isActive: true,
-            isDeleted: false,
-          },
-        },
-        distinct: ['tourDepartureId'],
-        orderBy: [{ tourDepartureId: 'asc' }, { version: 'desc' }],
-        select: {
-          tourDepartureId: true,
-          tourVersion: true,
-          tour: { select: { version: true } },
-        },
-      });
-    return versions
-      .filter((entry) => entry.tourVersion === entry.tour.version)
-      .map((entry) => entry.tourDepartureId);
-  }
-
   private async prepare(
     id: string,
     bytes: Buffer,
