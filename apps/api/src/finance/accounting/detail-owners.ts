@@ -225,11 +225,6 @@ export async function saveDetailOwner(
   let title: string;
   if (kind === 'STAFF') {
     const staffKind = input.staffKind;
-    if (
-      staffKind === 'site' &&
-      (!old || attrs(old.attributes).staffKind !== 'site')
-    )
-      v.rule('برای کد پرسنل، شخص را انتخاب کنید.');
     if (staffKind !== 'person' && staffKind !== 'site')
       v.invalid('شخص یا سایت را انتخاب کنید.');
     const firstName = v.text(
@@ -443,8 +438,6 @@ export async function resolveDetailOwner(
     row &&
     existing?.sourceAccountId === row.accountId &&
     existing?.sourceConfigurationId === row.configurationId;
-  if (kind === 'STAFF' && row?.attributes.staffKind === 'site' && !retained)
-    v.rule('برای کد پرسنل، شخص را انتخاب کنید.');
   if (!row || (!row.active && !retained))
     v.rule('عنوان فعال و معتبر در این دفتر انتخاب کنید.');
   return row;

@@ -9,7 +9,7 @@ const book = {
 };
 
 describe('personnel detail references', () => {
-  it('keeps existing site links readable and prevents new personnel codes for sites', async () => {
+  it('allows active site titles and retains inactive existing references', async () => {
     const id = book.id;
     const source = {
       id,
@@ -21,24 +21,18 @@ describe('personnel detail references', () => {
     };
     const tx = {
       accountingConfiguration: {
-        findFirst: vi.fn().mockResolvedValue(null),
         findMany: vi.fn().mockResolvedValue([source]),
       },
       $queryRaw: vi.fn(),
     } as never;
-    await expect(
-      saveDetailOwner(
-        tx,
-        book,
-        { ownerKind: 'STAFF', code: '123', attributes: source.attributes },
-        undefined,
-        'fixture',
-      ),
-    ).rejects.toThrow('شخص');
     const type = { code: financeCodingProfiles[0].typeCode, title: 'پرسنل' };
     await expect(
       resolveDetailOwner(tx, book, type, { sourceConfigurationId: id }, null),
-    ).rejects.toThrow('شخص');
+    ).resolves.toMatchObject({ configurationId: id });
+    source.active = false;
+    await expect(
+      resolveDetailOwner(tx, book, type, { sourceConfigurationId: id }, null),
+    ).rejects.toThrow('عنوان فعال و معتبر');
     await expect(
       resolveDetailOwner(
         tx,
@@ -49,78 +43,83 @@ describe('personnel detail references', () => {
       ),
     ).resolves.toMatchObject({ configurationId: id });
   });
-  it('saves and resolves a person in the selected book', async () => {
-    const input = {
-      staffKind: 'person',
-      firstName: 'Synthetic',
-      lastName: 'Person',
-      position: 'Finance',
-      title: 'Synthetic Person',
-    };
-    const create = vi.fn();
-    const database = {
-      accountingConfiguration: {
-        findFirst: vi.fn().mockResolvedValue(null),
-        create,
-        findMany: vi.fn(async () => [
-          {
-            ...create.mock.calls[0]![0].data,
-            version: 1,
-          },
-        ]),
-      },
-      $queryRaw: vi.fn().mockResolvedValue([]),
-    };
-    const tx = database as unknown as Parameters<typeof saveDetailOwner>[0];
-    const row = await saveDetailOwner(
-      tx,
-      book,
-      {
-        ownerKind: 'STAFF',
-        code: '00007',
-        title: 'Untrusted',
-        attributes: input,
-      },
-      undefined,
-      'unused',
-    );
-    expect(row).toMatchObject({
-      title: input.title,
-      code: '00007',
-      configurationId: row.id,
-      attributes: {
-        staffKind: input.staffKind,
-        firstName: input.firstName,
-        lastName: input.lastName,
-        position: input.position,
-      },
-    });
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          bookId: book.id,
-          kind: 'detail-owner-staff',
-        }),
-      }),
-    );
-    const profile = financeCodingProfiles[0];
-    expect(detailOwnerKind('پرسنل')).toBeUndefined();
-    await expect(
-      resolveDetailOwner(
+  it.each(['person', 'site'] as const)(
+    'saves and resolves a %s in the selected book',
+    async (kind) => {
+      const input = {
+        staffKind: kind,
+        firstName: 'Synthetic',
+        lastName: 'Person',
+        position: 'Finance',
+        title: 'Synthetic Person',
+      };
+      const create = vi.fn();
+      const database = {
+        accountingConfiguration: {
+          findFirst: vi.fn().mockResolvedValue(null),
+          create,
+          findMany: vi.fn(async () => [
+            {
+              ...create.mock.calls[0]![0].data,
+              version: 1,
+            },
+          ]),
+        },
+        $queryRaw: vi.fn().mockResolvedValue([]),
+      };
+      const tx = database as unknown as Parameters<typeof saveDetailOwner>[0];
+      const row = await saveDetailOwner(
         tx,
         book,
         {
-          title: profile.title,
-          code: profile.typeCode,
+          ownerKind: 'STAFF',
+          code: '00007',
+          title: 'Untrusted',
+          attributes: input,
         },
-        { sourceConfigurationId: row.id },
-        null,
-      ),
-    ).resolves.toEqual(row);
-    expect(database.accountingConfiguration.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: { bookId: book.id, kind: 'detail-owner-staff', id: row.id },
-      }),
-    );
-  });
+        undefined,
+        'unused',
+      );
+      expect(row).toMatchObject({
+        title: kind === 'site' ? input.firstName : input.title,
+        code: '00007',
+        configurationId: row.id,
+        attributes: {
+          staffKind: input.staffKind,
+          firstName: input.firstName,
+          lastName: kind === 'site' ? '' : input.lastName,
+          position: kind === 'site' ? 'سایت' : input.position,
+        },
+      });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            bookId: book.id,
+            kind: 'detail-owner-staff',
+          }),
+        }),
+      );
+      const profile = financeCodingProfiles[0];
+      expect(detailOwnerKind('پرسنل')).toBeUndefined();
+      await expect(
+        resolveDetailOwner(
+          tx,
+          book,
+          {
+            title: profile.title,
+            code: profile.typeCode,
+          },
+          { sourceConfigurationId: row.id },
+          null,
+        ),
+      ).resolves.toEqual(row);
+      expect(
+        database.accountingConfiguration.findMany,
+      ).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: { bookId: book.id, kind: 'detail-owner-staff', id: row.id },
+        }),
+      );
+    },
+  );
 });

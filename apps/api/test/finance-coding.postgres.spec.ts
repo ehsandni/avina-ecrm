@@ -909,4 +909,65 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
       ).rejects.toMatchObject({ status: 422 });
     }
   });
+  it('initializes an older third ledger and saves a site personnel detail with a local source and an eight-digit code', async () => {
+    const third = await db.accountingBook.create({
+      data: {
+        branchId,
+        code: 'FC-SITE',
+        title: 'Synthetic third ledger',
+        baseCurrency: 'IRR',
+      },
+    });
+    await expect(
+      run(third.id, 'setup-finance-coding-types', {}),
+    ).resolves.toEqual({ created: 4, conflicts: [] });
+    await expect(
+      run(third.id, 'setup-finance-coding-types', {}),
+    ).resolves.toEqual({ created: 0, conflicts: [] });
+    const owner = await run<AccountingDetailOwnerV1>(
+      third.id,
+      'save-detail-owner',
+      {
+        ownerKind: 'STAFF',
+        code: 'SITE-TEST',
+        attributes: {
+          staffKind: 'site',
+          firstName: 'Synthetic storefront',
+          lastName: 'Ignored',
+          position: 'Ignored',
+        },
+      },
+    );
+    expect(owner).toMatchObject({
+      title: 'Synthetic storefront',
+      attributes: { staffKind: 'site', lastName: '', position: 'سایت' },
+    });
+    const staffType = await typeId(third.id, financeCodingProfiles[0].typeCode);
+    const saved = await run<Detail>(third.id, 'save-detail', {
+      typeId: staffType,
+      title: owner.title,
+      sourceConfigurationId: owner.id,
+    });
+    expect(saved).toMatchObject({
+      title: owner.title,
+      sourceConfigurationId: owner.id,
+    });
+    expect(saved.code).toMatch(/^2(?!0000000)[0-9]{7}$/);
+    const snapshot = await accounting.snapshot(third.id, actor);
+    expect(snapshot.details).toContainEqual(
+      expect.objectContaining({ id: saved.id }),
+    );
+    expect(
+      snapshot.configurations.filter((row) =>
+        row.code.startsWith('FIN-CODING-001-'),
+      ),
+    ).toHaveLength(4);
+    await expect(
+      run(otherBook, 'save-detail', {
+        typeId: await typeId(otherBook, financeCodingProfiles[0].typeCode),
+        title: owner.title,
+        sourceConfigurationId: owner.id,
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+  });
 });
