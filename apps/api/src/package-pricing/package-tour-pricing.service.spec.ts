@@ -638,3 +638,65 @@ it.each([
     expect(create).toHaveBeenCalledTimes(2);
   },
 );
+
+it('lists current charter Excel prices alongside native website publication candidates', async () => {
+  const departure = (id: string, tourVersion: number, definition = {}) => ({
+    id,
+    version: 3,
+    package: { definition },
+    excelPriceVersions: [{ tourVersion }],
+  });
+  const findMany = vi
+    .fn()
+    .mockResolvedValue([
+      departure('charter', 3),
+      departure('shared', 3),
+      departure('stale', 2),
+      departure('draft', 3, { publicationStatus: 'DRAFT' }),
+      departure('floating', 3, { details: { isFloating: true } }),
+    ]);
+  const database = {
+    client: {
+      tourDeparture: { findMany },
+      packagePricingTourDraft: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            tourDepartureId: 'native',
+            tour: { version: 2 },
+            publications: [{ tourVersion: 2 }],
+          },
+          {
+            tourDepartureId: 'shared',
+            tour: { version: 3 },
+            publications: [{ tourVersion: 3 }],
+          },
+        ]),
+      },
+    },
+  };
+  const service = new PackageTourPricingService(database as never, {} as never);
+  const publisher = {
+    branchIds: ['branch-a'],
+    permissions: ['ticket_catalog.manage'],
+  } as never;
+  expect(await service.websitePublicationCandidates(publisher)).toEqual({
+    data: ['native', 'shared', 'charter'],
+  });
+  expect(findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        branchId: { in: ['branch-a'] },
+        isActive: true,
+        isDeleted: false,
+        outboundOffer: { supplyType: 'COMPANY' },
+      }),
+      select: expect.objectContaining({
+        excelPriceVersions: {
+          orderBy: { version: 'desc' },
+          take: 1,
+          select: { tourVersion: true },
+        },
+      }),
+    }),
+  );
+});

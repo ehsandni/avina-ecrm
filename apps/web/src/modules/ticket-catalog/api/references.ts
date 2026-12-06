@@ -221,6 +221,10 @@ export function asReference(record: MasterDataRecord): Reference | undefined {
   return {
     id: record.id,
     name: record.name,
+    ...(record.resource === 'aircraft-types' &&
+    typeof record.attributes.model === 'string'
+      ? { model: record.attributes.model }
+      : {}),
     active: record.status === 'active',
     kind: kinds[record.resource as PublishedResource],
     ...(typeof record.attributes.countryId === 'string'

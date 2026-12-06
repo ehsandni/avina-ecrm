@@ -1,3 +1,7 @@
+## Charter Excel in website integrations (PC-A, 2026-12-06)
+
+The website publication list includes active charter departures with a current confirmed Excel price version, alongside existing price draft publications.
+
 ## Charter Excel room types (PC-A, 2026-12-06)
 
 Confirmation of charter Excel sale prices assigns missing room types to the selected hotel, creating a catalog type when necessary. Preview remains read-only.
