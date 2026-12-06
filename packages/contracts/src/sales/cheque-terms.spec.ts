@@ -5,7 +5,7 @@ import {
   salesMonthlyDate,
   salesChequeComponents,
   validateSalesChequePayments,
-  type SalesPaymentTerms,
+  type SalesLegacyPaymentTerms,
 } from './cheque-terms';
 import { moneyUnits } from './pricing';
 import type { SalesPaymentInput, SalesPriceComponentInput } from './index';
@@ -18,7 +18,7 @@ const base: SalesPriceComponentInput[] = [
     amount: '100000000',
   },
 ];
-const terms: SalesPaymentTerms = {
+const terms: SalesLegacyPaymentTerms = {
   version: 1,
   mode: 'CHECK',
   plans: [

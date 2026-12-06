@@ -6107,7 +6107,8 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
         { id: string; balance: string }[]
       >`
         SELECT "accountId" AS id, trim_scale(sum(debit-credit))::text AS balance
-        FROM accounting_journal_lines WHERE "journalId"=${opening.id}::uuid
+        FROM accounting_journal_lines
+        WHERE "journalId"=${opening.id}::uuid AND "accountId"=${debitId}::uuid
         GROUP BY "accountId" HAVING sum(debit-credit)<>0 ORDER BY "accountId" LIMIT 1`;
       expect(openingAccount).toBeDefined();
       const openingDay = {
