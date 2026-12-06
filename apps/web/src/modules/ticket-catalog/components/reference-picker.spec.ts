@@ -5,6 +5,20 @@ import { describe, expect, it } from 'vitest';
 import { ticketReferenceDisplayName } from './reference-picker';
 
 describe('Ticket reference labels', () => {
+  it.each([
+    ['Boeing', '737-400', 'Boeing 737-400'],
+    ['Boeing 737-800', '737-800', 'Boeing 737-800'],
+    ['Boeing 737 800', '737-800', 'Boeing 737 800'],
+    ['Boeing', 'MD', 'Boeing MD'],
+    ['Boeing', '', 'Boeing'],
+  ])(
+    'shows aircraft name %s and model %s without duplicate model text',
+    (name, model, expected) => {
+      const record = { name, kind: 'aircraft' as const, model };
+      expect(ticketReferenceDisplayName(record)).toBe(expected);
+      expect(record).toEqual({ name, kind: 'aircraft', model });
+    },
+  );
   it('shows the human name without the internal reference code', () => {
     expect(ticketReferenceDisplayName({ name: 'بار مجاز ۳۰ کیلوگرم' })).toBe(
       'بار مجاز ۳۰ کیلوگرم',
