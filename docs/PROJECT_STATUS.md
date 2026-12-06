@@ -66,6 +66,10 @@ Open topics by question count are registered company ownership (11), tickets and
 
 The collapsed tour heading shows a Floating badge for floating definitions, including definitions without a price period. Five focused tests passed.
 
+## Prominent floating tour badges (PC-A, 2026-12-06)
+
+Site Management highlights the floating badge on the tour header beside its name and ahead of the period count.
+
 ## Package departure ticket selection (PC-A, 2026-12-06)
 
 Package pricing selects existing tickets and no longer publishes a floating ticket from the departure form. Date markers remain in place. Fourteen focused tests passed.

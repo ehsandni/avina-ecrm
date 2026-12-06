@@ -949,7 +949,9 @@ export function SiteManagement({
                       <summary>
                         <span>{group.name}</span>
                         {group.kind === 'floating-tour' ? (
-                          <small>{t('شناور')}</small>
+                          <strong className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-base font-bold text-primary">
+                            {t('شناور')}
+                          </strong>
                         ) : null}
                         <small>
                           {group.periods.length.toLocaleString('fa-IR')}{' '}
