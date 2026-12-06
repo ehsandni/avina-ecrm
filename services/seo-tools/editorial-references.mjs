@@ -65,14 +65,7 @@ function plain(html) {
     .trim();
 }
 
-async function documentText(response) {
-  if (
-    !response.ok ||
-    !response.headers.get('content-type')?.includes('text/html')
-  ) {
-    await response.body?.cancel();
-    return;
-  }
+async function boundedBody(response, limit) {
   const reader = response.body.getReader(),
     chunks = [];
   let length = 0;
@@ -81,7 +74,7 @@ async function documentText(response) {
       const { value, done } = await reader.read();
       if (done) break;
       length += value.length;
-      if (length > 2 * 1024 * 1024) {
+      if (length > limit) {
         await reader.cancel();
         return;
       }
@@ -90,12 +83,23 @@ async function documentText(response) {
   } finally {
     reader.releaseLock();
   }
-  const doc = Buffer.concat(chunks)
-    .toString('utf8')
-    .replace(
-      /<(script|style|nav|header|footer|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/giu,
-      ' ',
-    );
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function documentText(response) {
+  if (
+    !response.ok ||
+    !response.headers.get('content-type')?.includes('text/html')
+  ) {
+    await response.body?.cancel();
+    return;
+  }
+  const html = await boundedBody(response, 2 * 1024 * 1024);
+  if (!html) return;
+  const doc = html.replace(
+    /<(script|style|nav|header|footer|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/giu,
+    ' ',
+  );
   const title = plain(
     doc.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/iu)?.[1] ||
       doc.match(/<title\b[^>]*>([\s\S]*?)<\/title>/iu)?.[1] ||
@@ -133,10 +137,45 @@ export async function editorialReferences(
     links.map(async (link) => {
       try {
         const timeout = AbortSignal.timeout(12000);
-        const response = await fetcher(link.url, {
+        const options = {
           redirect: 'error',
           signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-        });
+        };
+        const identifier =
+          /^https:\/\/whc\.unesco\.org\/en\/list\/(\d+)\/?$/u.exec(
+            link.url,
+          )?.[1];
+        if (identifier) {
+          const endpoint = new URL(
+            'https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records',
+          );
+          endpoint.search = new URLSearchParams({
+            where: 'id_no=' + identifier,
+            select: 'id_no,name_en,short_description_en',
+            limit: '1',
+          });
+          const response = await fetcher(endpoint.href, options);
+          if (!response.ok) {
+            await response.body?.cancel();
+            return;
+          }
+          const data = await boundedBody(response, 128 * 1024);
+          if (!data) return;
+          const item = JSON.parse(data).results?.[0];
+          if (
+            String(item?.id_no) !== identifier ||
+            !item.name_en ||
+            typeof item.short_description_en !== 'string'
+          )
+            return;
+          return {
+            ...link,
+            title: item.name_en,
+            passage: plain(item.short_description_en),
+            checkedAt: new Date().toISOString(),
+          };
+        }
+        const response = await fetcher(link.url, options);
         const data = await documentText(response);
         if (data)
           return { ...link, ...data, checkedAt: new Date().toISOString() };

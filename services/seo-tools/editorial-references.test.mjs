@@ -54,3 +54,24 @@ test('uses the rendered tour content after a short streaming placeholder', async
   );
   assert.match(result[0].passage, /Seven nights/);
 });
+
+test('uses the official UNESCO catalogue entry identified by the requested listing', async () => {
+  const url = 'https://whc.unesco.org/en/list/1223/';
+  const get = async (href) => {
+    const target = new URL(href);
+    assert.equal(target.hostname, 'data.unesco.org');
+    assert.equal(target.searchParams.get('where'), 'id_no=1223');
+    return Response.json({
+      results: [
+        {
+          name_en: 'Melaka and George Town',
+          id_no: '1223',
+          short_description_en: 'Registered cultural townscape.',
+        },
+      ],
+    });
+  };
+  const [page] = await editorialReferences('jahan-bastan', url, undefined, get);
+  assert.equal(page.url, url);
+  assert.equal(page.passage, 'Registered cultural townscape.');
+});
