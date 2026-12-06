@@ -2,6 +2,7 @@
 import { TourDestinations } from './tour-destinations';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { useEffect, useRef, useState } from 'react';
+import type { CalendarDateRange } from '@/components/ui/date-picker';
 import { useRouter } from 'next/navigation';
 import { browserRandomUuid } from '@/lib/browser-random-uuid';
 import { eligibleTicketReturn } from '@nora/contracts';
@@ -44,6 +45,7 @@ import {
   tourDatesAfterOutbound,
   tourTicketDay,
   tourTicketDays,
+  tourCalendarTicketDays,
   tourTicketsForDate,
 } from './tour-departure-tickets';
 
@@ -179,6 +181,12 @@ export function TourWorkspace({
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const [reload, setReload] = useState(0);
+  const [outCalendar, setOutCalendar] = useState<CalendarDateRange>();
+  const [backCalendar, setBackCalendar] = useState<CalendarDateRange>();
+  const [calendarDays, setCalendarDays] = useState<{
+    out: string[];
+    back: string[];
+  }>({ out: [], back: [] });
   const attempts = useRef(new Map<string, string>());
   const pack = packages.find((item) => item.id === selected);
   const keyFor = (kind: string, payload: unknown) => {
@@ -277,6 +285,30 @@ export function TourWorkspace({
       cancelled = true;
     };
   }, [pack, roundtrip, reload, dates]);
+  useEffect(() => {
+    if (!pack?.originId || !pack.destinationId) return;
+    let cancelled = false;
+    void Promise.all([
+      outCalendar
+        ? tourCalendarTicketDays(pack, 'out', outCalendar, toursApi.offers)
+        : [],
+      roundtrip && backCalendar
+        ? tourCalendarTicketDays(pack, 'back', backCalendar, toursApi.offers)
+        : [],
+    ])
+      .then(([out, back]) => {
+        if (!cancelled) setCalendarDays({ out, back });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled)
+          setProblem(
+            error instanceof Error ? error.message : 'دریافت بلیط ناموفق بود.',
+          );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pack, outCalendar, backCalendar, roundtrip, reload]);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setProblem('');
@@ -292,6 +324,9 @@ export function TourWorkspace({
     }
   };
   const resetTickets = () => {
+    setCalendarDays({ out: [], back: [] });
+    setOutCalendar(undefined);
+    setBackCalendar(undefined);
     setOutbound('');
     setReturning('');
     setOffers({ out: [], back: [] });
@@ -1039,7 +1074,15 @@ export function TourWorkspace({
                             value={
                               direction === 'out' ? dates.start : dates.end
                             }
-                            markedDates={tourTicketDays(offers[direction])}
+                            markedDates={[
+                              ...(calendarDays?.[direction] ?? []),
+                              ...tourTicketDays(offers[direction]),
+                            ]}
+                            onVisibleDateRangeChange={
+                              direction === 'out'
+                                ? setOutCalendar
+                                : setBackCalendar
+                            }
                             {...(direction === 'back' && dates.start
                               ? { minimumDate: dates.start }
                               : {})}

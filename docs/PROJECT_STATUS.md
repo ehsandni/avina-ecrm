@@ -54,6 +54,10 @@ Open topics by question count are registered company ownership (11), tickets and
 
 The collapsed tour heading shows a Floating badge for floating definitions, including definitions without a price period. Five focused tests passed.
 
+## Package ticket calendar indicators (PC-A, 2026-12-06)
+
+Tour departure calendars mark days with active branch tickets for the displayed date range and direction. The selected-day ticket picker continues to use its existing search. Seventeen focused tests passed.
+
 ## Charter flight load date range (PC-A, 2026-12-01)
 
 Valid Dates locks both charter date filters to the automatic range. Turning it off enables manual date entry and search. The focused grid, model and workflow tests passed (25 tests).

@@ -1,4 +1,23 @@
 import type { TicketOfferV1, TourPackageV1 } from '@nora/contracts';
+import type { CalendarDateRange } from '@/components/ui/date-picker';
+
+export async function tourCalendarTicketDays(
+  pack: Pick<TourPackageV1, 'originId' | 'destinationId' | 'branchId'>,
+  direction: 'out' | 'back',
+  range: CalendarDateRange,
+  search: (
+    origin: string,
+    destination: string,
+    start: string,
+    end: string,
+  ) => Promise<readonly TicketOfferV1[]>,
+) {
+  const { originId, destinationId, branchId } = pack;
+  const [origin, destination] =
+    direction === 'out' ? [originId, destinationId] : [destinationId, originId];
+  const offers = await search(origin, destination, range.start, range.end);
+  return tourTicketDays(activeTourTickets(offers, branchId));
+}
 
 /** Fetch only explicitly selected travel days; the native search requires a date. */
 export async function loadTourDepartureTickets(
