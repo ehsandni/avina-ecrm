@@ -117,6 +117,6 @@ it('opens saved prices directly and exposes their amount fields to pricing manag
     />,
   );
   expect(html).toContain('قیمت فروش چارتر ثبت شد');
-  expect(html).toContain('inputmode="decimal"');
+  expect(html).toContain('inputMode="decimal"');
   expect(html).toContain('value="123.4567"');
 });
