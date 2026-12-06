@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { FileCheck2, Route, Search, TicketCheck } from 'lucide-react';
 import {
   Alert,
@@ -63,7 +69,9 @@ export function IssuedTicketsWorkspace({
   error = '',
   onDatesChange,
   reportOptions,
+  floatingReport,
 }: {
+  floatingReport?: ReactNode;
   reportOptions?: {
     origins: { id: string; name: string }[];
     destinations: { id: string; name: string }[];
@@ -84,6 +92,9 @@ export function IssuedTicketsWorkspace({
   const [applied, setApplied] = useState(query);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
+  const [showFloating, setShowFloating] = useState(false);
+  const canShowFloating =
+    query.serviceKind === 'FLIGHT' && floatingReport != null;
   async function download(format: 'xlsx' | 'pdf') {
     setExportError('');
     setExporting(true);
@@ -108,6 +119,7 @@ export function IssuedTicketsWorkspace({
   const filter = (patch: Partial<IssuedTicketQuery>) => {
     const next = { ...query, ...patch, page: 1 };
     setQuery(next);
+    if (next.serviceKind !== 'FLIGHT') setShowFloating(false);
   };
   function search() {
     if (
@@ -203,23 +215,14 @@ export function IssuedTicketsWorkspace({
           </div>
         </Card>
       </div>
-      {routeCounts.length ? (
-        <Card className="p-4">
-          <h2 className="font-bold">جمع قطعه پرواز صادرشده در هر مسیر</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {routeCounts.map((route) => (
-              <Badge key={route.key}>
-                {route.origin} ← {route.destination} •{' '}
-                {route.count.toLocaleString('fa-IR')} بلیط
-              </Badge>
-            ))}
-          </div>
-        </Card>
-      ) : null}
       <Card
         className="space-y-4 p-4"
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+          if (
+            e.key === 'Enter' &&
+            e.target instanceof HTMLInputElement &&
+            e.target.type !== 'checkbox'
+          ) {
             e.preventDefault();
             search();
           }
@@ -241,6 +244,30 @@ export function IssuedTicketsWorkspace({
                 value,
                 label,
               }))}
+            />
+          </FormField>
+          <FormField
+            label={
+              query.dateBasis === 'TRAVEL' ? 'سفر از تاریخ' : 'صدور از تاریخ'
+            }
+            id="issued-from"
+          >
+            <TicketDatePicker
+              id="issued-from"
+              value={query.issuedFrom}
+              onChange={(issuedFrom) => filter({ issuedFrom })}
+            />
+          </FormField>
+          <FormField
+            label={
+              query.dateBasis === 'TRAVEL' ? 'سفر تا تاریخ' : 'صدور تا تاریخ'
+            }
+            id="issued-to"
+          >
+            <TicketDatePicker
+              id="issued-to"
+              value={query.issuedTo}
+              onChange={(issuedTo) => filter({ issuedTo })}
             />
           </FormField>
           <FormField label="هتل" id="report-hotel">
@@ -382,34 +409,22 @@ export function IssuedTicketsWorkspace({
               </SelectContent>
             </Select>
           </FormField>
-          <FormField
-            label={
-              query.dateBasis === 'TRAVEL' ? 'سفر از تاریخ' : 'صدور از تاریخ'
-            }
-            id="issued-from"
+          <div
+            className={`flex flex-wrap items-end gap-2 ${canShowFloating ? 'xl:col-span-2' : ''}`}
           >
-            <TicketDatePicker
-              id="issued-from"
-              value={query.issuedFrom}
-              onChange={(issuedFrom) => filter({ issuedFrom })}
-            />
-          </FormField>
-          <FormField
-            label={
-              query.dateBasis === 'TRAVEL' ? 'سفر تا تاریخ' : 'صدور تا تاریخ'
-            }
-            id="issued-to"
-          >
-            <TicketDatePicker
-              id="issued-to"
-              value={query.issuedTo}
-              onChange={(issuedTo) => filter({ issuedTo })}
-            />
-          </FormField>
-          <div className="flex items-end gap-2">
             <Button disabled={loading} onClick={search}>
               جست‌وجو
             </Button>
+            {canShowFloating && (
+              <label className="flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={showFloating}
+                  onChange={(event) => setShowFloating(event.target.checked)}
+                />
+                نمایش گزارش پروازهای شناور
+              </label>
+            )}
             <Button
               variant="outline"
               onClick={() => {
@@ -420,6 +435,7 @@ export function IssuedTicketsWorkspace({
                 };
                 setQuery(next);
                 setApplied(next);
+                setShowFloating(false);
                 onDatesChange?.(next);
               }}
             >
@@ -428,6 +444,7 @@ export function IssuedTicketsWorkspace({
           </div>
         </div>
       </Card>
+      {canShowFloating && showFloating && floatingReport}
       <div className="flex flex-wrap gap-2">
         <Button
           disabled={loading || exporting}
@@ -483,11 +500,10 @@ export function IssuedTicketsWorkspace({
                     {ticket.passengerDisplayName}
                   </p>
                 </div>
-                <Badge>
-                  {ticket.reportStatus === 'ALLOCATED'
-                    ? 'تخصیص‌یافته'
-                    : statusLabels[ticket.status]}
-                </Badge>
+                {ticket.reportStatus !== 'ALLOCATED' &&
+                  ticket.status !== 'allocated' && (
+                    <Badge>{statusLabels[ticket.status]}</Badge>
+                  )}
               </div>
               <p className="text-sm font-semibold">
                 {serviceLabels[ticket.serviceKind ?? 'FLIGHT']}{' '}
@@ -550,7 +566,8 @@ export function IssuedTicketsWorkspace({
 
 export function ConnectedIssuedTicketsWorkspace({
   exposeReportContext = false,
-}: { exposeReportContext?: boolean } = {}) {
+  floatingReport,
+}: { exposeReportContext?: boolean; floatingReport?: ReactNode } = {}) {
   const [tickets, setTickets] = useState<IssuedTicketReadModel[]>([]);
   const [reportOptions, setReportOptions] = useState<{
     origins: { id: string; name: string }[];
@@ -608,6 +625,7 @@ export function ConnectedIssuedTicketsWorkspace({
       loading={loading}
       error={error}
       onDatesChange={onDatesChange}
+      floatingReport={floatingReport}
     />
   );
 }

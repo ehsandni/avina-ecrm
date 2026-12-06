@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common';
+import { FinanceContractWorkflow } from '../finance/operations/contract-workflow.service';
 import { createHash } from 'node:crypto';
 import {
   BadRequestException,
@@ -42,6 +44,9 @@ export function validateHotelPurchase(input: ReservationHotelPurchaseInputV1) {
 export class ReservationHotelPurchaseService {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
+    @Optional()
+    @Inject(FinanceContractWorkflow)
+    private readonly contractWorkflow?: FinanceContractWorkflow,
   ) {}
   async record(
     intakeId: string,
@@ -119,6 +124,12 @@ export class ReservationHotelPurchaseService {
     if (previous) return replay(previous);
     try {
       return await this.database.client.$transaction(async (tx) => {
+        await this.contractWorkflow?.assertOperation(
+          tx,
+          intake.contractId,
+          'RESERVATION',
+          actor,
+        );
         const updated = await tx.reservationIntake.updateMany({
           where: {
             id: intakeId,

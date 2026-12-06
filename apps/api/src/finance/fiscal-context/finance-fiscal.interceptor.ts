@@ -30,26 +30,36 @@ export class FinanceFiscalInterceptor implements NestInterceptor {
     const path = request.path.startsWith(prefix + '/')
       ? request.path.slice(prefix.length)
       : request.path;
+    const ticketCostWrite =
+      request.method === 'POST' &&
+      /^\/procurement\/ticket-purchases\/(?:group-costs|[^/]+\/costs)\/?$/.test(
+        path,
+      );
     const finance =
+      ticketCostWrite ||
       path === '/finance' ||
       path.startsWith('/finance/') ||
       path === '/hr/payroll-finance' ||
       path.startsWith('/hr/payroll-finance/');
     if (!request.actor || !finance || path === '/finance/fiscal-context')
       return next.handle();
-    const independent = fiscalYearIndependentRequest(
-      path,
-      request.method,
-      typeof request.params.action === 'string'
-        ? request.params.action
-        : undefined,
-    );
+    const independent =
+      ticketCostWrite ||
+      fiscalYearIndependentRequest(
+        path,
+        request.method,
+        typeof request.params.action === 'string'
+          ? request.params.action
+          : undefined,
+      );
     // Shared account/reference pickers are also consumed outside Finance. Keep
     // their native authorization and avoid imposing a Finance calendar on them.
     if (
       independent &&
+      !ticketCostWrite &&
       !request.get('x-finance-company') &&
-      !path.startsWith('/finance/accounting/')
+      !path.startsWith('/finance/accounting/') &&
+      !path.startsWith('/finance/source-contracts/')
     )
       return next.handle();
     const scope = await this.fiscal.resolve(request.actor, {
@@ -71,7 +81,10 @@ export class FinanceFiscalInterceptor implements NestInterceptor {
           // Other money operations must also guard legacy sources which predate event capture.
           if (
             !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
-            !path.startsWith('/finance/accounting/')
+            !path.startsWith('/finance/accounting/') &&
+            !/^\/finance\/inbox\/(?:sale-contracts\/[^/]+|purchase-reviews\/(?:TICKET|SERVICE)\/[^/]+)\/decision\/?$/.test(
+              path,
+            )
           ) {
             const body =
               request.body && typeof request.body === 'object'

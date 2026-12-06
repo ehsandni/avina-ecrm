@@ -230,8 +230,33 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
     const year = await db.accountingPeriod.findUniqueOrThrow({
       where: { id: periodId },
     });
+    const parent = await db.legalEntity.findUniqueOrThrow({
+      where: { code: 'JAHAN_BASTAN' },
+    });
+    const academy = await db.legalEntity.findUniqueOrThrow({
+      where: { code: 'JAHAN_ACADEMIA' },
+    });
+    const sale = await db.salesContract.create({
+      data: {
+        contractNumber: randomUUID(),
+        legalEntityId: academy.id,
+        branchId,
+        ownerUserId: userId,
+        customerId: randomUUID(),
+        payerCustomerId: randomUUID(),
+        customerNameSnapshot: 'Synthetic',
+        originId: randomUUID(),
+        destinationId: randomUUID(),
+        departureDate: new Date('2026-03-05'),
+        tripType: 'ONE_WAY',
+        createIdempotencyKey: randomUUID(),
+        createRequestFingerprint: '0'.repeat(64),
+      },
+    });
     const scope = {
       bookId,
+      issuerCompanyId: parent.id,
+      issuerCompanyIds: [parent.id, academy.id],
       mode: 'temporary',
       period: { ...year, yearActive: true },
       actorId: userId,
@@ -266,11 +291,11 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
     const intake = await db.reservationIntake.create({
       data: {
         requestId: randomUUID(),
-        contractId: randomUUID(),
+        contractId: sale.id,
         contractVersion: 1,
         branchId,
         fingerprint: 'synthetic',
-        snapshot: { contractNumber: 'TEST-001' },
+        snapshot: { contractNumber: sale.contractNumber },
       },
     });
     const purchase = await db.reservationServicePurchase.create({
@@ -431,7 +456,7 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
         tx,
         { id: bookId, branchId },
         broker.id,
-        null,
+        [parent.id, academy.id],
         new Date('2027-01-01T00:00:00Z'),
       ),
     );
@@ -447,7 +472,11 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
     );
     const ledgerResult = await scoped(() =>
       ledger.ledger(
-        { search: 'TEST-001', brokerSearch: 'Synthetic', brokerId: broker.id },
+        {
+          search: sale.contractNumber,
+          brokerSearch: 'Synthetic',
+          brokerId: broker.id,
+        },
         { actor } as never,
       ),
     );

@@ -1,5 +1,6 @@
 'use client';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { SalesAgreedPaymentTermsEditor } from './sales-agreed-payment-terms';
 
 import { useState } from 'react';
 import {
@@ -24,8 +25,10 @@ import {
 export function SalesChequeCalculator({
   state,
   onChange,
+  allowNewAgreement = false,
 }: {
   state: SalesFormState;
+  allowNewAgreement?: boolean;
   onChange: (patch: Partial<SalesFormState>) => void;
 }) {
   const [error, setError] = useState('');
@@ -38,6 +41,15 @@ export function SalesChequeCalculator({
     /* Incomplete service prices are entered below. */
   }
   const terms = state.paymentTerms;
+  if (terms?.version === 2)
+    return (
+      <SalesAgreedPaymentTermsEditor
+        terms={terms}
+        newContract={allowNewAgreement}
+        totals={totals}
+        onChange={(paymentTerms) => onChange({ paymentTerms })}
+      />
+    );
   let scheduleError = '';
   if (terms?.mode === 'CHECK') {
     try {
@@ -116,6 +128,24 @@ export function SalesChequeCalculator({
     >
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="font-bold">نوع فروش</h3>
+        {allowNewAgreement && (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() =>
+              onChange({
+                paymentTerms: {
+                  version: 2,
+                  mode: 'FULL_PAYMENT',
+                  channel: 'IN_PERSON',
+                  plans: [],
+                },
+              })
+            }
+          >
+            شرایط پرداخت توافقی
+          </Button>
+        )}
         {(['CASH', 'CHECK'] as const).map((mode) => (
           <Button
             key={mode}

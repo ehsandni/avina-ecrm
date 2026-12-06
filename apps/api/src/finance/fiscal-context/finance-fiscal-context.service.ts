@@ -40,6 +40,9 @@ export class FinanceFiscalContextService {
       company: scope.company,
       companySelection: scope.selection,
       issuerCompanyId: scope.issuerCompanyId,
+      ...(scope.issuerCompanyIds
+        ? { issuerCompanyIds: scope.issuerCompanyIds }
+        : {}),
       isAggregate: scope.isAggregate,
       bookId: book?.id ?? null,
       bookVersion: book?.version ?? null,

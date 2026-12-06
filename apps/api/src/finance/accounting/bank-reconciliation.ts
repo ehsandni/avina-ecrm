@@ -1,6 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@nora/database';
 import * as v from './accounting.validation';
+import { financeFiscalUtcRange } from '../fiscal-context/finance-fiscal-storage';
 
 type Tx = Prisma.TransactionClient;
 type Book = { id: string; branchId: string; baseCurrency: string };
@@ -66,6 +67,9 @@ async function report(tx: Tx, book: Book, s: Statement) {
   }
   const rows = await tx.financeBankStatementRow.findMany({
     where: { statementId: s.id },
+    include: {
+      checkEvent: { select: { id: true, check: { select: { number: true } } } },
+    },
     orderBy: { seq: 'asc' },
   });
   const entries = await tx.accountingJournalLine.findMany({
@@ -131,7 +135,36 @@ export async function bankReport(
     where: { id: v.uuid(q.id)!, bookId: book.id, periodId: period.id },
   });
   if (!s) throw new NotFoundException();
+  if (q.rowId) {
+    const row = await tx.financeBankStatementRow.findFirst({
+      where: { statementId: s.id, id: v.uuid(q.rowId)! },
+    });
+    if (!row) throw new NotFoundException();
+    return {
+      events: await tx.financeCheckEvent.findMany({
+        where: checkMatch(s, row),
+        select: {
+          id: true,
+          occurredAt: true,
+          check: { select: { number: true, issuer: true, beneficiary: true } },
+        },
+        orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+      }),
+    };
+  }
   return report(tx, book, s);
+}
+function checkMatch(
+  s: Statement,
+  row: { date: string; amount: Prisma.Decimal },
+): Prisma.FinanceCheckEventWhereInput {
+  return {
+    bankAccountId: s.bankId,
+    bankAmount: row.amount,
+    statementRowId: null,
+    occurredAt: financeFiscalUtcRange(row.date, row.date),
+    check: { bookId: s.bookId, currencyCode: s.currency },
+  };
 }
 export async function bankCommand(
   tx: Tx,
@@ -253,6 +286,34 @@ export async function bankCommand(
   }
   const row = view.rows.find((x) => x.id === v.uuid(p.rowId));
   if (!row) throw new NotFoundException();
+  if (action === 'bank-statement-match-check') {
+    if (row.checkEvent)
+      throw new ConflictException('ردیف به رخداد چک متصل است.');
+    const eventId = v.uuid(p.eventId)!;
+    const updated = await tx.financeCheckEvent.updateMany({
+      where: { ...checkMatch(s, row), id: eventId },
+      data: { statementRowId: row.id },
+    });
+    if (!updated.count)
+      throw new ConflictException(
+        'رخداد آزاد با همان حساب، تاریخ، مبلغ و جهت لازم است.',
+      );
+    return { id: s.id, rowId: row.id, eventId, action };
+  }
+  if (action === 'bank-statement-unmatch-check') {
+    const eventId = v.uuid(p.eventId)!;
+    const updated = await tx.financeCheckEvent.updateMany({
+      where: {
+        id: eventId,
+        statementRowId: row.id,
+        check: { bookId: book.id },
+      },
+      data: { statementRowId: null },
+    });
+    if (!updated.count)
+      throw new ConflictException('این ردیف به چکی متصل نیست.');
+    return { id: s.id, rowId: row.id, eventId, action };
+  }
   const unmatch = action === 'bank-statement-unmatch';
   const line = unmatch
     ? null

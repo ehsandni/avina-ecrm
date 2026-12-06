@@ -84,6 +84,7 @@ export type SalesPaymentMethod =
   | 'CHECK'
   | 'OTHER';
 export type SalesPaymentStatus =
+  | 'CHECK_INSTRUMENT'
   | 'SCHEDULED'
   | 'PENDING_FINANCE_CONFIRMATION'
   | 'FINANCE_CONFIRMED'
@@ -369,6 +370,7 @@ export interface SalesContractSummary {
 }
 
 export interface SalesContractDetail extends SalesContractSummary {
+  cancellationProgress?: 'REQUESTED' | 'CANCELLED' | null;
   paymentTerms?: SalesPaymentTerms | null;
   buyerContact?: SalesBuyerContactV1 | null;
   tripType: SalesTripType;
@@ -505,8 +507,15 @@ export interface SalesFinanceSubmissionV1 {
 }
 
 export interface SalesFinanceInboxPaymentV1 {
+  confirmedAt?: string | null;
+  checkCustody?: 'COLLECTION' | 'GUARANTEE';
   financeConfirmed?: boolean;
   financeVoided?: boolean;
+  correction?: {
+    reason: string | null;
+    actorId: string | null;
+    reviewedAt: string | null;
+  };
   /** Existing Sales declaration; optional for historical payments. */
   destinationAccountTitle?: string | null;
   destinationAccountId?: string | null;

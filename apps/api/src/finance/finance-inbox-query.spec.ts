@@ -62,6 +62,51 @@ describe('Exact Finance inbox filters', () => {
       validateInboxQuery({ category: ['PURCHASE'] as never }, actor),
     ).toThrow();
   });
+  it('searches a legacy contract in Persian digits and keeps multi-currency sale filters together', () => {
+    const sale = {
+      ...item,
+      id: 'sale:contract',
+      source: 'SALES',
+      kind: 'SALE_REVIEW',
+      direction: 'NON_CASH',
+      contractReference: '05100001',
+      amount: null,
+      status: 'NEW',
+      saleReview: {
+        issuerId: 'issuer',
+        issuerName: 'Issuer',
+        financialCompany: 'Entity',
+        bookId: 'book',
+        site: null,
+        customerId: 'customer',
+        payerId: 'customer',
+        salespersonId: null,
+        sourceStatus: 'CONFIRMED',
+        settlementStatus: 'UNPAID',
+        decisions: [],
+        totals: [
+          { amount: '300', currencyCode: 'EUR' },
+          { amount: '50000', currencyCode: 'IRR' },
+        ],
+      },
+    } as FinanceInboxItemV1;
+    expect(
+      filterFinanceInbox([sale], {
+        category: 'SALE',
+        search: '۰۵۱۰۰۰۰۱',
+        currencyCode: 'EUR',
+        maxAmount: '301',
+      }),
+    ).toEqual([sale]);
+    expect(
+      filterFinanceInbox([sale], { currencyCode: 'IRR', maxAmount: '301' }),
+    ).toEqual([]);
+    expect(filterFinanceInbox([sale], { category: 'RECEIPT' })).toEqual([]);
+    expect(
+      selectFinanceInboxPage([sale], {}, 1, 25, sale.createdAt).summary
+        .receiptCount,
+    ).toBe(0);
+  });
   it('keeps approved payroll open for payment but closes completed HR referrals', () => {
     expect(filterFinanceInbox([item], { status: 'OPEN' })).toHaveLength(1);
     expect(
@@ -345,6 +390,28 @@ describe('Finance approval groups', () => {
       filterFinanceInbox([{ ...item, status }], { approvalGroup: 'APPROVED' }),
     ).toHaveLength(1);
   });
+  it.each([
+    'CORRECTION_REQUIRED',
+    'REJECTED',
+    'CANCELLED',
+    'RETURNED',
+    'RECEIPT_VOIDED',
+    'CLOSED',
+  ] as const)(
+    'retains %s for history without offering it as pending work',
+    (status) => {
+      const rows = [{ ...item, status }];
+      expect(
+        filterFinanceInbox(rows, { approvalGroup: 'PENDING' }),
+      ).toHaveLength(0);
+      expect(
+        filterFinanceInbox(rows, { approvalGroup: 'APPROVED' }),
+      ).toHaveLength(0);
+      expect(
+        filterFinanceInbox(rows, { approvalGroup: 'ARCHIVED' }),
+      ).toHaveLength(1);
+    },
+  );
   it.each(['unknown', ['PENDING'], null])(
     'rejects malformed approval group %s',
     (approvalGroup) => {

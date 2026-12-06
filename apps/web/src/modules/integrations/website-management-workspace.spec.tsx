@@ -14,6 +14,7 @@ function overview(permissions: AuthenticatedActor['permissions']) {
         permissions,
       }}
       initialSite="jahan-bastan"
+      onBackToIntegrations={vi.fn()}
       onOpenConnection={vi.fn()}
     />,
   );

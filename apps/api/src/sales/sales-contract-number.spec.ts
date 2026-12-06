@@ -1,26 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Prisma } from '@nora/database';
 import {
-  allocateSalesContractNumber,
+  issueCompanyContractNumber,
   retrySalesContractCreate,
 } from './sales-contract-number';
 
 describe('transactional contract numbering', () => {
-  it('allocates a six-digit number using the caller transaction', async () => {
-    const tx = { $queryRaw: vi.fn().mockResolvedValue([{ value: 120310 }]) };
-    expect(
-      await allocateSalesContractNumber(
-        tx as unknown as Prisma.TransactionClient,
-      ),
-    ).toBe('120310');
-  });
-
-  it('fails closed when the counter is exhausted or missing', async () => {
-    const tx = { $queryRaw: vi.fn().mockResolvedValue([]) };
-    await expect(
-      allocateSalesContractNumber(tx as unknown as Prisma.TransactionClient),
-    ).rejects.toThrow('numbering is unavailable or exhausted');
-  });
+  it.each([null, { code: 'UNAPPROVED' }])(
+    'rejects an unavailable issuer before reserving a number',
+    async (issuer) => {
+      const tx = {
+        legalEntity: { findFirst: vi.fn().mockResolvedValue(issuer) },
+        $queryRaw: vi.fn(),
+      };
+      await expect(
+        issueCompanyContractNumber(
+          tx as unknown as Prisma.TransactionClient,
+          'issuer',
+          'actor',
+          new Date(),
+        ),
+      ).rejects.toThrow();
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+    },
+  );
 
   it('retries a known Serializable rollback and returns the successful result', async () => {
     const create = vi
@@ -62,6 +65,23 @@ describe('transactional contract numbering', () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
+  it('retries a proven serialization rollback at COMMIT but never replays an ambiguous connection failure', async () => {
+    const rollback = {
+      name: 'DriverAdapterError',
+      cause: { originalCode: '40001', kind: 'TransactionWriteConflict' },
+    };
+    const uncertain = {
+      name: 'DriverAdapterError',
+      cause: { originalCode: '08006', kind: 'ConnectionClosed' },
+    };
+    const create = vi
+      .fn()
+      .mockRejectedValueOnce(rollback)
+      .mockRejectedValueOnce(uncertain);
+    await expect(retrySalesContractCreate(create)).rejects.toBe(uncertain);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
   it('does not retry a raw unique-key violation', async () => {
     const error = { code: 'P2010', meta: { code: '23505' } };
     const create = vi.fn().mockRejectedValue(error);
@@ -73,6 +93,6 @@ describe('transactional contract numbering', () => {
     const error = { code: 'P2034' };
     const create = vi.fn().mockRejectedValue(error);
     await expect(retrySalesContractCreate(create)).rejects.toBe(error);
-    expect(create).toHaveBeenCalledTimes(5);
+    expect(create).toHaveBeenCalledTimes(8);
   });
 });

@@ -1,4 +1,5 @@
 'use client';
+import { useAccessActor } from '@/modules/iam/access-context';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -76,21 +77,55 @@ export function AccountingDocumentList({
   onOpen?: (row: AccountingJournalV1) => void;
 }) {
   const router = useRouter();
-  const [draftFilter, setDraftFilter] =
-    useState<DocumentGroup>(emptyDocumentFilter);
-  const [filter, setFilter] = useState<DocumentGroup>(emptyDocumentFilter);
-  const [columnDrafts, setColumnDrafts] = useState<Record<string, string>>({});
-  const [columnFilters, setColumnFilters] = useState<DocumentRule[]>([]);
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState('');
-  const [direction, setDirection] = useState<'asc' | 'desc'>('asc');
+  const actorId = useAccessActor()?.userId;
+  const scope = [
+    actorId,
+    book.book.id,
+    mode,
+    ...book.periods.map((p) => p.id),
+  ].join(':');
+  const back =
+    typeof window !== 'undefined' &&
+    window.history.state?.journalList?.scope === scope
+      ? (window.history.state.journalList as {
+          filter: DocumentGroup;
+          columnFilters: DocumentRule[];
+          columnDrafts: Record<string, string>;
+          contractNumber: string;
+          sort: string;
+          direction: 'asc' | 'desc';
+          page: number;
+          view: string;
+          groupBy: string;
+        })
+      : undefined;
+  const [draftFilter, setDraftFilter] = useState<DocumentGroup>(
+    back?.filter ?? emptyDocumentFilter,
+  );
+  const [filter, setFilter] = useState<DocumentGroup>(
+    back?.filter ?? emptyDocumentFilter,
+  );
+  const [columnDrafts, setColumnDrafts] = useState<Record<string, string>>(
+    back?.columnDrafts ?? {},
+  );
+  const [columnFilters, setColumnFilters] = useState<DocumentRule[]>(
+    back?.columnFilters ?? [],
+  );
+  const [page, setPage] = useState(back?.page ?? 1);
+  const [contractNumber, setContractNumber] = useState(
+    back?.contractNumber ?? '',
+  );
+  const [sort, setSort] = useState(back?.sort ?? '');
+  const [direction, setDirection] = useState<'asc' | 'desc'>(
+    back?.direction ?? 'asc',
+  );
   const [selected, setSelected] = useState<string[]>([]);
   const [multiple, setMultiple] = useState(false);
   const [showColumns, setShowColumns] = useState(false);
   const [showFilters, setShowFilters] = useState(true);
   const [hidden, setHidden] = useState<string[]>([]);
-  const [groupBy, setGroupBy] = useState('');
-  const [view, setView] = useState('all');
+  const [groupBy, setGroupBy] = useState(back?.groupBy ?? '');
+  const [view, setView] = useState(back?.view ?? 'all');
   const [printRows, setPrintRows] = useState<AccountingJournalV1[]>([]);
   const [reviewStatus, setReviewStatus] = useState('DRAFT');
   const [reviewIntent, setReviewIntent] = useState<boolean | null>(null);
@@ -193,6 +228,7 @@ export function AccountingDocumentList({
       'accounting',
       'document-list',
       book.book.id,
+      actorId,
       mode,
       currentPeriod?.id,
       book.periods.map((p) => p.id).join(','),
@@ -200,6 +236,7 @@ export function AccountingDocumentList({
       status,
       page,
       JSON.stringify(condition),
+      contractNumber,
       sort,
       direction,
       groupBy,
@@ -215,6 +252,7 @@ export function AccountingDocumentList({
         page: String(page),
         pageSize: '50',
         filter: JSON.stringify(condition),
+        contractNumber,
         status,
         excludeCancelled: status ? '' : 'true',
         ...(mode === 'revaluation' ? { sourceKind: 'revaluation' } : {}),
@@ -236,14 +274,40 @@ export function AccountingDocumentList({
   });
   const total = query.data?.total ?? 0;
   const loading = busy || query.isFetching || exporting;
-  const open = (row: AccountingJournalV1) =>
-    mode === 'revaluation'
+  const open = (row: AccountingJournalV1) => {
+    window.history.replaceState(
+      {
+        ...window.history.state,
+        journalList: {
+          scope,
+          filter,
+          columnFilters,
+          columnDrafts,
+          contractNumber,
+          sort,
+          direction,
+          page,
+          view,
+          groupBy,
+        },
+      },
+      '',
+    );
+    return mode === 'revaluation'
       ? router.push(
           `/finance/accounting/general-ledger/documents/revaluation?bookId=${book.book.id}&journalId=${row.id}`,
         )
       : onOpen
         ? onOpen(row)
-        : router.push(completionJournalHref(book.book.id, row.id));
+        : router.push(
+            completionJournalHref(
+              book.book.id,
+              row.id,
+              undefined,
+              contractNumber,
+            ),
+          );
+  };
   const attr = (row: AccountingJournalV1, key: string) =>
     String(row.attributes[key] ?? '');
   const columns: Column[] =
@@ -625,6 +689,7 @@ export function AccountingDocumentList({
         ...(mode === 'list' && view === 'editable' ? { editable: 'true' } : {}),
         ...(mode === 'revaluation' ? { sourceKind: 'revaluation' } : {}),
         filter: JSON.stringify(condition),
+        contractNumber,
         status,
         excludeCancelled: status ? '' : 'true',
         ...(sort ? { sort, direction } : {}),
@@ -878,6 +943,17 @@ export function AccountingDocumentList({
       {mode === 'list' && (
         <div className="flex flex-wrap items-center gap-3">
           {viewPicker}
+          <label>
+            شماره قرارداد{' '}
+            <input
+              value={contractNumber}
+              onChange={(event) => {
+                setContractNumber(event.target.value);
+                setPage(1);
+                setSelected([]);
+              }}
+            />
+          </label>
           {can('finance.export') && (
             <>
               <button

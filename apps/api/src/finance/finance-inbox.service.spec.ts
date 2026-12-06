@@ -13,6 +13,8 @@ const actor = {
   permissions: [
     'finance.read',
     'finance.receipt.approve',
+    'finance.purchase.approve',
+    'finance.review.return',
     'hr.connections.finance.receive',
   ],
 } as unknown as AuthenticatedActor;
@@ -90,7 +92,11 @@ describe('FinanceInboxService', () => {
       database.client.financeOperationalRequest.findMany,
     ).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { branchId: { in: actor.branchIds }, AND: [{}] },
+        where: {
+          kind: { not: 'PURCHASE_REVIEW' },
+          branchId: { in: actor.branchIds },
+          AND: [{}],
+        },
       }),
     );
   });
@@ -506,6 +512,41 @@ describe('FinanceInboxService', () => {
     expect(sales.financeInbox).not.toHaveBeenCalled();
   });
 
+  it('requires source-specific proof for a bank transfer and a reason for returning it', async () => {
+    const sales = {
+      financeReceipt: vi.fn(async () => ({
+        method: 'BANK_TRANSFER',
+        status: 'PENDING_FINANCE_CONFIRMATION',
+        contract: { branchId: 'branch-a' },
+      })),
+      applyFinancePaymentConfirmed: vi.fn(),
+    };
+    const service = new FinanceInboxService(
+      sales as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const base = {
+      version: 1 as const,
+      contractId: 'contract',
+      accountId: 'bank',
+    };
+    await expect(
+      service.decideReceipt('payment', { ...base, action: 'APPROVE' }, actor),
+    ).rejects.toThrow('مدرک بانکی');
+    await expect(
+      service.decideReceipt(
+        'payment',
+        { ...base, action: 'CORRECTION_REQUIRED', reason: '  ' },
+        actor,
+      ),
+    ).rejects.toThrow();
+    expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
+  });
   it('approves a persisted legacy Sales receipt through the Sales public service', async () => {
     const sales = {
       financeReceipt: vi.fn().mockResolvedValue({
@@ -568,6 +609,7 @@ describe('FinanceInboxService', () => {
         receiptAccountId: 'account-1',
         reviewedByUserId: 'finance-user',
       }),
+      actor,
     );
   });
 
@@ -656,7 +698,7 @@ describe('FinanceInboxService', () => {
       expect.any(Function),
     );
   });
-  it('rejects a Sales receipt approval without a destination account', async () => {
+  it('rejects a Sales receipt approval with an unavailable explicit destination', async () => {
     const sales = {
       financeReceipt: vi.fn().mockResolvedValue({
         id: 'payment-1',
@@ -681,17 +723,28 @@ describe('FinanceInboxService', () => {
       {} as never,
       {} as never,
       {} as never,
-      emptyOperationalDatabase() as never,
+      {
+        client: {
+          financeSettlementAccount: {
+            findFirst: vi.fn().mockResolvedValue(null),
+          },
+        },
+      } as never,
       emptyTicketPurchases() as never,
       emptyTicketCosts() as never,
     );
     await expect(
       service.decideReceipt(
         'payment-1',
-        { version: 1, contractId: 'contract-1', action: 'APPROVE' },
+        {
+          version: 1,
+          contractId: 'contract-1',
+          action: 'APPROVE',
+          accountId: 'unavailable',
+        },
         actor,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('حساب مقصد فعال و هم‌ارز با پرداخت نیست.');
     expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
   });
 
@@ -735,13 +788,16 @@ describe('FinanceInboxService', () => {
         actor,
       ),
     ).resolves.toEqual({ status: 'CORRECTION_REQUIRED' });
-    expect(sales.applyFinancePaymentCorrection).toHaveBeenCalledWith({
-      contractId: 'contract-1',
-      paymentId: 'payment-1',
-      reason: 'شماره پیگیری اصلاح شود',
-      reviewedByUserId: 'finance-user',
-      branchId: 'branch-a',
-    });
+    expect(sales.applyFinancePaymentCorrection).toHaveBeenCalledWith(
+      {
+        contractId: 'contract-1',
+        paymentId: 'payment-1',
+        reason: 'شماره پیگیری اصلاح شود',
+        reviewedByUserId: 'finance-user',
+        branchId: 'branch-a',
+      },
+      actor,
+    );
   });
 
   it('forwards supplier payment to the Reservations-owned purchase', async () => {
@@ -876,6 +932,7 @@ describe('declared and legacy receipt accounts', () => {
     });
     expect(sales.applyFinancePaymentConfirmed).toHaveBeenCalledWith(
       expect.objectContaining({ receiptAccountId: 'declared' }),
+      actor,
     );
   });
   it('rejects replacement of a declared destination before confirmation', async () => {
@@ -890,11 +947,34 @@ describe('declared and legacy receipt accounts', () => {
     expect(findFirst).not.toHaveBeenCalled();
     expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
   });
-  it('requires an explicit account for a legacy payment', async () => {
+  it.each([undefined, null])(
+    'confirms an unassigned receipt when accountId is %s',
+    async (accountId) => {
+      const { service, sales, findFirst } = setup(null);
+      await expect(
+        service.decideReceipt(
+          'payment',
+          accountId === undefined ? command : { ...command, accountId },
+          actor,
+        ),
+      ).resolves.toMatchObject({ status: 'RECEIPT_CONFIRMED' });
+      expect(findFirst).not.toHaveBeenCalled();
+      expect(sales.applyFinancePaymentConfirmed).toHaveBeenCalledWith(
+        expect.objectContaining({ receiptAccountId: null }),
+        actor,
+      );
+    },
+  );
+  it('replays an accountless confirmation without recording a second payment', async () => {
     const { service, sales } = setup(null);
+    sales.financeReceipt.mockResolvedValueOnce({
+      status: 'FINANCE_CONFIRMED',
+      destinationAccountId: null,
+      financeReceiptAccountId: null,
+    });
     await expect(
       service.decideReceipt('payment', command, actor),
-    ).rejects.toThrow('حساب مقصد دریافت را انتخاب کنید.');
+    ).resolves.toMatchObject({ status: 'RECEIPT_CONFIRMED' });
     expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
   });
   it('rejects an unavailable saved account without falling back', async () => {

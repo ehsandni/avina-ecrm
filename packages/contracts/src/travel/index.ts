@@ -345,7 +345,13 @@ export interface ReservationManifestTicketExportInputV1 {
   includePreviouslyExported?: boolean;
 }
 
+export interface PurchaseReviewOutcomeV1 {
+  status: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED';
+  reason: string;
+  decidedAt: string;
+}
 export interface ReservationServicePurchaseV1 {
+  purchaseReview?: PurchaseReviewOutcomeV1;
   totalPassengerPrices?: ReservationServicePurchaseInputV1['totalPassengerPrices'];
   roomPurchase?: {
     checkInDate: string;
@@ -500,6 +506,8 @@ export function reservationServicePurchaseTotal(
 }
 
 export interface FinanceSupplierPaymentCommandV1 {
+  transferProofId?: string | null;
+  operationId?: string;
   beneficiaryId?: string | null;
   brokerTransferId?: string | null;
   brokerReceiptId?: string | null;

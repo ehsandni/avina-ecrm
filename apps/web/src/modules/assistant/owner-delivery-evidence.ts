@@ -25,7 +25,8 @@ export async function deliveryRecords(
   read: OwnerRead,
 ) {
   const rows: Candidate[] = [];
-  let unknown = 0;
+  let confirmedReady = 0;
+  let unknownCoverage = 0;
   const candidates = intakes.filter(
     (i) => i.contractId && approved.has(i.contractId),
   );
@@ -44,15 +45,21 @@ export async function deliveryRecords(
       if (!result.financeApproved) throw Error('DELIVERY_PERMISSION_CHANGED');
       if (!result.deliverable || result.requiredDocuments.state === 'missing')
         continue;
-      if (result.requiredDocuments.state === 'unknown' || pending) unknown++;
-      else rows.push(group[index]!);
+      if (result.requiredDocuments.state === 'unknown') {
+        unknownCoverage++;
+      } else {
+        confirmedReady++;
+        if (!pending) rows.push(group[index]!);
+      }
     }
   }
   return {
     rows,
     hasCompany: false,
     hasBranch: true,
-    unknown,
+    confirmedReady,
+    unknownCoverage,
+    unknown: unknownCoverage + (pending ? confirmedReady : 0),
     source: 'finance/customer-document-delivery + sales/document-readiness',
   };
 }

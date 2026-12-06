@@ -54,6 +54,9 @@ export function fiscalRequestHeaders(
   const path = target.pathname.slice(prefix.length);
   if (
     !(
+      /^\/procurement\/ticket-purchases\/(?:group-costs|[^/]+\/costs)\/?$/.test(
+        path,
+      ) ||
       path === '/finance' ||
       path.startsWith('/finance/') ||
       path === '/hr/payroll-finance' ||

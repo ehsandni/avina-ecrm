@@ -69,6 +69,30 @@ export class AccountingController {
   workflows(@Param('bookId') id: string, @Req() request: AuthenticatedRequest) {
     return this.accounting.workflows(id, request.actor);
   }
+  @Get('books/:bookId/reports/contract-activity')
+  @Header('Cache-Control', 'private, no-store')
+  contractActivity(
+    @Param('bookId') id: string,
+    @Query() query: Record<string, string>,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.accounting.contractActivity(
+      id,
+      query.number ?? '',
+      request.actor,
+      query,
+    );
+  }
+
+  @Get('books/:bookId/daily-posting')
+  @Header('Cache-Control', 'private, no-store')
+  dailyPosting(
+    @Param('bookId') id: string,
+    @Query() query: Record<string, string>,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.accounting.dailyPosting(id, request.actor, query);
+  }
   @Get('books/:bookId/workflow-sources')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('finance.journal.create')
@@ -91,6 +115,22 @@ export class AccountingController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.accounting.journals(id, query, request.actor);
+  }
+  @Get('books/:bookId/journals/:journalId/export')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('finance.read', 'finance.journal.read', 'finance.export')
+  journalForExport(
+    @Param('bookId') book: string,
+    @Param('journalId') journal: string,
+    @Query('periodId') period: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.accounting.journalForExport(
+      book,
+      journal,
+      period,
+      request.actor,
+    );
   }
   @Get('books/:bookId/journals/:journalId/read')
   @Header('Cache-Control', 'private, no-store')

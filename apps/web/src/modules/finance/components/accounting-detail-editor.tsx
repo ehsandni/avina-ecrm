@@ -9,6 +9,7 @@ import {
   type AccountingDetailOwnerV1,
   type AccountingDetailOwnerPageV1,
 } from '@nora/contracts';
+import { useFinanceFiscalContext } from '../finance-fiscal-context';
 import { accountingApi } from '../api/accounting-api';
 
 import {
@@ -59,6 +60,7 @@ const initial = (row: RecordRow | null) => ({
   description: row?.description ?? attr(row, 'description'),
   code: row?.code ?? '',
   active: row?.active ?? true,
+  academySalesDetail: row?.attributes.academySalesDetail === true,
   typeId: row && 'typeId' in row ? row.typeId : '',
   parentId: row && 'parentId' in row ? (row.parentId ?? '') : '',
   customerId: (row && 'typeId' in row ? row.customerId : '') ?? '',
@@ -81,6 +83,11 @@ export function AccountingDetailEditor({
   run: PersistedEditorRun;
   busy: boolean;
 }) {
+  const fiscal = useFinanceFiscalContext()?.data;
+  const academyLedger =
+    !!book &&
+    fiscal?.bookId === book.book.id &&
+    fiscal.company?.code === 'JAHAN_BASTAN';
   const router = useRouter();
   const params = useSearchParams();
   const types = (book?.configurations ?? []).filter(
@@ -494,7 +501,12 @@ export function AccountingDetailEditor({
                   classificationNumberLength: draft.classificationNumberLength,
                   enforceParent: draft.enforceParent,
                 }
-              : { classificationNumber: draft.classificationNumber }),
+              : {
+                  classificationNumber: draft.classificationNumber,
+                  ...(academyLedger
+                    ? { academySalesDetail: draft.academySalesDetail }
+                    : {}),
+                }),
           };
           void run<RecordRow>(
             isType ? 'save-configuration' : 'save-detail',
@@ -653,6 +665,18 @@ export function AccountingDetailEditor({
                   />
                   فعال
                 </label>
+                {academyLedger && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={draft.academySalesDetail}
+                      onChange={(event) =>
+                        update('academySalesDetail', event.target.checked)
+                      }
+                    />
+                    تفصیلی فروش جهان آکادمی
+                  </label>
+                )}
               </div>
               <div>
                 {field('code', 'کد', !codingProfile, !type)}
@@ -727,7 +751,15 @@ export function AccountingDetailEditor({
                   rows={
                     sourceKind
                       ? (sourceOwners.data?.rows ?? [])
-                          .filter((row) => row.active)
+                          .filter(
+                            (row) =>
+                              row.active &&
+                              (sourceKind !== 'STAFF' ||
+                                row.attributes.staffKind !== 'site' ||
+                                (selected &&
+                                  'typeId' in selected &&
+                                  row.id === selected.sourceConfigurationId)),
+                          )
                           .map((row) => ({
                             id: row.id,
                             cells:

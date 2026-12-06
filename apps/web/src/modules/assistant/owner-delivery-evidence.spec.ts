@@ -26,6 +26,8 @@ it('cannot infer a pending or a completed handover from issuance', async () => {
   expect(await deliveryRecords(cases, approved, true, read)).toMatchObject({
     rows: [],
     unknown: 2,
+    confirmedReady: 1,
+    unknownCoverage: 1,
   });
   expect(await deliveryRecords([], approved, true, read)).toMatchObject({
     rows: [],

@@ -312,7 +312,7 @@ describe.skipIf(!url)(
             contractId: string;
             paymentId: string;
             financePaymentReference: string;
-            receiptAccountId: string;
+            receiptAccountId: string | null;
             confirmedAt: string;
             reviewedByUserId: string;
             reason?: string;
@@ -533,9 +533,18 @@ describe.skipIf(!url)(
       });
       await pending.inbox.decideReceipt(
         pending.payment.id,
-        pending.payload,
+        { ...pending.payload, accountId: null },
         maker,
       );
+      expect(
+        await db.salesContractPaymentEntry.findUniqueOrThrow({
+          where: { id: pending.payment.id },
+        }),
+      ).toMatchObject({
+        status: 'FINANCE_CONFIRMED',
+        financeReceiptAccountId: null,
+        financeReviewedByUserId: makerId,
+      });
       expect(
         await db.financeAccountingEvent.count({
           where: { requestId: c.id, kind: SALES_CONTRACT_EVENT },
@@ -860,7 +869,16 @@ describe.skipIf(!url)(
       await expect(
         db.accountingWorkflow.delete({ where: { id: String(w.id) } }),
       ).rejects.toThrow();
+      const salesDay = {
+        from: saved.documentDate!,
+        to: saved.documentDate!,
+        typeId,
+      };
+      const previous = await service.report(bookId, salesDay, maker);
       await post(String(j.id));
+      const after = await service.report(bookId, salesDay, maker);
+      expect(BigInt(after.debit) - BigInt(previous.debit)).toBe(109000n);
+      expect(BigInt(after.credit) - BigInt(previous.credit)).toBe(109000n);
       expect(
         (await db.salesContract.findUniqueOrThrow({ where: { id: c.id } }))
           .version,
@@ -1336,6 +1354,147 @@ describe.skipIf(!url)(
       );
       await expect(post(String(reversal.id))).rejects.toThrow();
     });
+    it('reconciles posted financial source journals to subsidiary, general and group turnover', async () => {
+      const group = await command('save-account', {
+        code: '8',
+        title: 'Source test group',
+        level: 'GROUP',
+        nature: 'ANY',
+      });
+      const general = await command('save-account', {
+        code: '81',
+        title: 'Source test general',
+        level: 'GENERAL',
+        parentId: group.id,
+        nature: 'ANY',
+      });
+      const leaf = await command('save-account', {
+        code: '8101',
+        title: 'Source test subsidiary',
+        level: 'SUBSIDIARY',
+        parentId: general.id,
+        nature: 'ANY',
+      });
+      const voucher = await command('save-configuration', {
+        kind: 'voucher-types',
+        code: '88',
+        title: 'Source reconciliation',
+      });
+      const query = {
+        typeId: String(voucher.id),
+        from: '2026-03-01',
+        to: '2026-03-31',
+      };
+      const cases = [
+        ['OPERATIONAL', 'PETTY_CASH_ADVANCE_PAYMENT', '20', '2026-02-01'],
+        ['SALES', 'CUSTOMER_RECEIPT', '100', '2026-03-01'],
+        ['INVOICE', 'SUPPLIER_INVOICE_APPROVED', '70', '2026-03-03'],
+        ['INVOICE', 'SUPPLIER_PAYMENT', '30', '2026-03-04'],
+        ['RESERVATIONS', 'RESERVATION_PAYABLE', '22', '2026-03-05'],
+        ['TICKET', 'TICKET_PAYABLE', '11', '2026-03-06'],
+        ['OPERATIONAL', 'PAYROLL_PAYMENT', '8', '2026-03-31'],
+      ] as const;
+      const postedIds: string[] = [];
+      for (const [source, kind, amount, date] of cases) {
+        const eventId = await db.$transaction((tx) =>
+          recordFinancialEvent(tx, {
+            source,
+            kind,
+            amount,
+            currency: 'IRR',
+            actorId: makerId,
+            branchId,
+            recordId: randomUUID(),
+            requestId: randomUUID(),
+            occurredAt: new Date(date + 'T09:00:00Z'),
+          }),
+        );
+        const isOutgoing =
+          kind === 'SUPPLIER_PAYMENT' || kind === 'PAYROLL_PAYMENT';
+        const mapping = {
+          eventId,
+          typeId: voucher.id,
+          debitAccountId: isOutgoing ? debitId : leaf.id,
+          creditAccountId: isOutgoing ? leaf.id : creditId,
+        };
+        const journal = await command('financial-event-journal', mapping);
+        const before = await service.turnover(
+          bookId,
+          { ...query, accountId: String(group.id) },
+          maker,
+        );
+        expect(before.rows.map((r) => r.journalId)).toEqual(postedIds);
+        await post(String(journal.id));
+        expect((await command('financial-event-journal', mapping)).id).toBe(
+          journal.id,
+        );
+        if (date >= query.from) postedIds.push(String(journal.id));
+      }
+      for (const [level, account] of [
+        ['GROUP', group],
+        ['GENERAL', general],
+        ['SUBSIDIARY', leaf],
+      ] as const) {
+        const report = await service.report(
+          bookId,
+          { ...query, level, structure: '8' },
+          maker,
+        );
+        expect(
+          report.rows.find((row) => row.accountId === account.id),
+        ).toMatchObject({
+          opening: '20',
+          debit: '203',
+          credit: '38',
+          balance: '185',
+        });
+        const movement = await service.turnover(
+          bookId,
+          { ...query, accountId: String(account.id) },
+          maker,
+        );
+        expect(movement).toMatchObject({
+          opening: '20',
+          closing: '185',
+          total: 6,
+        });
+        expect(movement.rows.map((row) => row.journalId)).toEqual(postedIds);
+        expect(movement.rows.map((row) => row.balance)).toEqual([
+          '120',
+          '190',
+          '160',
+          '182',
+          '193',
+          '185',
+        ]);
+        expect(movement.rows.every((row) => row.accountCode === '8101')).toBe(
+          true,
+        );
+        const original = await service.readJournal(
+          bookId,
+          postedIds[0]!,
+          maker,
+        );
+        expect(
+          original.lines.find((line) => line.id === movement.rows[0]!.lineId)
+            ?.account?.code,
+        ).toBe('8101');
+      }
+      expect(
+        await service.turnover(
+          bookId,
+          { ...query, typeId, accountId: String(group.id) },
+          maker,
+        ),
+      ).toMatchObject({ total: 0, closing: '0' });
+      await expect(
+        service.turnover(
+          bookId,
+          { ...query, accountId: String(group.id) },
+          { ...maker, branchIds: [] },
+        ),
+      ).rejects.toThrow();
+    }, 90000);
     it('does not reserve a financial source in a book that disallows posting', async () => {
       const c = await contract();
       await db.accountingBook.update({

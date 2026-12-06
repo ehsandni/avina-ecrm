@@ -57,6 +57,83 @@ const payment = {
   },
 };
 describe('persisted sale payment policy', () => {
+  it('resolves a separate refund policy reference per issuer and version', async () => {
+    const setting = {
+      value: { enabled: true, terms: 'Synthetic terms' },
+      version: 1,
+      scope: 'GLOBAL',
+      scopeId: null,
+    };
+    const resolve = vi.fn().mockImplementation(async () => setting);
+    const selected = vi.fn().mockResolvedValue('company-a');
+    const service = new SalesService(
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { selected } as never,
+      { resolve } as never,
+    );
+    const user = {
+      ...actor,
+      permissions: ['sales.contracts.create'],
+    } as AuthenticatedActor;
+    const first = (await service.cancellationPolicy(user)).data!;
+    expect(first).toMatchObject({ version: 1, text: setting.value.terms });
+    expect(resolve).toHaveBeenCalledWith('sales', 'cancellation', {
+      branchId: 'branch',
+      legalEntityId: 'company-a',
+    });
+    selected.mockResolvedValue('company-b');
+    expect((await service.cancellationPolicy(user)).data?.reference).not.toBe(
+      first.reference,
+    );
+    selected.mockResolvedValue('company-a');
+    setting.version++;
+    expect((await service.cancellationPolicy(user)).data?.reference).not.toBe(
+      first.reference,
+    );
+    setting.value.enabled = false;
+    expect((await service.cancellationPolicy(user)).data).toBeNull();
+    await expect(
+      service.cancellationPolicy(user, 'unauthorized-branch'),
+    ).rejects.toThrow();
+  });
+  it('rejects replacement of a previously accepted refund policy', async () => {
+    const policy = {
+      reference: 'a'.repeat(64),
+      version: 1,
+      text: 'Agreed terms',
+    };
+    const terms = {
+      version: 2,
+      mode: 'FULL_PAYMENT',
+      channel: 'PHONE',
+      plans: [],
+      cancellationPolicy: policy,
+    } as const;
+    const { service, repository } = setup({ ...terms, plans: [] });
+    await expect(
+      service.update(
+        'contract',
+        {
+          version: 1,
+          paymentTerms: {
+            ...terms,
+            plans: [],
+            cancellationPolicy: { ...policy, text: 'Different terms' },
+          },
+        } as unknown as SalesContractCreateRequest & { version: number },
+        actor,
+      ),
+    ).rejects.toThrow('قابل جایگزینی');
+    expect(repository.updateDraft).not.toHaveBeenCalled();
+  });
   it('prevents removing saved terms through the draft-update endpoint', async () => {
     const { service, repository } = setup({
       version: 1,

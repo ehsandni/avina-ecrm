@@ -28,6 +28,7 @@ type View = {
     reference: string;
     description: string;
     lineId: string | null;
+    checkEvent?: { id: string; check: { number: string } } | null;
   }[];
   lines: {
     id: string;
@@ -75,6 +76,7 @@ export function BankReconciliation({
     [error, setError] = useState(''),
     [lineId, setLine] = useState(''),
     [rowId, setRow] = useState(''),
+    [eventId, setEvent] = useState(''),
     [search, setSearch] = useState('');
   const banks = useQuery({
     queryKey: ['recon-banks', bookId, search],
@@ -105,6 +107,18 @@ export function BankReconciliation({
       }),
   });
   const view = detail.data;
+  const bankRow = view?.rows.find((r) => r.id === rowId);
+  const checkMatches = useQuery({
+    queryKey: ['recon-checks', bookId, periodId, id, rowId],
+    enabled: !!bankRow && !bankRow.checkEvent && !view?.statement.closedAt,
+    queryFn: () =>
+      accountingApi.analytical<{
+        events: {
+          id: string;
+          check: { number: string; issuer: string; beneficiary: string };
+        }[];
+      }>(bookId, 'bank-reconciliation', { periodId, id, rowId }),
+  });
   async function act(action: string, p: Record<string, unknown>) {
     const r = await run<{ id: string }>('bank-statement-' + action, {
       ...p,
@@ -114,6 +128,7 @@ export function BankReconciliation({
       setId(r.id);
       setRow('');
       setLine('');
+      setEvent('');
       await list.refetch();
       if (id === r.id) await detail.refetch();
     }
@@ -291,10 +306,12 @@ export function BankReconciliation({
                     onChange={() => {
                       setRow(r.id);
                       setLine(r.lineId ?? '');
+                      setEvent('');
                     }}
                   />{' '}
                   {day(r.date)} · {r.amount} · {r.reference} · {r.description}{' '}
                   {r.lineId ? '✓' : ''}
+                  {r.checkEvent && ' · چک ' + r.checkEvent.check.number}
                 </label>
               ))}
             </fieldset>
@@ -330,6 +347,52 @@ export function BankReconciliation({
               ))}
             </fieldset>
           </div>
+          {bankRow && !view.statement.closedAt && (
+            <fieldset>
+              <legend>تطبیق ردیف بانک با چک</legend>
+              {bankRow.checkEvent ? (
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    void act('unmatch-check', {
+                      id,
+                      rowId,
+                      eventId: bankRow.checkEvent!.id,
+                    })
+                  }
+                >
+                  لغو ارتباط با چک
+                </Button>
+              ) : (
+                <>
+                  <select
+                    aria-label="رخداد بانکی چک"
+                    value={eventId}
+                    onChange={(e) => setEvent(e.target.value)}
+                  >
+                    <option value="">انتخاب رخداد هم‌مبلغ در همین روز</option>
+                    {checkMatches.data?.events.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.check.number} · {e.check.issuer} ·{' '}
+                        {e.check.beneficiary}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    disabled={busy || !eventId}
+                    onClick={() =>
+                      void act('match-check', { id, rowId, eventId })
+                    }
+                  >
+                    اتصال به چک
+                  </Button>
+                  {checkMatches.error && (
+                    <p role="alert">{checkMatches.error.message}</p>
+                  )}
+                </>
+              )}
+            </fieldset>
+          )}
           {view.statement.closedAt ? (
             view.complete ? (
               <p>صورتحساب نهایی شده است.</p>

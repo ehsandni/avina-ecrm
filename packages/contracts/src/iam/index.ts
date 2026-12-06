@@ -52,6 +52,7 @@ export const CUSTOMER_PERMISSION_CODES = [
   'customers.read',
   'customers.create',
   'customers.update',
+  'customers.delete',
   'customers.merge',
   'customers.consent.manage',
   'customers.sensitive.read',
@@ -133,6 +134,11 @@ export const IAM_SALES_PERMISSION_CODES = [
 ] as const;
 
 export const IAM_PERMISSION_CODES = [
+  'seo.read',
+  'seo.draft',
+  'seo.publish',
+  'seo.rollback',
+  'seo.manage',
   ...MANUAL_NEW_PERMISSIONS.map(([code]) => code),
   ...PORTAL_SECTION_PERMISSIONS,
   ...PROCUREMENT_PERMISSION_CODES,
@@ -158,6 +164,11 @@ export const IAM_PERMISSION_CODES = [
   'finance.read',
   'finance.export',
   'finance.request.manage',
+  'finance.sale.approve',
+  'finance.sale.reject',
+  'finance.review.return',
+  'finance.purchase.approve',
+  'finance.purchase.reject',
   'finance.receipt.approve',
   'finance.payment.create',
   'finance.account.manage',
@@ -180,6 +191,7 @@ export type IamPermissionCode =
   | `ui.deny.${string}`;
 
 export interface AuthenticatedActor {
+  assignedRoleIds?: string[];
   userId: string;
   sessionId: string;
   permissions: IamPermissionCode[];

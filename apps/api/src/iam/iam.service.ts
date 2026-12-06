@@ -509,6 +509,9 @@ export class IamService implements IamStepUpPort {
     return {
       userId: session.userId,
       sessionId: session.id,
+      assignedRoleIds: session.user.roles
+        .filter(({ role }) => role.isActive)
+        .map(({ roleId }) => roleId),
       permissions: await hrCallPermissions(
         this.database,
         session.userId,

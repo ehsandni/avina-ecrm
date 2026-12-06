@@ -1,3 +1,25 @@
+## Nora reporting definitions confirmed by staff on 2026-12-01
+
+Sales staff determine each contract’s issuing company. Floating sales are usually associated with Jahan Bastan and charter or company-capacity sales with Niyayesh Seir. Use the recorded issuer for company totals. The commercial preference cannot fill a missing issuer or identify the issuer of a hidden contract.
+
+Ticket issuance counts one assigned passenger on one recorded flight leg. A return journey contributes two legs, including when both use the same ticket number. Cancellation is independent for each leg. Cancellation of a reservation does not identify which tickets were voided. Voucher issuance requires evidence matching the stay. Finance release, service issuance and actual passenger handover are distinct. Staff confirmed there is currently no separate complete operational record of physical handover or of every service document.
+
+Visa master data describes entry requirements, documents and images by country. Sales may record a visa service or its passenger assignment. There is no separate operational Visa unit inbox or referral queue to count. The personal open-work report includes outstanding work recorded in the workbench and requests inbox, scoped to the signed-in employee.
+
+Count actual supplier payments once per documented transfer. Distinct installments are separate payments. Two independently recorded payments without a common transfer identifier cannot be reconciled solely by amount, date or supplier.
+
+## تصمیم مرحلهٔ ۰۴ دربارهٔ پرداخت مهمان سایت نیایش
+
+مالک محصول تطبیق دستی وجه مهمان و اجرای تغییر افزایشی روی پایگاه آزمایشی مستقل را تأیید کرد. شماره قرارداد و نام پرداخت‌کننده در فرم مهمان، اظهار پرداخت‌کننده هستند. پاسخ عمومی فقط ثبت رسید را تأیید می‌کند. رسید معتبر به‌تنهایی مانده قرارداد را تغییر نمی‌دهد.
+
+مالی رسید تأییدشده را در شرکت، شعبه و دفتر مجاز می‌بیند. کارشناس دارای مجوز تأیید دریافت، مشتری واقعی قرارداد مقصد، ارز، مبلغ و مدرک را بررسی و علت تطبیق را ثبت می‌کند. شخص ثالث می‌تواند از طرف مشتری پرداخت کند. تخصیص جزئی مجاز است. باقیمانده برای تخصیص بعدی حفظ می‌شود. شناسه تصمیم، قفل رسید و قرارداد، کنترل مانده و سابقه غیرقابل بازنویسی از کسر تکراری جلوگیری می‌کنند.
+
+تسویه واقعی بانک، شناسایی وجوه نامشخص و انتقال آن به حساب مشتری، سه رویداد با مبدأ جداگانه هستند. انتخاب شرکت و حساب‌های واسط و مشتری به تنظیمات مصوب دفتر وابسته است. پرداخت احرازشده سفارش مسیر مستقیم قبلی را دارد. مشخصات پیاده‌سازی در [معماری دفتر کل](ARCHITECTURE.md) آمده است.
+
+## گردش پرداخت و کنسلی مالی ۰۳ — ۲۰۲۶-۱۱-۳۰
+
+شرایط توافقی نسخهٔ دوم به قراردادهای انتخاب‌شده اعمال می‌شود و سابقهٔ نسخهٔ اول قابل استفاده می‌ماند. مرجع تصمیم تنخواه، پروندهٔ هزینهٔ منابع انسانی است. ثبت هزینه از صندوق موجود و درخواست پرداخت همان پرونده هم‌زمان پذیرفته نمی‌شوند. تسویهٔ درگاه با هویت مستقل به دریافت معتبر مشتری ارجاع می‌دهد. تصمیم‌های معوق مربوط به شرکت، خسارت، استرداد و حسابداری در گزارش مرحله ثبت شده‌اند. [گزارش مرحلهٔ سوم](tasks/FIN-WORKFLOW-03.md)
+
 ## Nora data Agent policy — 2026-11-14 — NORA-DATA-AGENT-V1
 
 The owner explicitly supersedes messages-only for opt-in Agent v3: Groq may

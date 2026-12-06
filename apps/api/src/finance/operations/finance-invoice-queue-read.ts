@@ -5,6 +5,8 @@ type InvoiceQueueRevision = {
   sourceVersion: number;
   version: number;
   status: string;
+  approvalId: string | null;
+  approvedAt: Date | null;
   cumulativePaid: Prisma.Decimal;
   remainingAmount: Prisma.Decimal;
 };
@@ -18,6 +20,7 @@ export async function readFinanceInvoiceQueueStates(
   if (!ids.length) return new Map<string, InvoiceQueueRevision>();
   const rows = await database.$queryRaw<InvoiceQueueRevision[]>`
     SELECT selected.id AS "sourceId", revision."sourceVersion",
+           approval.id AS "approvalId", approval."createdAt" AS "approvedAt",
            revision.version, revision.status,
            revision."cumulativePaid", revision."remainingAmount"
     FROM unnest(${ids}::uuid[]) AS selected(id)
@@ -28,6 +31,11 @@ export async function readFinanceInvoiceQueueStates(
       ORDER BY version DESC
       LIMIT 1
     ) AS revision ON true
+    LEFT JOIN LATERAL (
+      SELECT id, "createdAt" FROM finance_procurement_invoice_revisions
+      WHERE "sourceId"=selected.id AND "sourceVersion"=revision."sourceVersion" AND status='APPROVED'
+      ORDER BY version DESC LIMIT 1
+    ) AS approval ON true
   `;
   return new Map(rows.map((row) => [row.sourceId, row]));
 }

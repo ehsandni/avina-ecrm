@@ -1,10 +1,10 @@
 import { FinanceSourceReferences } from '../source-read/finance-source-references.service';
 import { brokerBalances } from './broker-balances';
 import {
-  currentFinanceFiscalRequest,
   financeFiscalUtcRange,
+  financeIssuerIds,
 } from '../fiscal-context/finance-fiscal-storage';
-import type { Prisma } from '@nora/database';
+import { Prisma } from '@nora/database';
 import {
   NotFoundException,
   Body,
@@ -66,7 +66,14 @@ export class BankControlsController {
         )
           throw new NotFoundException();
       } else {
-        const bill = await readBankObligation(tx, src, book.branchId);
+        const bill = await readBankObligation(
+          tx,
+          src,
+          book.branchId,
+          false,
+          undefined,
+          true,
+        );
         if (bill.brokerId || bill.organizationId)
           v.rule('طرف این خرید از قبل مشخص است.');
       }
@@ -150,7 +157,14 @@ export class BankControlsController {
         };
       }
       const source = sourceKey(q.kind, q.sourceId),
-        bill = await readBankObligation(tx, source, book.branchId);
+        bill = await readBankObligation(
+          tx,
+          source,
+          book.branchId,
+          false,
+          undefined,
+          req.actor.permissions.includes('finance.account.manage'),
+        );
       const brokers = await tx.masterBroker.findMany({
         where: {
           isActive: true,
@@ -341,22 +355,16 @@ export class BankControlsController {
           bill,
         });
       }
-      const issuer = currentFinanceFiscalRequest()?.issuerCompanyId ?? null;
+      const issuers = financeIssuerIds();
       const pattern = '%' + (v.text(q.brokerSearch, 120) || '') + '%';
       const brokers = await tx.$queryRaw<
         { id: string; name: string }[]
       >`SELECT b.id,b.name FROM master_brokers b WHERE (b.id=${brokerId}::uuid OR b.name ILIKE ${pattern}) AND
          (EXISTS(SELECT 1 FROM finance_broker_transfers t WHERE t."brokerId"=b.id AND t."bookId"=${book.id}::uuid AND t."sentAt"<${window.lt})
           OR EXISTS(SELECT 1 FROM "ReservationServicePurchase" p JOIN "ReservationIntake" i ON i.id=p."intakeId" WHERE p."supplierBrokerId"=b.id AND i."branchId"=${book.branchId}::uuid AND p."createdAt"<${window.lt}
-            AND (${issuer}::uuid IS NULL OR EXISTS(SELECT 1 FROM sales_contracts c WHERE c.id=i."contractId" AND c.legal_entity_id=${issuer}::uuid AND c.finance_hidden_at IS NULL)))) ORDER BY (b.id=${brokerId}::uuid) DESC NULLS LAST,b.name,b.id LIMIT 80`;
+            AND ${issuers === null ? Prisma.sql`true` : Prisma.sql`EXISTS(SELECT 1 FROM sales_contracts c WHERE c.id=i."contractId" AND c.legal_entity_id=ANY(${issuers}::uuid[]) AND c.finance_hidden_at IS NULL)`})) ORDER BY (b.id=${brokerId}::uuid) DESC NULLS LAST,b.name,b.id LIMIT 80`;
       const balances = brokerId
-        ? await brokerBalances(
-            tx,
-            book,
-            brokerId,
-            currentFinanceFiscalRequest()?.issuerCompanyId ?? null,
-            window.lt,
-          )
+        ? await brokerBalances(tx, book, brokerId, issuers, window.lt)
         : [];
       return { rows: entries, brokers, balances, hasNext: rows.length > 40 };
     });

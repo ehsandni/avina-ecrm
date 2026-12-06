@@ -25,13 +25,14 @@ function setup(approved = true) {
   const issueFloatingForDelivery = vi
     .fn()
     .mockResolvedValue([{ customerId: 'passenger', number: '100001' }]);
+  const forContract = vi.fn().mockResolvedValue(intake);
   const controller = new SalesController(
     {} as never,
     {} as never,
     { detail } as never,
     {} as never,
     {
-      forContract: vi.fn().mockResolvedValue(intake),
+      forContract,
       floatingDocumentOutput,
     } as never,
     { readCustomerContract: vi.fn().mockResolvedValue({ approved }) } as never,
@@ -39,6 +40,7 @@ function setup(approved = true) {
   );
   return {
     controller,
+    forContract,
     intake,
     detail,
     floatingDocumentOutput,
@@ -74,7 +76,7 @@ it.each([true, false])(
     expect(x.floatingDocumentOutput).not.toHaveBeenCalled();
   },
 );
-it('returns website draft readiness without issuing travel documents even when finance has approved', async () => {
+it('opens finance-approved website draft documents while the readiness check remains read-only', async () => {
   const x = setup();
   x.detail.mockResolvedValue({
     data: Object.assign({ branchId: 'branch' }, { status: 'DRAFT' }),
@@ -82,10 +84,17 @@ it('returns website draft readiness without issuing travel documents even when f
   const result = await x.controller.documentReadiness('contract', request);
   expect(result.data).toMatchObject({
     contractStatus: 'DRAFT',
-    deliverable: false,
+    deliverable: true,
     financeApproved: true,
   });
   expect(x.issueFloatingForDelivery).not.toHaveBeenCalled();
+  const documents = await x.controller.travelDocuments('contract', request);
+  expect(x.forContract).toHaveBeenLastCalledWith(
+    'contract',
+    ['branch'],
+    'preview',
+  );
+  expect(documents.data.ticketDocuments).toHaveLength(1);
 });
 it.each(['finance', 'cancelled', 'sales'])(
   'does not issue documents when %s access is blocked',

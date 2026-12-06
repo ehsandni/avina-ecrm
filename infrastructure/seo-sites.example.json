@@ -1,0 +1,38 @@
+{
+  "jahan-bastan": {
+    "enabled": true,
+    "allowWrites": false,
+    "schedule": false,
+    "providerWorkflows": false,
+    "writer": "rubi",
+    "searchConsoleProperty": "sc-domain:jahanbastan.ir",
+    "ga4PropertyId": "REPLACE_WITH_NUMERIC_PROPERTY_ID",
+    "keyEvent": "REPLACE_AFTER_VERIFYING_EVENT",
+    "catalogMaxAgeHours": 0,
+    "writeHoursUtc": [0, 24],
+    "timeZone": "Asia/Tehran",
+    "dailyModelLimit": 15,
+    "dailyPublishLimit": 10,
+    "googleInspectLimit": 10,
+    "crawlLimit": 250,
+    "linkReplacements": {}
+  },
+  "ghestiroo": {
+    "enabled": true,
+    "allowWrites": false,
+    "schedule": false,
+    "providerWorkflows": false,
+    "writer": "rubi",
+    "searchConsoleProperty": "sc-domain:ghestiroo.ir",
+    "timeZone": "Asia/Tehran"
+  },
+  "nss": {
+    "enabled": true,
+    "allowWrites": false,
+    "schedule": false,
+    "providerWorkflows": false,
+    "writer": "rubi",
+    "searchConsoleProperty": "sc-domain:niyayeshseir.ir",
+    "timeZone": "Asia/Tehran"
+  }
+}

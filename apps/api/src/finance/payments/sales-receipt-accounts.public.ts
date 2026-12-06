@@ -12,6 +12,30 @@ import { MasterDataModule } from '../../master-data/master-data.module';
 import { MasterProcurementDirectory } from '../../master-data/master-procurement-directory';
 
 /** Called only after Sales authorizes access to the specific contract. */
+export async function salesCollectionCheck(
+  tx: Prisma.TransactionClient,
+  contractId: string,
+  paymentId: string,
+  followReplacements: boolean,
+) {
+  const select = { id: true, status: true, type: true } as const;
+  let instrument = await tx.financeCheck.findFirst({
+    where: { paymentId, contractId },
+    select,
+  });
+  const seen = new Set<string>();
+  while (followReplacements && instrument?.status === 'REPLACED') {
+    if (seen.has(instrument.id))
+      throw new BadRequestException('زنجیره جایگزینی چک معتبر نیست.');
+    seen.add(instrument.id);
+    instrument = await tx.financeCheck.findFirst({
+      where: { replacementOfId: instrument.id, contractId },
+      select,
+    });
+  }
+  return instrument;
+}
+
 export async function salesReceiptAccounts(
   db: Pick<
     Prisma.TransactionClient,

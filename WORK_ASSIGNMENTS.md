@@ -1,8 +1,82 @@
+## WEBSITE-FLOATING-PUBLICATION-KIND-1206 / IN PROGRESS
+
+User authorizes fixing the live floating-tour publication failure. Reserve only the new additive publication-kind constraint migration, its PostgreSQL preservation regression, the bounded CI step and this task's notes. Live read-only inspection confirms the old two-kind check remains despite the floating-period migration. No model fields, dependencies, operational records or other pending migrations are changed. See [the task note](docs/tasks/WEBSITE-FLOATING-PUBLICATION-KIND-1206.md).
+
+## FIN-TRIAL-BALANCE-1206 / PC-D / VERIFIED
+
+Trial balance and turnover share the posted-journal scope. Group and general drill-downs include their chart descendants. The reporting API supplies optional line IDs and account codes to the Finance UI so each movement opens its source article. Isolated PostgreSQL checks cover operational sources, opening balances, pagination, posting replay and book scope. Chrome exercised the three levels and report refresh with fixture responses. No schema or operational data changes.
+
+## FIN-DETAIL-TYPES-STAFF-1206 — PC-D — VERIFIED
+
+Reserve the four FIN-CODING-001 detail-type setup definitions, their legacy-ledger repair, the STAFF title form and owner validation, focused regression tests, and handoff. The owner reported missing type choices across the three financial companies and a disabled title-kind choice. Add only missing predefined types through the existing Finance setup logic. Existing codes, titles, references and journals are preserved. No schema, migration or dependency change. The owner clarified that the site option must be enabled. Both person and site titles are allowed under the existing personnel detail type.
+
+## FIN-FINAL-ACCEPTANCE-06 — PC-D — finance
+
+Delivered the finance-only reporting fixes, scoped export and reconciliation checks, and isolated evidence. [Final acceptance and remaining gates](docs/tasks/FIN-FINAL-ACCEPTANCE-06.md). Reservation released.
+
+## FIN-UI-REPORTS-05 — PC-D — ledger screens and reports on finance
+
+Implemented journal interactions, book-scoped reports, contract activity and isolated acceptance tests on finance. [Evidence, open decisions and handoff](docs/tasks/FIN-UI-REPORTS-05.md).
+
+## FIN-POSTING-04 — PC-D — verified guest receipt allocation
+
+Delivered on finance: standalone verified receipts, Sales allocation ownership, Finance inbox review, and daily posting rules. Isolated PostgreSQL covers concurrent allocation and posting to real test journals. Schema reservation released. Operating account mappings and production rollout remain with Finance and the product owner.
+
+## FIN-POSTING-04 — PC-D — daily ledger integration on finance
+
+Implemented on finance following the data architecture gate. Scope includes database guards, operational source ownership, rules, the daily scheduler, error recovery, Finance UI and acceptance tests. Database changes were exercised on independent synthetic PostgreSQL. Delivery and outstanding operating decisions are recorded in [the Phase 04 report](docs/tasks/FIN-POSTING-04.md).
+
+## FIN-POSTING-04 — PC-D — data architecture review on finance
+
+Delivered the Phase 04 [architecture gate](docs/tasks/FIN-POSTING-04-DATA-ARCHITECTURE-GATE.md), read-only schema inspection and a PostgreSQL regression for legacy receipt traceability. The scope is the finance branch. No schema or lockfile reservation is held. Schema changes and dependent development await the owner's Phase 04 decision.
+
+## FIN-WORKFLOW-03 — PC-D — verified corrections and reviewer handoff on finance
+
+Delivered the deferred-balance guarantee, independent action grants, active-cycle followups and issuer-scoped storefront policy on the finance branch. The handoff records test boundaries and the outstanding business decisions. The schema and lockfile reservation is free. [Phase 03 reviewer handoff](docs/tasks/FIN-WORKFLOW-03.md)
+
+## FIN-WORKFLOW-03 — PC-D — follow-up delivered on finance
+
+Delivered the check/receipt, supplier payment and statement links, scoped cancellation policy snapshots, website order recovery and the related Sales and Finance screens. The additive migration ran on the independent test database. Released the schema reservation. See [the acceptance results and outstanding dependencies](docs/tasks/FIN-WORKFLOW-03.md).
+
+## FIN-WORKFLOW-03 — PC-D — DELIVERED FOR REVIEW — finance
+
+Owner supplied Phase 03 parts A and B and the mandatory safety addendum. Reserve the scoped Sales payment-terms contract, native Finance authorization/check/payment integration, Reservations amendments and delivery guards, existing Site Commerce adapters, the HR claim handoff to the existing Finance petty-cash request, Documents owner access hooks, focused UI and regressions, and this handoff. Producers retain their data ownership. Additive optional contract fields preserve legacy callers and stored version-one terms. Shared contracts are reserved for these producer/consumer changes. No dependency or lockfile change. Owner separately approved additive structure execution and tests solely on disposable PostgreSQL. PC-D holds the Finance workflow Schema/migration reservation for 20261130090000 and its additive follow-ups. Production and develop are outside scope. Local migration and focused regressions completed on synthetic databases. Browser acceptance and external site rollouts remain open. Release the migration reservation for this task. See [the handoff and evidence](docs/tasks/FIN-WORKFLOW-03.md).
+
+## FIN-OPERATIONS-02 — PC-D — finance
+
+Delivered separate operational reviews, source links, bank evidence, role checks and payment replay controls on the finance branch. The owner authorized additive schema testing on disposable PostgreSQL. Results and remaining product decisions are in [the Phase 02 handoff](docs/tasks/FIN-OPERATIONS-02.md).
+
+## FIN-FOUNDATION-01 — PC-D — COMPLETE
+
+Delivered company/year contract numbering, the shared Jahan Bastan and Academy ledger with an explicit sales detail, and configurable subsidiary levels on `finance`. Verified on disposable PostgreSQL and with API and web builds. See [the Phase 01 audit and handoff](docs/tasks/FIN-FOUNDATION-01.md).
+
+## RESERVATION-REPORT-HIDE-STATUS-1205 — PC-A
+
+Reservation report Excel and PDF presentation and focused tests on codex/pc-a-reservation-report-hide-status-1205. No schema, dependency, shared API or runtime lock.
+
+## PC-D · Finance-approved website travel documents
+
+PC-D · Site publication header navigation and removal of the disconnected-site notice. Web only.
+
+Sales delivery, branding and insurance reads for site-originated reservation intakes. No migration.
+
 ## NORA-LIVE-REPORT-HANDOFF-1129 — PC-C — COMPLETE
 
 PC-D · Sales website contract preview, private draft PDF and travel-document readiness. Scope: Sales Web/API. No migration.
 
 Record the production acceptance outcome for the finalized reporting changes in PROJECT_STATUS. The implementation reservations for #1980–1983 are released. Remaining report definitions and evidence require follow-up before further behavior changes. No migration, dependency or runtime lock.
+
+## NORA-REPORT-DEFINITIONS-1201 — PC-C — RELEASED (#1998)
+
+Production acceptance and release handoff on `codex/pc-c-nora-live-report-results-1201`, based on `dd1466546`. All 220 questions were reconciled on the live service. The 182 complete results, 27 verified source limitations and 11 partial results are documented in `docs/PROJECT_STATUS.md`. Runtime source locks for this unit are released. No schema or dependency lock was taken.
+
+Base ee71b408f, branch codex/pc-c-nora-report-definitions-1201. Reserve Nora Web reporting intent, native read adapters, answer formatting, focused tests, report labels and current atlas/workflow fingerprints. Consume the existing owner-authorized APIs for ticket segments, vouchers, workbench open work and registered ownership. Any necessary additive GET-only owner projection must preserve existing callers and session scoping. Record staff-confirmed Visa and delivery limitations and independently reconcile production answers. No migration, dependency change or write workflow. Existing local changes in sales.module.ts, report-search-index.mjs and the untracked Python cache belong to other work.
+
+Producer/consumer reservation: Tasks automation-tasks.service.ts and Workbench workbench.controller.ts provide an additive authenticated GET projection of the actor's assigned open work for the Nora reader. Finance supplier-transaction-report.ts and its spec preserve canonical transfer identity across payment mirrors. Nora's new owner-registered-ownership.ts and spec distinguish an explicit null issuer from absent or inaccessible data. No expansion of the actor's native scope.
+
+Reservations read projection: issued-document-report.controller.ts and its tests, registration in reservations-runtime.module.ts, and the Sales public reference issued-document-scope.public.ts. Nora consumes GET /reservations/reports/issued-documents and retains native Sales visibility. Scope includes new owner-travel-document-report.ts, its spec, and docs/tasks/NORA-TRAVEL-DOCUMENT-REPORT-1201.md. Existing panel endpoints are unchanged.
+
+Workbench assembly includes workbench.module.ts and a read-only source-ID check in procurement.service.ts that preserves native procurement authorization for linked work. No change to approval actions or task creation.
 
 ## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — RELEASED (#1983)
 
@@ -13771,6 +13845,18 @@ PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status re
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
 
+## CHARTER-VALID-DATE-FILTER-1201 — PC-A — READY_FOR_CI
+
+Reserve the charter flight grid date controls, interaction test and generated workflow fingerprint. Owner authorizes develop merge.
+
+## MANIFEST-DIRECTION-TITLES-1201 — PC-A — READY_FOR_CI
+
+Reserve the Reservations manifest table titles and their English labels. Owner authorizes develop merge.
+
+## RESERVATION-SERVICE-FILTER-1201 — PC-A — READY_FOR_CI
+
+Reserve the Reservations service labels and request-filter order. Owner authorizes merging to develop. No API, schema or dependency changes.
+
 ## RESERVATION-LAST-AMENDMENT-1201 — PC-A — READY_FOR_CI
 
 Scope: read successful Sales corrections for the authorized intake's contract and include them in latest reservation activity. Queue refresh if a save overlaps an existing request. No audit writes, schema or permission changes.
@@ -13783,6 +13869,50 @@ Scope: weekday schedule form and builder keep separate return-window limits for 
 
 Reserve the branch-scoped Customer Affairs intake phone detail read, Marketing dialog and tests. The detail consumer reads one authorized contact. No schema or dependency changes.
 
+## CUSTOMER-ROW-ACTIONS-1201 — PC-B
+
+B2C customer row icon actions and permanent dossier deletion. Includes the additive customers.delete API and IAM contract, permission seed and migration, plus reference checks exposed by the owning modules.
+
+## CUSTOMER-OVERVIEW-IDENTITY-1201 — PC-B
+
+Reserve the Customer overview identity read, Web drawer and focused tests. The detail-only response contains the permitted identity numbers for one dossier. No schema or numbering changes.
+
 ## B2C-NUMBERING-1201 — PC-B — COMPLETE
 
 Verified website passenger identity conflicts and transactional customer numbering. Migration and fixture reservation released.
+
+PC-D · Passenger receipt destination selection in Finance inbox and Sales confirmation. Own migration 20261201160000_optional_passenger_receipt_account, focused tests and generated workflow fingerprints.
+
+## RESERVATION-MANIFEST-DEFAULTS-1201 — PC-A
+
+Move floating export to Reservation Reports and keep the charter manifest in Reservations. No API or migration changes.
+
+## RESERVATION-REPORT-DATE-LAYOUT-1201 — PC-A
+
+Reserve the reservation report filter layout, result status badges, per-route breakdown and corresponding guide text. Sequence the hotel-only workbook columns after the details-only export in PR #2004. Keep report filters, permission checks, existing report rows and mixed-service exports intact. No migration or dependency changes.
+
+## SEO MANAGEMENT 1202 · PC-B
+
+Owner-requested three-site SEO integration, chat and approval flow. Reserve additive SEO-owned migration, IAM SEO permissions, integration entry, worker registration and scoped assistant transport. Sales publication and passenger records are read only. No deployment.
+
+Implementation and local verification completed on the task branch. Migration, dependency and central-file reservations for this work item are released. Operator rollout and the external acceptance checks are described in [SEO management](docs/tasks/SEO-MANAGEMENT-1202.md).
+
+## FLOATING-REPORT-TOGGLE-1201 — PC-A
+
+Reserve the reservation report controls and focused UI regression. Show the floating report toggle beside Search for Flight only. No API, migration or dependency changes.
+
+## HR-ATTENDANCE-EXCEL-1202 — PC-B — READY_FOR_CI
+
+Export filtered or selected attendance and check-in rows from the live HR time panel. Web only. No migration or dependency changes.
+SEO-MANAGEMENT-1202 follow-up: PC-B implemented and tested topic research and cited approval drafts.
+PC-B | Codex-authored SEO drafts | Scoped public context, direct draft intake and existing review flow.
+
+PC-B · SEO editorial API atlas · 2026-12-03. Scope limited to generated entries for context and draft submission. Verified offline and released for integration.
+
+PC-B · HR attendance export filters and Radan polling · 2026-12-03.
+
+## SEO provider workflows · PC-B · 2026-12-05
+
+PC-B completed native linked Search Console page metrics, provider evidence and the SEO report card on `codex/pc-b-linked-seo-search-1205`. The 21 SEO API tests, 10 report-card tests and 8 provider workflow tests passed. No database migration or dependency change is required.
+
+Implemented the three-brand SEO workspace, provider runner, optional Compose sources, job scheduling and additive observation migration. Provider calls and trials use the existing publishing and approval contracts. Migration ownership released for integration.

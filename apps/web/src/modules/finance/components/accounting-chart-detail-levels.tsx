@@ -4,11 +4,14 @@ import type {
   AccountingAttributes,
   AccountingSnapshotV1,
 } from '@nora/contracts';
+import { isAccountingDetailLevelEnabled } from '@nora/contracts';
+import { Input } from '@/components/ui/form-controls';
 import {
   changeChartDetailLevel,
   changeDetailType,
   chartDetailLevels,
-  chartDetailLevelTitles,
+  chartDetailLevelTitle,
+  setChartDetailLevelTitle,
   detailTypeIds,
   type ChartDetailLevel,
 } from '../accounting-chart-form';
@@ -56,8 +59,8 @@ export function AccountingChartDetailLevels({
                   <input
                     type="checkbox"
                     disabled={disabled}
-                    aria-label={`فعال بودن ${chartDetailLevelTitles[item]}`}
-                    checked={attributes[`detail${item}Required`] === true}
+                    aria-label={`فعال بودن ${chartDetailLevelTitle(attributes, item)}`}
+                    checked={isAccountingDetailLevelEnabled(attributes, item)}
                     onDoubleClick={(event) => event.stopPropagation()}
                     onChange={(event) =>
                       onChange(
@@ -78,7 +81,7 @@ export function AccountingChartDetailLevels({
                     className="w-full px-2 py-2 text-right outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500"
                     onClick={() => onSelect(item)}
                   >
-                    {chartDetailLevelTitles[item]}
+                    {chartDetailLevelTitle(attributes, item)}
                   </button>
                 </td>
               </tr>
@@ -88,6 +91,48 @@ export function AccountingChartDetailLevels({
       </fieldset>
       <fieldset className="min-w-0 border border-slate-300 p-1">
         <legend className="px-1">انواع تفصیلی</legend>
+        {level !== null && (
+          <div className="mb-2 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2">
+              عنوان سطح
+              <Input
+                maxLength={80}
+                disabled={disabled}
+                value={
+                  Array.isArray(attributes.detailLevelTitles)
+                    ? (attributes.detailLevelTitles[level - 4] ?? '')
+                    : ''
+                }
+                placeholder={chartDetailLevelTitle({}, level)}
+                onChange={(event) =>
+                  onChange(
+                    setChartDetailLevelTitle(
+                      attributes,
+                      level,
+                      event.target.value,
+                    ),
+                  )
+                }
+              />
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={attributes[`detail${level}Required`] === true}
+                disabled={
+                  disabled || !isAccountingDetailLevelEnabled(attributes, level)
+                }
+                onChange={(event) =>
+                  onChange({
+                    ...attributes,
+                    [`detail${level}Required`]: event.target.checked,
+                  })
+                }
+              />
+              الزامی در سند
+            </label>
+          </div>
+        )}
         <div
           key={level ?? 'unselected'}
           className="h-60 overflow-auto"
@@ -98,7 +143,7 @@ export function AccountingChartDetailLevels({
             aria-label={
               level === null
                 ? 'انواع تفصیلی'
-                : `انواع تفصیلی ${chartDetailLevelTitles[level]}`
+                : `انواع تفصیلی ${chartDetailLevelTitle(attributes, level)}`
             }
           >
             <thead className="sticky top-0 z-10 bg-sky-50">
@@ -121,7 +166,7 @@ export function AccountingChartDetailLevels({
                       <input
                         id={`coa-detail-type-${type.id}`}
                         type="checkbox"
-                        aria-label={`انتخاب ${type.title} در ${chartDetailLevelTitles[level]}`}
+                        aria-label={`انتخاب ${type.title} در ${chartDetailLevelTitle(attributes, level)}`}
                         checked={selected.includes(type.id)}
                         disabled={
                           disabled ||
@@ -143,7 +188,7 @@ export function AccountingChartDetailLevels({
                       <td>
                         <input
                           type="checkbox"
-                          aria-label={`کنترل ماهیت ${type.title} در ${chartDetailLevelTitles[level]}`}
+                          aria-label={`کنترل ماهیت ${type.title} در ${chartDetailLevelTitle(attributes, level)}`}
                           disabled={disabled || !selected.includes(type.id)}
                           checked={
                             Array.isArray(controlled) &&

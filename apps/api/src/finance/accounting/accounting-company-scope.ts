@@ -11,6 +11,8 @@ import type {
 } from '@nora/contracts';
 import { LegalEntitiesService } from '../../legal-entities/legal-entities.service';
 
+import { ledgerCompanyCode } from '../../legal-entities/contract-issuer.public';
+
 /** Accounting shares the academy's ledger with its parent without changing issuer context. */
 @Injectable()
 export class AccountingCompanyScope {
@@ -41,7 +43,7 @@ export class AccountingCompanyScope {
       this.entities.selectable(actor),
     ]);
     const companies: AccountingLedgerCompanyV1[] = entities
-      .filter((entity) => entity.code !== 'JAHAN_ACADEMIA')
+      .filter((entity) => entity.code === ledgerCompanyCode(entity.code))
       .map((entity) => ({
         id: entity.id,
         code: entity.code,
@@ -62,15 +64,15 @@ export class AccountingCompanyScope {
         issuerCompanyId: context.legalEntity?.id ?? null,
       };
     }
-    const code =
-      context.selection === 'JAHAN_ACADEMIA'
-        ? 'JAHAN_BASTAN'
-        : context.selection;
+    const code = ledgerCompanyCode(context.selection);
     const company = companies.find((entity) => entity.code === code);
     if (!company)
       throw new BadRequestException('شرکت فعال برای دفتر کل در دسترس نیست.');
     return {
       company,
+      issuerCompanyIds: entities
+        .filter((entity) => ledgerCompanyCode(entity.code) === code)
+        .map((entity) => entity.id),
       companies,
       isAggregate: false,
       selection: context.selection,

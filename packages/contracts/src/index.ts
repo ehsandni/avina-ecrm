@@ -25,6 +25,7 @@ export * from './system-management';
 export * from './integrations';
 
 export * from './accounting';
+export * from './finance/daily-posting';
 export * from './accounting-treasury';
 export * from './accounting-tax';
 

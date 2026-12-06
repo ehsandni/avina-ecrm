@@ -1,3 +1,4 @@
+import { recordTransferProof } from './transfer-proof';
 import { assertFinancialProofVersion } from '../../documents/financial-proof.public';
 import {
   BadRequestException,
@@ -27,6 +28,27 @@ export function sourceKey(kind: unknown, id: unknown): Source {
 async function lock(tx: Tx, source: Source) {
   const key = 'bank-obligation:' + Object.values(source)[0];
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+}
+// Called under the source obligation lock, shared with the independent review.
+async function checkPurchaseDecision(
+  tx: Tx,
+  source: Source,
+  bookId: string | null | undefined,
+) {
+  if (!bookId || 'invoiceId' in source) return;
+  const review = await tx.financeOperationalRequest.findUnique({
+    where:
+      'costId' in source
+        ? { ticketCostId: source.costId }
+        : { servicePurchaseId: source.purchaseId },
+    select: { status: true, fiscalPeriod: { select: { bookId: true } } },
+  });
+  if (!review) return;
+  if (review.fiscalPeriod?.bookId !== bookId) throw new NotFoundException();
+  if (review.status !== 'APPROVED')
+    throw new ConflictException(
+      'این نسخهٔ خرید رد شده یا برای اصلاح برگشته است.',
+    );
 }
 export async function assertPurchaseReturnable(tx: Tx, purchaseId: string) {
   await lock(tx, { purchaseId });
@@ -109,6 +131,7 @@ export async function fundBroker(
       throw new ConflictException('شناسه حواله قبلاً استفاده شده است.');
     return { id };
   }
+  await checkPurchaseDecision(tx, source, book.id);
   const bill = await readBankObligation(tx, source, book.branchId);
   const broker = await tx.masterBroker.findFirst({
     where: { id: brokerId, isActive: true, collaborationStatus: 'ACTIVE' },
@@ -157,6 +180,8 @@ export async function fundBroker(
   return { id };
 }
 type PaymentInput = {
+  operationId?: string;
+  transferProofId?: string | null;
   beneficiaryId?: string | null;
   brokerTransferId?: string | null;
   brokerReceiptId?: string | null;
@@ -190,7 +215,17 @@ export async function verifyBankPayment(
     _sum: { amount: true },
   });
   const pending = open._sum.amount ?? new Prisma.Decimal(0);
+  if (
+    input.transferProofId &&
+    (input.exchangeOfficeId || ctx.channel !== 'BANK_TRANSFER')
+  )
+    v.rule('مدرک واریز مستقیم فقط برای انتقال بانکی معتبر است.');
   if (!input.exchangeOfficeId) {
+    await checkPurchaseDecision(
+      tx,
+      source,
+      new FinanceFiscalStorage().current()?.bookId,
+    );
     if (input.brokerReceiptId || input.brokerTransferId)
       v.rule('حواله کارگزار باید از صرافی پرداخت شده باشد.');
     if (new Prisma.Decimal(ctx.remaining).sub(pending).lt(ctx.amount))
@@ -229,6 +264,17 @@ export async function verifyBankPayment(
             { ...ctx.party, ownerId },
           )
         : null;
+    if (ctx.channel === 'BANK_TRANSFER')
+      await recordTransferProof(
+        tx,
+        input,
+        ctx,
+        'costId' in source
+          ? 'FinanceTicketPurchasePayment'
+          : 'purchaseId' in source
+            ? 'FinanceSupplierPayment'
+            : 'FinanceProcurementInvoicePayment',
+      );
     return { beneficiaryId, brokerTransferId: null };
   }
   if (input.beneficiaryId)

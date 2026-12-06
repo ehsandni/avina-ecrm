@@ -1,0 +1,68 @@
+{
+  "nss": {
+    "seedKeywords": ["راهنمای سفر"],
+    "openserp": {
+      "url": "http://openserp:7000",
+      "lang": "FA",
+      "region": "IR"
+    },
+    "crawlseo": {
+      "url": "https://crawlseo.example.invalid/mcp",
+      "siteId": "REPLACE_SITE_ID_nss",
+      "token": "REPLACE_READ_TOKEN"
+    },
+    "openseo": {
+      "url": "https://openseo.example.invalid/mcp",
+      "projectId": "REPLACE_PROJECT_ID_nss",
+      "token": "REPLACE_PROJECT_TOKEN"
+    },
+    "analytics": {
+      "url": "http://analytics-mcp:8000/mcp",
+      "propertyId": "REPLACE_NUMERIC_PROPERTY_ID_nss"
+    }
+  },
+  "jahan-bastan": {
+    "seedKeywords": ["تور فرهنگی"],
+    "openserp": {
+      "url": "http://openserp:7000",
+      "lang": "FA",
+      "region": "IR"
+    },
+    "crawlseo": {
+      "url": "https://crawlseo.example.invalid/mcp",
+      "siteId": "REPLACE_SITE_ID_jahan-bastan",
+      "token": "REPLACE_READ_TOKEN"
+    },
+    "openseo": {
+      "url": "https://openseo.example.invalid/mcp",
+      "projectId": "REPLACE_PROJECT_ID_jahan-bastan",
+      "token": "REPLACE_PROJECT_TOKEN"
+    },
+    "analytics": {
+      "url": "http://analytics-mcp:8000/mcp",
+      "propertyId": "REPLACE_NUMERIC_PROPERTY_ID_jahan-bastan"
+    }
+  },
+  "ghestiroo": {
+    "seedKeywords": ["سفر اقساطی"],
+    "openserp": {
+      "url": "http://openserp:7000",
+      "lang": "FA",
+      "region": "IR"
+    },
+    "crawlseo": {
+      "url": "https://crawlseo.example.invalid/mcp",
+      "siteId": "REPLACE_SITE_ID_ghestiroo",
+      "token": "REPLACE_READ_TOKEN"
+    },
+    "openseo": {
+      "url": "https://openseo.example.invalid/mcp",
+      "projectId": "REPLACE_PROJECT_ID_ghestiroo",
+      "token": "REPLACE_PROJECT_TOKEN"
+    },
+    "analytics": {
+      "url": "http://analytics-mcp:8000/mcp",
+      "propertyId": "REPLACE_NUMERIC_PROPERTY_ID_ghestiroo"
+    }
+  }
+}

@@ -56,9 +56,17 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
 
   beforeAll(async () => {
     const fixture = new URL(url!).pathname.slice(1);
-    if (!/^fin_coding_test_\d+$/.test(fixture))
+    const ciFixture =
+      fixture === 'nora_ci' &&
+      process.env.CI === 'true' &&
+      process.env.NORA_RUN_LEDGER_PARITY_POSTGRES_TESTS === '1';
+    if (!/^fin_coding_test_\d+$/.test(fixture) && !ciFixture)
       throw new Error('Fresh FIN-CODING test fixture required');
-    assertAccountingTestDatabase(url!, '55437', fixture);
+    assertAccountingTestDatabase(
+      url!,
+      '55437',
+      ciFixture ? 'fin_coding_test_0' : fixture,
+    );
     db = createDatabaseClient(url);
     await db.branch.create({
       data: { id: branchId, code: branchId, name: 'Synthetic FIN-CODING' },
@@ -139,6 +147,11 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
       createdByUserId: actor.userId,
       updatedByUserId: actor.userId,
     };
+    await db.masterCurrency.upsert({
+      where: { code: 'IRR' },
+      create: { code: 'IRR', name: 'ریال', ...stamp },
+      update: { isActive: true },
+    });
     const country = await db.masterCountry.create({
       data: { code: 'XZ', name: 'Synthetic country', ...stamp },
     });
@@ -895,5 +908,66 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
         ),
       ).rejects.toMatchObject({ status: 422 });
     }
+  });
+  it('initializes an older third ledger and saves a site personnel detail with a local source and an eight-digit code', async () => {
+    const third = await db.accountingBook.create({
+      data: {
+        branchId,
+        code: 'FC-SITE',
+        title: 'Synthetic third ledger',
+        baseCurrency: 'IRR',
+      },
+    });
+    await expect(
+      run(third.id, 'setup-finance-coding-types', {}),
+    ).resolves.toEqual({ created: 4, conflicts: [] });
+    await expect(
+      run(third.id, 'setup-finance-coding-types', {}),
+    ).resolves.toEqual({ created: 0, conflicts: [] });
+    const owner = await run<AccountingDetailOwnerV1>(
+      third.id,
+      'save-detail-owner',
+      {
+        ownerKind: 'STAFF',
+        code: 'SITE-TEST',
+        attributes: {
+          staffKind: 'site',
+          firstName: 'Synthetic storefront',
+          lastName: 'Ignored',
+          position: 'Ignored',
+        },
+      },
+    );
+    expect(owner).toMatchObject({
+      title: 'Synthetic storefront',
+      attributes: { staffKind: 'site', lastName: '', position: 'سایت' },
+    });
+    const staffType = await typeId(third.id, financeCodingProfiles[0].typeCode);
+    const saved = await run<Detail>(third.id, 'save-detail', {
+      typeId: staffType,
+      title: owner.title,
+      sourceConfigurationId: owner.id,
+    });
+    expect(saved).toMatchObject({
+      title: owner.title,
+      sourceConfigurationId: owner.id,
+    });
+    expect(saved.code).toMatch(/^2(?!0000000)[0-9]{7}$/);
+    const snapshot = await accounting.snapshot(third.id, actor);
+    expect(snapshot.details).toContainEqual(
+      expect.objectContaining({ id: saved.id }),
+    );
+    expect(
+      snapshot.configurations.filter((row) =>
+        row.code.startsWith('FIN-CODING-001-'),
+      ),
+    ).toHaveLength(4);
+    await expect(
+      run(otherBook, 'save-detail', {
+        typeId: await typeId(otherBook, financeCodingProfiles[0].typeCode),
+        title: owner.title,
+        sourceConfigurationId: owner.id,
+      }),
+    ).rejects.toMatchObject({ status: 422 });
   });
 });

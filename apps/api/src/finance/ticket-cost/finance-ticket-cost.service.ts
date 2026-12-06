@@ -1,3 +1,5 @@
+import { verifyTransferProofReplay } from '../payments/transfer-proof';
+import { ticketBookWhere, purchaseCostBook } from './ticket-book-scope';
 import { verifyBankPayment } from '../payments/broker-transfer';
 import { recordPurchaseGroup } from './record-purchase-group';
 import { purchaseFlightGroup, readPurchasePool } from './ticket-purchase-group';
@@ -26,6 +28,7 @@ import {
 } from '@nestjs/common';
 import type {
   AuthenticatedActor,
+  PurchaseReviewOutcomeV1,
   FinancePaidTicketCostV1,
   FinanceTicketCostCommandV1,
   FinanceTicketPaymentCommandV1,
@@ -46,6 +49,9 @@ const money = (value: string, allowZero = false) => {
 };
 
 type TicketQueueRow = {
+  reviewStatus: string | null;
+  reviewReason: string | null;
+  decidedAt: Date | null;
   requestId: string;
   id: string;
   version: number;
@@ -239,7 +245,11 @@ export class FinanceTicketCostService {
           },
         });
         if (replay) {
-          if (replay.reason !== reason)
+          if (
+            (replay.bookId &&
+              purchaseCostBook(replay.bookId) !== replay.bookId) ||
+            replay.reason !== reason
+          )
             throw new ConflictException(
               'شناسه عملیات قبلاً با قیمت دیگری استفاده شده است.',
             );
@@ -274,6 +284,7 @@ export class FinanceTicketCostService {
           id: randomUUID(),
           requestId,
           branchId: request.branchId,
+          bookId: purchaseCostBook(previous?.bookId),
           offerId: request.offerId,
           offerVersion: request.offerVersion,
           version: (previous?.version ?? 0) + 1,
@@ -414,6 +425,9 @@ export class FinanceTicketCostService {
                         },
                       }
                     : {}),
+                  ...(state.purchaseReview
+                    ? { purchaseReview: state.purchaseReview }
+                    : {}),
                   id: state.costRevisionId,
                   createdAt: state.createdAt,
                   version: state.costVersion,
@@ -497,6 +511,20 @@ export class FinanceTicketCostService {
       await tx.$queryRaw(
         Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${requestId}, 0))`,
       );
+      const book = ticketBookWhere();
+      if (
+        book &&
+        !(await tx.financeTicketPurchaseCostRevision.findFirst({
+          where: {
+            ...book,
+            id: input.costRevisionId,
+            requestId,
+            branchId: { in: actor.branchIds },
+          },
+          select: { id: true },
+        }))
+      )
+        throw new NotFoundException('خرید بلیت در دفتر فعال یافت نشد.');
       if (input.operationId) {
         const replay = await tx.financeTicketPurchasePaymentRevision.findUnique(
           {
@@ -510,6 +538,8 @@ export class FinanceTicketCostService {
         if (replay) {
           if (
             replay.cost.requestId !== requestId ||
+            (input.expectedPaymentVersion !== undefined &&
+              replay.version !== input.expectedPaymentVersion + 1) ||
             !actor.branchIds.includes(replay.cost.branchId) ||
             replay.costRevisionId !== input.costRevisionId ||
             replay.actorUserId !== actor.userId ||
@@ -532,6 +562,12 @@ export class FinanceTicketCostService {
             throw new ConflictException(
               'شناسه عملیات قبلاً برای پرداخت دیگری استفاده شده است.',
             );
+          await verifyTransferProofReplay(
+            tx,
+            replay.id,
+            replay.beneficiaryId,
+            input.transferProofId,
+          );
           return {
             id: replay.id,
             costRevisionId: replay.costRevisionId,
@@ -808,6 +844,7 @@ export class FinanceTicketCostService {
     const states = new Map<
       string,
       {
+        purchaseReview?: PurchaseReviewOutcomeV1;
         purchaseGroup?: { id: string; seatCount: number; totalCost: string };
         createdAt: string | null;
         costVersion: number;
@@ -828,6 +865,7 @@ export class FinanceTicketCostService {
       SELECT selected.id AS "requestId", cost.id, cost.version,
              cost."createdAt", cost."invoiceAmount", cost."currencyCode",
              cost."seatCount", cost."unitCost", cost.reason,
+             review."toStatus" AS "reviewStatus",review.reason AS "reviewReason",review."createdAt" AS "decidedAt",
              payment."cumulativePaid", payment."remainingAmount",
              (SELECT count(*)::int
               FROM "FinanceTicketPurchasePaymentRevision" AS history
@@ -842,6 +880,11 @@ export class FinanceTicketCostService {
         LIMIT 1
       ) AS cost ON true
       LEFT JOIN LATERAL (
+        SELECT r."toStatus",r.reason,r."createdAt" FROM finance_operational_requests p
+        JOIN finance_operational_revisions r ON r."requestId"=p.id
+        WHERE p."ticketCostId"=cost.id ORDER BY r.version DESC LIMIT 1
+      ) AS review ON true
+      LEFT JOIN LATERAL (
         SELECT "cumulativePaid", "remainingAmount"
         FROM "FinanceTicketPurchasePaymentRevision"
         WHERE "costRevisionId" = cost.id
@@ -849,9 +892,35 @@ export class FinanceTicketCostService {
         LIMIT 1
       ) AS payment ON true
     `;
+    const book = ticketBookWhere();
+    const visibleCosts =
+      book &&
+      new Set(
+        (
+          await this.database.client.financeTicketPurchaseCostRevision.findMany(
+            {
+              where: { ...book, id: { in: rows.map((row) => row.id) } },
+              select: { id: true },
+            },
+          )
+        ).map((cost) => cost.id),
+      );
     for (const row of rows) {
+      if (visibleCosts && !visibleCosts.has(row.id)) continue;
       const purchaseGroup = readPurchasePool(row.reason);
       states.set(row.requestId, {
+        ...(row.decidedAt &&
+        (row.reviewStatus === 'APPROVED' ||
+          row.reviewStatus === 'REJECTED' ||
+          row.reviewStatus === 'CORRECTION_REQUIRED')
+          ? {
+              purchaseReview: {
+                status: row.reviewStatus,
+                reason: row.reviewReason ?? '',
+                decidedAt: row.decidedAt.toISOString(),
+              },
+            }
+          : {}),
         ...(purchaseGroup ? { purchaseGroup } : {}),
         createdAt: row.createdAt.toISOString(),
         costVersion: row.version,

@@ -1,4 +1,5 @@
 'use client';
+import { PurchaseReviewOutcome } from '@/modules/finance/components/purchase-review-outcome';
 import { listActiveCurrencyReferences } from '@/modules/ticket-catalog/api/references';
 import type { Reference } from '@/modules/ticket-catalog/model/catalog';
 import { PurchaseDestination } from './purchase-destination';
@@ -456,6 +457,15 @@ export function TicketPurchaseWorkspace({
                       )}
                     </td>
                     <td className="p-3">
+                      {item.members.map((m) =>
+                        m.cost?.purchaseReview ? (
+                          <PurchaseReviewOutcome
+                            key={m.request.id}
+                            title={m.request.title}
+                            review={m.cost.purchaseReview}
+                          />
+                        ) : null,
+                      )}
                       {item.request.supplierDisplaySnapshot ?? '—'}
                     </td>
                     <td className="p-3">

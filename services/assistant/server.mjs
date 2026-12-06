@@ -7,6 +7,7 @@ import {
   validatePlanningRequest,
 } from './question-plan.mjs';
 import { groqConfigurations } from './groq-runtime.mjs';
+import { authorizeSeo, seoInput } from './seo-compose.mjs';
 import {
   createWorkbenchGuideSelector,
   validateWorkbenchGuide,
@@ -48,6 +49,7 @@ export function createAssistantServer({
   now = () => new Date(),
   conversation,
   agent,
+  seo,
   modelPlannerEnabled = process.env.NORA_MODEL_PLANNER_ENABLED === 'true',
   workbenchGuide,
   rateLimitExemptUserIds = requestQuotaExemptions(),
@@ -79,6 +81,7 @@ export function createAssistantServer({
   const selectCompositeGuide = createCompositeGuideSelector(workbenchGuide);
   const selectWorkbenchGuide = createWorkbenchGuideSelector(workbenchGuide);
   let inFlight = 0;
+  let seoInFlight = 0;
   function withinLimit(key, limit) {
     const time = Date.now();
     for (const [id, value] of windows)
@@ -97,9 +100,10 @@ export function createAssistantServer({
       const agentRequest = request.url === '/v3/assistant/conversation';
       const planningRequest = request.url === '/v3/assistant/plan';
       const guideRequest = request.url === '/v1/assistant/workbench-guide';
+      const seoRequest = request.url === '/internal/seo/compose';
       const timer = setTimeout(
         () => deadline.abort(),
-        agentRequest ? 60000 : 10000,
+        seoRequest ? 180000 : agentRequest ? 60000 : 10000,
       );
       response.once('close', () => {
         if (!response.writableEnded) deadline.abort();
@@ -172,6 +176,28 @@ export function createAssistantServer({
         );
       };
       try {
+        if (seoRequest) {
+          if (request.method !== 'POST')
+            throw new ServiceError(405, 'METHOD_NOT_ALLOWED');
+          authorizeSeo(seo?.token, request.headers.authorization);
+          const input = await readMessage(
+            request,
+            deadline.signal,
+            seoInput,
+            192 * 1024,
+          );
+          if (seoInFlight >= 3 || !withinLimit('seo:' + input.site, 12))
+            throw new ServiceError(429, 'RATE_LIMITED');
+          seoInFlight++;
+          try {
+            const result = await seo.compose(input, deadline.signal);
+            outcome = 'SUCCESS';
+            send(200, result);
+          } finally {
+            seoInFlight--;
+          }
+          return;
+        }
         if (
           conversationRequest
             ? request.method !== 'POST'
@@ -363,7 +389,7 @@ export function createAssistantServer({
         clearTimeout(timer);
         if (counted) inFlight--;
         recordRequestAudit(audit, {
-          conversation: conversationRequest,
+          conversation: conversationRequest || seoRequest,
           action,
           correlationId,
           actorId,

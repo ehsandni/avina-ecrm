@@ -3,6 +3,7 @@ import { accountingDetailLevels } from '@nora/contracts';
 
 import { useState } from 'react';
 import { AccountingWorkflowsPanel } from './accounting-workflows-panel';
+import { DailyPostingPanel } from './daily-posting-panel';
 import { ReceiptAllocationPanel } from './receipt-allocation-panel';
 import { useQuery } from '@tanstack/react-query';
 import type {
@@ -129,6 +130,12 @@ export function AccountingFinancialEvents({
       className="space-y-4 rounded-xl border p-4"
       aria-label="رویدادهای مالی و ثبت حسابداری"
     >
+      <DailyPostingPanel
+        key={'daily-' + book.book.id}
+        book={book}
+        run={run}
+        busy={busy}
+      />
       <AccountingWorkflowsPanel
         key={book.book.id}
         book={book}

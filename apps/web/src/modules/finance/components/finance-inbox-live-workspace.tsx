@@ -1,3 +1,8 @@
+import Link from 'next/link';
+import { GatewayBankSettlements } from './gateway-bank-settlements';
+import { GuestReceipts } from './guest-receipts';
+import { useFinanceFiscalContext as useSettlementScope } from '../finance-fiscal-context';
+import { FinanceSaleReview } from './finance-sale-review';
 import { MissionDetails } from '@/modules/workbench/mission-fields';
 import {
   BrokerLedger,
@@ -125,11 +130,13 @@ const closed = new Set<FinanceRequestStatus>([
   'RECEIPT_VOIDED',
   'REJECTED',
   'CANCELLED',
+  'RETURNED',
+  'CORRECTION_REQUIRED',
 ]);
 
 const isClosed = (item: FinanceInboxItemV1) =>
   item.status === 'APPROVED'
-    ? item.kind === 'HR_REFERRAL'
+    ? ['HR_REFERRAL', 'SALE_REVIEW', 'PURCHASE_REVIEW'].includes(item.kind)
     : closed.has(item.status);
 
 function faDate(value: string | null) {
@@ -144,7 +151,7 @@ function faDate(value: string | null) {
 
 function money(item: FinanceInboxItemV1) {
   if (!item.amount) return 'بدون مبلغ مالی';
-  return `${item.amount.amount.replace(/\B(?=(\d{3})+(?!\d))/g, '٬')} ${currencySymbol(item.amount.currencyCode)}`;
+  return `${formatSalesMoney(item.amount.amount)} ${currencySymbol(item.amount.currencyCode)}`;
 }
 
 function sourceTone(source: FinanceInboxSource) {
@@ -162,7 +169,15 @@ function sourceTone(source: FinanceInboxSource) {
 
 export function FinanceInboxLiveWorkspace() {
   const permissions = useAccessPermissions();
+  const fiscalScope = useSettlementScope();
+  const settlementScope = fiscalScope?.key ?? '';
   const [voidItem, setVoidItem] = useState<FinanceInboxItemV1 | null>(null);
+  const supplierPaymentKey = useRef<string | null>(null);
+  const uploadedTransferProof = useRef<{
+    paymentId: string;
+    file: File;
+    id: string;
+  } | null>(null);
   const ticketCommand = useRef<FinanceTicketPaymentCommandV1 | null>(null);
   const [paymentUncertain, setPaymentUncertain] = useState(false);
   const submitting = useRef(false);
@@ -172,6 +187,13 @@ export function FinanceInboxLiveWorkspace() {
   >([]);
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [receiptError, setReceiptError] = useState('');
+  const [receiptEvidence, setReceiptEvidence] = useState<{
+    documentId: string;
+    versionId: string;
+  } | null>(null);
+  const [checkAction, setCheckAction] = useState<
+    'COLLECTION' | 'GUARANTEE' | 'CLEAR'
+  >('COLLECTION');
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
     revision: number;
@@ -184,12 +206,11 @@ export function FinanceInboxLiveWorkspace() {
     'CURRENT',
   );
   const [source, setSource] = useState<FinanceInboxSource | 'ALL'>('ALL');
-  const [category, setCategory] = useState<'ALL' | 'PURCHASE' | 'RECEIPT'>(
-    'ALL',
-  );
-  const [approvalGroup, setApprovalGroup] = useState<'PENDING' | 'APPROVED'>(
-    'PENDING',
-  );
+  const [category, setCategory] = useState<
+    'ALL' | NonNullable<FinanceInboxQueryV1['category']>
+  >('ALL');
+  const [approvalGroup, setApprovalGroup] =
+    useState<NonNullable<FinanceInboxQueryV1['approvalGroup']>>('PENDING');
   const [status, setStatus] = useState<
     'ALL' | 'OPEN' | 'CLOSED' | FinanceRequestStatus
   >('ALL');
@@ -316,6 +337,13 @@ export function FinanceInboxLiveWorkspace() {
   const loading = state?.revision !== revision || state.queryKey !== queryKey;
   const data = loading ? null : state.data;
   const error = loading ? '' : state.error;
+  const needsReceiptEvidence =
+    actionKind === 'APPROVE' &&
+    actionItem?.kind === 'RECEIPT_VERIFICATION' &&
+    (['REMITTANCE', 'BANK_TRANSFER', 'POS'].includes(
+      actionItem.operationSubtype ?? '',
+    ) ||
+      (actionItem.operationSubtype === 'CHECK' && checkAction === 'CLEAR'));
   const paymentCurrency = actionItem?.ticketPurchase
     ? actionItem.amount?.currencyCode
     : actionItem?.amount?.currencyCode;
@@ -430,7 +458,8 @@ export function FinanceInboxLiveWorkspace() {
   const dashboard = useMemo(() => {
     const openItems = items.filter((item) => !isClosed(item));
     const receiptItems = openItems.filter(
-      (item) => item.source === 'SALES' || item.direction === 'RECEIPT',
+      (item) =>
+        item.kind === 'RECEIPT_VERIFICATION' || item.direction === 'RECEIPT',
     );
     const paymentItems = openItems.filter(isActionablePayment);
     const dueItems = [...openItems]
@@ -491,12 +520,21 @@ export function FinanceInboxLiveWorkspace() {
     },
   ];
 
+  const invoiceDecisionKey = useRef<{ signature: string; id: string } | null>(
+    null,
+  );
   function openReceiptAction(
     item: FinanceInboxItemV1,
     kind: 'APPROVE' | 'CORRECTION_REQUIRED',
   ) {
     setActionItem(item);
     setActionKind(kind);
+    setReceiptEvidence(null);
+    setCheckAction(
+      item.checkCustody === 'COLLECTION'
+        ? 'CLEAR'
+        : (item.checkCustody ?? 'COLLECTION'),
+    );
     setAccountId(
       kind === 'APPROVE' ? initialReceiptAccount(item, accounts) : '',
     );
@@ -506,6 +544,8 @@ export function FinanceInboxLiveWorkspace() {
   }
 
   function openSupplierPayment(item: FinanceInboxItemV1) {
+    supplierPaymentKey.current = crypto.randomUUID();
+    uploadedTransferProof.current = null;
     ticketCommand.current = null;
     setPaymentUncertain(false);
     const eligibleAccounts = accounts.filter(
@@ -615,11 +655,38 @@ export function FinanceInboxLiveWorkspace() {
     setActionBusy(true);
     setActionError('');
     try {
+      const directTransfer =
+        actionKind === 'PAYMENT' &&
+        !supplierPayment &&
+        methods.find((m) => m.id === paymentMethodId)?.channel ===
+          'BANK_TRANSFER';
       const evidence: {
+        transferProofId?: string;
         brokerTransferId?: string;
         brokerReceiptId?: string;
         beneficiaryId?: string;
       } = {};
+      if (directTransfer) {
+        if (!ticketReceiptFile || !supplierPaymentKey.current)
+          throw new Error('رسید بانکی همین پرداخت را انتخاب کنید.');
+        const id = supplierPaymentKey.current;
+        if (
+          uploadedTransferProof.current?.paymentId !== id ||
+          uploadedTransferProof.current.file !== ticketReceiptFile
+        ) {
+          const documentId = await uploadTicketPaymentReceipt(
+            ticketReceiptFile,
+            id,
+            actionItem,
+          );
+          uploadedTransferProof.current = {
+            paymentId: id,
+            file: ticketReceiptFile,
+            id: documentId,
+          };
+        }
+        evidence.transferProofId = uploadedTransferProof.current.id;
+      }
       if (actionKind === 'PAYMENT' && supplierPayment) {
         if (!bankSelection.brokerTransferId)
           throw new Error(
@@ -669,7 +736,7 @@ export function FinanceInboxLiveWorkspace() {
           throw new Error('قیمت خرید ابتدا باید در خرید و تأمین ثبت شود.');
         ticketCommand.current ??= {
           version: 1,
-          operationId: crypto.randomUUID(),
+          operationId: supplierPaymentKey.current ?? crypto.randomUUID(),
           expectedPaymentVersion: actionItem.ticketPurchase.paymentCount,
           costRevisionId: prepared.sourceContextReference,
           ...evidence,
@@ -687,7 +754,7 @@ export function FinanceInboxLiveWorkspace() {
         setPaymentUncertain(true);
         const result = await paymentWithReceipt(
           () => financeInboxApi.payTicket(actionItem.sourceReference, command),
-          ticketReceiptFile && !supplierPayment
+          ticketReceiptFile && !supplierPayment && !directTransfer
             ? (payment) =>
                 uploadTicketPaymentReceipt(
                   ticketReceiptFile,
@@ -727,6 +794,9 @@ export function FinanceInboxLiveWorkspace() {
             actionItem.sourceReference,
             {
               version: 1,
+              ...(supplierPaymentKey.current
+                ? { operationId: supplierPaymentKey.current }
+                : {}),
               expectedVersion: actionItem.financeVersion ?? 0,
               expectedSourceVersion: actionItem.sourceVersion,
               ...evidence,
@@ -744,10 +814,20 @@ export function FinanceInboxLiveWorkspace() {
               reason,
             },
           );
-          if (!supplierPayment)
+          if (!supplierPayment && !directTransfer)
             await attachPaymentReceipt(result.data.id, actionItem);
         } else {
+          const signature = JSON.stringify([
+            actionItem.sourceReference,
+            actionItem.sourceVersion,
+            actionItem.financeVersion,
+            actionKind,
+            reason.trim(),
+          ]);
+          if (invoiceDecisionKey.current?.signature !== signature)
+            invoiceDecisionKey.current = { signature, id: crypto.randomUUID() };
           await financeInboxApi.decideInvoice(actionItem.sourceReference, {
+            operationId: invoiceDecisionKey.current.id,
             version: 1,
             expectedVersion: actionItem.financeVersion ?? 0,
             expectedSourceVersion: actionItem.sourceVersion,
@@ -760,6 +840,9 @@ export function FinanceInboxLiveWorkspace() {
           actionItem.sourceContextReference,
           actionItem.sourceReference,
           {
+            ...(supplierPaymentKey.current
+              ? { operationId: supplierPaymentKey.current }
+              : {}),
             expectedVersion: actionItem.sourceVersion,
             status: 'PAID',
             ...evidence,
@@ -777,14 +860,21 @@ export function FinanceInboxLiveWorkspace() {
             reason,
           },
         );
-        if (!supplierPayment)
+        if (!supplierPayment && !directTransfer)
           await attachPaymentReceipt(result.data.id, actionItem);
       } else {
         await financeInboxApi.decideReceipt(actionItem.sourceReference, {
           version: 1,
           contractId: actionItem.sourceContextReference,
+          ...(needsReceiptEvidence && receiptEvidence
+            ? { evidence: receiptEvidence }
+            : {}),
+          ...(actionKind === 'APPROVE' &&
+          actionItem.operationSubtype === 'CHECK'
+            ? { checkAction }
+            : {}),
           action: actionKind,
-          accountId: actionKind === 'APPROVE' ? accountId : null,
+          accountId: actionKind === 'APPROVE' && accountId ? accountId : null,
           reason: (reason ?? '').trim() || null,
           ...(actionKind === 'APPROVE' && issueDocumentDelivery
             ? {
@@ -972,6 +1062,23 @@ export function FinanceInboxLiveWorkspace() {
         </div>
       </Card>
 
+      {fiscalScope?.data?.companySelection === 'NIYAYESH_SEIR_SAHAR' &&
+        fiscalScope.period &&
+        fiscalScope.data.bookId &&
+        permissions?.includes('finance.read') && (
+          <GuestReceipts
+            key={settlementScope}
+            scope={settlementScope}
+            bookId={fiscalScope.data.bookId}
+            canApprove={permissions.includes('finance.receipt.approve')}
+          />
+        )}
+      <GatewayBankSettlements
+        key={settlementScope}
+        scope={settlementScope}
+        accounts={accounts}
+        canManage={!!permissions?.includes('finance.receipt.approve')}
+      />
       <div className={styles.summary}>
         <div className="space-y-4 p-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1193,7 +1300,13 @@ export function FinanceInboxLiveWorkspace() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">همه درخواست‌ها</SelectItem>
+                <SelectItem value="SALE">فروش</SelectItem>
                 <SelectItem value="PURCHASE">خرید</SelectItem>
+                <SelectItem value="PAYMENT">پرداخت</SelectItem>
+                <SelectItem value="TREASURY">خزانه و چک</SelectItem>
+                <SelectItem value="PETTY_CASH">تنخواه</SelectItem>
+                <SelectItem value="CORRECTION">اصلاح</SelectItem>
+                <SelectItem value="OTHER">سایر درخواست‌ها</SelectItem>
                 <SelectItem value="RECEIPT">تأیید دریافت</SelectItem>
               </SelectContent>
             </Select>
@@ -1324,6 +1437,14 @@ export function FinanceInboxLiveWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-4">
             <div>
               <h3 className="font-bold">فهرست درخواست‌ها</h3>
+              {permissions?.includes('finance.journal.read') && (
+                <Link
+                  className="text-primary underline"
+                  href="/finance/accounting/receipts-payments/reports?daily=errors#daily-posting"
+                >
+                  خطاهای ثبت حسابداری
+                </Link>
+              )}
               <div
                 className="mt-3 flex gap-2"
                 role="group"
@@ -1358,6 +1479,7 @@ export function FinanceInboxLiveWorkspace() {
                   [
                     ['PENDING', 'درخواست‌های در انتظار'],
                     ['APPROVED', 'درخواست‌های تأییدشده'],
+                    ['ARCHIVED', 'برگشتی، ردشده و بسته‌شده'],
                   ] as const
                 ).map(([value, label]) => (
                   <Button
@@ -1552,9 +1674,7 @@ export function FinanceInboxLiveWorkspace() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <Badge className={sourceTone(selected.source)}>
                       {selected.source === 'PURCHASES'
-                        ? selected.ticketPurchase
-                          ? 'خرید و تأمین'
-                          : 'تنخواه'
+                        ? 'خرید و تأمین'
                         : sourceLabels[selected.source]}
                     </Badge>
                     <span className="flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300">
@@ -1634,10 +1754,17 @@ export function FinanceInboxLiveWorkspace() {
                         >
                           <span>
                             {line.serviceTitle} · {line.supplierName}
+                            <small className="block text-muted-foreground">
+                              شناسه خرید {line.purchaseId}
+                              {line.sourceVersion
+                                ? ' · نسخه ' + line.sourceVersion
+                                : ''}
+                            </small>
                           </span>
                           <span dir="ltr">
-                            {line.amount}{' '}
-                            {currencySymbol(line.currencyCode ?? '')}
+                            مبلغ خرید {line.amount}{' '}
+                            {currencySymbol(line.currencyCode)} · پرداخت‌شده{' '}
+                            {line.paidAmount} · مانده {line.remainingAmount}
                           </span>
                           {line.hotelSavings ? (
                             <HotelPurchaseSavings value={line.hotelSavings} />
@@ -1681,6 +1808,17 @@ export function FinanceInboxLiveWorkspace() {
                       ))}
                     </div>
                   ) : null}
+                  {(selected.saleReview || selected.purchaseReview) && (
+                    <FinanceSaleReview
+                      key={
+                        selected.id +
+                        selected.sourceVersion +
+                        selected.financeVersion
+                      }
+                      item={selected}
+                      onChanged={() => setRevision((v) => v + 1)}
+                    />
+                  )}
                   {selected.source === 'SALES' && (
                     <ContractFinancialSummary
                       key={selected.sourceContextReference}
@@ -1713,6 +1851,16 @@ export function FinanceInboxLiveWorkspace() {
                         selected.partyDisplaySnapshot ?? '—',
                       ],
                       ['مبلغ', money(selected)],
+                      ...(selected.checkCustody
+                        ? [
+                            [
+                              'نوع چک',
+                              selected.checkCustody === 'GUARANTEE'
+                                ? 'چک ضمانت'
+                                : 'چک عادی دریافتی',
+                            ],
+                          ]
+                        : []),
                       ...(selected.source === 'SALES' &&
                       selected.destinationAccountId
                         ? [
@@ -1750,11 +1898,11 @@ export function FinanceInboxLiveWorkspace() {
                         ? [
                             [
                               'پرداخت‌شده',
-                              `${selected.settlement.paidAmount} ${selected.amount?.currencyCode ?? ''}`,
+                              `${formatSalesMoney(selected.settlement.paidAmount)} ${selected.amount?.currencyCode ?? ''}`,
                             ],
                             [
                               'مانده',
-                              `${selected.settlement.remainingAmount} ${selected.amount?.currencyCode ?? ''}`,
+                              `${formatSalesMoney(selected.settlement.remainingAmount)} ${selected.amount?.currencyCode ?? ''}`,
                             ],
                           ]
                         : []),
@@ -1844,11 +1992,15 @@ export function FinanceInboxLiveWorkspace() {
                     </div>
                   ) : null}
                   {selected.source === 'PURCHASES' &&
+                  !selected.purchaseReview &&
                   !selected.ticketPurchase ? (
                     <div className="space-y-2">
                       {selected.status === 'UNDER_REVIEW' ? (
                         <div className="flex gap-2">
                           <Button
+                            disabled={
+                              !permissions?.includes('finance.purchase.approve')
+                            }
                             onClick={() =>
                               openReceiptAction(selected, 'APPROVE')
                             }
@@ -1856,6 +2008,9 @@ export function FinanceInboxLiveWorkspace() {
                             تأیید درخواست خرید
                           </Button>
                           <Button
+                            disabled={
+                              !permissions?.includes('finance.review.return')
+                            }
                             variant="outline"
                             onClick={() =>
                               openReceiptAction(selected, 'CORRECTION_REQUIRED')
@@ -1884,16 +2039,32 @@ export function FinanceInboxLiveWorkspace() {
                     />
                   ) : null}
                   {selected.kind === 'RECEIPT_VERIFICATION' &&
-                  selected.status === 'NEW' ? (
+                  selected.status === 'NEW' &&
+                  selected.checkCustody !== 'GUARANTEE' &&
+                  permissions?.some(
+                    (p) =>
+                      p === 'finance.receipt.approve' ||
+                      p === 'finance.review.return',
+                  ) ? (
                     <div className="grid grid-cols-2 gap-2 pt-2">
                       <Button
+                        disabled={
+                          !permissions?.includes('finance.receipt.approve')
+                        }
                         onClick={() => openReceiptAction(selected, 'APPROVE')}
                       >
                         <CheckCircle2 className="size-4" />
-                        تأیید دریافت
+                        {selected.operationSubtype === 'CHECK'
+                          ? selected.checkCustody === 'COLLECTION'
+                            ? 'ثبت وصول چک'
+                            : 'ثبت دریافت چک'
+                          : 'تأیید دریافت'}
                       </Button>
                       <Button
                         variant="outline"
+                        disabled={
+                          !permissions?.includes('finance.review.return')
+                        }
                         onClick={() =>
                           openReceiptAction(selected, 'CORRECTION_REQUIRED')
                         }
@@ -2244,7 +2415,10 @@ export function FinanceInboxLiveWorkspace() {
                         <FileUp className="size-4 text-primary" />
                         {supplierPayment
                           ? 'رسید دریافتی کارگزار'
-                          : 'رسید پرداخت (اختیاری)'}
+                          : methods.find((m) => m.id === paymentMethodId)
+                                ?.channel === 'BANK_TRANSFER'
+                            ? 'رسید بانکی این واریز (الزامی)'
+                            : 'رسید پرداخت (اختیاری)'}
                       </span>
                       <Input
                         type="file"
@@ -2257,7 +2431,43 @@ export function FinanceInboxLiveWorkspace() {
                   }
                 </>
               ) : null}
-              {actionKind === 'APPROVE' && actionItem?.source === 'SALES' ? (
+              {needsReceiptEvidence && actionItem && (
+                <FinanceRequestReceipts
+                  contractId={actionItem.sourceContextReference}
+                  paymentId={actionItem.sourceReference}
+                  selection={receiptEvidence}
+                  onSelect={setReceiptEvidence}
+                />
+              )}
+              {actionKind === 'APPROVE' &&
+                actionItem?.operationSubtype === 'CHECK' && (
+                  <label className="grid gap-2">
+                    عملیات چک
+                    <select
+                      className="rounded-md border p-2"
+                      value={checkAction}
+                      onChange={(e) =>
+                        setCheckAction(e.target.value as typeof checkAction)
+                      }
+                    >
+                      {!actionItem.checkCustody && (
+                        <option value="COLLECTION">دریافت چک عادی</option>
+                      )}
+                      {actionItem.checkCustody !== 'COLLECTION' && (
+                        <option value="GUARANTEE">دریافت چک ضمانت</option>
+                      )}
+                      {actionItem.checkCustody === 'COLLECTION' && (
+                        <option value="CLEAR">
+                          ثبت وصول وجه با مدرک بانکی
+                        </option>
+                      )}
+                    </select>
+                  </label>
+                )}
+              {actionKind === 'APPROVE' &&
+              actionItem?.source === 'SALES' &&
+              (actionItem.operationSubtype !== 'CHECK' ||
+                checkAction === 'CLEAR') ? (
                 actionItem.destinationAccountId ? (
                   <div className="grid gap-2 rounded-xl border bg-muted/30 p-3">
                     <span>واریز به حساب</span>
@@ -2270,12 +2480,23 @@ export function FinanceInboxLiveWorkspace() {
                   </div>
                 ) : (
                   <label className="grid gap-2">
-                    <span>واریز به حساب</span>
-                    <Select value={accountId} onValueChange={setAccountId}>
+                    <span>
+                      {actionItem.operationSubtype === 'CHECK' &&
+                      checkAction === 'CLEAR'
+                        ? 'واریز به حساب'
+                        : 'واریز به حساب (اختیاری)'}
+                    </span>
+                    <Select
+                      value={accountId || 'none'}
+                      onValueChange={(value) =>
+                        setAccountId(value === 'none' ? '' : value)
+                      }
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="انتخاب حساب مقصد" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="none">بدون انتخاب حساب</SelectItem>
                         {accounts
                           .filter(
                             (account) =>
@@ -2306,7 +2527,10 @@ export function FinanceInboxLiveWorkspace() {
                   </label>
                 )
               ) : null}
-              {actionKind === 'APPROVE' && actionItem?.source === 'SALES' ? (
+              {actionKind === 'APPROVE' &&
+              actionItem?.source === 'SALES' &&
+              (actionItem.operationSubtype !== 'CHECK' ||
+                checkAction === 'CLEAR') ? (
                 <div className="grid gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900 dark:bg-blue-950/20">
                   <label className="flex cursor-pointer items-start gap-3 text-sm font-bold">
                     <input
@@ -2330,7 +2554,7 @@ export function FinanceInboxLiveWorkspace() {
                 <label className="grid gap-2">
                   <span>
                     {actionKind === 'CORRECTION_REQUIRED'
-                      ? 'دلیل اصلاح (اختیاری)'
+                      ? 'دلیل اصلاح (الزامی)'
                       : 'توضیح مالی (اختیاری)'}
                   </span>
                   <Textarea
@@ -2357,8 +2581,15 @@ export function FinanceInboxLiveWorkspace() {
                 type="submit"
                 disabled={
                   actionBusy ||
+                  (needsReceiptEvidence && !receiptEvidence) ||
+                  (actionKind === 'CORRECTION_REQUIRED' && !reason.trim()) ||
                   (actionKind === 'APPROVE' &&
                     actionItem?.source === 'SALES' &&
+                    (actionItem.operationSubtype !== 'CHECK' ||
+                      checkAction === 'CLEAR') &&
+                    (!!actionItem.destinationAccountId ||
+                      (actionItem.operationSubtype === 'CHECK' &&
+                        checkAction === 'CLEAR')) &&
                     !accountId) ||
                   (actionKind === 'PAYMENT' &&
                     ((supplierPayment &&

@@ -86,6 +86,10 @@ describe('dedicated detail owner forms', () => {
     const person = render('STAFF');
     expect(person).toContain('نام خانوادگی');
     expect(person).toContain('name="staff-kind"');
+    const kinds = person.match(/<input[^>]*type="radio"[^>]*>/g)!;
+    expect(kinds).toHaveLength(2);
+    for (const choice of kinds) expect(choice).not.toContain('disabled');
+
     expect(person).toContain('ذخیره و انتخاب');
     const site = render('STAFF', {
       id: 'staff-site',

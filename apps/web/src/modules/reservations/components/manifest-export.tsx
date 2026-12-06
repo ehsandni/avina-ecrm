@@ -19,7 +19,6 @@ import {
 import { ManifestReferenceFilter } from './manifest-reference-filter';
 import { manifestReferenceQuery } from './manifest-reference-filter';
 import { masterDataApi } from '@/modules/master-data/api/client';
-import styles from './manifest-export.module.css';
 import { ManifestTemplatePicker } from '@/modules/ticket-catalog/components/manifest-template-picker';
 async function loadManifestTemplates(search: string, page: number) {
   const base = getPublicApiBaseUrl();
@@ -106,11 +105,12 @@ async function responseError(response: Response, fallback: string) {
       : fallback;
 }
 
-export function ManifestExport() {
+export function ManifestExport({
+  flightSupplyType = 'CHARTER',
+}: {
+  flightSupplyType?: 'CHARTER' | 'FLOATING';
+} = {}) {
   const today = todayInTehran();
-  const [flightSupplyType, setFlightSupplyType] = useState<
-    'CHARTER' | 'FLOATING'
-  >('CHARTER');
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
   const [includePreviouslyExported, setIncludePreviouslyExported] =
@@ -294,6 +294,15 @@ export function ManifestExport() {
     ),
   };
 
+  function selectedTemplate(ticket: ReservationManifestTicketCardV1) {
+    return (
+      templateOverrides[ticket.offerId] ??
+      (flightSupplyType === 'FLOATING'
+        ? { id: 'REPORT', name: 'گزارش‌گیری' }
+        : { id: 'DEFAULT_MANIFEST', name: 'منیفست ایران ایر تور' })
+    );
+  }
+
   async function download(ticket: ReservationManifestTicketCardV1) {
     if (busy || downloading.current) return;
     setErrorOfferId(ticket.offerId);
@@ -302,6 +311,7 @@ export function ManifestExport() {
       setError('نشانی سرور تنظیم نشده است.');
       return;
     }
+    const template = selectedTemplate(ticket);
     downloading.current = true;
     setErrorOfferId(ticket.offerId);
     setBusy(ticket.offerId);
@@ -318,7 +328,7 @@ export function ManifestExport() {
       } = await requestManifestDownload(
         {
           offerId: ticket.offerId,
-          ...manifestTemplateInput(templateOverrides[ticket.offerId]?.id),
+          ...manifestTemplateInput(template.id),
           ...searchedDates,
           includePreviouslyExported,
         },
@@ -348,7 +358,7 @@ export function ManifestExport() {
           ' قرارداد و ' +
           passengers +
           ' مسافر در قالب «' +
-          (templateOverrides[ticket.offerId]?.name || 'دیفالت منیفست') +
+          template.name +
           '» آماده شد' +
           (retriedWithAll ? '؛ خروجی قبلی نیز بازیابی شد.' : '.') +
           (warnings !== '0'
@@ -370,31 +380,11 @@ export function ManifestExport() {
   return (
     <div className="grid gap-4 rounded-xl border border-border p-4">
       <div>
-        <strong>MANIFEST بلیط‌ها</strong>
-      </div>
-      <div role="group" aria-label="نوع بلیط منیفست" className="flex gap-2">
-        {(['CHARTER', 'FLOATING'] as const).map((type) => (
-          <Button
-            key={type}
-            type="button"
-            aria-pressed={flightSupplyType === type}
-            className={
-              flightSupplyType === type ? styles.selectedSupply : undefined
-            }
-            variant={flightSupplyType === type ? 'primary' : 'outline'}
-            disabled={Boolean(busy)}
-            onClick={() => {
-              setFlightSupplyType(type);
-              setDownloadLink(null);
-              setTickets([]);
-              setLoaded(false);
-              setError('');
-              setResult('');
-            }}
-          >
-            {type === 'CHARTER' ? 'چارتر' : 'شناور'}
-          </Button>
-        ))}
+        <strong>
+          {flightSupplyType === 'FLOATING'
+            ? 'گزارش پروازهای شناور'
+            : 'MANIFEST بلیط‌ها'}
+        </strong>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-2 text-sm font-medium">
@@ -515,9 +505,7 @@ export function ManifestExport() {
               className="overflow-hidden rounded-xl border border-border"
             >
               <h3 className="border-b bg-muted/40 p-3 font-bold">
-                {direction === 'OUTBOUND'
-                  ? 'لود و منیفست رفت'
-                  : 'لود و منیفست برگشت'}
+                {direction === 'OUTBOUND' ? 'منیفست رفت' : 'منیفست برگشت'}
               </h3>
               <div className="overflow-auto">
                 <table className="w-full min-w-[1050px] border-collapse text-center text-sm [&_th]:border [&_th]:p-3 [&_td]:border [&_td]:p-3">
@@ -580,11 +568,8 @@ export function ManifestExport() {
                           <ManifestTemplatePicker
                             id={'manifest-template-' + ticket.offerId}
                             builtinOptions={manifestBuiltinOptions}
-                            value={
-                              templateOverrides[ticket.offerId]?.id ??
-                              'DEFAULT_MANIFEST'
-                            }
-                            name={templateOverrides[ticket.offerId]?.name}
+                            value={selectedTemplate(ticket).id}
+                            name={selectedTemplate(ticket).name}
                             readOnly={Boolean(busy)}
                             loadOptions={loadManifestTemplates}
                             onChange={(id, name) =>
@@ -654,7 +639,7 @@ export function ManifestExport() {
 }
 
 export const manifestBuiltinOptions = [
-  { value: 'DEFAULT_MANIFEST', label: 'دیفالت منیفست' },
+  { value: 'DEFAULT_MANIFEST', label: 'منیفست ایران ایر تور' },
   { value: 'REPORT', label: 'گزارش‌گیری' },
 ];
 export function manifestTemplateInput(value?: string | null): {

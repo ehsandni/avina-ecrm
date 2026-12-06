@@ -152,7 +152,7 @@ describe('attendance connector authorization', () => {
   });
 });
 
-it('catches up at startup and polls every minute throughout the day', async () => {
+it('catches up at startup and polls every 15 seconds throughout the day', async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-11-01T05:29:00Z'));
   vi.stubEnv('HR_RADAN_ENABLED', 'true');
@@ -165,19 +165,19 @@ it('catches up at startup and polls every minute throughout the day', async () =
   service.onModuleInit();
   await vi.advanceTimersByTimeAsync(0);
   expect(sync).toHaveBeenCalledOnce();
-  await vi.advanceTimersByTimeAsync(60000);
+  await vi.advanceTimersByTimeAsync(15000);
   expect(sync).toHaveBeenCalledTimes(2);
-  await vi.advanceTimersByTimeAsync(60 * 60000);
+  await vi.advanceTimersByTimeAsync(60 * 15000);
   expect(sync).toHaveBeenCalledTimes(62);
-  await vi.advanceTimersByTimeAsync(59 * 60000);
+  await vi.advanceTimersByTimeAsync(59 * 15000);
   expect(sync).toHaveBeenCalledTimes(121);
-  await vi.advanceTimersByTimeAsync(60000);
+  await vi.advanceTimersByTimeAsync(15000);
   expect(sync).toHaveBeenCalledTimes(122);
   service.onModuleDestroy();
-  await vi.advanceTimersByTimeAsync(3600000);
+  await vi.advanceTimersByTimeAsync(3150000);
   expect(sync).toHaveBeenCalledTimes(122);
 });
-it('retries at the next minute after failure', async () => {
+it('retries at the next interval after failure', async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-11-01T13:29:00Z'));
   vi.stubEnv('HR_RADAN_ENABLED', 'true');
@@ -189,14 +189,14 @@ it('retries at the next minute after failure', async () => {
   };
   const service = new HrRadanDeviceService({} as never, iam as never);
   service.onModuleInit();
-  await vi.advanceTimersByTimeAsync(60000);
+  await vi.advanceTimersByTimeAsync(15000);
   expect(service.status(actor)).toMatchObject({
     state: 'error',
-    nextSyncAt: '2026-11-01T13:31:00.000Z',
+    nextSyncAt: '2026-11-01T13:29:30.000Z',
   });
-  await vi.advanceTimersByTimeAsync(14 * 60000);
+  await vi.advanceTimersByTimeAsync(14 * 15000);
   expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(16);
-  await vi.advanceTimersByTimeAsync(60000);
+  await vi.advanceTimersByTimeAsync(15000);
   expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(17);
   service.onModuleDestroy();
 });
@@ -275,7 +275,7 @@ it('recovers attendance synchronization on a later valid login without restartin
   service.onModuleInit();
   await vi.advanceTimersByTimeAsync(0);
   expect(sync).not.toHaveBeenCalled();
-  await vi.advanceTimersByTimeAsync(60000);
+  await vi.advanceTimersByTimeAsync(15000);
   expect(sync).toHaveBeenCalledOnce();
   expect(iam.authenticateAttendanceConnectorV1).toHaveBeenLastCalledWith(
     'configured-actor',

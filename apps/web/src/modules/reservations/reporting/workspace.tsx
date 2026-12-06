@@ -1,4 +1,6 @@
 'use client';
+
+import { ManifestExport } from '../components/manifest-export';
 import { ConnectedIssuedTicketsWorkspace } from '@/modules/ticket-catalog/components/issued-tickets-workspace';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { useAccessActor, useScreenAccess } from '@/modules/iam/access-context';
@@ -19,5 +21,11 @@ function ScopedReservationReport() {
     actor?.userId,
     actor?.branchIds,
   ]);
-  return <ConnectedIssuedTicketsWorkspace key={key} exposeReportContext />;
+  return (
+    <ConnectedIssuedTicketsWorkspace
+      key={key}
+      exposeReportContext
+      floatingReport={<ManifestExport flightSupplyType="FLOATING" />}
+    />
+  );
 }

@@ -38,10 +38,8 @@ export class SalesInsuranceDocumentsController {
     @Param('contractId', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    await this.sales.detail(id, req.actor);
-    const intake = await this.travel.forContract(id, req.actor.branchIds);
-    await this.assertReleased(id);
-    return this.insurance.summary(intake.id, req.actor, id);
+    const { intake, actor } = await this.releasedIntake(id, req);
+    return this.insurance.summary(intake.id, actor, id);
   }
   @Get('pdf/:policyId')
   @Header('Cache-Control', 'private, no-store')
@@ -51,12 +49,10 @@ export class SalesInsuranceDocumentsController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    await this.sales.detail(id, req.actor);
-    const intake = await this.travel.forContract(id, req.actor.branchIds);
-    await this.assertReleased(id);
+    const { intake, actor } = await this.releasedIntake(id, req);
     const result = await this.insurance.download(
       intake.id,
-      req.actor,
+      actor,
       policyId,
       id,
     );
@@ -67,12 +63,28 @@ export class SalesInsuranceDocumentsController {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     return new StreamableFile(result.bytes, { type: result.type });
   }
-  private async assertReleased(id: string) {
-    const authorization = await this.delivery.readCustomerContract(id);
+  private async releasedIntake(id: string, req: AuthenticatedRequest) {
+    const { data: contract } = await this.sales.detail(id, req.actor);
+    const authorization = await this.delivery.readCustomerContract(
+      id,
+      req.actor,
+    );
     if (!authorization.approved)
       throw new ForbiddenException(
         'مدارک مسافر تا تأیید تحویل مدارک توسط مالی در دسترس فروش نیست.',
       );
+    const intake = await this.travel.forContract(
+      id,
+      [contract.branchId],
+      'preview',
+    );
+    if (
+      contract.status === 'CANCELLED' ||
+      intake.workflow.supplierStatus === 'CANCELLED'
+    )
+      throw new ForbiddenException();
+    const actor = { ...req.actor, branchIds: [contract.branchId] };
+    return { intake, actor };
   }
   @Post('prepare')
   async prepare(

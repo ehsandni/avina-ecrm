@@ -74,6 +74,11 @@ export interface CompletionReadiness {
   }[];
 }
 
-export function completionJournalHref(bookId: string, journalId: string) {
-  return `/finance/accounting/general-ledger/documents/journals?${new URLSearchParams({ bookId, journalId })}`;
+export function completionJournalHref(
+  bookId: string,
+  journalId: string,
+  lineId?: string,
+  contractNumber?: string,
+) {
+  return `/finance/accounting/general-ledger/documents/journals?${new URLSearchParams({ bookId, journalId, ...(lineId ? { lineId } : {}), ...(contractNumber ? { contractNumber } : {}) })}`;
 }

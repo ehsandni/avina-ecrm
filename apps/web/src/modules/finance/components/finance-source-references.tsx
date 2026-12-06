@@ -31,6 +31,9 @@ const states: Record<string, string> = {
   REJECTED: 'ردشده',
   VOIDED: 'باطل‌شده',
   CASH: 'نقدی',
+  FULL_PAYMENT: 'پرداخت کامل و یکجا',
+  DEPOSIT: 'پیش‌پرداخت و تسویه مانده',
+  INSTALLMENTS: 'اقساط توافقی',
   CHECK: 'چک',
   TRANSFER: 'انتقال',
   CARD: 'کارت',
@@ -120,12 +123,35 @@ export function FinanceContractReadView({ id }: { id: string }) {
     <ReadResult<FinanceContractReadV1>
       path={`/finance/source-contracts/${encodeURIComponent(id)}/read`}
     >
-      {({ contract: c }) => (
+      {({
+        contract: c,
+        financialCompanyName,
+        academySale,
+        salesOriginDetail,
+      }) => (
         <article aria-label="متن قرارداد" className="space-y-5">
           <Facts
             values={[
               ['شماره قرارداد', <bdi key="number">{c.contractNumber}</bdi>],
               ['نسخه قرارداد', String(c.version)],
+              ...(financialCompanyName
+                ? [['شرکت مالی', financialCompanyName] as [string, string]]
+                : []),
+              ...(academySale
+                ? [
+                    [
+                      'تفصیلی فروش جهان آکادمی (تنظیم فعلی)',
+                      salesOriginDetail ? (
+                        <span key="source">
+                          <bdi>{salesOriginDetail.code}</bdi> —{' '}
+                          {salesOriginDetail.title}
+                        </span>
+                      ) : (
+                        'تعیین نشده'
+                      ),
+                    ] as [string, ReactNode],
+                  ]
+                : []),
               ['طرف قرارداد', c.customerNameSnapshot],
               ['وضعیت', states[c.status] ?? c.status],
               ['مبدأ', c.originName],
@@ -229,8 +255,10 @@ export function FinanceContractReadView({ id }: { id: string }) {
                 rows={c.paymentTerms.plans.map((p) => [
                   currencySymbol(p.currencyCode),
                   money(p.downPayment, p.currencyCode),
-                  p.months,
-                  p.firstDueDate,
+                  'months' in p ? p.months : p.installments.length,
+                  'firstDueDate' in p
+                    ? p.firstDueDate
+                    : (p.balanceDueAt ?? p.installments[0]?.dueAt ?? '—'),
                 ])}
               />
             </section>
@@ -320,7 +348,20 @@ export function FinanceJournalReadView({
                   سطح {d.level} · {d.code} — {d.title}
                 </div>
               )),
-              l.description,
+              l.postingEffectId ? (
+                <a
+                  className="text-primary underline"
+                  href={
+                    '/finance/accounting/receipts-payments/reports?effectId=' +
+                    l.postingEffectId +
+                    '#daily-posting'
+                  }
+                >
+                  {l.description} · عملیات مبدأ
+                </a>
+              ) : (
+                l.description
+              ),
               <bdi key="debit">{formatSalesMoney(l.debit)}</bdi>,
               <bdi key="credit">{formatSalesMoney(l.credit)}</bdi>,
               l.currency ? currencySymbol(l.currency) : '—',
@@ -353,6 +394,37 @@ export function FinanceSourceReferenceLinks({
   if (!references) return null;
   return (
     <div className="relative z-10 flex flex-wrap gap-2">
+      {references.operation && (
+        <span aria-label="وضعیت حسابداری" className="text-muted-foreground">
+          وضعیت حسابداری ·{' '}
+          {
+            (
+              {
+                UNREVIEWED: 'در انتظار بررسی مالی',
+                NEEDS_CONFIGURATION: 'نیازمند تعیین دفتر یا اطلاعات ثبت',
+                REVIEW_POSTING: 'آمادهٔ بررسی برای ثبت',
+                NO_ENTRY: 'بدون نیاز به ثبت',
+                PENDING: 'در انتظار تهیه سند',
+                DRAFT: 'سند در جریان بررسی',
+                POSTED: 'ثبت قطعی',
+                ERROR: 'خطا در تهیه سند',
+                ARCHIVED: 'سابقه بایگانی‌شده',
+                CORRECTION: 'نیازمند تعیین تکلیف اصلاحی',
+                RESTRICTED: 'نیازمند مجوز مشاهده سند',
+                MULTIPLE: 'دارای چند اثر با وضعیت متفاوت',
+              } as const
+            )[references.operation.state]
+          }
+        </span>
+      )}
+      {!references.operation &&
+        references.pendingAccountingEvents?.map((e) => (
+          <span key={e.id} className="text-muted-foreground">
+            {e.state === 'ERROR'
+              ? 'خطا در آماده‌سازی سند'
+              : 'در انتظار تهیه سند حسابداری'}
+          </span>
+        ))}
       {references.contracts.map((c) => (
         <button
           type="button"
@@ -374,7 +446,15 @@ export function FinanceSourceReferenceLinks({
             setTarget({ kind: 'journal', id: j.id, bookId: j.bookId })
           }
         >
-          سند {j.number === null ? 'بدون شماره قطعی' : <bdi>{j.number}</bdi>}
+          سند {j.number === null ? 'بدون شماره قطعی' : <bdi>{j.number}</bdi>} ·{' '}
+          {(
+            {
+              DRAFT: 'پیش‌نویس',
+              POSTED: 'ثبت‌شده',
+              VOID: 'باطل‌شده',
+              CANCELLED: 'لغوشده',
+            } as Record<string, string>
+          )[j.status] ?? j.status}
           {j.documentDate ? (
             <small className="ms-1 font-normal">
               <bdi>({j.documentDate})</bdi>

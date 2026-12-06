@@ -1,9 +1,4 @@
-import {
-  createHmac,
-  createHash,
-  timingSafeEqual,
-  randomUUID,
-} from 'node:crypto';
+import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -13,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@nora/database';
 import type { AuthenticatedActor } from '@nora/contracts';
+import { gatewayBankIdentity } from '../../site-commerce/guest-receipt-source.public';
 import { DatabaseService } from '../../database/database.service';
 
 export type VerifiedGatewayProof = {
@@ -220,10 +216,10 @@ export class VerifiedGatewayReceiptPublic {
       eventId: randomUUID(),
       contractId,
       paymentId: receipt.id,
-      financePaymentReference: `SEP-${createHash('sha256')
-        .update(settlement.terminalId + ':' + settlement.bankReference)
-        .digest('hex')
-        .slice(0, 40)}`,
+      financePaymentReference: gatewayBankIdentity(
+        settlement.terminalId,
+        settlement.bankReference,
+      ),
       receiptAccountId: settlement.accountId,
       confirmedAt: settlement.verifiedAt,
       reviewedByUserId: actor.userId,

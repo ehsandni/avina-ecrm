@@ -5,6 +5,11 @@ const REFRESH_COOKIE = 'nora_refresh';
 
 export function proxy(request: NextRequest) {
   if (
+    request.method === 'POST' &&
+    request.nextUrl.pathname === '/internal/seo/compose'
+  )
+    return NextResponse.next();
+  if (
     ['GET', 'HEAD'].includes(request.method) &&
     /^\/d\/[A-Za-z0-9_-]{32}$/.test(request.nextUrl.pathname)
   )

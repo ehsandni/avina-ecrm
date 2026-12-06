@@ -221,6 +221,7 @@ export function FlightLoadGrid({
     (id) => !country || cityCountry(id) === country,
   );
   const change = (field: keyof FlightLoadFilter, value: string) => {
+    if (validDates && (field === 'from' || field === 'to')) return;
     setReportOffer(undefined);
     if (field === 'origin') setOriginChosen(true);
     setFilter((stored) => {
@@ -241,7 +242,6 @@ export function FlightLoadGrid({
         ? { ...next, ...validFlightLoadDates(countryOffers, next) }
         : next;
     });
-    if (field === 'from' || field === 'to') setValidDates(false);
     setSearched(undefined);
     setOutboundId('');
     setReturnId('');
@@ -502,6 +502,7 @@ export function FlightLoadGrid({
           <TicketDatePicker
             id="load-from"
             value={searchFilter.from}
+            disabled={validDates}
             onChange={(value) => change('from', value)}
           />
         </FormField>
@@ -509,6 +510,7 @@ export function FlightLoadGrid({
           <TicketDatePicker
             id="load-to"
             value={searchFilter.to}
+            disabled={validDates}
             onChange={(value) => change('to', value)}
           />
         </FormField>

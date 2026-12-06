@@ -48,6 +48,33 @@ export function HrRecordDetail({
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
   const [fileUrl, setFileUrl] = useState('');
+  const missionFinancePath = '/records/' + record.id + '/mission-finance';
+  const isMissionClaim =
+    record.section === 'expenses' &&
+    ['mission', 'claims'].includes(record.tab) &&
+    !!record.data.missionExpense;
+  type MissionReferral = {
+    status: string;
+    sourceVersion: number;
+    reason: string;
+    paid: string;
+    remaining: string;
+  };
+  const [referral, setReferral] = useState<MissionReferral | null>(null);
+  useEffect(() => {
+    if (!isMissionClaim) return;
+    let active = true;
+    void hrRequest<MissionReferral | null>(missionFinancePath)
+      .then((row) => {
+        if (active) setReferral(row);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isMissionClaim, missionFinancePath, record.version]);
   const [children, setChildren] = useState<HrRecordDto[]>([]);
   const childSources = Array.from(
     new Map(
@@ -120,7 +147,10 @@ export function HrRecordDetail({
   const canEdit =
     store.data!.capabilities.write &&
     !definition.readOnly &&
-    (!definition.approval || !approved);
+    (!definition.approval ||
+      !approved ||
+      referral?.status === 'CORRECTION_REQUIRED') &&
+    (!referral || referral.status === 'CORRECTION_REQUIRED');
   return (
     <Dialog
       open
@@ -152,6 +182,59 @@ export function HrRecordDetail({
               پرونده مأموریت
             </HrButton>
           ) : null}
+          {isMissionClaim &&
+          approved &&
+          !record.data.missionExpense?.referToPetty &&
+          !record.data.pettyRegistrationId &&
+          store.data!.capabilities.write &&
+          (!referral ||
+            (referral.status === 'CORRECTION_REQUIRED' &&
+              referral.sourceVersion !== record.version)) ? (
+            <HrButton
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError('');
+                try {
+                  setReferral(
+                    await hrRequest<MissionReferral>(missionFinancePath, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ version: record.version }),
+                    }),
+                  );
+                } catch (e) {
+                  setError(
+                    e instanceof Error ? e.message : 'ارجاع به مالی انجام نشد.',
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              ارسال درخواست پرداخت تنخواه به مالی
+            </HrButton>
+          ) : null}
+          {referral && (
+            <p role="status">
+              درخواست مالی ·{' '}
+              {(
+                {
+                  NEW: 'در انتظار بررسی',
+                  UNDER_REVIEW: 'در حال بررسی',
+                  CORRECTION_REQUIRED: 'برگشت برای اصلاح',
+                  APPROVED: 'مجاز برای پرداخت',
+                  PAYING: 'در حال پرداخت',
+                  PAID: 'پرداخت شد',
+                  REJECTED: 'رد شد',
+                  CANCELLED: 'لغو شد',
+                  CLOSED: 'بسته شد',
+                } as Record<string, string>
+              )[referral.status] ?? referral.status}{' '}
+              · پرداخت‌شده {referral.paid} · مانده {referral.remaining} ·{' '}
+              {referral.reason}
+            </p>
+          )}
           {canEdit && record.section !== 'contracts' ? (
             <HrButton onClick={() => onForm({ source, record })}>
               ویرایش اطلاعات

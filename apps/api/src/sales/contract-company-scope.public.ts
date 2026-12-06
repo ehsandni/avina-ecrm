@@ -5,12 +5,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { AuthenticatedActor } from '@nora/contracts';
+import type { AuthenticatedActor, LegalEntityCode } from '@nora/contracts';
 import { Prisma } from '@nora/database';
 import { DatabaseService } from '../database/database.service';
 import { LegalEntitiesService } from '../legal-entities/legal-entities.service';
 import { contractIntakeReferences } from '../reservations/contract-references.public';
-import { currentFinanceFiscalRequest } from '../finance/fiscal-context/finance-fiscal-storage';
+import {
+  currentFinanceFiscalRequest,
+  financeIssuerIds,
+} from '../finance/fiscal-context/finance-fiscal-storage';
 
 /** Contract ownership is independent of user context and branch membership. */
 @Injectable()
@@ -46,11 +49,28 @@ export class ContractCompanyScope {
     return data.legalEntity.id;
   }
 
+  async siteIssuer(actor: AuthenticatedActor, code: LegalEntityCode) {
+    const { data } = await this.entities.selectable(actor);
+    const issuer = data.find((entity) => entity.code === code);
+    if (!issuer) throw new BadRequestException('کد شرکت صادرکننده معتبر نیست.');
+    return issuer.id;
+  }
+
   async where(
     actor: AuthenticatedActor,
     hidden = false,
     field: 'hiddenAt' | 'reservationHiddenAt' | 'financeHiddenAt' = 'hiddenAt',
   ): Promise<Prisma.SalesContractWhereInput> {
+    const fiscal = currentFinanceFiscalRequest();
+    const ids =
+      fiscal?.actorId === actor.userId && field === 'financeHiddenAt'
+        ? financeIssuerIds(fiscal)
+        : null;
+    if (ids)
+      return {
+        [field]: hidden ? { not: null } : null,
+        legalEntityId: { in: ids },
+      };
     const legalEntityId = await this.selected(actor);
     return {
       [field]: hidden ? { not: null } : null,
@@ -60,7 +80,18 @@ export class ContractCompanyScope {
 
   async ids(actor: AuthenticatedActor) {
     const rows = await this.db.client.salesContract.findMany({
-      where: await this.where(actor, false, 'reservationHiddenAt'),
+      where: {
+        AND: [
+          await this.where(
+            actor,
+            false,
+            currentFinanceFiscalRequest()
+              ? 'financeHiddenAt'
+              : 'reservationHiddenAt',
+          ),
+          { branchId: { in: actor.branchIds } },
+        ],
+      },
       select: { id: true },
     });
     return rows.map(({ id }) => id);
@@ -90,8 +121,43 @@ export class ContractCompanyScope {
     actor: AuthenticatedActor,
   ): Promise<Prisma.FinanceOperationalRequestWhereInput> {
     const excluded = await this.excludedReferences(actor);
+    const fiscal = currentFinanceFiscalRequest();
+    const issuers = financeIssuerIds(fiscal);
     return {
       AND: [
+        ...(fiscal && !fiscal.isAggregate
+          ? [
+              {
+                OR: [
+                  {
+                    fiscalPeriod: {
+                      bookId:
+                        fiscal.bookId ?? '00000000-0000-0000-0000-000000000000',
+                    },
+                  },
+                  {
+                    fiscalPeriodId: null,
+                    refundReceipt: {
+                      contract: {
+                        legalEntityId: { in: issuers ?? [] },
+                        financeHiddenAt: null,
+                      },
+                    },
+                  },
+                  {
+                    fiscalPeriodId: null,
+                    payeeDesignations: {
+                      some: {
+                        bookId:
+                          fiscal.bookId ??
+                          '00000000-0000-0000-0000-000000000000',
+                      },
+                    },
+                  },
+                ],
+              },
+            ]
+          : []),
         { reference: { notIn: [...excluded.ids, ...excluded.numbers] } },
         {
           OR: [

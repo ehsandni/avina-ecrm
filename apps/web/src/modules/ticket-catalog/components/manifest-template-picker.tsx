@@ -80,11 +80,11 @@ export function ManifestTemplatePicker({
   return (
     <div className="grid gap-2">
       <label htmlFor={id} className="text-sm font-medium">
-        انتخاب قالب منیفست
+        انتخاب قالب
       </label>
       <SearchCombobox
         id={id}
-        label="قالب‌های منیفست"
+        label="انتخاب قالب"
         value={value ?? ''}
         selectedLabel={
           builtinOptions?.find((option) => option.value === value)?.label ??

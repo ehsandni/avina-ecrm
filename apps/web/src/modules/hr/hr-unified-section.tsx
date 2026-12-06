@@ -1,6 +1,7 @@
 'use client';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { HrAttendanceActivationForm } from './hr-attendance-activation-form';
+import { ApplicantDetails } from './applicant-details';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { DatePicker } from '@/components/ui/date-picker';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
@@ -8,7 +9,7 @@ import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { useEffect, useState } from 'react';
 import { useRouteAccess } from '@/modules/iam/access-context';
 import dynamic from 'next/dynamic';
-import { ChevronDown, Plus, RefreshCw } from 'lucide-react';
+import { ChevronDown, Download, Plus, RefreshCw } from 'lucide-react';
 import { getHrResource, type HrRecordDto } from '@nora/contracts';
 import type { HrSectionId } from './hr.model';
 import { screenMeta, sectionTabs } from './hr.model';
@@ -96,6 +97,7 @@ function AccessibleHrSection({
     group.sources.find((item) => item.tab === sourceTab) ?? group.sources[0]!;
   const definition = getHrResource(source.section, source.tab);
   const [activationOpen, setActivationOpen] = useState(false);
+  const [applicant, setApplicant] = useState<HrRecordDto | null>(null);
   const [attendanceEdit, setAttendanceEdit] = useState<HrRecordDto | null>(
     null,
   );
@@ -154,24 +156,51 @@ function AccessibleHrSection({
   const activeTab = source.tab;
   const companies = hrCompanies(store.data!);
   const company = companies.find((item) => item.id === branchId);
-  const requestQuery = {
-    section: sourceSection,
-    tab: activeTab,
+  const pageFilters = { query, branchId, employeeId, status, sortBy, ...range };
+  type Filters = typeof pageFilters;
+  const [exportFilters, setExportFilters] = useState<Filters | null>(null);
+  const [onlySelected, setOnlySelected] = useState(false);
+  const [exportError, setExportError] = useState('');
+  function updatePageFilters(patch: Partial<Filters>) {
+    const next = { ...pageFilters, ...patch };
+    setQuery(next.query);
+    setBranchId(next.branchId);
+    setEmployeeId(next.employeeId);
+    setStatus(next.status);
+    setSortBy(next.sortBy);
+    setRange({ from: next.from, to: next.to });
+    setPage(1);
+  }
+  function buildQuery({
+    query,
+    branchId,
+    employeeId,
+    status,
     sortBy,
-    ...(query ? { search: query } : {}),
-    ...(status ? { status } : {}),
-    ...(employeeId ? { employeeId } : {}),
-    ...(company && !company.isHeadquarters
-      ? { companyId: company.branchId }
-      : {}),
-    ...(range.from ? { from: range.from } : {}),
-    ...(range.to ? { to: range.to } : {}),
-    ...(expiry
-      ? expiry === 'expired'
-        ? { expired: 'true' }
-        : { expiresWithin: expiry }
-      : {}),
-  };
+    from,
+    to,
+  }: Filters) {
+    const company = companies.find((item) => item.id === branchId);
+    return {
+      section: sourceSection,
+      tab: activeTab,
+      sortBy,
+      ...(query ? { search: query } : {}),
+      ...(status ? { status } : {}),
+      ...(employeeId ? { employeeId } : {}),
+      ...(company && !company.isHeadquarters
+        ? { companyId: company.branchId }
+        : {}),
+      ...(from ? { from: from } : {}),
+      ...(to ? { to: to } : {}),
+      ...(expiry
+        ? expiry === 'expired'
+          ? { expired: 'true' }
+          : { expiresWithin: expiry }
+        : {}),
+    };
+  }
+  const requestQuery = buildQuery(pageFilters);
   const queryKey = JSON.stringify(requestQuery);
   const selection = useHrRowSelection(queryKey);
   useEffect(() => {
@@ -181,9 +210,14 @@ function AccessibleHrSection({
     )
       return;
     let active = true;
-    const timer = window.setTimeout(() => {
-      setLoading(true);
-      setError('');
+    let pending = false;
+    const loadPage = (background = false) => {
+      if (pending || (background && document.hidden)) return;
+      pending = true;
+      if (!background) {
+        setLoading(true);
+        setError('');
+      }
       void hrApi.records
         .list({
           ...(JSON.parse(queryKey) as Record<string, string>),
@@ -199,18 +233,25 @@ function AccessibleHrSection({
           }
         })
         .catch((e) => {
-          if (active)
+          if (active && !background)
             setError(
               e instanceof Error ? e.message : 'دریافت فهرست انجام نشد.',
             );
         })
         .finally(() => {
-          if (active) setLoading(false);
+          pending = false;
+          if (active && !background) setLoading(false);
         });
-    }, 200);
+    };
+    const timer = window.setTimeout(loadPage, 200);
+    const refresh =
+      sourceSection === 'time' && ['attendance', 'checkins'].includes(activeTab)
+        ? window.setInterval(() => loadPage(true), 15000)
+        : undefined;
     return () => {
       active = false;
       window.clearTimeout(timer);
+      window.clearInterval(refresh);
     };
   }, [
     queryKey,
@@ -241,6 +282,8 @@ function AccessibleHrSection({
   const currentItems = matchingSource ? items : [];
   const attendanceView =
     source.section === 'time' && source.tab === 'attendance';
+  const timeExport =
+    attendanceView || (sourceSection === 'time' && activeTab === 'checkins');
   const dataset = attendanceView
     ? recentAttendanceDataset(currentItems, store.data!.employees)
     : recordsDataset(source.section, source.tab, currentItems);
@@ -258,17 +301,159 @@ function AccessibleHrSection({
     setStatus('');
     setExpiry('');
   };
-  const exportData = async (pdf: boolean) => {
+  function renderFilters(
+    filters: Filters,
+    change: (patch: Partial<Filters>) => void,
+  ) {
+    const filterCompany = companies.find(
+      (item) => item.id === filters.branchId,
+    );
+    return (
+      <>
+        <label>
+          جست‌وجو
+          <input
+            value={filters.query}
+            onChange={(event) => {
+              change({ query: event.target.value });
+            }}
+            placeholder="عنوان، کد یا نام"
+          />
+        </label>
+        <label>
+          شرکت / شعبه
+          <NativeSearchSelect
+            value={filters.branchId}
+            onChange={(event) => {
+              change({ branchId: event.target.value, employeeId: '' });
+            }}
+          >
+            <option value="">همه شرکت‌های مجاز</option>
+            {companies.map((branch) => (
+              <option value={branch.id} key={branch.id}>
+                {branch.name}
+              </option>
+            ))}
+          </NativeSearchSelect>
+        </label>
+        {definition?.employeeRequired ? (
+          <label>
+            کارمند
+            <NativeSearchSelect
+              value={filters.employeeId}
+              onChange={(event) => {
+                change({ employeeId: event.target.value });
+              }}
+            >
+              <option value="">همه کارکنان مجاز</option>
+              {store
+                .data!.employees.filter(
+                  (item) =>
+                    (!attendanceView || item.status === 'فعال') &&
+                    (!filters.branchId ||
+                      filterCompany?.isHeadquarters ||
+                      item.companyScope === 'ALL' ||
+                      (item.companyId || item.branchId) ===
+                        filterCompany?.branchId),
+                )
+                .map((item) => (
+                  <option value={item.id} key={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </NativeSearchSelect>
+          </label>
+        ) : null}
+        <label>
+          مرتب‌سازی بر اساس
+          <NativeSearchSelect
+            value={filters.sortBy}
+            onChange={(event) => {
+              change({ sortBy: event.target.value });
+            }}
+          >
+            <option value="createdAt">
+              {attendanceView ? 'تاریخ کارکرد' : 'تاریخ ثبت'}
+            </option>
+            <option value="name">اسم و فامیل</option>
+            <option value="personnelCode">کد پرسنلی</option>
+          </NativeSearchSelect>
+        </label>
+        <label>
+          وضعیت
+          <NativeSearchSelect
+            value={filters.status}
+            onChange={(event) => {
+              change({ status: event.target.value });
+            }}
+          >
+            <option value="">همه وضعیت‌ها</option>
+            {Array.from(
+              new Set([
+                'پیش‌نویس',
+                'در انتظار تأیید',
+                'تأییدشده',
+                'ردشده',
+                'لغوشده',
+                'فعال',
+                'غیرفعال',
+                ...items.map((item) => item.status),
+              ]),
+            ).map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </NativeSearchSelect>
+        </label>
+        {timeExport && (
+          <>
+            <label>
+              از تاریخ
+              <DatePicker
+                aria-label="از تاریخ"
+                value={filters.from}
+                onChange={(value) => {
+                  const from = value.slice(0, 10);
+                  change({
+                    from,
+                    to: filters.to && from > filters.to ? '' : filters.to,
+                  });
+                }}
+              />
+            </label>
+            <label>
+              تا تاریخ
+              <DatePicker
+                aria-label="تا تاریخ"
+                value={filters.to}
+                onChange={(value) => {
+                  const to = value.slice(0, 10);
+                  change({
+                    to,
+                    from: to && filters.from > to ? '' : filters.from,
+                  });
+                }}
+              />
+            </label>
+          </>
+        )}
+      </>
+    );
+  }
+  const exportData = async (pdf: boolean, filters?: Filters) => {
     setBusy(true);
     setError('');
     try {
-      const all = (await allHrRecords(requestQuery)).filter((record) =>
-        selection.selectedIds.has(record.id),
+      const all = (
+        await allHrRecords(filters ? buildQuery(filters) : requestQuery)
+      ).filter(
+        (record) =>
+          (filters && !onlySelected) || selection.selectedIds.has(record.id),
       );
       if (!all.length) throw new Error('رکوردی برای خروجی انتخاب نشده است.');
       const data = attendanceView
         ? recentAttendanceDataset(all, store.data!.employees)
         : recordsDataset(source.section, source.tab, all);
+      if (!data.rows.length) throw new Error('رکوردی برای خروجی وجود ندارد.');
       if (pdf) {
         const { downloadSectionPdf } = await import('./section-report-pdf');
         await downloadSectionPdf(source.label, [
@@ -277,18 +462,25 @@ function AccessibleHrSection({
       } else {
         const { downloadHrXlsx } = await import('./hr-xlsx');
         await downloadHrXlsx(`hr-${source.section}-${source.tab}.xlsx`, [
-          [...data.columns, 'کد پرسنلی', 'شناسه پرونده مرتبط'],
-          ...all.map((record, index) => [
-            ...data.rows[index]!.map(reportCellText),
-            store.data!.employees.find(
-              (employee) => employee.id === record.employeeId,
-            )?.personnelCode ?? '',
-            record.parentId ?? '',
-          ]),
+          ...(attendanceView
+            ? [data.columns, ...data.rows.map((row) => row.map(reportCellText))]
+            : [
+                [...data.columns, 'کد پرسنلی', 'شناسه پرونده مرتبط'],
+                ...all.map((record, index) => [
+                  ...data.rows[index]!.map(reportCellText),
+                  store.data!.employees.find(
+                    (employee) => employee.id === record.employeeId,
+                  )?.personnelCode ?? '',
+                  record.parentId ?? '',
+                ]),
+              ]),
         ]);
       }
+      if (filters) setExportFilters(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خروجی انجام نشد.');
+      const message = e instanceof Error ? e.message : 'خروجی انجام نشد.';
+      if (filters) setExportError(message);
+      else setError(message);
     } finally {
       setBusy(false);
     }
@@ -367,12 +559,14 @@ function AccessibleHrSection({
               count={selection.selectedIds.size}
               onClear={() => selection.onSelectionChange(new Set())}
             />
-            <HrButton
-              disabled={busy || !selection.selectedIds.size}
-              onClick={() => void exportData(false)}
-            >
-              خروجی اکسل
-            </HrButton>
+            {!timeExport && (
+              <HrButton
+                disabled={busy || !selection.selectedIds.size}
+                onClick={() => void exportData(false)}
+              >
+                خروجی اکسل
+              </HrButton>
+            )}
             <HrButton
               disabled={busy || !selection.selectedIds.size}
               onClick={() => void exportData(true)}
@@ -428,15 +622,72 @@ function AccessibleHrSection({
               }}
               label="نمای شیفت"
             />
-          ) : source.section === 'time' &&
-            source.tab === 'attendance' &&
-            store.data!.capabilities.manualAttendance ? (
-            <HrButton onClick={() => setActivationOpen(true)}>
-              غیرفعال‌سازی
-            </HrButton>
+          ) : timeExport ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <HrButton
+                disabled={busy}
+                onClick={() => {
+                  setExportFilters(pageFilters);
+                  setOnlySelected(selection.selectedIds.size > 0);
+                  setExportError('');
+                }}
+              >
+                <Download size={15} /> خروجی اکسل
+              </HrButton>
+              {attendanceView && store.data!.capabilities.manualAttendance && (
+                <HrButton onClick={() => setActivationOpen(true)}>
+                  غیرفعال‌سازی
+                </HrButton>
+              )}
+            </div>
           ) : undefined
         }
       >
+        {exportFilters && (
+          <Dialog
+            open
+            onOpenChange={(open) => {
+              if (!open && !busy) setExportFilters(null);
+            }}
+          >
+            <DialogContent
+              dir="rtl"
+              className="max-h-[85vh] overflow-y-auto sm:max-w-2xl"
+            >
+              <DialogTitle>فیلترهای خروجی اکسل · {source.label}</DialogTitle>
+              <div className={ui.filters}>
+                {renderFilters(exportFilters, (patch) =>
+                  setExportFilters({ ...exportFilters, ...patch }),
+                )}
+              </div>
+              {selection.selectedIds.size > 0 && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={onlySelected}
+                    onChange={(e) => setOnlySelected(e.target.checked)}
+                  />{' '}
+                  فقط ردیف‌های انتخاب‌شده
+                </label>
+              )}
+              {exportError && <p role="alert">{exportError}</p>}
+              <div className="flex gap-2">
+                <HrButton
+                  disabled={busy}
+                  onClick={() => void exportData(false, exportFilters)}
+                >
+                  دریافت فایل اکسل
+                </HrButton>
+                <HrButton
+                  disabled={busy}
+                  onClick={() => setExportFilters(null)}
+                >
+                  انصراف
+                </HrButton>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
         {activationOpen && (
           <HrAttendanceActivationForm
             employees={store.data!.employees}
@@ -464,140 +715,7 @@ function AccessibleHrSection({
               </NativeSearchSelect>
             </label>
           ) : null}
-          <label>
-            جست‌وجو
-            <input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-              placeholder="عنوان، کد یا نام"
-            />
-          </label>
-          <label>
-            شرکت / شعبه
-            <NativeSearchSelect
-              value={branchId}
-              onChange={(event) => {
-                setBranchId(event.target.value);
-                setEmployeeId('');
-                setPage(1);
-              }}
-            >
-              <option value="">همه شرکت‌های مجاز</option>
-              {companies.map((branch) => (
-                <option value={branch.id} key={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </NativeSearchSelect>
-          </label>
-          {definition?.employeeRequired ? (
-            <label>
-              کارمند
-              <NativeSearchSelect
-                value={employeeId}
-                onChange={(event) => {
-                  setEmployeeId(event.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">همه کارکنان مجاز</option>
-                {store
-                  .data!.employees.filter(
-                    (item) =>
-                      (!attendanceView || item.status === 'فعال') &&
-                      (!branchId ||
-                        company?.isHeadquarters ||
-                        item.companyScope === 'ALL' ||
-                        (item.companyId || item.branchId) ===
-                          company?.branchId),
-                  )
-                  .map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-              </NativeSearchSelect>
-            </label>
-          ) : null}
-          <label>
-            مرتب‌سازی بر اساس
-            <NativeSearchSelect
-              value={sortBy}
-              onChange={(event) => {
-                setSortBy(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="createdAt">
-                {attendanceView ? 'تاریخ کارکرد' : 'تاریخ ثبت'}
-              </option>
-              <option value="name">اسم و فامیل</option>
-              <option value="personnelCode">کد پرسنلی</option>
-            </NativeSearchSelect>
-          </label>
-          <label>
-            وضعیت
-            <NativeSearchSelect
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">همه وضعیت‌ها</option>
-              {Array.from(
-                new Set([
-                  'پیش‌نویس',
-                  'در انتظار تأیید',
-                  'تأییدشده',
-                  'ردشده',
-                  'لغوشده',
-                  'فعال',
-                  'غیرفعال',
-                  ...items.map((item) => item.status),
-                ]),
-              ).map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </NativeSearchSelect>
-          </label>
-          {attendanceView && (
-            <>
-              <label>
-                از تاریخ
-                <DatePicker
-                  aria-label="از تاریخ"
-                  value={range.from}
-                  onChange={(value) => {
-                    const from = value.slice(0, 10);
-                    setRange(({ to }) => ({
-                      from,
-                      to: to && from > to ? '' : to,
-                    }));
-                    setPage(1);
-                  }}
-                />
-              </label>
-              <label>
-                تا تاریخ
-                <DatePicker
-                  aria-label="تا تاریخ"
-                  value={range.to}
-                  onChange={(value) => {
-                    const to = value.slice(0, 10);
-                    setRange(({ from }) => ({
-                      from: from && to && to < from ? '' : from,
-                      to,
-                    }));
-                    setPage(1);
-                  }}
-                />
-              </label>
-            </>
-          )}
+          {renderFilters(pageFilters, updatePageFilters)}
           {section === 'contracts' && source.tab === 'active' ? (
             <label>
               پایان قرارداد
@@ -749,6 +867,17 @@ function AccessibleHrSection({
                       onSelect(currentItems[index]!, source),
                   }
                 : {})}
+              {...(source.section === 'recruitment' &&
+              source.tab === 'applicants'
+                ? {
+                    onOpen: (index: number) =>
+                      setApplicant(
+                        currentItems.find(
+                          (row) => row.id === dataset.recordIds?.[index],
+                        ) ?? null,
+                      ),
+                  }
+                : {})}
               {...(writable
                 ? {
                     onEdit: (index: number) =>
@@ -758,6 +887,13 @@ function AccessibleHrSection({
                   }
                 : {})}
             />
+            {applicant && (
+              <ApplicantDetails
+                key={applicant.id}
+                record={applicant}
+                close={() => setApplicant(null)}
+              />
+            )}
             {attendanceEdit && store.data!.capabilities.manualAttendance && (
               <HrAttendanceEditor
                 record={attendanceEdit}

@@ -401,6 +401,7 @@ export async function recordReport(
               PENDING_FINANCE_CONFIRMATION: 'در انتظار تأیید مالی',
               FINANCE_CONFIRMED: 'تأیید مالی',
               FINANCE_REJECTED: 'رد مالی',
+              CHECK_INSTRUMENT: 'چک در گردش خزانه',
               FINANCE_VOIDED: 'باطل‌شده',
             }[payment.status],
             payment.status === 'SCHEDULED' &&

@@ -42,6 +42,12 @@ export function validateAccountForm(
   )
     v.invalid('محدوده کنترل ماهیت با سیاست کنترل سازگار نیست.');
   const limit = accountingDetailLevelLimit(attrs);
+  const titles = attrs.detailLevelTitles;
+  if (titles !== undefined) {
+    if (!Array.isArray(titles) || titles.length > limit - 3)
+      v.invalid('سطح تفصیلی خارج از محدوده حساب است.');
+    for (const title of titles) v.text(title, 80);
+  }
   const levelKeys = /^detail(\d+)(?:TypeId|TypeIds|NatureTypeIds|Required)$/;
   for (const key of Object.keys(attrs)) {
     const match = levelKeys.exec(key);
@@ -78,7 +84,7 @@ export function validateAccountForm(
     if (required !== undefined && typeof required !== 'boolean')
       v.invalid('وضعیت سطح تفصیلی معتبر نیست.');
     if (
-      n > 6 &&
+      (n > 6 || Array.isArray(attrs.detailLevels)) &&
       required &&
       !(
         Array.isArray(attrs.detailLevels) &&

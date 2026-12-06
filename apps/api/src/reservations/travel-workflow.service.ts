@@ -1,3 +1,4 @@
+import { FinanceContractWorkflow } from '../finance/operations/contract-workflow.service';
 import { ContractCompanyScope } from '../sales/contract-company-scope.public';
 import { reservationHasTransfer } from '@nora/contracts';
 import { refreshWorkflowExecution } from './workflow-current-execution';
@@ -60,6 +61,9 @@ export class TravelWorkflowService {
     @Optional()
     @Inject(ContractCompanyScope)
     private readonly companyScope?: ContractCompanyScope,
+    @Optional()
+    @Inject(FinanceContractWorkflow)
+    private readonly contractWorkflow?: FinanceContractWorkflow,
   ) {}
   /** Read-only document defaults; never manufacture a supplier confirmation. */
   async floatingDocumentOutput<
@@ -341,6 +345,32 @@ export class TravelWorkflowService {
         await tx.$queryRaw(
           Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${id}, 0))`,
         );
+        let issueOnSupplierConfirmation = true;
+        if (
+          ['REQUEST_SUPPLIER', 'CONFIRM_SUPPLIER', 'ISSUE_VOUCHER'].includes(
+            command.action,
+          )
+        ) {
+          const finance = await this.contractWorkflow?.assertOperation(
+            tx,
+            intake.contractId,
+            command.action === 'ISSUE_VOUCHER' ? 'ISSUE' : 'RESERVATION',
+            actor,
+          );
+          issueOnSupplierConfirmation = !finance;
+        }
+        if (command.action === 'CANCEL' || command.action === 'REOPEN') {
+          await this.contractWorkflow?.assertStaffScope(
+            tx,
+            intake.contractId,
+            actor,
+          );
+          await this.contractWorkflow?.assertReservationCancellation(
+            tx,
+            intake.contractId,
+            command.action,
+          );
+        }
         const revision = await tx.reservationWorkflowRevision.findFirst({
           where: { intakeId: id },
           orderBy: { version: 'desc' },
@@ -390,6 +420,7 @@ export class TravelWorkflowService {
             reservationHotelStays(intake.snapshot).map((stay) => stay.key),
             true,
             reservationHasTransfer(intake.snapshot),
+            issueOnSupplierConfirmation,
           );
         } catch (error) {
           throw new BadRequestException(

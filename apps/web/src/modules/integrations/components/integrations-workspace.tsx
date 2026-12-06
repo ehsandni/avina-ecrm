@@ -50,6 +50,7 @@ import {
 } from './site-connections-workspace';
 import { isGhestirooSystem } from '../system-connector';
 import { WebsiteManagementWorkspace } from './website-management-workspace';
+import { SeoWorkspace } from './seo-workspace';
 import type { CommerceWebsiteCode } from '../site-publication-model';
 import { SiteRegistrationDialog } from './site-registration-dialog';
 import {
@@ -76,7 +77,8 @@ export function IntegrationsWorkspace() {
   if (!actor) return <Skeleton className="h-96" />;
   if (
     !canViewScreen(actor.permissions, 'integrations.home') ||
-    !visibleIntegrationSections(actor.permissions).length
+    (!visibleIntegrationSections(actor.permissions).length &&
+      !(actor.permissions as readonly string[]).includes('seo.read'))
   )
     return (
       <Alert
@@ -95,30 +97,26 @@ export function IntegrationsWorkspace() {
 
 function IntegrationEntry({ actor }: { actor: AuthenticatedActor }) {
   const ticketRoute = useTicketPublicationLink();
-  const [selectedView, setView] = useState<'sites' | 'monitoring' | null>();
+  const [selectedView, setView] = useState<
+    'sites' | 'monitoring' | 'seo' | null
+  >();
+  const canSeo = (actor.permissions as readonly string[]).includes('seo.read');
+  const hasOtherSections =
+    visibleIntegrationSections(actor.permissions).length > 0;
   const [connectionSite, setConnectionSite] = useState<CommerceWebsiteCode>();
   const view =
     selectedView === undefined ? (ticketRoute ? 'sites' : null) : selectedView;
   const ticketLink = selectedView === undefined ? ticketRoute : undefined;
+  if (view === 'seo' && canSeo)
+    return <SeoWorkspace onBack={() => setView(null)} />;
   if (view)
     return (
       <div className="grid gap-4" dir="rtl">
-        <Button
-          type="button"
-          variant="outline"
-          className="justify-self-start"
-          onClick={() =>
-            setView(view === 'monitoring' && connectionSite ? 'sites' : null)
-          }
-        >
-          {view === 'monitoring' && connectionSite
-            ? 'بازگشت به مدیریت سایت'
-            : 'بازگشت به یکپارچه‌سازی‌ها'}
-        </Button>
         {view === 'sites' ? (
           <WebsiteManagementWorkspace
             actor={actor}
             ticketLink={ticketLink}
+            onBackToIntegrations={() => setView(null)}
             initialSite={connectionSite}
             onOpenConnection={(site) => {
               setConnectionSite(site);
@@ -126,10 +124,22 @@ function IntegrationEntry({ actor }: { actor: AuthenticatedActor }) {
             }}
           />
         ) : (
-          <IntegrationWorkspaceBody
-            actor={actor}
-            preferredSite={connectionSite}
-          />
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-self-start"
+              onClick={() => setView(connectionSite ? 'sites' : null)}
+            >
+              {connectionSite
+                ? 'بازگشت به مدیریت سایت'
+                : 'بازگشت به یکپارچه‌سازی‌ها'}
+            </Button>
+            <IntegrationWorkspaceBody
+              actor={actor}
+              preferredSite={connectionSite}
+            />
+          </>
         )}
       </div>
     );
@@ -141,26 +151,37 @@ function IntegrationEntry({ actor }: { actor: AuthenticatedActor }) {
           [
             ['sites', 'مدیریت سایت', 'انتشار، فروش، مشتریان و ورود به سایت‌ها'],
             [
+              'seo',
+              'مدیریت سئو',
+              'گفت‌وگو، بازبینی محتوا و پیگیری تغییرات سایت',
+            ],
+            [
               'monitoring',
               'مانیتورینگ',
               'برندها، اتصال‌ها، تنظیمات و پایش سامانه‌ها',
             ],
           ] as const
-        ).map(([id, title, description]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              setConnectionSite(undefined);
-              setView(id);
-            }}
-            className="rounded-2xl border border-border bg-surface p-6 text-start shadow-sm hover:border-primary"
-          >
-            <h2 className="text-xl font-bold text-primary">{title}</h2>
-            <p className="mt-3 text-sm text-muted-foreground">{description}</p>
-            <span className="mt-8 block text-sm text-primary">ورود به بخش</span>
-          </button>
-        ))}
+        )
+          .filter(([id]) => (id === 'seo' ? canSeo : hasOtherSections))
+          .map(([id, title, description]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setConnectionSite(undefined);
+                setView(id);
+              }}
+              className="rounded-2xl border border-border bg-surface p-6 text-start shadow-sm hover:border-primary"
+            >
+              <h2 className="text-xl font-bold text-primary">{title}</h2>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {description}
+              </p>
+              <span className="mt-8 block text-sm text-primary">
+                ورود به بخش
+              </span>
+            </button>
+          ))}
       </div>
     </div>
   );

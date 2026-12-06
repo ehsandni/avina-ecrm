@@ -6,6 +6,23 @@ import {
 } from './contract-print';
 import { printFixture, printReferences } from './contract-print.fixture';
 describe('Saved contract print output', () => {
+  it('prints only the accepted version of cancellation terms as plain text', () => {
+    const output = structuredClone(printFixture);
+    output.contract.paymentTerms = {
+      version: 2,
+      mode: 'FULL_PAYMENT',
+      channel: 'PHONE',
+      plans: [],
+      cancellationPolicy: {
+        reference: 'a'.repeat(64),
+        version: 3,
+        text: 'Approved <terms>',
+      },
+    };
+    const html = contractPrintHtml(output, printReferences);
+    expect(html).toContain('نسخه 3 · Approved &lt;terms&gt;');
+    expect(html).not.toContain('Approved <terms>');
+  });
   it('prints child counts in separate half-open age bands for every hotel room', () => {
     const output = structuredClone(printFixture);
     output.contract.hotelSelection!.rooms = [

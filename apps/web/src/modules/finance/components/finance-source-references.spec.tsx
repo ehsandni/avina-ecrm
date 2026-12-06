@@ -54,6 +54,13 @@ describe('Readable Finance references', () => {
   it('reads a contract by exact ID and includes passengers/services/prices/payments', () => {
     result.error = null;
     result.data = {
+      academySale: true,
+      financialCompanyName: 'جهان باستان',
+      salesOriginDetail: {
+        id: 'actual-detail',
+        code: '10000042',
+        title: 'فروش جهان آکادمی',
+      },
       contract: {
         id: 'contract-id',
         contractNumber: '00025',
@@ -103,6 +110,9 @@ describe('Readable Finance references', () => {
     ]);
     for (const value of [
       '00025',
+      'جهان باستان',
+      '10000042',
+      'فروش جهان آکادمی',
       'مسافر قرارداد',
       'خدمت ثبت‌شده',
       'قیمت پایه',
@@ -111,6 +121,15 @@ describe('Readable Finance references', () => {
     ])
       expect(html).toContain(value);
     expect(html).not.toContain('<input');
+    result.data = {
+      ...(result.data as FinanceContractReadV1),
+      salesOriginDetail: null,
+    };
+    const unassigned = renderToStaticMarkup(
+      <FinanceContractReadView id="contract-id" />,
+    );
+    expect(unassigned).toContain('تعیین نشده');
+    expect(unassigned).not.toContain('10000042');
   });
   it('reads the exact historical journal, with account/detail codes and both sides, without an editor or year switch', () => {
     result.data = {

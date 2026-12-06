@@ -76,7 +76,12 @@ describe('finance foundation boundary', () => {
     expect(source).toContain(
       "@Post('inbox/purchases/corrections/:eventId/decision')",
     );
-    expect(source).toContain("@RequirePermissions('finance.receipt.approve')");
+    expect(source).toMatch(
+      /@Post\('inbox\/sales\/:paymentId\/decision'\)\s+@RequirePermissions\('finance\.read'\)/,
+    );
+    expect(source).toMatch(
+      /!actor\.permissions\.includes\(\s*input\.action === 'APPROVE'\s*\? 'finance\.receipt\.approve'\s*: 'finance\.review\.return'/,
+    );
     expect(source).toContain("@RequirePermissions('finance.payment.create')");
     expect(source).not.toMatch(/@Patch|@Put|@Delete/);
   });

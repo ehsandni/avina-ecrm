@@ -73,7 +73,7 @@ describe('Sales Finance inbox projection', () => {
       {},
     );
   });
-  it('queries pending and due scheduled receipts only in the requested branches', async () => {
+  it('reads actionable receipts, checks and review history only in the requested branches', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const { repository } = salesReceiptPages(findMany);
 
@@ -82,8 +82,10 @@ describe('Sales Finance inbox projection', () => {
     expect(findMany).toHaveBeenCalledWith({
       where: {
         OR: [
+          { status: 'FINANCE_REJECTED' },
           { status: 'PENDING_FINANCE_CONFIRMATION' },
           { status: 'SCHEDULED', dueAt: { lte: expect.any(Date) } },
+          { status: 'SCHEDULED', method: 'CHECK' },
         ],
         contract: { AND: [{ branchId: { in: ['branch-b', 'branch-a'] } }, {}] },
       },
@@ -97,6 +99,10 @@ describe('Sales Finance inbox projection', () => {
         paymentReference: true,
         destinationAccountId: true,
         destinationAccountTitle: true,
+        financeDecisionReason: true,
+        financeReviewedByUserId: true,
+        financeReviewedAt: true,
+        financeConfirmedAt: true,
         dueAt: true,
         createdAt: true,
         createdByUserId: true,

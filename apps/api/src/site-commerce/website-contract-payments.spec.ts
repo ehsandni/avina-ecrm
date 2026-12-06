@@ -62,6 +62,13 @@ function setup(selection = 'NIYAYESH_SEIR_SAHAR') {
   });
   const db = {
     client: {
+      $transaction: (run: (tx: object) => Promise<void>) =>
+        run({
+          websiteContractPayment: {
+            findUniqueOrThrow: async () => [...records.values()][0],
+          },
+          accountingPostingPolicy: { findFirst: async () => null },
+        }),
       financeSettlementAccount: {
         findFirst: vi.fn(async () => ({ id: 'bank' })),
       },
@@ -114,6 +121,15 @@ describe('Niyayesh contract payment intake', () => {
       data: { state: 'recorded' },
     });
     expect(records.size).toBe(1);
+    expect([...records.values()][0]).toMatchObject({
+      destinationAccountId: 'bank',
+      proofSignature: proof.signature,
+      signedMessage: gatewayProofMessage(
+        'nss',
+        `guest:${stableFingerprint(input)}:${attempt}`,
+        proof,
+      ),
+    });
     await expect(service.list(actor)).rejects.toThrow();
     const list = await service.list(operator, 'LEGACY-847');
     expect(list.data[0]).toMatchObject({

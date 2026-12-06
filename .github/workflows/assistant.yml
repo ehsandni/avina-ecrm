@@ -3,11 +3,13 @@ on:
   pull_request:
     paths:
       - 'services/assistant/**'
+      - 'services/seo-tools/**'
       - '.github/workflows/assistant.yml'
   push:
     branches: ['codex/pc-*', develop, main]
     paths:
       - 'services/assistant/**'
+      - 'services/seo-tools/**'
       - '.github/workflows/assistant.yml'
 permissions:
   contents: read
@@ -21,4 +23,24 @@ jobs:
         with:
           node-version: 24
       - run: for file in services/assistant/*.mjs; do node --check "$file" || exit 1; done
-      - run: node --test services/assistant/*.test.mjs
+      - run: node --test services/assistant/*.test.mjs services/seo-tools/*.test.mjs
+  seo-tools-image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            services/assistant
+            services/seo-tools
+      - name: Build pinned SEO tools
+        run: docker build -f services/seo-tools/Dockerfile -t rubi-seo-tools-check .
+      - name: Check the writer binary and scan a local unpublished draft
+        run: |
+          docker run --rm --network none rubi-seo-tools-check claude --version
+          docker run --rm --network none rubi-seo-tools-check node --input-type=module -e "
+            import { draftScan } from './services/seo-tools/local-tools.mjs';
+            const draft = {title:'Fixture',metaTitle:'Local draft',body:'## Local content'};
+            const scan = await draftScan(draft,'https://niyayeshseir.ir/articles/fixture',AbortSignal.timeout(60000));
+            if (scan.status !== 'completed' || !Array.isArray(scan.issues)) throw Error('Incomplete draft scan');"

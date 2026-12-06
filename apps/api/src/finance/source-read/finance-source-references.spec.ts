@@ -263,7 +263,11 @@ describe('Exact Finance source references', () => {
       [history('INVOICE', 'invoice-payment', 'invoice')],
       { ...actor, permissions: ['finance.read'] },
     );
-    expect(row?.references).toEqual({ contracts: [], journals: [] });
+    expect(row?.references).toMatchObject({
+      contracts: [],
+      journals: [],
+      operation: { state: 'RESTRICTED', effects: [] },
+    });
     expect(db.client.accountingJournal.findMany).not.toHaveBeenCalled();
   });
   it('uses a legacy exact source key only as a fallback and batches large result sets', async () => {

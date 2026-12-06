@@ -53,6 +53,15 @@ const intakeInclude = {
   servicePurchases: {
     orderBy: { version: 'desc' },
     include: {
+      purchaseReview: {
+        select: {
+          revisions: {
+            orderBy: { version: 'desc' },
+            take: 1,
+            select: { toStatus: true, reason: true, createdAt: true },
+          },
+        },
+      },
       financeRevisions: {
         orderBy: { version: 'desc' },
         include: {
@@ -70,6 +79,7 @@ type IntakePurchase = Prisma.ReservationIntakeGetPayload<{
 
 const financeIntakeSelect = {
   id: true,
+  contractId: true,
   branchId: true,
   snapshot: true,
   servicePurchases: {
@@ -77,6 +87,7 @@ const financeIntakeSelect = {
     select: {
       id: true,
       batchId: true,
+      version: true,
       serviceClientKey: true,
       coveredServiceClientKeys: true,
       serviceTitleSnapshot: true,
@@ -176,8 +187,21 @@ function present(
     })),
     servicePurchases: latestPurchases(row.servicePurchases).map((purchase) => {
       const finance = purchase.financeRevisions[0];
+      const decision = purchase.purchaseReview?.revisions[0];
       return {
         id: purchase.id,
+        ...(decision &&
+        (decision.toStatus === 'APPROVED' ||
+          decision.toStatus === 'REJECTED' ||
+          decision.toStatus === 'CORRECTION_REQUIRED')
+          ? {
+              purchaseReview: {
+                status: decision.toStatus,
+                reason: decision.reason,
+                decidedAt: decision.createdAt.toISOString(),
+              },
+            }
+          : {}),
         batchId: purchase.batchId,
         coveredServiceClientKeys: Array.isArray(
           purchase.coveredServiceClientKeys,
@@ -779,6 +803,7 @@ export class ReservationsPublicService {
       );
     return intakes.map((row) => ({
       id: row.id,
+      contractId: row.contractId,
       branchId: row.branchId,
       snapshot: {
         contractNumber: (row.snapshot as unknown as SalesReservationRequestV1)
@@ -792,6 +817,7 @@ export class ReservationsPublicService {
         return {
           id: purchase.id,
           batchId: purchase.batchId,
+          sourceVersion: purchase.version,
           serviceClientKey: purchase.serviceClientKey,
           serviceTitle: purchase.serviceTitleSnapshot,
           supplierName: purchase.supplierNameSnapshot,

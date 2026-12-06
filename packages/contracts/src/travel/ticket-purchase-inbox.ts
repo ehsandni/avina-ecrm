@@ -1,4 +1,4 @@
-import type { TicketCatalogPurchaseV1 } from './index';
+import type { PurchaseReviewOutcomeV1, TicketCatalogPurchaseV1 } from './index';
 export interface TicketPurchaseInboxItemV1 {
   request: TicketCatalogPurchaseV1;
   currentCapacity?: { total: number; allocated: number; destinationId: string };
@@ -19,6 +19,7 @@ export interface TicketPurchaseInboxItemV1 {
     status: 'REMAINING_CAPACITY' | 'FINAL_LOSS';
   } | null;
   cost: {
+    purchaseReview?: PurchaseReviewOutcomeV1;
     /** Timestamp of the latest recorded cost revision; absent in legacy responses. */
     createdAt?: string | null;
     purchaseGroup?: { id: string; seatCount: number; totalCost: string };

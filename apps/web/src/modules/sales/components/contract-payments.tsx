@@ -494,6 +494,13 @@ export function ContractPayments({
         dir="rtl"
         className="grid max-h-[85dvh] gap-4 overflow-y-auto sm:max-w-3xl"
       >
+        {contract?.cancellationProgress && (
+          <p role="status">
+            {contract.cancellationProgress === 'REQUESTED'
+              ? 'درخواست کنسلی در حال بررسی است.'
+              : 'کنسلی پس از بررسی مالی تأیید شد.'}
+          </p>
+        )}
         <DialogTitle className="pe-10">
           پرداخت‌ها و اقساط قرارداد {contract?.contractNumber}
         </DialogTitle>
@@ -568,6 +575,7 @@ export function ContractPayments({
                 {
                   {
                     FINANCE_CONFIRMED: 'تأییدشده مالی',
+                    CHECK_INSTRUMENT: 'چک در گردش خزانه',
                     FINANCE_VOIDED: 'باطل‌شده',
                     FINANCE_REJECTED: 'ردشده توسط مالی',
                     SCHEDULED: 'برنامه‌ریزی‌شده',

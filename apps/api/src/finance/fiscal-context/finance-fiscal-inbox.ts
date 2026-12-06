@@ -15,7 +15,15 @@ export function fiscalInboxItems(items: FinanceInboxItemV1[]) {
     const date = financeFiscalDay(item.createdAt);
     if (!date || date > period.endDate) return [];
     if (date >= period.startDate) return [{ ...item, fiscalBucket: 'CURRENT' }];
-    if (isClosedFinanceItem(item)) return [];
+    if (
+      item.kind === 'SALE_REVIEW' ||
+      item.kind === 'PURCHASE_REVIEW' ||
+      item.checkCustody === 'GUARANTEE' ||
+      (item.kind === 'RECEIPT_VERIFICATION' &&
+        item.status === 'CORRECTION_REQUIRED') ||
+      isClosedFinanceItem(item)
+    )
+      return [];
     // Mixed-currency reservation envelopes retain separate exact currency balances.
     const balances = item.reservationPurchase
       ? item.reservationPurchase.lines

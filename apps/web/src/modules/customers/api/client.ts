@@ -227,6 +227,11 @@ export const customersApi = {
           : undefined,
     );
   },
+  identityNumbers(id: string, signal: AbortSignal) {
+    return request<{
+      data: Pick<CustomerDetail, 'nationalId' | 'passportNumber'>;
+    }>(`/${encodeURIComponent(id)}/identity-numbers`, { signal });
+  },
   statusHistory(id: string) {
     return request<CustomerStatusHistoryResponse>(
       `/${encodeURIComponent(id)}/status-history`,
@@ -250,6 +255,12 @@ export const customersApi = {
     return request<{ data: CustomerDetail }>(`/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(input),
+    });
+  },
+  remove(id: string, version: number) {
+    return request<{ data: { id: string } }>(`/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ version }),
     });
   },
   status(id: string, input: CustomerStatusRequest) {

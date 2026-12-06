@@ -9,6 +9,35 @@ import type { FinanceFiscalRequestV1 } from '@nora/contracts';
 import type { Prisma } from '@nora/database';
 const requestStorage = new AsyncLocalStorage<FinanceFiscalRequestV1>();
 export const currentFinanceFiscalRequest = () => requestStorage.getStore();
+export function financeIssuerIds(
+  scope = currentFinanceFiscalRequest(),
+): string[] | null {
+  if (!scope || scope.isAggregate) return null;
+  return (
+    scope.issuerCompanyIds ??
+    (scope.issuerCompanyId ? [scope.issuerCompanyId] : [])
+  );
+}
+/** Bank accounts store their book directly. Cashboxes and terminals use their treasury instrument. */
+export function settlementAccountBookWhere(
+  bookId = currentFinanceFiscalRequest()?.bookId,
+): Prisma.FinanceSettlementAccountWhereInput {
+  return bookId
+    ? {
+        OR: [
+          { treasuryBookId: bookId },
+          { treasuryBookId: null, treasuryInstrument: { bookId } },
+          {
+            treasuryBookId: null,
+            treasuryInstrument: null,
+            branch: {
+              accountingBooks: { some: { id: bookId }, every: { id: bookId } },
+            },
+          },
+        ],
+      }
+    : {};
+}
 /** For Finance-owned writes, hold the same calendar lock as default/closure commands. */
 export async function assertFinanceFiscalWrite(
   tx: Prisma.TransactionClient,

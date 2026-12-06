@@ -553,6 +553,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
     intakeId: string,
     actor: AuthenticatedActor,
     salesContractId?: string,
+    previewWebsiteIntake = false,
   ) {
     if (
       !salesContractId &&
@@ -592,6 +593,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
             this.db.client,
             intake.snapshot as unknown as SalesReservationRequestV1,
             actor.branchIds,
+            previewWebsiteIntake,
           );
     const ids = insurancePassengerIds(snapshot);
     const rows = await this.db.client.reservationInsurancePolicy.findMany({
@@ -612,6 +614,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
       intakeId,
       actor,
       salesContractId,
+      Boolean(salesContractId),
     );
     const snapshot = intake.snapshot as unknown as SalesReservationRequestV1;
     return {
@@ -675,6 +678,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
       intakeId,
       actor,
       salesContractId,
+      Boolean(salesContractId),
     );
     if (intake.status === 'CANCELLED' || intake.contract.status === 'CANCELLED')
       throw new ForbiddenException();

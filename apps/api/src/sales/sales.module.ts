@@ -1,3 +1,5 @@
+import { SettingsModule } from '../settings/settings.module';
+import { SalesFinanceReview } from './finance-sale-review.public';
 import {
   WebsiteContractPayments,
   WebsiteContractPaymentIntakeController,
@@ -59,6 +61,7 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
 
 @Module({
   imports: [
+    SettingsModule,
     PurchaseFxModule,
     SalesReceiptAccountsModule,
     DocumentsModule,
@@ -98,6 +101,7 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
     SiteCommerceWriteGuard,
     SalesFloatingPurchases,
     FlightLoadService,
+    SalesFinanceReview,
     SalesPaymentReceiptsService,
     AuthGuard,
     SalesRepository,
@@ -115,6 +119,11 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
       useExisting: SalesTicketsPublicAdapter,
     },
   ],
-  exports: [SalesService, SalesAssistantConfirmationService],
+  exports: [
+    SalesService,
+    SalesAssistantConfirmationService,
+    SalesFinanceReview,
+    SalesPaymentReceiptsService,
+  ],
 })
 export class SalesModule {}

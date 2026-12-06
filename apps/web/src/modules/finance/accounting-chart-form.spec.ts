@@ -5,6 +5,8 @@ import {
   addChartDetailLevel,
   chartDetailLevels,
   changeChartDetailLevel,
+  setChartDetailLevelTitle,
+  chartDetailLevelTitle,
   chartPayload,
   descriptionRows,
   changeDetailType,
@@ -68,6 +70,18 @@ describe('chart editor persistence', () => {
     expect(account.code).toBe('111001');
   });
 
+  it('round-trips custom level titles without changing the independently active or mandatory levels', () => {
+    const input = { detailLevels: ['7'], detail7Required: false };
+    const attributes = setChartDetailLevelTitle(input, 7, 'طرف قرارداد');
+    expect(
+      chartDetailLevelTitle(
+        chartPayload({ ...accountToDraft(account), attributes }).attributes,
+        7,
+      ),
+    ).toBe('طرف قرارداد');
+    expect(chartDetailLevelTitle(attributes, 6)).toBe('سطح شش');
+    expect(attributes).toMatchObject(input);
+  });
   it('adds account-specific dimensions from level eight to twelve and keeps intervening levels optional', () => {
     const defaults = { detailLevels: ['4', '6'], detail6Required: true };
     expect(chartDetailLevels(defaults)).toEqual([4, 5, 6, 7, 8]);
