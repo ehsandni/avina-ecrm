@@ -208,10 +208,15 @@ export class SiteCommerceService {
     return { ...actor, branchIds: [binding.branchId] };
   }
 
-  airlineDirectory(site: string, actor: AuthenticatedActor) {
+  airlineDirectory(site: string, actor: AuthenticatedActor, page?: number) {
     const scoped = this.scoped(site, actor);
     if (site !== 'nss') throw new ForbiddenException();
-    return websiteAirlineDirectory(scoped, this.references, this.documents);
+    return websiteAirlineDirectory(
+      scoped,
+      this.references,
+      this.documents,
+      page,
+    );
   }
 
   async withdrawProfile(
