@@ -1,4 +1,7 @@
 {
+  "» در اطلاعات پایه مبهم یا غیرفعال است.": "» is ambiguous or inactive in Master Data.",
+  "» غیرفعال است.": "» is inactive.",
+  "نام نوع اتاق باید بین ۱ تا ۱۶۰ نویسه باشد.": "The room type name must contain between 1 and 160 characters.",
   "برای هر شعبه یک تعریف مستقل ثبت می‌شود.": "A separate tour definition is saved for each branch.",
   "شعبهٔ تصویر تور": "Tour image branch",
   "تفصیلی فروش جهان آکادمی باید فعال باشد.": "The Jahan Academy sales detail must be active.",
