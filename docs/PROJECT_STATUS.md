@@ -11052,3 +11052,7 @@ The source atlas includes both Codex editorial routes. Regeneration and the disc
 ## SEO provider workflows (PC-B, 2026-12-05)
 
 The three brand workspaces support ten recurring workflows and a selectable research-backed writer. Findings retain their source, observation time, assignee and due date across repeat runs. The additive `20261205090000_seo_observations` migration, private provider configuration and opt-in per-site rollout are described in [SEO providers](tasks/SEO-PROVIDERS.md). The local acceptance suite uses isolated PostgreSQL and Redis and synthetic site/provider responses. The source atlas includes the observation model and read/tracking routes. Production credentials and activation are environment-specific.
+
+## Tour definition images (PC-A, 2026-12-06)
+
+Multi-branch tour definitions now accept one verified image per selected branch.

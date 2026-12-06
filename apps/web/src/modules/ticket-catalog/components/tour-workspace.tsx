@@ -179,6 +179,13 @@ export function TourWorkspace({
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const [reload, setReload] = useState(0);
+  const [imageBranch, setImageBranch] = useState('');
+  const [branchImages, setBranchImages] = useState<
+    Record<string, string | undefined>
+  >({});
+  const activeImageBranch = definitionBranches.includes(imageBranch)
+    ? imageBranch
+    : (definitionBranches[0] ?? '');
   const attempts = useRef(new Map<string, string>());
   const pack = packages.find((item) => item.id === selected);
   const keyFor = (kind: string, payload: unknown) => {
@@ -369,6 +376,8 @@ export function TourWorkspace({
   const showEditor = (item?: TourPackageV1) => {
     setDefinitionBranches(item ? [item.branchId] : branch ? [branch] : []);
     setEditing(item);
+    setImageBranch(item?.branchId ?? branch);
+    setBranchImages({});
     setDraft(
       item
         ? {
@@ -661,8 +670,7 @@ export function TourWorkspace({
                   </label>
                 ))}
                 <p className="text-xs text-muted-foreground">
-                  برای هر شعبه یک تعریف مستقل ثبت می‌شود. تصویر تور را در ویرایش
-                  همان شعبه اضافه کنید.
+                  برای هر شعبه یک تعریف مستقل ثبت می‌شود.
                 </p>
               </fieldset>
               {!draft.details?.isCombined && (
@@ -809,8 +817,16 @@ export function TourWorkspace({
                 }}
               />
               <TourDetailsForm
-                value={draft.details ?? { version: 1 }}
-                onChange={(details) => setDraft({ ...draft, details })}
+                value={{
+                  ...(draft.details ?? { version: 1 }),
+                  ...(!editing && branchImages[activeImageBranch]
+                    ? { imageDocumentId: branchImages[activeImageBranch] }
+                    : {}),
+                }}
+                onChange={(details) => {
+                  if (!editing) delete details.imageDocumentId;
+                  setDraft({ ...draft, details });
+                }}
                 airlines={references.airlines}
                 airports={tourAirports(
                   draft.originId,
@@ -823,9 +839,36 @@ export function TourWorkspace({
                   references.airports,
                 )}
                 branches={branches}
-                branchId={
-                  definitionBranches.length === 1 ? definitionBranches[0]! : ''
+                branchId={activeImageBranch}
+                imageBranchControl={
+                  definitionBranches.length > 1 && (
+                    <Choice
+                      label="شعبهٔ تصویر تور"
+                      value={activeImageBranch}
+                      options={branches.filter((item) =>
+                        definitionBranches.includes(item.id),
+                      )}
+                      onChange={setImageBranch}
+                    />
+                  )
                 }
+                onImageChange={(id) => {
+                  if (!editing) {
+                    setBranchImages((current) => ({
+                      ...current,
+                      [activeImageBranch]: id,
+                    }));
+                    return;
+                  }
+                  setDraft((current) => {
+                    const details = {
+                      ...(current.details ?? { version: 1 as const }),
+                    };
+                    if (id) details.imageDocumentId = id;
+                    else delete details.imageDocumentId;
+                    return { ...current, details };
+                  });
+                }}
               />
               <Button
                 className="col-span-full justify-self-end"
@@ -835,13 +878,6 @@ export function TourWorkspace({
                 }
                 onClick={() =>
                   void run(async () => {
-                    if (
-                      definitionBranches.length > 1 &&
-                      draft.details?.imageDocumentId
-                    )
-                      throw new Error(
-                        'تصویر تور را در ویرایش همان شعبه اضافه کنید.',
-                      );
                     if (editing) {
                       const result = await toursApi.updatePackage(
                         editing.id,
@@ -853,12 +889,24 @@ export function TourWorkspace({
                     } else {
                       await createTourBranches(
                         definitionBranches,
-                        (branchId) =>
-                          toursApi.createPackage(
-                            draft,
+                        (branchId) => {
+                          const imageDocumentId = branchImages[branchId];
+                          const branchDraft: TourPackageInputV1 =
+                            imageDocumentId
+                              ? {
+                                  ...draft,
+                                  details: {
+                                    ...(draft.details ?? { version: 1 }),
+                                    imageDocumentId,
+                                  },
+                                }
+                              : draft;
+                          return toursApi.createPackage(
+                            branchDraft,
                             branchId,
-                            keyFor('package', { branchId, draft }),
-                          ),
+                            keyFor('package', { branchId, draft: branchDraft }),
+                          );
+                        },
                         (branchId, result) => {
                           setPackages((current) => [
                             ...current.filter(
