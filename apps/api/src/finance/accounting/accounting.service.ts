@@ -7078,6 +7078,23 @@ export class AccountingService {
       v.rule('بازه گزارش باید داخل یک دوره مالی باشد.');
     return { period: selected, from, to };
   }
+  private postedReportScope(
+    bookId: string,
+    periodId: string,
+    query: Record<string, string>,
+  ) {
+    const journal = {
+      bookId,
+      status: 'POSTED',
+      periodId,
+      ...(query.typeId ? { typeId: v.uuid(query.typeId)! } : {}),
+    };
+    const detailFilter: Prisma.AccountingJournalLineWhereInput = {};
+    for (const n of accountingDetailLevels)
+      if (query[`detail${n}Id`])
+        detailFilter[`detail${n}Id`] = v.uuid(query[`detail${n}Id`])!;
+    return { ...detailFilter, journal };
+  }
   async turnover(
     bookId: string,
     query: Record<string, string>,
@@ -7089,24 +7106,34 @@ export class AccountingService {
       async (tx) => {
         await this.book(tx, bookId, actor);
         const accountId = v.uuid(query.accountId)!;
-        if (
-          !(await tx.accountingAccount.findFirst({
-            where: { id: accountId, bookId },
-          }))
-        )
-          throw new NotFoundException();
+        const account = await tx.accountingAccount.findFirst({
+          where: { id: accountId, bookId },
+          select: { level: true },
+        });
+        if (!account) throw new NotFoundException();
         const { period, from, to } = await this.reportPeriod(tx, bookId, query);
         const page = Number(query.page ?? 1);
         if (!Number.isSafeInteger(page) || page < 1 || page > 10000)
           v.invalid('صفحه معتبر نیست.');
-        const detailFilter: Prisma.AccountingJournalLineWhereInput = {};
-        for (const n of accountingDetailLevels)
-          if (query[`detail${n}Id`])
-            detailFilter[`detail${n}Id`] = v.uuid(query[`detail${n}Id`])!;
+        // Filter by chart relationships in the database, including inactive accounts with historical entries.
+        const accountScope =
+          account.level === 'SUBSIDIARY'
+            ? { accountId }
+            : {
+                account: {
+                  bookId,
+                  OR: [
+                    { id: accountId },
+                    { parentId: accountId },
+                    ...(account.level === 'GROUP'
+                      ? [{ parent: { bookId, parentId: accountId } }]
+                      : []),
+                  ],
+                },
+              };
         const base = {
-          accountId,
-          ...detailFilter,
-          journal: { bookId, periodId: period.id, status: 'POSTED' },
+          ...this.postedReportScope(bookId, period.id, query),
+          ...accountScope,
         };
         const where = {
           ...base,
@@ -7138,7 +7165,18 @@ export class AccountingService {
         // Prefix aggregation maintains exact running balances across pages without loading all rows.
         const rows = await tx.accountingJournalLine.findMany({
           where,
-          include: { journal: true },
+          select: {
+            id: true,
+            journalId: true,
+            position: true,
+            description: true,
+            debit: true,
+            credit: true,
+            journal: {
+              select: { number: true, documentDate: true, description: true },
+            },
+            account: { select: { code: true } },
+          },
           orderBy: [
             { journal: { documentDate: 'asc' } },
             { journalId: 'asc' },
@@ -7184,6 +7222,8 @@ export class AccountingService {
             .subtract(DecimalValue.parse(row.credit.toString()));
           return {
             journalId: row.journalId,
+            lineId: row.id,
+            accountCode: row.account?.code,
             number: row.journal.number!,
             date: row.journal.documentDate!,
             description: row.description || row.journal.description,
@@ -7227,22 +7267,13 @@ export class AccountingService {
       },
       orderBy: { code: 'asc' },
     });
-    const journal = {
-      bookId,
-      status: 'POSTED',
-      periodId: period.id,
-      ...(query.typeId ? { typeId: v.uuid(query.typeId)! } : {}),
-    };
-    const detailFilter: Prisma.AccountingJournalLineWhereInput = {};
-    for (const n of accountingDetailLevels)
-      if (query[`detail${n}Id`])
-        detailFilter[`detail${n}Id`] = v.uuid(query[`detail${n}Id`])!;
+    const base = this.postedReportScope(bookId, period.id, query);
     const aggregate = async (dateFilter: Prisma.StringNullableFilter) =>
       tx.accountingJournalLine.groupBy({
         by: ['accountId'],
         where: {
-          ...detailFilter,
-          journal: { ...journal, documentDate: dateFilter },
+          ...base,
+          journal: { ...base.journal, documentDate: dateFilter },
         },
         _sum: { debit: true, credit: true },
       });

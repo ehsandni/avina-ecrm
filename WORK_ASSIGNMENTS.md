@@ -1,3 +1,7 @@
+## FIN-TRIAL-BALANCE-1206 / PC-D / VERIFIED
+
+Trial balance and turnover share the posted-journal scope. Group and general drill-downs include their chart descendants. The reporting API supplies optional line IDs and account codes to the Finance UI so each movement opens its source article. Isolated PostgreSQL checks cover operational sources, opening balances, pagination, posting replay and book scope. Chrome exercised the three levels and report refresh with fixture responses. No schema or operational data changes.
+
 ## FIN-DETAIL-TYPES-STAFF-1206 — PC-D — VERIFIED
 
 Reserve the four FIN-CODING-001 detail-type setup definitions, their legacy-ledger repair, the STAFF title form and owner validation, focused regression tests, and handoff. The owner reported missing type choices across the three financial companies and a disabled title-kind choice. Add only missing predefined types through the existing Finance setup logic. Existing codes, titles, references and journals are preserved. No schema, migration or dependency change. The owner clarified that the site option must be enabled. Both person and site titles are allowed under the existing personnel detail type.

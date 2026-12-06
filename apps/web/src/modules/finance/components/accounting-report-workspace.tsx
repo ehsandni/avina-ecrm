@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAccessActor } from '@/modules/iam/access-context';
 import type {
   AccountingSnapshotV1,
-  AccountingReportV1,
   AccountingTurnoverV1,
 } from '@nora/contracts';
 import { AccountingButton as Button } from './accounting-operations';
@@ -14,6 +15,7 @@ import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { apiRequest } from '../api/finance-inbox-api';
 import { accountingApi } from '../api/accounting-api';
 import Link from '@/i18n/link';
+import { completionJournalHref } from '../accounting-completion-routes';
 export function AccountingReportWorkspace({
   book,
   turnoverMode = false,
@@ -34,63 +36,68 @@ export function AccountingReportWorkspace({
     ),
     [level, setLevel] = useState('SUBSIDIARY'),
     [accountId, setAccountId] = useState('');
-  const [report, setReport] = useState<AccountingReportV1 | null>(null),
-    [turnover, setTurnover] = useState<AccountingTurnoverV1 | null>(null),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
+  const actorId = useAccessActor()?.userId;
+  const [exportError, setExportError] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [reportFilter, setReportFilter] = useState('');
   const [structure, setStructure] = useState('4');
   const [balanceType, setBalanceType] = useState('ALL');
-  const [turnoverFilter, setTurnoverFilter] = useState('');
-  const filter = JSON.stringify([
-    book.book.id,
-    from,
-    to,
-    periodId,
-    level,
-    structure,
-    balanceType,
-  ]);
-  const currentReport = reportFilter === filter ? report : null;
+  const [selection, setSelection] = useState<{
+    filter: string;
+    accountId: string;
+    page: number;
+  } | null>(null);
+  const query = { from, to, periodId, level, structure, balanceType };
+  const filter = JSON.stringify([actorId, book.book.id, query]);
+  const showReport = reportFilter === filter;
+  const showTurnover =
+    selection?.filter === filter && selection.accountId === accountId;
+  const reportQuery = useQuery({
+    queryKey: ['accounting', 'trial-balance', filter],
+    enabled: showReport,
+    queryFn: () => accountingApi.report(book.book.id, query),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+  });
+  const page = selection?.page ?? 1;
+  const turnoverQuery = useQuery({
+    queryKey: ['accounting', 'turnover', filter, accountId, page],
+    enabled: showTurnover,
+    queryFn: () =>
+      apiRequest<AccountingTurnoverV1>(
+        `/finance/accounting/books/${book.book.id}/reports/turnover?${new URLSearchParams({ accountId, periodId, from, to, page: String(page) })}`,
+      ),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+  });
+  const currentReport =
+    showReport && !reportQuery.isError ? reportQuery.data : null;
   const currentTurnover =
-    turnoverFilter === JSON.stringify([filter, accountId]) ? turnover : null;
-  const query = () => ({ from, to, periodId, level, structure, balanceType });
-  const generate = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      setReport(await accountingApi.report(book.book.id, query()));
-      setReportFilter(filter);
-      setTurnover(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'گزارش ناموفق بود.');
-    } finally {
-      setBusy(false);
-    }
+    showTurnover && !turnoverQuery.isError ? turnoverQuery.data : null;
+  const busy = reportQuery.isFetching || turnoverQuery.isFetching || exporting;
+  const error =
+    exportError ||
+    (showTurnover && turnoverQuery.error?.message) ||
+    (showReport && reportQuery.error?.message);
+  const generate = () => {
+    setExportError('');
+    setSelection(null);
+    if (showReport) void reportQuery.refetch();
+    else setReportFilter(filter);
   };
-  const browse = async (id: string, page = 1) => {
-    setBusy(true);
-    setError('');
+  const browse = (id: string, nextPage = 1) => {
+    setExportError('');
+    if (showTurnover && id === accountId && nextPage === page)
+      void turnoverQuery.refetch();
     setAccountId(id);
-    try {
-      setTurnover(
-        await apiRequest<AccountingTurnoverV1>(
-          `/finance/accounting/books/${book.book.id}/reports/turnover?${new URLSearchParams({ accountId: id, periodId, from, to, page: String(page) })}`,
-        ),
-      );
-      setTurnoverFilter(JSON.stringify([filter, id]));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'گزارش ناموفق بود.');
-    } finally {
-      setBusy(false);
-    }
+    setSelection({ filter, accountId: id, page: nextPage });
   };
   const download = async () => {
-    setBusy(true);
-    setError('');
+    setExporting(true);
+    setExportError('');
     try {
       const response = await authenticatedFetch(
-        `${getPublicApiBaseUrl()}/finance/accounting/books/${book.book.id}/reports/trial-balance/export?${new URLSearchParams(query())}`,
+        `${getPublicApiBaseUrl()}/finance/accounting/books/${book.book.id}/reports/trial-balance/export?${new URLSearchParams(query)}`,
         getPublicApiBaseUrl()!,
         { credentials: 'include', cache: 'no-store' },
       );
@@ -102,9 +109,11 @@ export function AccountingReportWorkspace({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'دریافت خروجی ناموفق بود.');
+      setExportError(
+        e instanceof Error ? e.message : 'دریافت خروجی ناموفق بود.',
+      );
     } finally {
-      setBusy(false);
+      setExporting(false);
     }
   };
   return (
@@ -145,9 +154,10 @@ export function AccountingReportWorkspace({
               label="حساب"
               value={accountId}
               onValueChange={setAccountId}
-              options={book.accounts
-                .filter((a) => a.level === 'SUBSIDIARY')
-                .map((a) => ({ value: a.id, label: `${a.code} — ${a.title}` }))}
+              options={book.accounts.map((a) => ({
+                value: a.id,
+                label: `${a.code} — ${a.title}`,
+              }))}
             />
           </FormField>
         ) : (
@@ -197,7 +207,10 @@ export function AccountingReportWorkspace({
           </>
         )}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <Button disabled={busy} type="submit">
+          <Button
+            disabled={busy || !periodId || (turnoverMode && !accountId)}
+            type="submit"
+          >
             نمایش گزارش
           </Button>
           {currentReport ? (
@@ -218,7 +231,7 @@ export function AccountingReportWorkspace({
           {error}
         </p>
       ) : null}
-      {currentReport && !turnoverMode ? (
+      {currentReport && !turnoverMode && !currentTurnover ? (
         <>
           <p className="text-sm text-muted-foreground">
             مبنای گزارش: اسناد قطعی · ارز پایه {book.book.baseCurrency}
@@ -273,7 +286,7 @@ export function AccountingReportWorkspace({
                           className="border p-2"
                           dir={index > 1 ? 'ltr' : undefined}
                         >
-                          {index === 1 && level === 'SUBSIDIARY' ? (
+                          {index === 1 ? (
                             <button
                               type="button"
                               className="text-primary underline"
@@ -329,16 +342,13 @@ export function AccountingReportWorkspace({
                     <tr key={r.accountId} className="border-t">
                       <td className="p-3">{r.code}</td>
                       <td className="p-3">
-                        {level === 'SUBSIDIARY' ? (
-                          <Button
-                            variant="ghost"
-                            onClick={() => void browse(r.accountId)}
-                          >
-                            {r.title}
-                          </Button>
-                        ) : (
-                          r.title
-                        )}
+                        <Button
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => void browse(r.accountId)}
+                        >
+                          {r.title}
+                        </Button>
                       </td>
                       {[r.opening, r.debit, r.credit, r.balance].map(
                         (value, i) => (
@@ -363,6 +373,15 @@ export function AccountingReportWorkspace({
       ) : null}
       {currentTurnover ? (
         <>
+          {!turnoverMode && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelection(null)}
+            >
+              بازگشت
+            </Button>
+          )}
           <h3 className="font-bold">
             {book.accounts.find((a) => a.id === accountId)?.title} · مانده
             ابتدای بازه {currentTurnover.opening}
@@ -371,33 +390,48 @@ export function AccountingReportWorkspace({
             <table className="w-full text-sm">
               <thead className="bg-muted">
                 <tr>
-                  {['شماره', 'تاریخ', 'شرح', 'بدهکار', 'بستانکار', 'مانده'].map(
-                    (t) => (
-                      <th className="p-3 text-start" key={t}>
-                        {t}
-                      </th>
-                    ),
-                  )}
+                  {[
+                    'شماره',
+                    'معین',
+                    'تاریخ',
+                    'شرح',
+                    'بدهکار',
+                    'بستانکار',
+                    'مانده',
+                  ].map((t) => (
+                    <th className="p-3 text-start" key={t}>
+                      {t}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {currentTurnover.rows.map((r, i) => (
-                  <tr key={i} className="border-t">
+                  <tr key={r.lineId ?? i} className="border-t">
                     <td className="p-3">
                       <Link
-                        href={`/finance/accounting/general-ledger/documents/list?bookId=${book.book.id}&journalId=${r.journalId}`}
+                        href={completionJournalHref(
+                          book.book.id,
+                          r.journalId,
+                          r.lineId,
+                        )}
                         className="text-primary"
                       >
                         {r.number}
                       </Link>
                     </td>
-                    {[r.date, r.description, r.debit, r.credit, r.balance].map(
-                      (v, n) => (
-                        <td className="p-3" key={n}>
-                          {v}
-                        </td>
-                      ),
-                    )}
+                    {[
+                      r.accountCode,
+                      r.date,
+                      r.description,
+                      r.debit,
+                      r.credit,
+                      r.balance,
+                    ].map((v, n) => (
+                      <td className="p-3" key={n}>
+                        {v}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
