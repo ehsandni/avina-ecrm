@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type {
   AuthenticatedActor,
+  FloatingTourGroup,
   FloatingTourImportOptions,
   FloatingTourImportPreview,
   FloatingTourSaleRow,
@@ -37,6 +38,37 @@ const selectionsSchema = Joi.object()
   .max(500)
   .required();
 type StoredPrices = { rows: FloatingTourSaleRow[]; sales: CharterExcelSale[] };
+
+const editsSchema = Joi.array()
+  .items(
+    Joi.object({
+      row: Joi.number().integer().min(0).required(),
+      group: Joi.string()
+        .valid('double', 'single', 'extra', 'childBed', 'childNoBed', 'infant')
+        .required(),
+      index: Joi.number().integer().min(0).required(),
+      amount: Joi.string()
+        .pattern(/^\d{1,15}(?:\.\d{1,4})?$/)
+        .required(),
+    }),
+  )
+  .max(24000);
+
+function applyEdits(rows: FloatingTourSaleRow[], input: unknown) {
+  const { error, value } = editsSchema.validate(input, { convert: false });
+  if (error) throw new BadRequestException('قیمت فروش معتبر نیست.');
+  const edits = value as
+    | { row: number; group: FloatingTourGroup; index: number; amount: string }[]
+    | undefined;
+  if (!edits?.length) return rows;
+  const updated = structuredClone(rows);
+  for (const { row, group, index, amount } of edits) {
+    const price = updated[row]?.prices[group]?.[index];
+    if (!price) throw new BadRequestException('ردیف‌های قیمت معتبر نیستند.');
+    price.amount = amount;
+  }
+  return updated;
+}
 
 @Injectable()
 export class CharterExcelPricingService {
@@ -84,6 +116,29 @@ export class CharterExcelPricingService {
     }));
   }
 
+  async websiteCandidateIds(branchIds: readonly string[]) {
+    const versions =
+      await this.database.client.packagePricingCharterExcelVersion.findMany({
+        where: {
+          tour: {
+            branchId: { in: [...branchIds] },
+            isActive: true,
+            isDeleted: false,
+          },
+        },
+        distinct: ['tourDepartureId'],
+        orderBy: [{ tourDepartureId: 'asc' }, { version: 'desc' }],
+        select: {
+          tourDepartureId: true,
+          tourVersion: true,
+          tour: { select: { version: true } },
+        },
+      });
+    return versions
+      .filter((entry) => entry.tourVersion === entry.tour.version)
+      .map((entry) => entry.tourDepartureId);
+  }
+
   private async prepare(
     id: string,
     bytes: Buffer,
@@ -93,6 +148,7 @@ export class CharterExcelPricingService {
     tour: TourDepartureV1;
     preview: FloatingTourImportPreview;
     sales: CharterExcelSale[];
+    hotels: CharterExcelHotel[];
   }> {
     if (!actor.permissions.includes('package_pricing.period.manage'))
       throw new ForbiddenException();
@@ -114,27 +170,7 @@ export class CharterExcelPricingService {
     if (grid.purchaseBatches.some((batch) => batch.rows.length > 0))
       throw new BadRequestException('برای این نوبت نرخ خرید هتل ثبت شده است.');
     const periods = tourStayPeriods(tour.package, tour.startsOn, tour.endsOn);
-    const hotels: CharterExcelHotel[] = [];
-    for (const cityId of new Set(periods.map((stay) => stay.cityId))) {
-      for (let page = 1; page <= 100; page++) {
-        const result = await this.directory.hotelRatePackChoices(
-          'hotels',
-          '',
-          page,
-          cityId,
-        );
-        hotels.push(
-          ...result.data.map((hotel) => ({
-            ...hotel,
-            cityId,
-            roomTypes: ('roomTypes' in hotel && hotel.roomTypes) || [],
-          })),
-        );
-        if (page * result.meta.pageSize >= result.meta.total) break;
-        if (page === 100)
-          throw new BadRequestException('تعداد هتل‌ها از سقف مجاز بیشتر است.');
-      }
-    }
+    const hotels = await this.hotelsFor(periods.map((stay) => stay.cityId));
     const options: FloatingTourImportOptions = {
       mode: 'DATED',
       nights: grid.nights,
@@ -160,7 +196,7 @@ export class CharterExcelPricingService {
       digest: '',
     };
     if (hotelMatches.length)
-      return { tour, preview: { ...preview, hotelMatches }, sales: [] };
+      return { tour, preview: { ...preview, hotelMatches }, sales: [], hotels };
     const rows = parseFloatingRows(workbook, options, tour.package, hotels);
     const sales = charterExcelSales(rows, tour, hotels);
     if (sales.length > 1500)
@@ -193,7 +229,7 @@ export class CharterExcelPricingService {
         }),
       )
       .digest('hex');
-    return { tour, preview, sales };
+    return { tour, preview, sales, hotels };
   }
 
   async preview(
@@ -211,10 +247,11 @@ export class CharterExcelPricingService {
     selections: unknown,
     digest: string,
     actor: AuthenticatedActor,
+    edits?: unknown,
   ) {
     if (!/^[a-f0-9]{64}$/.test(digest))
       throw new BadRequestException('ابتدا پیش‌نمایش معتبر دریافت کنید.');
-    const { tour, preview, sales } = await this.prepare(
+    const { tour, preview, sales, hotels } = await this.prepare(
       id,
       bytes,
       selections,
@@ -224,6 +261,88 @@ export class CharterExcelPricingService {
       throw new ConflictException(
         'اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره دریافت کنید.',
       );
+    const rows = applyEdits(preview.rows, edits);
+    return this.saveVersion(
+      tour,
+      preview.expectedVersion,
+      rows,
+      rows === preview.rows ? sales : charterExcelSales(rows, tour, hotels),
+      digest,
+      actor,
+    );
+  }
+
+  private async hotelsFor(cityIds: readonly string[]) {
+    const hotels: CharterExcelHotel[] = [];
+    for (const cityId of new Set(cityIds)) {
+      for (let page = 1; page <= 100; page++) {
+        const result = await this.directory.hotelRatePackChoices(
+          'hotels',
+          '',
+          page,
+          cityId,
+        );
+        hotels.push(
+          ...result.data.map((hotel) => ({
+            ...hotel,
+            cityId,
+            roomTypes: ('roomTypes' in hotel && hotel.roomTypes) || [],
+          })),
+        );
+        if (page * result.meta.pageSize >= result.meta.total) break;
+        if (page === 100)
+          throw new BadRequestException('تعداد هتل‌ها از سقف مجاز بیشتر است.');
+      }
+    }
+    return hotels;
+  }
+
+  async edit(
+    id: string,
+    version: unknown,
+    edits: unknown,
+    actor: AuthenticatedActor,
+  ) {
+    if (!actor.permissions.includes('package_pricing.period.manage'))
+      throw new ForbiddenException();
+    const { tour } = await this.pricing.tourCostGrid(id, actor);
+    const current = await this.latest(id);
+    if (
+      !current ||
+      version !== current.version ||
+      current.tourVersion !== tour.version ||
+      !usesCharterTickets(tour) ||
+      tour.isDeleted ||
+      tour.isActive === false
+    )
+      throw new ConflictException(
+        'اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره دریافت کنید.',
+      );
+    const stored = current.rows as unknown as StoredPrices;
+    const rows = applyEdits(stored.rows, edits);
+    if (rows === stored.rows) return { version: current.version, rows };
+    const hotels = await this.hotelsFor(
+      rows.flatMap((row) => row.stays.map((stay) => stay.cityId)),
+    );
+    return this.saveVersion(
+      tour,
+      current.version,
+      rows,
+      charterExcelSales(rows, tour, hotels),
+      current.digest,
+      actor,
+    );
+  }
+
+  private saveVersion(
+    tour: TourDepartureV1,
+    expectedVersion: number,
+    rows: FloatingTourSaleRow[],
+    sales: CharterExcelSale[],
+    digest: string,
+    actor: AuthenticatedActor,
+  ) {
+    const id = tour.id;
     return this.database.client.$transaction(async (tx) => {
       await tx.$queryRaw(
         Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'charter-excel:' + id}, 0))`,
@@ -233,11 +352,11 @@ export class CharterExcelPricingService {
         orderBy: { version: 'desc' },
         select: { version: true },
       });
-      if ((current?.version ?? 0) !== preview.expectedVersion)
+      if ((current?.version ?? 0) !== expectedVersion)
         throw new ConflictException(
           'اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره دریافت کنید.',
         );
-      const version = preview.expectedVersion + 1;
+      const version = expectedVersion + 1;
       await tx.packagePricingCharterExcelVersion.create({
         data: {
           tourDepartureId: id,
@@ -245,13 +364,13 @@ export class CharterExcelPricingService {
           version,
           digest,
           rows: {
-            rows: preview.rows,
+            rows,
             sales,
           } as unknown as Prisma.InputJsonObject,
           publishedByUserId: actor.userId,
         },
       });
-      return { version, rows: preview.rows };
+      return { version, rows };
     });
   }
 }

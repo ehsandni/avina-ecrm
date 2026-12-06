@@ -134,11 +134,13 @@ export const packagePricingApi = {
     selections: Record<string, string>,
     active: LoginResponse,
     digest?: string,
+    edits?: readonly unknown[],
   ) => {
     const body = new FormData();
     body.append('file', file);
     body.append('selections', JSON.stringify(selections));
     if (digest) body.append('digest', digest);
+    if (digest && edits?.length) body.append('edits', JSON.stringify(edits));
     return request<
       | FloatingTourImportPreview
       | { version: number; rows: FloatingTourSaleRow[] }
@@ -148,6 +150,17 @@ export const packagePricingApi = {
       { method: 'POST', body },
     );
   },
+  charterExcelEdit: (
+    id: string,
+    version: number,
+    edits: readonly unknown[],
+    active: LoginResponse,
+  ) =>
+    request<{ version: number; rows: FloatingTourSaleRow[] }>(
+      `/tour-drafts/${encodeURIComponent(id)}/charter-excel/prices`,
+      active,
+      { method: 'POST', body: JSON.stringify({ version, edits }) },
+    ),
   floatingTours: (active: LoginResponse) =>
     request<{ data: (TourPackageV1 & { routeNames?: string[] })[] }>(
       '/floating-tours',

@@ -65,6 +65,7 @@ function fixture(
   let stored: Record<string, unknown> | null = null;
   const prices = {
     findFirst: vi.fn(async () => stored),
+    findMany: vi.fn(),
     create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
       stored = { ...data, id: 'publication' };
       return stored;
@@ -176,4 +177,66 @@ it('rejects full flights, a non-charter return, and missing pricing permission',
       { ...actor, permissions: [] },
     ),
   ).rejects.toThrow();
+});
+
+it('includes current Excel versions in website candidates scoped to accessible branches', async () => {
+  const { service, prices } = fixture();
+  prices.findMany.mockResolvedValue([
+    { tourDepartureId: 'published', tourVersion: 4, tour: { version: 4 } },
+    { tourDepartureId: 'stale', tourVersion: 2, tour: { version: 3 } },
+  ]);
+  expect(await service.websiteCandidateIds(actor.branchIds)).toEqual([
+    'published',
+  ]);
+  expect(prices.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        tour: {
+          branchId: { in: ['branch'] },
+          isActive: true,
+          isDeleted: false,
+        },
+      },
+    }),
+  );
+});
+
+it('saves edited Excel amounts and updates the catalog without uploading the workbook again', async () => {
+  const { service, prices } = fixture();
+  const bytes = workbook();
+  const preview = await service.preview(tour.id, bytes, {}, actor);
+  const index = preview.rows[0]!.prices.double!.findIndex(
+    (price) => price.currency === 'EUR',
+  );
+  const price = { row: 0, group: 'double', index };
+  const saved = await service.commit(
+    tour.id,
+    bytes,
+    {},
+    preview.digest,
+    actor,
+    [{ ...price, amount: '110.25' }],
+  );
+  expect(saved.rows[0]?.prices.double?.[index]?.amount).toBe('110.25');
+  await expect(service.edit(tour.id, 0, [], actor)).rejects.toThrow();
+  await expect(
+    service.edit(tour.id, 1, [{ ...price, amount: '-1' }], actor),
+  ).rejects.toThrow('قیمت فروش معتبر نیست.');
+  const result = await service.edit(
+    tour.id,
+    1,
+    [{ ...price, amount: '120' }],
+    actor,
+  );
+  expect(result.version).toBe(2);
+  expect(result.rows[0]?.prices.double?.[index]?.amount).toBe('120');
+  const catalog = await service.catalog(tour);
+  expect(
+    catalog.some((sale) =>
+      sale.prices.some(
+        (money) => money.currencyCode === 'EUR' && money.amount === '240.00',
+      ),
+    ),
+  ).toBe(true);
+  expect(prices.create).toHaveBeenCalledTimes(2);
 });

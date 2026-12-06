@@ -101,3 +101,22 @@ it('keeps charter banner actions disabled while prices are being submitted', () 
   renderToStaticMarkup(<CharterExcelPricing {...props} />);
   expect(h.banners[0]?.disabled).toBe(true);
 });
+
+it('opens saved prices directly and exposes their amount fields to pricing managers', () => {
+  h.states = [false, undefined, {}, undefined, { version: 4, rows: [row] }];
+  const html = renderToStaticMarkup(
+    <CharterExcelPricing
+      {...props}
+      session={{
+        ...props.session,
+        user: {
+          ...props.session.user,
+          permissions: ['package_pricing.period.manage'],
+        },
+      }}
+    />,
+  );
+  expect(html).toContain('قیمت فروش چارتر ثبت شد');
+  expect(html).toContain('inputmode="decimal"');
+  expect(html).toContain('value="123.4567"');
+});

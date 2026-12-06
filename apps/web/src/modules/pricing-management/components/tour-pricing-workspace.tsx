@@ -176,6 +176,17 @@ export function TourPricingWorkspace() {
   >([]);
   const [currenciesLoading, setCurrenciesLoading] = useState(true);
   const [currencyError, setCurrencyError] = useState('');
+  const [excelTourKey, setExcelTourKey] = useState('');
+  const tourKey = tourId + ':' + grid?.tour.version;
+  const excelMode = excelTourKey === tourKey;
+  const setExcelMode = useCallback(
+    (active: boolean) => {
+      setExcelTourKey((current) =>
+        active ? tourKey : current === tourKey ? '' : current,
+      );
+    },
+    [tourKey],
+  );
   const loadCurrencies = useCallback(async () => {
     setCurrenciesLoading(true);
     setCurrencyError('');
@@ -342,6 +353,7 @@ export function TourPricingWorkspace() {
   ) {
     applyDraft(null);
     setTourId(id);
+    setExcelTourKey('');
     setGrid(null);
     setBatchId('');
     setCostError('');
@@ -890,15 +902,18 @@ export function TourPricingWorkspace() {
 
       {session &&
         grid?.tour.id === tourId &&
-        !grid.purchaseBatches.some((batch) => batch.rows.length > 0) &&
         !grid.tour.package.details?.isFloating &&
         grid.tour.outbound.supplyType === 'COMPANY' &&
         (!grid.tour.returnOfferId ||
           grid.tour.returning?.supplyType === 'COMPANY') && (
           <CharterExcelPricing
-            key={tourId}
+            key={tourKey}
             tour={grid.tour}
             session={session}
+            allowImport={
+              !grid.purchaseBatches.some((batch) => batch.rows.length > 0)
+            }
+            onExcelModeChange={setExcelMode}
           />
         )}
 
@@ -929,7 +944,7 @@ export function TourPricingWorkspace() {
           />
         </>
       )}
-      <Card className="grid gap-4 p-5">
+      <Card className={excelMode ? 'hidden' : 'grid gap-4 p-5'}>
         <div className="flex items-center gap-2">
           <Hotel className="size-5 text-primary" />
           <h2 className="text-lg font-black">۳ · قیمت خرید هتل‌های تور</h2>
@@ -1035,7 +1050,7 @@ export function TourPricingWorkspace() {
         ) : null}
       </Card>
 
-      <Card className="grid gap-4 p-5">
+      <Card className={excelMode ? 'hidden' : 'grid gap-4 p-5'}>
         <div className="flex items-center gap-2">
           <Banknote className="size-5 text-primary" />
           <h2 className="text-lg font-black">قیمت فروش و انتشار</h2>
@@ -1151,7 +1166,7 @@ export function TourPricingWorkspace() {
           </label>
         ) : null}
       </Card>
-      {publications.length > 0 && batch ? (
+      {!excelMode && publications.length > 0 && batch ? (
         <Card className="grid gap-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-black">قیمت‌های منتشرشدهٔ همین بازه</h2>

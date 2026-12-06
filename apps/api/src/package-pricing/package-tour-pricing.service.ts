@@ -305,17 +305,15 @@ export class PackageTourPricingService {
         publications: { select: { tourVersion: true } },
       },
     });
-    return {
-      data: [
-        ...new Set(
-          rows
-            .filter((row) =>
-              row.publications.some((p) => p.tourVersion === row.tour.version),
-            )
-            .map((row) => row.tourDepartureId),
+    const manual = rows
+      .filter((row) =>
+        row.publications.some(
+          (publication) => publication.tourVersion === row.tour.version,
         ),
-      ],
-    };
+      )
+      .map((row) => row.tourDepartureId);
+    const excel = await this.charterExcel?.websiteCandidateIds(actor.branchIds);
+    return { data: [...new Set([...manual, ...(excel ?? [])])] };
   }
 
   async saleCatalog(
