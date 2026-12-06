@@ -102,6 +102,35 @@ it('keeps charter banner actions disabled while prices are being submitted', () 
   expect(h.banners[0]?.disabled).toBe(true);
 });
 
+it('asks for nights and each combined destination and downloads the matching template', () => {
+  h.states = [
+    true,
+    undefined,
+    {},
+    undefined,
+    undefined,
+    '',
+    false,
+    { mode: 'DATED', nights: 7, combined: true, destinationNights: [2, 2, 3] },
+  ];
+  const html = renderToStaticMarkup(
+    <CharterExcelPricing
+      {...props}
+      session={{
+        ...props.session,
+        user: {
+          ...props.session.user,
+          permissions: ['package_pricing.period.manage'],
+        },
+      }}
+    />,
+  );
+  expect(html).toContain('تعداد شب اقامت');
+  expect(html).toContain('تعداد شب مقصد 3');
+  expect(html).toContain('destinationCount=3');
+  expect(html).toContain('تور ترکیبی با قیمت مشترک اقامت‌ها');
+});
+
 it('opens saved prices directly and exposes their amount fields to pricing managers', () => {
   h.states = [false, undefined, {}, undefined, { version: 4, rows: [row] }];
   const html = renderToStaticMarkup(

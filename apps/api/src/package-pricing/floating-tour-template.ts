@@ -30,22 +30,28 @@ const cell = (column: number, row: number, value: string, style: number) =>
 export function buildFloatingTourTemplate(
   tour: TourPackageInputV1,
   destinationCount?: number,
+  charter = false,
 ): Uint8Array {
+  const selectedColumns = charter
+    ? columns.filter((column) => column !== 'departure_date')
+    : columns;
   const count =
     destinationCount ??
     (tour.details?.isCombined
       ? Math.max(2, tour.details.destinations?.length ?? 0)
       : 1);
-  const header = `<row r="1" ht="32" customHeight="1">${columns.map((name, index) => cell(index, 1, name, 1)).join('')}</row>`;
+  const header = `<row r="1" ht="32" customHeight="1">${selectedColumns.map((name, index) => cell(index, 1, name, 1)).join('')}</row>`;
   const rows = Array.from({ length: count }, (_, index) => {
     const row = index + 2;
-    return `<row r="${row}" ht="28" customHeight="1">${columns.map((_, column) => cell(column, row, '', 2)).join('')}</row>`;
+    return `<row r="${row}" ht="28" customHeight="1">${selectedColumns.map((_, column) => cell(column, row, '', 2)).join('')}</row>`;
   }).join('');
   const ranges =
     count > 1
       ? [
-          0,
-          ...columns.map((_, index) => index).filter((index) => index >= 5),
+          ...(charter ? [] : [0]),
+          ...selectedColumns
+            .map((_, index) => index)
+            .filter((index) => index >= selectedColumns.indexOf('DBL')),
         ].map(
           (column) =>
             `<mergeCell ref="${String.fromCharCode(65 + column)}2:${String.fromCharCode(65 + column)}${count + 1}"/>`,
@@ -56,15 +62,17 @@ export function buildFloatingTourTemplate(
     'نام هتل، نوع اتاق و خدمات هر اقامت را در یک ردیف، به ترتیب مقصدهای تور وارد کنید.',
     'در تور ترکیبی، قیمت کل ترکیب را فقط یک‌بار در سلول ادغام‌شده بنویسید؛ قیمت هر اقامت جدا نیست.',
     'برای ترکیب جدید، تمام ردیف‌های ترکیب و ادغام سلول‌های آن را کپی کنید.',
-    'تاریخ حرکت مانند 2027-01-12 یا 1405/10/22 است؛ در حالت ویژه ماه خالی بماند.',
+    charter
+      ? 'تاریخ حرکت از بلیت نوبت چارتر خوانده می‌شود؛ ستون departure_date در فایل قدیمی نادیده گرفته می‌شود.'
+      : 'تاریخ حرکت مانند 2027-01-12 یا 1405/10/22 است؛ در حالت ویژه ماه خالی بماند.',
     'مبلغ بدون واحد، تومان است. برای ارز از EUR یا USD یا TRY و برای ریال از IRR استفاده کنید.',
     'نمونه مبلغ چندارزی: 300 EUR + 5000000 IRR. گروه بدون قیمت را خالی بگذارید.',
     'قیمت پرواز در ستون flight per person طبق قواعد واردکننده به قیمت اقامت اضافه می‌شود؛ قیمت نهاییِ شامل پرواز را با ستون پرواز خالی وارد کنید.',
     'کمیسیون در ستون commission جدا از قیمت فروش ثبت می‌شود.',
     'ثبت نهایی فقط پس از بررسی پیش‌نمایش انجام می‌شود.',
   ];
-  const sheet = (data: string, extra = '') =>
-    `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="14" width="23" customWidth="1"/></cols><sheetData>${data}</sheetData>${extra}</worksheet>`;
+  const sheet = (data: string, extra = '', rtl = true) =>
+    `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="${rtl ? 1 : 0}"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="14" width="23" customWidth="1"/></cols><sheetData>${data}</sheetData>${extra}</worksheet>`;
   const files: Record<string, string> = {
     '[Content_Types].xml':
       '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
@@ -81,6 +89,7 @@ export function buildFloatingTourTemplate(
       ranges.length
         ? `<mergeCells count="${ranges.length}">${ranges.join('')}</mergeCells>`
         : '',
+      !charter,
     ),
     'xl/worksheets/sheet2.xml': sheet(
       guide
