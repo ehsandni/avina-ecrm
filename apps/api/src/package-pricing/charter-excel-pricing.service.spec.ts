@@ -195,6 +195,46 @@ it('rejects full flights, a non-charter return, and missing pricing permission',
   ).rejects.toThrow();
 });
 
+it('saves edited Excel amounts and updates the catalog without uploading the workbook again', async () => {
+  const { service, prices } = fixture();
+  const bytes = workbook();
+  const preview = await service.preview(tour.id, bytes, {}, actor);
+  const index = preview.rows[0]!.prices.double!.findIndex(
+    (price) => price.currency === 'EUR',
+  );
+  const price = { row: 0, group: 'double', index };
+  const saved = await service.commit(
+    tour.id,
+    bytes,
+    {},
+    preview.digest,
+    actor,
+    [{ ...price, amount: '110.25' }],
+  );
+  expect(saved.rows[0]?.prices.double?.[index]?.amount).toBe('110.25');
+  await expect(service.edit(tour.id, 0, [], actor)).rejects.toThrow();
+  await expect(
+    service.edit(tour.id, 1, [{ ...price, amount: '-1' }], actor),
+  ).rejects.toThrow('قیمت فروش معتبر نیست.');
+  const result = await service.edit(
+    tour.id,
+    1,
+    [{ ...price, amount: '120' }],
+    actor,
+  );
+  expect(result.version).toBe(2);
+  expect(result.rows[0]?.prices.double?.[index]?.amount).toBe('120');
+  const catalog = await service.catalog(tour);
+  expect(
+    catalog.some((sale) =>
+      sale.prices.some(
+        (money) => money.currencyCode === 'EUR' && money.amount === '240.00',
+      ),
+    ),
+  ).toBe(true);
+  expect(prices.create).toHaveBeenCalledTimes(2);
+});
+
 it('previews an unassigned room without writing and publishes using the assigned room ID', async () => {
   const { service, directory, tx } = fixture(tour, [], []);
   const bytes = workbook();
@@ -347,12 +387,20 @@ it('stores combined city stays from Excel with each configured night count and t
     ['city-two', 3],
   ]);
   await expect(
-    f.service.commit(tour.id, bytes, {}, preview.digest, actor, {
+    f.service.commit(tour.id, bytes, {}, preview.digest, actor, undefined, {
       ...options,
       destinationNights: [3, 2],
     }),
   ).rejects.toThrow('پیش‌نمایش');
-  await f.service.commit(tour.id, bytes, {}, preview.digest, actor, options);
+  await f.service.commit(
+    tour.id,
+    bytes,
+    {},
+    preview.digest,
+    actor,
+    undefined,
+    options,
+  );
   const sales = await f.service.catalog(tour);
   expect(
     sales[0]!.stays?.map((stay) => [stay.cityId, stay.checkIn, stay.checkOut]),

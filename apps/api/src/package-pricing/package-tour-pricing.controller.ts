@@ -28,7 +28,7 @@ import { PackageTourPricingService } from './package-tour-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
 const excelUpload = FileInterceptor('file', {
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 3 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 4 },
   fileFilter: (_req, file, done) =>
     done(null, /\.xlsx$/i.test(file.originalname)),
 });
@@ -76,10 +76,11 @@ export class PackageTourPricingController {
   @RequirePermissions('package_pricing.read')
   async charterTemplate(
     @Param('tourId', ParseUUIDPipe) tourId: string,
+    @Query('destinationCount') count: string | undefined,
     @Req() req: AuthenticatedRequest,
   ) {
     return new StreamableFile(
-      await this.charterExcel.template(tourId, req.actor),
+      await this.charterExcel.template(tourId, req.actor, count),
       {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         disposition: 'attachment; filename="charter-tour-price.xlsx"',
@@ -116,7 +117,13 @@ export class PackageTourPricingController {
   charterPublish(
     @Param('tourId', ParseUUIDPipe) tourId: string,
     @UploadedFile() file: { buffer: Buffer } | undefined,
-    @Body() body: { selections?: string; digest?: string; options?: string },
+    @Body()
+    body: {
+      selections?: string;
+      digest?: string;
+      edits?: string;
+      options?: string;
+    },
     @Req() req: AuthenticatedRequest,
   ) {
     const { bytes, selections, options } = charterFile(
@@ -124,13 +131,35 @@ export class PackageTourPricingController {
       body.selections,
       body.options,
     );
+    let edits: unknown;
+    try {
+      edits = body.edits === undefined ? undefined : JSON.parse(body.edits);
+    } catch {
+      throw new BadRequestException('قیمت فروش معتبر نیست.');
+    }
     return this.charterExcel.commit(
       tourId,
       bytes,
       selections,
       body.digest ?? '',
       req.actor,
+      edits,
       options,
+    );
+  }
+
+  @Post(':tourId/charter-excel/prices')
+  @RequirePermissions('package_pricing.period.manage')
+  charterEdit(
+    @Param('tourId', ParseUUIDPipe) tourId: string,
+    @Body() body: { version?: number; edits?: unknown },
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.charterExcel.edit(
+      tourId,
+      body?.version,
+      body?.edits,
+      req.actor,
     );
   }
 

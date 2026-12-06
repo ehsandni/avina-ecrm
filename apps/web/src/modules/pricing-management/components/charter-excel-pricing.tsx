@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type {
+  FloatingTourGroup,
   FloatingTourImportPreview,
   FloatingTourImportOptions,
   FloatingTourSaleRow,
@@ -23,15 +24,21 @@ const errorText = (error: unknown) =>
 export function CharterExcelPricing(props: {
   tour: TourDepartureV1;
   session: LoginResponse;
+  allowImport?: boolean;
+  onExcelModeChange?: (active: boolean) => void;
 }) {
   return <CharterExcelPricingForm key={props.tour.id} {...props} />;
 }
 function CharterExcelPricingForm({
   tour,
   session,
+  allowImport = true,
+  onExcelModeChange,
 }: {
   tour: TourDepartureV1;
   session: LoginResponse;
+  allowImport?: boolean;
+  onExcelModeChange?: (active: boolean) => void;
 }) {
   const [enabled, setEnabled] = useState(false);
   const [file, setFile] = useState<File>();
@@ -67,6 +74,7 @@ function CharterExcelPricingForm({
       );
     } else delete next.destinationNights;
     setOptions(next);
+    setEdits({});
     setPreview(undefined);
     setSelections({});
     setError('');
@@ -79,19 +87,28 @@ function CharterExcelPricingForm({
       (!!options.destinationNights &&
         options.destinationNights.length >= 2 &&
         options.destinationNights.every((n) => Number.isInteger(n) && n > 0)));
+  const [edits, setEdits] = useState<
+    Record<
+      string,
+      { row: number; group: FloatingTourGroup; index: number; amount: string }
+    >
+  >({});
+  const saved = Boolean(published?.rows.length);
+  const excelMode = saved || enabled;
   const canManage = session.user.permissions.includes(
     'package_pricing.period.manage',
   );
 
   useEffect(() => {
-    if (!enabled) return;
     let active = true;
     void packagePricingApi.charterExcelPrices(tour.id, session).then(
       (value) => {
-        if (active)
+        if (active) {
+          if (value.rows.length) onExcelModeChange?.(true);
           setPublished((current) =>
             current && current.version > value.version ? current : value,
           );
+        }
       },
       (error: unknown) => {
         if (active) setError(errorText(error));
@@ -100,7 +117,7 @@ function CharterExcelPricingForm({
     return () => {
       active = false;
     };
-  }, [enabled, session, tour.id]);
+  }, [session, tour.id, onExcelModeChange]);
 
   async function submit(digest?: string) {
     if (
@@ -120,12 +137,16 @@ function CharterExcelPricingForm({
         selections,
         session,
         digest,
+        Object.values(edits),
         options,
       );
+      setEdits({});
       if ('digest' in result) setPreview(result);
       else {
         setPublished(result);
+        onExcelModeChange?.(true);
         setPreview(undefined);
+        setFile(undefined);
       }
     } catch (error) {
       setError(errorText(error));
@@ -135,6 +156,45 @@ function CharterExcelPricingForm({
     }
   }
 
+  function priceInput(
+    row: number,
+    group: FloatingTourGroup,
+    index: number,
+    amount: string,
+  ) {
+    const key = `${row}:${group}:${index}`;
+    return {
+      value: edits[key]?.amount ?? amount,
+      disabled: busy,
+      onChange: (value: string) =>
+        setEdits((current) => ({
+          ...current,
+          [key]: { row, group, index, amount: value },
+        })),
+    };
+  }
+
+  async function savePrices() {
+    if (!published || busy || !canManage || !Object.keys(edits).length) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await packagePricingApi.charterExcelEdit(
+        tour.id,
+        published.version,
+        Object.values(edits),
+        session,
+      );
+      setPublished(result);
+      setEdits({});
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!allowImport && !saved) return null;
   const matches = preview?.hotelMatches ?? [];
   const apiBase = getPublicApiBaseUrl();
   return (
@@ -142,13 +202,16 @@ function CharterExcelPricingForm({
       <label className="flex items-center gap-2 text-sm font-bold">
         <input
           type="checkbox"
-          checked={enabled}
-          disabled={busy}
-          onChange={(event) => setEnabled(event.target.checked)}
+          checked={excelMode}
+          disabled={busy || saved}
+          onChange={(event) => {
+            setEnabled(event.target.checked);
+            onExcelModeChange?.(event.target.checked);
+          }}
         />
         ورود با اکسل
       </label>
-      {enabled && (
+      {excelMode && (
         <>
           <p className="text-sm text-muted-foreground">
             قیمت فروش را در قالب اکسل وارد کنید؛ تاریخ حرکت از بلیت همین نوبت
@@ -176,98 +239,107 @@ function CharterExcelPricingForm({
               دانلود قالب قیمت تور
             </a>
           )}
-          <div className="grid gap-4 rounded-xl border p-4">
-            <label className="grid gap-2">
-              تعداد شب اقامت
-              <Input
-                aria-label="تعداد شب اقامت"
-                type="number"
-                min={1}
-                max={365}
-                value={options.nights || ''}
-                readOnly={!!options.combined}
-                disabled={busy || !canManage}
-                onChange={(event) =>
-                  patch({ nights: Number(event.target.value) })
-                }
-              />
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={!!options.combined}
-                disabled={busy || !canManage}
-                onChange={(event) => patch({ combined: event.target.checked })}
-              />
-              تور ترکیبی با قیمت مشترک اقامت‌ها
-            </label>
-            {options.combined && (
-              <>
-                <label>
-                  تعداد مقصد
-                  <NativeSearchSelect
-                    aria-label="تعداد مقصد"
-                    value={options.destinationNights?.length ?? 2}
-                    disabled={busy || !canManage}
-                    onChange={(event) =>
-                      patch({
-                        destinationNights: Array.from(
-                          { length: Number(event.target.value) },
-                          (_, index) => options.destinationNights?.[index] ?? 0,
+          {canManage && allowImport && (
+            <div className="grid gap-4 rounded-xl border p-4">
+              <label className="grid gap-2">
+                تعداد شب اقامت
+                <Input
+                  aria-label="تعداد شب اقامت"
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={options.nights || ''}
+                  readOnly={!!options.combined}
+                  disabled={busy || !canManage}
+                  onChange={(event) =>
+                    patch({ nights: Number(event.target.value) })
+                  }
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={!!options.combined}
+                  disabled={busy || !canManage}
+                  onChange={(event) =>
+                    patch({ combined: event.target.checked })
+                  }
+                />
+                تور ترکیبی با قیمت مشترک اقامت‌ها
+              </label>
+              {options.combined && (
+                <>
+                  <label>
+                    تعداد مقصد
+                    <NativeSearchSelect
+                      aria-label="تعداد مقصد"
+                      value={options.destinationNights?.length ?? 2}
+                      disabled={busy || !canManage}
+                      onChange={(event) =>
+                        patch({
+                          destinationNights: Array.from(
+                            { length: Number(event.target.value) },
+                            (_, index) =>
+                              options.destinationNights?.[index] ?? 0,
+                          ),
+                        })
+                      }
+                    >
+                      {Array.from({ length: 9 }, (_, i) => i + 2).map(
+                        (count) => (
+                          <option key={count} value={count}>
+                            {count}
+                          </option>
                         ),
-                      })
-                    }
-                  >
-                    {Array.from({ length: 9 }, (_, i) => i + 2).map((count) => (
-                      <option key={count} value={count}>
-                        {count}
-                      </option>
-                    ))}
-                  </NativeSearchSelect>
-                </label>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {(options.destinationNights ?? [0, 0]).map(
-                    (nights, index) => (
-                      <label key={index}>
-                        تعداد شب مقصد {index + 1}
-                        <Input
-                          aria-label={`تعداد شب مقصد ${index + 1}`}
-                          type="number"
-                          min={1}
-                          max={365}
-                          value={nights || ''}
-                          disabled={busy || !canManage}
-                          onChange={(event) =>
-                            patch({
-                              destinationNights: (
-                                options.destinationNights ?? [0, 0]
-                              ).map((old, i) =>
-                                i === index ? Number(event.target.value) : old,
-                              ),
-                            })
-                          }
-                        />
-                      </label>
-                    ),
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  شهر هر مقصد از هتل داخل اکسل خوانده می‌شود؛ ترتیب ردیف‌ها باید
-                  با ترتیب مقصدها برابر باشد.
-                </p>
-              </>
-            )}
-            <p className="text-sm text-muted-foreground">
-              جمع شب‌های اقامت باید با فاصله رفت و برگشت بلیت برابر باشد:{' '}
-              {tripNights} شب.
-            </p>
-            {!validOptions && (
-              <p role="alert" className="text-sm text-destructive">
-                تعداد شب‌های اقامت را مطابق بلیت تکمیل کنید.
+                      )}
+                    </NativeSearchSelect>
+                  </label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(options.destinationNights ?? [0, 0]).map(
+                      (nights, index) => (
+                        <label key={index}>
+                          تعداد شب مقصد {index + 1}
+                          <Input
+                            aria-label={`تعداد شب مقصد ${index + 1}`}
+                            type="number"
+                            min={1}
+                            max={365}
+                            value={nights || ''}
+                            disabled={busy || !canManage}
+                            onChange={(event) =>
+                              patch({
+                                destinationNights: (
+                                  options.destinationNights ?? [0, 0]
+                                ).map((old, i) =>
+                                  i === index
+                                    ? Number(event.target.value)
+                                    : old,
+                                ),
+                              })
+                            }
+                          />
+                        </label>
+                      ),
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    شهر هر مقصد از هتل داخل اکسل خوانده می‌شود؛ ترتیب ردیف‌ها
+                    باید با ترتیب مقصدها برابر باشد.
+                  </p>
+                </>
+              )}
+              <p className="text-sm text-muted-foreground">
+                جمع شب‌های اقامت باید با فاصله رفت و برگشت بلیت برابر باشد:{' '}
+                {tripNights} شب.
               </p>
-            )}
-          </div>
-          {canManage && (
+              {!validOptions && (
+                <p role="alert" className="text-sm text-destructive">
+                  تعداد شب‌های اقامت را مطابق بلیت تکمیل کنید.
+                </p>
+              )}
+            </div>
+          )}
+          {canManage && allowImport && (
             <label className="grid gap-2 text-sm font-semibold">
               فایل قیمت فروش
               <Input
@@ -278,6 +350,7 @@ function CharterExcelPricingForm({
                   setFile(event.target.files?.[0]);
                   setPreview(undefined);
                   setSelections({});
+                  setEdits({});
                   setError('');
                 }}
               />
@@ -316,7 +389,7 @@ function CharterExcelPricingForm({
               </NativeSearchSelect>
             </label>
           ))}
-          {canManage && (
+          {canManage && allowImport && (
             <Button
               className="w-fit"
               variant="outline"
@@ -340,7 +413,12 @@ function CharterExcelPricingForm({
                   ))}
                 </ul>
               )}
-              <FloatingPriceRows rows={preview.rows} showSource exactMoney />
+              <FloatingPriceRows
+                rows={preview.rows}
+                showSource
+                exactMoney
+                {...(canManage ? { priceInput } : {})}
+              />
               <ExcelPackageBanner
                 tour={tour.package}
                 rows={preview.rows}
@@ -357,7 +435,7 @@ function CharterExcelPricingForm({
                 }
                 onClick={() => void submit(preview.digest)}
               >
-                ثبت نهایی قیمت فروش چارتر
+                ثبت
               </Button>
             </>
           )}
@@ -366,7 +444,22 @@ function CharterExcelPricingForm({
               <h3 className="font-bold" role="status">
                 قیمت فروش چارتر ثبت شد · نسخه {published.version}
               </h3>
-              <FloatingPriceRows rows={published.rows} showSource exactMoney />
+              <FloatingPriceRows
+                rows={published.rows}
+                showSource
+                exactMoney
+                {...(canManage && !preview?.digest ? { priceInput } : {})}
+              />
+              {canManage && !preview?.digest && (
+                <Button
+                  type="button"
+                  className="w-fit"
+                  disabled={busy || !Object.keys(edits).length}
+                  onClick={() => void savePrices()}
+                >
+                  ثبت
+                </Button>
+              )}
               <ExcelPackageBanner
                 tour={tour.package}
                 rows={published.rows}
