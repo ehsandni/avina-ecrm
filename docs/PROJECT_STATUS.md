@@ -1,3 +1,7 @@
+## ترتیب کشورها در تعریف بلیط — ۲۰۲۶-۱۲-۰۶
+
+در فهرست اولیهٔ کشور مبدأ و مقصد، ایران و ترکیه به ترتیب در اولویت هستند. جست‌وجو همچنان از اطلاعات پایه انجام می‌شود.
+
 ## اتصال تراز به گردش حساب — ۲۰۲۶-۱۲-۰۶
 
 گزارش تراز و گردش از یک مبنا برای اسناد قطعی دفتر، دوره، نوع سند و تفصیلی استفاده می‌کنند. عنوان گروه، کل و معین گردش همان حساب را باز می‌کند و شمارهٔ سند به آرتیکل انتخاب‌شده می‌رسد. آزمون پایگاه مستقل، گردش و مانده را با ردیف‌های قطعی منابع مالی تطبیق می‌دهد. گزارش فقط خواندنی است و به تبدیل یا ثبت مجدد اطلاعات قبلی نیاز ندارد.
@@ -11018,6 +11022,8 @@ PC-C: The read-only Nora sales receipt status report uses Sales actor scope inde
 PC-C: The finance document-delivery queue reads current authorization revisions by contract independently of fiscal year. Changes to authorization remain fiscal-year guarded.
 
 Nora reports globally defined roles and master organizations once under shared ownership, keeping unresolved ownership distinct.
+
+Ticket Catalog capacity-only revisions now allow existing tour links and live capacity holds. The offer lock protects the minimum capacity owed to active allocations and holds during edits.
 
 PC-B: Marketing lead details retrieve the selected phone on demand for sensitive-contact readers within their permitted branches. The version row is removed. Lead lists continue to use their existing summary response. Focused API and Web tests passed (54).
 

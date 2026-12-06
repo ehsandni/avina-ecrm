@@ -32,6 +32,8 @@ function setup(patch = {}) {
     destinationId: offer.destinationId,
     carrierName: offer.carrierName,
     serviceNumber: offer.serviceNumber,
+    departureAt: new Date(offer.departureAt),
+    arrivalAt: new Date(offer.arrivalAt),
     cabinClassCode: offer.cabinClassCode,
     totalCapacity: offer.totalCapacity,
     capacityAllocations: [],
@@ -665,11 +667,58 @@ describe('published ticket revision', () => {
     expect(tx.ticketPublishedOffer.update).not.toHaveBeenCalled();
   });
   it.each(['capacityHolds', 'tourOutboundDepartures', 'tourReturnDepartures'])(
+    'allows a capacity-only revision with linked %s',
+    async (key) => {
+      const { tx, service } = setup({
+        [key]: [{ id: 'linked', quantity: 3 }],
+        capacityAllocations: [{ quantity: 4 }],
+      });
+      await expect(
+        service.revise(
+          id,
+          {
+            expectedVersion: 1,
+            offer: { ...offer, totalCapacity: 7, saleRoutes: [] },
+          },
+          actor,
+        ),
+      ).resolves.toEqual({ data: { id, version: 2 } });
+      const update = tx.ticketPublishedOffer.update.mock.calls[0]?.[0];
+      expect(update).toMatchObject({
+        where: { id },
+        data: { totalCapacity: 7 },
+      });
+      expect(update?.data).not.toHaveProperty('saleRoutes');
+      expect(tx.ticketOfferAudit.create).toHaveBeenCalledOnce();
+    },
+  );
+  it('rejects a reduction below sold seats plus live holds', async () => {
+    const { tx, service } = setup({
+      capacityAllocations: [{ quantity: 4 }],
+      capacityHolds: [{ quantity: 3 }],
+    });
+    await expect(
+      service.revise(
+        id,
+        { expectedVersion: 1, offer: { ...offer, totalCapacity: 6 } },
+        actor,
+      ),
+    ).rejects.toThrow('صندلی‌های فروخته‌شده و رزروشده');
+    expect(tx.ticketPublishedOffer.update).not.toHaveBeenCalled();
+  });
+  it.each(['capacityHolds', 'tourOutboundDepartures', 'tourReturnDepartures'])(
     'protects existing %s',
     async (key) => {
-      const { tx, service } = setup({ [key]: [{ id: 'linked' }] });
+      const { tx, service } = setup({ [key]: [{ id: 'linked', quantity: 3 }] });
       await expect(
-        service.revise(id, { expectedVersion: 1, offer }, actor),
+        service.revise(
+          id,
+          {
+            expectedVersion: 1,
+            offer: { ...offer, totalCapacity: 45, serviceNumber: 'OTHER' },
+          },
+          actor,
+        ),
       ).rejects.toThrow('تعیین تکلیف');
       expect(tx.ticketPublishedOffer.update).not.toHaveBeenCalled();
     },

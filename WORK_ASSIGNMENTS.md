@@ -1,3 +1,7 @@
+## TICKET-COUNTRY-PRIORITY-1206 / PC-A
+
+Country picker ordering in ticket definition. Scoped to the ticket-catalog reference picker.
+
 ## WEBSITE-FLOATING-PUBLICATION-KIND-1206 / IN PROGRESS
 
 User authorizes fixing the live floating-tour publication failure. Reserve only the new additive publication-kind constraint migration, its PostgreSQL preservation regression, the bounded CI step and this task's notes. Live read-only inspection confirms the old two-kind check remains despite the floating-period migration. No model fields, dependencies, operational records or other pending migrations are changed. See [the task note](docs/tasks/WEBSITE-FLOATING-PUBLICATION-KIND-1206.md).
@@ -81,6 +85,10 @@ Workbench assembly includes workbench.module.ts and a read-only source-ID check 
 ## NORA-HOTEL-RESERVATION-REPORTS-1129 — PC-C — RELEASED (#1983)
 
 Reserve the shared Sales hotel-pair measure in sales-dashboard-activity.public.ts and sales-finalized-hotels.ts, and the opt-in Sales contract list projection in packages/contracts/src/sales/index.ts and apps/api/src/sales/sales.service.ts with the Nora Web records intent, read model, tests, labels, inventory fingerprints and handoff. Reuse the dashboard definition of a distinct hotel per finalized contract, scoped by native Sales permissions and the current company and branches. Production reporting acceptance. No migration or dependency change.
+
+## LINKED-TICKET-CAPACITY-1206 — PC-A
+
+Reserve the Ticket Catalog published-offer revision guard and focused tests on `codex/pc-a-linked-ticket-capacity-1206`. Capacity-only edits may retain a connected tour or live hold while keeping total capacity at or above the existing allocation and hold count under the offer lock. No schema or deployment changes.
 
 ## NORA-REGISTERED-OWNER-COVERAGE-1129 — PC-C — RELEASED (#1982)
 
