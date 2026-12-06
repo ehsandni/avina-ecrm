@@ -13,6 +13,7 @@ export async function websiteAirlineDirectory(
   const rows = new Map<string, MasterDataRecord>();
   for (let page = 1; page <= 10; page++) {
     const result = await references.list('airlines', {
+      search: '',
       status: 'active',
       sortBy: 'name',
       sortDirection: 'asc',
