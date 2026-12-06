@@ -1,3 +1,7 @@
+## CHARTER-WEBSITE-LIST-1206 / PC-A
+
+Website publication candidates for charter departures with current Excel sale prices and focused regression coverage.
+
 ## CHARTER-EXCEL-ROOM-TYPES-1206 / PC-A
 
 Charter Excel sale price import and its scoped Master Data room assignment operation. No schema or permission changes.
