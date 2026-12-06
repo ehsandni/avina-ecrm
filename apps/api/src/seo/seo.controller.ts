@@ -125,7 +125,13 @@ export class SeoController {
   async saveDraft(
     @Req() r: AuthenticatedRequest,
     @Param('site') site: CommerceSite,
-    @Body() input: { article?: unknown; requestId?: string },
+    @Body()
+    input: {
+      article?: unknown;
+      requestId?: string;
+      sourceJobId?: string;
+      expectedVersion?: string;
+    },
     @Headers('x-rubi-seo') marker?: string,
   ) {
     writeHeader(marker);
@@ -133,7 +139,19 @@ export class SeoController {
     const draft = authoredDraft(input?.article);
     return this.jobs.enqueue(r.actor, site, {
       action: 'compose',
-      requestId: input.requestId ?? authoredRequestId(draft),
+      requestId:
+        input.requestId ??
+        authoredRequestId(
+          draft,
+          input.sourceJobId && input.expectedVersion
+            ? {
+                sourceJobId: input.sourceJobId,
+                expectedVersion: input.expectedVersion,
+              }
+            : undefined,
+        ),
+      sourceJobId: input.sourceJobId,
+      expectedVersion: input.expectedVersion,
       message: draft.title,
       article: input.article,
     });

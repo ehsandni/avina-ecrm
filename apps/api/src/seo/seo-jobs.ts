@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { authoredDraft } from './seo-authored';
+import { authoredDraft, privateEditorialRevision } from './seo-authored';
 import { workflow } from './seo-providers';
 import { randomUUID } from 'node:crypto';
 import {
@@ -273,7 +273,12 @@ export class SeoJobs {
         throw new BadRequestException();
     }
     if (input.article !== undefined) {
-      if (input.action !== 'compose' || input.sourceJobId || input.resourceId)
+      if (
+        input.action !== 'compose' ||
+        input.resourceId ||
+        input.url ||
+        Boolean(input.sourceJobId) !== Boolean(input.expectedVersion)
+      )
         throw new BadRequestException();
       payload.article = authoredDraft(input.article);
     }
@@ -328,7 +333,19 @@ export class SeoJobs {
           !Array.isArray(src.result?.findings)
         )
           throw new BadRequestException();
-      } else await this.source({ site, branch_id: cfg.branchId, payload });
+      } else {
+        const { source, item } = await this.source({
+          site,
+          branch_id: cfg.branchId,
+          payload,
+        });
+        if (input.article !== undefined)
+          privateEditorialRevision(
+            source.state,
+            source.result?.reviewable,
+            item,
+          );
+      }
     }
     const approval = input.action === 'publish' || input.action === 'rollback';
     if (approval) {

@@ -1,3 +1,4 @@
+import { privateEditorialRevision } from './seo-authored';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { IamService } from '../iam/iam.service';
@@ -831,6 +832,12 @@ export class SeoExecutor {
     const source = job.payload.sourceJobId ? await this.jobs.source(job) : null;
     const items = job.payload.article ? [] : await inventory(job.site);
     let g = job.plan?.generation as Generation | undefined;
+    if (source && job.payload.article)
+      privateEditorialRevision(
+        source.source.state,
+        source.source.result?.reviewable,
+        source.item,
+      );
     if (!g && job.payload.article) {
       const draft = job.payload.article as Record<string, unknown>;
       const { revision } = await this.catalog(job);
