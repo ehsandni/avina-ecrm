@@ -1,4 +1,5 @@
 import { SettingsRuntimeService } from '../settings/settings-runtime.service';
+import { websiteAirlineDirectory } from './airline-directory';
 import { ContractCompanyScope } from '../sales/contract-company-scope.public';
 import {
   websiteInstallmentPolicy,
@@ -205,6 +206,12 @@ export class SiteCommerceService {
   private scoped(site: string, actor: AuthenticatedActor) {
     const binding = siteBinding(site, actor);
     return { ...actor, branchIds: [binding.branchId] };
+  }
+
+  airlineDirectory(site: string, actor: AuthenticatedActor) {
+    const scoped = this.scoped(site, actor);
+    if (site !== 'nss') throw new ForbiddenException();
+    return websiteAirlineDirectory(scoped, this.references, this.documents);
   }
 
   async withdrawProfile(
