@@ -1,3 +1,7 @@
+## FIN-DETAIL-TYPES-STAFF-1206 — PC-D — VERIFIED
+
+Reserve the four FIN-CODING-001 detail-type setup definitions, their legacy-ledger repair, the STAFF title form and owner validation, focused regression tests, and handoff. The owner reported missing type choices across the three financial companies and a disabled title-kind choice. Add only missing predefined types through the existing Finance setup logic. Existing codes, titles, references and journals are preserved. No schema, migration or dependency change. The owner clarified that the site option must be enabled. Both person and site titles are allowed under the existing personnel detail type.
+
 ## FIN-FINAL-ACCEPTANCE-06 — PC-D — finance
 
 Delivered the finance-only reporting fixes, scoped export and reconciliation checks, and isolated evidence. [Final acceptance and remaining gates](docs/tasks/FIN-FINAL-ACCEPTANCE-06.md). Reservation released.

@@ -120,7 +120,6 @@ function StaffDetailOwnerDialog({ initial, run, onClose, onSelected }: Props) {
                 type="radio"
                 name="staff-kind"
                 checked={isSite}
-                disabled={initial?.attributes.staffKind !== 'site'}
                 onChange={() => setKind('site')}
               />
               سایت

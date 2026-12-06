@@ -1,3 +1,7 @@
+## نوع‌های تفصیلی سه شرکت و عنوان سایت — ۲۰۲۶-۱۲-۰۶
+
+چهار تعریف کدینگ جاافتاده به جهان باستان و قسطی‌رو اضافه شد. هر سه دفتر ۱۴ نوع تفصیلی دارند. پشتیبان و مقایسه مقادیر قبلی، حفظ ۵۲ تنظیم موجود را تأیید کرد. مالک، فعال‌شدن سایت در فرم پرسنل را تأیید کرد و منع رابط و سرور برداشته شد. ۳۳ آزمون واحد، ۹ آزمون پایگاه مستقل و تعامل واقعی Chrome موفق بودند. [شرح اصلاح و دامنه آزمون](tasks/FIN-DETAIL-TYPES-STAFF-1206.md)
+
 ## Linked Search Console reports for three storefronts (PC-B, 2026-12-05)
 
 The three verified Search Console domains are linked to their matching GA4 web streams. The SEO report can read Google Search clicks, impressions, click-through rate and average position for public landing pages through each confirmed link when direct Search Analytics returns an HTML 403. The report card links to the brand’s Search Console performance report for query details. Monthly reports count the pages received and keyword workflows keep missing query evidence explicit. This change uses the existing report storage.
