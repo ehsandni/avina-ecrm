@@ -137,21 +137,19 @@ export class SeoController {
     writeHeader(marker);
     authorize(r.actor, site, 'draft');
     const draft = authoredDraft(input?.article);
+    if (Boolean(input.sourceJobId) !== Boolean(input.expectedVersion))
+      throw new BadRequestException();
+    const target =
+      input.sourceJobId && input.expectedVersion
+        ? {
+            sourceJobId: input.sourceJobId,
+            expectedVersion: input.expectedVersion,
+          }
+        : undefined;
     return this.jobs.enqueue(r.actor, site, {
       action: 'compose',
-      requestId:
-        input.requestId ??
-        authoredRequestId(
-          draft,
-          input.sourceJobId && input.expectedVersion
-            ? {
-                sourceJobId: input.sourceJobId,
-                expectedVersion: input.expectedVersion,
-              }
-            : undefined,
-        ),
-      sourceJobId: input.sourceJobId,
-      expectedVersion: input.expectedVersion,
+      requestId: input.requestId ?? authoredRequestId(draft, target),
+      ...target,
       message: draft.title,
       article: input.article,
     });
