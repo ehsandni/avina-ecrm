@@ -11,7 +11,6 @@ const fixture = vi.hoisted(() => ({
   dates: [] as DatePickerProps[],
   choices: new Map<string, { onValueChange: (id: string) => void }>(),
   buttons: [] as React.ComponentProps<'button'>[],
-  flight: undefined as { flightDate: string; value: TicketOfferV1 } | undefined,
   createDeparture: vi.fn().mockResolvedValue({}),
 }));
 
@@ -37,12 +36,6 @@ vi.mock('@/modules/iam/access-context', () => ({
 }));
 vi.mock('../api/tours', () => ({
   toursApi: { createDeparture: fixture.createDeparture },
-}));
-vi.mock('@/modules/sales/components/contract-flight-editor', () => ({
-  ContractFlightEditor: (props: NonNullable<typeof fixture.flight>) => {
-    fixture.flight = props;
-    return <div />;
-  },
 }));
 vi.mock('@/modules/sales/components/sales-date-picker', () => ({
   SalesDatePicker: (props: DatePickerProps) => {
@@ -101,7 +94,6 @@ const render = () => {
   fixture.dates = [];
   fixture.choices.clear();
   fixture.buttons = [];
-  fixture.flight = undefined;
   return renderToStaticMarkup(<TourWorkspace mode="departures" compact />);
 };
 const date = (label: string) =>
@@ -128,7 +120,7 @@ beforeEach(() => {
   ] as TourPackageV1[];
   fixture.cells[9] = false; // Initial load finished.
   fixture.cells[10] = 'tour';
-  fixture.cells[16] = {
+  fixture.cells[15] = {
     out: [offer('out-10', '2026-11-10'), offer('out-11', '2026-11-11')],
     back: [
       offer('back-17', '2026-11-17', true),
@@ -175,23 +167,15 @@ it('lets users pick Gregorian dates, then matching active flights, and registers
   );
 });
 
-it('opens floating inventory on any chosen day and moves its clocks with the calendar', () => {
+it('does not offer inline floating ticket creation after selecting either date', () => {
   render();
-  expect(buttons('افزودن بلیط شناور').every((b) => b.disabled)).toBe(true);
-  date('تاریخ پرواز رفت').onChange!('2026-12-01');
+  date('تاریخ پرواز رفت').onChange!('2026-11-10');
   render();
-  const add = buttons('افزودن بلیط شناور')[0]!;
-  expect(add.disabled).toBeFalsy();
-  add.onClick!({} as React.MouseEvent<HTMLButtonElement>);
-  render();
-  expect(fixture.flight?.flightDate).toBe('2026-12-01');
-  expect(fixture.flight?.value.supplyType).toBe('FLOATING');
-  date('تاریخ پرواز رفت').onChange!('2026-12-02');
-  render();
-  expect(fixture.flight?.flightDate).toBe('2026-12-02');
-  expect(fixture.flight?.value.departureAt).toBe('2026-12-02T11:30');
-  expect(fixture.flight?.value.arrivalAt).toBe('2026-12-02T14:30');
-  expect(fixture.createDeparture).not.toHaveBeenCalled();
+  date('تاریخ پرواز برگشت').onChange!('2026-11-17');
+  const html = render();
+  expect(html).not.toContain('افزودن بلیط شناور');
+  expect(html).not.toContain('ثبت بلیط قابل فروش');
+  expect(html).toContain('روزهای دارای بلیت فعال با نقطهٔ قرمز مشخص‌اند.');
 });
 
 it('requires a new ticket selection after changing the selected day', () => {

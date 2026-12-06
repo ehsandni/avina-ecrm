@@ -13857,6 +13857,10 @@ PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and
 
 Reserve the Site Management tour summary and its group model. Owner authorizes develop merge.
 
+## PACKAGE-REMOVE-FLOATING-TICKET-1206 — PC-A
+
+Reserve the package departure forms and focused test for removing inline floating ticket creation. Owner authorizes develop merge.
+
 ## PACKAGE-TICKET-CALENDAR-DOTS-1206 — PC-A
 
 Reserve the tour departure date indicators, bounded calendar-range lookup and focused tests. Owner authorizes develop merge.

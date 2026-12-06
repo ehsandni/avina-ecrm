@@ -10,7 +10,6 @@ import type {
   BranchReference,
   MasterDataRecord,
   MasterDataResource,
-  TicketOfferCreateV1,
   TicketOfferV1,
   TourDepartureV1,
   TourPackageInputV1,
@@ -31,9 +30,7 @@ import { getPublicApiBaseUrl } from '@/lib/environment';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import { masterDataApi } from '@/modules/master-data/api/client';
 import { toursApi } from '../api/tours';
-import { ContractFlightEditor } from '@/modules/sales/components/contract-flight-editor';
 import { SalesDatePicker } from '@/modules/sales/components/sales-date-picker';
-import { floatingFlightTimes } from '@/modules/sales/model/floating-flight-times';
 import { TourDetailsForm } from './tour-details-form';
 import { defaultTourAirport, tourAirports } from './tour-airports';
 import { createTourBranches } from './tour-branches';
@@ -164,7 +161,6 @@ export function TourWorkspace({
   const editorRef = useRef<HTMLDivElement>(null);
   const departureRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState('');
-  const [repeatSource, setRepeatSource] = useState<TourDepartureV1>();
   const [dates, setDates] = useState({ start: '', end: '' });
   const [outbound, setOutbound] = useState('');
   const [returning, setReturning] = useState('');
@@ -173,10 +169,6 @@ export function TourWorkspace({
     out: TicketOfferV1[];
     back: TicketOfferV1[];
   }>({ out: [], back: [] });
-  const [flight, setFlight] = useState<{
-    direction: 'out' | 'back';
-    draft: TicketOfferCreateV1;
-  }>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
@@ -337,9 +329,7 @@ export function TourWorkspace({
     setOutbound('');
     setReturning('');
     setOffers({ out: [], back: [] });
-    setFlight(undefined);
     setDates({ start: '', end: '' });
-    setRepeatSource(undefined);
   };
   const changeDate = (direction: 'out' | 'back', day: string) => {
     const next = changeTourTicketDate(
@@ -351,62 +341,7 @@ export function TourWorkspace({
     setDates(next.dates);
     setOutbound(next.outbound);
     setReturning(next.returning);
-    setFlight((current) =>
-      current?.direction === 'back' && !next.dates.end
-        ? undefined
-        : current?.direction === direction
-          ? {
-              ...current,
-              draft: {
-                ...current.draft,
-                ...floatingFlightTimes(day, current.draft, {}),
-              },
-            }
-          : current,
-    );
   };
-  const newFlight = (direction: 'out' | 'back') => {
-    if (!pack) return;
-    const day = direction === 'out' ? dates.start : dates.end;
-    if (!day) return;
-    const source =
-      repeatSource?.packageId === pack.id
-        ? direction === 'out'
-          ? repeatSource.outbound
-          : repeatSource.returning
-        : undefined;
-    const previousDay =
-      direction === 'out' ? repeatSource?.startsOn : repeatSource?.endsOn;
-    const offset = previousDay
-      ? new Date(day).getTime() - new Date(previousDay).getTime()
-      : 0;
-    setFlight({
-      direction,
-      draft: {
-        originId: direction === 'out' ? pack.originId : pack.destinationId,
-        destinationId: direction === 'out' ? pack.destinationId : pack.originId,
-        departureAt: source
-          ? new Date(
-              new Date(source.departureAt).getTime() + offset,
-            ).toISOString()
-          : `${day}T08:00:00.000Z`,
-        arrivalAt: source
-          ? new Date(
-              new Date(source.arrivalAt).getTime() + offset,
-            ).toISOString()
-          : `${day}T11:00:00.000Z`,
-        carrierName: source?.carrierName ?? '',
-        serviceNumber: source?.serviceNumber ?? '',
-        cabinClassCode: source?.cabinClassCode ?? 'ECONOMY',
-        supplyType: 'FLOATING',
-        totalCapacity: source?.totalCapacity ?? 0,
-      },
-    });
-  };
-  const patchFlight = (patch: Partial<TicketOfferCreateV1>) =>
-    setFlight((current) =>
-      current ? { ...current, draft: { ...current.draft, ...patch } } : current,
-    );
 
   const showEditor = (item?: TourPackageV1) => {
     setDefinitionBranches(item ? [item.branchId] : branch ? [branch] : []);
@@ -461,7 +396,6 @@ export function TourWorkspace({
       return;
     }
     selectTour(item.package);
-    setRepeatSource(item);
     setDates({ start: shiftWeek(item.startsOn), end: shiftWeek(item.endsOn) });
     setRoundtrip(Boolean(item.returning));
     setNotice(
@@ -1198,117 +1132,12 @@ export function TourWorkspace({
                                 }
                           }
                         />
-                        <Button
-                          variant="outline"
-                          disabled={
-                            !pack?.originId ||
-                            !pack.destinationId ||
-                            !(direction === 'out' ? dates.start : dates.end)
-                          }
-                          onClick={() => newFlight(direction)}
-                        >
-                          افزودن بلیط شناور
-                        </Button>
                         <p className="text-xs text-muted-foreground">
-                          روزهای دارای بلیت فعال با نقطهٔ قرمز مشخص‌اند. برای
-                          افزودن بلیت شناور ابتدا تاریخ را انتخاب کنید.
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          ظرفیت بلیت شناور مستقل از ظرفیت چارتر است.
+                          روزهای دارای بلیت فعال با نقطهٔ قرمز مشخص‌اند.
                         </p>
                       </div>
                     ))}
                   </div>
-                  {flight && (
-                    <div className="space-y-3 rounded-xl bg-primary/5 p-4">
-                      <ContractFlightEditor
-                        flightDate={
-                          flight.direction === 'out' ? dates.start : dates.end
-                        }
-                        workflow="sales"
-                        airlines={references.airlines}
-                        originCityId={flight.draft.originId}
-                        destinationCityId={flight.draft.destinationId}
-                        value={flight.draft}
-                        onChange={(value) => {
-                          if (!value) setFlight(undefined);
-                          else patchFlight(value);
-                        }}
-                      />
-                      <FormField label="ظرفیت">
-                        <Input
-                          type="number"
-                          min={1}
-                          step={1}
-                          value={flight.draft.totalCapacity}
-                          onChange={(event) =>
-                            patchFlight({
-                              totalCapacity: Number(event.target.value),
-                            })
-                          }
-                        />
-                      </FormField>
-                      <Button
-                        disabled={
-                          busy ||
-                          flight.draft.totalCapacity < 1 ||
-                          !(flight.direction === 'out'
-                            ? dates.start
-                            : dates.end)
-                        }
-                        onClick={() =>
-                          void run(async () => {
-                            const utc = (value: string) =>
-                              new Date(
-                                /(?:Z|[+-]\d{2}:\d{2})$/.test(value)
-                                  ? value
-                                  : value + '+03:30',
-                              ).toISOString();
-                            const result = await toursApi.publishOffer(
-                              {
-                                ...flight.draft,
-                                supplyType: 'FLOATING',
-                                departureAt: utc(flight.draft.departureAt),
-                                arrivalAt: utc(flight.draft.arrivalAt),
-                              },
-                              pack.branchId,
-                              keyFor('offer', flight.draft),
-                            );
-                            const localDay = (value: string) =>
-                              new Intl.DateTimeFormat('sv-SE', {
-                                timeZone: 'Asia/Tehran',
-                              }).format(new Date(value));
-                            if (flight.direction === 'out') {
-                              setOutbound(result.data.id);
-                              setReturning('');
-                              setDates(
-                                tourDatesAfterOutbound(
-                                  {
-                                    departureAt: utc(flight.draft.departureAt),
-                                    arrivalAt: utc(flight.draft.arrivalAt),
-                                  },
-                                  dates.end,
-                                  roundtrip,
-                                ),
-                              );
-                            } else {
-                              setReturning(result.data.id);
-                              setDates((current) => ({
-                                ...current,
-                                end: localDay(utc(flight.draft.departureAt)),
-                              }));
-                            }
-                            setFlight(undefined);
-                            setNotice(
-                              'بلیط واقعی ثبت شد؛ برای ذخیره نوبت تور تأیید نهایی را بزنید.',
-                            );
-                          })
-                        }
-                      >
-                        ثبت بلیط قابل فروش
-                      </Button>
-                    </div>
-                  )}
                   <p className="rounded-lg bg-primary/5 p-3 text-sm">
                     ظرفیت تور از بلیط‌ها محاسبه می‌شود؛ ثبت نوبت به‌تنهایی صندلی
                     را رزرو نمی‌کند. فروش تکی و تور از همان موجودی کم می‌شوند.
