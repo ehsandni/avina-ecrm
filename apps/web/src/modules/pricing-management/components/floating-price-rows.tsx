@@ -1,4 +1,9 @@
-import { moneyUnits, type FloatingTourSaleRow } from '@nora/contracts';
+import { Input } from '@/components/ui';
+import {
+  moneyUnits,
+  type FloatingTourGroup,
+  type FloatingTourSaleRow,
+} from '@nora/contracts';
 import { floatingFlightClock } from '@/modules/sales/model/floating-flight-times';
 
 const groups = [
@@ -13,10 +18,21 @@ export function FloatingPriceRows({
   rows,
   showSource = false,
   exactMoney = false,
+  priceInput,
 }: {
   rows: FloatingTourSaleRow[];
   showSource?: boolean;
   exactMoney?: boolean;
+  priceInput?: (
+    row: number,
+    group: FloatingTourGroup,
+    index: number,
+    amount: string,
+  ) => {
+    value: string;
+    onChange: (value: string) => void;
+    disabled: boolean;
+  };
 }) {
   const amount = (items: { currency: string; amount: string }[] | undefined) =>
     items
@@ -87,9 +103,37 @@ export function FloatingPriceRows({
                   </div>
                 )}
               </td>
-              {groups.map(([g]) => (
+              {groups.map(([g, label]) => (
                 <td className="p-3" dir="ltr" key={g}>
-                  {amount(row.prices[g])}
+                  {priceInput && row.prices[g]?.length
+                    ? row.prices[g]!.map((money, index) => {
+                        const input = priceInput(i, g, index, money.amount);
+                        return (
+                          <label
+                            className="flex items-center gap-1"
+                            key={money.currency}
+                          >
+                            <Input
+                              className="min-w-24"
+                              aria-label={
+                                label +
+                                ' · ' +
+                                money.currency +
+                                ' · ' +
+                                row.sourceRows.join('، ')
+                              }
+                              inputMode="decimal"
+                              value={input.value}
+                              disabled={input.disabled}
+                              onChange={(event) =>
+                                input.onChange(event.target.value)
+                              }
+                            />
+                            {money.currency}
+                          </label>
+                        );
+                      })
+                    : amount(row.prices[g])}
                 </td>
               ))}
               <td dir="ltr">{amount(row.commission)}</td>
