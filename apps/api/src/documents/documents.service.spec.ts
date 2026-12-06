@@ -2716,4 +2716,58 @@ describe('DocumentsService security and persistence flow', () => {
       documentTitle: document.title,
     });
   });
+  it('exports only clean, non-sensitive tour brand images within the bound branch', async () => {
+    const websiteActor = {
+      ...actor,
+      permissions: [
+        'sales.contracts.create',
+      ] as AuthenticatedActor['permissions'],
+    };
+    const image = row({
+      domain: 'BRAND',
+      confidentiality: 'PUBLIC',
+      mimeType: 'image/png',
+      scanStatus: 'CLEAN',
+    });
+    repository.findDetail.mockResolvedValue(image);
+    const preview = vi
+      .spyOn(
+        service as unknown as { previewFile: () => Promise<unknown> },
+        'previewFile',
+      )
+      .mockResolvedValue({ stream: Readable.from(['image']) });
+    await service.previewWebsiteTourImage(image.id, branchId, websiteActor);
+    expect(preview).toHaveBeenCalledOnce();
+    preview.mockClear();
+    for (const invalid of [
+      row({ domain: 'FINANCE', scanStatus: 'CLEAN' }),
+      row({
+        domain: 'BRAND',
+        confidentiality: 'RESTRICTED',
+        scanStatus: 'CLEAN',
+      }),
+      row({
+        domain: 'BRAND',
+        confidentiality: 'PUBLIC',
+        mimeType: 'image/png',
+        scanStatus: 'PENDING_SCAN',
+      }),
+      row({
+        domain: 'BRAND',
+        confidentiality: 'PUBLIC',
+        mimeType: 'image/png',
+        scanStatus: 'CLEAN',
+        requiresStepUpVerification: true,
+      }),
+    ]) {
+      repository.findDetail.mockResolvedValue(invalid);
+      await expect(
+        service.previewWebsiteTourImage(image.id, branchId, websiteActor),
+      ).rejects.toThrow();
+    }
+    await expect(
+      service.previewWebsiteTourImage(image.id, 'other', websiteActor),
+    ).rejects.toThrow();
+    expect(preview).not.toHaveBeenCalled();
+  });
 });

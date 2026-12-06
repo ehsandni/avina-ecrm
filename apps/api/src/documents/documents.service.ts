@@ -1234,6 +1234,42 @@ export class DocumentsService {
     };
   }
 
+  /** Internal owner boundary: caller resolves an enabled site's attached tour image first. */
+  async previewWebsiteTourImage(
+    documentId: string,
+    branchId: string,
+    actor: AuthenticatedActor,
+  ): Promise<DocumentFileDelivery> {
+    if (
+      !canSelectForWorkflow(actor, 'sales') ||
+      !actor.branchIds.includes(branchId)
+    )
+      throw new ForbiddenException();
+    const row = await this.repository.findDetail(documentId, [branchId]);
+    if (
+      !row ||
+      row.branchId !== branchId ||
+      row.archiveStatus !== 'ACTIVE' ||
+      row.documentType.domain !== 'BRAND' ||
+      !['PUBLIC', 'INTERNAL'].includes(row.confidentiality) ||
+      row.requiresStepUpVerification ||
+      !row.currentVersion ||
+      row.currentVersion.scanStatus !== 'CLEAN' ||
+      !['image/png', 'image/jpeg'].includes(
+        row.currentVersion.detectedMimeType,
+      ) ||
+      Number(row.currentVersion.sizeBytes) < 1 ||
+      Number(row.currentVersion.sizeBytes) > 5 * 1024 * 1024
+    )
+      throw new ForbiddenException();
+    return this.previewFile(
+      row.id,
+      masterDataLogoActor(actor, 'documents.file.read'),
+      {},
+      row,
+    );
+  }
+
   /** Explicit owner-approved shared airline branding; no HTTP or general file access grant. */
   async previewWebsiteAirlineLogo(
     input: { documentId: string; airlineId: string },

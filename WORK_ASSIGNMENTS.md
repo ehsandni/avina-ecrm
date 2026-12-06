@@ -13952,3 +13952,7 @@ Allow branch-scoped image attachment in the multi-branch tour definition. Tour W
 ## CHARTER-EXCEL-MANUAL-FIELDS-1206 — PC-A
 
 Reserve charter Excel pricing UI, versioned price edits, and website publication candidates. Keep the existing branch and pricing permissions. No migration or dependency changes.
+
+## Tour photo upload and website cover — 2026-12-06
+
+Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.

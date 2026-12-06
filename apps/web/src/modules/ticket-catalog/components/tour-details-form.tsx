@@ -1,9 +1,8 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { SearchCombobox } from '@/components/ui/search-combobox';
 import type {
   BranchReference,
-  DocumentOptionsResponseV1,
   MasterDataRecord,
   TourPackageInputV1,
 } from '@nora/contracts';
@@ -22,8 +21,7 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui';
-import { DocumentUploadDialog } from '@/modules/documents/components/document-upload-dialog';
-import { documentsApi } from '@/modules/documents/api/client';
+import { TourImageUpload } from './tour-image-upload';
 
 type Details = NonNullable<TourPackageInputV1['details']>;
 type Step = NonNullable<Details['itinerary']>[number];
@@ -82,10 +80,10 @@ export function TourDetailsForm({
   airlines,
   airports,
   destinationAirports = [],
-  branches,
   branchId,
   imageBranchControl,
   onImageChange,
+  onImageBusyChange,
 }: {
   value?: Details;
   onChange: (value: Details) => void;
@@ -97,21 +95,8 @@ export function TourDetailsForm({
   branchId: string;
   imageBranchControl?: ReactNode;
   onImageChange?: (id: string | undefined) => void;
+  onImageBusyChange?: ((busy: boolean) => void) | undefined;
 }) {
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [options, setOptions] = useState<
-    DocumentOptionsResponseV1['data'] | null
-  >(null);
-  const [imageBusy, setImageBusy] = useState(false);
-  const [imageError, setImageError] = useState('');
-  const [pendingImages, setPendingImages] = useState<Record<string, string>>(
-    {},
-  );
-  const [imageNames, setImageNames] = useState<Record<string, string>>({});
-  const pendingImage = pendingImages[branchId];
-  const imageName = imageNames[branchId];
-  const setPendingImage = (id: string) =>
-    setPendingImages((current) => ({ ...current, [branchId]: id }));
   function patch(key: keyof Details, item: unknown) {
     const next = { ...value, [key]: item };
     if (item === '' || item === undefined) delete next[key];
@@ -123,32 +108,6 @@ export function TourDetailsForm({
     if (item === '' || item === undefined) delete next[key];
     steps[index] = next;
     patch('itinerary', steps);
-  }
-  async function checkImage(id: string) {
-    const { data } = await documentsApi.detail(id);
-    if (
-      data.type.domain !== 'BRAND' ||
-      data.branchId !== branchId ||
-      data.archiveStatus !== 'ACTIVE' ||
-      data.requiresStepUpVerification ||
-      !['PUBLIC', 'INTERNAL'].includes(data.confidentiality) ||
-      !['image/png', 'image/jpeg'].includes(
-        data.currentVersion.detectedMimeType,
-      )
-    )
-      throw new Error('تصویر PNG/JPEG مجاز و فعال از همین شعبه انتخاب کنید.');
-    if (
-      data.currentVersion.scanStatus !== 'CLEAN' ||
-      !data.capabilities.viewFile
-    )
-      throw new Error(
-        'تصویر بارگذاری شد؛ پس از پایان بررسی امنیتی، «بررسی دوباره تصویر» را بزنید.',
-      );
-    if (onImageChange) onImageChange(id);
-    else patch('imageDocumentId', id);
-    setImageNames((current) => ({ ...current, [branchId]: data.title }));
-    setPendingImage('');
-    setImageError('');
   }
   const numberValue = (raw: string) => (raw === '' ? undefined : Number(raw));
   return (
@@ -408,110 +367,14 @@ export function TourDetailsForm({
       >
         <h4 className="font-bold">تصویر تور</h4>
         {imageBranchControl}
-        <p className="text-xs text-muted-foreground">
-          تصویر در آرشیو امن اسناد همین شعبه ذخیره می‌شود؛ فقط PNG یا JPEG
-          تأییدشده قابل اتصال است.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!branchId || imageBusy}
-          onClick={() => {
-            setImageBusy(true);
-            void documentsApi
-              .options()
-              .then((r) => {
-                setOptions({
-                  ...r.data,
-                  documentTypes: r.data.documentTypes.filter(
-                    (type) => type.domain === 'BRAND',
-                  ),
-                  uploadPolicy: {
-                    ...r.data.uploadPolicy,
-                    allowedMimeTypes: ['image/png', 'image/jpeg'],
-                  },
-                });
-                setUploadOpen(true);
-              })
-              .catch((e: Error) => setImageError(e.message))
-              .finally(() => setImageBusy(false));
-          }}
-        >
-          بارگذاری تصویر تور
-        </Button>
-        {value.imageDocumentId && (
-          <div className="flex gap-3">
-            <a
-              className="text-primary underline"
-              href={`/documents?document=${encodeURIComponent(value.imageDocumentId)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {imageName || 'مشاهده تصویر در آرشیو'}
-            </a>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                if (onImageChange) onImageChange(undefined);
-                else patch('imageDocumentId', undefined);
-              }}
-            >
-              حذف تصویر از تعریف تور
-            </Button>
-          </div>
-        )}
-        {pendingImage && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={imageBusy}
-            onClick={() => {
-              setImageBusy(true);
-              void checkImage(pendingImage)
-                .catch((e: Error) => setImageError(e.message))
-                .finally(() => setImageBusy(false));
-            }}
-          >
-            بررسی دوباره تصویر
-          </Button>
-        )}
-        {imageError && (
-          <p role="alert" className="text-sm text-destructive">
-            {imageError}
-          </p>
-        )}
-        <DocumentUploadDialog
-          key={uploadOpen ? 'open' : 'closed'}
-          branches={branches.filter((b) => b.id === branchId)}
-          options={options}
-          open={uploadOpen}
-          onOpenChange={setUploadOpen}
-          error={imageError}
-          submitting={imageBusy}
-          onSubmit={async (form) => {
-            setImageBusy(true);
-            setImageError('');
-            try {
-              const file = form.get('file');
-              if (
-                !(file instanceof File) ||
-                !['image/png', 'image/jpeg'].includes(file.type)
-              )
-                throw new Error('فقط تصویر PNG یا JPEG انتخاب کنید.');
-              const { data } = await documentsApi.upload(form);
-              setPendingImage(data.id);
-              setUploadOpen(false);
-              await checkImage(data.id);
-              return true;
-            } catch (e) {
-              setImageError(
-                e instanceof Error ? e.message : 'بارگذاری تصویر ناموفق بود.',
-              );
-              return false;
-            } finally {
-              setImageBusy(false);
-            }
+        <TourImageUpload
+          key={branchId}
+          onBusyChange={onImageBusyChange}
+          branchId={branchId}
+          documentId={value.imageDocumentId}
+          onChange={(id) => {
+            if (onImageChange) onImageChange(id);
+            else patch('imageDocumentId', id);
           }}
         />
       </TabsContent>

@@ -1275,6 +1275,87 @@ export class SiteCommerceService {
     return { version: 1, data, airlineLogos, cancelledOrders };
   }
 
+  async tourImage(
+    site: string,
+    publicationId: string,
+    documentId: string,
+    actor: AuthenticatedActor,
+  ) {
+    const scoped = this.scoped(site, actor);
+    const row = await this.db.client.websitePublication.findFirst({
+      where: {
+        id: publicationId,
+        siteCode: site,
+        branchId: scoped.branchIds[0]!,
+        enabled: true,
+        kind: { in: ['tour', 'floating-tour'] },
+      },
+    });
+    if (!row || !this.documents) throw new NotFoundException();
+    const product =
+      row.kind === 'tour'
+        ? await this.websiteTour(row.resourceId, scoped)
+        : await this.floatingProduct(
+            row.resourceId,
+            scoped.branchIds,
+            row.periodKey,
+            false,
+          );
+    if (
+      ('isActive' in product && product.isActive === false) ||
+      ('isDeleted' in product && product.isDeleted) ||
+      product.package.publicationStatus === 'DRAFT' ||
+      product.package.details?.imageDocumentId !== documentId
+    )
+      throw new NotFoundException();
+    const file = await this.documents.previewWebsiteTourImage(
+      documentId,
+      scoped.branchIds[0]!,
+      scoped,
+    );
+    try {
+      let size = 0;
+      const chunks: Buffer[] = [];
+      for await (const chunk of file.stream) {
+        const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        size += bytes.length;
+        if (size > 5 * 1024 * 1024) throw new BadRequestException();
+        chunks.push(bytes);
+      }
+      const image = sharp(Buffer.concat(chunks), {
+        limitInputPixels: 40_000_000,
+      });
+      const metadata = await image.metadata();
+      if (
+        !['png', 'jpeg'].includes(metadata.format ?? '') ||
+        (metadata.pages ?? 1) !== 1
+      )
+        throw new BadRequestException();
+      for (const [width, height, quality] of [
+        [1280, 960, 75],
+        [960, 720, 65],
+        [640, 480, 55],
+      ] as const) {
+        const bytes = await image
+          .clone()
+          .rotate()
+          .resize({ width, height, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality })
+          .toBuffer();
+        if (bytes.length <= 375000)
+          return {
+            data: {
+              mimeType: 'image/webp',
+              dataBase64: bytes.toString('base64'),
+            },
+          };
+      }
+      throw new BadRequestException();
+    } finally {
+      file.stream.destroy();
+    }
+  }
+
   private async websiteTour(id: string, actor: AuthenticatedActor) {
     const tour = await this.tours.pricingDeparture(id, actor.branchIds);
     return {

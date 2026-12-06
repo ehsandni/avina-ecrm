@@ -11078,3 +11078,7 @@ Multi-branch tour definitions now accept one verified image per selected branch.
 ## Charter Excel pricing (PC-A, 2026-12-06)
 
 Excel mode hides manual package pricing. Inline price edits are saved through the charter price version and saved charter departures appear under website publication candidates.
+
+
+## Tour photo upload and website cover — 2026-12-06
+Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.
