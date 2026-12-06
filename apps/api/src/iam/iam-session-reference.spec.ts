@@ -11,7 +11,14 @@ function subject(status = 'ROTATED', activeFamily = true) {
       userId,
       familyId: 'family',
       status,
-      user: { status: 'ACTIVE', branches: [{ branchId: 'branch' }] },
+      user: {
+        status: 'ACTIVE',
+        branches: [{ branchId: 'branch' }],
+        roles: [
+          { roleId: 'active-role', role: { isActive: true } },
+          { roleId: 'inactive-role', role: { isActive: false } },
+        ],
+      },
     })
     .mockResolvedValueOnce(activeFamily ? { id: 'current' } : null);
   const service = Object.create(IamService.prototype) as IamService;
@@ -32,6 +39,7 @@ describe('trusted IAM session reference', () => {
     );
     expect(actor.sessionId).toBe(sessionId);
     expect(actor.permissions).toEqual(['current-grant']);
+    expect(actor.assignedRoleIds).toEqual(['active-role']);
     expect(findFirst.mock.calls[1]![0].where).toMatchObject({
       familyId: 'family',
       userId,

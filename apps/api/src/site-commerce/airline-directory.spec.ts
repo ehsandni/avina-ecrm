@@ -77,6 +77,34 @@ it('reads later pages without inventing a logo for missing artwork', async () =>
   expect(result.data.every((item) => item.logoSha256 === null)).toBe(true);
 });
 
+it('keeps equally named ERP records separate and reads the attachment of each exact record', async () => {
+  const png = await sharp({
+    create: { width: 4, height: 4, channels: 3, background: 'red' },
+  })
+    .png()
+    .toBuffer();
+  const list = vi.fn().mockResolvedValue({
+    data: [row('erp-a', 'Same Air'), row('erp-b', 'Same Air')],
+    meta: { total: 2 },
+  });
+  const previewWebsiteAirlineLogo = vi.fn().mockImplementation(async () => ({
+    stream: Readable.from([png]),
+    mimeType: 'image/png',
+    sizeBytes: png.length,
+  }));
+  const result = await websiteAirlineDirectory(
+    actor,
+    { list } as never,
+    { previewWebsiteAirlineLogo } as never,
+  );
+  expect(result.data.map((item) => item.id)).toEqual(['erp-a', 'erp-b']);
+  expect(result.data.every((item) => item.logoSha256 !== null)).toBe(true);
+  expect(
+    previewWebsiteAirlineLogo.mock.calls.map((call) => call[0].airlineId),
+  ).toEqual(['erp-a', 'erp-b']);
+  expect(list).toHaveBeenCalledTimes(1);
+});
+
 it('checks the bound NSS integration before accessing reference records and restricts the logo actor to its branch', async () => {
   process.env.SITE_COMMERCE_BINDINGS = JSON.stringify({
     nss: { userId: actor.userId, branchId: 'bound' },

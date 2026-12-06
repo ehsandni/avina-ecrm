@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import type { AuthenticatedActor, MasterDataRecord } from '@nora/contracts';
 import type { MasterDataService } from '../master-data/master-data.service';
 import type { DocumentsService } from '../documents/documents.service';
-import { attachAirlineLogos, websiteAirlineLogo } from './airline-logos';
+import { attachAirlineLogos } from './airline-logos';
 
 /** Public branding only; the caller must authorize the bound website first. */
 export async function websiteAirlineDirectory(
@@ -29,11 +29,22 @@ export async function websiteAirlineDirectory(
   }
   const airlines = [...rows.values()];
   const flights: { carrierName: string; carrierLogoUrl?: string }[] =
-    airlines.map((row) => ({ carrierName: row.name }));
+    airlines.map((row) => ({ carrierName: row.id }));
   const airlineLogos = documents
-    ? await attachAirlineLogos(flights, (name) =>
-        websiteAirlineLogo(name, actor, references, documents),
-      )
+    ? await attachAirlineLogos(flights, async (id) => {
+        const documentId = rows.get(id)?.attributes.logoFileReference;
+        if (
+          typeof documentId !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            documentId,
+          )
+        )
+          return;
+        return documents.previewWebsiteAirlineLogo(
+          { documentId, airlineId: id },
+          actor,
+        );
+      })
     : [];
   return {
     version: 1,

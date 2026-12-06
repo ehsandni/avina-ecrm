@@ -16,7 +16,12 @@ describe('documents vertical-slice boundary', () => {
     expect(source).toContain('class DocumentsRepository');
     expect(source).toContain('class DocumentsService');
     expect(source).toContain('class DocumentsController');
-    expect(source).not.toMatch(
+    // Document delivery calls Finance's authorization service; persistence stays
+    // with its owner. No other Finance dependency is part of this boundary.
+    const sourcesWithoutWorkflowPort = source
+      .replaceAll('../finance/operations/contract-workflow.module', '')
+      .replaceAll('../finance/operations/contract-workflow.service', '');
+    expect(sourcesWithoutWorkflowPort).not.toMatch(
       /\.\.\/(?:master-data|customers|customer-affairs|finance|ticket-catalog)\//,
     );
   });
