@@ -51,3 +51,15 @@ it('rejects unauthorized branches and files outside the image policy', () => {
     ),
   ).toThrow('حجم');
 });
+
+it.each(['a.png', ' .png', '.png'])(
+  'uses a valid automatic title for the file %s',
+  (name) => {
+    const form = tourImageForm(
+      new File(['x'], name, { type: 'image/png' }),
+      'branch',
+      options,
+    );
+    expect(form.get('title')).toBe('تصویر تور');
+  },
+);

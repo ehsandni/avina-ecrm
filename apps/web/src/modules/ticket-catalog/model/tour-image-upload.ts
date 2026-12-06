@@ -36,7 +36,12 @@ export function tourImageForm(
   form.set('file', file);
   form.set(
     'title',
-    file.name.replace(/\.[^.]+$/, '').slice(0, 150) || 'تصویر تور',
+    file.name.replace(/\.[^.]+$/, '').trim().length >= 2
+      ? file.name
+          .replace(/\.[^.]+$/, '')
+          .trim()
+          .slice(0, 150)
+      : 'تصویر تور',
   );
   form.set('documentTypeId', type.id);
   form.set('categoryId', category.id);
