@@ -134,10 +134,12 @@ export const packagePricingApi = {
     selections: Record<string, string>,
     active: LoginResponse,
     digest?: string,
+    options?: FloatingTourImportOptions,
   ) => {
     const body = new FormData();
     body.append('file', file);
     body.append('selections', JSON.stringify(selections));
+    if (options) body.append('options', JSON.stringify(options));
     if (digest) body.append('digest', digest);
     return request<
       | FloatingTourImportPreview

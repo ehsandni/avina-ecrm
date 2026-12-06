@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type {
   FloatingTourImportPreview,
+  FloatingTourImportOptions,
   FloatingTourSaleRow,
   LoginResponse,
   TourDepartureV1,
@@ -19,7 +20,13 @@ const errorText = (error: unknown) =>
     ? error.message.replace(/^Row (?=\d)/gm, 'ردیف ')
     : 'ورود قیمت فروش ناموفق بود.';
 
-export function CharterExcelPricing({
+export function CharterExcelPricing(props: {
+  tour: TourDepartureV1;
+  session: LoginResponse;
+}) {
+  return <CharterExcelPricingForm key={props.tour.id} {...props} />;
+}
+function CharterExcelPricingForm({
   tour,
   session,
 }: {
@@ -36,6 +43,42 @@ export function CharterExcelPricing({
   }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const tripNights =
+    (Date.parse(tour.endsOn) - Date.parse(tour.startsOn)) / 86400000;
+  const [options, setOptions] = useState<FloatingTourImportOptions>({
+    mode: 'DATED',
+    nights: tripNights,
+    combined: !!tour.package.details?.isCombined,
+    ...(tour.package.details?.isCombined
+      ? {
+          destinationNights: tour.package.details.destinations?.map(
+            (stay) => stay.nights,
+          ) ?? [0, 0],
+        }
+      : {}),
+  });
+  function patch(change: Partial<FloatingTourImportOptions>) {
+    const next = { ...options, ...change };
+    if (next.combined) {
+      next.destinationNights ??= [0, 0];
+      next.nights = next.destinationNights.reduce(
+        (sum, nights) => sum + nights,
+        0,
+      );
+    } else delete next.destinationNights;
+    setOptions(next);
+    setPreview(undefined);
+    setSelections({});
+    setError('');
+  }
+  const validOptions =
+    Number.isInteger(options.nights) &&
+    options.nights > 0 &&
+    options.nights === tripNights &&
+    (!options.combined ||
+      (!!options.destinationNights &&
+        options.destinationNights.length >= 2 &&
+        options.destinationNights.every((n) => Number.isInteger(n) && n > 0)));
   const canManage = session.user.permissions.includes(
     'package_pricing.period.manage',
   );
@@ -60,7 +103,14 @@ export function CharterExcelPricing({
   }, [enabled, session, tour.id]);
 
   async function submit(digest?: string) {
-    if (!file || !canManage || busy || tour.remainingCapacity < 1) return;
+    if (
+      !file ||
+      !canManage ||
+      busy ||
+      !validOptions ||
+      tour.remainingCapacity < 1
+    )
+      return;
     setBusy(true);
     setError('');
     try {
@@ -70,6 +120,7 @@ export function CharterExcelPricing({
         selections,
         session,
         digest,
+        options,
       );
       if ('digest' in result) setPreview(result);
       else {
@@ -100,8 +151,8 @@ export function CharterExcelPricing({
       {enabled && (
         <>
           <p className="text-sm text-muted-foreground">
-            قالب قیمت فروش تور شناور را برای تاریخ همین نوبت تکمیل کنید. فروش با
-            بلیت و ظرفیت همین نوبت چارتر انجام می‌شود.
+            قیمت فروش را در قالب اکسل وارد کنید؛ تاریخ حرکت از بلیت همین نوبت
+            خوانده می‌شود. فروش با بلیت و ظرفیت همین نوبت چارتر انجام می‌شود.
           </p>
           <p className="flex flex-wrap gap-2 text-sm">
             <bdi>
@@ -120,11 +171,102 @@ export function CharterExcelPricing({
           {apiBase && (
             <a
               className="w-fit font-semibold text-primary underline"
-              href={`${apiBase}/sales/pricing/tour-drafts/${encodeURIComponent(tour.id)}/charter-excel/template`}
+              href={`${apiBase}/sales/pricing/tour-drafts/${encodeURIComponent(tour.id)}/charter-excel/template?destinationCount=${options.combined ? (options.destinationNights?.length ?? 2) : 1}`}
             >
               دانلود قالب قیمت تور
             </a>
           )}
+          <div className="grid gap-4 rounded-xl border p-4">
+            <label className="grid gap-2">
+              تعداد شب اقامت
+              <Input
+                aria-label="تعداد شب اقامت"
+                type="number"
+                min={1}
+                max={365}
+                value={options.nights || ''}
+                readOnly={!!options.combined}
+                disabled={busy || !canManage}
+                onChange={(event) =>
+                  patch({ nights: Number(event.target.value) })
+                }
+              />
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={!!options.combined}
+                disabled={busy || !canManage}
+                onChange={(event) => patch({ combined: event.target.checked })}
+              />
+              تور ترکیبی با قیمت مشترک اقامت‌ها
+            </label>
+            {options.combined && (
+              <>
+                <label>
+                  تعداد مقصد
+                  <NativeSearchSelect
+                    aria-label="تعداد مقصد"
+                    value={options.destinationNights?.length ?? 2}
+                    disabled={busy || !canManage}
+                    onChange={(event) =>
+                      patch({
+                        destinationNights: Array.from(
+                          { length: Number(event.target.value) },
+                          (_, index) => options.destinationNights?.[index] ?? 0,
+                        ),
+                      })
+                    }
+                  >
+                    {Array.from({ length: 9 }, (_, i) => i + 2).map((count) => (
+                      <option key={count} value={count}>
+                        {count}
+                      </option>
+                    ))}
+                  </NativeSearchSelect>
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(options.destinationNights ?? [0, 0]).map(
+                    (nights, index) => (
+                      <label key={index}>
+                        تعداد شب مقصد {index + 1}
+                        <Input
+                          aria-label={`تعداد شب مقصد ${index + 1}`}
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={nights || ''}
+                          disabled={busy || !canManage}
+                          onChange={(event) =>
+                            patch({
+                              destinationNights: (
+                                options.destinationNights ?? [0, 0]
+                              ).map((old, i) =>
+                                i === index ? Number(event.target.value) : old,
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    ),
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  شهر هر مقصد از هتل داخل اکسل خوانده می‌شود؛ ترتیب ردیف‌ها باید
+                  با ترتیب مقصدها برابر باشد.
+                </p>
+              </>
+            )}
+            <p className="text-sm text-muted-foreground">
+              جمع شب‌های اقامت باید با فاصله رفت و برگشت بلیت برابر باشد:{' '}
+              {tripNights} شب.
+            </p>
+            {!validOptions && (
+              <p role="alert" className="text-sm text-destructive">
+                تعداد شب‌های اقامت را مطابق بلیت تکمیل کنید.
+              </p>
+            )}
+          </div>
           {canManage && (
             <label className="grid gap-2 text-sm font-semibold">
               فایل قیمت فروش
@@ -207,7 +349,12 @@ export function CharterExcelPricing({
               />
               <Button
                 className="w-fit"
-                disabled={busy || !canManage || tour.remainingCapacity < 1}
+                disabled={
+                  busy ||
+                  !canManage ||
+                  !validOptions ||
+                  tour.remainingCapacity < 1
+                }
                 onClick={() => void submit(preview.digest)}
               >
                 ثبت نهایی قیمت فروش چارتر

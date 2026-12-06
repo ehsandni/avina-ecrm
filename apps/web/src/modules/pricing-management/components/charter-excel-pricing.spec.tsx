@@ -101,3 +101,21 @@ it('keeps charter banner actions disabled while prices are being submitted', () 
   renderToStaticMarkup(<CharterExcelPricing {...props} />);
   expect(h.banners[0]?.disabled).toBe(true);
 });
+
+it('asks for nights and each combined destination and downloads the matching template', () => {
+  h.states = [
+    true,
+    undefined,
+    {},
+    undefined,
+    undefined,
+    '',
+    false,
+    { mode: 'DATED', nights: 7, combined: true, destinationNights: [2, 2, 3] },
+  ];
+  const html = renderToStaticMarkup(<CharterExcelPricing {...props} />);
+  expect(html).toContain('تعداد شب اقامت');
+  expect(html).toContain('تعداد شب مقصد 3');
+  expect(html).toContain('destinationCount=3');
+  expect(html).toContain('تور ترکیبی با قیمت مشترک اقامت‌ها');
+});

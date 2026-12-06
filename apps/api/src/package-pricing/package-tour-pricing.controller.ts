@@ -28,16 +28,24 @@ import { PackageTourPricingService } from './package-tour-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
 const excelUpload = FileInterceptor('file', {
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 3 },
   fileFilter: (_req, file, done) =>
     done(null, /\.xlsx$/i.test(file.originalname)),
 });
 
-function charterFile(file?: { buffer: Buffer }, selections?: string) {
+function charterFile(
+  file?: { buffer: Buffer },
+  selections?: string,
+  options?: string,
+) {
   if (!file?.buffer?.length)
     throw new BadRequestException('فایل XLSX معتبر انتخاب کنید.');
   try {
-    return { bytes: file.buffer, selections: JSON.parse(selections ?? '{}') };
+    return {
+      bytes: file.buffer,
+      selections: JSON.parse(selections ?? '{}'),
+      options: options === undefined ? undefined : JSON.parse(options),
+    };
   } catch {
     throw new BadRequestException('انتخاب هتل‌های اکسل معتبر نیست.');
   }
@@ -85,11 +93,21 @@ export class PackageTourPricingController {
   charterPreview(
     @Param('tourId', ParseUUIDPipe) tourId: string,
     @UploadedFile() file: { buffer: Buffer } | undefined,
-    @Body() body: { selections?: string },
+    @Body() body: { selections?: string; options?: string },
     @Req() req: AuthenticatedRequest,
   ) {
-    const { bytes, selections } = charterFile(file, body.selections);
-    return this.charterExcel.preview(tourId, bytes, selections, req.actor);
+    const { bytes, selections, options } = charterFile(
+      file,
+      body.selections,
+      body.options,
+    );
+    return this.charterExcel.preview(
+      tourId,
+      bytes,
+      selections,
+      req.actor,
+      options,
+    );
   }
 
   @Post(':tourId/charter-excel/publish')
@@ -98,16 +116,21 @@ export class PackageTourPricingController {
   charterPublish(
     @Param('tourId', ParseUUIDPipe) tourId: string,
     @UploadedFile() file: { buffer: Buffer } | undefined,
-    @Body() body: { selections?: string; digest?: string },
+    @Body() body: { selections?: string; digest?: string; options?: string },
     @Req() req: AuthenticatedRequest,
   ) {
-    const { bytes, selections } = charterFile(file, body.selections);
+    const { bytes, selections, options } = charterFile(
+      file,
+      body.selections,
+      body.options,
+    );
     return this.charterExcel.commit(
       tourId,
       bytes,
       selections,
       body.digest ?? '',
       req.actor,
+      options,
     );
   }
 
