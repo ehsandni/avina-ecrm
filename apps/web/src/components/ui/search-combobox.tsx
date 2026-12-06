@@ -86,8 +86,10 @@ export function SearchCombobox({
   style,
   dataAttributes,
   optionLimit = VISIBLE_OPTION_LIMIT,
+  minDropdownWidth,
 }: {
   optionLimit?: number;
+  minDropdownWidth?: number;
   id?: string | undefined;
   value: string;
   options: readonly SearchOption[];
@@ -163,12 +165,20 @@ export function SearchCombobox({
     const position = () => {
       const rect = input.current!.getBoundingClientRect();
       const placement = dropdownBelowPosition(rect.bottom, window.innerHeight);
+      const viewportWidth = document.documentElement.clientWidth;
+      const width = Math.min(
+        Math.max(rect.width, minDropdownWidth ?? 0),
+        viewportWidth - 16,
+      );
+      const rtl = getComputedStyle(input.current!).direction === 'rtl';
+      const edge = rtl ? rect.right - width : rect.left;
+      const left = Math.max(8, Math.min(edge, viewportWidth - width - 8));
       Object.assign(panel.style, {
         position: 'fixed',
         inset: 'auto',
         margin: '0',
-        left: rect.left + 'px',
-        width: rect.width + 'px',
+        left: (minDropdownWidth ? left : rect.left) + 'px',
+        width: (minDropdownWidth ? width : rect.width) + 'px',
         top: placement.top + 'px',
         maxHeight: placement.maxHeight + 'px',
         overflowY: 'auto',
@@ -187,7 +197,7 @@ export function SearchCombobox({
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', position, true);
     };
-  }, [open, matches.length, loading, error]);
+  }, [open, matches.length, loading, error, minDropdownWidth]);
   function choose(option: SearchOption) {
     if (option.disabled) return;
     onValueChange(option.value);
