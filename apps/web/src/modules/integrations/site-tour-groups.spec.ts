@@ -83,7 +83,7 @@ it('retains unpriced definitions and matches recurring monthly prices without fa
     [monthly, { ...candidate, id: 'unpriced', canPublish: false, periods: [] }],
     'b',
   );
-  expect(groups[1]!.periods).toEqual([]);
+  expect(groups[1]).toMatchObject({ kind: 'floating-tour', periods: [] });
   expect(
     filterWebsiteTourGroups(groups, {
       ...filters,

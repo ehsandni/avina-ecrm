@@ -11,6 +11,7 @@ export type SiteTourPeriod = FloatingTourWebsitePeriod & {
   canPublish: boolean;
 };
 export interface SiteTourGroup {
+  kind: SiteTourPeriod['kind'];
   id: string;
   name: string;
   destinationIds: string[];
@@ -25,6 +26,7 @@ export function websiteTourGroups(
   for (const row of publishableTours(tours, branchId)) {
     const group: SiteTourGroup = groups.get(row.packageId) ?? {
       id: row.packageId,
+      kind: 'tour',
       name: row.package.name,
       destinationIds: [
         ...new Set([
@@ -50,6 +52,7 @@ export function websiteTourGroups(
     groups.set(row.id, {
       id: row.id,
       name: row.name,
+      kind: 'floating-tour',
       destinationIds: row.destinationIds,
       periods: row.periods.map((period) => ({
         ...period,

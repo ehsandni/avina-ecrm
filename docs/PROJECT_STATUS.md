@@ -50,6 +50,10 @@ All 220 versioned questions were asked through production Nora with the system a
 
 Open topics by question count are registered company ownership (11), tickets and vouchers (8), document readiness and actual handover (6), Visa unit queues and referrals (14), and open tasks (3). Use the recorded business definitions for actual supplier payments, document readiness and registered ownership. Obtain the source of actual passenger handover and the outstanding scope decisions before expanding those metrics. The private row-by-row HTML report, machine-readable comparison, independent query scripts and UI receipts remain in the acceptance workspace on the device running the tests (`release-1983`). Customer records and session evidence are kept outside Git.
 
+## Site Management floating tour tags (PC-A, 2026-12-06)
+
+The collapsed tour heading shows a Floating badge for floating definitions, including definitions without a price period. Five focused tests passed.
+
 ## Charter flight load date range (PC-A, 2026-12-01)
 
 Valid Dates locks both charter date filters to the automatic range. Turning it off enables manual date entry and search. The focused grid, model and workflow tests passed (25 tests).

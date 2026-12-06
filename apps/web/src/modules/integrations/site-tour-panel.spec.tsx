@@ -66,7 +66,9 @@ it.each([undefined, 'nss'] as const)(
       />,
     );
     expect(html).toContain('<summary');
-    expect(html).toContain('Floating Antalya');
+    expect(html).toMatch(
+      /<summary[^>]*>.*Floating Antalya.*<small>شناور<\/small>.*<\/summary>/,
+    );
     expect(html).toContain('2026-08-01 — 2026-08-15');
     expect(html).toContain('2026-08-08 — 2026-08-15');
     expect(html).toContain('aria-label="شهر مقصد تور"');
