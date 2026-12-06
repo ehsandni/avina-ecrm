@@ -190,17 +190,19 @@ describe.skipIf(!enabled)(
           fingerprint: '0'.repeat(64),
         },
       });
-      const cost = await tickets.recordCost(
-        request.id,
-        {
-          version: 1,
-          operationId: randomUUID(),
-          expectedCostVersion: 0,
-          seatCount: 2,
-          unitCost: '50',
-          currencyCode,
-        },
-        actor,
+      const cost = await scoped(() =>
+        tickets.recordCost(
+          request.id,
+          {
+            version: 1,
+            operationId: randomUUID(),
+            expectedCostVersion: 0,
+            seatCount: 2,
+            unitCost: '50',
+            currencyCode,
+          },
+          actor,
+        ),
       );
       return {
         requestId: request.id,

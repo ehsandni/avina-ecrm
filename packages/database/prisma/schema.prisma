@@ -107,9 +107,9 @@ enum AuditOutcome {
 }
 
 model User {
-  dailyPostingPolicies AccountingPostingPolicy[]
-  dailyPostingRules AccountingPostingRule[]
-  journalApprovalEvidence AccountingSelfApproval[]
+  dailyPostingPolicies      AccountingPostingPolicy[]
+  dailyPostingRules         AccountingPostingRule[]
+  journalApprovalEvidence   AccountingSelfApproval[]
   contractAuthorizations    FinanceContractAuthorization[]
   financeCheckEvents        FinanceCheckEvent[]
   gatewaySettlements        FinanceGatewaySettlement[]
@@ -3166,7 +3166,7 @@ model CustomerCodeCounter {
 }
 
 model Customer {
-  matchedGuestAllocations SalesReceiptAllocation[]
+  matchedGuestAllocations    SalesReceiptAllocation[]
   bankAccountSignatures      FinanceBankAccountSigner[]
   ledgerCompanyCode          String?                      @db.VarChar(20)
   ledgerCompanyEnvelope      String?                      @db.Text
@@ -3707,34 +3707,34 @@ model DocumentAccessGrant {
 
 model DocumentVersion {
   guestReceiptAllocations SalesReceiptAllocation[]
-  dailyCorrections AccountingPostingEffect[]
-  checkImages        FinanceCheck[]
-  gatewaySettlements FinanceGatewaySettlement[]
-  brokerReceipts     FinanceBrokerTransfer[]
-  pettyRegistrations ProcurementPettyEntry[]
-  id                 String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  documentId         String                     @map("document_id") @db.Uuid
-  versionNumber      Int                        @map("version_number")
-  storageObjectKey   String                     @unique @map("storage_object_key") @db.VarChar(300)
-  originalFileName   String                     @map("original_file_name") @db.VarChar(255)
-  safeDownloadName   String                     @map("safe_download_name") @db.VarChar(160)
-  detectedMimeType   String                     @map("detected_mime_type") @db.VarChar(160)
-  extension          String                     @db.VarChar(16)
-  sizeBytes          BigInt                     @map("size_bytes") @db.BigInt
-  sha256             String                     @db.Char(64)
-  scanStatus         DocumentScanStatus         @default(PENDING_SCAN) @map("scan_status")
-  versionNote        String                     @map("version_note") @db.VarChar(500)
-  createdByUserId    String                     @map("created_by_user_id") @db.Uuid
-  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
-  document           Document                   @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Restrict)
-  currentForDocument Document?                  @relation("CurrentDocumentVersion")
-  createdBy          User                       @relation("DocumentVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  auditEvents        DocumentAuditEvent[]
-  quarantine         DocumentQuarantine?
-  processingJobs     DocumentProcessingJob[]
-  b2bRevisions       B2bAgreementRevision[]     @relation("B2bRevisionDocument")
-  b2bGuarantees      B2bAgreementGuarantee[]    @relation("B2bGuaranteeDocument")
-  b2bSignatories     B2bOrganizationSignatory[]
+  dailyCorrections        AccountingPostingEffect[]
+  checkImages             FinanceCheck[]
+  gatewaySettlements      FinanceGatewaySettlement[]
+  brokerReceipts          FinanceBrokerTransfer[]
+  pettyRegistrations      ProcurementPettyEntry[]
+  id                      String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId              String                     @map("document_id") @db.Uuid
+  versionNumber           Int                        @map("version_number")
+  storageObjectKey        String                     @unique @map("storage_object_key") @db.VarChar(300)
+  originalFileName        String                     @map("original_file_name") @db.VarChar(255)
+  safeDownloadName        String                     @map("safe_download_name") @db.VarChar(160)
+  detectedMimeType        String                     @map("detected_mime_type") @db.VarChar(160)
+  extension               String                     @db.VarChar(16)
+  sizeBytes               BigInt                     @map("size_bytes") @db.BigInt
+  sha256                  String                     @db.Char(64)
+  scanStatus              DocumentScanStatus         @default(PENDING_SCAN) @map("scan_status")
+  versionNote             String                     @map("version_note") @db.VarChar(500)
+  createdByUserId         String                     @map("created_by_user_id") @db.Uuid
+  createdAt               DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  document                Document                   @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Restrict)
+  currentForDocument      Document?                  @relation("CurrentDocumentVersion")
+  createdBy               User                       @relation("DocumentVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  auditEvents             DocumentAuditEvent[]
+  quarantine              DocumentQuarantine?
+  processingJobs          DocumentProcessingJob[]
+  b2bRevisions            B2bAgreementRevision[]     @relation("B2bRevisionDocument")
+  b2bGuarantees           B2bAgreementGuarantee[]    @relation("B2bGuaranteeDocument")
+  b2bSignatories          B2bOrganizationSignatory[]
 
   @@unique([documentId, versionNumber])
   @@index([documentId, createdAt])
@@ -4197,7 +4197,7 @@ model SalesContractNumberCounter {
 }
 
 model SalesContract {
-  postingEffects AccountingPostingEffect[]
+  postingEffects            AccountingPostingEffect[]
   financeAuthorizations     FinanceContractAuthorization[]
   guaranteeCycles           FinanceGuaranteeCycle[]
   financeChecks             FinanceCheck[]
@@ -4438,40 +4438,40 @@ model SalesContractPaymentEntry {
   clearingEvent           FinanceCheckEvent?
   financeCheck            FinanceCheck?
   gatewayAllocations      FinanceGatewaySettlementAllocation[]
-  destinationAccountId    String?                     @map("destination_account_id") @db.Uuid
-  destinationAccountTitle String?                     @map("destination_account_title") @db.VarChar(250)
-  destinationAccount      FinanceSettlementAccount?   @relation("SalesPaymentDestinationAccount", fields: [destinationAccountId], references: [id], onDelete: Restrict, map: "sales_payment_destination_account_fk")
+  destinationAccountId    String?                              @map("destination_account_id") @db.Uuid
+  destinationAccountTitle String?                              @map("destination_account_title") @db.VarChar(250)
+  destinationAccount      FinanceSettlementAccount?            @relation("SalesPaymentDestinationAccount", fields: [destinationAccountId], references: [id], onDelete: Restrict, map: "sales_payment_destination_account_fk")
   allocations             SalesReceiptAllocation[]
   refunds                 SalesPaymentRefund[]
   financeRefundRequests   FinanceOperationalRequest[]
-  id                      String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  contractId              String                      @map("contract_id") @db.Uuid
-  amount                  Decimal                     @db.Decimal(20, 4)
-  currencyCode            String                      @map("currency_code") @db.VarChar(3)
-  dueAt                   DateTime                    @map("due_at") @db.Timestamptz(3)
+  id                      String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contractId              String                               @map("contract_id") @db.Uuid
+  amount                  Decimal                              @db.Decimal(20, 4)
+  currencyCode            String                               @map("currency_code") @db.VarChar(3)
+  dueAt                   DateTime                             @map("due_at") @db.Timestamptz(3)
   method                  SalesPaymentMethod
-  status                  SalesPaymentStatus          @default(PENDING_FINANCE_CONFIRMATION)
-  description             String?                     @db.VarChar(500)
-  paymentReference        String?                     @map("payment_reference") @db.VarChar(160)
-  bankId                  String?                     @map("bank_id") @db.Uuid
-  checkSecureIdentifier   String?                     @map("check_secure_identifier") @db.VarChar(160)
-  checkOwnerName          String?                     @map("check_owner_name") @db.VarChar(200)
-  checkDueDate            DateTime?                   @map("check_due_date") @db.Date
-  idempotencyKey          String                      @map("idempotency_key") @db.VarChar(160)
-  requestFingerprint      String                      @map("request_fingerprint") @db.Char(64)
-  createdByUserId         String                      @map("created_by_user_id") @db.Uuid
-  financePaymentReference String?                     @map("finance_payment_reference") @db.VarChar(160)
-  financeConfirmedByRef   String?                     @map("finance_confirmed_by_ref") @db.VarChar(160)
-  financeConfirmedAt      DateTime?                   @map("finance_confirmed_at") @db.Timestamptz(3)
-  financeReceiptAccountId String?                     @map("finance_receipt_account_id") @db.Uuid
-  financeReceiptAccount   FinanceSettlementAccount?   @relation("SalesPaymentReceiptAccount", fields: [financeReceiptAccountId], references: [id], onDelete: Restrict)
-  financeDecisionReason   String?                     @map("finance_decision_reason") @db.VarChar(500)
-  financeReviewedByUserId String?                     @map("finance_reviewed_by_user_id") @db.Uuid
-  financeReviewedAt       DateTime?                   @map("finance_reviewed_at") @db.Timestamptz(3)
-  createdAt               DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt               DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  contract                SalesContract               @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  financeReviewedBy       User?                       @relation("SalesPaymentFinanceReviewer", fields: [financeReviewedByUserId], references: [id], onDelete: Restrict)
+  status                  SalesPaymentStatus                   @default(PENDING_FINANCE_CONFIRMATION)
+  description             String?                              @db.VarChar(500)
+  paymentReference        String?                              @map("payment_reference") @db.VarChar(160)
+  bankId                  String?                              @map("bank_id") @db.Uuid
+  checkSecureIdentifier   String?                              @map("check_secure_identifier") @db.VarChar(160)
+  checkOwnerName          String?                              @map("check_owner_name") @db.VarChar(200)
+  checkDueDate            DateTime?                            @map("check_due_date") @db.Date
+  idempotencyKey          String                               @map("idempotency_key") @db.VarChar(160)
+  requestFingerprint      String                               @map("request_fingerprint") @db.Char(64)
+  createdByUserId         String                               @map("created_by_user_id") @db.Uuid
+  financePaymentReference String?                              @map("finance_payment_reference") @db.VarChar(160)
+  financeConfirmedByRef   String?                              @map("finance_confirmed_by_ref") @db.VarChar(160)
+  financeConfirmedAt      DateTime?                            @map("finance_confirmed_at") @db.Timestamptz(3)
+  financeReceiptAccountId String?                              @map("finance_receipt_account_id") @db.Uuid
+  financeReceiptAccount   FinanceSettlementAccount?            @relation("SalesPaymentReceiptAccount", fields: [financeReceiptAccountId], references: [id], onDelete: Restrict)
+  financeDecisionReason   String?                              @map("finance_decision_reason") @db.VarChar(500)
+  financeReviewedByUserId String?                              @map("finance_reviewed_by_user_id") @db.Uuid
+  financeReviewedAt       DateTime?                            @map("finance_reviewed_at") @db.Timestamptz(3)
+  createdAt               DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  contract                SalesContract                        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  financeReviewedBy       User?                                @relation("SalesPaymentFinanceReviewer", fields: [financeReviewedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([contractId, idempotencyKey])
   @@index([financeReceiptAccountId, financeConfirmedAt])
@@ -4851,10 +4851,9 @@ model ProcurementTicketPurchaseRequest {
  */
 model FinanceTicketPurchaseCostRevision {
   financeChecks            FinanceCheck[]
-  purchaseReview FinanceOperationalRequest?
-  bookId String? @db.Uuid
-  book AccountingBook? @relation(fields: [bookId], references: [id], onDelete: Restrict)
-  @@index([bookId, requestId])
+  purchaseReview           FinanceOperationalRequest?
+  bookId                   String?                                @db.Uuid
+  book                     AccountingBook?                        @relation(fields: [bookId], references: [id], onDelete: Restrict)
   payeeDesignations        FinancePayeeDesignation[]
   brokerTransfers          FinanceBrokerTransfer[]
   purchaseFxSnapshots      FinancePurchaseFxSnapshot[]
@@ -4882,6 +4881,7 @@ model FinanceTicketPurchaseCostRevision {
   payments                 FinanceTicketPurchasePaymentRevision[]
 
   @@unique([requestId, version])
+  @@index([bookId, requestId])
   @@index([branchId, offerId, version])
 }
 
@@ -5049,7 +5049,7 @@ model TreasuryCashierAssignment {
 }
 
 model FinanceSettlementAccount {
-  verifiedWebsiteReceipts WebsiteContractPayment[]
+  verifiedWebsiteReceipts    WebsiteContractPayment[]
   checkMovements             FinanceCheckEvent[]
   gatewaySettlements         FinanceGatewaySettlement[]
   bankProfile                FinanceBankAccountProfile?             @relation("BankAccountProfile")
@@ -5156,54 +5156,54 @@ model FinanceBankAccountAudit {
 }
 
 model FinanceOperationalRequest {
-  @@unique([contractId,kind,sourceVersion])
   contractId                 String?                            @db.Uuid
   contract                   SalesContract?                     @relation(fields: [contractId], references: [id], onDelete: Restrict)
-  servicePurchaseId String? @unique @db.Uuid
-  servicePurchase ReservationServicePurchase? @relation(fields: [servicePurchaseId], references: [id], onDelete: Restrict)
-  ticketCostId String? @unique @db.Uuid
-  ticketCost FinanceTicketPurchaseCostRevision? @relation(fields: [ticketCostId], references: [id], onDelete: Restrict)
+  servicePurchaseId          String?                            @unique @db.Uuid
+  servicePurchase            ReservationServicePurchase?        @relation(fields: [servicePurchaseId], references: [id], onDelete: Restrict)
+  ticketCostId               String?                            @unique @db.Uuid
+  ticketCost                 FinanceTicketPurchaseCostRevision? @relation(fields: [ticketCostId], references: [id], onDelete: Restrict)
   payeeDesignations          FinancePayeeDesignation[]
-  fiscalPeriodId             String?                      @db.Uuid
-  fiscalPeriod               AccountingPeriod?            @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict, map: "finance_requests_fiscal_period_fk")
-  pettyFundId                String?                      @db.Uuid
-  pettyFund                  FinanceOperationalRequest?   @relation("PettyFundRequests", fields: [pettyFundId], references: [id], onDelete: Restrict)
-  pettyRequests              FinanceOperationalRequest[]  @relation("PettyFundRequests")
-  counterpartyOrganizationId String?                      @db.Uuid
+  fiscalPeriodId             String?                            @db.Uuid
+  fiscalPeriod               AccountingPeriod?                  @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict, map: "finance_requests_fiscal_period_fk")
+  pettyFundId                String?                            @db.Uuid
+  pettyFund                  FinanceOperationalRequest?         @relation("PettyFundRequests", fields: [pettyFundId], references: [id], onDelete: Restrict)
+  pettyRequests              FinanceOperationalRequest[]        @relation("PettyFundRequests")
+  counterpartyOrganizationId String?                            @db.Uuid
   counterpartyRole           MasterOrganizationRoleCode?
-  counterpartyOrganization   MasterOrganization?          @relation(fields: [counterpartyOrganizationId], references: [id], onDelete: Restrict, map: "finance_partner_request_organization_fk")
-  counterpartyMembership     MasterOrganizationRole?      @relation(fields: [counterpartyOrganizationId, counterpartyRole], references: [organizationId, roleCode], onDelete: Restrict, map: "finance_partner_request_role_fk")
-  id                         String                       @id @db.Uuid
-  branchId                   String                       @db.Uuid
-  requesterId                String                       @db.Uuid
-  kind                       String                       @db.VarChar(24)
-  title                      String                       @db.VarChar(200)
-  party                      String                       @db.VarChar(200)
-  description                String                       @db.VarChar(2000)
-  reference                  String                       @db.VarChar(160)
-  amount                     Decimal                      @db.Decimal(24, 4)
-  currencyCode               String                       @db.VarChar(3)
-  dueAt                      DateTime?                    @db.Timestamptz(3)
-  status                     String                       @default("NEW") @db.VarChar(24)
-  version                    Int                          @default(1)
-  createFingerprint          String                       @db.VarChar(64)
-  hrRecordId                 String?                      @unique @db.Uuid
-  payrollEmployeeId          String?                      @db.Uuid
-  payrollPeriod              String?                      @db.VarChar(20)
+  counterpartyOrganization   MasterOrganization?                @relation(fields: [counterpartyOrganizationId], references: [id], onDelete: Restrict, map: "finance_partner_request_organization_fk")
+  counterpartyMembership     MasterOrganizationRole?            @relation(fields: [counterpartyOrganizationId, counterpartyRole], references: [organizationId, roleCode], onDelete: Restrict, map: "finance_partner_request_role_fk")
+  id                         String                             @id @db.Uuid
+  branchId                   String                             @db.Uuid
+  requesterId                String                             @db.Uuid
+  kind                       String                             @db.VarChar(24)
+  title                      String                             @db.VarChar(200)
+  party                      String                             @db.VarChar(200)
+  description                String                             @db.VarChar(2000)
+  reference                  String                             @db.VarChar(160)
+  amount                     Decimal                            @db.Decimal(24, 4)
+  currencyCode               String                             @db.VarChar(3)
+  dueAt                      DateTime?                          @db.Timestamptz(3)
+  status                     String                             @default("NEW") @db.VarChar(24)
+  version                    Int                                @default(1)
+  createFingerprint          String                             @db.VarChar(64)
+  hrRecordId                 String?                            @unique @db.Uuid
+  payrollEmployeeId          String?                            @db.Uuid
+  payrollPeriod              String?                            @db.VarChar(20)
   sourceVersion              Int?
-  refundReceiptId            String?                      @db.Uuid
-  documentId                 String?                      @db.Uuid
-  createdAt                  DateTime                     @default(now()) @db.Timestamptz(3)
-  updatedAt                  DateTime                     @updatedAt @db.Timestamptz(3)
-  branch                     Branch                       @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  requester                  User                         @relation("FinanceRequestCreator", fields: [requesterId], references: [id], onDelete: Restrict)
-  payroll                    HrRecord?                    @relation(fields: [hrRecordId], references: [id], onDelete: Restrict)
-  payrollEmployee            HrEmployee?                  @relation(fields: [payrollEmployeeId], references: [id], onDelete: Restrict)
-  refundReceipt              SalesContractPaymentEntry?   @relation(fields: [refundReceiptId], references: [id], onDelete: Restrict)
-  document                   Document?                    @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  refundReceiptId            String?                            @db.Uuid
+  documentId                 String?                            @db.Uuid
+  createdAt                  DateTime                           @default(now()) @db.Timestamptz(3)
+  updatedAt                  DateTime                           @updatedAt @db.Timestamptz(3)
+  branch                     Branch                             @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  requester                  User                               @relation("FinanceRequestCreator", fields: [requesterId], references: [id], onDelete: Restrict)
+  payroll                    HrRecord?                          @relation(fields: [hrRecordId], references: [id], onDelete: Restrict)
+  payrollEmployee            HrEmployee?                        @relation(fields: [payrollEmployeeId], references: [id], onDelete: Restrict)
+  refundReceipt              SalesContractPaymentEntry?         @relation(fields: [refundReceiptId], references: [id], onDelete: Restrict)
+  document                   Document?                          @relation(fields: [documentId], references: [id], onDelete: Restrict)
   revisions                  FinanceOperationalRevision[]
   reminders                  FinanceReminderDelivery[]
 
+  @@unique([contractId, kind, sourceVersion])
   @@unique([payrollEmployeeId, payrollPeriod])
   @@index([fiscalPeriodId], map: "finance_requests_fiscal_period_idx")
   @@index([counterpartyOrganizationId, counterpartyRole, branchId, dueAt], map: "finance_partner_request_lookup")
@@ -5213,7 +5213,7 @@ model FinanceOperationalRequest {
 }
 
 model FinanceOperationalRevision {
-  postingEffects AccountingPostingEffect[]
+  postingEffects   AccountingPostingEffect[]
   beneficiaryId    String?                   @db.Uuid
   beneficiary      FinanceBeneficiary?       @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   salesRefund      SalesPaymentRefund?
@@ -5331,7 +5331,7 @@ model FinanceProcurementInvoiceRevision {
 
 model ReservationServicePurchase {
   financeChecks            FinanceCheck[]
-  purchaseReview FinanceOperationalRequest?
+  purchaseReview           FinanceOperationalRequest?
   payeeDesignations        FinancePayeeDesignation[]
   brokerTransfers          FinanceBrokerTransfer[]
   purchaseFxSnapshots      FinancePurchaseFxSnapshot[]
@@ -5368,7 +5368,7 @@ model ReservationServicePurchase {
 }
 
 model FinanceSupplierPaymentRevision {
-  checkDebit          FinanceCheckEvent?
+  checkDebit         FinanceCheckEvent?
   beneficiaryId      String?                      @db.Uuid
   beneficiary        FinanceBeneficiary?          @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   brokerTransferId   String?                      @unique @db.Uuid
@@ -5430,18 +5430,18 @@ model ReservationArrangementRevision {
 
 model SalesContractAuditEvent {
   postingEffects AccountingPostingEffect[]
-  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  contractId     String        @map("contract_id") @db.Uuid
-  actorUserId    String        @map("actor_user_id") @db.Uuid
-  actorBranchId  String        @map("actor_branch_id") @db.Uuid
-  action         String        @db.VarChar(120)
+  id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contractId     String                    @map("contract_id") @db.Uuid
+  actorUserId    String                    @map("actor_user_id") @db.Uuid
+  actorBranchId  String                    @map("actor_branch_id") @db.Uuid
+  action         String                    @db.VarChar(120)
   outcome        AuditOutcome
-  reason         String?       @db.VarChar(500)
-  beforeSnapshot Json?         @map("before_snapshot")
-  afterSnapshot  Json?         @map("after_snapshot")
-  traceId        String?       @map("trace_id") @db.VarChar(160)
-  occurredAt     DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(3)
-  contract       SalesContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  reason         String?                   @db.VarChar(500)
+  beforeSnapshot Json?                     @map("before_snapshot")
+  afterSnapshot  Json?                     @map("after_snapshot")
+  traceId        String?                   @map("trace_id") @db.VarChar(160)
+  occurredAt     DateTime                  @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  contract       SalesContract             @relation(fields: [contractId], references: [id], onDelete: Restrict)
 
   @@index([contractId, occurredAt])
   @@index([actorUserId, occurredAt])
@@ -7573,67 +7573,67 @@ model MasterBrokerCity {
 
 model AccountingBook {
   guestReceiptAllocations SalesReceiptAllocation[]
-  dailyReservations AccountingPostingReservation[]
-  postingPolicy AccountingPostingPolicy?
-  postingEffects AccountingPostingEffect[]
-  postingSlots AccountingPostingSlot[]
-  postingRules AccountingPostingRule[]
-  contractAuthorizations FinanceContractAuthorization[]
-  guaranteeCycles        FinanceGuaranteeCycle[]
-  checks                 FinanceCheck[]
-  gatewaySettlements     FinanceGatewaySettlement[]
-  ticketCosts FinanceTicketPurchaseCostRevision[]
-  payeeDesignations    FinancePayeeDesignation[]
-  brokerTransfers      FinanceBrokerTransfer[]
-  beneficiaries        FinanceBeneficiary[]
-  bankStatements       FinanceBankStatement[]
-  taxReferenceReleases TaxReferenceRelease[]
-  taxReferenceMappings TaxReferenceMapping[]
-  seasonalReports      SeasonalReportSnapshot[]
-  treasuryInstruments  TreasuryInstrument[]
-  legalEntityId        String?                          @unique @db.Uuid
-  legalEntity          LegalEntity?                     @relation(fields: [legalEntityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  financialWorkflows   AccountingWorkflow[]
-  fxSnapshots          AccountingFxSnapshot[]
-  id                   String                           @id @default(uuid()) @db.Uuid
-  branchId             String                           @db.Uuid
-  branch               Branch                           @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  code                 String                           @db.VarChar(20)
-  title                String                           @db.VarChar(160)
-  titleEn              String?                          @db.VarChar(160)
-  description          String?                          @db.VarChar(2000)
-  notes                String?                          @db.VarChar(2000)
-  baseCurrency         String                           @db.VarChar(3)
-  isMain               Boolean                          @default(false)
-  allowsPosting        Boolean                          @default(true)
-  active               Boolean                          @default(true)
-  version              Int                              @default(1)
-  nextNumber           Int                              @default(1)
-  createdAt            DateTime                         @default(now()) @db.Timestamptz(3)
-  updatedAt            DateTime                         @updatedAt @db.Timestamptz(3)
-  periods              AccountingPeriod[]
-  accounts             AccountingAccount[]
-  details              AccountingDetail[]
-  configurations       AccountingConfiguration[]
-  journals             AccountingJournal[]
-  commands             AccountingCommand[]
-  accountGroups        AccountingAccountGroup[]
-  detailGroups         AccountingDetailGroup[]
-  templates            AccountingTemplate[]
-  stateEvents          AccountingJournalStateEvent[]
-  subsidiaryMappings   AccountingSubsidiaryMapping[]
-  detailConversions    AccountingDetailTypeConversion[]
-  generalDocuments     AccountingGeneralDocument[]
-  outgoingTransfers    AccountingJournalTransfer[]      @relation("TransferSourceBook")
-  incomingTransfers    AccountingJournalTransfer[]      @relation("TransferTargetBook")
-  statements           AccountingStatement[]
+  dailyReservations       AccountingPostingReservation[]
+  postingPolicy           AccountingPostingPolicy?
+  postingEffects          AccountingPostingEffect[]
+  postingSlots            AccountingPostingSlot[]
+  postingRules            AccountingPostingRule[]
+  contractAuthorizations  FinanceContractAuthorization[]
+  guaranteeCycles         FinanceGuaranteeCycle[]
+  checks                  FinanceCheck[]
+  gatewaySettlements      FinanceGatewaySettlement[]
+  ticketCosts             FinanceTicketPurchaseCostRevision[]
+  payeeDesignations       FinancePayeeDesignation[]
+  brokerTransfers         FinanceBrokerTransfer[]
+  beneficiaries           FinanceBeneficiary[]
+  bankStatements          FinanceBankStatement[]
+  taxReferenceReleases    TaxReferenceRelease[]
+  taxReferenceMappings    TaxReferenceMapping[]
+  seasonalReports         SeasonalReportSnapshot[]
+  treasuryInstruments     TreasuryInstrument[]
+  legalEntityId           String?                             @unique @db.Uuid
+  legalEntity             LegalEntity?                        @relation(fields: [legalEntityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  financialWorkflows      AccountingWorkflow[]
+  fxSnapshots             AccountingFxSnapshot[]
+  id                      String                              @id @default(uuid()) @db.Uuid
+  branchId                String                              @db.Uuid
+  branch                  Branch                              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  code                    String                              @db.VarChar(20)
+  title                   String                              @db.VarChar(160)
+  titleEn                 String?                             @db.VarChar(160)
+  description             String?                             @db.VarChar(2000)
+  notes                   String?                             @db.VarChar(2000)
+  baseCurrency            String                              @db.VarChar(3)
+  isMain                  Boolean                             @default(false)
+  allowsPosting           Boolean                             @default(true)
+  active                  Boolean                             @default(true)
+  version                 Int                                 @default(1)
+  nextNumber              Int                                 @default(1)
+  createdAt               DateTime                            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime                            @updatedAt @db.Timestamptz(3)
+  periods                 AccountingPeriod[]
+  accounts                AccountingAccount[]
+  details                 AccountingDetail[]
+  configurations          AccountingConfiguration[]
+  journals                AccountingJournal[]
+  commands                AccountingCommand[]
+  accountGroups           AccountingAccountGroup[]
+  detailGroups            AccountingDetailGroup[]
+  templates               AccountingTemplate[]
+  stateEvents             AccountingJournalStateEvent[]
+  subsidiaryMappings      AccountingSubsidiaryMapping[]
+  detailConversions       AccountingDetailTypeConversion[]
+  generalDocuments        AccountingGeneralDocument[]
+  outgoingTransfers       AccountingJournalTransfer[]         @relation("TransferSourceBook")
+  incomingTransfers       AccountingJournalTransfer[]         @relation("TransferTargetBook")
+  statements              AccountingStatement[]
 
   @@unique([branchId, code])
   @@map("accounting_books")
 }
 
 model AccountingConfiguration {
-  selfApprovals AccountingSelfApproval[]
+  selfApprovals      AccountingSelfApproval[]
   sourcedDetails     AccountingDetail[]               @relation("DetailSourceConfiguration")
   treasuryProviders  TreasuryInstrument[]
   settlementAccounts FinanceSettlementAccount[]
@@ -7665,7 +7665,7 @@ model AccountingConfiguration {
 }
 
 model AccountingPeriod {
-  postingEffects AccountingPostingEffect[]
+  postingEffects    AccountingPostingEffect[]
   brokerTransfers   FinanceBrokerTransfer[]
   bankStatements    FinanceBankStatement[]
   seasonalReports   SeasonalReportSnapshot[]
@@ -7854,10 +7854,10 @@ model AccountingDetail {
 }
 
 model AccountingJournal {
-  postingSlot AccountingPostingSlot?
-  selfApprovals AccountingSelfApproval[]
-  selfApprovalId String? @db.Uuid
-  selfApproval AccountingSelfApproval? @relation("JournalApprovalEvidence",fields:[selfApprovalId],references:[id],onDelete:Restrict)
+  postingSlot           AccountingPostingSlot?
+  selfApprovals         AccountingSelfApproval[]
+  selfApprovalId        String?                          @db.Uuid
+  selfApproval          AccountingSelfApproval?          @relation("JournalApprovalEvidence", fields: [selfApprovalId], references: [id], onDelete: Restrict)
   seasonalRegion        SeasonalJournalRegion?
   financialWorkflow     AccountingWorkflow?
   financialEvent        FinanceAccountingEvent?
@@ -8048,10 +8048,10 @@ model AccountingPostingRule {
 }
 
 model AccountingPostingEffect {
-  guestReceiptId String? @unique @db.Uuid
-  guestReceipt WebsiteContractPayment? @relation(fields: [guestReceiptId], references: [id], onDelete: Restrict)
-  guestAllocationId String? @unique @db.Uuid
-  guestAllocation SalesReceiptAllocation? @relation(fields: [guestAllocationId], references: [id], onDelete: Restrict)
+  guestReceiptId    String?                     @unique @db.Uuid
+  guestReceipt      WebsiteContractPayment?     @relation(fields: [guestReceiptId], references: [id], onDelete: Restrict)
+  guestAllocationId String?                     @unique @db.Uuid
+  guestAllocation   SalesReceiptAllocation?     @relation(fields: [guestAllocationId], references: [id], onDelete: Restrict)
   id                String                      @id @default(uuid()) @db.Uuid
   identity          String                      @unique @db.VarChar(240)
   bookId            String                      @db.Uuid
@@ -8534,41 +8534,41 @@ model FinancePurchaseFxSnapshot {
 
 // Immutable confirmed financial sources. Journal association is assigned atomically.
 model FinanceAccountingEvent {
-  dailyReservation AccountingPostingReservation?
-  postingEffect AccountingPostingEffect?
-  fiscalPeriodId      String?                   @db.Uuid
-  fiscalPeriod        AccountingPeriod?         @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict, map: "finance_accounting_events_fiscal_period_fk")
+  dailyReservation    AccountingPostingReservation?
+  postingEffect       AccountingPostingEffect?
+  fiscalPeriodId      String?                       @db.Uuid
+  fiscalPeriod        AccountingPeriod?             @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict, map: "finance_accounting_events_fiscal_period_fk")
   financialWorkflows  AccountingWorkflow[]
-  basisEventId        String?                   @db.Uuid
-  basisEvent          FinanceAccountingEvent?   @relation("ReceiptAllocationBasis", fields: [basisEventId], references: [id], onDelete: Restrict)
-  derivedEvents       FinanceAccountingEvent[]  @relation("ReceiptAllocationBasis")
-  carryingAmount      Decimal?                  @db.Decimal(24, 4)
-  carryingCurrency    String?                   @db.VarChar(3)
-  trackingNumber      String?                   @db.VarChar(160)
-  trackingDate        String?                   @db.VarChar(10)
-  id                  String                    @id @default(uuid()) @db.Uuid
-  sourceKey           String                    @unique @db.VarChar(200)
-  fingerprint         String                    @db.VarChar(64)
-  source              String                    @db.VarChar(24)
-  recordId            String                    @db.Uuid
-  requestId           String                    @db.Uuid
-  kind                String                    @db.VarChar(48)
-  branchId            String                    @db.Uuid
-  branch              Branch                    @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  actorId             String                    @db.Uuid
-  actor               User                      @relation("FinancialEventActor", fields: [actorId], references: [id], onDelete: Restrict)
-  occurredAt          DateTime                  @db.Timestamptz(3)
-  amount              Decimal                   @db.Decimal(24, 4)
-  currency            String                    @db.VarChar(3)
-  settlementAccountId String?                   @db.Uuid
-  settlementAccount   FinanceSettlementAccount? @relation(fields: [settlementAccountId], references: [id], onDelete: Restrict)
-  partyId             String?                   @db.VarChar(160)
-  reference           String?                   @db.VarChar(160)
-  journalId           String?                   @unique @db.Uuid
-  journal             AccountingJournal?        @relation(fields: [journalId], references: [id], onDelete: Restrict)
-  lastError           String?                   @db.VarChar(1000)
-  attemptedAt         DateTime?                 @db.Timestamptz(3)
-  createdAt           DateTime                  @default(now()) @db.Timestamptz(3)
+  basisEventId        String?                       @db.Uuid
+  basisEvent          FinanceAccountingEvent?       @relation("ReceiptAllocationBasis", fields: [basisEventId], references: [id], onDelete: Restrict)
+  derivedEvents       FinanceAccountingEvent[]      @relation("ReceiptAllocationBasis")
+  carryingAmount      Decimal?                      @db.Decimal(24, 4)
+  carryingCurrency    String?                       @db.VarChar(3)
+  trackingNumber      String?                       @db.VarChar(160)
+  trackingDate        String?                       @db.VarChar(10)
+  id                  String                        @id @default(uuid()) @db.Uuid
+  sourceKey           String                        @unique @db.VarChar(200)
+  fingerprint         String                        @db.VarChar(64)
+  source              String                        @db.VarChar(24)
+  recordId            String                        @db.Uuid
+  requestId           String                        @db.Uuid
+  kind                String                        @db.VarChar(48)
+  branchId            String                        @db.Uuid
+  branch              Branch                        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  actorId             String                        @db.Uuid
+  actor               User                          @relation("FinancialEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+  occurredAt          DateTime                      @db.Timestamptz(3)
+  amount              Decimal                       @db.Decimal(24, 4)
+  currency            String                        @db.VarChar(3)
+  settlementAccountId String?                       @db.Uuid
+  settlementAccount   FinanceSettlementAccount?     @relation(fields: [settlementAccountId], references: [id], onDelete: Restrict)
+  partyId             String?                       @db.VarChar(160)
+  reference           String?                       @db.VarChar(160)
+  journalId           String?                       @unique @db.Uuid
+  journal             AccountingJournal?            @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  lastError           String?                       @db.VarChar(1000)
+  attemptedAt         DateTime?                     @db.Timestamptz(3)
+  createdAt           DateTime                      @default(now()) @db.Timestamptz(3)
 
   @@index([basisEventId], map: "financial_event_basis_idx")
   @@index([branchId, journalId, createdAt])
@@ -8869,32 +8869,32 @@ model IntegrationTelephonyAudit {
 }
 
 model SalesReceiptAllocation {
-  id               String                    @id @db.Uuid
-  sourcePaymentId  String?                    @db.Uuid
-  sourcePayment    SalesContractPaymentEntry? @relation(fields: [sourcePaymentId], references: [id], onDelete: Restrict)
-  websiteReceiptId String? @db.Uuid
-  websiteReceipt WebsiteContractPayment? @relation(fields: [websiteReceiptId], references: [id], onDelete: Restrict)
-  bookId String? @db.Uuid
-  book AccountingBook? @relation(fields: [bookId], references: [id], onDelete: Restrict)
-  matchedCustomerId String? @db.Uuid
-  matchedCustomer Customer? @relation(fields: [matchedCustomerId], references: [id], onDelete: Restrict)
-  proofVersionId String? @db.Uuid
-  proofVersion DocumentVersion? @relation(fields: [proofVersionId], references: [id], onDelete: Restrict)
-  guestPosting AccountingPostingEffect?
-  targetContractId String                    @db.Uuid
-  targetContract   SalesContract             @relation(fields: [targetContractId], references: [id], onDelete: Restrict)
-  branchId         String                    @db.Uuid
-  branch           Branch                    @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  actorId          String                    @db.Uuid
-  actor            User                      @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  amount           Decimal                   @db.Decimal(24, 4)
-  currencyCode     String                    @db.VarChar(3)
-  reason           String                    @db.VarChar(500)
-  fingerprint      String                    @db.Char(64)
-  reversalOfId     String?                   @unique @db.Uuid
-  reversalOf       SalesReceiptAllocation?   @relation("ReceiptAllocationReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
-  reversal         SalesReceiptAllocation?   @relation("ReceiptAllocationReversal")
-  createdAt        DateTime                  @default(now()) @db.Timestamptz(3)
+  id                String                     @id @db.Uuid
+  sourcePaymentId   String?                    @db.Uuid
+  sourcePayment     SalesContractPaymentEntry? @relation(fields: [sourcePaymentId], references: [id], onDelete: Restrict)
+  websiteReceiptId  String?                    @db.Uuid
+  websiteReceipt    WebsiteContractPayment?    @relation(fields: [websiteReceiptId], references: [id], onDelete: Restrict)
+  bookId            String?                    @db.Uuid
+  book              AccountingBook?            @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  matchedCustomerId String?                    @db.Uuid
+  matchedCustomer   Customer?                  @relation(fields: [matchedCustomerId], references: [id], onDelete: Restrict)
+  proofVersionId    String?                    @db.Uuid
+  proofVersion      DocumentVersion?           @relation(fields: [proofVersionId], references: [id], onDelete: Restrict)
+  guestPosting      AccountingPostingEffect?
+  targetContractId  String                     @db.Uuid
+  targetContract    SalesContract              @relation(fields: [targetContractId], references: [id], onDelete: Restrict)
+  branchId          String                     @db.Uuid
+  branch            Branch                     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  actorId           String                     @db.Uuid
+  actor             User                       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  amount            Decimal                    @db.Decimal(24, 4)
+  currencyCode      String                     @db.VarChar(3)
+  reason            String                     @db.VarChar(500)
+  fingerprint       String                     @db.Char(64)
+  reversalOfId      String?                    @unique @db.Uuid
+  reversalOf        SalesReceiptAllocation?    @relation("ReceiptAllocationReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversal          SalesReceiptAllocation?    @relation("ReceiptAllocationReversal")
+  createdAt         DateTime                   @default(now()) @db.Timestamptz(3)
 
   @@index([sourcePaymentId, createdAt], map: "sales_receipt_allocations_source_idx")
   @@index([websiteReceiptId, createdAt])
@@ -9586,26 +9586,26 @@ model WebsiteCheckoutSession {
 }
 
 model WebsiteContractPayment {
-  contractAllocations SalesReceiptAllocation[]
-  guestPosting AccountingPostingEffect?
-  proofSignature String? @db.Char(64)
-  signedMessage String? @db.Text
-  destinationAccountId String? @db.Uuid
-  destinationAccount FinanceSettlementAccount? @relation(fields: [destinationAccountId], references: [id], onDelete: Restrict)
-  gatewayAllocations FinanceGatewaySettlementAllocation[]
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  branchId       String   @db.Uuid
-  branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  receiptNumber  BigInt   @unique @default(autoincrement())
-  attempt        String   @unique @db.Char(40)
-  customerName   String   @db.VarChar(150)
-  contractNumber String   @db.VarChar(40)
-  amountRial     Decimal  @db.Decimal(18, 0)
-  terminalId     String   @db.VarChar(24)
-  bankReference  String   @db.VarChar(100)
-  trackingNumber String   @db.VarChar(100)
-  verifiedAt     DateTime @db.Timestamptz(3)
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  contractAllocations  SalesReceiptAllocation[]
+  guestPosting         AccountingPostingEffect?
+  proofSignature       String?                              @db.Char(64)
+  signedMessage        String?                              @db.Text
+  destinationAccountId String?                              @db.Uuid
+  destinationAccount   FinanceSettlementAccount?            @relation(fields: [destinationAccountId], references: [id], onDelete: Restrict)
+  gatewayAllocations   FinanceGatewaySettlementAllocation[]
+  id                   String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId             String                               @db.Uuid
+  branch               Branch                               @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  receiptNumber        BigInt                               @unique @default(autoincrement())
+  attempt              String                               @unique @db.Char(40)
+  customerName         String                               @db.VarChar(150)
+  contractNumber       String                               @db.VarChar(40)
+  amountRial           Decimal                              @db.Decimal(18, 0)
+  terminalId           String                               @db.VarChar(24)
+  bankReference        String                               @db.VarChar(100)
+  trackingNumber       String                               @db.VarChar(100)
+  verifiedAt           DateTime                             @db.Timestamptz(3)
+  createdAt            DateTime                             @default(now()) @db.Timestamptz(3)
 
   @@unique([terminalId, bankReference], map: "website_contract_payment_bank_key")
   @@index([branchId, verifiedAt], map: "website_contract_payment_branch_verified_idx")
@@ -9654,7 +9654,7 @@ model FinanceGuaranteeCycle {
 }
 
 model FinanceCheck {
-  settlesByMovement  Boolean @default(false)
+  settlesByMovement  Boolean                            @default(false)
   id                 String                             @id @db.Uuid
   branchId           String                             @db.Uuid
   branch             Branch                             @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -9710,28 +9710,28 @@ model FinanceCheck {
 }
 
 model FinanceCheckEvent {
-  postingEffects AccountingPostingEffect[]
-  bankAccountId String? @db.Uuid
-  bankAccount FinanceSettlementAccount? @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
-  bankAmount Decimal? @db.Decimal(24, 4)
-  receiptId String? @unique @db.Uuid
-  receipt SalesContractPaymentEntry? @relation(fields: [receiptId], references: [id], onDelete: Restrict)
-  supplierPaymentId String? @unique @db.Uuid
-  supplierPayment FinanceSupplierPaymentRevision? @relation(fields: [supplierPaymentId], references: [id], onDelete: Restrict)
-  statementRowId String? @unique @db.Uuid
-  statementRow FinanceBankStatementRow? @relation(fields: [statementRowId], references: [id], onDelete: Restrict)
-  id          String       @id @db.Uuid
-  checkId     String       @db.Uuid
-  check       FinanceCheck @relation(fields: [checkId], references: [id], onDelete: Restrict)
-  version     Int
-  action      String       @db.VarChar(32)
-  actorId     String       @db.Uuid
-  actor       User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  reason      String       @db.VarChar(2000)
-  fingerprint String       @db.Char(64)
-  occurredAt  DateTime     @db.Timestamptz(3)
-  snapshot    Json
-  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  postingEffects    AccountingPostingEffect[]
+  bankAccountId     String?                         @db.Uuid
+  bankAccount       FinanceSettlementAccount?       @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  bankAmount        Decimal?                        @db.Decimal(24, 4)
+  receiptId         String?                         @unique @db.Uuid
+  receipt           SalesContractPaymentEntry?      @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  supplierPaymentId String?                         @unique @db.Uuid
+  supplierPayment   FinanceSupplierPaymentRevision? @relation(fields: [supplierPaymentId], references: [id], onDelete: Restrict)
+  statementRowId    String?                         @unique @db.Uuid
+  statementRow      FinanceBankStatementRow?        @relation(fields: [statementRowId], references: [id], onDelete: Restrict)
+  id                String                          @id @db.Uuid
+  checkId           String                          @db.Uuid
+  check             FinanceCheck                    @relation(fields: [checkId], references: [id], onDelete: Restrict)
+  version           Int
+  action            String                          @db.VarChar(32)
+  actorId           String                          @db.Uuid
+  actor             User                            @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  reason            String                          @db.VarChar(2000)
+  fingerprint       String                          @db.Char(64)
+  occurredAt        DateTime                        @db.Timestamptz(3)
+  snapshot          Json
+  createdAt         DateTime                        @default(now()) @db.Timestamptz(3)
 
   @@unique([checkId, version])
   @@index([bankAccountId, bankAmount, occurredAt])
@@ -9739,7 +9739,7 @@ model FinanceCheckEvent {
 }
 
 model FinanceGatewaySettlement {
-  postingEffects AccountingPostingEffect[]
+  postingEffects    AccountingPostingEffect[]
   id                String                               @id @db.Uuid
   bookId            String                               @db.Uuid
   book              AccountingBook                       @relation(fields: [bookId], references: [id], onDelete: Restrict)
