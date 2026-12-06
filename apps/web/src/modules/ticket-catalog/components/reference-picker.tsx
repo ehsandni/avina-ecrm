@@ -65,7 +65,12 @@ export function ReferencePicker({
         resource === 'countries' && !search.trim()
           ? Promise.all(
               ['IR', 'TR'].map(async (code) => {
-                const response = await listReferences(resource, code, 1, abort.signal);
+                const response = await listReferences(
+                  resource,
+                  code,
+                  1,
+                  abort.signal,
+                );
                 return response.data.find((country) => country.code === code);
               }),
             )
@@ -78,7 +83,8 @@ export function ReferencePicker({
             rows: [
               ...preferred.filter((record) => record !== undefined),
               ...response.data.filter(
-                (record) => !preferred.some((country) => country?.id === record.id),
+                (record) =>
+                  !preferred.some((country) => country?.id === record.id),
               ),
             ]
               .map(asReference)
@@ -133,6 +139,7 @@ export function ReferencePicker({
             }
             disabled={!enabled}
             remote
+            minDropdownWidth={resource === 'aircraft-types' ? 240 : undefined}
             options={(current?.rows ?? []).map((row) => ({
               value: row.id,
               label: ticketReferenceDisplayName(row),
