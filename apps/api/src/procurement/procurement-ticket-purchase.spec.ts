@@ -42,6 +42,47 @@ function row(status = 'PENDING') {
 }
 
 describe('Procurement ticket purchase requests', () => {
+  it('reuses the original purchase request when the same offer is revised', async () => {
+    const offer = {
+      id: '00000000-0000-4000-8000-000000000004',
+      version: 2,
+      branchId: actor.branchIds[0]!,
+      departureAt: new Date('2026-09-22T10:00:00Z'),
+      carrierName: 'Airline',
+      serviceNumber: '9702',
+      totalCapacity: 10,
+      createdByUserId: actor.userId,
+    };
+    const upsert = vi.fn().mockResolvedValue({
+      ...row('PAID'),
+      offerId: offer.id,
+      offerVersion: 1,
+      seatCount: 6,
+    });
+    const service = new ProcurementPublicService({
+      client: { procurementTicketPurchaseRequest: { upsert } },
+    } as never);
+    await expect(
+      service.ensureOfferPurchaseRequest(offer),
+    ).resolves.toMatchObject({
+      offerId: offer.id,
+      offerVersion: 1,
+      seatCount: 6,
+      status: 'PAID',
+    });
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { offerId: offer.id }, update: {} }),
+    );
+    upsert.mockResolvedValueOnce({
+      ...row(),
+      branchId: 'other',
+      offerVersion: 1,
+    });
+    await expect(
+      service.ensureOfferPurchaseRequest(offer),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
   it('persists the ticket purchase amount for Finance', async () => {
     const created = row();
     const transaction = {

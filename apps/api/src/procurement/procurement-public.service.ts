@@ -176,7 +176,9 @@ export class ProcurementPublicService {
           fingerprint: createHash('sha256').update(reference).digest('hex'),
         },
       });
-    if (row.branchId !== input.branchId || row.offerVersion !== input.version)
+    // The request is keyed by the stable offer ID. Its version records the
+    // original purchase snapshot, even after the offer is revised or reused.
+    if (row.branchId !== input.branchId || row.offerVersion === null)
       throw new ConflictException('مرجع درخواست خرید پرواز تغییر کرده است.');
     return this.toTicketPurchase(row);
   }

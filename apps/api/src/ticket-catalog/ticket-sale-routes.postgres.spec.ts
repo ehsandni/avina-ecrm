@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, it, expect } from 'vitest';
 import { createDatabaseClient } from '@nora/database';
+import { ProcurementPublicService } from '../procurement/procurement-public.service';
 import { TicketPublicService } from './ticket-public.service';
+import { TourPublicService } from './tour-public.service';
 const ciProof = process.env.NORA_RUN_TICKET_ROUTES_POSTGRES_TESTS === '1';
 const url =
   process.env.TICKET_ROUTES_TEST_DATABASE_URL ??
@@ -363,6 +365,126 @@ describe.skipIf(!url)(
       expect(reopened.allocatedCapacity).toBeLessThanOrEqual(
         reopened.totalCapacity,
       );
+    }, 20000);
+
+    it('reuses a revised ticket in two tours and reserves from one shared inventory', async () => {
+      const key = randomUUID();
+      const user = await client.user.create({
+        data: {
+          username: `shared-tour-${key}`,
+          displayName: 'Shared tour test operator',
+          passwordHash: 'synthetic-not-a-login-hash',
+        },
+      });
+      const branch = await client.branch.create({
+        data: { code: key, name: 'Shared tour test branch' },
+      });
+      const actor = {
+        userId: user.id,
+        branchIds: [branch.id],
+        permissions: ['ticket_catalog.read', 'ticket_catalog.manage'],
+      } as never;
+      const database = { client } as never;
+      const purchases = new ProcurementPublicService(database);
+      const tickets = new TicketPublicService(database, purchases);
+      const tours = new TourPublicService(
+        database,
+        { assertTourReferences: async () => undefined } as never,
+        undefined,
+        purchases,
+      );
+      const day = '2099-12-01';
+      const offer = {
+        originId: randomUUID(),
+        destinationId: randomUUID(),
+        departureAt: `${day}T08:00:00.000Z`,
+        arrivalAt: `${day}T10:00:00.000Z`,
+        carrierName: 'Synthetic',
+        serviceNumber: 'SHARED-1',
+        cabinClassCode: 'ECONOMY' as const,
+        totalCapacity: 4,
+      };
+      const { data: flight } = await tickets.publish(
+        offer,
+        actor,
+        branch.id,
+        randomUUID(),
+      );
+      const departure = async (name: string) => {
+        const { data: pack } = await tours.createPackage(
+          {
+            name,
+            originId: offer.originId,
+            destinationId: offer.destinationId,
+          },
+          actor,
+          branch.id,
+          randomUUID(),
+        );
+        const { data } = await tours.createDeparture(
+          {
+            packageId: pack.id,
+            packageVersion: pack.version,
+            startsOn: day,
+            endsOn: day,
+            outboundOfferId: flight.id,
+          },
+          actor,
+          branch.id,
+          randomUUID(),
+        );
+        return data;
+      };
+      const first = await departure('Shared flight tour A');
+      await tickets.revise(
+        flight.id,
+        {
+          expectedVersion: flight.version,
+          offer: { ...offer, totalCapacity: 3 },
+        },
+        actor,
+      );
+      const second = await departure('Shared flight tour B');
+      expect(second.id).not.toBe(first.id);
+      expect(second).toMatchObject({
+        outboundOfferId: flight.id,
+        remainingCapacity: 3,
+      });
+      expect(
+        await client.procurementTicketPurchaseRequest.findUniqueOrThrow({
+          where: { offerId: flight.id },
+        }),
+      ).toMatchObject({ offerVersion: flight.version, seatCount: 4 });
+      const selection = {
+        serviceClientKey: 'out',
+        direction: 'OUTBOUND' as const,
+        offerId: flight.id,
+        originId: offer.originId,
+        destinationId: offer.destinationId,
+        departureAt: offer.departureAt,
+        arrivalAt: offer.arrivalAt,
+        carrierNameSnapshot: offer.carrierName,
+        serviceNumberSnapshot: offer.serviceNumber,
+        cabinClassCode: offer.cabinClassCode,
+      };
+      const results = await Promise.all(
+        [first, second].map((tour) =>
+          tickets.reserve(
+            [selection],
+            branch.id,
+            randomUUID(),
+            2,
+            undefined,
+            undefined,
+            tour.id,
+          ),
+        ),
+      );
+      expect(results.filter((result) => result.available)).toHaveLength(1);
+      for (const tour of [first, second])
+        expect(
+          await tours.pricingDeparture(tour.id, [branch.id]),
+        ).toMatchObject({ remainingCapacity: 1 });
     }, 20000);
   },
 );
