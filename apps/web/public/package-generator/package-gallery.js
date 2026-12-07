@@ -18,7 +18,7 @@ window.PackageGallery = (() => {
     return models.get(id);
   };
   const definition = () => template().fields.find(f => f.id === selected);
-  const value = f => ({ ...f, ...model().fields[f.id] });
+  const value = f => ({ ...f, ...(template().commissionVariant && f.id === 'detail-5' && model().commission === '8000000' ? {text:'8,000,000'} : {}), ...model().fields[f.id] });
   const position = box => `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px;`;
   const panel = document.createElement('section');
   panel.id = 'packageGalleryControls';
@@ -30,6 +30,19 @@ window.PackageGallery = (() => {
     '<label>فونت<select id="galleryFont"><option value="Vazirmatn Variable">فونت Rubi</option><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option></select></label></div>' +
     '<div id="galleryImageOptions" hidden><label>انتخاب عکس / لوگو<input id="galleryImage" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted">عکس با حفظ نسبت تصویر در کادر همین بخش قرار می‌گیرد.</p></div>' +
     '<button id="galleryResetField" type="button">بازگرداندن بخش به نمونه</button><p id="galleryStatus" role="status" aria-live="polite"></p>';
+  const commissionControl = document.createElement('label');
+  commissionControl.textContent = 'کمیسیون';
+  const commissionSelect = document.createElement('select');
+  commissionSelect.id = 'galleryCommission';
+  for (const amount of [5000000,8000000]) commissionSelect.add(new Option(amount.toLocaleString('fa-IR')+' تومان',String(amount)));
+  commissionControl.append(commissionSelect);
+  panel.querySelector('label').before(commissionControl);
+  commissionSelect.addEventListener('change', () => {
+    model().commission = commissionSelect.value;
+    delete model().fields['detail-5'];
+    state.reference = false;
+    syncPanel(); render();
+  });
   controls.append(panel);
   function status(text, error = false) {
     get('galleryStatus').textContent = text;
@@ -61,6 +74,8 @@ window.PackageGallery = (() => {
     workspace.classList.toggle('gallery-workbook', Boolean(winterFormats[get('template').value]));
     panel.hidden = false;
     const p = template();
+    commissionControl.hidden = !p.commissionVariant;
+    commissionSelect.value = model().commission || '5000000';
     selected = model().selected;
     get('galleryField').replaceChildren(...p.fields.map(f => new Option(f.label, f.id)));
     syncPanel();
@@ -139,7 +154,7 @@ window.PackageGallery = (() => {
     page.className = 'package-page gallery-page';
     page.style.cssText = `width:${p.width}px;height:${p.height}px`;
     const background = document.createElement('img');
-    background.src = p.image;
+    background.src = p.commissionVariant && model().commission === '8000000' ? p.commissionVariant : p.image;
     background.className = 'gallery-background';
     background.alt = p.label;
     page.append(background);
