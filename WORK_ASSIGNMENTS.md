@@ -14015,6 +14015,10 @@ Reserve charter Excel version conversion, the existing edit endpoint and pricing
 
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
 
+## Passport scan — PC-A
+
+Contract passenger entry and browser OCR dependencies implemented on codex/pc-a-passport-scan-1207. Review covers the reader, translations, generated assets and synthetic checks.
+
 ## NORA-CI-SOURCE-DRIFT-1207 / PC-A
 
 Reserve the assistant inventory check messages and the narrow Nora CI test preflight on `codex/pc-a-nora-ci-drift-1207` from `develop@e5e908c61`. Preserve the existing repository test and source freshness gates.

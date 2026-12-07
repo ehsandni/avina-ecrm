@@ -98,6 +98,10 @@ The collapsed tour heading shows a Floating badge for floating definitions, incl
 
 Select a tour and departure separately, select the hotel and available room composition, and apply fixed package totals with separate seller discount and commission.
 
+## Passport scan for new contract passengers (PC-A, 2026-12-07)
+
+Passengers can be filled from two TD3 passport lines after browser-local recognition, check-digit verification and explicit review. No database or API change.
+
 ## Prominent floating tour badges (PC-A, 2026-12-06)
 
 Site Management highlights the floating badge on the tour header beside its name and ahead of the period count.

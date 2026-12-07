@@ -1,2 +1,4 @@
 # Local parallel build used while the previous ERP build remains live
 .next-call-center-access/
+
+/public/passport-ocr/

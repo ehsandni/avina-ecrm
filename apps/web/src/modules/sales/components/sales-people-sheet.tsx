@@ -1,4 +1,5 @@
 'use client';
+import { PassportScan } from '@/components/passport-scan';
 import peopleStyles from './sales-people-sheet.module.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { transferDirectionColumns } from './transfer-direction-columns';
@@ -475,6 +476,29 @@ export function SalesPeopleSheet({
               />
             </div>
           ) : null}
+          {passportIdentity && !row.person && (
+            <PassportScan
+              disabled={busy}
+              onApply={({ gender, ...fields }) => {
+                change(
+                  editPeopleRow(draft, key, {
+                    ...row,
+                    savedValues: row.savedValues ?? { ...row.values },
+                    values: {
+                      ...row.values,
+                      ...fields,
+                      gender:
+                        gender === 'female'
+                          ? 'F'
+                          : gender === 'male'
+                            ? 'M'
+                            : '',
+                    },
+                  }),
+                );
+              }}
+            />
+          )}
           {row.person && (!row.profile || row.profile.birthDateMasked) ? (
             <Button
               type="button"
