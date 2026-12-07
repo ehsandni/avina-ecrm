@@ -59,6 +59,13 @@ export function ServiceParties({
     ...room,
     roomCategory: defaultSalesRoomCategory(room),
   }));
+  const editableRooms =
+    state.tour &&
+    state.packageSaleAvailable &&
+    !state.tour.package?.details?.isCombined &&
+    !state.hotel.multiHotel
+      ? []
+      : rooms;
   const limited =
     state.serviceKinds.includes('FLIGHT') && !usesRoomDrivenGuests(state);
   const party = salesPassengerCounts(state);
@@ -408,7 +415,7 @@ export function ServiceParties({
             </p>
           ) : null}
           <div className="grid gap-3 lg:grid-cols-2">
-            {rooms.map((r, i) => {
+            {editableRooms.map((r, i) => {
               const update = (value: Partial<typeof r>) =>
                 changeRooms(
                   rooms.map((v, j) => {

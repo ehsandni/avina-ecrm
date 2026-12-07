@@ -11,7 +11,7 @@ export function PublishedPackagePrices({
   onChange,
 }: {
   state: SalesFormState;
-  onChange: (prices: SalesMoney[]) => void;
+  onChange: (prices: SalesMoney[], commission?: Record<string, string>) => void;
 }) {
   const prices = state.packageSaleQuote?.prices ?? [];
   const [discounts, setDiscounts] = useState<Record<string, string>>(() =>
@@ -24,12 +24,51 @@ export function PublishedPackagePrices({
           moneyUnits(p.amount) - moneyUnits(net?.amount || p.amount);
         return [
           p.currencyCode,
-          moneyDecimal(difference > 0n ? difference : 0n),
+          moneyDecimal(
+            difference > 0n
+              ? difference -
+                  moneyUnits(
+                    state.packageSaleCommission?.[p.currencyCode] || '0',
+                  )
+              : 0n,
+          ),
         ];
       }),
     ),
   );
+  const [commissions, setCommissions] = useState(
+    state.packageSaleCommission ?? {},
+  );
   const [error, setError] = useState('');
+  const adjust = (code: string, value: string, commission: boolean) => {
+    const nextDiscounts = commission
+      ? discounts
+      : { ...discounts, [code]: value };
+    const nextCommissions = commission
+      ? { ...commissions, [code]: value }
+      : commissions;
+    setDiscounts(nextDiscounts);
+    setCommissions(nextCommissions);
+    let invalid = false;
+    const net = prices.map((price) => {
+      const currency = price.currencyCode;
+      try {
+        const amount =
+          moneyUnits(price.amount) -
+          moneyUnits(nextDiscounts[currency] || '0') -
+          moneyUnits(nextCommissions[currency] || '0');
+        if (amount < 0n) throw Error();
+        return { ...price, amount: moneyDecimal(amount) };
+      } catch {
+        invalid = true;
+        return { ...price, amount: '' };
+      }
+    });
+    setError(
+      invalid ? 'مجموع تخفیف و کمیسیون نمی‌تواند از قیمت پکیج بیشتر باشد.' : '',
+    );
+    onChange(net, nextCommissions);
+  };
   return (
     <section className="space-y-3 rounded-xl border p-4">
       <h3 className="font-bold">قیمت منتشرشده پکیج</h3>
@@ -37,7 +76,7 @@ export function PublishedPackagePrices({
         <p role="status">برای ترکیب انتخاب‌شده قیمت منتشرشده موجود نیست.</p>
       )}
       {prices.map((price) => (
-        <div key={price.currencyCode} className="grid gap-3 sm:grid-cols-3">
+        <div key={price.currencyCode} className="grid gap-3 sm:grid-cols-4">
           <div>
             <span>قیمت منتشرشده پکیج</span>
             <p>
@@ -51,39 +90,17 @@ export function PublishedPackagePrices({
             <MoneyInput
               aria-label={`تخفیف فروشنده ${price.currencyCode}`}
               value={discounts[price.currencyCode] ?? '0'}
-              onValueChange={(value) => {
-                setDiscounts((previous) => ({
-                  ...previous,
-                  [price.currencyCode]: value,
-                }));
-                try {
-                  const amount =
-                    moneyUnits(price.amount) - moneyUnits(value || '0');
-                  if (amount < 0n)
-                    throw Error('تخفیف نمی‌تواند از قیمت پکیج بیشتر باشد.');
-                  setError('');
-                  onChange(
-                    prices.map((p) =>
-                      p.currencyCode === price.currencyCode
-                        ? { ...p, amount: moneyDecimal(amount) }
-                        : (state.contractPrices?.find(
-                            (n) => n.currencyCode === p.currencyCode,
-                          ) ?? p),
-                    ),
-                  );
-                } catch {
-                  setError('تخفیف نمی‌تواند از قیمت پکیج بیشتر باشد.');
-                  onChange(
-                    prices.map((p) =>
-                      p.currencyCode === price.currencyCode
-                        ? { ...p, amount: '' }
-                        : (state.contractPrices?.find(
-                            (n) => n.currencyCode === p.currencyCode,
-                          ) ?? p),
-                    ),
-                  );
-                }
-              }}
+              onValueChange={(value) =>
+                adjust(price.currencyCode, value, false)
+              }
+            />
+          </label>
+          <label>
+            کمیسیون فروشنده
+            <MoneyInput
+              aria-label={`کمیسیون فروشنده ${price.currencyCode}`}
+              value={commissions[price.currencyCode] ?? '0'}
+              onValueChange={(value) => adjust(price.currencyCode, value, true)}
             />
           </label>
           <div>
