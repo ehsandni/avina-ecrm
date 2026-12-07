@@ -581,6 +581,34 @@ it('uses separate merge ranges as separate packages even when their shared amoun
     true,
   );
 });
+it('keeps styled empty cells and rows from consuming values in the next XML element', () => {
+  const bytes = mergedWorkbook({}, (sheet) =>
+    sheet
+      .replace(/<c r="A3"[^>]*>[\s\S]*?<\/c>/, '<c r="A3" s="2"/>')
+      .replace(/<c r="C3"[^>]*>[\s\S]*?<\/c>/, '<c r="C3" s="2" />')
+      .replace(
+        '</sheetData>',
+        '<row r="5"/><row r="6"><c r="A6"><v>7</v></c></row></sheetData>',
+      ),
+  );
+  const workbook = readFloatingWorkbook(bytes);
+  expect(workbook[2]?.map((cell) => cell?.value).slice(0, 4)).toEqual([
+    '2027-01-12',
+    'Hotel Two',
+    undefined,
+    'Suite',
+  ]);
+  expect(workbook[4]).toEqual([]);
+  expect(workbook[5]?.[0]?.value).toBe('7');
+  const [combined] = parseFloatingRows(
+    workbook.slice(0, 4),
+    { ...options, combined: true },
+    threeStopTour,
+    threeHotels,
+  );
+  expect(combined?.sourceRows).toEqual([2, 3, 4]);
+  expect(combined?.prices.double?.[0]?.amount).toBe('300');
+});
 it('rejects hidden non-anchor prices, overlapping ranges and inconsistent package boundaries', () => {
   expect(() =>
     readFloatingWorkbook(mergedWorkbook({ F3: '900 EUR' })),

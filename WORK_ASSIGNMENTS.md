@@ -1,3 +1,7 @@
+## XLSX-EMPTY-CELLS-1207 / PC-A
+
+Reserve the shared tour workbook reader and its synthetic regression on `codex/pc-a-xlsx-empty-cells-1207` from `develop@a6b3f7e7d`. Preserve existing merge, amount and untrusted workbook validation.
+
 ## MANUAL-JOURNAL-1207 / PC-D / VERIFIED
 
 Owner-requested manual journal route, navigation, responsive form layout, and focused UI verification. Scope is the journal editor and row presentation in Web.

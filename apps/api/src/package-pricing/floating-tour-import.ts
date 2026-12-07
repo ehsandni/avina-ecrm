@@ -117,13 +117,20 @@ export function readFloatingWorkbook(bytes: Uint8Array): FloatingCell[][] {
   );
   const rows: FloatingCell[][] = [];
   const sheet = strFromU8(files[path]!);
-  for (const row of sheet.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
+  for (const row of sheet.matchAll(
+    /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g,
+  )) {
     const rowNumber = Number(attr(row[1]!, 'r') || rows.length + 1);
     if (!Number.isSafeInteger(rowNumber) || rowNumber < 1 || rowNumber > 2001)
       return fail('حداکثر ۲۰۰۰ ردیف قیمت مجاز است.');
     if (rows[rowNumber - 1]) return fail('ساختار XLSX قابل خواندن نیست.');
     const cells: FloatingCell[] = [];
-    for (const cell of row[2]!.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+    // Excel writes styled empty cells as self-closing tags. Consume each tag
+    // so the next populated cell cannot be read under the empty cell's address.
+    for (const cell of (row[2] ?? '').matchAll(
+      /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
+    )) {
+      if (cell[2] === undefined) continue;
       const address = /^[A-Z]+/.exec(attr(cell[1]!, 'r'))?.[0];
       if (!address) return fail('ساختار XLSX قابل خواندن نیست.');
       const column =
