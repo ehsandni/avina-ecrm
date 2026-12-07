@@ -1,3 +1,7 @@
+## MANUAL-EXCEL-PARITY-1207 / PC-A / IN PROGRESS
+
+Base develop 0d25cec0f; branch codex/pc-a-manual-excel-parity-1207. Reserve package-pricing manual sale projection, passenger fare classification, additive frozen room-price JSON hints, price-field fallback and focused manual/Excel/site-catalog regressions. Producer: package-pricing contracts/API; consumers: pricing editor, Sales and site catalog. Preserve existing fully priced snapshots; optional hints require no migration. No dependency, operational data or deployment changes. User authorizes develop merge after validation.
+
 ## PACKAGE-REFERENCE-1207 / PC-B
 
 Package generator gallery, four supplied rate posters for Malaysia and Antalya.

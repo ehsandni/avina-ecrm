@@ -39,6 +39,8 @@ import {
   buildHotelPackageTable,
   buildHotelOnlyPackageCompositions,
   packageRoomIdentity,
+  packageRoomCode,
+  packageChildFare,
   packageTourSelectionBatch,
   matchingPublishedRooms,
   publishedSaleTotals,
@@ -403,7 +405,7 @@ export class PackageTourPricingService {
       const pricedRooms: {
         group: string;
         identity: NonNullable<ReturnType<typeof packageRoomIdentity>>;
-        childWithBed: boolean;
+        childFare: TourRoomCurrencyAmount['childFare'];
         info: Pick<
           PassengerRate,
           'hotelId' | 'roomTypeName' | 'checkIn' | 'checkOut'
@@ -411,7 +413,46 @@ export class PackageTourPricingService {
         hotel: PassengerRate['hotel'];
         flight: PassengerRate['flight'];
       }[] = [];
-      for (const price of [...publication.roomPrices, ...combinedPrices]) {
+      // Hotel tariffs may span infant/child/adult flight boundaries. Preserve
+      // their stored hotel band but expose only exact, uniformly priced quotes.
+      const roomPrices = publication.roomPrices.flatMap((price) => {
+        const identity = packageRoomIdentity(price.roomCode);
+        const amounts =
+          price.currencyAmounts as unknown as TourRoomCurrencyAmount[];
+        if (
+          !identity ||
+          !Array.isArray(amounts) ||
+          !amounts.length ||
+          !amounts.every((p) => p.priceBasis === 'HOTEL_ONLY')
+        )
+          return [price];
+        let variants: (typeof identity.childAges)[] = [[]];
+        for (const band of identity.childAges) {
+          const boundaries = [
+            band.min,
+            ...[2, 12].filter(
+              (age) => age > band.min && age < band.maxExclusive,
+            ),
+            band.maxExclusive,
+          ];
+          const options = boundaries
+            .slice(0, -1)
+            .map((min, index) => ({
+              min,
+              maxExclusive: boundaries[index + 1]!,
+            }));
+          if (variants.length * options.length > 4096)
+            throw new BadRequestException('Too many age combinations');
+          variants = variants.flatMap((prefix) =>
+            options.map((option) => [...prefix, option]),
+          );
+        }
+        return variants.map((childAges) => ({
+          ...price,
+          roomCode: packageRoomCode({ ...identity, childAges }),
+        }));
+      });
+      for (const price of [...roomPrices, ...combinedPrices]) {
         const combination = combinedQuotes.find(
           (q) => q.roomCode === price.roomCode,
         );
@@ -451,6 +492,20 @@ export class PackageTourPricingService {
                   publication.businessUpliftCurrencyCode,
               });
           const values = tourPriceFieldValues(fields);
+          const hotel = batch.rows.find((r) => r.id === price.hotelRateId);
+          const childFare =
+            amounts[0]?.childFare ??
+            (hotel && !combination
+              ? packageChildFare(
+                  identity,
+                  hotel.roomRates?.find(
+                    (room) => room.roomTypeId === identity.roomTypeId,
+                  )?.occupancyRates ?? [],
+                  hotel.currencyCode ?? batch.currencyCode,
+                  grid.tour.startsOn,
+                  grid.tour.endsOn,
+                )
+              : undefined);
           const airfare = calculateTourRoom({
             basePerNight: '0',
             factor: '1',
@@ -460,9 +515,12 @@ export class PackageTourPricingService {
             adults:
               identity.adults +
               identity.childAges.filter((a) => a.min >= 12).length,
-            children: identity.childAges.filter(
-              (a) => a.min >= 2 && a.maxExclusive <= 12,
-            ).length,
+            children:
+              childFare === 'WITHOUT_BED_FLIGHT_INCLUDED'
+                ? 0
+                : identity.childAges.filter(
+                    (a) => a.min >= 2 && a.maxExclusive <= 12,
+                  ).length,
             infants: identity.childAges.filter((a) => a.maxExclusive <= 2)
               .length,
             infantFlight: fields.find((f) => f.kind === 'infantFlight'),
@@ -487,20 +545,6 @@ export class PackageTourPricingService {
             .filter((p) => !/^0(?:\.0+)?$/.test(p.sale))
             .map((p) => ({ currencyCode: p.currencyCode, amount: p.sale }));
           if (includePassengerRates && !combination) {
-            const age = identity.childAges[0];
-            const hotel = batch.rows.find((r) => r.id === price.hotelRateId);
-            const childWithBed =
-              !!age &&
-              !!hotel?.roomRates
-                ?.find((room) => room.roomTypeId === identity.roomTypeId)
-                ?.occupancyRates?.some(
-                  (rate) =>
-                    rate.board === identity.board &&
-                    rate.childAges.length === 1 &&
-                    rate.childAges[0]?.min === age?.min &&
-                    rate.childAges[0]?.maxExclusive === age?.maxExclusive &&
-                    /CWB|CHD\s*WB|with\s*bed|با\s*تخت/i.test(rate.composition),
-                );
             pricedRooms.push({
               group: JSON.stringify([
                 price.hotelRateId,
@@ -508,7 +552,7 @@ export class PackageTourPricingService {
                 identity.board,
               ]),
               identity,
-              childWithBed,
+              childFare,
               info: {
                 hotelId: row.hotelId,
                 roomTypeName: price.roomTypeName ?? '',
@@ -566,11 +610,21 @@ export class PackageTourPricingService {
             row.flight,
             base,
           );
-        if (adults === 2 && childAges.length === 1 && row.childWithBed && base)
+        const childKind =
+          childAges[0]?.maxExclusive !== undefined &&
+          childAges[0].maxExclusive <= 2
+            ? 'infant'
+            : row.childFare === 'WITH_BED'
+              ? 'childWithBed'
+              : row.childFare === 'WITHOUT_BED' ||
+                  row.childFare === 'WITHOUT_BED_FLIGHT_INCLUDED'
+                ? 'childWithoutBed'
+                : undefined;
+        if (adults === 2 && childAges.length === 1 && childKind && base)
           rate = passengerRate(
             {
               ...row.info,
-              kind: 'childWithBed',
+              kind: childKind,
               childAgeMin: childAges[0]!.min,
               childAgeMaxExclusive: childAges[0]!.maxExclusive,
             },
@@ -578,7 +632,17 @@ export class PackageTourPricingService {
             row.flight,
             base,
           );
-        if (rate) passengerRates.push(rate);
+        // The website receives the same final per-traveler representation as
+        // charter Excel. Consumers must not append the flight footer again.
+        if (rate)
+          passengerRates.push({
+            ...rate,
+            hotel: [],
+            flight: [],
+            total: [...rate.total].sort((a, b) =>
+              a.currencyCode.localeCompare(b.currencyCode),
+            ),
+          });
       }
     }
     const catalog =

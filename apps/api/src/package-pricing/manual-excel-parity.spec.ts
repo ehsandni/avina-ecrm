@@ -1,0 +1,349 @@
+import { expect, it, vi } from 'vitest';
+import {
+  buildHotelOnlyPackageCompositions,
+  packageRoomIdentity,
+  packageRoomCode,
+  packageRoomToRial,
+  publishedSaleTotals,
+  tourPriceFields,
+  type AuthenticatedActor,
+  type FloatingTourSaleRow,
+  type PackageTourHotelPurchaseRowV1,
+  type TourDepartureV1,
+} from '@nora/contracts';
+import { PackageTourPricingService } from './package-tour-pricing.service';
+import { charterExcelSales } from './charter-excel-pricing';
+import { charterPassengerRates } from './charter-passenger-rates';
+import { floatingPrices } from './floating-tour-import';
+
+vi.mock('../database/database.service', () => ({ DatabaseService: class {} }));
+vi.mock('./package-pricing.service', () => ({
+  PackagePricingService: class {},
+}));
+
+const actor = {
+  permissions: ['sales.contracts.create'],
+  branchIds: ['branch'],
+} as AuthenticatedActor;
+const startsOn = '2030-01-05',
+  endsOn = '2030-01-06';
+const tour = {
+  id: 'tour',
+  branchId: 'branch',
+  version: 1,
+  startsOn,
+  endsOn,
+  outbound: { cabinClassCode: 'ECONOMY' },
+} as TourDepartureV1;
+
+function fixture(
+  currency: 'EUR' | 'USD' | 'TRY' | 'IRR',
+  bed: boolean,
+  child: string | undefined,
+  business = false,
+  infantFlight = '0',
+) {
+  const rate = (
+    adults: number,
+    amount: string,
+    composition: string,
+    min?: number,
+    maxExclusive?: number,
+  ) => ({
+    adults,
+    amount,
+    composition,
+    childAges: min === undefined ? [] : [{ min, maxExclusive: maxExclusive! }],
+    currencyCode: currency,
+    board: 'BB',
+    startsOn,
+    endsOnExclusive: endsOn,
+  });
+  const row: PackageTourHotelPurchaseRowV1 = {
+    id: 'rate',
+    version: 1,
+    batchId: 'batch',
+    hotelId: 'hotel',
+    hotelName: 'Hotel',
+    brokerId: 'broker',
+    brokerName: 'Broker',
+    basePerNight: '0',
+    currencyCode: currency,
+    factors: {},
+    roomRates: [
+      {
+        roomTypeId: 'room',
+        roomTypeName: 'Standard',
+        factor: '1',
+        maxAdults: 3,
+        maxChildren: 1,
+        occupancyRates: [
+          rate(1, '400', 'SGL'),
+          rate(2, '600', 'DBL'),
+          rate(3, '800', 'TPL'),
+          rate(2, '700', bed ? '2AD+CWB' : '2AD+CNB', 2, 12),
+          rate(2, '620', '2AD+INF', 0, 2),
+        ],
+      },
+    ],
+  };
+  const calculation = {
+    adjustment: {
+      direction: 'increase' as const,
+      mode: 'percent' as const,
+      value: '0',
+    },
+    adultFlight: { amount: '500000000', currencyCode: 'IRR' },
+    childFlight: { amount: child || '500000000', currencyCode: 'IRR' },
+    businessUplift: {
+      amount: business ? '10000000' : '0',
+      currencyCode: 'IRR',
+    },
+    businessCabin: business,
+    commissionPercent: '20',
+  };
+  const roomPrices = buildHotelOnlyPackageCompositions({
+    row,
+    checkIn: startsOn,
+    checkOut: endsOn,
+    currencyCode: currency,
+    calculation,
+  });
+  const fields = tourPriceFields({
+    adultFlightSale: '500000000',
+    adultFlightSaleCurrencyCode: 'IRR',
+    businessUplift: calculation.businessUplift.amount,
+    businessUpliftCurrencyCode: 'IRR',
+    commissionPercent: '20',
+  })
+    .filter((f) => child !== undefined || f.kind !== 'childFlight')
+    .map((f) =>
+      f.kind === 'childFlight'
+        ? { ...f, amount: child! }
+        : f.kind === 'infantFlight'
+          ? { ...f, amount: infantFlight }
+          : f,
+    );
+  const publication = {
+    id: 'manual',
+    currencyCode: currency,
+    priceFields: fields,
+    roomPrices,
+  };
+  const currentTour = {
+    ...tour,
+    outbound: { cabinClassCode: business ? 'BUSINESS' : 'ECONOMY' },
+  };
+  const service = new PackageTourPricingService(
+    {
+      client: {
+        packagePricingTourDraft: {
+          findMany: vi
+            .fn()
+            .mockResolvedValue([
+              { batchId: 'batch', publications: [publication] },
+            ]),
+        },
+      },
+    } as never,
+    {
+      tourCostGrid: vi.fn().mockResolvedValue({
+        tour: currentTour,
+        purchaseBatches: [
+          {
+            id: 'batch',
+            branchId: 'branch',
+            currencyCode: currency,
+            rows: [row],
+          },
+        ],
+      }),
+    } as never,
+  );
+  const cell = (value: string) => ({ value, format: '', numeric: false });
+  const prices = floatingPrices({
+    dbl: cell(`300 ${currency}`),
+    sgl: cell(`400 ${currency}`),
+    extra: cell(`200 ${currency}`),
+    [bed ? 'chd w bed' : 'child no bed']: cell(`100 ${currency}`),
+    infant: cell(`20 ${currency} + ${infantFlight} IRR`),
+    'flight per person': cell(`${business ? '510000000' : '500000000'} IRR`),
+    'flight child w bed': cell(child ? child + ' IRR' : ''),
+    commission: cell('999 IRR'),
+  });
+  const excelRows: FloatingTourSaleRow[] = [
+    {
+      sourceRows: [2],
+      startsOn,
+      endsOn,
+      ...prices,
+      stays: [
+        {
+          hotelId: 'hotel',
+          hotelName: 'Hotel',
+          cityId: 'city',
+          location: 'City',
+          room: 'Standard',
+          service: 'BB',
+          nights: 1,
+        },
+      ],
+    },
+  ];
+  const excel = charterExcelSales(excelRows, tour, [
+    {
+      id: 'hotel',
+      name: 'Hotel',
+      englishName: 'Hotel',
+      cityId: 'city',
+      roomTypes: [{ id: 'room', name: 'Standard', code: 'STD' }],
+    },
+  ]).map((sale) => ({ ...sale, publicationId: 'excel' }));
+  return { service, publication, row, excel };
+}
+
+const totals = (money: readonly { currencyCode: string; amount: string }[]) =>
+  publishedSaleTotals([{ prices: money }]);
+it.each([
+  ['EUR', true, '450000000'],
+  ['EUR', true, ''],
+  ['EUR', true, undefined],
+  ['EUR', true, '0'],
+  ['EUR', false, '450000000'],
+  ['IRR', false, '450000000'],
+  ['IRR', true, '450000000'],
+  ['USD', true, '450000000'],
+  ['TRY', false, '450000000'],
+] as const)(
+  'manual and Excel agree for every passenger and room (%s, bed=%s, child=%s)',
+  async (currency, bed, child) => {
+    const f = fixture(currency, bed, child);
+    const actual = await f.service.saleCatalog('tour', actor, 'branch', true);
+    const fromExcel = charterPassengerRates(f.excel);
+    expect(actual.passengerRates).toHaveLength(5);
+    expect(actual.passengerRates!.map((p) => p.kind).sort()).toEqual(
+      fromExcel.map((p) => p.kind).sort(),
+    );
+    for (const p of actual.passengerRates!) {
+      expect(totals(p.total), p.kind).toEqual(
+        totals(fromExcel.find((e) => e.kind === p.kind)!.total),
+      );
+      expect(p.hotel).toEqual([]);
+      expect(p.flight).toEqual([]);
+    }
+    expect(actual.passengerRates).toEqual(fromExcel);
+    for (const sale of actual.data) {
+      const identity = packageRoomIdentity(sale.roomCode)!;
+      const other = f.excel.find((s) => {
+        const e = packageRoomIdentity(s.roomCode)!;
+        return (
+          identity.adults === e.adults &&
+          JSON.stringify(identity.childAges) === JSON.stringify(e.childAges)
+        );
+      })!;
+      expect(totals(sale.prices)).toEqual(totals(other.prices));
+    }
+    expect(
+      actual.passengerRates!.find((p) => p.kind === 'double')!.total,
+    ).toEqual(
+      expect.arrayContaining([
+        {
+          currencyCode: 'IRR',
+          amount: currency === 'IRR' ? '500000300' : '500000000',
+        },
+      ]),
+    );
+  },
+);
+
+it('applies business uplift only once per adult and never adds commission to the sale', async () => {
+  const f = fixture('EUR', true, '450000000', true);
+  const a = await f.service.saleCatalog('tour', actor, 'branch', true);
+  const rates = charterPassengerRates(f.excel);
+  for (const p of a.passengerRates!)
+    expect(totals(p.total)).toEqual(
+      totals(rates.find((r) => r.kind === p.kind)!.total),
+    );
+  f.publication.priceFields = f.publication.priceFields.map((p) =>
+    p.kind === 'commission' ? { ...p, mode: 'fixed', amount: '999999999' } : p,
+  );
+  expect(await f.service.saleCatalog('tour', actor, 'branch', true)).toEqual(a);
+});
+
+it('matches the explicit mixed infant amount in Excel without an adult or child airfare', async () => {
+  const f = fixture('EUR', true, '450000000', false, '50000000');
+  const actual = await f.service.saleCatalog('tour', actor, 'branch', true);
+  const infant = actual.passengerRates!.find((p) => p.kind === 'infant');
+  expect(infant).toEqual(
+    charterPassengerRates(f.excel).find((p) => p.kind === 'infant'),
+  );
+  expect(totals(infant!.total)).toEqual([
+    { currencyCode: 'EUR', amount: '20.00' },
+    { currencyCode: 'IRR', amount: '50000000' },
+  ]);
+});
+
+it('does not invent missing passenger groups just because airfare is present', async () => {
+  const f = fixture('EUR', true, '450000000');
+  f.publication.roomPrices = f.publication.roomPrices.filter((p) => {
+    const identity = packageRoomIdentity(p.roomCode)!;
+    return identity.adults === 2 && !identity.childAges.length;
+  });
+  const result = await f.service.saleCatalog('tour', actor, 'branch', true);
+  expect(result.data).toHaveLength(1);
+  expect(result.passengerRates!.map((p) => p.kind)).toEqual(['double']);
+});
+
+it('retains the original no-bed fare policy after conversion and later source label changes', async () => {
+  const f = fixture('EUR', false, '450000000');
+  const child = f.publication.roomPrices.find(
+    (p) => p.currencyAmounts[0]?.childFare === 'WITHOUT_BED',
+  )!;
+  expect(child).toBeDefined();
+  const converted = packageRoomToRial(child, { EUR: '100' });
+  expect(converted.currencyAmounts[0]?.childFare).toBe('WITHOUT_BED');
+  f.publication.roomPrices = f.publication.roomPrices.map((p) =>
+    packageRoomToRial(p, { EUR: '100' }),
+  );
+  f.row.roomRates[0]!.occupancyRates!.forEach((r) => {
+    r.composition = 'changed';
+  });
+  const result = await f.service.saleCatalog('tour', actor, 'branch', true);
+  expect(
+    result.passengerRates!.find((r) => r.kind === 'childWithoutBed')!.total,
+  ).toEqual([{ currencyCode: 'IRR', amount: '450010000' }]);
+});
+
+it('prices wide hotel age bands at flight boundaries without rewriting the saved band', async () => {
+  const f = fixture('EUR', true, '450000000', false, '50000000');
+  f.publication.roomPrices = f.publication.roomPrices.filter((p) => {
+    const identity = packageRoomIdentity(p.roomCode)!;
+    return !identity.childAges.length || identity.childAges[0]!.min === 2;
+  });
+  const child = f.publication.roomPrices.find(
+    (p) => packageRoomIdentity(p.roomCode)!.childAges.length,
+  )!;
+  child.roomCode = packageRoomCode({
+    ...packageRoomIdentity(child.roomCode)!,
+    childAges: [{ min: 0, maxExclusive: 15 }],
+  });
+  const frozen = child.roomCode;
+  const result = await f.service.saleCatalog('tour', actor, 'branch', true);
+  const quote = (age: number) =>
+    result.data.find(
+      (p) => packageRoomIdentity(p.roomCode)!.childAges[0]?.min === age,
+    )!;
+  expect(totals(quote(0).prices)).toEqual([
+    { currencyCode: 'EUR', amount: '700.00' },
+    { currencyCode: 'IRR', amount: '1050000000' },
+  ]);
+  expect(totals(quote(2).prices)).toEqual([
+    { currencyCode: 'EUR', amount: '700.00' },
+    { currencyCode: 'IRR', amount: '1450000000' },
+  ]);
+  expect(totals(quote(12).prices)).toEqual([
+    { currencyCode: 'EUR', amount: '700.00' },
+    { currencyCode: 'IRR', amount: '1500000000' },
+  ]);
+  expect(child.roomCode).toBe(frozen);
+});

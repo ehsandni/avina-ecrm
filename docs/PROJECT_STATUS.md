@@ -1,3 +1,7 @@
+## Manual and charter Excel price parity (PC-A, 2026-12-07)
+
+Manual pricing follows the unchanged charter Excel reference for child airfare fallback and rial no-bed fares. Website passenger totals include no-bed children and infants and use the same final-price representation as Excel. Explicit zero, separate currencies, commission exclusion and historical fully priced snapshots are preserved. Synthetic source-parity and Site Commerce publication/catalog regressions cover both paths. See [scope and validation](tasks/MANUAL-EXCEL-PARITY-1207.md). No migration or deployment.
+
 ## Editable Malaysia and Antalya posters (2026-12-07)
 
 Added the supplied two Niayesh and two Jahan Bastan layouts to their destination selectors, with editable hotel names, prices, trip details and logos.

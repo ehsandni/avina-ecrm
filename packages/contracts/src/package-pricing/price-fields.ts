@@ -112,10 +112,11 @@ export function validateTourPriceFields(
       typeof row.currencyCode !== 'string' ||
       !/^[A-Z]{3}$/.test(row.currencyCode) ||
       typeof row.amount !== 'string' ||
-      !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(row.amount)
+      (!(row.kind === 'childFlight' && row.amount === '') &&
+        !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(row.amount))
     )
       throw new Error('ردیف قیمت، نام، مبلغ یا ارز معتبر نیست.');
-    const [whole = '0', fraction = ''] = row.amount.split('.');
+    const [whole = '0', fraction = ''] = (row.amount || '0').split('.');
     const precision =
       row.mode === 'percent' || row.currencyCode !== 'IRR' ? 2 : 0;
     if (
@@ -151,8 +152,10 @@ export function tourPriceFieldValues(
   return {
     adultFlightSale: adult?.amount ?? '0',
     adultFlightSaleCurrencyCode: adult?.currencyCode ?? 'IRR',
-    childFlightSale: child?.amount ?? '0',
-    childFlightSaleCurrencyCode: child?.currencyCode ?? 'IRR',
+    childFlightSale: child?.amount || adult?.amount || '0',
+    childFlightSaleCurrencyCode: child?.amount
+      ? child.currencyCode
+      : (adult?.currencyCode ?? 'IRR'),
     businessUplift: business?.amount ?? '0',
     businessUpliftCurrencyCode: business?.currencyCode ?? 'IRR',
     commissionPercent: commission?.mode === 'percent' ? commission.amount : '0',

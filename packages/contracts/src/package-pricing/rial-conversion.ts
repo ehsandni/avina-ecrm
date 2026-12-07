@@ -32,7 +32,7 @@ export function packageFieldsToRial(
   rates: PackageRialRates,
 ) {
   return fields.map((f) =>
-    f.mode === 'percent'
+    f.mode === 'percent' || (f.kind === 'childFlight' && f.amount === '')
       ? f
       : {
           ...f,
@@ -73,6 +73,10 @@ export function packageRoomToRial<
     currencyAmounts: [
       {
         currencyCode: 'IRR',
+        ...(parts[0]?.childFare &&
+        parts.every((p) => p.childFare === parts[0]?.childFare)
+          ? { childFare: parts[0].childFare }
+          : {}),
         ...(parts.every((p) => p.priceBasis === 'HOTEL_ONLY')
           ? { priceBasis: 'HOTEL_ONLY' as const }
           : {}),
