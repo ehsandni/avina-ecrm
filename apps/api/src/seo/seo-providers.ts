@@ -290,6 +290,15 @@ export async function executeWorkflow(jobs: SeoJobs, job: Job) {
         searchStatus: search?.status,
         searchQueryStatus: search?.queryStatus,
         searchPageCount: search?.pages?.length,
+        ...(['monitor', 'refresh'].includes(kind)
+          ? {
+              searchPages: (search?.pages ?? []).slice(0, 100),
+              previousSearchPages:
+                metrics?.periods?.[1]?.search?.status === 'observed'
+                  ? (metrics.periods[1].search.pages ?? []).slice(0, 100)
+                  : [],
+            }
+          : {}),
         searchPeriod: metrics?.periods?.[0]?.endDate,
         url,
         stage: job.payload.stage,

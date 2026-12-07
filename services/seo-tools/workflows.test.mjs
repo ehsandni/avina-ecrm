@@ -387,6 +387,56 @@ test('a blocked scan with zero issues and a stale completed crawl do not pass QA
   const r = await runWorkflow(input('nss', 'technical'), config, signal, deps);
   assert.deepEqual(
     r.providers.map((p) => p.reason),
-    ['STALE_CRAWL', 'SCAN_INCOMPLETE'],
+    ['STALE_CRAWL', 'SCAN_INCOMPLETE', 'NO_READABLE_HTML'],
   );
+});
+
+test('refresh identifies a measured page decline independently of missing search terms', async () => {
+  const page = 'https://niyayeshseir.ir/tours';
+  const base = input('nss', 'refresh');
+  const record = (clicks) => ({ keys: [page], clicks, impressions: 20 });
+  const result = await runWorkflow(
+    {
+      ...base,
+      searchQueryStatus: 'unavailable',
+      searchPages: [record(3)],
+      previousSearchPages: [record(8)],
+    },
+    {},
+    signal,
+    {
+      fetch: async () =>
+        new Response(
+          '<html><head><title>Tour</title></head><body><h1>Tour</h1></body></html>',
+          { headers: { 'content-type': 'text/html' } },
+        ),
+    },
+  );
+  assert.ok(
+    result.rows.some(
+      (r) =>
+        r.url === page && r.data?.previousClicks === 8 && r.data.clicks === 3,
+    ),
+  );
+  assert.ok(result.rows.some((r) => r.data?.engine === 'LinkeDOM'));
+});
+
+test('public HTML reader rejects a redirect outside the selected brand', async () => {
+  const visited = [];
+  const result = await runWorkflow(
+    { ...input('nss', 'monitor'), pages: [] },
+    {},
+    signal,
+    {
+      fetch: async (url) => {
+        visited.push(url);
+        return new Response(null, {
+          status: 308,
+          headers: { location: 'https://example.org/private' },
+        });
+      },
+    },
+  );
+  assert.equal(visited.length, 1);
+  assert.ok(result.providers.some((p) => p.reason === 'NO_READABLE_HTML'));
 });
