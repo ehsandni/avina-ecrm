@@ -108,10 +108,15 @@ window.PackageGallery = (() => {
         align:col === (combined ? 1 : 0) ? 'left' : 'center', ltr:true,
       }));
     });
-    workbookTemplates.set(id,{...source,fields});
+    workbookTemplates.set(id,{...source,fields,workbook:data});
     models.delete(id);
     activate();
     return true;
+  }
+  function reuseWorkbook(id, data) {
+    if (!winterFormats[id] || winterFormats[id] !== data.template) return false;
+    if (workbookTemplates.get(id)?.workbook === data) { activate(); return true; }
+    return importWorkbook(id, data);
   }
   function leave() {
     workspace.classList.remove('package-gallery-mode');
@@ -270,5 +275,5 @@ window.PackageGallery = (() => {
     finally { stage.remove(); exporting = false; render(); syncPanel(); }
   }
   new ResizeObserver(() => { if (template()) render(); }).observe(get('pages'));
-  return { activate, leave, render, exportFile, importWorkbook };
+  return { activate, leave, render, exportFile, importWorkbook, reuseWorkbook };
 })();
