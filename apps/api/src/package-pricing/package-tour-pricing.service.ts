@@ -435,12 +435,10 @@ export class PackageTourPricingService {
             ),
             band.maxExclusive,
           ];
-          const options = boundaries
-            .slice(0, -1)
-            .map((min, index) => ({
-              min,
-              maxExclusive: boundaries[index + 1]!,
-            }));
+          const options = boundaries.slice(0, -1).map((min, index) => ({
+            min,
+            maxExclusive: boundaries[index + 1]!,
+          }));
           if (variants.length * options.length > 4096)
             throw new BadRequestException('Too many age combinations');
           variants = variants.flatMap((prefix) =>
