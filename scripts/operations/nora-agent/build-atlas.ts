@@ -372,7 +372,8 @@ function generate(target: string, expected: string) {
     throw new Error(
       'ERP source atlas drift in ' +
         target +
-        '. Rebuild after reviewing the producer.',
+        '. Review the changed sources, then run:\n' +
+        'node apps/api/node_modules/tsx/dist/cli.mjs --tsconfig apps/web/tsconfig.json scripts/operations/nora-agent/build-atlas.ts',
     );
   }
 }

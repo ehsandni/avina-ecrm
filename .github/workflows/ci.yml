@@ -141,6 +141,15 @@ jobs:
       - name: Frozen install
         run: pnpm install --frozen-lockfile
 
+      - name: Verify Nora source inventories
+        run: |
+          status=0
+          for inventory in build-workflow-coverage build-atlas; do
+            node apps/api/node_modules/tsx/dist/cli.mjs --tsconfig apps/web/tsconfig.json \
+              "scripts/operations/nora-agent/$inventory.ts" --check || status=1
+          done
+          exit "$status"
+
       - name: Run all repository tests
         env:
           DATABASE_URL: postgresql://nora_ci:nora_ci@127.0.0.1:5432/nora_ci?schema=public
