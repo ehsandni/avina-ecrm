@@ -945,7 +945,7 @@ export const accountingParitySource1 = [
   },
   {
     route: 'general-ledger/documents/opening-deployment',
-    title: 'سند حسابداری',
+    title: 'صدور سند دستی',
     sourcePath: 'مالی / دفتر کل / اسناد / صدور سند افتتاحیه استقرار',
     sourcePage:
       'Financial/VoucherManagement/VoucherPages/Edit.aspx?PageType=SetUp',

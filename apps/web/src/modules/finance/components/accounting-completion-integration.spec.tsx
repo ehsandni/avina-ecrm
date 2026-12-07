@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@/components/ui/overlays';
 import type { ComponentProps, ReactNode } from 'react';
 import type * as AccountingOperationsModule from './accounting-operations';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -18,6 +19,8 @@ vi.mock('@/modules/legal-entities/components/legal-entity-context', () => ({
 }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('bookId=book-b'),
+  usePathname: () =>
+    '/finance/accounting/general-ledger/documents/opening-deployment',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock('@/i18n/link', () => ({
@@ -26,9 +29,11 @@ vi.mock('@/i18n/link', () => ({
   ),
 }));
 vi.mock('@/modules/iam/access-context', () => ({
+  useAccessActor: () => undefined,
   useAccessPermissions: () => [
     'finance.read',
     'finance.journal.read',
+    'finance.journal.create',
     'finance.account.manage',
   ],
   useRouteAccess: () => () => true,
@@ -74,7 +79,22 @@ function render(route: string, failed = false) {
       periods: [],
       accounts: [],
       details: [],
-      configurations: [],
+      configurations: [
+        {
+          id: 'general-type',
+          kind: 'voucher-types',
+          active: true,
+          title: 'عمومی',
+          attributes: {},
+        },
+        {
+          id: 'opening-type',
+          kind: 'voucher-types',
+          active: true,
+          title: 'افتتاحیه استقرار',
+          attributes: {},
+        },
+      ],
       templates: [],
     },
   );
@@ -87,7 +107,9 @@ function render(route: string, failed = false) {
       .setState({ status: 'error', error: new Error('Denied') });
   const html = renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <AccountingWorkspace pathname={'/finance/accounting/' + route} />
+      <TooltipProvider>
+        <AccountingWorkspace pathname={'/finance/accounting/' + route} />
+      </TooltipProvider>
     </QueryClientProvider>,
   );
   client.clear();
@@ -95,6 +117,22 @@ function render(route: string, failed = false) {
 }
 
 describe('prepared accounting screen integration', () => {
+  it('opens the annotated destination as a regular manual journal', () => {
+    const route = 'general-ledger/documents/opening-deployment';
+    const html = render(route);
+    expect(html).toContain('صدور سند دستی');
+    expect(html).toMatch(
+      /role="combobox"[^>]*aria-label="نوع سند"[^>]*value="عمومی"/,
+    );
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).not.toContain('مبلغ به ارز مبنا');
+    const items = accountingNavigationGroups.flatMap((group) =>
+      group.sections.flatMap((section) => section.items),
+    );
+    expect(
+      items.find((item) => item.href === '/finance/accounting/' + route)?.title,
+    ).toBe('صدور سند دستی');
+  });
   it('mounts standard mapping and turnover in the authorized book workspace', () => {
     expect(render('general-ledger/reports/legal-reports/mappings')).toContain(
       'جستجوی کد استاندارد',
