@@ -164,6 +164,226 @@ window.PackageGalleryTemplates = (() => {
     const row = Math.floor(index / 5), col = index % 5;
     china.fields.push(field('service-' + index, 'خدمات تور ' + (index + 1), text, [777 + col * 137, 513 + row * 106, 129, 38], 17, { background: '#f3faff' }));
   });
+  function addRatePoster(p) {
+    const malaysia = p.country === 'malaysia';
+    const fields = p.fields.map(([label, text, box, size], i) =>
+      field('detail-' + i, label, text, box, size));
+    p.logos.forEach((box, i) => fields.push(photo('logo-' + i, ['لوگوی سمت چپ', 'لوگوی سمت راست'][i], box, 0)));
+    const prices = malaysia ? ['دوتخته', 'یک‌تخته', 'کودک با تخت', 'کودک بدون تخت'] : ['دوتخته', 'یک‌تخته', 'کودک با تخت'];
+    const edges = p.ys.length > 2 ? p.ys : Array.from({length: p.rows.length + 1}, (_, r) =>
+      Math.round(p.ys[0] + r * (p.ys[1] - p.ys[0]) / p.rows.length));
+    p.rows.forEach(([hotel, ...rates], row) => {
+      const top = edges[row], height = edges[row + 1] - top;
+      function cell(column, label, text) {
+        const box = [p.xs[column], top, p.xs[column + 1] - p.xs[column], height];
+        fields.push(field('cell-' + row + '-' + column, label + ' · ' + hotel, text, box,
+          Math.min(20, height - 5), {ltr: true, radius: 0, background: row % 2 ? '#e5eef7' : '#fff'}));
+      }
+      cell(0, 'هتل', hotel);
+      rates.forEach((rate, i) => cell(p.xs.length - rates.length - 1 + i, prices[i], rate));
+    });
+    templates[p.id] = {country: p.country, label: p.label, width: p.width, height: p.height,
+      image: 'assets/' + p.id + '.jpg', fields};
+  }
+
+  addRatePoster({
+    id: "package-nss-singapore-winter",
+    label: "نیایش سیر · کوالالامپور + سنگاپور · کریسمس",
+    country: "malaysia",
+    width: 900,
+    height: 1511,
+    xs: [70,400,498,597,698,789,880],
+    ys: [462,501,545,591,627,663,699,736,771,808,846,883,918,954,990,1043,1090,1139],
+    rows: [
+      ["LAZDANA / IBIS BUDGET IMPERIAL","$770","$1,030","$790","$540"],
+      ["PACIFIC EXPRESS CENTRAL / VALUE HOTEL THOMSON","$800","$1,080","$770","$540"],
+      ["IBIS STYLE BUKIT BINTANG / IBIS BUDGET CLARK QUAY","$840","$1,160","$810","$540"],
+      ["J HOTEL BY DORSETT / ROYAL NEWTON","$850","$1,190","$840","$540"],
+      ["ROYAL HOTEL / BOSS HOTEL","$900","$1,250","$880","$560"],
+      ["IMPIANA KLCC / V HOTEL LAVENDER","$910","$1,300","$910","$570"],
+      ["IMPIANA KLCC / GRAND PACIFIC","$930","$1,340","$930","$570"],
+      ["ROYALE CHULAN / TRAVELTINE","$940","$1,370","$920","$570"],
+      ["GRAND MERCURE / MERCURE THRWHITT","$980","$1,440","$900","$570"],
+      ["RENAISSANCE / MI ROCHOR","$1,020","$1,490","N/A","$590"],
+      ["GRAND MELLENIUM / MI BENCOOLEN","$1,040","$1,520","$990","$570"],
+      ["CONCORDE / CONCORD SINGAPORE","$1,080","$1,620","$990","$570"],
+      ["CROWNE PLAZA / WATERLOO","$1,120","$1,640","N/A","$570"],
+      ["WYNDHAM SUITE / WYNDHAM SINGAPORE","$1,130","$1,750","$1,090","$590"],
+      ["PARK ROYAL COLLECTION / GRAND COPTHORNE WATER FRONT","$1,140","$1,730","N/A","$600"],
+      ["PAN PACIFIC BUKIT BINTANG / ORCHARD HOTEL","$1,180","$1,840","$1,090","$590"],
+      ["WESTIN BUKIT BINTANG / SHERATON TOWER","$1,190","$1,880","$1,150","$610"]
+    ],
+    fields: [
+      ["مقصد","کوالالامپور + سنگاپور",[177,184,544,88],70],
+      ["تاریخ","ویژه ۲۸ آذر",[52,323,226,56],24],
+      ["مدت سفر","۷ شب و ۸ روز",[612,324,243,54],24],
+      ["تفکیک اقامت","۴ شب کوالالامپور + ۳ شب سنگاپور",[315,323,265,54],24],
+      ["کمیسیون","8,000,000",[25,1220,197,42],30],
+      ["نوزاد","45,900,000",[234,1220,200,42],30],
+      ["هزینه پرواز کودک","122,000,000",[446,1220,207,42],30],
+      ["هزینه پرواز بزرگسال","129,000,000",[665,1220,209,42],30]
+    ],
+    logos: [[130,3,155,149],[330,5,410,142]]
+  });
+
+  addRatePoster({
+    id: "package-nss-kuala-winter",
+    label: "نیایش سیر · کوالالامپور · کریسمس",
+    country: "malaysia",
+    width: 900,
+    height: 1525,
+    xs: [68,326,393,553,631,713,798,882],
+    ys: [449,1142],
+    rows: [
+      ["LAZDANA / SAKURA ELITE","$440","$560","$480","$360"],
+      ["PACIFIC EXPRESS (central market)","$490","$630","$470","$370"],
+      ["KINGSTON HOTEL BUKIT BINTANG","$540","$730","$470","$370"],
+      ["IBIS STYLE BUKIT BINTANG","$540","$740","N/A","$370"],
+      ["STEG","$550","$750","$560","$390"],
+      ["FURAMA HOTEL","$550","$760","$590","$390"],
+      ["SANTA GRAND SIGNATURE","$580","$790","N/A","$410"],
+      ["IMPIANA KLCC HOTEL","$590","$850","$620","$400"],
+      ["J HOTEL BY DORSETT","$590","$770","$590","$410"],
+      ["ROYAL HOTEL","$600","$850","$580","$390"],
+      ["ROYALE CHULAN","$620","$900","$620","$410"],
+      ["IBIS HOTEL KLCC","$620","$890","$650","$410"],
+      ["ROYAL SIGNATURE","$650","$960","$620","$420"],
+      ["GRAND MERCURE","$680","$1,010","$620","$420"],
+      ["CONCORDE HOTEL","$720","$1,080","$650","$420"],
+      ["PARK ROYAL COLLECTION","$770","$1,120","N/A","$460"],
+      ["WYNDHAM SUITE KLCC","$790","$1,240","$650","$440"],
+      ["GRAND MELLENIUM","$800","$1,170","$790","$450"],
+      ["INTERCONTINENTAL","$830","$1,310","$700","$460"],
+      ["JW MARRIOTT","$830","$1,320","$890","$480"],
+      ["PAN PACIFIC BUKIT BINTANG","$880","$1,400","$810","$510"],
+      ["CROWNE PLAZA KLCC","$890","$1,400","$790","$500"],
+      ["WESTIN BUKIT BINTANG","$890","$1,400","$790","$500"],
+      ["EQ HOTEL","$950","$1,520","$760","$520"]
+    ],
+    fields: [
+      ["مقصد","کوالالامپور",[192,183,506,94],70],
+      ["تاریخ","ویژه ۲۸ آذر",[50,324,235,55],24],
+      ["مدت سفر","۷ شب و ۸ روز",[603,326,248,53],24],
+      ["ایرلاین","ایران ایرتور",[315,323,265,54],24],
+      ["کمیسیون","8,000,000",[25,1220,197,42],30],
+      ["نوزاد","24,000,000",[234,1220,200,42],30],
+      ["هزینه پرواز کودک","122,000,000",[446,1220,207,42],30],
+      ["هزینه پرواز بزرگسال","129,000,000",[665,1220,209,42],30],
+      ["خدمات","ترانسفر فرودگاهی، اقامت در هتل با صبحانه، گشت شهری، سیم‌کارت، بیمه مسافرتی",[82,1309,781,38],24]
+    ],
+    logos: [[130,3,155,149],[330,5,410,142]]
+  });
+
+  addRatePoster({
+    id: "package-jahan-antalya-3n",
+    label: "جهان باستان · آنتالیا · ۳ شب",
+    country: "turkey",
+    width: 1076,
+    height: 1462,
+    xs: [147,399,498,713,817,923,1055],
+    ys: [279,957],
+    rows: [
+      ["LARA PALACE","€ 120","€ 180","€ 90"],
+      ["BELKON","€ 150","€ 214","€ 90"],
+      ["CENDER HOTEL","€ 170","€ 255","€ 90"],
+      ["ORANGE COUNTY BELEK","€ 175","€ 228","€ 90"],
+      ["AYDIN BEY QUEENS PALACE","€ 199","€ 264","€ 90"],
+      ["CRYSTAL DELUXE","€ 205","€ 273","€ 90"],
+      ["GRAND PARK LARA","€ 208","€ 277","€ 90"],
+      ["SHERWOOD EXCLUSIVE LARA","€ 210","€ 318","€ 100"],
+      ["ADALYA ELITE LARA","€ 235","€ 318","€ 100"],
+      ["LIBERTY HOTEL LARA","€ 238","€ 322","€ 100"],
+      ["IC SANTAI FAMILY","€ 256","€ 386","€ 120"],
+      ["BAIA LARA","€ 256","€ 349","€ 120"],
+      ["TRENDY LARA","€ 265","€ 363","€ 120"],
+      ["DUCALE LARA","€ 265","€ 402","€ 120"],
+      ["ROYAL WINGS","€ 268","€ 367","€ 120"],
+      ["MIRAGE PARK RESORT","€ 274","€ 376","€ 120"],
+      ["TITANIC DELUXE LARA","€ 320","€ 480","€ 120"],
+      ["MIRACLE RESORT","€ 289","€ 399","€ 120"],
+      ["VOYAGE BELEK","€ 316","€ 562","€ 120"],
+      ["GRANADA LUXURY BELEK","€ 325","€ 504","€ 120"],
+      ["DELPHIN IMPERIAL","€ 390","€ 520","€ 190"],
+      ["NIRVANA COSMOPOLITAN","€ 349","€ 489","€ 200"],
+      ["CONCORD DELUXE RESORT","€ 361","€ 579","€ 200"],
+      ["TITANIC DELUXE BELEK","€ 364","€ 540","€ 200"],
+      ["MARDAN PALACE","€ 370","€ 520","€ 200"],
+      ["SUSESI LUXURY RESORT","€ 385","€ 543","€ 200"],
+      ["LARA BARUT","€ 400","€ 565","€ 200"],
+      ["ELA EXCELLENCE RESORT","€ 400","€ 598","€ 200"],
+      ["SUENO PREMIUM BELEK","€ 415","€ 622","€ 200"],
+      ["RIXOS PREMIUM BELEK","€ 421","€ 667","€ 200"],
+      ["THE LAND OF LEGEND KINGDOM","€ 424","€ 778","€ 200"]
+    ],
+    fields: [
+      ["مقصد","آنتالیا",[398,9,326,126],95],
+      ["تاریخ","۳۰ آذر",[230,182,168,41],24],
+      ["مدت سفر","۳ شب و ۴ روز",[460,182,207,41],24],
+      ["مدت اقامت","۳ شب و ۴ روز",[159,1011,209,40],30],
+      ["نرخ پرواز","59,900,000",[380,1011,215,40],30],
+      ["کودک بدون تخت","62,900,000",[607,1011,202,40],30],
+      ["کمیسیون","5,000,000",[821,1011,228,40],30],
+      ["خدمات","پرواز رفت و برگشت با ایران ایرتور، اقامت در هتل با خدمات درج‌شده، ترانسفر فرودگاهی، راهنمای فارسی‌زبان و بیمه مسافرتی",[580,1172,448,163],24],
+      ["ساعت رفت","10:00 صبح",[233,1187,290,38],24],
+      ["ساعت برگشت","04:20 بامداد",[232,1253,290,36],24]
+    ],
+    logos: [[161,3,197,156],[768,4,227,156]]
+  });
+
+  addRatePoster({
+    id: "package-jahan-antalya-7n",
+    label: "جهان باستان · آنتالیا · ۷ شب",
+    country: "turkey",
+    width: 1024,
+    height: 1536,
+    xs: [117,354,438,542,734,824,917,1013],
+    ys: [280,989],
+    rows: [
+      ["LARA PALACE","€ 195","€ 330","€ 110"],
+      ["BELKON","€ 270","€ 370","€ 120"],
+      ["ORANGE COUNTY BELEK","€ 301","€ 417","€ 120"],
+      ["CENDER HOTEL","€ 320","€ 460","€ 125"],
+      ["AYDIN BEY QUEENS PALACE","€ 371","€ 522","€ 150"],
+      ["CRYSTAL DELUXE","€ 385","€ 543","€ 150"],
+      ["GRAND PARK LARA","€ 392","€ 553","€ 150"],
+      ["SHERWOOD EXCLUSIVE LARA","€ 400","€ 627","€ 150"],
+      ["ADALYA ELITE LARA","€ 510","€ 648","€ 150"],
+      ["LIBERTY HOTEL LARA","€ 462","€ 658","€ 150"],
+      ["IC SANTAI FAMILY","€ 504","€ 808","€ 150"],
+      ["BAIA LARA","€ 504","€ 721","€ 150"],
+      ["TRENDY LARA","€ 511","€ 732","€ 150"],
+      ["DUCALE LARA","€ 525","€ 844","€ 150"],
+      ["ROYAL WINGS","€ 525","€ 763","€ 150"],
+      ["MIRAGE PARK RESORT","€ 539","€ 774","€ 150"],
+      ["TITANIC DELUXE LARA","€ 574","€ 977","€ 150"],
+      ["MIRACLE RESORT","€ 581","€ 837","€ 150"],
+      ["VOYAGE BELEK","€ 644","€ 1,218","€ 150"],
+      ["GRANADA LUXURY BELEK","€ 651","€ 1,058","€ 150"],
+      ["DELPHIN IMPERIAL","€ 707","€ 1,026","€ 370"],
+      ["NIRVANA COSMOPOLITAN","€ 714","€ 1,036","€ 370"],
+      ["MARDAN PALACE","€ 728","€ 1,078","€ 370"],
+      ["CONCORD DELUXE RESORT","€ 749","€ 1,258","€ 370"],
+      ["TITANIC DELUXE BELEK","€ 756","€ 1,168","€ 370"],
+      ["SUSESI LUXURY RESORT","€ 784","€ 1,141","€ 370"],
+      ["SUENO DELUXE BELEK","€ 840","€ 1,302","€ 370"],
+      ["LARA BARUT","€ 840","€ 1,225","€ 370"],
+      ["ELA EXCELLENCE RESORT","€ 840","€ 1,302","€ 370"],
+      ["RIXOS PREMIUM BELEK","€ 875","€ 1,439","€ 370"],
+      ["THE LAND OF LEGEND KINGDOM","€ 889","€ 1,708","€ 370"]
+    ],
+    fields: [
+      ["مقصد","آنتالیا",[389,8,325,128],95],
+      ["تاریخ","۱۶ آذر",[167,175,155,47],24],
+      ["مدت سفر","۷ شب و ۸ روز",[400,176,327,46],24],
+      ["هزینه پرواز","45,900,000",[119,1050,294,40],30],
+      ["کودک بدون تخت","52,900,000",[425,1050,278,40],30],
+      ["کمیسیون","5,000,000",[715,1050,282,40],30],
+      ["خدمات","پرواز رفت و برگشت با ایران ایرتور، اقامت در هتل با خدمات درج‌شده، ترانسفر فرودگاهی، راهنمای فارسی‌زبان و بیمه مسافرتی",[120,1257,580,119],24],
+      ["ساعت رفت","10:00 صبح",[177,1174,184,48],24],
+      ["ساعت برگشت","14:00",[648,1171,166,45],24]
+    ],
+    logos: [[157,5,176,154],[780,4,196,165]]
+  });
   for (const [id, template] of Object.entries(templates)) {
     window.TEMPLATES[id] = { ...template, gallery: true, style: id, title: template.label,
       font: 20, color: '#07276b', cardSlots: [], fixedCardSlots: true, columns: [], rows: 1 };

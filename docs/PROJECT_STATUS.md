@@ -1,3 +1,7 @@
+## Editable Malaysia and Antalya posters (2026-12-07)
+
+Added the supplied two Niayesh and two Jahan Bastan layouts to their destination selectors, with editable hotel names, prices, trip details and logos.
+
 ## Charter Excel in website integrations (PC-A, 2026-12-06)
 
 The website publication list includes active charter departures with a current confirmed Excel price version, alongside existing price draft publications.

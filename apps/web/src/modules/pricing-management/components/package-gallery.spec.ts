@@ -34,7 +34,7 @@ function getTemplate(id: string): GalleryTemplate {
 }
 
 describe('supplied editable package artwork', () => {
-  it('offers six distinct designs under the correct countries', () => {
+  it('offers ten distinct designs under the correct countries', () => {
     expect(
       Object.entries(templates).map(([id, template]) => [id, template.country]),
     ).toEqual([
@@ -44,6 +44,10 @@ describe('supplied editable package artwork', () => {
       ['package-vietnam', 'vietnam'],
       ['package-vietnam-luxury', 'vietnam'],
       ['package-china', 'china'],
+      ['package-nss-singapore-winter', 'malaysia'],
+      ['package-nss-kuala-winter', 'malaysia'],
+      ['package-jahan-antalya-3n', 'turkey'],
+      ['package-jahan-antalya-7n', 'turkey'],
     ]);
     const html = readFileSync(resolve(root, 'index.html'), 'utf8');
     for (const country of new Set(
@@ -85,6 +89,14 @@ describe('supplied editable package artwork', () => {
 
   it('preserves the supplied image bytes rather than recreating the posters', () => {
     const expected: Record<string, string> = {
+      'package-nss-singapore-winter':
+        'bc8f571dfe324d50b109c9452e279d972a813ec873962a58e6bc8101ac9a3ab2',
+      'package-nss-kuala-winter':
+        '380c1b8e8c7acaa92b102455040df272792f5525d2eba7644e0d0f0f548a41cd',
+      'package-jahan-antalya-3n':
+        '00f34a8e0884be5accdeb02d37e9875882c652b7aba53d5a4e767ce0c18602b9',
+      'package-jahan-antalya-7n':
+        '85b74b8212ce0af959a63536aac14de90af1f80a05134487b21a42f1e9a9a53f',
       'package-china':
         '69e61c95a7f8d74bc90343c1380fee46f59854aed592027a6c01f66ac2cdb9f2',
       'package-kish':
