@@ -2,7 +2,7 @@ import nextConfig from '@nora/eslint-config/next';
 
 const config = [
   {
-    ignores: ['public/package-generator/**'],
+    ignores: ['public/package-generator/**', 'public/passport-ocr/**'],
   },
   ...nextConfig,
   {

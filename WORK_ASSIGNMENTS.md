@@ -13994,3 +13994,7 @@ Reserve the shared hotel-only room calculator and package sale editor for hotel 
 Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.
 
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
+
+## Passport scan — PC-A
+
+Contract passenger entry and browser OCR dependencies implemented on codex/pc-a-passport-scan-1207. Review covers the reader, translations, generated assets and synthetic checks.
