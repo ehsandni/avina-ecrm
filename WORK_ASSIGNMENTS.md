@@ -1,3 +1,7 @@
+## PACKAGE-COMPOSITION-GROUPING-1207 / PC-A
+
+Group amounts in the package composition price editor on `codex/pc-a-composition-money-grouping-1207` from `develop@0d25cec0f`. Scope is the composition table, a backward-compatible money input option, and the focused regression. Covers the broader request beyond the inactive rial-only PR #1945.
+
 ## PACKAGE-REFERENCE-1207 / PC-B
 
 Package generator gallery, four supplied rate posters for Malaysia and Antalya.
@@ -13978,3 +13982,7 @@ Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping
 ## HOTEL-PACKAGE-BANDS-1207 — PC-A
 
 Reserve the shared hotel-only room calculator and package sale editor for hotel age bands. Owner requests develop merge. No schema, API shape or dependency changes.
+
+## HOTEL-CITY-FILTER-1207 — PC-A
+
+Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.

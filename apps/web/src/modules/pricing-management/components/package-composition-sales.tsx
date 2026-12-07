@@ -9,6 +9,7 @@ import {
 import type { PackageSaleRow } from './package-room-sales';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
+import { formatSalesMoney, MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
 
@@ -105,13 +106,24 @@ export function PackageCompositionSales({
             <option value="decrease">کاهش</option>
           </NativeSearchSelect>
         )}
-        <Input
-          className="w-28"
-          aria-label="مقدار تغییر قیمت فروش"
-          value={value}
-          disabled={disabled}
-          onChange={(e) => setValue(e.target.value)}
-        />
+        {kind === 'PERCENT' ? (
+          <Input
+            className="w-28"
+            aria-label="مقدار تغییر قیمت فروش"
+            value={value}
+            disabled={disabled}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        ) : (
+          <MoneyInput
+            className="w-40"
+            aria-label="مقدار تغییر قیمت فروش"
+            value={value}
+            disabled={disabled}
+            maxWholeDigits={20}
+            onValueChange={setValue}
+          />
+        )}
         <Button
           disabled={disabled || !selectedRoomKeys.length}
           onClick={() => {
@@ -202,7 +214,7 @@ export function PackageCompositionSales({
                       </td>
                       <td>{packageRoomTitle(price.roomCode)}</td>
                       <td>
-                        {price.hotelPurchase}{' '}
+                        {formatSalesMoney(price.hotelPurchase)}{' '}
                         {currencySymbol(price.currencyCode)}
                       </td>
                       <td className="p-2">
@@ -215,14 +227,14 @@ export function PackageCompositionSales({
                           };
                           return (
                             <label className="flex gap-2" key={p.currencyCode}>
-                              <Input
-                                className="w-32"
-                                dir="ltr"
+                              <MoneyInput
+                                className="w-40"
                                 aria-label={`قیمت فروش ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)} ${p.currencyCode}`}
                                 disabled={disabled}
                                 value={current(cell)}
-                                onChange={(e) =>
-                                  update([{ ...cell, amount: e.target.value }])
+                                maxWholeDigits={20}
+                                onValueChange={(amount) =>
+                                  update([{ ...cell, amount }])
                                 }
                               />
                               {currencySymbol(p.currencyCode)}
