@@ -1,6 +1,7 @@
 export interface HotelRegisteredPeriodsQueryV1 {
   branchId?: string;
   search?: string;
+  cityId?: string;
   from?: string;
   to?: string;
   page?: number;
@@ -31,4 +32,5 @@ export interface HotelRegisteredPeriodsPageV1 {
   total: number;
   page: number;
   pageSize: 50;
+  cities?: readonly { id: string; name: string }[];
 }
