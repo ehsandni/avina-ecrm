@@ -176,6 +176,7 @@ function fixture(
       sourceRows: [2],
       startsOn,
       endsOn,
+      nights: 1,
       ...prices,
       stays: [
         {
