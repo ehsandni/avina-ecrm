@@ -13984,3 +13984,7 @@ Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping
 Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.
 
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
+
+## NORA-CI-SOURCE-DRIFT-1207 / PC-A
+
+Reserve the assistant inventory check messages and the narrow Nora CI test preflight on `codex/pc-a-nora-ci-drift-1207` from `develop@e5e908c61`. Preserve the existing repository test and source freshness gates.
