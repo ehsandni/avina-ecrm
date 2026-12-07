@@ -117,7 +117,7 @@ export function PassportScan({
     } catch {
       if (!job.signal.aborted)
         setMessage(
-          'دو خط پایین پاسپورت خوانده نشد. یک عکس واضح و مستقیم از هر دو خط انتخاب کنید.',
+          'عکس پاسپورت خوانا نیست. لطفاً عکس واضحی از دو خط پایین پاسپورت را دوباره آپلود کنید.',
         );
     } finally {
       if (request.current === job) clearTimeout(timeout.current);

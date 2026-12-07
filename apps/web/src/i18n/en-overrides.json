@@ -7366,7 +7366,7 @@
   "خواندن عکس طول کشید. دوباره عکس بگیرید یا اطلاعات را دستی وارد کنید.": "Reading the photo timed out. Take another photo or enter the details manually.",
   "در حال خواندن پاسپورت…": "Reading passport…",
   "مشخصات و سال تولد را با پاسپورت تطبیق دهید.": "Check the details and birth year against the passport.",
-  "دو خط پایین پاسپورت خوانده نشد. یک عکس واضح و مستقیم از هر دو خط انتخاب کنید.": "Could not read the two bottom lines. Choose a clear, straight-on photo of both lines.",
+  "عکس پاسپورت خوانا نیست. لطفاً عکس واضحی از دو خط پایین پاسپورت را دوباره آپلود کنید.": "The passport photo is unreadable. Please upload a clear photo of the two bottom lines again.",
   "اسکن پاسپورت": "Scan passport",
   "عکس دو خط پایین صفحهٔ مشخصات پاسپورت را انتخاب کنید.": "Choose a photo of the two lines at the bottom of the passport identity page.",
   "گرفتن عکس": "Take photo",
