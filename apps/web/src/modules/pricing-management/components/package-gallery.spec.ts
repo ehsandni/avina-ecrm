@@ -49,6 +49,8 @@ describe('supplied editable package artwork', () => {
       ['package-jahan-antalya-3n', 'turkey'],
       ['package-jahan-antalya-7n', 'turkey'],
       ['package-jahan-kuala-winter', 'malaysia'],
+      ['package-jahan-kuala-bahman', 'malaysia'],
+      ['package-jahan-antalya-5n', 'turkey'],
     ]);
     const html = readFileSync(resolve(root, 'index.html'), 'utf8');
     for (const country of new Set(

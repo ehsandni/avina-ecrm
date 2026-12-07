@@ -13985,6 +13985,12 @@ Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping
 
 - Winter workbook import for Malaysia reference posters — package generator.
 
+## HOTEL-PACKAGE-BANDS-1207 — PC-A
+
+Reserve the shared hotel-only room calculator and package sale editor for hotel age bands. Owner requests develop merge. No schema, API shape or dependency changes.
+
 ## HOTEL-CITY-FILTER-1207 — PC-A
 
 Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.
+
+- Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.

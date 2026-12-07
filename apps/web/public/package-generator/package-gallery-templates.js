@@ -180,10 +180,10 @@ window.PackageGalleryTemplates = (() => {
           Math.min(20, height - 5), {ltr: true, radius: 0, background: row % 2 ? '#e5eef7' : '#fff'}));
       }
       cell(0, 'هتل', hotel);
-      rates.forEach((rate, i) => cell(p.xs.length - rates.length - 1 + i, prices[i], rate));
+      rates.forEach((rate, i) => cell(p.xs.length - rates.length - 1 + i, (p.priceLabels || prices)[i], rate));
     });
     templates[p.id] = {country: p.country, label: p.label, width: p.width, height: p.height,
-      image: 'assets/' + p.id + '.jpg', fields};
+      image: 'assets/' + p.id + (p.extension || '.jpg'), fields};
   }
 
   addRatePoster({
@@ -401,6 +401,112 @@ window.PackageGalleryTemplates = (() => {
         [[159,1002,161,39],[329,1002,156,39],[495,1002,167,39],[675,1002,169,39]][i],28,{ltr:true})),
     ],
   };
+  addRatePoster({
+    id: "package-jahan-kuala-bahman",
+    label: "جهان باستان · کوالالامپور · ۳ بهمن",
+    extension: ".png",
+    country: "malaysia",
+    width: 1122,
+    height: 1402,
+    xs: [148, 431, 506, 670, 765, 865, 976, 1106],
+    ys: [267, 898],
+    logos: [[185, 2, 181, 146], [828, 3, 200, 146]],
+    priceLabels: ["یک‌تخته", "دوتخته", "کودک با تخت", "کودک بدون تخت"],
+    rows: [
+      ["LAZDANA / SAKURA ELITE", "$440", "$560", "$470", "$360"],
+      ["PACIFIC EXPRESS (central market)", "$470", "$600", "$470", "$370"],
+      ["KINGSTON HOTEL BUKIT BINTANG", "$490", "$630", "$470", "$370"],
+      ["IBIS STYLE BUKIT BINTANG", "$510", "$670", "-", "$380"],
+      ["STEG", "$530", "$720", "$560", "$390"],
+      ["FURAMA HOTEL", "$540", "$730", "$590", "$390"],
+      ["SANTA GRAND SIGNATURE", "$540", "$750", "-", "$390"],
+      ["J HOTEL BY DORSETT", "$540", "$750", "$550", "$390"],
+      ["ROYAL HOTEL", "$550", "$760", "$580", "$390"],
+      ["IMPIANA KLCC HOTEL", "$560", "$800", "$620", "$400"],
+      ["ROYALE CHULAN", "$600", "$850", "$620", "$410"],
+      ["IBIS HOTEL KLCC", "$600", "$850", "$650", "$410"],
+      ["SERI PACIFIC", "$600", "$880", "$600", "$410"],
+      ["ROYAL SIGNATURE", "$640", "$930", "$620", "$420"],
+      ["GRAND MERCURE", "$640", "$930", "$620", "$420"],
+      ["PARK ROYAL COLLECTION", "$670", "$1010", "-", "$440"],
+      ["WYNDHAM SUITE KLCC", "$700", "$1050", "$650", "$440"],
+      ["GRAND MELLENIUM", "$730", "$1120", "$740", "$440"],
+      ["RENAISSANCE", "$730", "$1110", "$740", "$450"],
+      ["INTERCONTINENTAL", "$780", "$1210", "$700", "$460"],
+      ["ASSCOTT STAR", "$780", "$1220", "$670", "$460"],
+      ["PAN PACIFIC BUKIT BINTANG", "$810", "$1380", "$750", "$510"],
+      ["CROWNE PLAZA KLCC", "$820", "$1310", "$720", "$470"],
+      ["WESTIN BUKIT BINTANG", "$820", "$1310", "$720", "$470"],
+      ["JW MARRIOTT", "$830", "$1320", "$890", "$480"],
+      ["IMPERIAL LEXIS", "$880", "$1410", "-", "$490"],
+      ["EQ HOTEL", "$910", "$1470", "$730", "$500"]
+    ],
+    fields: [
+      ["مقصد", "کوالالامپور", [413, 6, 365, 122], 75],
+      ["تاریخ", "۰۳ بهمن", [232, 167, 184, 47], 29],
+      ["مدت سفر", "۷ شب و ۸ روز", [495, 168, 202, 44], 26],
+      ["هزینه پرواز بزرگسال", "94,000,000", [170, 951, 222, 39], 29],
+      ["نوزاد", "24,000,000", [415, 951, 200, 39], 29],
+      ["هزینه پرواز کودک", "87,000,000", [641, 951, 209, 39], 29],
+      ["کمیسیون", "8,000,000", [879, 951, 214, 39], 29],
+      ["ساعت رفت", "10:00", [365, 1116, 122, 44], 29],
+      ["ساعت برگشت", "04:20", [365, 1182, 122, 43], 29]
+    ]
+  });
+  addRatePoster({
+    id: "package-jahan-antalya-5n",
+    label: "جهان باستان · آنتالیا · ۵ شب",
+    country: "turkey",
+    width: 1024,
+    height: 1536,
+    xs: [125, 355, 433, 532, 741, 827, 917, 1014],
+    ys: [269, 945],
+    logos: [[156, 2, 192, 156], [780, 9, 192, 156]],
+    rows: [
+      ["LARA PALACE", "€ 160", "€ 250", "€ 100"],
+      ["BELKON", "€ 210", "€ 285", "€ 120"],
+      ["ORANGE COUNTY BELEK", "€ 235", "€ 318", "€ 100"],
+      ["CENDER HOTEL", "€ 250", "€ 378", "€ 150"],
+      ["AYDIN BEY QUEENS PALACE", "€ 285", "€ 393", "€ 150"],
+      ["CRYSTAL DELUXE", "€ 295", "€ 408", "€ 150"],
+      ["GRAND PARK LARA", "€ 300", "€ 415", "€ 150"],
+      ["SHERWOOD EXCLUSIVE LARA", "€ 300", "€ 430", "€ 150"],
+      ["ADALYA ELITE LARA", "€ 380", "€ 483", "€ 150"],
+      ["LIBERTY HOTEL LARA", "€ 350", "€ 490", "€ 150"],
+      ["IC SANTAI FAMILY", "€ 380", "€ 597", "€ 150"],
+      ["BAIA LARA", "€ 380", "€ 535", "€ 150"],
+      ["TRENDY LARA", "€ 385", "€ 545", "€ 150"],
+      ["DUCALE LARA", "€ 395", "€ 623", "€ 150"],
+      ["ROYAL WINGS", "€ 400", "€ 565", "€ 150"],
+      ["MIRAGE PARK RESORT", "€ 405", "€ 573", "€ 150"],
+      ["TITANIC DELUXE LARA", "€ 430", "€ 718", "€ 150"],
+      ["MIRACLE RESORT", "€ 435", "€ 618", "€ 150"],
+      ["VOYAGE BELEK", "€ 480", "€ 890", "€ 150"],
+      ["GRANADA LUXURY BELEK", "€ 485", "€ 776", "€ 150"],
+      ["DELPHIN IMPERIAL", "€ 525", "€ 753", "€ 278"],
+      ["NIRVANA COSMOPOLITAN", "€ 530", "€ 760", "€ 280"],
+      ["MARDAN PALACE", "€ 550", "€ 790", "€ 280"],
+      ["CONCORD DELUXE RESORT", "€ 555", "€ 919", "€ 280"],
+      ["TITANIC DELUXE BELEK", "€ 560", "€ 854", "€ 280"],
+      ["SUSESI LUXURY RESORT", "€ 580", "€ 835", "€ 280"],
+      ["SUENO DELUXE BELEK", "€ 620", "€ 950", "€ 280"],
+      ["LARA BARUT", "€ 620", "€ 895", "€ 280"],
+      ["ELA EXCELLENCE RESORT", "€ 620", "€ 950", "€ 280"],
+      ["RIXOS PREMIUM BELEK", "€ 645", "€ 1048", "€ 280"],
+      ["THE LAND OF LEGEND KINGDOM", "€ 655", "€ 1240", "€ 280"]
+    ],
+    fields: [
+      ["مقصد", "آنتالیا", [383, 5, 333, 126], 94],
+      ["تاریخ", "۱۸ آذر", [167, 165, 155, 52], 28],
+      ["مدت سفر", "۵ شب و ۶ روز", [387, 166, 320, 49], 30],
+      ["هزینه پرواز", "45,900,000", [143, 1007, 244, 42], 29],
+      ["کودک بدون تخت", "52,900,000", [435, 1007, 264, 42], 29],
+      ["کمیسیون", "5,000,000", [744, 1007, 248, 42], 29],
+      ["ساعت رفت", "00:05 بامداد", [190, 1198, 211, 39], 25],
+      ["ساعت برگشت", "14:00", [659, 1198, 180, 39], 25]
+    ]
+  });
+  templates['package-jahan-antalya-5n'].commissionVariant = 'assets/package-jahan-antalya-5n-8m.jpg';
   for (const [id, template] of Object.entries(templates)) {
     window.TEMPLATES[id] = { ...template, gallery: true, style: id, title: template.label,
       font: 20, color: '#07276b', cardSlots: [], fixedCardSlots: true, columns: [], rows: 1 };

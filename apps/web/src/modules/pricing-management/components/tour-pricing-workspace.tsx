@@ -1,5 +1,6 @@
 'use client';
 import { CombinedHotelPackages } from './combined-hotel-packages';
+import { charterExcelPriceGroups } from './floating-price-rows';
 import { CharterExcelPricing } from './charter-excel-pricing';
 import {
   quoteCombinedHotels,
@@ -80,6 +81,7 @@ import { packageBannerHref } from '../model/package-banner';
 import { PackagePricingBreadcrumbs } from './package-pricing-breadcrumbs';
 import {
   buildHotelOnlyPackageCompositions,
+  packageRoomIdentity,
   packageRoomTitle,
   packageTourSelectionBatch,
   type TourRoomCurrencyAmount,
@@ -559,27 +561,66 @@ export function TourPricingWorkspace() {
       !!batch?.rows
         .filter((row) => selectedHotelRateIds.includes(row.id))
         .some((row) => !tablePrices(row).length);
-  const legacyTableColumns = [
-    ['single', 'سینگل · هر نفر'],
-    ['double', 'دبل · هر نفر'],
-    ['doubleChild', 'کودک با تخت'],
-  ] as const;
   const publication =
     publications.find((item) => item.id === publicationId) ?? publications[0];
-  const tableColumns: readonly (readonly [string, string])[] =
-    publication?.roomPrices.some((p) => p.roomCode.startsWith('[2,'))
-      ? [
-          ...new Map(
-            publication.roomPrices.map((p) => [
-              p.roomCode,
-              [
-                p.roomCode,
-                (p.roomTypeName ?? '') + ' · ' + packageRoomTitle(p.roomCode),
-              ] as const,
-            ]),
-          ).values(),
-        ]
-      : legacyTableColumns;
+  const publishedRows =
+    batch?.rows
+      .filter(
+        (row) =>
+          !publication?.selectedHotelRateIds ||
+          publication.selectedHotelRateIds.includes(row.id),
+      )
+      .flatMap((row) => {
+        const roomGroups = new Map<
+          string,
+          {
+            name: string;
+            board: string;
+            prices: Map<string, PackageTourPublicationV1['roomPrices'][number]>;
+          }
+        >();
+        for (const price of publication?.roomPrices ?? []) {
+          if (price.hotelRateId !== row.id) continue;
+          const identity = packageRoomIdentity(price.roomCode);
+          const key = identity
+            ? JSON.stringify([identity.roomTypeId, identity.board])
+            : '';
+          const group = roomGroups.get(key) ?? {
+            name: identity ? (price.roomTypeName ?? identity.roomTypeId) : '',
+            board: identity?.board ?? '',
+            prices: new Map(),
+          };
+          const column = identity
+            ? identity.childAges.length === 0 && identity.adults === 1
+              ? 'single'
+              : identity.childAges.length === 0 && identity.adults === 2
+                ? 'double'
+                : packageRoomTitle(price.roomCode)
+            : price.roomCode === 'doubleChild'
+              ? 'childBed'
+              : price.roomCode;
+          group.prices.set(column, price);
+          roomGroups.set(key, group);
+        }
+        return Array.from(roomGroups, ([key, group]) => ({
+          row,
+          key,
+          ...group,
+        }));
+      }) ?? [];
+  const columnLabels = new Map<string, string>([
+    ...charterExcelPriceGroups,
+    ...activeRoomColumns,
+  ]);
+  const availableColumns = new Set(
+    publishedRows.flatMap((row) => [...row.prices.keys()]),
+  );
+  const tableColumns = [
+    ...new Set([
+      ...charterExcelPriceGroups.map(([key]) => key),
+      ...availableColumns,
+    ]),
+  ].map((key) => [key, columnLabels.get(key) ?? key] as const);
   const generatorData = useMemo(() => {
     if (!grid || !batch || !publication?.selectedHotelRateIds) return null;
     try {
@@ -611,12 +652,28 @@ export function TourPricingWorkspace() {
       ...value,
     })),
   });
+  const hasOutdatedRoomSelections =
+    !combined &&
+    !!batch &&
+    batch.rows.some((row) => {
+      if (!draft?.selectedHotelRateIds?.includes(row.id)) return false;
+      const currentKeys = new Set(
+        tablePrices(row, false).map((price) =>
+          compositionSelectionKey(row.id, price.roomCode),
+        ),
+      );
+      return draft.selectedRoomKeys?.some(
+        (key) =>
+          key.startsWith(`[${JSON.stringify(row.id)},`) &&
+          !currentKeys.has(key),
+      );
+    });
   const publicationState = tourPublicationBlockers({
     canAccess:
       session?.user.permissions.includes('package_pricing.read') === true,
     saving,
     hasDraft: !!draft,
-    unsaved,
+    unsaved: unsaved || hasOutdatedRoomSelections,
     invalidSale,
     hasHotels: combined
       ? hotelCombinations.length > 0
@@ -1043,6 +1100,9 @@ export function TourPricingWorkspace() {
             {invalidSale && !invalidFields ? (
               <Alert title="قیمت فروش معتبر نیست." />
             ) : null}
+            {hasOutdatedRoomSelections ? (
+              <Alert title="ترکیب‌های پیش‌نویس با نرخ‌های فعلی هتل فرق دارند. ترکیب‌ها و قیمت فروش را بررسی کنید و پیش‌نویس را دوباره ذخیره کنید." />
+            ) : null}
             {draft ? (
               <Badge>پیش‌نویس ذخیره‌شده · نسخه {draft.draftVersion}</Badge>
             ) : null}
@@ -1227,11 +1287,11 @@ export function TourPricingWorkspace() {
                   <table className="min-w-[900px] w-full text-sm">
                     <thead className="bg-muted/80 text-xs">
                       <tr>
-                        <th className="p-3 text-right">گزینهٔ هتل</th>
-                        {(publication.selectedHotelRateIds
-                          ? tableColumns
-                          : activeRoomColumns
-                        ).map(([code, title]) => (
+                        <th className="p-3">تاریخ حرکت</th>
+                        <th className="p-3">تاریخ برگشت</th>
+                        <th className="p-3">تعداد شب</th>
+                        <th className="p-3 text-right">هتل و اتاق</th>
+                        {tableColumns.map(([code, title]) => (
                           <th key={code} className="p-3 text-right">
                             {title}
                           </th>
@@ -1239,26 +1299,32 @@ export function TourPricingWorkspace() {
                       </tr>
                     </thead>
                     <tbody>
-                      {batch.rows
-                        .filter(
-                          (row) =>
-                            !publication.selectedHotelRateIds ||
-                            publication.selectedHotelRateIds.includes(row.id),
-                        )
-                        .map((row) => (
-                          <tr key={row.id} className="border-t border-border">
+                      {publishedRows.map(
+                        ({ row, key, name, board, prices }) => (
+                          <tr
+                            key={JSON.stringify([row.id, key])}
+                            className="border-t border-border"
+                          >
+                            <td className="p-3" dir="ltr">
+                              {grid?.tour.startsOn ?? '—'}
+                            </td>
+                            <td className="p-3" dir="ltr">
+                              {grid?.tour.returnOfferId
+                                ? grid.tour.endsOn
+                                : '—'}
+                            </td>
+                            <td className="p-3">{grid?.nights ?? '—'}</td>
                             <td className="p-3 font-bold">
                               {row.hotelName} · {row.brokerName}
+                              {name && (
+                                <span className="block text-xs font-normal">
+                                  {name}
+                                  {board ? ' · ' + board : ''}
+                                </span>
+                              )}
                             </td>
-                            {(publication.selectedHotelRateIds
-                              ? tableColumns
-                              : activeRoomColumns
-                            ).map(([code]) => {
-                              const price = publication.roomPrices.find(
-                                (item) =>
-                                  item.hotelRateId === row.id &&
-                                  item.roomCode === code,
-                              );
+                            {tableColumns.map(([code]) => {
+                              const price = prices.get(code);
                               return (
                                 <td
                                   key={code}
@@ -1276,7 +1342,7 @@ export function TourPricingWorkspace() {
                                       </strong>
                                       <span className="block text-xs text-muted-foreground">
                                         {publication.selectedHotelRateIds
-                                          ? `${price.roomTypeName ?? ''} · ${price.board ?? ''}`
+                                          ? 'پکیج کامل'
                                           : price.currencyAmounts ||
                                               price.packageSale
                                             ? 'پکیج کامل'
@@ -1302,7 +1368,8 @@ export function TourPricingWorkspace() {
                               );
                             })}
                           </tr>
-                        ))}
+                        ),
+                      )}
                     </tbody>
                   </table>
                 </div>
