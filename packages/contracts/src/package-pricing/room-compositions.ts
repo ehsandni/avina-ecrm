@@ -224,7 +224,7 @@ export function buildHotelOnlyPackageCompositions(
       ...input.calculation,
       adultFlight: zero,
       childFlight: zero,
-      infantFlight: zero,
+      infantFlight: undefined,
       businessUplift: zero,
       businessCabin: false,
       commissionPercent: '0',
