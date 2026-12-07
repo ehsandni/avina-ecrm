@@ -13986,3 +13986,5 @@ Reserve the shared hotel-only room calculator and package sale editor for hotel 
 ## HOTEL-CITY-FILTER-1207 — PC-A
 
 Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.
+
+- Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.

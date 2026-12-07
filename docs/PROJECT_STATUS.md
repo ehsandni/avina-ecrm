@@ -11111,3 +11111,5 @@ Hotel-only package rows keep the age bands registered in hotel purchase rates. C
 ## Hotel period city filter — 2026-12-07
 
 Registered hotel periods support an exact city filter before pagination. City choices use authorized branch/date metadata; existing search, date and branch filters remain combined.
+
+- Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
