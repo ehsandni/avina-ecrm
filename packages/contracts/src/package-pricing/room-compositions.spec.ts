@@ -231,3 +231,40 @@ it('splits hotel bands at flight age boundaries and charges infant and child far
     adult.currencyAmounts.find((p) => p.currencyCode === 'EUR')!.sale,
   ).toBe('280.00');
 });
+
+it('keeps three registered hotel rates when the child band crosses a flight age boundary', () => {
+  const childAges = [{ min: 2, maxExclusive: 15 }];
+  const prices = buildHotelOnlyPackageCompositions({
+    ...input,
+    row: {
+      ...row,
+      roomRates: [
+        {
+          ...row.roomRates[0]!,
+          maxChildren: 1,
+          occupancyRates: [
+            rate,
+            { ...rate, adults: 1, composition: 'SGL' },
+            { ...rate, childAges, amount: '150' },
+          ],
+        },
+      ],
+    },
+    calculation: {
+      ...input.calculation,
+      infantFlight: { amount: '3', currencyCode: 'EUR' },
+    },
+  });
+  expect(prices).toHaveLength(3);
+  const childPrice = prices.find(
+    (price) => packageRoomIdentity(price.roomCode)?.childAges.length,
+  );
+  expect(
+    childPrice && packageRoomIdentity(childPrice.roomCode)?.childAges,
+  ).toEqual(childAges);
+  expect(childPrice?.currencyAmounts[0]).toMatchObject({
+    priceBasis: 'HOTEL_ONLY',
+    purchase: '300.00',
+    sale: '330.00',
+  });
+});

@@ -13974,3 +13974,7 @@ Dedicated photo selection with preview replaces the archive form. Required BRAND
 Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping-1207, based on c20ac5988 develop. Reuse shared MoneyInput and its string formatter. No data, API, migration or dependency changes. User requests merge to develop after checks.
 
 - Winter workbook import for Malaysia reference posters — package generator.
+
+## HOTEL-PACKAGE-BANDS-1207 — PC-A
+
+Reserve the shared hotel-only room calculator and package sale editor for hotel age bands. Owner requests develop merge. No schema, API shape or dependency changes.
