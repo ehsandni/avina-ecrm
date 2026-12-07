@@ -159,6 +159,7 @@ export async function googleInspect(site: CommerceSite, raw: string) {
           coverageState?: string;
           lastCrawlTime?: string;
           googleCanonical?: string;
+          referringUrls?: string[];
         };
       };
     }>(
@@ -184,6 +185,22 @@ export async function googleInspect(site: CommerceSite, raw: string) {
       coverage: observed?.coverageState ?? null,
       lastCrawlTime: observed?.lastCrawlTime ?? null,
       googleCanonical: observed?.googleCanonical ?? null,
+      referringUrls: (observed?.referringUrls ?? [])
+        .filter((raw) => {
+          try {
+            const ref = new URL(raw);
+            return (
+              ['https:', 'http:'].includes(ref.protocol) &&
+              !ref.username &&
+              !ref.password &&
+              ref.hostname.replace(/^www\./, '') !==
+                new URL(url).hostname.replace(/^www\./, '')
+            );
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, 20),
       reply:
         indexed === true
           ? 'گوگل ایندکس این آدرس را تأیید کرده است.'
