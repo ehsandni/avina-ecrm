@@ -162,6 +162,7 @@ export interface SalesFormState {
   insuranceExtraToman?: Record<string, string>;
   publishedPackageHotelIds?: string[] | undefined;
   packageSaleAvailable?: boolean | undefined;
+  packageSaleCommission?: Record<string, string> | undefined;
   packageSaleQuote?:
     | {
         tourDepartureId: string;
@@ -399,7 +400,11 @@ export function contractSaleComponents(
       ),
     ).components;
   }
-  if (state.tour && state.packageSaleAvailable && !state.packageSaleQuote)
+  if (
+    state.tour &&
+    (state.packageSaleAvailable || state.serviceKinds.includes('HOTEL')) &&
+    !state.packageSaleQuote
+  )
     throw Error('برای ترکیب انتخاب‌شده قیمت منتشرشده موجود نیست.');
   const automatic =
     !state.packageSaleQuote &&
@@ -480,6 +485,11 @@ export function contractSaleComponents(
     )
     .flatMap(([currencyCode, value]): SalesPriceComponentInput[] => {
       const base = reference.get(currencyCode) ?? value;
+      const commission = state.packageSaleQuote
+        ? moneyUnits(state.packageSaleCommission?.[currencyCode] || '0')
+        : 0n;
+      if (commission > base - value && commission > 0n)
+        throw Error('قیمت فروش معتبر نیست.');
       if (base <= value)
         return [
           {
@@ -496,12 +506,26 @@ export function contractSaleComponents(
           currencyCode,
           amount: moneyDecimal(base),
         },
-        {
-          type: 'DISCOUNT',
-          title: 'تخفیف فروشنده',
-          currencyCode,
-          amount: moneyDecimal(base - value),
-        },
+        ...(base - value > commission
+          ? [
+              {
+                type: 'DISCOUNT' as const,
+                title: 'تخفیف فروشنده',
+                currencyCode,
+                amount: moneyDecimal(base - value - commission),
+              },
+            ]
+          : []),
+        ...(commission > 0n
+          ? [
+              {
+                type: 'DISCOUNT' as const,
+                title: 'کمیسیون فروشنده',
+                currencyCode,
+                amount: moneyDecimal(commission),
+              },
+            ]
+          : []),
       ];
     });
   const deductions = state.packageSaleQuote

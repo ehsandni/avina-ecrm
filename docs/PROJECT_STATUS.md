@@ -10,6 +10,10 @@ Manual pricing follows the unchanged charter Excel reference for child airfare f
 
 The package pricing composition table groups hotel purchase and sale amounts in all currencies. Fixed-price adjustments and direct price entry group digits while the calculations and stored overrides continue to use exact decimal strings.
 
+## Nora CI inventory checks (PC-A, 2026-12-07)
+
+Recent package branches changed tracked pricing sources without refreshing Nora's generated inventories. CI checks both inventories immediately after installation and identifies changed workflow sources with the regeneration command. The full tests and freshness checks still run for current inventories.
+
 ## Editable Malaysia and Antalya posters (2026-12-07)
 
 Added the supplied two Niayesh and two Jahan Bastan layouts to their destination selectors, with editable hotel names, prices, trip details and logos.
@@ -81,6 +85,10 @@ Open topics by question count are registered company ownership (11), tickets and
 ## Site Management floating tour tags (PC-A, 2026-12-06)
 
 The collapsed tour heading shows a Floating badge for floating definitions, including definitions without a price period. Five focused tests passed.
+
+## Fixed tour pricing in new contracts (PC-A, 2026-12-07)
+
+Select a tour and departure separately, select the hotel and available room composition, and apply fixed package totals with separate seller discount and commission.
 
 ## Prominent floating tour badges (PC-A, 2026-12-06)
 

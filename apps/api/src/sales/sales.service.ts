@@ -1464,6 +1464,13 @@ export class SalesService {
     domainCall(() => validateSalesContract(input, true));
     await assertFloatingFlightAirports(input.services, this.references);
     await assertHotelJourneyAirports(input, this.references);
+    if (
+      !siteIssuerCode &&
+      input.hotelSelection &&
+      input.services.some((service) => service.metadata?.tourDepartureId) &&
+      !input.services.some((service) => service.metadata?.packagePublishedSale)
+    )
+      throw new BadRequestException('قیمت فروش معتبر نیست.');
     let validatedPublishedHotelId: string | undefined;
     if (
       this.packageQuotes &&

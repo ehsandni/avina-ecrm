@@ -13875,6 +13875,10 @@ PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status re
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
 
+## CONTRACT-TOUR-PACKAGE-FLOW-1207 — PC-A
+
+Reserve the Sales package tour selectors, fixed quote and adjustment flow, related validation and focused tests. Owner authorizes develop merge.
+
 ## PROMINENT-FLOATING-TOUR-BADGE-1206 — PC-A
 
 Reserve the Site Management floating tour header badge and its focused test. Owner authorizes develop merge.
@@ -13998,3 +14002,7 @@ Reserve registered hotel period city filter across the existing public Reservati
 ## Passport scan — PC-A
 
 Contract passenger entry and browser OCR dependencies implemented on codex/pc-a-passport-scan-1207. Review covers the reader, translations, generated assets and synthetic checks.
+
+## NORA-CI-SOURCE-DRIFT-1207 / PC-A
+
+Reserve the assistant inventory check messages and the narrow Nora CI test preflight on `codex/pc-a-nora-ci-drift-1207` from `develop@e5e908c61`. Preserve the existing repository test and source freshness gates.

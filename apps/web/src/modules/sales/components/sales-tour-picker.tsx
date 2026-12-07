@@ -31,6 +31,7 @@ export function SalesTourPicker({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [packageId, setPackageId] = useState(state.tour?.package?.id ?? '');
   useEffect(() => {
     if (!open) return;
     let alive = true;
@@ -50,16 +51,39 @@ export function SalesTourPicker({
         }
       })
       .finally(() => {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+          setOpen(false);
+        }
       });
     return () => {
       alive = false;
     };
   }, [open, refreshRevision]);
-  const options = salesTourOptions(
+  const departures = salesTourOptions(
     rows,
     state.passengerComposition.adults + state.passengerComposition.children,
     { originId: state.originId, destinationId: state.destinationId },
+  );
+  const eligible = rows.filter((row) =>
+    departures.some((option) => option.value === row.id),
+  );
+  const packages = [
+    ...new Map(
+      eligible.map((row) => [
+        row.package.id,
+        {
+          value: row.package.id,
+          label: row.package.name,
+        },
+      ]),
+    ).values(),
+  ];
+  const selectedPackageId = packageId || state.tour?.package?.id || '';
+  const options = departures.filter((option) =>
+    eligible.some(
+      (row) => row.id === option.value && row.package.id === selectedPackageId,
+    ),
   );
   const select = async (tour: TourDepartureV1) => {
     setBusy(true);
@@ -94,6 +118,7 @@ export function SalesTourPicker({
           roomDrivenGuests: true,
           hotelChildAssignments: {},
           packageSaleQuote: undefined,
+          packageSaleCommission: undefined,
           packageSaleAvailable: undefined,
           publishedPackageHotelIds: undefined,
           originId: tour.package.originId,
@@ -178,24 +203,44 @@ export function SalesTourPicker({
   };
   return (
     <section className="space-y-3 rounded-xl border p-4">
-      <h3 className="font-bold">انتخاب نوبت تور</h3>
+      <h3 className="font-bold">انتخاب تور و نوبت</h3>
       <SearchCombobox
         label="جست‌وجو و انتخاب تور"
         placeholder="انتخاب تور فعال…"
+        value={selectedPackageId}
+        options={loading || error ? [] : packages}
+        loading={loading}
+        disabled={busy}
+        onOpenChange={(next) => {
+          if (next && !rows.length) {
+            setLoading(true);
+            setError('');
+            setOpen(true);
+          }
+        }}
+        onValueChange={(id) => {
+          setPackageId(id);
+          if (state.tour && state.tour.package.id !== id)
+            onChange({
+              ...state,
+              tour: undefined,
+              serviceKinds: ['TOUR'],
+              packageSaleAvailable: undefined,
+              packageSaleQuote: undefined,
+              packageSaleCommission: undefined,
+              publishedPackageHotelIds: undefined,
+            });
+        }}
+      />
+      <SearchCombobox
+        label="انتخاب نوبت تور"
+        placeholder="انتخاب نوبت تور"
         value={state.tour?.id ?? ''}
-        selectedLabel={state.tour?.package.name}
         optionLimit={200}
         options={loading || error ? [] : options}
         loading={loading}
         error={error || undefined}
-        disabled={busy}
-        onOpenChange={(next) => {
-          if (next && !open) {
-            setLoading(true);
-            setError('');
-          }
-          setOpen(next);
-        }}
+        disabled={busy || !selectedPackageId}
         onValueChange={(id) => {
           const tour = rows.find((row) => row.id === id);
           if (
