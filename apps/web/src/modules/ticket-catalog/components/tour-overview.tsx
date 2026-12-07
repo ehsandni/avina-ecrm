@@ -265,7 +265,7 @@ export function TourOverview({
                     </Button>
                   }
                   title={`حذف تور «${item.name}»`}
-                  description="ابتدا نوبت‌های باقی‌مانده را حذف کنید. سوابق سفر حفظ می‌شوند."
+                  description="تور و تمام نوبت‌های آن از فهرست و فروش خارج می‌شوند. قراردادها و سوابق سفر حفظ می‌شوند."
                   loadSites={() =>
                     toursApi.deletionSites(
                       'floating-tour',

@@ -11136,3 +11136,7 @@ Registered hotel periods support an exact city filter before pagination. City ch
 
 The rial checkbox can convert existing charter Excel sale prices through a new immutable price version. Server BUY rates convert and combine each passenger fare and commission; existing IRR amounts are preserved. Missing rates or stale versions fail without publishing. Existing sales are unchanged.
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
+
+## Tour deletion with retained departures (PC-A, 2026-12-07)
+
+Deleting a tour now retires its live departures and archives the definition instead of rejecting every definition with departures. Travel facts, pricing references, contracts and shared ticket capacity remain intact. Website removal confirmation covers all departure publications and the floating definition; lifecycle revisions and publication changes commit atomically. The interface removes the retired periods immediately. See [scope and validation](tasks/TOUR-DELETE-1207.md).

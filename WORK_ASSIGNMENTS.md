@@ -14014,3 +14014,9 @@ Reserve charter Excel version conversion, the existing edit endpoint and pricing
 ## NORA-CI-SOURCE-DRIFT-1207 / PC-A
 
 Reserve the assistant inventory check messages and the narrow Nora CI test preflight on `codex/pc-a-nora-ci-drift-1207` from `develop@e5e908c61`. Preserve the existing repository test and source freshness gates.
+
+## TOUR-DELETE-1207 / PC-A / IN PROGRESS
+
+Bounded CI lease: add a PostgreSQL tour-deletion regression step to the existing isolated migration gate; no gate or database isolation changes.
+
+Base d4afd5fff; branch codex/pc-a-tour-delete-1207. User authorizes fixing blocked tour deletion and develop merge. Reserve TourPublicService package deletion and departure lifecycle tests, the backward-compatible site-deletion subject-list helper, tour overview confirmation/workspace refresh, additive English copy and generated workflow inventories. Archive definitions and soft-delete their departures atomically, retaining travel, booking and shared ticket capacity history. Keep branch/version checks and explicit website-removal confirmation for every affected publication. No migration, dependency, live deletion or deployment.

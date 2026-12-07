@@ -7,9 +7,18 @@ type Subject = {
   resourceId: string;
 };
 
-export function publishedSites(tx: Prisma.TransactionClient, subject: Subject) {
+type Subjects = Subject | readonly Subject[];
+
+function subjectWhere(subject: Subjects) {
+  return 'resourceId' in subject ? subject : { OR: [...subject] };
+}
+
+export function publishedSites(
+  tx: Prisma.TransactionClient,
+  subject: Subjects,
+) {
   return tx.websitePublication.findMany({
-    where: { ...subject, enabled: true },
+    where: { ...subjectWhere(subject), enabled: true },
     select: { siteCode: true },
     distinct: ['siteCode'],
     orderBy: { siteCode: 'asc' },
@@ -18,14 +27,18 @@ export function publishedSites(tx: Prisma.TransactionClient, subject: Subject) {
 
 export async function removeSitePublication(
   tx: Prisma.TransactionClient,
-  subject: Subject,
+  subject: Subjects,
   value: unknown,
 ) {
   const existing = await publishedSites(tx, subject);
   const confirmed = confirmDeletionSites(existing, value);
   if (confirmed.length) {
     await tx.websitePublication.updateMany({
-      where: { ...subject, enabled: true, siteCode: { in: confirmed } },
+      where: {
+        ...subjectWhere(subject),
+        enabled: true,
+        siteCode: { in: confirmed },
+      },
       data: { enabled: false, salesStopped: true, version: { increment: 1 } },
     });
   }
