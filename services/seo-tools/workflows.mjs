@@ -563,6 +563,7 @@ export async function runWorkflow(input, config, signal, deps = services) {
           ? 'OpenSEO'
           : 'SEO Machine';
     await collect(provider, async () => {
+      if (input.evidenceOnly) throw new Error('MODEL_BUDGET_EXHAUSTED');
       if (kind === 'outreach' && !found.length)
         throw new Error('NO_PROSPECT_EVIDENCE');
       if (kind === 'links' && pages.length < 2) throw new Error('NO_LINK_PAIR');

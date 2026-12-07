@@ -440,3 +440,26 @@ test('public HTML reader rejects a redirect outside the selected brand', async (
   assert.equal(visited.length, 1);
   assert.ok(result.providers.some((p) => p.reason === 'NO_READABLE_HTML'));
 });
+
+test('evidence-only links do not invoke the model', async () => {
+  let calls = 0;
+  const result = await runWorkflow(
+    { ...input('nss', 'links'), evidenceOnly: true },
+    {},
+    signal,
+    {
+      skill: async () => {
+        calls++;
+        throw new Error('unexpected model call');
+      },
+      squirrel: async () => ({ status: 'completed', issues: [], score: 90 }),
+      fetch: async () =>
+        new Response(
+          '<html><title>Tour</title><a href="/tours">Tours</a></html>',
+          { headers: { 'content-type': 'text/html' } },
+        ),
+    },
+  );
+  assert.equal(calls, 0);
+  assert.ok(result.rows.some((r) => r.data?.internalLinkCount === 1));
+});
