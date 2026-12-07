@@ -1,3 +1,7 @@
+## PACKAGE-REFERENCE-1207 / PC-B
+
+Package generator gallery, four supplied rate posters for Malaysia and Antalya.
+
 ## CHARTER-WEBSITE-LIST-1206 / PC-A
 
 Website publication candidates for charter departures with current Excel sale prices and focused regression coverage.
