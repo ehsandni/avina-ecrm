@@ -1,4 +1,6 @@
 import type * as React from 'react';
+import type { PassportFields } from '@/lib/passport-mrz';
+import type { SalesFormState } from '../model/sales-form';
 import type * as Entry from '@/modules/customers/public/entry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -8,6 +10,7 @@ import type { SalesPeopleDraft } from '../model/sales-people-sheet';
 const fixture = vi.hoisted(() => ({
   cells: [] as unknown[],
   cursor: 0,
+  scans: [] as ((values: PassportFields) => void)[],
   rows: [] as Entry.CustomerEntryRow[],
   search: null as null | {
     onSelect: (person: { id: string; displayName: string }) => void;
@@ -52,6 +55,16 @@ vi.mock('./sales-person-search', () => ({
     return <div data-testid="existing-person-search" />;
   },
 }));
+vi.mock('@/components/passport-scan', () => ({
+  PassportScan: ({
+    onApply,
+  }: {
+    onApply: (values: PassportFields) => void;
+  }) => {
+    fixture.scans.push(onApply);
+    return null;
+  },
+}));
 vi.mock('./sales-date-picker', () => ({ SalesDatePicker: () => <div /> }));
 const state = {
   ...emptySalesForm,
@@ -64,11 +77,11 @@ let draft: SalesPeopleDraft | null = null;
 const change = vi.fn((next: SalesPeopleDraft) => {
   draft = next;
 });
-function render() {
+function render(form: SalesFormState = state) {
   fixture.cursor = 0;
   return renderToStaticMarkup(
     <SalesPeopleSheet
-      state={state}
+      state={form}
       draft={draft}
       onDraftChange={change}
       onConfirmed={vi.fn()}
@@ -82,6 +95,7 @@ beforeEach(() => {
   fixture.cells = [];
   fixture.cursor = 0;
   fixture.rows = [];
+  fixture.scans = [];
   fixture.search = null;
   draft = null;
   change.mockClear();
@@ -134,4 +148,33 @@ it('opens selection at the clicked passenger row and hydrates authorized saved i
     address: 'Synthetic address',
   });
   expect(render()).not.toContain('data-testid="existing-person-search"');
+});
+
+it('applies reviewed passport fields to only the selected international passenger', () => {
+  render({
+    ...state,
+    firstPassengerIsCustomer: false,
+    originCountryId: 'iran',
+    originCountryCode: 'IR',
+    destinationCountryId: 'turkey',
+    destinationCountryCode: 'TR',
+    serviceKinds: ['FLIGHT'],
+    passengerComposition: { adults: 2, children: 0, infants: 0 },
+  });
+  const scans = fixture.scans;
+  expect(scans).toHaveLength(2);
+  expect(change).not.toHaveBeenCalled();
+  const fields: PassportFields = {
+    passportFirstName: 'ANNA MARIA',
+    passportLastName: 'ERIKSSON',
+    passportNumber: 'L898902C3',
+    birthDate: '1974-08-12',
+    passportExpiryDate: '2012-04-15',
+    nationalityCode: 'UTO',
+    passportIssuingCountryCode: 'UTO',
+    gender: 'female',
+  };
+  scans[1]!(fields);
+  expect(draft?.rows.p1?.values).toMatchObject({ ...fields, gender: 'F' });
+  expect(draft?.rows.p0?.values.passportNumber || '').toBe('');
 });
