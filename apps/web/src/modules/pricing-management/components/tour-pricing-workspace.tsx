@@ -615,7 +615,7 @@ export function TourPricingWorkspace() {
     !combined &&
     !!batch &&
     batch.rows.some((row) => {
-      if (!draft?.selectedHotelRateIds.includes(row.id)) return false;
+      if (!draft?.selectedHotelRateIds?.includes(row.id)) return false;
       const currentKeys = new Set(
         tablePrices(row, false).map((price) =>
           compositionSelectionKey(row.id, price.roomCode),
