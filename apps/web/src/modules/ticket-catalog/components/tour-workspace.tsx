@@ -172,6 +172,7 @@ export function TourWorkspace({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
+  const [departureSaved, setDepartureSaved] = useState(false);
   const [reload, setReload] = useState(0);
   const [imageBranch, setImageBranch] = useState('');
   const [imageUploading, setImageUploading] = useState(false);
@@ -313,6 +314,7 @@ export function TourWorkspace({
     setBusy(true);
     setProblem('');
     setNotice('');
+    setDepartureSaved(false);
     try {
       await action();
       setLoading(true);
@@ -1168,7 +1170,8 @@ export function TourWorkspace({
                           pack.branchId,
                           keyFor('departure', input),
                         );
-                        setNotice('نوبت تور ثبت شد.');
+                        if (compact) setDepartureSaved(true);
+                        else setNotice('نوبت تور ثبت شد.');
                         resetTickets();
                       })
                     }
