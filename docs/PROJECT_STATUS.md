@@ -1,3 +1,7 @@
+## Tour workbook empty cells (PC-A, 2026-12-07)
+
+The shared charter and floating tour reader consumes self-closing worksheet cells and rows without taking values from their neighbors. Excel-formatted blank cells in merged price blocks import without a false merge error. Actual overlapping merges and hidden values still fail validation.
+
 ## Instant tour image upload (PC-A, 2026-12-07)
 
 The tour editor attaches an uploaded PNG or JPEG as soon as the server finishes decoding and re-encoding it. Only the reconstructed image is stored. The upload is audited separately from antivirus, and the general document upload continues to use its existing scan queue.
