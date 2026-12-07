@@ -1,6 +1,10 @@
-## MANUAL-EXCEL-PARITY-1207 / PC-A / IN PROGRESS
+## MANUAL-EXCEL-PARITY-1207 / PC-A / READY FOR CI MERGE
 
 Base develop 0d25cec0f; branch codex/pc-a-manual-excel-parity-1207. Reserve package-pricing manual sale projection, passenger fare classification, additive frozen room-price JSON hints, price-field fallback and focused manual/Excel/site-catalog regressions. Producer: package-pricing contracts/API; consumers: pricing editor, Sales and site catalog. Preserve existing fully priced snapshots; optional hints require no migration. No dependency, operational data or deployment changes. User authorizes develop merge after validation.
+
+## PACKAGE-COMPOSITION-GROUPING-1207 / PC-A
+
+Group amounts in the package composition price editor on `codex/pc-a-composition-money-grouping-1207` from `develop@0d25cec0f`. Scope is the composition table, a backward-compatible money input option, and the focused regression. Covers the broader request beyond the inactive rial-only PR #1945.
 
 ## PACKAGE-REFERENCE-1207 / PC-B
 
@@ -13978,3 +13982,7 @@ Dedicated photo selection with preview replaces the archive form. Required BRAND
 Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping-1207, based on c20ac5988 develop. Reuse shared MoneyInput and its string formatter. No data, API, migration or dependency changes. User requests merge to develop after checks.
 
 - Winter workbook import for Malaysia reference posters — package generator.
+
+## HOTEL-CITY-FILTER-1207 — PC-A
+
+Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.

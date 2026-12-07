@@ -18,10 +18,12 @@ export function formatSalesMoney(value: string) {
 export function MoneyInput({
   value,
   onValueChange,
+  maxWholeDigits = 18,
   ...props
 }: Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'type'> & {
   value: string;
   onValueChange: (value: string) => void;
+  maxWholeDigits?: number;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const cursor = useRef<number | null>(null);
@@ -47,7 +49,11 @@ export function MoneyInput({
       value={formatSalesMoney(value)}
       onChange={(event) => {
         const raw = cleanSalesMoney(event.target.value);
-        if (!/^\d{0,18}(?:\.\d{0,4})?$/.test(raw)) return;
+        if (
+          !/^\d*(?:\.\d{0,4})?$/.test(raw) ||
+          raw.split('.', 1)[0]!.length > maxWholeDigits
+        )
+          return;
         cursor.current = cleanSalesMoney(
           event.target.value.slice(
             0,

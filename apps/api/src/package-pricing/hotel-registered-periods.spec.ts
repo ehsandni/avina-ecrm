@@ -34,11 +34,18 @@ function fixture() {
 }
 it('validates filters and delegates only authorized branches to Reservations public projection', async () => {
   const f = fixture();
+  const cityId = randomUUID();
   await f.service.hotelRegisteredPeriods(
-    { search: '  Wings ', page: '2' as unknown as number, from: '2026-10-01' },
+    {
+      cityId,
+      search: '  Wings ',
+      page: '2' as unknown as number,
+      from: '2026-10-01',
+    },
     actor,
   );
   expect(f.registeredPeriods).toHaveBeenCalledWith([branch], {
+    cityId,
     search: 'Wings',
     page: 2,
     from: '2026-10-01',
@@ -52,6 +59,7 @@ it('validates filters and delegates only authorized branches to Reservations pub
   expect(f.registeredPeriods).toHaveBeenCalledTimes(1);
 });
 it.each([
+  { cityId: 'not-a-city-id' },
   { from: '2026-02-30' },
   { from: '2026-11-01', to: '2026-10-01' },
   { page: 0 },

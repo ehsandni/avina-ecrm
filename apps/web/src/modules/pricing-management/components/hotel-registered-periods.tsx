@@ -22,6 +22,7 @@ export function HotelRegisteredPeriods({
   const initial = {
     branchId: initialBranchId || session.user.branches[0]?.id || '',
     search: '',
+    cityId: '',
     from: '',
     to: '',
   };
@@ -101,6 +102,23 @@ export function HotelRegisteredPeriods({
           </NativeSearchSelect>
         </label>
         <label className="grid gap-1 text-sm">
+          شهر
+          <NativeSearchSelect
+            aria-label="شهر"
+            value={filters.cityId}
+            onChange={(event) =>
+              setFilters((old) => ({ ...old, cityId: event.target.value }))
+            }
+          >
+            <option value="">همه شهرها</option>
+            {(page?.cities ?? []).map((city) => (
+              <option key={city.id} value={city.id}>
+                {city.name}
+              </option>
+            ))}
+          </NativeSearchSelect>
+        </label>
+        <label className="grid gap-1 text-sm">
           جست‌وجو
           <Input
             aria-label="جست‌وجوی هتل، شهر یا کارگزار"
@@ -141,6 +159,7 @@ export function HotelRegisteredPeriods({
               const empty = {
                 branchId: filters.branchId,
                 search: '',
+                cityId: '',
                 from: '',
                 to: '',
               };
