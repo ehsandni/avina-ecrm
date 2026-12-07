@@ -11108,6 +11108,10 @@ The shared charter/floating Excel price table groups monetary digits in editable
 
 - Malaysia Christmas reference posters accept single-city and paired-hotel Excel rates and flight costs.
 
+## Hotel room age bands in package pricing (PC-A, 2026-12-07)
+
+Hotel-only package rows keep the age bands registered in hotel purchase rates. Combined flight calculations continue to apply their own passenger age boundaries.
+
 ## Hotel period city filter — 2026-12-07
 
 Registered hotel periods support an exact city filter before pagination. City choices use authorized branch/date metadata; existing search, date and branch filters remain combined.
