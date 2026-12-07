@@ -13968,3 +13968,7 @@ Base origin/develop 1486da73c; branch codex/pc-a-erp-person-fares-1206. Owner ex
 ## Tour photo upload and website cover — 2026-12-06
 
 Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.
+
+## PRICE-GROUPING-1207 — PC-A
+
+Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping-1207, based on c20ac5988 develop. Reuse shared MoneyInput and its string formatter. No data, API, migration or dependency changes. User requests merge to develop after checks.

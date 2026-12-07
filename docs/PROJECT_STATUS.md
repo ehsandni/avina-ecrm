@@ -11094,3 +11094,7 @@ Charter Excel inputs remain per traveler. The optional website passengerRates pr
 
 ## Tour photo upload and website cover — 2026-12-06
 Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.
+## Package price grouping (PC-A, 2026-12-07)
+
+The shared charter/floating Excel price table groups monetary digits in editable fields and exact read-only amounts. Existing MoneyInput keeps raw decimal strings for edits and saving; dates, counts and stored prices remain unchanged. No migration or dependency changes.
+
