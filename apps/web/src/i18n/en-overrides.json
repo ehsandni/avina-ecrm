@@ -1549,6 +1549,7 @@
   "روش ورود نرخ": "Rate entry method",
   "قیمت ترکیب‌های": "Composition prices for",
   "قیمت فروش معتبر نیست.": "Invalid sale price.",
+  "ترکیب‌های پیش‌نویس با نرخ‌های فعلی هتل فرق دارند. ترکیب‌ها و قیمت فروش را بررسی کنید و پیش‌نویس را دوباره ذخیره کنید.": "The draft room combinations differ from the current hotel rates. Review the combinations and sale prices, then save the draft again.",
   "مدیریت نرخ‌های هتل": "Hotel rate management",
   "ویرایش دستی بستهٔ نرخ": "Manual rate package editor",
   "فیلدهای قیمت": "Price fields",
