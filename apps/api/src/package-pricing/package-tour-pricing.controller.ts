@@ -150,16 +150,23 @@ export class PackageTourPricingController {
 
   @Post(':tourId/charter-excel/prices')
   @RequirePermissions('package_pricing.period.manage')
-  charterEdit(
+  async charterEdit(
     @Param('tourId', ParseUUIDPipe) tourId: string,
-    @Body() body: { version?: number; edits?: unknown },
+    @Body()
+    body: { version?: number; edits?: unknown; convertToRial?: boolean },
     @Req() req: AuthenticatedRequest,
   ) {
+    if (
+      body?.convertToRial !== undefined &&
+      typeof body.convertToRial !== 'boolean'
+    )
+      throw new BadRequestException('قیمت فروش معتبر نیست.');
     return this.charterExcel.edit(
       tourId,
       body?.version,
       body?.edits,
       req.actor,
+      body.convertToRial ? await this.drafts.buyRates() : undefined,
     );
   }
 

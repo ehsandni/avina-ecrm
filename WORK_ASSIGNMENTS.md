@@ -13997,6 +13997,10 @@ Reserve the shared hotel-only room calculator and package sale editor for hotel 
 
 Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.
 
+## PUBLISHED-RIAL-1207 — PC-A
+
+Reserve charter Excel version conversion, the existing edit endpoint and pricing checkbox wiring. Optional conversion flag uses server-approved BUY rates through the existing tour service; historical versions and bookings remain intact. Base c273cfcc4; user authorizes develop merge. No schema or dependency changes.
+
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
 
 ## NORA-CI-SOURCE-DRIFT-1207 / PC-A

@@ -11124,4 +11124,7 @@ Hotel-only package rows keep the age bands registered in hotel purchase rates. C
 
 Registered hotel periods support an exact city filter before pagination. City choices use authorized branch/date metadata; existing search, date and branch filters remain combined.
 
+## Published charter rial conversion — 2026-12-07
+
+The rial checkbox can convert existing charter Excel sale prices through a new immutable price version. Server BUY rates convert and combine each passenger fare and commission; existing IRR amounts are preserved. Missing rates or stale versions fail without publishing. Existing sales are unchanged.
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.

@@ -13,7 +13,7 @@ import type {
   FloatingTourSaleRow,
   TourDepartureV1,
 } from '@nora/contracts';
-import { tourStayPeriods } from '@nora/contracts';
+import { tourStayPeriods, packageAmountToRial } from '@nora/contracts';
 import { Prisma } from '@nora/database';
 import Joi from 'joi';
 import { createHash } from 'node:crypto';
@@ -442,6 +442,7 @@ export class CharterExcelPricingService {
     version: unknown,
     edits: unknown,
     actor: AuthenticatedActor,
+    rialRates?: Record<string, string>,
   ) {
     if (!actor.permissions.includes('package_pricing.period.manage'))
       throw new ForbiddenException();
@@ -459,7 +460,42 @@ export class CharterExcelPricingService {
         'اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره دریافت کنید.',
       );
     const stored = current.rows as unknown as StoredPrices;
-    const rows = applyEdits(stored.rows, edits);
+    let rows = applyEdits(stored.rows, edits);
+    if (rialRates) {
+      try {
+        const convert = (items: { currency: string; amount: string }[]) => [
+          {
+            currency: 'IRR' as const,
+            amount: items
+              .reduce(
+                (total, item) =>
+                  total +
+                  BigInt(
+                    packageAmountToRial(item.amount, item.currency, rialRates),
+                  ),
+                0n,
+              )
+              .toString(),
+          },
+        ];
+        rows = rows.map((row) => ({
+          ...row,
+          prices: Object.fromEntries(
+            Object.entries(row.prices).map(([group, items]) => [
+              group,
+              items?.length ? convert(items) : items,
+            ]),
+          ),
+          commission: row.commission?.length
+            ? convert(row.commission)
+            : row.commission,
+        }));
+      } catch (error) {
+        throw new BadRequestException(
+          error instanceof Error ? error.message : 'قیمت فروش معتبر نیست.',
+        );
+      }
+    }
     if (rows === stored.rows) return { version: current.version, rows };
     const hotels = await this.hotelsFor(
       rows.flatMap((row) => row.stays.map((stay) => stay.cityId)),

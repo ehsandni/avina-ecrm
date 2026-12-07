@@ -25,6 +25,7 @@ export function CharterExcelPricing(props: {
   tour: TourDepartureV1;
   session: LoginResponse;
   allowImport?: boolean;
+  convertToRial?: boolean;
   onExcelModeChange?: (active: boolean) => void;
 }) {
   return <CharterExcelPricingForm key={props.tour.id} {...props} />;
@@ -33,11 +34,13 @@ function CharterExcelPricingForm({
   tour,
   session,
   allowImport = true,
+  convertToRial = false,
   onExcelModeChange,
 }: {
   tour: TourDepartureV1;
   session: LoginResponse;
   allowImport?: boolean;
+  convertToRial?: boolean;
   onExcelModeChange?: (active: boolean) => void;
 }) {
   const [enabled, setEnabled] = useState(false);
@@ -175,7 +178,13 @@ function CharterExcelPricingForm({
   }
 
   async function savePrices() {
-    if (!published || busy || !canManage || !Object.keys(edits).length) return;
+    if (
+      !published ||
+      busy ||
+      !canManage ||
+      (!Object.keys(edits).length && !canConvertPublished)
+    )
+      return;
     setBusy(true);
     setError('');
     try {
@@ -184,6 +193,7 @@ function CharterExcelPricingForm({
         published.version,
         Object.values(edits),
         session,
+        canConvertPublished,
       );
       setPublished(result);
       setEdits({});
@@ -195,6 +205,14 @@ function CharterExcelPricingForm({
   }
 
   if (!allowImport && !saved) return null;
+  const canConvertPublished =
+    convertToRial &&
+    !!published?.rows.some((row) =>
+      [
+        ...Object.values(row.prices).flatMap((items) => items ?? []),
+        ...(row.commission ?? []),
+      ].some((item) => item.currency !== 'IRR'),
+    );
   const matches = preview?.hotelMatches ?? [];
   const apiBase = getPublicApiBaseUrl();
   return (
@@ -454,7 +472,9 @@ function CharterExcelPricingForm({
                 <Button
                   type="button"
                   className="w-fit"
-                  disabled={busy || !Object.keys(edits).length}
+                  disabled={
+                    busy || (!Object.keys(edits).length && !canConvertPublished)
+                  }
                   onClick={() => void savePrices()}
                 >
                   ثبت
