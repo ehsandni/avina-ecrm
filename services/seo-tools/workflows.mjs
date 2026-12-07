@@ -726,26 +726,24 @@ export async function runWorkflow(input, config, signal, deps = services) {
     providers.some((p) => p.provider === 'BeyondSEO' && p.status !== 'observed')
   ) {
     await collect('Rubi', async () =>
-      [...new Map(found.map((r) => [r.url, r])).values()]
-        .slice(0, 5)
-        .map((r) =>
-          observation(
-            'Rubi',
-            'پیش‌نویس پیگیری: ' + r.title,
-            'سلام، دربارهٔ مطلب «' +
-              r.title +
-              '» با شما تماس می‌گیریم. آیا برای بررسی یک منبع تکمیلی مرتبط از ' +
-              input.brand +
-              ' تمایل دارید؟',
-            r.url,
-            {
-              source: 'OpenSERP',
-              placement: r.placement,
-              linkedPage: r.linkedPage,
-              stage: 'unsent_template',
-            },
-          ),
+      [...new Map(found.map((r) => [r.url, r])).values()].slice(0, 5).map((r) =>
+        observation(
+          'Rubi',
+          'پیش‌نویس پیگیری: ' + r.title,
+          'سلام، دربارهٔ مطلب «' +
+            r.title +
+            '» با شما تماس می‌گیریم. آیا برای بررسی یک منبع تکمیلی مرتبط از ' +
+            input.brand +
+            ' تمایل دارید؟',
+          r.url,
+          {
+            source: 'OpenSERP',
+            placement: r.placement,
+            linkedPage: r.linkedPage,
+            stage: 'unsent_template',
+          },
         ),
+      ),
     );
   }
   if (
