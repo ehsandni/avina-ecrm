@@ -67,7 +67,7 @@ describe('package generator workspace', () => {
       "turkey:['combined','kus','antalya','antalya-airtour','package-jahan-antalya-3n','package-jahan-antalya-7n','bodrum','nss','istanbul-3','istanbul-4']",
     );
     expect(app).toContain(
-      "malaysia:['malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter']",
+      "malaysia:['malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter']",
     );
     expect(app).toContain(
       "thailand:['thailand-phuket','thailand-bangkok-phuket','thailand-pattaya']",

@@ -11094,3 +11094,5 @@ Charter Excel inputs remain per traveler. The optional website passengerRates pr
 
 ## Tour photo upload and website cover — 2026-12-06
 Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.
+
+- Malaysia Christmas reference posters accept single-city and paired-hotel Excel rates and flight costs.
