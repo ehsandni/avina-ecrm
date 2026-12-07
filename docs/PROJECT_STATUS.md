@@ -94,6 +94,10 @@ The collapsed tour heading shows a Floating badge for floating definitions, incl
 
 Select a tour and departure separately, select the hotel and available room composition, and apply fixed package totals with separate seller discount and commission.
 
+## Passport scan for new contract passengers (PC-A, 2026-12-07)
+
+Passengers can be filled from two TD3 passport lines after browser-local recognition, check-digit verification and explicit review. No database or API change.
+
 ## Prominent floating tour badges (PC-A, 2026-12-06)
 
 Site Management highlights the floating badge on the tour header beside its name and ahead of the period count.
@@ -11137,6 +11141,6 @@ Registered hotel periods support an exact city filter before pagination. City ch
 The rial checkbox can convert existing charter Excel sale prices through a new immutable price version. Server BUY rates convert and combine each passenger fare and commission; existing IRR amounts are preserved. Missing rates or stale versions fail without publishing. Existing sales are unchanged.
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
 
-## Passport scan for new contract passengers (PC-A, 2026-12-07)
+## Tour deletion with retained departures (PC-A, 2026-12-07)
 
-Passengers can be filled from two TD3 passport lines after browser-local recognition, check-digit verification and explicit review. No database or API change.
+Deleting a tour now retires its live departures and archives the definition instead of rejecting every definition with departures. Travel facts, pricing references, contracts and shared ticket capacity remain intact. Website removal confirmation covers all departure publications and the floating definition; lifecycle revisions and publication changes commit atomically. The interface removes the retired periods immediately. See [scope and validation](tasks/TOUR-DELETE-1207.md).

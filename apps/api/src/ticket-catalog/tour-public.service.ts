@@ -496,27 +496,42 @@ export class TourPublicService {
           'نسخه تور تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
         );
       }
-      const liveDepartures = await tx.tourDeparture.count({
-        where: { packageId: id, branchId, isDeleted: false },
-      });
-      if (liveDepartures)
-        throw new ConflictException(
-          'این تور نوبت ثبت‌شده دارد و برای حفظ سوابق قابل حذف نیست.',
-        );
+      const departures = await this.packageDepartures(tx, id, branchId);
       await removeSitePublication(
         tx,
-        { branchId, kind: 'floating-tour', resourceId: id },
+        this.packageDeletionSubjects(id, branchId, departures),
         siteCodes,
       );
+      for (const departure of departures.filter((row) => !row.isDeleted)) {
+        const changed = await tx.tourDeparture.updateMany({
+          where: {
+            id: departure.id,
+            branchId,
+            isDeleted: false,
+            salesVersion: departure.salesVersion,
+          },
+          data: {
+            isActive: false,
+            isDeleted: true,
+            salesVersion: { increment: 1 },
+          },
+        });
+        if (changed.count !== 1)
+          throw new ConflictException('نسخه تغییر کرده است.');
+        await tx.tourDepartureLifecycleRevision.create({
+          data: {
+            departureId: departure.id,
+            version: departure.salesVersion + 1,
+            status: 'DELETED',
+            actorUserId: actor.userId,
+          },
+        });
+      }
       const catalog = await tx.floatingTourSaleCatalog.findUnique({
         where: { packageId: id },
         select: { packageId: true },
       });
-      const historicalDeparture = await tx.tourDeparture.findFirst({
-        where: { packageId: id, branchId },
-        select: { id: true },
-      });
-      if (catalog || historicalDeparture) {
+      if (catalog || departures.length) {
         await tx.tourPackage.update({
           where: { id },
           data: { archivedAt: new Date(), version: { increment: 1 } },
@@ -534,6 +549,33 @@ export class TourPublicService {
     });
   }
 
+  private packageDepartures(
+    tx: Prisma.TransactionClient,
+    packageId: string,
+    branchId: string,
+  ) {
+    return tx.tourDeparture.findMany({
+      where: { packageId, branchId },
+      select: { id: true, salesVersion: true, isDeleted: true },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  private packageDeletionSubjects(
+    id: string,
+    branchId: string,
+    departures: readonly { id: string }[],
+  ) {
+    return [
+      { branchId, kind: 'floating-tour' as const, resourceId: id },
+      ...departures.map((departure) => ({
+        branchId,
+        kind: 'tour' as const,
+        resourceId: departure.id,
+      })),
+    ];
+  }
+
   async deletionSites(
     id: string,
     kind: string,
@@ -549,11 +591,20 @@ export class TourPublicService {
       throw new BadRequestException();
     return {
       data: (
-        await publishedSites(this.database.client, {
-          branchId,
-          kind,
-          resourceId: id,
-        })
+        await publishedSites(
+          this.database.client,
+          kind === 'floating-tour'
+            ? this.packageDeletionSubjects(
+                id,
+                branchId,
+                await this.packageDepartures(
+                  this.database.client,
+                  id,
+                  branchId,
+                ),
+              )
+            : { branchId, kind, resourceId: id },
+        )
       ).map((row) => row.siteCode),
     };
   }

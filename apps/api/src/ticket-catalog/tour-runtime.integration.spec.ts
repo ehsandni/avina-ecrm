@@ -221,22 +221,6 @@ describe.skipIf(!process.env.TRAVEL_TEST_DATABASE_URL)(
         await service.createDeparture(input, salesActor, branchId, key)
       ).data;
       expect(tour.remainingCapacity).toBe(2);
-      await expect(
-        service.deletePackage(
-          pack.id,
-          { expectedVersion: pack.version },
-          salesActor,
-          branchId,
-        ),
-      ).rejects.toThrow('برای حفظ سوابق قابل حذف نیست');
-      await expect(
-        service.deletePackage(
-          pack.id,
-          { expectedVersion: pack.version },
-          salesActor,
-          branchId,
-        ),
-      ).rejects.toThrow('برای حفظ سوابق قابل حذف نیست');
       const concurrentKey = randomUUID();
       const replays = await Promise.all([
         service.createDeparture(input, actor, branchId, concurrentKey),
@@ -380,6 +364,25 @@ describe.skipIf(!process.env.TRAVEL_TEST_DATABASE_URL)(
           })
         ).startsOn.toISOString(),
       ).toBe('2099-10-01T00:00:00.000Z');
+      await service.deletePackage(
+        pack.id,
+        { expectedVersion: pack.version },
+        salesActor,
+        branchId,
+      );
+      expect(
+        await client.tourDeparture.count({
+          where: { packageId: pack.id, isDeleted: true, isActive: false },
+        }),
+      ).toBe(3);
+      expect(
+        await client.ticketOfferCapacityAllocation.count({
+          where: { offerId: returnOfferId, status: 'ACTIVE' },
+        }),
+      ).toBe(oldBeforeRepeat);
+      await expect(
+        service.assertSalesSelection(salesInput, branchId),
+      ).rejects.toThrow('فروش این نوبت');
     });
   },
 );

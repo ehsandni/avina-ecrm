@@ -1,5 +1,15 @@
 {
   "» در اطلاعات پایه مبهم یا غیرفعال است.": "” is ambiguous or inactive in master data.",
+  "کشور صادرکننده": "Issuing country",
+  "عکس کوچک‌تر از ۱۵ مگابایت انتخاب کنید.": "Choose an image smaller than 15 MB.",
+  "خواندن عکس طول کشید. دوباره عکس بگیرید یا اطلاعات را دستی وارد کنید.": "Reading the photo timed out. Take another photo or enter the details manually.",
+  "در حال خواندن پاسپورت…": "Reading passport…",
+  "مشخصات و سال تولد را با پاسپورت تطبیق دهید.": "Check the details and birth year against the passport.",
+  "عکس پاسپورت خوانا نیست. لطفاً عکس واضحی از دو خط پایین پاسپورت را دوباره آپلود کنید.": "The passport photo is unreadable. Please upload a clear photo of the two bottom lines again.",
+  "اسکن پاسپورت": "Scan passport",
+  "عکس دو خط پایین صفحهٔ مشخصات پاسپورت را انتخاب کنید.": "Choose a photo of the two lines at the bottom of the passport identity page.",
+  "گرفتن عکس": "Take photo",
+  "تأیید و تکمیل فرم": "Confirm and fill form",
   "» غیرفعال است.": "” is inactive.",
   "نام نوع اتاق باید بین ۱ تا ۱۶۰ نویسه باشد.": "The room type name must contain 1 to 160 characters.",
   "برای هر شعبه یک تعریف مستقل ثبت می‌شود.": "A separate tour definition is saved for each branch.",
@@ -7361,14 +7371,5 @@
   "عکس تور را انتخاب کنید؛ پس از ذخیرهٔ تور، این تصویر برای انتشار در سایت‌ها استفاده می‌شود.": "Choose a tour photo. After saving the tour, this image will be used on published websites.",
   "در حال آماده‌سازی تصویر…": "Preparing image…",
   "مبلغ خالی: نرخ پرواز بزرگسال؛ صفر: بدون هزینه پرواز کودک.": "Leave blank to use the adult airfare; enter zero for no child airfare.",
-  "کشور صادرکننده": "Issuing country",
-  "عکس کوچک‌تر از ۱۵ مگابایت انتخاب کنید.": "Choose an image smaller than 15 MB.",
-  "خواندن عکس طول کشید. دوباره عکس بگیرید یا اطلاعات را دستی وارد کنید.": "Reading the photo timed out. Take another photo or enter the details manually.",
-  "در حال خواندن پاسپورت…": "Reading passport…",
-  "مشخصات و سال تولد را با پاسپورت تطبیق دهید.": "Check the details and birth year against the passport.",
-  "عکس پاسپورت خوانا نیست. لطفاً عکس واضحی از دو خط پایین پاسپورت را دوباره آپلود کنید.": "The passport photo is unreadable. Please upload a clear photo of the two bottom lines again.",
-  "اسکن پاسپورت": "Scan passport",
-  "عکس دو خط پایین صفحهٔ مشخصات پاسپورت را انتخاب کنید.": "Choose a photo of the two lines at the bottom of the passport identity page.",
-  "گرفتن عکس": "Take photo",
-  "تأیید و تکمیل فرم": "Confirm and fill form"
+  "تور و تمام نوبت‌های آن از فهرست و فروش خارج می‌شوند. قراردادها و سوابق سفر حفظ می‌شوند.": "The tour and all its departures will be removed from listings and sales. Contracts and travel history will be retained."
 }

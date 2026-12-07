@@ -306,6 +306,11 @@ jobs:
           NORA_RUN_TICKET_ROUTES_POSTGRES_TESTS: '1'
         run: pnpm --filter @nora/api exec vitest run src/ticket-catalog/ticket-sale-routes.postgres.spec.ts --maxWorkers=1
 
+      - name: Prove tour retirement preserves travel and booking history
+        env:
+          NORA_RUN_TOUR_DELETE_POSTGRES_TESTS: '1'
+        run: pnpm --filter @nora/api exec vitest run src/ticket-catalog/tour-delete.postgres.spec.ts --maxWorkers=1
+
       - name: Prove company bank account encryption, CAS and audit atomicity
         env:
           NORA_RUN_BANK_ACCOUNT_POSTGRES_TESTS: '1'

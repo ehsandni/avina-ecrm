@@ -499,6 +499,9 @@ export function TourWorkspace({
                     setPackages((current) =>
                       current.filter((tour) => tour.id !== item.id),
                     );
+                    setDepartures((current) =>
+                      current.filter((tour) => tour.packageId !== item.id),
+                    );
                     if (selected === item.id) {
                       setSelected('');
                       resetTickets();
