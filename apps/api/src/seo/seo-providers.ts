@@ -10,7 +10,7 @@ import {
   type CommerceSite,
   type Job,
 } from './seo-domain';
-import { analyticsReadToken, googleReport } from './seo-google';
+import { analyticsReadToken, googleInspect, googleReport } from './seo-google';
 import type { SeoJobs } from './seo-jobs';
 
 export const workflowNames = {
@@ -366,6 +366,34 @@ export async function executeWorkflow(jobs: SeoJobs, job: Job) {
           data: { period: windows[0], recommendation: true },
         });
       output.rows.push(...steps);
+    }
+    if (kind === 'monitor' || kind === 'outreach') {
+      const inspection = await googleInspect(job.site, url);
+      if (
+        inspection.status === 'observed' &&
+        Array.isArray(inspection.referringUrls)
+      ) {
+        output.rows.push({
+          provider: 'Search Console',
+          title:
+            kind === 'monitor'
+              ? 'وضعیت ایندکس این صفحه'
+              : 'صفحات ارجاع‌دهنده در گوگل',
+          detail:
+            kind === 'monitor'
+              ? inspection.reply
+              : new Intl.ListFormat('fa').format(inspection.referringUrls) ||
+                'گوگل برای این آدرس، صفحهٔ ارجاع‌دهندهٔ خارجی گزارش نکرد.',
+          url,
+          data: {
+            source: 'URL Inspection',
+            inspectedAt: inspection.checkedAt,
+            indexed: inspection.indexed,
+            externalReferringUrls: inspection.referringUrls,
+            coverage: inspection.coverage,
+          },
+        });
+      }
     }
     if (!catalogAvailable)
       output.providers.push({
