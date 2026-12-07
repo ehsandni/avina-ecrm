@@ -172,7 +172,6 @@ export function TourWorkspace({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
-  const [departureSaved, setDepartureSaved] = useState(false);
   const [reload, setReload] = useState(0);
   const [imageBranch, setImageBranch] = useState('');
   const [imageUploading, setImageUploading] = useState(false);
@@ -314,7 +313,6 @@ export function TourWorkspace({
     setBusy(true);
     setProblem('');
     setNotice('');
-    setDepartureSaved(false);
     try {
       await action();
       setLoading(true);
@@ -471,7 +469,7 @@ export function TourWorkspace({
           {problem}
         </div>
       )}
-      {notice && (
+      {notice && !(compact && notice === 'نوبت تور ثبت شد.') && (
         <p role="status" className="rounded-xl bg-primary/10 p-4">
           {notice}
         </p>
@@ -1170,14 +1168,21 @@ export function TourWorkspace({
                           pack.branchId,
                           keyFor('departure', input),
                         );
-                        if (compact) setDepartureSaved(true);
-                        else setNotice('نوبت تور ثبت شد.');
+                        setNotice('نوبت تور ثبت شد.');
                         resetTickets();
                       })
                     }
                   >
                     ثبت نوبت برگزاری
                   </Button>
+                  {compact && notice === 'نوبت تور ثبت شد.' && (
+                    <p
+                      role="status"
+                      className="text-sm font-bold text-emerald-700"
+                    >
+                      {notice}
+                    </p>
+                  )}
                 </>
               )}
               {!packages.length && (
