@@ -374,6 +374,26 @@ export function SalesPeopleSheet({
     return {
       key: 'sales-entry-' + key,
       label,
+      labelAction: passportIdentity && !row.person && (
+        <PassportScan
+          passengerLabel={label}
+          disabled={busy}
+          onApply={({ gender, ...fields }) => {
+            change(
+              editPeopleRow(draft, key, {
+                ...row,
+                savedValues: row.savedValues ?? { ...row.values },
+                values: {
+                  ...row.values,
+                  ...fields,
+                  gender:
+                    gender === 'female' ? 'F' : gender === 'male' ? 'M' : '',
+                },
+              }),
+            );
+          }}
+        />
+      ),
       values: row.values,
       readOnly: Boolean(row.person),
       editableFields: [
@@ -476,29 +496,6 @@ export function SalesPeopleSheet({
               />
             </div>
           ) : null}
-          {passportIdentity && !row.person && (
-            <PassportScan
-              disabled={busy}
-              onApply={({ gender, ...fields }) => {
-                change(
-                  editPeopleRow(draft, key, {
-                    ...row,
-                    savedValues: row.savedValues ?? { ...row.values },
-                    values: {
-                      ...row.values,
-                      ...fields,
-                      gender:
-                        gender === 'female'
-                          ? 'F'
-                          : gender === 'male'
-                            ? 'M'
-                            : '',
-                    },
-                  }),
-                );
-              }}
-            />
-          )}
           {row.person && (!row.profile || row.profile.birthDateMasked) ? (
             <Button
               type="button"

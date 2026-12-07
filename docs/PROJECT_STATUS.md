@@ -11148,3 +11148,7 @@ The rial checkbox can convert existing charter Excel sale prices through a new i
 ## Tour deletion with retained departures (PC-A, 2026-12-07)
 
 Deleting a tour now retires its live departures and archives the definition instead of rejecting every definition with departures. Travel facts, pricing references, contracts and shared ticket capacity remain intact. Website removal confirmation covers all departure publications and the floating definition; lifecycle revisions and publication changes commit atomically. The interface removes the retired periods immediately. See [scope and validation](tasks/TOUR-DELETE-1207.md).
+
+## New-contract passport scan recovery (PC-A, 2026-12-07)
+
+The passenger row header provides the scan action. The OCR reader isolates the machine-readable lines and retries transient failures before offering manual retry.
