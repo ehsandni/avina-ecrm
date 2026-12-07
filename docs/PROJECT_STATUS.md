@@ -1,3 +1,7 @@
+## Manual and charter Excel price parity (PC-A, 2026-12-07)
+
+Manual pricing follows the unchanged charter Excel reference for child airfare fallback and rial no-bed fares. Website passenger totals include no-bed children and infants and use the same final-price representation as Excel. Explicit zero, separate currencies, commission exclusion and historical fully priced snapshots are preserved. Synthetic source-parity and Site Commerce publication/catalog regressions cover both paths. See [scope and validation](tasks/MANUAL-EXCEL-PARITY-1207.md). No migration or deployment.
+
 ## Package composition price formatting (PC-A, 2026-12-07)
 
 The package pricing composition table groups hotel purchase and sale amounts in all currencies. Fixed-price adjustments and direct price entry group digits while the calculations and stored overrides continue to use exact decimal strings.

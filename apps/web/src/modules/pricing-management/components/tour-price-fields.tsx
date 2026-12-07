@@ -200,6 +200,11 @@ export function TourPriceFields({
                 مبلغ هر پکیج اتاق
               </span>
             ) : null}
+            {field.kind === 'childFlight' ? (
+              <span className="col-span-full text-xs text-muted-foreground">
+                مبلغ خالی: نرخ پرواز بزرگسال؛ صفر: بدون هزینه پرواز کودک.
+              </span>
+            ) : null}
           </div>
         ))}
       </div>

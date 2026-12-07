@@ -1,5 +1,8 @@
 import { quoteHotelOccupancy } from './hotel-occupancy';
-import { calculateTourRoom } from './tour-calculation';
+import {
+  calculateTourRoom,
+  type TourRoomCurrencyAmount,
+} from './tour-calculation';
 import { buildHotelPackageTable } from './hotel-package-table';
 
 export interface PackageRoomIdentity {
@@ -7,6 +10,58 @@ export interface PackageRoomIdentity {
   adults: number;
   childAges: { min: number; maxExclusive: number }[];
   board: string;
+}
+
+/** Use explicit tariff labels only; an age alone does not determine bed service. */
+export function packageChildFare(
+  identity: PackageRoomIdentity,
+  rates: readonly {
+    adults: number;
+    childAges: readonly { min: number; maxExclusive: number }[];
+    board: string;
+    composition: string;
+    startsOn: string;
+    endsOnExclusive: string;
+  }[],
+  currency: string,
+  checkIn: string,
+  checkOut: string,
+): TourRoomCurrencyAmount['childFare'] {
+  const age = identity.childAges[0];
+  if (
+    identity.childAges.length !== 1 ||
+    !age ||
+    age.maxExclusive <= 2 ||
+    age.min >= 12
+  )
+    return undefined;
+  const kinds = new Set(
+    rates
+      .filter(
+        (rate) =>
+          (rate.adults === identity.adults || rate.adults === 0) &&
+          rate.board === identity.board &&
+          rate.startsOn < checkOut &&
+          rate.endsOnExclusive > checkIn &&
+          rate.childAges.length === 1 &&
+          rate.childAges[0]!.min <= age.min &&
+          rate.childAges[0]!.maxExclusive >= age.maxExclusive,
+      )
+      .map((rate) => {
+        if (
+          /CNB|CHD\s*NB|no\s*bed|without\s*bed|بدون\s*تخت/i.test(
+            rate.composition,
+          )
+        )
+          return currency === 'IRR'
+            ? ('WITHOUT_BED_FLIGHT_INCLUDED' as const)
+            : ('WITHOUT_BED' as const);
+        if (/CWB|CHD\s*WB|with\s*bed|با\s*تخت/i.test(rate.composition))
+          return 'WITH_BED' as const;
+        return undefined;
+      }),
+  );
+  return kinds.size === 1 ? [...kinds][0] : undefined;
 }
 export function packageRoomCode(value: PackageRoomIdentity): string {
   return JSON.stringify([
@@ -233,11 +288,26 @@ export function buildHotelOnlyPackageCompositions(
       extraSaleFields: [],
       flightCosts: [],
     },
-  }).map((price) => ({
-    ...price,
-    currencyAmounts: price.currencyAmounts.map((part) => ({
-      ...part,
-      priceBasis: 'HOTEL_ONLY' as const,
-    })),
-  }));
+  }).map((price) => {
+    const identity = packageRoomIdentity(price.roomCode);
+    const childFare = identity
+      ? packageChildFare(
+          identity,
+          input.row.roomRates.find(
+            (room) => room.roomTypeId === identity.roomTypeId,
+          )?.occupancyRates ?? [],
+          input.row.currencyCode ?? input.currencyCode,
+          input.checkIn,
+          input.checkOut,
+        )
+      : undefined;
+    return {
+      ...price,
+      currencyAmounts: price.currencyAmounts.map((part) => ({
+        ...part,
+        priceBasis: 'HOTEL_ONLY' as const,
+        ...(childFare ? { childFare } : {}),
+      })),
+    };
+  });
 }

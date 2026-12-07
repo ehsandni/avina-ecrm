@@ -5,6 +5,33 @@ import {
   validateTourPriceFields,
 } from '../src/package-pricing/price-fields';
 import { calculateTourRoom } from '../src/package-pricing/tour-calculation';
+import { packageFieldsToRial } from '../src/package-pricing/rial-conversion';
+
+it('falls back to adult airfare only for missing or blank child fields, preserving explicit zero and FX', () => {
+  const adult = { ...tourPriceFields()[0]!, amount: '25', currencyCode: 'EUR' };
+  const child = { ...tourPriceFields()[1]!, amount: '', currencyCode: 'IRR' };
+  for (const fields of [[adult], [adult, child]]) {
+    expect(tourPriceFieldValues(validateTourPriceFields(fields))).toMatchObject(
+      {
+        childFlightSale: '25',
+        childFlightSaleCurrencyCode: 'EUR',
+      },
+    );
+    expect(
+      tourPriceFieldValues(packageFieldsToRial(fields, { EUR: '100' })),
+    ).toMatchObject({
+      childFlightSale: '2500',
+      childFlightSaleCurrencyCode: 'IRR',
+    });
+  }
+  expect(
+    tourPriceFieldValues([adult, { ...child, amount: '0' }]),
+  ).toMatchObject({
+    childFlightSale: '0',
+    childFlightSaleCurrencyCode: 'IRR',
+  });
+  expect(() => validateTourPriceFields([{ ...adult, amount: '' }])).toThrow();
+});
 
 it('restores legacy values but keeps explicitly deleted default fields deleted', () => {
   expect(
