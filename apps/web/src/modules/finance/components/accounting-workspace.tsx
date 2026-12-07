@@ -25,6 +25,7 @@ import type {
   AccountingLineV1,
   AccountingSnapshotV1,
 } from '@nora/contracts';
+import styles from './accounting-manual-journal.module.css';
 import { AccountingButton as Button } from './accounting-operations';
 import { Input, Textarea, FormField } from '@/components/ui/form-controls';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -719,7 +720,7 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
         key={bookId + section + (fiscal?.period?.id ?? '')}
         book={snapshot}
         mode="edit"
-        setupOpening
+        manualEntry
         busy={busy}
         run={run}
         can={can}
@@ -1587,7 +1588,7 @@ function JournalEditorWorkspace({
   can,
   initialJournal,
   copySource,
-  setupOpening = false,
+  manualEntry = false,
 }: {
   book: AccountingSnapshotV1;
   mode: JournalMode;
@@ -1596,7 +1597,7 @@ function JournalEditorWorkspace({
   can: (p: string) => boolean;
   initialJournal?: AccountingJournalV1;
   copySource?: AccountingJournalV1;
-  setupOpening?: boolean;
+  manualEntry?: boolean;
 }) {
   const router = useRouter();
   const editorPath = usePathname();
@@ -1612,12 +1613,13 @@ function JournalEditorWorkspace({
     setJournal(null);
     setHead(defaultHead());
     setLines([]);
+    setShowCurrencyFields(undefined);
     setNotes([]);
     setTab('main');
   };
   const fresh = () => {
     clearEditor();
-    if (initialJournal || copySource)
+    if (initialJournal || copySource || linkedId)
       router.replace(
         editorPath + '?' + new URLSearchParams({ bookId: book.book.id }),
         { scroll: false },
@@ -1629,7 +1631,7 @@ function JournalEditorWorkspace({
     );
   const defaultHead = (): Draft => {
     const today = new Date();
-    const primary = defaultVoucherType(book, setupOpening);
+    const primary = defaultVoucherType(book);
     return {
       documentDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
       typeId: primary?.id ?? '',
@@ -1663,6 +1665,10 @@ function JournalEditorWorkspace({
     'main' | 'notes' | 'history' | 'conversations' | 'processes'
   >('main');
   const [printOpen, setPrintOpen] = useState(false);
+  const [showCurrencyFields, setShowCurrencyFields] = useState<boolean>();
+  const currencyVisible =
+    showCurrencyFields ?? lines.some((line) => !!line.currency);
+  const toggleCurrency = () => setShowCurrencyFields(!currencyVisible);
   const journalParams = useSearchParams();
   const linkedId = journalParams.get('journalId') ?? '';
   const fixedStatus =
@@ -1711,6 +1717,7 @@ function JournalEditorWorkspace({
     setJournal(j);
     setHead(journalHeader(j));
     setLines(j.lines);
+    setShowCurrencyFields(undefined);
     setNotes(parseSetupNotes(j.attributes.notes));
     setOpenVisible(false);
   };
@@ -1745,12 +1752,18 @@ function JournalEditorWorkspace({
       document.removeEventListener('click', navigate, true);
     };
   }, [dirty]);
+  const showSavedJournal = (id: string) => {
+    if (id === linkedId) return;
+    router.replace(
+      manualEntry
+        ? `${editorPath}?${new URLSearchParams({ bookId: book.book.id, journalId: id })}`
+        : completionJournalHref(book.book.id, id),
+      { scroll: false },
+    );
+  };
   const openFromList = (record: AccountingJournalV1) => {
     open(record);
-    if (!setupOpening && record.id !== linkedId)
-      router.replace(completionJournalHref(book.book.id, record.id), {
-        scroll: false,
-      });
+    showSavedJournal(record.id);
   };
   const readonly =
     !can('finance.journal.create') ||
@@ -1805,7 +1818,6 @@ function JournalEditorWorkspace({
       memorandum ? 'journal-memorandum-save' : 'journal-document-save',
       {
         ...header,
-        ...(setupOpening ? { sourcePage: 'setup-opening' } : {}),
         periodId:
           book.periods.find(
             (period) =>
@@ -1825,12 +1837,43 @@ function JournalEditorWorkspace({
       await load();
       if (after === 'new') fresh();
       else if (after === 'close') closeEditor();
-      else if (mode === 'edit' && !setupOpening && linkedId !== result.id)
-        router.replace(completionJournalHref(book.book.id, result.id), {
-          scroll: false,
-        });
+      else if (mode === 'edit') showSavedJournal(result.id);
     }
   };
+  const headerFields: Field[] = [
+    {
+      key: 'typeId',
+      label: 'نوع سند',
+      required: true,
+      kind: 'select',
+      disabled: journal?.attributes.sourcePage === 'setup-opening',
+      options: book.configurations
+        .filter(
+          (c) =>
+            c.kind === 'voucher-types' && (c.active || c.id === head.typeId),
+        )
+        .map((c) => ({
+          value: c.id,
+          label:
+            String(c.attributes.isDefault) === 'true'
+              ? c.title + ' (پیش‌فرض)'
+              : c.title,
+        })),
+    },
+    {
+      key: 'documentDate',
+      label: 'تاریخ سند',
+      kind: 'date',
+      required: true,
+    },
+    { key: 'auxiliaryNumber', label: 'شماره فرعی' },
+    {
+      key: 'description',
+      label: 'شرح',
+      ...(manualEntry ? {} : { kind: 'area' as const }),
+    },
+    { key: 'descriptionEn', label: 'شرح به زبان دوم' },
+  ];
   return (
     <Panel
       title={
@@ -1841,7 +1884,9 @@ function JournalEditorWorkspace({
             : mode === 'deleted'
               ? 'اسناد حذف‌شده'
               : mode === 'edit'
-                ? 'صدور سند حسابداری'
+                ? manualEntry
+                  ? 'صدور سند دستی'
+                  : 'صدور سند حسابداری'
                 : 'فهرست اسناد حسابداری'
       }
     >
@@ -1852,22 +1897,42 @@ function JournalEditorWorkspace({
       ) : null}
       {mode === 'edit' ? (
         <>
-          <AccountingDocumentImportDialog
-            book={book}
-            busy={busy}
-            run={run}
-            canCreate={can('finance.journal.create')}
-            onOpen={openFromList}
-            typeId={String(head.typeId ?? '')}
-          />
-          <DocumentIconAction
-            label="باز کردن"
-            shortcut="Ctrl+L"
-            disabled={busy}
-            onClick={() => setOpenVisible(true)}
+          <div
+            className={
+              manualEntry
+                ? 'flex flex-wrap items-center gap-1 border bg-muted/40 p-1'
+                : undefined
+            }
           >
-            <FolderOpen className="size-4" />
-          </DocumentIconAction>
+            <AccountingDocumentImportDialog
+              book={book}
+              busy={busy}
+              run={run}
+              canCreate={can('finance.journal.create')}
+              onOpen={openFromList}
+              typeId={String(head.typeId ?? '')}
+            />
+            <DocumentIconAction
+              label="باز کردن"
+              shortcut="Ctrl+L"
+              disabled={busy}
+              onClick={() => setOpenVisible(true)}
+            >
+              <FolderOpen className="size-4" />
+            </DocumentIconAction>
+            {manualEntry && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                aria-pressed={currencyVisible}
+                aria-keyshortcuts="Alt+C"
+                onClick={toggleCurrency}
+              >
+                نمایش فیلدهای ارزی
+              </Button>
+            )}
+          </div>
           <Dialog open={openVisible} onOpenChange={setOpenVisible}>
             <DialogContent className="max-h-[85vh] max-w-6xl overflow-auto">
               <DialogTitle>باز کردن سند حسابداری</DialogTitle>
@@ -2045,7 +2110,11 @@ function JournalEditorWorkspace({
       ) : null}
       {mode === 'edit' || journal ? (
         <form
-          className="space-y-5 rounded-2xl border border-border p-4"
+          className={
+            manualEntry
+              ? styles.editor
+              : 'space-y-5 rounded-2xl border border-border p-4'
+          }
           onKeyDown={(event) => {
             if (
               event.defaultPrevented ||
@@ -2096,21 +2165,21 @@ function JournalEditorWorkspace({
             void save(accountingSaveDisposition(e));
           }}
         >
-          <DocumentIconAction
-            label="ذخیره یادداشت"
-            shortcut="Ctrl+Shift+S"
-            disabled={busy || readonly}
-            onClick={() => void save('stay', true)}
-          >
-            <FileText className="size-4" />
-          </DocumentIconAction>
-          <div className="flex justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold">
               {journal
                 ? `سند ${journal.number ?? 'بدون شماره'} — ${journalStates[journal.status]}`
                 : 'پیش‌نویس جدید'}
             </h3>
             {journal?.reversalOfId ? <span>سند برگشتی</span> : null}
+            <DocumentIconAction
+              label="ذخیره یادداشت"
+              shortcut="Ctrl+Shift+S"
+              disabled={busy || readonly}
+              onClick={() => void save('stay', true)}
+            >
+              <FileText className="size-4" />
+            </DocumentIconAction>
           </div>
           <div
             role="tablist"
@@ -2208,78 +2277,79 @@ function JournalEditorWorkspace({
               )}
             </div>
           )}
-          <div hidden={tab !== 'main'} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-4">
-              <FormField label="شماره سند">
-                <Input
-                  aria-label="شماره سند"
-                  readOnly
-                  value={journal?.number ?? ''}
+          <div
+            hidden={tab !== 'main'}
+            className={manualEntry ? 'space-y-2' : 'space-y-4'}
+          >
+            <div className={manualEntry ? styles.header : 'space-y-4'}>
+              <div
+                className={
+                  manualEntry ? 'contents' : 'grid gap-3 sm:grid-cols-4'
+                }
+              >
+                <FormField label="شماره سند">
+                  <Input
+                    aria-label="شماره سند"
+                    readOnly
+                    value={journal?.number ?? ''}
+                  />
+                </FormField>
+                <FormField label="شماره روزانه">
+                  <Input
+                    aria-label="شماره روزانه"
+                    readOnly
+                    value={String(journal?.attributes.dailyNumber ?? '')}
+                  />
+                </FormField>
+                <FormField label="شماره عطف">
+                  <Input
+                    aria-label="شماره عطف"
+                    readOnly
+                    value={journal?.reference ?? ''}
+                  />
+                </FormField>
+                <FormField label="صادر کننده">
+                  <Input
+                    aria-label="صادر کننده"
+                    readOnly
+                    value={
+                      journal?.makerName ??
+                      (!journal || journal.makerId === actorId
+                        ? currentMaker
+                        : '')
+                    }
+                  />
+                </FormField>
+              </div>
+              {manualEntry ? (
+                headerFields.map((field) => (
+                  <div
+                    key={field.key}
+                    className={
+                      field.key.startsWith('description')
+                        ? 'col-span-2'
+                        : undefined
+                    }
+                  >
+                    <FieldControl
+                      field={field}
+                      value={head[field.key] ?? ''}
+                      disabled={readonly || field.disabled === true}
+                      onChange={(value) =>
+                        setHead((h) => ({ ...h, [field.key]: value }))
+                      }
+                    />
+                  </div>
+                ))
+              ) : (
+                <Fields
+                  fields={headerFields}
+                  draft={head}
+                  disabled={readonly}
+                  set={(key, value) => setHead((h) => ({ ...h, [key]: value }))}
                 />
-              </FormField>
-              <FormField label="شماره روزانه">
-                <Input
-                  aria-label="شماره روزانه"
-                  readOnly
-                  value={String(journal?.attributes.dailyNumber ?? '')}
-                />
-              </FormField>
-              <FormField label="شماره عطف">
-                <Input
-                  aria-label="شماره عطف"
-                  readOnly
-                  value={journal?.reference ?? ''}
-                />
-              </FormField>
-              <FormField label="صادر کننده">
-                <Input
-                  aria-label="صادر کننده"
-                  readOnly
-                  value={
-                    journal?.makerName ??
-                    (!journal || journal.makerId === actorId
-                      ? currentMaker
-                      : '')
-                  }
-                />
-              </FormField>
+              )}
             </div>
-            <Fields
-              fields={[
-                {
-                  key: 'typeId',
-                  label: 'نوع سند',
-                  required: true,
-                  kind: 'select',
-                  disabled: setupOpening,
-                  options: book.configurations
-                    .filter(
-                      (c) =>
-                        c.kind === 'voucher-types' &&
-                        (c.active || c.id === head.typeId),
-                    )
-                    .map((c) => ({
-                      value: c.id,
-                      label:
-                        String(c.attributes.isDefault) === 'true'
-                          ? c.title + ' (پیش‌فرض)'
-                          : c.title,
-                    })),
-                },
-                {
-                  key: 'documentDate',
-                  label: 'تاریخ سند',
-                  kind: 'date',
-                  required: true,
-                },
-                { key: 'auxiliaryNumber', label: 'شماره فرعی' },
-                { key: 'description', label: 'شرح', kind: 'area' },
-                { key: 'descriptionEn', label: 'شرح به زبان دوم' },
-              ]}
-              draft={head}
-              disabled={readonly}
-              set={(key, value) => setHead((h) => ({ ...h, [key]: value }))}
-            />
             <div
               className="flex flex-wrap gap-3 text-xs"
               aria-label="زمینه سند"
@@ -2331,6 +2401,12 @@ function JournalEditorWorkspace({
               rows={lines}
               onChange={setLines}
               readonly={readonly}
+              compact={manualEntry}
+              currencyFields={
+                manualEntry
+                  ? { visible: currencyVisible, onToggle: toggleCurrency }
+                  : undefined
+              }
               initialLineId={journalParams.get('lineId') ?? undefined}
               initialContract={journalParams.get('contractNumber') ?? ''}
               saved={!!journal}

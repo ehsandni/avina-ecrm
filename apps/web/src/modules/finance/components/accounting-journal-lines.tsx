@@ -123,6 +123,8 @@ export function AccountingJournalLines({
   journalId,
   canWriteStatement = false,
   canExport = false,
+  compact = false,
+  currencyFields,
 }: {
   book: AccountingSnapshotV1;
   rows: AccountingLineV1[];
@@ -147,6 +149,8 @@ export function AccountingJournalLines({
   journalId?: string | undefined;
   canWriteStatement?: boolean;
   canExport?: boolean;
+  compact?: boolean;
+  currencyFields?: { visible: boolean; onToggle: () => void } | undefined;
 }) {
   const initialIndex = initialLineId
     ? rows.findIndex((row) => row.id === initialLineId)
@@ -239,9 +243,13 @@ export function AccountingJournalLines({
   };
   const [multiple, setMultiple] = useState(false);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
-  const [currencyVisible, setCurrencyVisible] = useState(() =>
+  const [localCurrencyVisible, setLocalCurrencyVisible] = useState(() =>
     rows.some((line) => !!line.currency),
   );
+  const currencyVisible = currencyFields?.visible ?? localCurrencyVisible;
+  const toggleCurrency =
+    currencyFields?.onToggle ??
+    (() => setLocalCurrencyVisible((value) => !value));
   const [showBalance, setShowBalance] = useState(false);
   const balances = showBalance
     ? journalCurrencyBalances(rows, book.book.baseCurrency)
@@ -406,6 +414,205 @@ export function AccountingJournalLines({
       ),
     ]),
   ];
+  const rowToolbar = (
+    <div
+      className="flex flex-wrap justify-end gap-1"
+      role="toolbar"
+      aria-label="عملیات ردیف سند"
+    >
+      <RowAction
+        label="انتخاب چند ردیف"
+        shortcut="Alt+M"
+        onClick={() => {
+          setMultiple((value) => !value);
+          setSelectedRows([]);
+        }}
+      >
+        <ListChecks className="size-4" />
+      </RowAction>
+      <AccountingJournalFigures
+        book={book}
+        row={selectedRow}
+        periodId={periodId}
+        canExport={canExport}
+      />
+      <button
+        type="button"
+        className="rounded border px-2 text-xs"
+        disabled={!rows.length}
+        onClick={() => setShowBalance(true)}
+      >
+        تراز ارزی سند
+      </button>
+      <Dialog open={showBalance} onOpenChange={setShowBalance}>
+        <DialogContent>
+          <DialogTitle>تراز ارزی سند</DialogTitle>
+          {balances ? (
+            <table>
+              <thead>
+                <tr>
+                  {['ارز', 'بدهکار', 'بستانکار', 'مانده'].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {balances.map((r) => (
+                  <tr key={r.currency}>
+                    {[r.currency, r.debit, r.credit, r.difference].map(
+                      (v, i) => (
+                        <td key={i}>
+                          <bdi>{v}</bdi>
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p role="alert">مبالغ ردیف‌ها معتبر نیستند.</p>
+          )}
+        </DialogContent>
+      </Dialog>
+      <AccountingDocumentStatement
+        book={book}
+        journalId={journalId}
+        lineIds={journalRowIndices(rows.length, selectedRows, selected).flatMap(
+          (index) => (rows[index]?.id ? [rows[index]!.id!] : []),
+        )}
+        canWrite={canWriteStatement}
+        canExport={canExport}
+      />
+      <RowAction
+        label="کپی اطلاعات ردیف قبلی"
+        shortcut="Ctrl+Shift+Y"
+        disabled={readonly || selected < 1 || !selectedRow}
+        onClick={copyPrevious}
+      >
+        <Copy className="h-4 w-4" />
+      </RowAction>
+      {!currencyFields && (
+        <RowAction
+          label="نمایش فیلدهای ارزی"
+          shortcut="Alt+C"
+          onClick={toggleCurrency}
+        >
+          <Languages className="size-4" />
+        </RowAction>
+      )}
+      <RowAction
+        label="جستجو"
+        shortcut="Ctrl+F"
+        onClick={() => setSearchVisible((value) => !value)}
+      >
+        <Search className="size-4" />
+      </RowAction>
+      <RowAction
+        label="افزودن"
+        shortcut="Insert"
+        disabled={readonly}
+        onClick={add}
+      >
+        <Plus className="size-4" />
+      </RowAction>
+      <RowAction
+        label="افزودن شرح به شرح‌های پیش‌فرض معین"
+        shortcut="Alt+Shift+Q"
+        disabled={
+          readonly ||
+          !onAddDefaultDescription ||
+          !selectedRow?.accountId ||
+          !selectedRow.description.trim()
+        }
+        onClick={() => {
+          if (selectedRow) onAddDefaultDescription?.(selectedRow);
+        }}
+      >
+        <BookPlus className="size-4" />
+      </RowAction>
+      <RowAction
+        label="حذف"
+        shortcut="Delete"
+        disabled={readonly || !selectedRow}
+        onClick={remove}
+      >
+        <Trash2 className="size-4" />
+      </RowAction>
+      <RowAction
+        label="جابجایی بدهکار و بستانکار"
+        shortcut="Ctrl+Shift+L"
+        disabled={readonly || !selectedRow}
+        onClick={reverse}
+      >
+        <ArrowLeftRight className="size-4" />
+      </RowAction>
+      <RowAction
+        label="کپی"
+        shortcut="Ctrl+Shift+C"
+        disabled={!selectedRow}
+        onClick={() => copy()}
+      >
+        <Copy className="size-4" />
+      </RowAction>
+      <RowAction
+        label="بریدن"
+        shortcut="Ctrl+Shift+X"
+        disabled={readonly || !selectedRow}
+        onClick={() => copy(true)}
+      >
+        <Scissors className="size-4" />
+      </RowAction>
+      <RowAction
+        label="درج"
+        shortcut="Ctrl+Shift+V"
+        disabled={readonly || !clipboard.length}
+        onClick={paste}
+      >
+        <ClipboardPaste className="size-4" />
+      </RowAction>
+      <RowAction
+        label="بالا"
+        shortcut="Ctrl+Shift+U"
+        disabled={readonly || selected <= 0}
+        onClick={() => move(selected - 1)}
+      >
+        <ArrowUp className="size-4" />
+      </RowAction>
+      <RowAction
+        label="پایین"
+        shortcut="Ctrl+Shift+D"
+        disabled={readonly || selected >= rows.length - 1}
+        onClick={() => move(selected + 1)}
+      >
+        <ArrowDown className="size-4" />
+      </RowAction>
+      <RowAction
+        label="انتقال به ردیف مورد نظر"
+        shortcut="Alt+G"
+        disabled={readonly || !selectedRow}
+        onClick={() => setTargetVisible((value) => !value)}
+      >
+        <ListEnd className="size-4" />
+      </RowAction>
+      <RowAction
+        label="لغو تغییرات"
+        shortcut="Ctrl+Shift+Z"
+        disabled={readonly || !historyDepth.past}
+        onClick={() => undo()}
+      >
+        <Undo2 className="size-4" />
+      </RowAction>
+      <RowAction
+        label="اعمال مجدد تغییرات"
+        shortcut="Ctrl+Shift+R"
+        disabled={readonly || !historyDepth.future}
+        onClick={() => undo(true)}
+      >
+        <Redo2 className="size-4" />
+      </RowAction>
+    </div>
+  );
   return (
     <section
       className="space-y-2"
@@ -439,7 +646,7 @@ export function AccountingJournalLines({
         }
         if (event.altKey && key === 'c') {
           event.preventDefault();
-          setCurrencyVisible((value) => !value);
+          toggleCurrency();
           return;
         }
         if (event.altKey && key === 'g' && !readonly && selectedRow) {
@@ -543,203 +750,7 @@ export function AccountingJournalLines({
           }}
         />
       )}
-      <div
-        className="flex flex-wrap justify-end gap-1"
-        role="toolbar"
-        aria-label="عملیات ردیف سند"
-      >
-        <RowAction
-          label="انتخاب چند ردیف"
-          shortcut="Alt+M"
-          onClick={() => {
-            setMultiple((value) => !value);
-            setSelectedRows([]);
-          }}
-        >
-          <ListChecks className="size-4" />
-        </RowAction>
-        <AccountingJournalFigures
-          book={book}
-          row={selectedRow}
-          periodId={periodId}
-          canExport={canExport}
-        />
-        <button
-          type="button"
-          className="rounded border px-2 text-xs"
-          disabled={!rows.length}
-          onClick={() => setShowBalance(true)}
-        >
-          تراز ارزی سند
-        </button>
-        <Dialog open={showBalance} onOpenChange={setShowBalance}>
-          <DialogContent>
-            <DialogTitle>تراز ارزی سند</DialogTitle>
-            {balances ? (
-              <table>
-                <thead>
-                  <tr>
-                    {['ارز', 'بدهکار', 'بستانکار', 'مانده'].map((h) => (
-                      <th key={h}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {balances.map((r) => (
-                    <tr key={r.currency}>
-                      {[r.currency, r.debit, r.credit, r.difference].map(
-                        (v, i) => (
-                          <td key={i}>
-                            <bdi>{v}</bdi>
-                          </td>
-                        ),
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p role="alert">مبالغ ردیف‌ها معتبر نیستند.</p>
-            )}
-          </DialogContent>
-        </Dialog>
-        <AccountingDocumentStatement
-          book={book}
-          journalId={journalId}
-          lineIds={journalRowIndices(
-            rows.length,
-            selectedRows,
-            selected,
-          ).flatMap((index) => (rows[index]?.id ? [rows[index]!.id!] : []))}
-          canWrite={canWriteStatement}
-          canExport={canExport}
-        />
-        <RowAction
-          label="کپی اطلاعات ردیف قبلی"
-          shortcut="Ctrl+Shift+Y"
-          disabled={readonly || selected < 1 || !selectedRow}
-          onClick={copyPrevious}
-        >
-          <Copy className="h-4 w-4" />
-        </RowAction>
-        <RowAction
-          label="نمایش فیلدهای ارزی"
-          shortcut="Alt+C"
-          onClick={() => setCurrencyVisible((value) => !value)}
-        >
-          <Languages className="size-4" />
-        </RowAction>
-        <RowAction
-          label="جستجو"
-          shortcut="Ctrl+F"
-          onClick={() => setSearchVisible((value) => !value)}
-        >
-          <Search className="size-4" />
-        </RowAction>
-        <RowAction
-          label="افزودن"
-          shortcut="Insert"
-          disabled={readonly}
-          onClick={add}
-        >
-          <Plus className="size-4" />
-        </RowAction>
-        <RowAction
-          label="افزودن شرح به شرح‌های پیش‌فرض معین"
-          shortcut="Alt+Shift+Q"
-          disabled={
-            readonly ||
-            !onAddDefaultDescription ||
-            !selectedRow?.accountId ||
-            !selectedRow.description.trim()
-          }
-          onClick={() => {
-            if (selectedRow) onAddDefaultDescription?.(selectedRow);
-          }}
-        >
-          <BookPlus className="size-4" />
-        </RowAction>
-        <RowAction
-          label="حذف"
-          shortcut="Delete"
-          disabled={readonly || !selectedRow}
-          onClick={remove}
-        >
-          <Trash2 className="size-4" />
-        </RowAction>
-        <RowAction
-          label="جابجایی بدهکار و بستانکار"
-          shortcut="Ctrl+Shift+L"
-          disabled={readonly || !selectedRow}
-          onClick={reverse}
-        >
-          <ArrowLeftRight className="size-4" />
-        </RowAction>
-        <RowAction
-          label="کپی"
-          shortcut="Ctrl+Shift+C"
-          disabled={!selectedRow}
-          onClick={() => copy()}
-        >
-          <Copy className="size-4" />
-        </RowAction>
-        <RowAction
-          label="بریدن"
-          shortcut="Ctrl+Shift+X"
-          disabled={readonly || !selectedRow}
-          onClick={() => copy(true)}
-        >
-          <Scissors className="size-4" />
-        </RowAction>
-        <RowAction
-          label="درج"
-          shortcut="Ctrl+Shift+V"
-          disabled={readonly || !clipboard.length}
-          onClick={paste}
-        >
-          <ClipboardPaste className="size-4" />
-        </RowAction>
-        <RowAction
-          label="بالا"
-          shortcut="Ctrl+Shift+U"
-          disabled={readonly || selected <= 0}
-          onClick={() => move(selected - 1)}
-        >
-          <ArrowUp className="size-4" />
-        </RowAction>
-        <RowAction
-          label="پایین"
-          shortcut="Ctrl+Shift+D"
-          disabled={readonly || selected >= rows.length - 1}
-          onClick={() => move(selected + 1)}
-        >
-          <ArrowDown className="size-4" />
-        </RowAction>
-        <RowAction
-          label="انتقال به ردیف مورد نظر"
-          shortcut="Alt+G"
-          disabled={readonly || !selectedRow}
-          onClick={() => setTargetVisible((value) => !value)}
-        >
-          <ListEnd className="size-4" />
-        </RowAction>
-        <RowAction
-          label="لغو تغییرات"
-          shortcut="Ctrl+Shift+Z"
-          disabled={readonly || !historyDepth.past}
-          onClick={() => undo()}
-        >
-          <Undo2 className="size-4" />
-        </RowAction>
-        <RowAction
-          label="اعمال مجدد تغییرات"
-          shortcut="Ctrl+Shift+R"
-          disabled={readonly || !historyDepth.future}
-          onClick={() => undo(true)}
-        >
-          <Redo2 className="size-4" />
-        </RowAction>
-      </div>
+      {!compact && rowToolbar}
       {searchVisible ? (
         <Input
           aria-label="جستجوی ردیف"
@@ -819,9 +830,25 @@ export function AccountingJournalLines({
           </select>
         </label>
       )}
-      <div className="overflow-auto rounded border border-border">
-        <table className="w-full min-w-[90rem] text-xs">
-          <thead className="bg-muted">
+      <div
+        className={
+          compact
+            ? 'min-h-[14rem] max-h-[42vh] overflow-auto border border-border'
+            : 'overflow-auto rounded border border-border'
+        }
+      >
+        <table
+          className={
+            compact
+              ? currencyVisible
+                ? 'w-full min-w-[82rem] text-xs'
+                : 'w-full min-w-[60rem] text-xs'
+              : 'w-full min-w-[90rem] text-xs'
+          }
+        >
+          <thead
+            className={compact ? 'sticky top-0 z-10 bg-muted' : 'bg-muted'}
+          >
             <tr>
               {multiple ? (
                 <th className="border border-border p-2">
@@ -866,7 +893,11 @@ export function AccountingJournalLines({
                 'شرح به زبان دوم',
               ].map((title, column) => (
                 <th
-                  className="border border-border p-2 text-right font-semibold"
+                  className={
+                    compact
+                      ? 'whitespace-nowrap border border-border px-2 py-1 text-start font-semibold'
+                      : 'border border-border p-2 text-right font-semibold'
+                  }
                   key={column}
                 >
                   {title}
@@ -1230,6 +1261,7 @@ export function AccountingJournalLines({
           </p>
         ) : null}
       </div>
+      {compact && rowToolbar}
       {override && (
         <fieldset
           className="flex flex-wrap gap-3 border p-3"
@@ -1317,7 +1349,14 @@ export function AccountingJournalLines({
       )}
       <fieldset className="border border-border p-3">
         <legend className="px-2 font-semibold">خلاصه</legend>
-        <div dir="rtl" className="grid items-start gap-4 lg:grid-cols-3">
+        <div
+          dir="rtl"
+          className={
+            compact
+              ? 'grid items-start gap-2 @min-[34rem]:grid-cols-2 @min-[48rem]:grid-cols-3'
+              : 'grid items-start gap-4 lg:grid-cols-3'
+          }
+        >
           {[summary.slice(0, 3), summary.slice(3)].map((fields, column) => (
             <div key={column} className="grid gap-1">
               {fields.map(([title, value], index) => (

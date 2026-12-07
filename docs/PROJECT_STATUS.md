@@ -1,6 +1,6 @@
-## Passport scan for new contract passengers (PC-A, 2026-12-07)
+## صدور سند دستی — ۲۰۲۶-۱۲-۰۷
 
-Passengers can be filled from two TD3 passport lines after browser-local recognition, check-digit verification and explicit review. No database or API change.
+گزینهٔ نشان‌گذاری‌شده در منوی اسناد به «صدور سند دستی» تغییر کرد و از گردش ثبت دستی با نوع سند قابل انتخاب استفاده می‌کند. مشخصات، جدول ردیف‌ها و خلاصهٔ سند در چیدمان فشردهٔ راست‌به‌چپ قرار دارند. دکمهٔ بالای فرم ستون‌های ارزی را نمایش می‌دهد و شمارهٔ سند پس از ذخیره در همین مسیر قابل پیگیری است.
 
 ## Instant tour image upload (PC-A, 2026-12-07)
 
@@ -11136,3 +11136,7 @@ Registered hotel periods support an exact city filter before pagination. City ch
 
 The rial checkbox can convert existing charter Excel sale prices through a new immutable price version. Server BUY rates convert and combine each passenger fare and commission; existing IRR amounts are preserved. Missing rates or stale versions fail without publishing. Existing sales are unchanged.
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
+
+## Passport scan for new contract passengers (PC-A, 2026-12-07)
+
+Passengers can be filled from two TD3 passport lines after browser-local recognition, check-digit verification and explicit review. No database or API change.
