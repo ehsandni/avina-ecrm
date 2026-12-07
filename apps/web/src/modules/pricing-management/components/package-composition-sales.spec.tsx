@@ -1,6 +1,7 @@
 import { it, expect, vi, beforeEach } from 'vitest';
 import type { ReactNode, ReactElement } from 'react';
 import type * as ReactModule from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import type { PackageSaleRow } from './package-room-sales';
 import {
@@ -129,6 +130,10 @@ function click(text: string) {
 }
 function input(label: string, value: string) {
   const node = render().find((n) => n.props['aria-label'] === label)!;
+  if (typeof node.props.onValueChange === 'function') {
+    node.props.onValueChange(value);
+    return;
+  }
   (node.props.onChange as (e: unknown) => void)({ target: { value } });
 }
 beforeEach(() => {
@@ -161,4 +166,43 @@ it('retains raw manual text and rejects an invalid bulk update atomically', () =
   input('قیمت فروش a Standard دبل EUR', '235.20');
   click('اعمال روی ترکیب‌های منتخب');
   expect(overrides.map((item) => item.amount)).toEqual(['258.72', '220.00']);
+});
+
+it('groups fixed adjustments and hotel prices while applying the exact amounts', () => {
+  const adjustment = 'مقدار تغییر قیمت فروش';
+  const sale = 'قیمت فروش a Standard دبل EUR';
+  const price = rows[0]!.prices[0]!;
+  const purchase = price.hotelPurchase;
+  price.hotelPurchase = '2160.00';
+  try {
+    input('نوع تغییر قیمت فروش', 'AMOUNT');
+    input(adjustment, '5000000');
+    input(sale, '2160.25');
+    const tree = render();
+    expect(
+      renderToStaticMarkup(
+        tree.find((node) => node.props['aria-label'] === adjustment)!,
+      ),
+    ).toContain('value="5,000,000"');
+    expect(
+      renderToStaticMarkup(
+        tree.find((node) => node.props['aria-label'] === sale)!,
+      ),
+    ).toContain('value="2,160.25"');
+    expect(
+      tree.some(
+        (node) =>
+          node.type === 'td' &&
+          Array.isArray(node.props.children) &&
+          node.props.children.includes('2,160.00'),
+      ),
+    ).toBe(true);
+    click('اعمال روی ترکیب‌های منتخب');
+    expect(overrides.map((item) => item.amount)).toEqual([
+      '5002160.25',
+      '5000200.00',
+    ]);
+  } finally {
+    price.hotelPurchase = purchase;
+  }
 });

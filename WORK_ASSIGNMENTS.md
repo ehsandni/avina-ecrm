@@ -1,3 +1,7 @@
+## PACKAGE-COMPOSITION-GROUPING-1207 / PC-A
+
+Group amounts in the package composition price editor on `codex/pc-a-composition-money-grouping-1207` from `develop@0d25cec0f`. Scope is the composition table, a backward-compatible money input option, and the focused regression. Covers the broader request beyond the inactive rial-only PR #1945.
+
 ## PACKAGE-REFERENCE-1207 / PC-B
 
 Package generator gallery, four supplied rate posters for Malaysia and Antalya.
