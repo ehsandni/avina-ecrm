@@ -1,3 +1,7 @@
+## Package composition price formatting (PC-A, 2026-12-07)
+
+The package pricing composition table groups hotel purchase and sale amounts in all currencies. Fixed-price adjustments and direct price entry group digits while the calculations and stored overrides continue to use exact decimal strings.
+
 ## Editable Malaysia and Antalya posters (2026-12-07)
 
 Added the supplied two Niayesh and two Jahan Bastan layouts to their destination selectors, with editable hotel names, prices, trip details and logos.
@@ -11103,3 +11107,9 @@ Dedicated photo selection with preview replaces the archive form. Required BRAND
 The shared charter/floating Excel price table groups monetary digits in editable fields and exact read-only amounts. Existing MoneyInput keeps raw decimal strings for edits and saving; dates, counts and stored prices remain unchanged. No migration or dependency changes.
 
 - Malaysia Christmas reference posters accept single-city and paired-hotel Excel rates and flight costs.
+
+## Hotel period city filter — 2026-12-07
+
+Registered hotel periods support an exact city filter before pagination. City choices use authorized branch/date metadata; existing search, date and branch filters remain combined.
+
+- Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.

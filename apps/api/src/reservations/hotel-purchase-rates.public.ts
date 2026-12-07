@@ -65,6 +65,8 @@ export class HotelPurchaseRatesPublicService {
       Prisma.sql`p."branchId" IN (${Prisma.join(branchIds.map((id) => Prisma.sql`${id}::uuid`))})`,
       Prisma.sql`p."archivedAt" IS NULL`,
     ];
+    if (query.cityId)
+      predicates.push(Prisma.sql`p."cityId" = ${query.cityId}::uuid`);
     if (query.from)
       predicates.push(Prisma.sql`b."checkOut" > ${query.from}::date`);
     if (query.to) predicates.push(Prisma.sql`b."checkIn" <= ${query.to}::date`);
@@ -105,6 +107,7 @@ export class HotelPurchaseRatesPublicService {
       total: result[0]?.total ?? 0,
       page,
       pageSize: 50,
+      cities: cities.map(({ id, name }) => ({ id, name })),
     };
   }
 

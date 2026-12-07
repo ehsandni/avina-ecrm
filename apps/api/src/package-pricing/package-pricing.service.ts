@@ -184,6 +184,7 @@ export class PackagePricingService {
       throw new ForbiddenException();
     const parsed = Joi.object({
       branchId: uuid,
+      cityId: uuid,
       search: Joi.string().trim().max(120).allow(''),
       from: dateOnly,
       to: dateOnly,
