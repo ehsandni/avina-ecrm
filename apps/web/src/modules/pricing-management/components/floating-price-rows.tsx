@@ -6,7 +6,7 @@ import {
 } from '@nora/contracts';
 import { floatingFlightClock } from '@/modules/sales/model/floating-flight-times';
 
-const groups = [
+export const charterExcelPriceGroups = [
   ['double', 'دو تخته'],
   ['single', 'یک تخته'],
   ['extra', 'تخت اضافه'],
@@ -54,7 +54,7 @@ export function FloatingPriceRows({
               'تاریخ برگشت',
               'تعداد شب',
               'هتل و اتاق',
-              ...groups.map((g) => g[1]),
+              ...charterExcelPriceGroups.map((g) => g[1]),
               'کمیسیون',
             ].map((h) => (
               <th className="p-3" key={h}>
@@ -103,7 +103,7 @@ export function FloatingPriceRows({
                   </div>
                 )}
               </td>
-              {groups.map(([g, label]) => (
+              {charterExcelPriceGroups.map(([g, label]) => (
                 <td className="p-3" dir="ltr" key={g}>
                   {priceInput && row.prices[g]?.length
                     ? row.prices[g]!.map((money, index) => {
