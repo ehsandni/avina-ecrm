@@ -82,6 +82,10 @@ Open topics by question count are registered company ownership (11), tickets and
 
 The collapsed tour heading shows a Floating badge for floating definitions, including definitions without a price period. Five focused tests passed.
 
+## Fixed tour pricing in new contracts (PC-A, 2026-12-07)
+
+Select a tour and departure separately, select the hotel and available room composition, and apply fixed package totals with separate seller discount and commission.
+
 ## Prominent floating tour badges (PC-A, 2026-12-06)
 
 Site Management highlights the floating badge on the tour header beside its name and ahead of the period count.

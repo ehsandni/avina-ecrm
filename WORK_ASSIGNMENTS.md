@@ -13875,6 +13875,10 @@ PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status re
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
 
+## CONTRACT-TOUR-PACKAGE-FLOW-1207 — PC-A
+
+Reserve the Sales package tour selectors, fixed quote and adjustment flow, related validation and focused tests. Owner authorizes develop merge.
+
 ## PROMINENT-FLOATING-TOUR-BADGE-1206 — PC-A
 
 Reserve the Site Management floating tour header badge and its focused test. Owner authorizes develop merge.

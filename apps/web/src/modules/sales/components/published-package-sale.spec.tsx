@@ -1,5 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type * as ReactModule from 'react';
+import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { canonicalTestTree } from '@/i18n/test-tree';
+import { PassengerAgeField } from './passenger-age-field';
 import { packageRoomCode } from '@nora/contracts';
 import { emptySalesForm, type SalesFormState } from '../model/sales-form';
 import { PublishedPackageSale } from './published-package-sale';
@@ -44,9 +47,10 @@ const onChange = (update: ReactModule.SetStateAction<SalesFormState>) => {
 function render() {
   hooks.index = 0;
   hooks.effectIndex = 0;
-  PublishedPackageSale({ state, onChange });
+  const tree = PublishedPackageSale({ state, onChange });
   const pending = hooks.effects.splice(0);
   pending.forEach((f) => f());
+  return canonicalTestTree(tree);
 }
 const price = {
   publicationId: 'pub',
@@ -261,4 +265,50 @@ it('sums each tour room composition once without changing package-owned flights'
     outboundOfferId: 'package-out',
     returnOfferId: 'package-back',
   });
+});
+
+function allElements(
+  tree: ReactModule.ReactNode,
+): ReactModule.ReactElement<Record<string, unknown>>[] {
+  if (Array.isArray(tree))
+    return tree.flatMap((child: ReactModule.ReactNode) => allElements(child));
+  if (!tree || typeof tree !== 'object' || !('props' in tree)) return [];
+  const node = tree as ReactModule.ReactElement<Record<string, unknown>>;
+  return [node, ...allElements(node.props.children as ReactModule.ReactNode)];
+}
+
+it('selects a priced double with an extra child bed, then quotes both currencies after entering the child age', async () => {
+  const withBed = {
+    ...price,
+    publicationId: 'with-bed',
+    roomCode: packageRoomCode({
+      roomTypeId: 'room',
+      adults: 2,
+      childAges: [{ min: 2, maxExclusive: 12 }],
+      board: 'BB · کودک با تخت',
+    }),
+  };
+  hooks.fetch.mockResolvedValue({ data: [price, withBed] });
+  state = {
+    ...state,
+    roomDrivenGuests: true,
+    serviceKinds: ['FLIGHT', 'HOTEL'],
+  };
+  render();
+  await Promise.resolve();
+  const picker = allElements(render()).find(
+    (n) => n.type === NativeSearchSelect,
+  )!;
+  (picker.props.onChange as (e: unknown) => void)({
+    target: {
+      value: JSON.stringify([withBed.publicationId, withBed.roomCode]),
+    },
+  });
+  const age = allElements(render()).find((n) => n.type === PassengerAgeField)!;
+  expect(age.props.allowedAges).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  (age.props.onChange as (age: number) => void)(7);
+  render();
+  expect(state.passengerComposition).toMatchObject({ adults: 2, children: 1 });
+  expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('with-bed');
+  expect(state.contractPrices).toEqual(withBed.prices);
 });

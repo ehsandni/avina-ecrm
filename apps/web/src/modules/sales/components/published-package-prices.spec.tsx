@@ -37,8 +37,9 @@ function nodes(tree: ReactNode): ReactElement<Record<string, unknown>>[] {
 }
 const onChange = (
   contractPrices: NonNullable<SalesFormState['contractPrices']>,
+  packageSaleCommission?: Record<string, string>,
 ) => {
-  state = { ...state, contractPrices };
+  state = { ...state, contractPrices, packageSaleCommission };
 };
 function render() {
   h.index = 0;
@@ -79,16 +80,16 @@ beforeEach(() => {
     },
   };
 });
-it('shows fixed published prices with only manual discount inputs, and preserves exact currency totals and room prices', () => {
+it('shows fixed published prices with only discount and commission inputs, and preserves exact currency totals and room prices', () => {
   const html = renderToStaticMarkup(
     <ContractTotalPrices state={state} currencies={[]} onChange={onChange} />,
   );
   expect(html).toContain('123.45');
   expect(html).not.toContain('مبلغ کل قرارداد EUR');
-  expect(html).not.toContain('کمیسیون');
+  expect(html).toContain('کمیسیون فروشنده');
   h.states = [];
   const inputs = render().filter((n) => n.type === MoneyInput);
-  expect(inputs).toHaveLength(2);
+  expect(inputs).toHaveLength(4);
   const euro = inputs.find(
     (n) => n.props['aria-label'] === 'تخفیف فروشنده EUR',
   )!;
@@ -102,6 +103,18 @@ it('shows fixed published prices with only manual discount inputs, and preserves
     title: 'تخفیف فروشنده',
     currencyCode: 'EUR',
     amount: '13.25',
+  });
+  const commission = render().find(
+    (n) =>
+      n.type === MoneyInput && n.props['aria-label'] === 'کمیسیون فروشنده EUR',
+  )!;
+  (commission.props.onValueChange as (v: string) => void)('5.25');
+  expect(state.contractPrices?.[0]?.amount).toBe('104.95');
+  expect(contractSaleComponents(state)).toContainEqual({
+    type: 'DISCOUNT',
+    title: 'کمیسیون فروشنده',
+    currencyCode: 'EUR',
+    amount: '5.25',
   });
   expect(state.hotel.rooms![0]!.agreedPrice!.amount).toBe('123.45');
 });

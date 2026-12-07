@@ -922,9 +922,11 @@ export function SalesContractForm() {
           Boolean(
             state.tour &&
             (state.legacyContract ||
-              state.tour.startsOn >= salesFlightToday()) &&
+              (state.tour.startsOn >= salesFlightToday() &&
+                passengerCounts.seated <= state.tour.remainingCapacity)) &&
             (state.legacyContract ||
-              !state.packageSaleAvailable ||
+              (!state.packageSaleAvailable &&
+                !state.serviceKinds.includes('HOTEL')) ||
               state.packageSaleQuote),
           )),
       );
@@ -1546,7 +1548,6 @@ export function SalesContractForm() {
         <Alert tone="error" title="عملیات کامل نشد" description={error} />
       ) : null}
       <Card className="min-w-0 rounded-2xl border-border/80 p-4 shadow-sm sm:p-6 lg:p-8">
-        {<PublishedPackageSale state={state} onChange={setState} />}
         {step === 0 ? (
           <SalesPeopleSheet
             beforePassengers={
@@ -1999,6 +2000,7 @@ export function SalesContractForm() {
                     rates={hotelRoomRates}
                   />
                 )}
+                <PublishedPackageSale state={state} onChange={setState} />
                 {step === 0 &&
                 !state.tour &&
                 state.serviceKinds.includes('FLIGHT') ? (
@@ -2785,16 +2787,20 @@ export function SalesContractForm() {
                 <ContractTotalPrices
                   state={state}
                   currencies={references.currencies}
-                  onChange={(contractPrices) => patchState({ contractPrices })}
+                  onChange={(contractPrices, packageSaleCommission) =>
+                    patchState({ contractPrices, packageSaleCommission })
+                  }
                 />
               )}
-              {!state.legacyContract && !state.packageSaleAvailable && (
-                <PassengerServicePrices
-                  state={state}
-                  currencies={references.currencies}
-                  onChange={patchState}
-                />
-              )}
+              {!state.legacyContract &&
+                !state.packageSaleAvailable &&
+                !(state.tour && state.serviceKinds.includes('HOTEL')) && (
+                  <PassengerServicePrices
+                    state={state}
+                    currencies={references.currencies}
+                    onChange={patchState}
+                  />
+                )}
               <InsuranceExtraSummary state={state} />
               <SalesChequeCalculator
                 allowNewAgreement={!savedId}
@@ -2947,7 +2953,9 @@ export function SalesContractForm() {
             <ContractTotalPrices
               state={state}
               currencies={references.currencies}
-              onChange={(contractPrices) => patchState({ contractPrices })}
+              onChange={(contractPrices, packageSaleCommission) =>
+                patchState({ contractPrices, packageSaleCommission })
+              }
             />
             {state.serviceKinds.includes('FLIGHT') ? (
               <Alert
