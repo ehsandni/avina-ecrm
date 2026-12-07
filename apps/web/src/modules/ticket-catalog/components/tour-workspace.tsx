@@ -469,7 +469,7 @@ export function TourWorkspace({
           {problem}
         </div>
       )}
-      {notice && (
+      {notice && !(compact && notice === 'نوبت تور ثبت شد.') && (
         <p role="status" className="rounded-xl bg-primary/10 p-4">
           {notice}
         </p>
@@ -1175,6 +1175,14 @@ export function TourWorkspace({
                   >
                     ثبت نوبت برگزاری
                   </Button>
+                  {compact && notice === 'نوبت تور ثبت شد.' && (
+                    <p
+                      role="status"
+                      className="text-sm font-bold text-emerald-700"
+                    >
+                      {notice}
+                    </p>
+                  )}
                 </>
               )}
               {!packages.length && (

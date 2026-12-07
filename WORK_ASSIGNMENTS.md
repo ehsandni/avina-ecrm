@@ -13986,3 +13986,5 @@ Reserve registered hotel period city filter across the existing public Reservati
 ## PUBLISHED-RIAL-1207 — PC-A
 
 Reserve charter Excel version conversion, the existing edit endpoint and pricing checkbox wiring. Optional conversion flag uses server-approved BUY rates through the existing tour service; historical versions and bookings remain intact. Base c273cfcc4; user authorizes develop merge. No schema or dependency changes.
+
+- Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
