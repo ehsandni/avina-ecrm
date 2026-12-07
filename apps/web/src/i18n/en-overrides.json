@@ -7360,5 +7360,6 @@
   "حجم تصویر بیشتر از حد مجاز است.": "The image exceeds the allowed size.",
   "عکس تور را انتخاب کنید؛ پس از ذخیرهٔ تور، این تصویر برای انتشار در سایت‌ها استفاده می‌شود.": "Choose a tour photo. After saving the tour, this image will be used on published websites.",
   "در حال آماده‌سازی تصویر…": "Preparing image…",
-  "مبلغ خالی: نرخ پرواز بزرگسال؛ صفر: بدون هزینه پرواز کودک.": "Leave blank to use the adult airfare; enter zero for no child airfare."
+  "مبلغ خالی: نرخ پرواز بزرگسال؛ صفر: بدون هزینه پرواز کودک.": "Leave blank to use the adult airfare; enter zero for no child airfare.",
+  "تور و تمام نوبت‌های آن از فهرست و فروش خارج می‌شوند. قراردادها و سوابق سفر حفظ می‌شوند.": "The tour and all its departures will be removed from listings and sales. Contracts and travel history will be retained."
 }

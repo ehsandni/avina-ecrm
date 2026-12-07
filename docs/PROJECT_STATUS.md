@@ -1,3 +1,7 @@
+## Tour deletion with retained departures (PC-A, 2026-12-07)
+
+Deleting a tour now retires its live departures and archives the definition instead of rejecting every definition with departures. Travel facts, pricing references, contracts and shared ticket capacity remain intact. Website removal confirmation covers all departure publications and the floating definition; lifecycle revisions and publication changes commit atomically. The interface removes the retired periods immediately. See [scope and validation](tasks/TOUR-DELETE-1207.md).
+
 ## Manual and charter Excel price parity (PC-A, 2026-12-07)
 
 Manual pricing follows the unchanged charter Excel reference for child airfare fallback and rial no-bed fares. Website passenger totals include no-bed children and infants and use the same final-price representation as Excel. Explicit zero, separate currencies, commission exclusion and historical fully priced snapshots are preserved. Synthetic source-parity and Site Commerce publication/catalog regressions cover both paths. See [scope and validation](tasks/MANUAL-EXCEL-PARITY-1207.md). No migration or deployment.

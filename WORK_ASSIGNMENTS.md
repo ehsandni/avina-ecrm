@@ -1,3 +1,9 @@
+## TOUR-DELETE-1207 / PC-A / IN PROGRESS
+
+Bounded CI lease: add a PostgreSQL tour-deletion regression step to the existing isolated migration gate; no gate or database isolation changes.
+
+Base d4afd5fff; branch codex/pc-a-tour-delete-1207. User authorizes fixing blocked tour deletion and develop merge. Reserve TourPublicService package deletion and departure lifecycle tests, the backward-compatible site-deletion subject-list helper, tour overview confirmation/workspace refresh, additive English copy and generated workflow inventories. Archive definitions and soft-delete their departures atomically, retaining travel, booking and shared ticket capacity history. Keep branch/version checks and explicit website-removal confirmation for every affected publication. No migration, dependency, live deletion or deployment.
+
 ## MANUAL-EXCEL-PARITY-1207 / PC-A / READY FOR CI MERGE
 
 CI follow-up reserves one additive Web en-overrides translation for the child-airfare hint; existing translation entries and coverage rules remain unchanged.
