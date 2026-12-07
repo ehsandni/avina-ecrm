@@ -42,6 +42,7 @@ vi.mock('@/modules/customers/public/entry', async (original) => ({
       <div data-testid="passenger-table">
         {props.rows.map((row) => (
           <div key={row.key} data-row={row.key}>
+            {row.labelAction}
             {row.actions}
           </div>
         ))}

@@ -14028,3 +14028,7 @@ Reserve the assistant inventory check messages and the narrow Nora CI test prefl
 Bounded CI lease: add a PostgreSQL tour-deletion regression step to the existing isolated migration gate; no gate or database isolation changes.
 
 Base d4afd5fff; branch codex/pc-a-tour-delete-1207. User authorizes fixing blocked tour deletion and develop merge. Reserve TourPublicService package deletion and departure lifecycle tests, the backward-compatible site-deletion subject-list helper, tour overview confirmation/workspace refresh, additive English copy and generated workflow inventories. Archive definitions and soft-delete their departures atomically, retaining travel, booking and shared ticket capacity history. Keep branch/version checks and explicit website-removal confirmation for every affected publication. No migration, dependency, live deletion or deployment.
+
+## ERP-PASSPORT-RECOVERY-1207 / PC-A
+
+Reserved passenger-row scan placement, OCR recovery, and regression tests on codex/pc-a-erp-passport-recovery. Scope is the new-contract web form.

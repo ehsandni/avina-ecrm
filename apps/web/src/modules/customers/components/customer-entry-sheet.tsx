@@ -64,6 +64,7 @@ export interface CustomerEntryRow {
     >;
   readOnly?: boolean;
   editableFields?: readonly EntryField[];
+  labelAction?: ReactNode;
   actions?: ReactNode;
   onChange: (field: EntryField, value: string) => void;
 }
@@ -351,7 +352,10 @@ export function CustomerEntrySheet({
                   scope="row"
                   className="min-w-36 border-e p-2 text-start text-xs"
                 >
-                  <p className="mb-2 font-bold">{row.label}</p>
+                  <div className="mb-2 flex items-center justify-between gap-1 font-bold">
+                    <span>{row.label}</span>
+                    {row.labelAction}
+                  </div>
                   {row.role}
                 </th>
                 {leadingColumns.map((c) => (
