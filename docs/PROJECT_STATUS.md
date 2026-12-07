@@ -2,6 +2,10 @@
 
 The shared charter and floating tour reader consumes self-closing worksheet cells and rows without taking values from their neighbors. Excel-formatted blank cells in merged price blocks import without a false merge error. Actual overlapping merges and hidden values still fail validation.
 
+## صدور سند دستی — ۲۰۲۶-۱۲-۰۷
+
+گزینهٔ نشان‌گذاری‌شده در منوی اسناد به «صدور سند دستی» تغییر کرد و از گردش ثبت دستی با نوع سند قابل انتخاب استفاده می‌کند. مشخصات، جدول ردیف‌ها و خلاصهٔ سند در چیدمان فشردهٔ راست‌به‌چپ قرار دارند. دکمهٔ بالای فرم ستون‌های ارزی را نمایش می‌دهد و شمارهٔ سند پس از ذخیره در همین مسیر قابل پیگیری است.
+
 ## Instant tour image upload (PC-A, 2026-12-07)
 
 The tour editor attaches an uploaded PNG or JPEG as soon as the server finishes decoding and re-encoding it. Only the reconstructed image is stored. The upload is audited separately from antivirus, and the general document upload continues to use its existing scan queue.

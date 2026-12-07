@@ -1,0 +1,38 @@
+.editor {
+  container-type: inline-size;
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+}
+.header {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.375rem 0.625rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--muted);
+}
+.header :is(:global(label), :global(label) + *) {
+  min-width: 0;
+}
+.header :global(label) {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.header :is(div, label) {
+  min-width: 0;
+}
+.header :is(input, button[aria-haspopup='dialog']) {
+  min-height: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.75rem;
+}
+@container (min-width: 34rem) {
+  .header {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
