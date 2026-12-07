@@ -11000,3 +11000,5 @@ The source atlas includes both Codex editorial routes. Regeneration and the disc
 The three brand workspaces support ten recurring workflows and a selectable research-backed writer. Findings retain their source, observation time, assignee and due date across repeat runs. The additive `20261205090000_seo_observations` migration, private provider configuration and opt-in per-site rollout are described in [SEO providers](tasks/SEO-PROVIDERS.md). The local acceptance suite uses isolated PostgreSQL and Redis and synthetic site/provider responses. The source atlas includes the observation model and read/tracking routes. Production credentials and activation are environment-specific.
 
 PC-B · SEO chat task controls and recent activity · 2026-12-05. Ten workflow buttons above the composer and a ten-task history for the selected brand.
+
+PC-B · 2026-12-07 · Reworked the brand selector and SEO desk, review queue, ten-entry history and site tools.

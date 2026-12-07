@@ -13862,3 +13862,5 @@ PC-B completed native linked Search Console page metrics, provider evidence and 
 Implemented the three-brand SEO workspace, provider runner, optional Compose sources, job scheduling and additive observation migration. Provider calls and trials use the existing publishing and approval contracts. Migration ownership released for integration.
 
 PC-B · SEO chat task controls and recent activity · 2026-12-05. Ten workflow buttons above the composer and a ten-task history for the selected brand.
+
+PC-B · 2026-12-07 · Reworked the brand selector and SEO desk, review queue, ten-entry history and site tools.

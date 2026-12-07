@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import {
+  Globe2,
+  CheckCircle2,
+  History,
+  Settings2,
+  MessagesSquare,
+  Inbox,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormField, Input, Textarea } from '@/components/ui/form-controls';
-import {
-  Alert,
-  EmptyState,
-  PageHeader,
-  Skeleton,
-} from '@/components/ui/surfaces';
+import { Alert, EmptyState, Skeleton } from '@/components/ui/surfaces';
 import {
   chatCommand,
   seoApi,
@@ -58,15 +61,17 @@ export function SeoWorkspace({ onBack }: { onBack: () => void }) {
   const active = sites?.find((s) => s.site === selected);
   return (
     <main className="grid gap-5" dir="rtl">
-      <Button
-        className="justify-self-start"
-        variant="outline"
-        type="button"
-        onClick={onBack}
-      >
-        بازگشت به یکپارچه‌سازی‌ها
-      </Button>
-      <PageHeader title="مدیریت سئو" />
+      <header className="grid gap-5 rounded-3xl bg-teal-950 px-6 py-6 text-white sm:px-9">
+        <Button
+          className="justify-self-start !border-white/30 !bg-transparent !text-white"
+          variant="outline"
+          type="button"
+          onClick={onBack}
+        >
+          بازگشت به یکپارچه‌سازی‌ها
+        </Button>
+        <h1 className="text-3xl font-bold">مدیریت سئو</h1>
+      </header>
       {error && (
         <Alert title={error} tone="error">
           <Button type="button" onClick={() => setRefresh((i) => i + 1)}>
@@ -82,21 +87,34 @@ export function SeoWorkspace({ onBack }: { onBack: () => void }) {
         />
       )}
       {sites && sites.length > 0 && (
-        <FormField id="seo-site" label="سایت">
-          <select
-            id="seo-site"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-            className="min-h-11 rounded-xl border border-input bg-surface px-3"
-          >
-            {sites.map((s) => (
-              <option key={s.site} value={s.site}>
-                {s.name} —{' '}
-                {commerceWebsites.find((w) => w.code === s.site)?.url}
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <div
+          role="group"
+          aria-label="انتخاب سایت برای مدیریت"
+          className="grid gap-2 sm:grid-cols-3"
+        >
+          {sites.map((brand) => (
+            <button
+              type="button"
+              key={brand.site}
+              aria-pressed={brand.site === selected}
+              onClick={() => setSelected(brand.site)}
+              className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-start aria-pressed:border-teal-600 aria-pressed:ring-1 aria-pressed:ring-teal-600"
+            >
+              <Globe2 size={22} aria-hidden="true" />
+              <span className="grid min-w-0 flex-1">
+                <strong>{brand.name}</strong>
+                <bdi className="truncate text-sm opacity-70">
+                  {commerceWebsites
+                    .find((w) => w.code === brand.site)
+                    ?.url.replace(/^https?:\/\//, '')}
+                </bdi>
+              </span>
+              {brand.site === selected && (
+                <CheckCircle2 size={18} aria-hidden="true" />
+              )}
+            </button>
+          ))}
+        </div>
       )}
       {active && (
         <SiteChat
@@ -214,6 +232,9 @@ export function SiteChat({
   const [url, setUrl] = useState('');
   const [kind, setKind] = useState<TechnicalKind>('robots_sitemap');
   const [sourceId, setSourceId] = useState('');
+  const [panel, setPanel] = useState<
+    'desk' | 'review' | 'history' | 'settings'
+  >('desk');
   const [filter, setFilter] = useState('');
   const composer = useRef<HTMLTextAreaElement>(null);
   const lock = useRef(false);
@@ -306,255 +327,335 @@ export function SiteChat({
   }
   function choose(job: SeoJob) {
     setSourceId(job.id);
-    composer.current?.focus();
+    setPanel('desk');
+    requestAnimationFrame(() => composer.current?.focus());
   }
   const fieldClass = 'min-h-11 rounded-xl border border-input bg-surface px-3';
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>
-          {site.name}{' '}
-          {domain && (
-            <>
-              · <bdi>{new URL(domain).hostname}</bdi>{' '}
-            </>
-          )}
-          · {site.paused ? 'نوشتن متوقف است' : 'نوشتن فعال است'}
-        </strong>
-        {can('manage') && (
-          <Button
-            variant="outline"
+      <nav
+        aria-label="مدیریت سئو"
+        className="flex flex-wrap gap-1 border-b border-border pb-2"
+      >
+        {(
+          [
+            { id: 'desk', label: 'میز کار', Icon: MessagesSquare },
+            { id: 'review', label: 'صف بازبینی', Icon: Inbox },
+            { id: 'history', label: 'تاریخچهٔ گفت‌وگو', Icon: History },
+            { id: 'settings', label: 'ابزارهای سایت', Icon: Settings2 },
+          ] as const
+        ).map(({ id, label, Icon }) => (
+          <button
+            key={id}
             type="button"
-            disabled={busy}
-            onClick={() => void togglePause()}
+            aria-pressed={panel === id}
+            onClick={() => setPanel(id)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold aria-pressed:bg-teal-950 aria-pressed:text-white"
           >
-            {site.paused ? 'فعال‌سازی نوشتن' : 'توقف نوشتن این سایت'}
-          </Button>
-        )}
+            <Icon size={16} aria-hidden="true" />
+            {label}
+            {id === 'review' && jobs && (
+              <span>
+                {jobs
+                  .filter((j) => j.state === 'review')
+                  .length.toLocaleString('fa-IR')}
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
+      {error && <Alert title={error} tone="error" />}
+      <p role="status" className="text-sm empty:hidden">
+        {status}
+      </p>
+      <div hidden={panel !== 'desk'}>
+        <div className="grid gap-4">
+          {site.providerWorkflows && (
+            <ProviderWorkspace
+              key={site.site}
+              site={site}
+              busy={busy}
+              submit={submit}
+              selectJob={choose}
+              refreshKey={
+                jobs
+                  ?.filter((j) => j.action === 'toolkit')
+                  .slice(0, 12)
+                  .map((j) => j.id + j.state)
+                  .join('|') || ''
+              }
+            />
+          )}
+          <form
+            className="grid gap-3 rounded-3xl border border-border border-s-4 border-s-teal-600 bg-surface p-5 sm:p-7"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const text = prompt.trim();
+              if (!text || busy) return;
+              try {
+                if (await submit(chatCommand(text, site, sourceId, jobs))) {
+                  setPrompt('');
+                  setSourceId('');
+                }
+              } catch (err) {
+                setError(message(err));
+              }
+            }}
+          >
+            {sourceId && (
+              <div className="flex items-center gap-2 text-sm">
+                <span>
+                  در پاسخ به:{' '}
+                  {String(source?.result?.item?.data.title ?? 'نسخهٔ قبلی')}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={() => setSourceId('')}
+                >
+                  پاک‌کردن زمینه
+                </Button>
+              </div>
+            )}
+            <FormField id="seo-chat" label={'پیام به دستیار ' + site.name}>
+              <Textarea
+                id="seo-chat"
+                ref={composer}
+                value={prompt}
+                maxLength={4000}
+                disabled={busy}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="درخواست یا سؤال خود را بنویسید."
+              />
+            </FormField>
+            <Button
+              type="submit"
+              className="justify-self-start"
+              disabled={busy || !prompt.trim()}
+            >
+              ارسال پیام
+            </Button>
+            {can('draft') && !sourceId && (
+              <Button
+                type="button"
+                className="justify-self-start"
+                variant="outline"
+                disabled={busy || site.paused || !prompt.trim()}
+                onClick={async () => {
+                  if (
+                    await submit({ action: 'compose', message: prompt.trim() })
+                  )
+                    setPrompt('');
+                }}
+              >
+                تحقیق و تهیه پیش‌نویس از روی موضوع
+              </Button>
+            )}
+          </form>
+        </div>
       </div>
-      <ConnectionReadiness site={site} refresh={refreshSites} />
-      {site.providerWorkflows && (
-        <ProviderWorkspace
-          key={site.site}
-          site={site}
-          busy={busy}
-          submit={submit}
-          selectJob={choose}
-          refreshKey={
-            jobs
-              ?.filter((j) => j.action === 'toolkit')
-              .slice(0, 12)
-              .map((j) => j.id + j.state)
-              .join('|') || ''
-          }
-        />
-      )}
-      <details className="rounded-xl border border-border p-3">
-        <summary>ابزارهای سایت</summary>
-        <div className="mt-3 grid gap-3">
-          <div className="flex flex-wrap gap-2">
-            {can('read') && (
+      <div hidden={panel !== 'settings'}>
+        <section className="grid gap-4 rounded-3xl border border-border bg-surface p-5">
+          {' '}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong>
+              {site.name}{' '}
+              {domain && (
+                <>
+                  · <bdi>{new URL(domain).hostname}</bdi>{' '}
+                </>
+              )}
+              · {site.paused ? 'نوشتن متوقف است' : 'نوشتن فعال است'}
+            </strong>
+            {can('manage') && (
               <Button
                 variant="outline"
                 type="button"
                 disabled={busy}
-                onClick={() =>
-                  void submit({
-                    action: 'audit',
-                    message: 'بررسی صفحات و لینک‌های سایت',
-                  })
-                }
+                onClick={() => void togglePause()}
               >
-                بررسی صفحات
+                {site.paused ? 'فعال‌سازی نوشتن' : 'توقف نوشتن این سایت'}
               </Button>
             )}
-            <Button
-              variant="outline"
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                void submit({ action: 'report', message: 'گزارش عملکرد سایت' })
-              }
-            >
-              گزارش سرچ کنسول و آنالیتیکس
-            </Button>
           </div>
-          <FormField id="seo-url" label="آدرس صفحه برای بررسی">
-            <Input
-              dir="ltr"
-              id="seo-url"
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-            />
-          </FormField>
-          <Button
-            variant="outline"
-            className="justify-self-start"
-            type="button"
-            disabled={busy || !url.trim()}
-            onClick={() =>
-              void submit({
-                action: 'inspect',
-                url: url.trim(),
-                message: 'بررسی ایندکس این آدرس در گوگل',
-              })
-            }
-          >
-            بررسی ایندکس
-          </Button>
-          {can('manage') && (
-            <div className="flex flex-wrap items-end gap-2">
-              <FormField id="seo-technical" label="نوع اصلاح فنی">
-                <select
-                  id="seo-technical"
-                  className={fieldClass}
-                  value={kind}
-                  onChange={(e) => setKind(e.target.value as TechnicalKind)}
+          <ConnectionReadiness site={site} refresh={refreshSites} />
+          <details className="rounded-xl border border-border p-3">
+            <summary>ابزارهای سایت</summary>
+            <div className="mt-3 grid gap-3">
+              <div className="flex flex-wrap gap-2">
+                {can('read') && (
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void submit({
+                        action: 'audit',
+                        message: 'بررسی صفحات و لینک‌های سایت',
+                      })
+                    }
+                  >
+                    بررسی صفحات
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void submit({
+                      action: 'report',
+                      message: 'گزارش عملکرد سایت',
+                    })
+                  }
                 >
-                  <option value="robots_sitemap">
-                    معرفی نقشه در robots.txt
-                  </option>
-                  <option value="article_canonical">آدرس مرجع مقاله</option>
-                  {site.site === 'jahan-bastan' && (
-                    <option value="sitemap_completeness">
-                      کامل‌بودن نقشهٔ سایت
-                    </option>
-                  )}
-                </select>
+                  گزارش سرچ کنسول و آنالیتیکس
+                </Button>
+              </div>
+              <FormField id="seo-url" label="آدرس صفحه برای بررسی">
+                <Input
+                  dir="ltr"
+                  id="seo-url"
+                  type="url"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                />
               </FormField>
               <Button
                 variant="outline"
+                className="justify-self-start"
                 type="button"
-                disabled={busy || (kind !== 'robots_sitemap' && !url.trim())}
+                disabled={busy || !url.trim()}
                 onClick={() =>
                   void submit({
-                    action: 'technical',
-                    kind,
-                    ...(url.trim() ? { url: url.trim() } : {}),
-                    message: 'تهیهٔ پیشنهاد تغییر فنی',
+                    action: 'inspect',
+                    url: url.trim(),
+                    message: 'بررسی ایندکس این آدرس در گوگل',
                   })
                 }
               >
-                تهیهٔ پیشنهاد فنی
+                بررسی ایندکس
               </Button>
+              {can('manage') && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <FormField id="seo-technical" label="نوع اصلاح فنی">
+                    <select
+                      id="seo-technical"
+                      className={fieldClass}
+                      value={kind}
+                      onChange={(e) => setKind(e.target.value as TechnicalKind)}
+                    >
+                      <option value="robots_sitemap">
+                        معرفی نقشه در robots.txt
+                      </option>
+                      <option value="article_canonical">آدرس مرجع مقاله</option>
+                      {site.site === 'jahan-bastan' && (
+                        <option value="sitemap_completeness">
+                          کامل‌بودن نقشهٔ سایت
+                        </option>
+                      )}
+                    </select>
+                  </FormField>
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={
+                      busy || (kind !== 'robots_sitemap' && !url.trim())
+                    }
+                    onClick={() =>
+                      void submit({
+                        action: 'technical',
+                        kind,
+                        ...(url.trim() ? { url: url.trim() } : {}),
+                        message: 'تهیهٔ پیشنهاد تغییر فنی',
+                      })
+                    }
+                  >
+                    تهیهٔ پیشنهاد فنی
+                  </Button>
+                </div>
+              )}
             </div>
+          </details>
+        </section>
+      </div>
+      {panel === 'review' && (
+        <section className="grid gap-3">
+          <h2 className="text-xl font-bold">صف بازبینی</h2>
+          {readError && <Alert tone="error" title={readError} />}
+          {jobs === null && !readError && <Skeleton className="h-24" />}
+          {jobs && !jobs.some((j) => j.state === 'review') && (
+            <p>کاری در انتظار بازبینی نیست.</p>
           )}
-        </div>
-      </details>
-
-      {error && <Alert title={error} tone="error" />}
-      <p role="status" className="text-sm">
-        {status}
-      </p>
-      <form
-        className="grid gap-2 rounded-xl border border-border bg-surface p-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const text = prompt.trim();
-          if (!text || busy) return;
-          try {
-            if (await submit(chatCommand(text, site, sourceId, jobs))) {
-              setPrompt('');
-              setSourceId('');
-            }
-          } catch (err) {
-            setError(message(err));
-          }
-        }}
-      >
-        {sourceId && (
-          <div className="flex items-center gap-2 text-sm">
-            <span>
-              در پاسخ به:{' '}
-              {String(source?.result?.item?.data.title ?? 'نسخهٔ قبلی')}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              onClick={() => setSourceId('')}
-            >
-              پاک‌کردن زمینه
-            </Button>
-          </div>
-        )}
-        <FormField id="seo-chat" label={'پیام به دستیار ' + site.name}>
-          <Textarea
-            id="seo-chat"
-            ref={composer}
-            value={prompt}
-            maxLength={4000}
-            disabled={busy}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="درخواست یا سؤال خود را بنویسید."
-          />
-        </FormField>
-        <Button
-          type="submit"
-          className="justify-self-start"
-          disabled={busy || !prompt.trim()}
+          {jobs
+            ?.filter((j) => j.state === 'review')
+            .map((job) => (
+              <SeoJobCard
+                key={job.id}
+                site={site}
+                job={job}
+                busy={busy}
+                select={choose}
+                submit={(v) => void submit(v)}
+              />
+            ))}{' '}
+        </section>
+      )}
+      {panel === 'history' && (
+        <section
+          aria-label="تاریخچهٔ گفت‌وگو"
+          className="grid gap-3 rounded-xl border border-border p-4"
         >
-          ارسال پیام
-        </Button>
-        {can('draft') && !sourceId && (
-          <Button
-            type="button"
-            className="justify-self-start"
-            variant="outline"
-            disabled={busy || site.paused || !prompt.trim()}
-            onClick={async () => {
-              if (await submit({ action: 'compose', message: prompt.trim() }))
-                setPrompt('');
-            }}
-          >
-            تحقیق و تهیه پیش‌نویس از روی موضوع
-          </Button>
-        )}
-      </form>
-      <section
-        aria-label="تاریخچهٔ گفت‌وگو"
-        className="grid gap-3 rounded-xl border border-border p-4"
-      >
-        <h3 className="font-semibold">تاریخچهٔ گفت‌وگو</h3>
-        {!!jobs?.length && (
-          <FormField id="seo-status" label="فیلتر وضعیت کارها">
-            <select
-              id="seo-status"
-              value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value);
-              }}
-              className={fieldClass}
+          <h3 className="font-semibold">تاریخچهٔ گفت‌وگو</h3>
+          {!!jobs?.length && (
+            <FormField id="seo-status" label="فیلتر وضعیت کارها">
+              <select
+                id="seo-status"
+                value={filter}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                }}
+                className={fieldClass}
+              >
+                <option value="">همهٔ کارها</option>
+                {Object.entries(states).map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          )}
+          {readError && <Alert tone="error" title={readError} />}
+          {jobs === null && !readError && <Skeleton className="h-24" />}
+          {jobs && jobs.length === 0 && (
+            <p>هنوز گفت‌وگویی برای این سایت ثبت نشده است.</p>
+          )}
+          {!!jobs?.length && filteredJobs?.length === 0 && (
+            <p>کاری با این وضعیت پیدا نشد.</p>
+          )}
+          {filteredJobs?.map((job) => (
+            <details
+              key={job.id}
+              className="rounded-xl border border-border bg-surface p-3"
             >
-              <option value="">همهٔ کارها</option>
-              {Object.entries(states).map(([v, label]) => (
-                <option key={v} value={v}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </FormField>
-        )}
-        {readError && <Alert tone="error" title={readError} />}
-        {jobs === null && !readError && <Skeleton className="h-24" />}
-        {jobs && jobs.length === 0 && (
-          <p>هنوز گفت‌وگویی برای این سایت ثبت نشده است.</p>
-        )}
-        {!!jobs?.length && filteredJobs?.length === 0 && (
-          <p>کاری با این وضعیت پیدا نشد.</p>
-        )}
-        {filteredJobs?.map((job) => (
-          <SeoJobCard
-            key={job.id}
-            site={site}
-            job={job}
-            busy={busy}
-            select={choose}
-            submit={(v) => void submit(v)}
-          />
-        ))}
-      </section>
+              <summary className="cursor-pointer break-words py-2">
+                {job.message || 'عملیات مدیریت سئو'} ·{' '}
+                {states[job.state] ?? job.state}
+              </summary>
+              <SeoJobCard
+                key={job.id}
+                site={site}
+                job={job}
+                busy={busy}
+                select={choose}
+                submit={(v) => void submit(v)}
+              />
+            </details>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

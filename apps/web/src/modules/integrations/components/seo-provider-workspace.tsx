@@ -1,5 +1,17 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import {
+  Search,
+  Users,
+  CalendarDays,
+  RefreshCw,
+  Activity,
+  Wrench,
+  ListChecks,
+  Link2,
+  Mail,
+  ChartColumn,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { FormField, Input } from '@/components/ui/form-controls';
@@ -26,6 +38,18 @@ const groups: Array<[string, Workflow[]]> = [
   ['لینک‌ها', ['links', 'outreach']],
   ['گزارش', ['monthly']],
 ];
+const icons = {
+  keywords: Search,
+  competitors: Users,
+  calendar: CalendarDays,
+  refresh: RefreshCw,
+  monitor: Activity,
+  technical: Wrench,
+  preflight: ListChecks,
+  links: Link2,
+  outreach: Mail,
+  monthly: ChartColumn,
+};
 const field = 'min-h-11 rounded-xl border border-input bg-surface px-3';
 const date = (s: string) => new Date(s).toLocaleString('fa-IR');
 const errorText = (e: unknown) =>
@@ -202,7 +226,7 @@ export function ProviderWorkspace({
   return (
     <section
       aria-label="گردش‌کارهای سئو"
-      className="grid gap-3 rounded-xl border border-border p-4"
+      className="grid gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-7"
     >
       <h3 className="font-semibold">گردش‌کارهای سئو</h3>
       <div
@@ -211,17 +235,22 @@ export function ProviderWorkspace({
         className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
       >
         {groups.flatMap(([, items]) =>
-          items.map((k) => (
-            <Button
-              key={k}
-              type="button"
-              variant={kind === k ? 'primary' : 'outline'}
-              aria-pressed={kind === k}
-              onClick={() => choose(k)}
-            >
-              {workflowLabels[k]}
-            </Button>
-          )),
+          items.map((k) => {
+            const Icon = icons[k];
+            return (
+              <Button
+                className="!h-auto min-h-20 !flex-col gap-2 !whitespace-normal rounded-xl py-3 aria-pressed:!bg-teal-950 aria-pressed:!text-white"
+                key={k}
+                type="button"
+                variant={kind === k ? 'primary' : 'outline'}
+                aria-pressed={kind === k}
+                onClick={() => choose(k)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {workflowLabels[k]}
+              </Button>
+            );
+          }),
         )}
       </div>
       {site.capabilities.includes('draft') && (
@@ -295,19 +324,24 @@ export function ProviderWorkspace({
               ))}
             </ul>
           </details>
-          {result.rows.length === 0 && (
-            <p>یافته‌ای برای این کار ثبت نشده است.</p>
-          )}
-          {result.rows.map((row) => (
-            <Finding
-              key={row.id + row.state + row.due_date}
-              row={row}
-              site={site}
-              submit={submit}
-              onJob={() => void show(row.job_id)}
-              onSave={() => setRevision((n) => n + 1)}
-            />
-          ))}
+          <details>
+            <summary>
+              یافته‌های این کار ({result.rows.length.toLocaleString('fa-IR')})
+            </summary>
+            {result.rows.length === 0 && (
+              <p>یافته‌ای برای این کار ثبت نشده است.</p>
+            )}
+            {result.rows.map((row) => (
+              <Finding
+                key={row.id + row.state + row.due_date}
+                row={row}
+                site={site}
+                submit={submit}
+                onJob={() => void show(row.job_id)}
+                onSave={() => setRevision((n) => n + 1)}
+              />
+            ))}
+          </details>
         </>
       )}
       {originJob && (
