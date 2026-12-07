@@ -1,3 +1,4 @@
+import { inspectPages } from './page-evidence.mjs';
 import { editorialReferences } from './editorial-references.mjs';
 import { rowsSchema, articleSchema } from '../assistant/seo-playbook.mjs';
 import { callMcp, boundedText } from './transport.mjs';
@@ -336,6 +337,62 @@ export async function runWorkflow(input, config, signal, deps = services) {
         ),
       );
   }
+  if (
+    byKind('monitor', 'refresh') &&
+    input.searchStatus === 'observed' &&
+    input.searchQueryStatus === 'unavailable' &&
+    Date.now() - Date.parse(input.searchPeriod) >= 0 &&
+    Date.now() - Date.parse(input.searchPeriod) < 17 * 86400000
+  ) {
+    const validPage = (p) =>
+      p &&
+      Array.isArray(p.keys) &&
+      ownPage(site, p.keys[0]) &&
+      Number.isFinite(p.clicks) &&
+      Number.isFinite(p.impressions);
+    const previous = new Map(
+      (input.previousSearchPages || [])
+        .filter(validPage)
+        .map((p) => [p.keys[0], p.clicks]),
+    );
+    const matching = (input.searchPages || [])
+      .filter(validPage)
+      .map((p) => ({ ...p, previousClicks: previous.get(p.keys[0]) }))
+      .filter(
+        (p) =>
+          kind === 'monitor' ||
+          (Number.isFinite(p.previousClicks) && p.clicks < p.previousClicks),
+      )
+      .sort((a, b) =>
+        kind === 'monitor'
+          ? b.clicks - a.clicks
+          : b.previousClicks - b.clicks - (a.previousClicks - a.clicks),
+      );
+    for (const p of matching.slice(0, 10))
+      rows.push(
+        observation(
+          'Search Console',
+          kind === 'monitor'
+            ? 'عملکرد صفحه در جست‌وجوی گوگل'
+            : 'صفحهٔ پیشنهادی برای بازنویسی',
+          'کلیک: ' +
+            p.clicks +
+            '، نمایش: ' +
+            p.impressions +
+            (p.previousClicks != null
+              ? '، کلیک دوره قبل: ' + p.previousClicks
+              : ''),
+          p.keys[0],
+          {
+            source: 'page performance',
+            periodEnd: input.searchPeriod,
+            clicks: p.clicks,
+            impressions: p.impressions,
+            previousClicks: p.previousClicks,
+          },
+        ),
+      );
+  }
   const found = [];
   if (byKind('keywords', 'competitors', 'outreach'))
     await collect('OpenSERP', async () => {
@@ -506,6 +563,7 @@ export async function runWorkflow(input, config, signal, deps = services) {
           ? 'OpenSEO'
           : 'SEO Machine';
     await collect(provider, async () => {
+      if (input.evidenceOnly) throw new Error('MODEL_BUDGET_EXHAUSTED');
       if (kind === 'outreach' && !found.length)
         throw new Error('NO_PROSPECT_EVIDENCE');
       if (kind === 'links' && pages.length < 2) throw new Error('NO_LINK_PAIR');
@@ -617,5 +675,94 @@ export async function runWorkflow(input, config, signal, deps = services) {
       }
       return result;
     });
+  if (
+    kind === 'monthly' &&
+    providers.some((p) => p.provider === 'OpenSEO' && p.status !== 'observed')
+  ) {
+    await collect('Google Analytics MCP', async () => {
+      const property = String(config.analytics?.propertyId || '');
+      const token = input.analyticsBearer || config.analytics?.token;
+      if (
+        !token ||
+        !config.analytics?.url ||
+        !/^\d+$/.test(property) ||
+        property !== String(input.ga4PropertyId)
+      )
+        throw new Error('PROPERTY_NOT_BOUND');
+      const report = await mcp({ ...config.analytics, token }, 'run_report', {
+        property_id: property,
+        date_ranges: input.periods.map((p) => ({
+          start_date: p.startDate,
+          end_date: p.endDate,
+        })),
+        dimensions: ['sessionSource'],
+        metrics: ['sessions'],
+        limit: 30,
+        dimension_filter: {
+          and_group: {
+            expressions: [
+              ['hostName', domain],
+              ['sessionMedium', 'referral'],
+            ].map(([field_name, value]) => ({
+              filter: {
+                field_name,
+                string_filter: { match_type: 'EXACT', value },
+              },
+            })),
+          },
+        },
+      });
+      return [
+        providerResult(
+          'Google Analytics MCP',
+          'نشست‌های ارجاعی به تفکیک منبع',
+          report,
+        ),
+      ];
+    });
+  }
+  if (
+    kind === 'outreach' &&
+    found.length &&
+    providers.some((p) => p.provider === 'BeyondSEO' && p.status !== 'observed')
+  ) {
+    await collect('Rubi', async () =>
+      [...new Map(found.map((r) => [r.url, r])).values()].slice(0, 5).map((r) =>
+        observation(
+          'Rubi',
+          'پیش‌نویس پیگیری: ' + r.title,
+          'سلام، دربارهٔ مطلب «' +
+            r.title +
+            '» با شما تماس می‌گیریم. آیا برای بررسی یک منبع تکمیلی مرتبط از ' +
+            input.brand +
+            ' تمایل دارید؟',
+          r.url,
+          {
+            source: 'OpenSERP',
+            placement: r.placement,
+            linkedPage: r.linkedPage,
+            stage: 'unsent_template',
+          },
+        ),
+      ),
+    );
+  }
+  if (
+    byKind('monitor', 'keywords', 'technical', 'refresh', 'links') &&
+    providers.some((p) => p.status !== 'observed')
+  ) {
+    await collect('Rubi', () =>
+      inspectPages({
+        site,
+        siteUrl,
+        pages,
+        kind,
+        ownPage,
+        fetchPage: deps.fetch,
+        signal,
+        boundedText,
+      }),
+    );
+  }
   return { kind, rows, providers, usage, checkedAt: new Date().toISOString() };
 }

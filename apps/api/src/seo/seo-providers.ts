@@ -47,7 +47,7 @@ export function providerOrigin() {
   return url.origin;
 }
 export async function callRunner(
-  endpoint: 'run' | 'compose' | 'configuration',
+  endpoint: 'run' | 'run-evidence' | 'compose' | 'configuration',
   body: unknown,
 ) {
   const token = process.env.SEO_TOOLS_TOKEN;
@@ -267,14 +267,26 @@ export async function executeWorkflow(jobs: SeoJobs, job: Job) {
       job.site,
       String(job.payload.url || commerceSites[job.site].origin),
     );
-    if (['keywords', 'calendar', 'links', 'outreach'].includes(kind))
-      await jobs.reserve(job, 'model', cfg.dailyModelLimit ?? 15);
+    let endpoint: 'run' | 'run-evidence' = 'run';
+    if (['keywords', 'calendar', 'links', 'outreach'].includes(kind)) {
+      try {
+        await jobs.reserve(job, 'model', cfg.dailyModelLimit ?? 15);
+      } catch (error) {
+        if (
+          kind === 'calendar' ||
+          !(error instanceof Error) ||
+          error.message !== 'MODEL_BUDGET_EXHAUSTED'
+        )
+          throw error;
+        endpoint = 'run-evidence';
+      }
+    }
     const analyticsBearer =
       kind === 'monthly' && cfg.ga4PropertyId
         ? await analyticsReadToken(job.site).catch(() => undefined)
         : undefined;
     const output = decodeOutput(
-      await callRunner('run', {
+      await callRunner(endpoint, {
         site: job.site,
         brand: {
           nss: 'نیایش سیر سحر',
@@ -290,6 +302,15 @@ export async function executeWorkflow(jobs: SeoJobs, job: Job) {
         searchStatus: search?.status,
         searchQueryStatus: search?.queryStatus,
         searchPageCount: search?.pages?.length,
+        ...(['monitor', 'refresh'].includes(kind)
+          ? {
+              searchPages: (search?.pages ?? []).slice(0, 100),
+              previousSearchPages:
+                metrics?.periods?.[1]?.search?.status === 'observed'
+                  ? (metrics.periods[1].search.pages ?? []).slice(0, 100)
+                  : [],
+            }
+          : {}),
         searchPeriod: metrics?.periods?.[0]?.endDate,
         url,
         stage: job.payload.stage,

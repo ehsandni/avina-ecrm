@@ -13864,3 +13864,5 @@ Implemented the three-brand SEO workspace, provider runner, optional Compose sou
 PC-B · 2026-12-05 · SEO playbooks through the existing Rubi model and live runner validation. Scope: assistant SEO input, provider runner and deployment configuration.
 
 PC-B · 2026-12-06 · Follow-up for the live three-brand playbooks on the existing branch: constrain model links to submitted evidence and test sourced editorial briefs through the normal quota.
+
+PC-B · SEO workflow fallback evidence for three brands: scoped HTML, landing-page comparisons and referral reporting.

@@ -73,7 +73,7 @@ export function makeServer(bindings, token) {
       return send(401, { error: 'UNAUTHORIZED' });
     if (
       req.method !== 'POST' ||
-      !['/run', '/compose', '/configuration'].includes(req.url)
+      !['/run', '/run-evidence', '/compose', '/configuration'].includes(req.url)
     )
       return send(404, { error: 'NOT_FOUND' });
     const disconnect = new AbortController();
@@ -101,7 +101,19 @@ export function makeServer(bindings, token) {
       }
       if (!kinds.includes(body.kind))
         return send(400, { error: 'INVALID_WORKFLOW' });
-      return send(200, await runWorkflow(body, cfg, signal));
+      if (
+        req.url === '/run-evidence' &&
+        !['keywords', 'links', 'outreach'].includes(body.kind)
+      )
+        return send(400, { error: 'INVALID_EVIDENCE_WORKFLOW' });
+      return send(
+        200,
+        await runWorkflow(
+          { ...body, evidenceOnly: req.url === '/run-evidence' },
+          cfg,
+          signal,
+        ),
+      );
     } catch (error) {
       const status =
         error instanceof SyntaxError

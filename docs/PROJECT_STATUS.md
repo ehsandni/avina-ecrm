@@ -11002,3 +11002,5 @@ The three brand workspaces support ten recurring workflows and a selectable rese
 PC-B · SEO toolkit: the existing Rubi SEO assistant can run the pinned editorial playbooks through its Groq model. Finite, brand-scoped evidence and structured output retain the publishing review boundary. SquirrelScan reads the bounded JSON export.
 
 2026-12-06 · SEO Machine and BeyondSEO can constrain structured links to observed URLs. Scoped private briefs can select the SEO Machine writer and retrieve named public primary-source pages. Focused runner, research and model tests passed (19).
+
+PC-B · SEO workflow fallback evidence for three brands: scoped HTML, landing-page comparisons and referral reporting.

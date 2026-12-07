@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 24
       - run: for file in services/assistant/*.mjs; do node --check "$file" || exit 1; done
+      - run: npm ci --prefix services/seo-tools --ignore-scripts
       - run: node --test services/assistant/*.test.mjs services/seo-tools/*.test.mjs
   seo-tools-image:
     if: github.event_name == 'pull_request'
