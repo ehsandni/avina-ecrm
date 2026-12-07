@@ -117,7 +117,7 @@ function parse(bytes,options={}){
   }
   if(!header&&!dateRegex.test(text)&&!text.includes('شب'))notes.push(text);
  }
- const filename=options.fileName||'';if(!date)date=(name+' '+filename).match(dateRegex)?.[0]||'';
+ const filename=(options.fileName||'').normalize('NFC');if(!date)date=(name+' '+filename).match(dateRegex)?.[0]||'';
  const detect=norm(filename+' '+name+' '+stays),combined=groups.some(g=>g.hotels.length>1),malaysia=detect.includes('کوالا')||detect.includes('kuala');
   const template=airtourAntalya?'antalya-airtour':kualaSingapore?'malaysia-singapore-azar':istanbul?(cols.extra?'istanbul-3':'istanbul-4'):malaysia?(detect.includes('لنگکاوی')||detect.includes('langkawi')?'malaysia-langkawi':detect.includes('سنگاپور')||detect.includes('singapore')?'malaysia-singapore':detect.includes('پنانگ')||detect.includes('penang')?'malaysia-penang':'malaysia-kuala'):thailand?(detect.includes('بانکوک')||detect.includes('bangkok')||detect.includes('bkk')?'thailand-bangkok-phuket':detect.includes('پاتایا')||detect.includes('pattaya')?'thailand-pattaya':'thailand-phuket'):combined?'combined':detect.includes('bodrum')||detect.includes('بدروم')?'bodrum':detect.includes('کوش')||detect.includes('kus')?'kus':detect.includes('آنتالیا')||detect.includes('antalya')?'antalya':'';
   if(combined&&!thailand&&!malaysia){const cities=[...new Set(groups.flatMap(g=>g.hotels.map(h=>h.city)).filter(Boolean))];title=cities.length?cities.join(' + '):'کوش آداسی + ازمیر';}
@@ -207,6 +207,20 @@ function parse(bytes,options={}){
  const errorCells=Array.from(cells).filter(([,c])=>c.error);
  const errorWarnings=errorCells.length?['سلول‌های خطادار اکسل با «—» نمایش داده می‌شوند: '+errorCells.slice(0,8).map(([ref,c])=>ref+' ('+c.errorValue+')').join('، ')+(errorCells.length>8?'، …':'')]:[];
  const currencies=[...new Set(groups.flatMap(g=>priceKeys.map(k=>g.prices[k].currency)).filter(Boolean))];
+ if(template==='malaysia-kuala'||kualaSingapore){
+  for(const r of rows){
+   const values=rowCells(r).filter(([,cell])=>String(cell.value).trim()).map(([,cell])=>String(cell.value).trim());
+   for(const [key,pattern] of Object.entries({adult:/پرواز\s*بزرگسال/,childFlight:/پرواز\s*کودک/,infant:/نوزاد/,commission:/کمیسیون/})){
+    const index=values.findIndex(v=>pattern.test(v));
+    if(index<0)continue;
+    const amount=[values[index],values[index-1],values[index+1]].filter(Boolean)
+      .map(v=>v.match(/[0-9۰-۹]+(?:[.,٬][0-9۰-۹]{3})+/)?.[0]).find(Boolean);
+    if(amount)cards[key]={...cards[key],value:PackageSummary.money(amount),unit:'تومان'};
+   }
+   const stay=values.map(v=>v.match(/[0-9۰-۹]+\s*شب\s*و\s*[0-9۰-۹]+\s*روز/)?.[0]).find(Boolean);
+   if(stay)duration=stay;
+  }
+ }
  return {groups,priceKeys,hasRoom:!!cols.room&&!istanbul&&!thailand,hasCity:!!cols.city,cards,flightRates,notes:istanbul||airtourAntalya||kualaSingapore?'':notes.join('\n'),adjustments:adjustments.join('\n'),services,date,duration,stays,title,template,sheetName:name,sheetNames:sheets.map(s=>s.name),currencies,warnings:[...errorWarnings,...summary.warnings.filter(w=>!malaysia&&!thailand||!w.startsWith('واحد «')),...(malaysia&&!kualaSingapore?['مدت اقامت و خدمات سفر در اکسل درج نشده‌اند؛ متن پیش‌فرض قالب قابل ویرایش است.']:[]),...(Array.from(cells.values()).some(c=>c.formula)?['نتیجهٔ ذخیره‌شدهٔ فرمول‌ها خوانده شد؛ برنامه محاسبهٔ مجدد انجام نمی‌دهد.']:[])]};
 }
 root.PKJ={parse,list:bytes=>metadata(bytes).map(s=>s.name),choose:names=>choose(names.map(name=>({name}))),norm,thailandSaleColumns};

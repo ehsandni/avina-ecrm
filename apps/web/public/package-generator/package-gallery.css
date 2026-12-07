@@ -1,5 +1,5 @@
 .package-gallery-mode .controls > :is(.editor-nav,.editor-group:not([data-editor-group="0"])){display:none!important}
-.package-gallery-mode .editor-group[data-editor-group="0"] :is(#dropzone,#fileinfo,#sheet,#status),.package-gallery-mode .editor-group[data-editor-group="0"] label:has(#sheet){display:none!important}
+.package-gallery-mode:not(.gallery-workbook) .editor-group[data-editor-group="0"] :is(#dropzone,#fileinfo,#sheet,#status),.package-gallery-mode:not(.gallery-workbook) .editor-group[data-editor-group="0"] label:has(#sheet){display:none!important}
 .package-gallery-mode #packageGalleryControls{display:block;padding:16px;border:1px solid #c9d9ed;border-radius:12px;background:#fff}
 #packageGalleryControls :is(label,input,select,textarea,button){font-size:15px}
 #packageGalleryControls p{font-size:13px;line-height:1.8}

@@ -11097,3 +11097,5 @@ Dedicated photo selection with preview replaces the archive form. Required BRAND
 ## Package price grouping (PC-A, 2026-12-07)
 
 The shared charter/floating Excel price table groups monetary digits in editable fields and exact read-only amounts. Existing MoneyInput keeps raw decimal strings for edits and saving; dates, counts and stored prices remain unchanged. No migration or dependency changes.
+
+- Malaysia Christmas reference posters accept single-city and paired-hotel Excel rates and flight costs.

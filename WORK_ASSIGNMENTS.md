@@ -13972,3 +13972,4 @@ Dedicated photo selection with preview replaces the archive form. Required BRAND
 ## PRICE-GROUPING-1207 — PC-A
 
 Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping-1207, based on c20ac5988 develop. Reuse shared MoneyInput and its string formatter. No data, API, migration or dependency changes. User requests merge to develop after checks.
+- Winter workbook import for Malaysia reference posters — package generator.
