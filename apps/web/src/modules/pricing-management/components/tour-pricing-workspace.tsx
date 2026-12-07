@@ -964,6 +964,7 @@ export function TourPricingWorkspace() {
         (!grid.tour.returnOfferId ||
           grid.tour.returning?.supplyType === 'COMPANY') && (
           <CharterExcelPricing
+            convertToRial={convertToRial}
             key={tourKey}
             tour={grid.tour}
             session={session}

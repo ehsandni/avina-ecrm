@@ -213,6 +213,14 @@ export const documentsApi = {
       }),
     );
   },
+  uploadTourImage(form: FormData) {
+    return refreshNotificationsAfter(
+      request<DocumentDetailResponseV1>('/tour-image', {
+        method: 'POST',
+        body: form,
+      }),
+    );
+  },
   update(id: string, input: DocumentUpdateInputV1, confidentialGrant?: string) {
     return refreshNotificationsAfter(
       request<DocumentDetailResponseV1>(`/${encodeURIComponent(id)}`, {

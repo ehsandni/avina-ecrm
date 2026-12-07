@@ -4,6 +4,10 @@ Bounded CI lease: add a PostgreSQL tour-deletion regression step to the existing
 
 Base d4afd5fff; branch codex/pc-a-tour-delete-1207. User authorizes fixing blocked tour deletion and develop merge. Reserve TourPublicService package deletion and departure lifecycle tests, the backward-compatible site-deletion subject-list helper, tour overview confirmation/workspace refresh, additive English copy and generated workflow inventories. Archive definitions and soft-delete their departures atomically, retaining travel, booking and shared ticket capacity history. Keep branch/version checks and explicit website-removal confirmation for every affected publication. No migration, dependency, live deletion or deployment.
 
+## INSTANT-TOUR-IMAGE-1207 / PC-A
+
+Reserve tour image upload, the bounded Documents image intake and upload audit, and their regressions. From `develop@d4afd5fff`, retain current branch and document access rules and decode and re-encode only tour JPEG/PNG uploads before accepting them. General Documents scan policy and schema are outside scope.
+
 ## MANUAL-EXCEL-PARITY-1207 / PC-A / READY FOR CI MERGE
 
 CI follow-up reserves one additive Web en-overrides translation for the child-airfare hint; existing translation entries and coverage rules remain unchanged.
@@ -14002,6 +14006,10 @@ Reserve the shared hotel-only room calculator and package sale editor for hotel 
 ## HOTEL-CITY-FILTER-1207 — PC-A
 
 Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.
+
+## PUBLISHED-RIAL-1207 — PC-A
+
+Reserve charter Excel version conversion, the existing edit endpoint and pricing checkbox wiring. Optional conversion flag uses server-approved BUY rates through the existing tour service; historical versions and bookings remain intact. Base c273cfcc4; user authorizes develop merge. No schema or dependency changes.
 
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
 
