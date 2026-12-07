@@ -19,6 +19,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiBody, ApiConsumes, ApiCookieAuth, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type {
   DocumentCaseOptionsQueryV1,
   DocumentListQueryV1,
@@ -45,6 +46,8 @@ import {
 } from './documents.dto';
 import {
   type DocumentRequestMetadata,
+  type UploadedDocumentFile,
+  TOUR_IMAGE_MAX_BYTES,
   DocumentsService,
 } from './documents.service';
 import {
@@ -263,6 +266,27 @@ export class DocumentsController {
       request.actor,
       requestMetadata(request),
       'background',
+    );
+  }
+
+  @Post('tour-image')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { files: 1, fileSize: TOUR_IMAGE_MAX_BYTES },
+    }),
+  )
+  @RequirePermissions('documents.upload')
+  uploadTourImage(
+    @Body() dto: DocumentUploadDto,
+    @UploadedFile() file: UploadedDocumentFile | undefined,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.service.uploadTourImage(
+      dto,
+      file,
+      request.actor,
+      requestMetadata(request),
     );
   }
 

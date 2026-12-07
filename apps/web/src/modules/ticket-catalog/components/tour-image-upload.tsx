@@ -19,10 +19,8 @@ export function TourImageUpload({
 }) {
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState('');
-  const [pending, setPending] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
   useEffect(() => {
     onBusyChange?.(busy);
     return () => onBusyChange?.(false);
@@ -65,76 +63,24 @@ export function TourImageUpload({
       if (url) URL.revokeObjectURL(url);
     };
   }, [file, documentId]);
-  useEffect(() => {
-    if (!pending) return;
-    let cancelled = false;
-    let attempts = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    async function check() {
-      try {
-        const { data } = await documentsApi.detail(pending);
-        if (cancelled) return;
-        if (
-          data.type.domain !== 'BRAND' ||
-          data.branchId !== branchId ||
-          data.archiveStatus !== 'ACTIVE' ||
-          data.requiresStepUpVerification ||
-          !['PUBLIC', 'INTERNAL'].includes(data.confidentiality) ||
-          !['image/png', 'image/jpeg'].includes(
-            data.currentVersion.detectedMimeType,
-          )
-        )
-          throw new Error('این تصویر قابل استفاده برای تور نیست.');
-        if (
-          data.currentVersion.scanStatus === 'CLEAN' &&
-          data.capabilities.viewFile
-        ) {
-          changed.current(data.id);
-          setPending('');
-          setBusy(false);
-          return;
-        }
-        if (
-          ['INFECTED', 'SCAN_FAILED', 'QUARANTINED'].includes(
-            data.currentVersion.scanStatus,
-          )
-        )
-          throw new Error('آماده‌سازی تصویر انجام نشد؛ عکس دیگری انتخاب کنید.');
-        if (++attempts >= 30)
-          throw new Error(
-            'آماده‌سازی تصویر طول کشید؛ چند لحظه بعد دوباره بررسی کنید.',
-          );
-        timer = setTimeout(() => void check(), 2000);
-      } catch (reason) {
-        if (!cancelled) {
-          setError(
-            reason instanceof Error
-              ? reason.message
-              : 'آماده‌سازی تصویر ناموفق بود.',
-          );
-          setBusy(false);
-          setFile(undefined);
-        }
-      }
-    }
-    void check();
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [pending, branchId, retry]);
   async function upload(selected: File) {
     setFile(undefined);
     setError('');
     setBusy(true);
-    setPending('');
     try {
       const { data: options } = await documentsApi.options();
       const form = tourImageForm(selected, branchId, options);
       if (!active.current) return;
       setFile(selected);
-      const { data } = await documentsApi.upload(form);
-      if (active.current) setPending(data.id);
+      const { data } = await documentsApi.uploadTourImage(form);
+      if (!active.current) return;
+      if (
+        data.branchId !== branchId ||
+        data.currentVersion.scanStatus !== 'CLEAN' ||
+        !data.capabilities.viewFile
+      )
+        throw new Error('این تصویر قابل استفاده برای تور نیست.');
+      changed.current(data.id);
     } catch (reason) {
       if (active.current) {
         setError(
@@ -142,9 +88,10 @@ export function TourImageUpload({
             ? reason.message
             : 'بارگذاری تصویر ناموفق بود.',
         );
-        setBusy(false);
         setFile(undefined);
       }
+    } finally {
+      if (active.current) setBusy(false);
     }
   }
   return (
@@ -188,7 +135,7 @@ export function TourImageUpload({
       </Button>
       {busy && (
         <p role="status" className="text-sm">
-          در حال آماده‌سازی تصویر…
+          در حال بارگذاری…
         </p>
       )}
       {documentId && !busy && !error && (
@@ -203,25 +150,11 @@ export function TourImageUpload({
           disabled={busy}
           onClick={() => {
             setFile(undefined);
-            setPending('');
             setError('');
             onChange(undefined);
           }}
         >
           حذف تصویر از تعریف تور
-        </Button>
-      )}
-      {pending && !busy && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            setError('');
-            setBusy(true);
-            setRetry((n) => n + 1);
-          }}
-        >
-          بررسی دوباره تصویر
         </Button>
       )}
       {error && (

@@ -1033,6 +1033,7 @@
 {"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#favorite","method":"POST","route":"/documents/:id/favorite","directCalls":["service.setFavorite"],"module":"documents","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#unfavorite","method":"DELETE","route":"/documents/:id/favorite","directCalls":["service.setFavorite"],"module":"documents","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#upload","method":"POST","route":"/documents/upload","directCalls":["service.upload"],"module":"documents","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#uploadTourImage","method":"POST","route":"/documents/tour-image","directCalls":["service.uploadTourImage"],"module":"documents","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#bulk","method":"POST","route":"/documents/bulk","directCalls":["service.bulk"],"module":"documents","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#update","method":"PATCH","route":"/documents/:id","directCalls":["service.update"],"module":"documents","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/documents/documents.controller.ts#archive","method":"POST","route":"/documents/:id/archive","directCalls":["service.archive"],"module":"documents","access":"inventory-only"}

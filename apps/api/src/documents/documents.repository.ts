@@ -1234,6 +1234,7 @@ export class DocumentsRepository {
     senderName?: string | null;
     isIncomingLetter?: boolean;
     skipAntivirusForMasterDataLogo?: boolean;
+    sanitizedTourImage?: boolean;
     documentId: string;
     versionId: string;
     storageObjectKey: string;
@@ -1300,7 +1301,9 @@ export class DocumentsRepository {
           extension: input.extension,
           sizeBytes: BigInt(input.sizeBytes),
           sha256: input.sha256,
-          scanStatus: 'AWAITING_ANTIVIRUS_ADAPTER',
+          scanStatus: input.sanitizedTourImage
+            ? 'CLEAN'
+            : 'AWAITING_ANTIVIRUS_ADAPTER',
           versionNote: input.versionNote,
           createdByUserId: input.actorUserId,
         },
@@ -1321,7 +1324,7 @@ export class DocumentsRepository {
           },
         });
       }
-      if (!input.skipAntivirusForMasterDataLogo) {
+      if (!input.skipAntivirusForMasterDataLogo && !input.sanitizedTourImage) {
         await transaction.documentQuarantine.create({
           data: {
             versionId: input.versionId,
@@ -1344,9 +1347,11 @@ export class DocumentsRepository {
           actorBranchId: input.actorBranchId,
           action: 'documents.upload',
           outcome: AuditOutcome.SUCCESS,
-          reason: input.skipAntivirusForMasterDataLogo
-            ? 'MASTER_DATA_LOGO_ANTIVIRUS_EXEMPT'
-            : 'UPLOAD_ACCEPTED_TO_QUARANTINE',
+          reason: input.sanitizedTourImage
+            ? 'TOUR_IMAGE_RASTER_REENCODED'
+            : input.skipAntivirusForMasterDataLogo
+              ? 'MASTER_DATA_LOGO_ANTIVIRUS_EXEMPT'
+              : 'UPLOAD_ACCEPTED_TO_QUARANTINE',
           ipSummary: input.ipSummary,
           userAgentSummary: input.userAgentSummary,
         },
