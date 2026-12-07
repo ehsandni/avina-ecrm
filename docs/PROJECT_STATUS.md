@@ -11107,3 +11107,7 @@ The shared charter/floating Excel price table groups monetary digits in editable
 ## Hotel period city filter — 2026-12-07
 
 Registered hotel periods support an exact city filter before pagination. City choices use authorized branch/date metadata; existing search, date and branch filters remain combined.
+
+## Published charter rial conversion — 2026-12-07
+
+The rial checkbox can convert existing charter Excel sale prices through a new immutable price version. Server BUY rates convert and combine each passenger fare and commission; existing IRR amounts are preserved. Missing rates or stale versions fail without publishing. Existing sales are unchanged.
