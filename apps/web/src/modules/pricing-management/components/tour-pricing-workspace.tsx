@@ -652,12 +652,28 @@ export function TourPricingWorkspace() {
       ...value,
     })),
   });
+  const hasOutdatedRoomSelections =
+    !combined &&
+    !!batch &&
+    batch.rows.some((row) => {
+      if (!draft?.selectedHotelRateIds?.includes(row.id)) return false;
+      const currentKeys = new Set(
+        tablePrices(row, false).map((price) =>
+          compositionSelectionKey(row.id, price.roomCode),
+        ),
+      );
+      return draft.selectedRoomKeys?.some(
+        (key) =>
+          key.startsWith(`[${JSON.stringify(row.id)},`) &&
+          !currentKeys.has(key),
+      );
+    });
   const publicationState = tourPublicationBlockers({
     canAccess:
       session?.user.permissions.includes('package_pricing.read') === true,
     saving,
     hasDraft: !!draft,
-    unsaved,
+    unsaved: unsaved || hasOutdatedRoomSelections,
     invalidSale,
     hasHotels: combined
       ? hotelCombinations.length > 0
@@ -1084,6 +1100,9 @@ export function TourPricingWorkspace() {
             />
             {invalidSale && !invalidFields ? (
               <Alert title="قیمت فروش معتبر نیست." />
+            ) : null}
+            {hasOutdatedRoomSelections ? (
+              <Alert title="ترکیب‌های پیش‌نویس با نرخ‌های فعلی هتل فرق دارند. ترکیب‌ها و قیمت فروش را بررسی کنید و پیش‌نویس را دوباره ذخیره کنید." />
             ) : null}
             {draft ? (
               <Badge>پیش‌نویس ذخیره‌شده · نسخه {draft.draftVersion}</Badge>
