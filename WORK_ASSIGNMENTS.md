@@ -13974,3 +13974,7 @@ Dedicated photo selection with preview replaces the archive form. Required BRAND
 Reserve FloatingPriceRows display and inline inputs on codex/pc-a-price-grouping-1207, based on c20ac5988 develop. Reuse shared MoneyInput and its string formatter. No data, API, migration or dependency changes. User requests merge to develop after checks.
 
 - Winter workbook import for Malaysia reference posters — package generator.
+
+## HOTEL-CITY-FILTER-1207 — PC-A
+
+Reserve registered hotel period city filter across the existing public Reservations projection, query contract and pricing UI. Base 0d25cec0f. No schema or dependency changes. User authorizes develop merge.

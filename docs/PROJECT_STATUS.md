@@ -11099,3 +11099,7 @@ Dedicated photo selection with preview replaces the archive form. Required BRAND
 The shared charter/floating Excel price table groups monetary digits in editable fields and exact read-only amounts. Existing MoneyInput keeps raw decimal strings for edits and saving; dates, counts and stored prices remain unchanged. No migration or dependency changes.
 
 - Malaysia Christmas reference posters accept single-city and paired-hotel Excel rates and flight costs.
+
+## Hotel period city filter — 2026-12-07
+
+Registered hotel periods support an exact city filter before pagination. City choices use authorized branch/date metadata; existing search, date and branch filters remain combined.
