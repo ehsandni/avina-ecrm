@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui';
+import { MoneyInput, formatSalesMoney } from '@/components/ui/money-input';
 import {
   moneyUnits,
   type FloatingTourGroup,
@@ -37,7 +37,7 @@ export function FloatingPriceRows({
   const amount = (items: { currency: string; amount: string }[] | undefined) =>
     items
       ?.map((m) => {
-        if (exactMoney) return `${m.amount} ${m.currency}`;
+        if (exactMoney) return `${formatSalesMoney(m.amount)} ${m.currency}`;
         const unit = m.currency === 'IRR' ? 100000n : 10000n;
         const rounded = (moneyUnits(m.amount) + unit - 1n) / unit;
         return `${rounded.toLocaleString('en-US')} ${m.currency === 'IRR' ? 'IRT' : m.currency}`;
@@ -113,8 +113,8 @@ export function FloatingPriceRows({
                             className="flex items-center gap-1"
                             key={money.currency}
                           >
-                            <Input
-                              className="min-w-24"
+                            <MoneyInput
+                              className="min-w-36"
                               aria-label={
                                 label +
                                 ' · ' +
@@ -125,9 +125,7 @@ export function FloatingPriceRows({
                               inputMode="decimal"
                               value={input.value}
                               disabled={input.disabled}
-                              onChange={(event) =>
-                                input.onChange(event.target.value)
-                              }
+                              onValueChange={input.onChange}
                             />
                             {money.currency}
                           </label>
