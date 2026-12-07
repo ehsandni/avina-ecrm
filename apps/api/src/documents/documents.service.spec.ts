@@ -3,6 +3,7 @@ import { createHash, scryptSync } from 'node:crypto';
 
 import { XLSX_MIME, type AuthenticatedActor } from '@nora/contracts';
 import { strToU8, zipSync } from 'fflate';
+import sharp from 'sharp';
 import {
   BadRequestException,
   ConflictException,
@@ -497,6 +498,99 @@ describe('DocumentsService security and persistence flow', () => {
         state === 'missing' || state === 'inactive' ? 1 : 0,
       );
       upload.mockRestore();
+    },
+  );
+
+  it.each(['png', 'jpeg'] as const)(
+    'makes a valid tour %s ready from the sanitized bytes without a scan job',
+    async (format) => {
+      const mimeType = `image/${format}`;
+      const tourActor: AuthenticatedActor = {
+        ...actor,
+        permissions: [
+          ...actor.permissions,
+          'documents.brand.read',
+          'documents.file.read',
+          'ticket_catalog.tours.manage',
+        ],
+      };
+      const saved = row({
+        domain: 'BRAND',
+        confidentiality: 'PUBLIC',
+        mimeType,
+        scanStatus: 'CLEAN',
+      });
+      repository.createUploaded.mockResolvedValue(saved);
+      repository.uploadReferences.mockResolvedValue({
+        documentType: {
+          ...saved.documentType,
+          code: 'BRAND_ASSET_TEMPLATE',
+          allowedMimeTypes: [mimeType],
+          maxFileSizeBytes: 5242880n,
+        },
+        category: { id: 'category', code: 'BRAND_ASSETS' },
+        owner: { id: actor.userId },
+        branch: { id: branchId },
+      });
+      const input = {
+        branchId,
+        title: 'Tour photo',
+        categoryId: 'category',
+        documentTypeId: 'type',
+        ownerUserId: 'different-user',
+      };
+      const original = await sharp({
+        create: { width: 10, height: 7, channels: 3, background: 'blue' },
+      })
+        .toFormat(format)
+        .toBuffer();
+      const suffix = Buffer.from('synthetic trailing bytes');
+      const buffer = Buffer.concat([original, suffix]);
+      const file = {
+        buffer,
+        size: buffer.length,
+        originalname: `tour.${format}`,
+        mimetype: mimeType,
+      };
+
+      expect(() => service.uploadTourImage(input, file, actor, {})).toThrow(
+        ForbiddenException,
+      );
+      await expect(
+        service.uploadTourImage(
+          input,
+          { ...file, buffer: buffer.subarray(0, 12), size: 12 },
+          tourActor,
+          {},
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(storage.putQuarantined).not.toHaveBeenCalled();
+
+      const response = await service.uploadTourImage(
+        input,
+        file,
+        tourActor,
+        {},
+      );
+      const stored = storage.putQuarantined.mock.calls[0]?.[1] as Buffer;
+      expect(stored.includes(suffix)).toBe(false);
+      expect(await sharp(stored).metadata()).toMatchObject({
+        width: 10,
+        height: 7,
+        format,
+      });
+      expect(repository.createUploaded).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sanitizedTourImage: true,
+          ownerUserId: actor.userId,
+          confidentiality: 'PUBLIC',
+          sizeBytes: stored.length,
+          sha256: createHash('sha256').update(stored).digest('hex'),
+        }),
+      );
+      expect(scanProcessor.processVersion).not.toHaveBeenCalled();
+      expect(response.data.currentVersion.scanStatus).toBe('CLEAN');
+      expect(response.data.capabilities.viewFile).toBe(true);
     },
   );
 

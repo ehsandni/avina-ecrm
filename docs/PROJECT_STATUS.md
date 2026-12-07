@@ -2,6 +2,10 @@
 
 Passengers can be filled from two TD3 passport lines after browser-local recognition, check-digit verification and explicit review. No database or API change.
 
+## Instant tour image upload (PC-A, 2026-12-07)
+
+The tour editor attaches an uploaded PNG or JPEG as soon as the server finishes decoding and re-encoding it. Only the reconstructed image is stored. The upload is audited separately from antivirus, and the general document upload continues to use its existing scan queue.
+
 ## Manual and charter Excel price parity (PC-A, 2026-12-07)
 
 Manual pricing follows the unchanged charter Excel reference for child airfare fallback and rial no-bed fares. Website passenger totals include no-bed children and infants and use the same final-price representation as Excel. Explicit zero, separate currencies, commission exclusion and historical fully priced snapshots are preserved. Synthetic source-parity and Site Commerce publication/catalog regressions cover both paths. See [scope and validation](tasks/MANUAL-EXCEL-PARITY-1207.md). No migration or deployment.
@@ -11128,4 +11132,7 @@ Hotel-only package rows keep the age bands registered in hotel purchase rates. C
 
 Registered hotel periods support an exact city filter before pagination. City choices use authorized branch/date metadata; existing search, date and branch filters remain combined.
 
+## Published charter rial conversion — 2026-12-07
+
+The rial checkbox can convert existing charter Excel sale prices through a new immutable price version. Server BUY rates convert and combine each passenger fare and commission; existing IRR amounts are preserved. Missing rates or stale versions fail without publishing. Existing sales are unchanged.
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.

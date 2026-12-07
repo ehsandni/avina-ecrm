@@ -235,6 +235,31 @@ it('saves edited Excel amounts and updates the catalog without uploading the wor
   expect(prices.create).toHaveBeenCalledTimes(2);
 });
 
+it('converts an already published version using buy rates without mutating its original prices', async () => {
+  const { service, prices } = fixture();
+  const bytes = workbook();
+  const preview = await service.preview(tour.id, bytes, {}, actor);
+  const saved = await service.commit(tour.id, bytes, {}, preview.digest, actor);
+  const original = JSON.stringify(saved.rows);
+  await expect(
+    service.edit(tour.id, saved.version, [], actor, {}),
+  ).rejects.toThrow('نرخ خرید');
+  expect(prices.create).toHaveBeenCalledTimes(1);
+  const result = await service.edit(tour.id, saved.version, [], actor, {
+    EUR: '600000',
+    IRR: '1',
+  });
+  expect(result.version).toBe(2);
+  expect(result.rows[0]?.prices.double).toEqual([
+    { currency: 'IRR', amount: '110000000' },
+  ]);
+  expect(JSON.stringify(saved.rows)).toBe(original);
+
+  await expect(
+    service.edit(tour.id, saved.version, [], actor, { EUR: '600000' }),
+  ).rejects.toThrow();
+});
+
 it('previews an unassigned room without writing and publishes using the assigned room ID', async () => {
   const { service, directory, tx } = fixture(tour, [], []);
   const bytes = workbook();

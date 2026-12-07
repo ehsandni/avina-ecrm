@@ -157,11 +157,19 @@ export const packagePricingApi = {
     version: number,
     edits: readonly unknown[],
     active: LoginResponse,
+    convertToRial = false,
   ) =>
     request<{ version: number; rows: FloatingTourSaleRow[] }>(
       `/tour-drafts/${encodeURIComponent(id)}/charter-excel/prices`,
       active,
-      { method: 'POST', body: JSON.stringify({ version, edits }) },
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          version,
+          edits,
+          ...(convertToRial ? { convertToRial } : {}),
+        }),
+      },
     ),
   floatingTours: (active: LoginResponse) =>
     request<{ data: (TourPackageV1 & { routeNames?: string[] })[] }>(

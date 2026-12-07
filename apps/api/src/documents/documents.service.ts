@@ -17,6 +17,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { promisify } from 'node:util';
+import sharp from 'sharp';
 import type { ActivityWindow } from '../common/organization-activity';
 import type { Readable } from 'node:stream';
 import { HrDirectoryService } from '../hr/hr-directory.service';
@@ -117,8 +118,10 @@ export interface SystemContractTemplateDocumentResult {
 }
 
 const MASTER_DATA_LOGO_MAX_BYTES = 5 * 1024 * 1024;
+export const TOUR_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 // Server-only capability: never accepted from a DTO or HTTP query.
 const masterDataLogoScanExemption = Symbol('master-data-logo-antivirus-exempt');
+const sanitizedTourImage = Symbol('sanitized-tour-image');
 
 function masterDataLogoMarker(file: UploadedDocumentFile): string {
   const bytes = createHash('sha256')
@@ -2201,12 +2204,51 @@ export class DocumentsService {
     }
   }
 
+  uploadTourImage(
+    dto: DocumentUploadDto,
+    file: UploadedDocumentFile | undefined,
+    actor: AuthenticatedActor,
+    metadata: DocumentRequestMetadata,
+  ) {
+    this.assertPermission(actor.permissions, 'documents.upload');
+    if (
+      !actor.permissions.includes('ticket_catalog.manage') &&
+      !actor.permissions.includes('ticket_catalog.tours.manage')
+    )
+      throw new ForbiddenException();
+    if (!file) throw new BadRequestException('انتخاب فایل الزامی است.');
+    if (file.size < 1 || file.size > TOUR_IMAGE_MAX_BYTES)
+      throw new BadRequestException('حجم تصویر بیشتر از حد مجاز است.');
+    if (!previewableImageMimeTypes.has(file.mimetype))
+      throw new UnsupportedMediaTypeException(
+        'فقط تصویر PNG یا JPEG انتخاب کنید.',
+      );
+
+    return this.upload(
+      {
+        title: dto.title,
+        branchId: dto.branchId,
+        documentTypeId: dto.documentTypeId,
+        categoryId: dto.categoryId,
+        ownerUserId: actor.userId,
+        confidentiality: 'PUBLIC',
+      },
+      file,
+      actor,
+      metadata,
+      sanitizedTourImage,
+    );
+  }
+
   async upload(
     dto: DocumentUploadDto,
     file: UploadedDocumentFile | StagedDocumentFile | undefined,
     actor: AuthenticatedActor,
     metadata: DocumentRequestMetadata,
-    scanPolicy?: typeof masterDataLogoScanExemption | 'background',
+    scanPolicy?:
+      | typeof masterDataLogoScanExemption
+      | typeof sanitizedTourImage
+      | 'background',
   ): Promise<{ data: DocumentDetailV1 }> {
     if (!file) throw new BadRequestException('انتخاب فایل الزامی است.');
     if (dto.isIncomingLetter && !dto.senderName?.trim()) {
@@ -2242,6 +2284,13 @@ export class DocumentsService {
       throw new BadRequestException('مالک در شعبه انتخاب‌شده معتبر نیست.');
     if (!references.branch)
       throw new BadRequestException('شعبه انتخاب‌شده فعال نیست.');
+    if (
+      scanPolicy === sanitizedTourImage &&
+      (references.documentType.code !== 'BRAND_ASSET_TEMPLATE' ||
+        references.documentType.domain !== 'BRAND' ||
+        references.category.code !== 'BRAND_ASSETS')
+    )
+      throw new BadRequestException('این تصویر قابل استفاده برای تور نیست.');
     const domains = allowedDocumentDomains(actor.permissions);
     const selectedCase = dto.sourceRelationId
       ? await this.repository.findCaseReference({
@@ -2331,7 +2380,7 @@ export class DocumentsService {
         ? await this.storage.readQuarantined(staged.objectKey, file.size)
         : prefix;
     const detectedMimeType = detectMimeType(inspected, file.mimetype, zipType);
-    const sha256 =
+    let sha256 =
       staged?.sha256 ?? createHash('sha256').update(prefix).digest('hex');
     const openXml = detectedMimeType.includes('openxmlformats');
     const uploadPolicy = await this.configuredUploadPolicy(dto.branchId);
@@ -2363,6 +2412,45 @@ export class DocumentsService {
         message: 'فایل با سیاست نوع سند سازگار نیست.',
         errors: validation.errors,
       });
+    }
+    let storedBuffer = 'buffer' in file ? file.buffer : undefined;
+    let storedSizeBytes = file.size;
+    if (scanPolicy === sanitizedTourImage) {
+      if (
+        !('buffer' in file) ||
+        !previewableImageMimeTypes.has(detectedMimeType)
+      )
+        throw new UnsupportedMediaTypeException(
+          'فقط تصویر PNG یا JPEG انتخاب کنید.',
+        );
+      let buffer: Buffer;
+      try {
+        const raster = sharp(file.buffer, {
+          failOn: 'warning',
+          limitInputPixels: 24_000_000,
+        }).autoOrient();
+        buffer = await (
+          detectedMimeType === 'image/png'
+            ? raster.png()
+            : raster.jpeg({ quality: 92 })
+        ).toBuffer();
+      } catch {
+        throw new BadRequestException(
+          'آماده‌سازی تصویر انجام نشد؛ عکس دیگری انتخاب کنید.',
+        );
+      }
+      if (
+        buffer.length >
+        Math.min(
+          TOUR_IMAGE_MAX_BYTES,
+          maxDocumentSizeBytes,
+          Number(references.documentType.maxFileSizeBytes),
+        )
+      )
+        throw new BadRequestException('حجم تصویر بیشتر از حد مجاز است.');
+      storedBuffer = buffer;
+      storedSizeBytes = buffer.length;
+      sha256 = createHash('sha256').update(buffer).digest('hex');
     }
     const documentId = staged?.documentId ?? randomUUID();
     const versionId = randomUUID();
@@ -2400,8 +2488,8 @@ export class DocumentsService {
     const confidentialCode = dto.confidentialAccessCode
       ? await hashConfidentialCode(dto.confidentialAccessCode)
       : null;
-    if ('buffer' in file)
-      await this.storage.putQuarantined(storageObjectKey, file.buffer);
+    if (storedBuffer)
+      await this.storage.putQuarantined(storageObjectKey, storedBuffer);
     let committed = false;
     try {
       const row = await this.repository.createUploaded({
@@ -2431,7 +2519,7 @@ export class DocumentsService {
         safeDownloadName: validation.safeFileName,
         detectedMimeType,
         extension: validation.extension,
-        sizeBytes: file.size,
+        sizeBytes: storedSizeBytes,
         sha256,
         versionNote: dto.versionNote?.trim() || 'بارگذاری اولیه',
         actorUserId: actor.userId,
@@ -2440,6 +2528,9 @@ export class DocumentsService {
         userAgentSummary: summarizeUserAgent(metadata.userAgent),
         ...(scanPolicy === masterDataLogoScanExemption
           ? { skipAntivirusForMasterDataLogo: true }
+          : {}),
+        ...(scanPolicy === sanitizedTourImage
+          ? { sanitizedTourImage: true }
           : {}),
       });
       committed = true;
