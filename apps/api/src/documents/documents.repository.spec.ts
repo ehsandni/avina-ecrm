@@ -49,9 +49,9 @@ describe('DocumentsRepository source scoping', () => {
     });
   });
 
-  it.each([true, false])(
-    'creates scan jobs only for nonexempt uploads (logo=%s)',
-    async (exempt) => {
+  it.each(['logo', 'tour-image', 'ordinary'] as const)(
+    'enqueues only uploads that require antivirus (%s)',
+    async (kind) => {
       const create = () => ({ create: vi.fn().mockResolvedValue({}) });
       const transaction = {
         document: {
@@ -106,27 +106,31 @@ describe('DocumentsRepository source scoping', () => {
         actorBranchId: 'branch',
         ipSummary: '',
         userAgentSummary: '',
-        ...(exempt ? { skipAntivirusForMasterDataLogo: true } : {}),
+        ...(kind === 'logo' ? { skipAntivirusForMasterDataLogo: true } : {}),
+        ...(kind === 'tour-image' ? { sanitizedTourImage: true } : {}),
       });
       expect(transaction.documentProcessingJob.create).toHaveBeenCalledTimes(
-        exempt ? 0 : 1,
+        kind === 'ordinary' ? 1 : 0,
       );
       expect(transaction.documentQuarantine.create).toHaveBeenCalledTimes(
-        exempt ? 0 : 1,
+        kind === 'ordinary' ? 1 : 0,
       );
       expect(transaction.documentVersion.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            scanStatus: 'AWAITING_ANTIVIRUS_ADAPTER',
+            scanStatus:
+              kind === 'tour-image' ? 'CLEAN' : 'AWAITING_ANTIVIRUS_ADAPTER',
           }),
         }),
       );
       expect(transaction.documentAuditEvent.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            reason: exempt
-              ? 'MASTER_DATA_LOGO_ANTIVIRUS_EXEMPT'
-              : 'UPLOAD_ACCEPTED_TO_QUARANTINE',
+            reason: {
+              logo: 'MASTER_DATA_LOGO_ANTIVIRUS_EXEMPT',
+              'tour-image': 'TOUR_IMAGE_RASTER_REENCODED',
+              ordinary: 'UPLOAD_ACCEPTED_TO_QUARANTINE',
+            }[kind],
           }),
         }),
       );

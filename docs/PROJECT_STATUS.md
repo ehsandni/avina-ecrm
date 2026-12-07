@@ -1,3 +1,7 @@
+## Instant tour image upload (PC-A, 2026-12-07)
+
+The tour editor attaches an uploaded PNG or JPEG as soon as the server finishes decoding and re-encoding it. Only the reconstructed image is stored. The upload is audited separately from antivirus, and the general document upload continues to use its existing scan queue.
+
 ## Manual and charter Excel price parity (PC-A, 2026-12-07)
 
 Manual pricing follows the unchanged charter Excel reference for child airfare fallback and rial no-bed fares. Website passenger totals include no-bed children and infants and use the same final-price representation as Excel. Explicit zero, separate currencies, commission exclusion and historical fully priced snapshots are preserved. Synthetic source-parity and Site Commerce publication/catalog regressions cover both paths. See [scope and validation](tasks/MANUAL-EXCEL-PARITY-1207.md). No migration or deployment.
