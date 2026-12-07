@@ -23,9 +23,12 @@ export function ContractTotalPrices({
 }: {
   state: SalesFormState;
   currencies: readonly SalesCurrency[];
-  onChange: (prices: SalesMoney[]) => void;
+  onChange: (prices: SalesMoney[], commission?: Record<string, string>) => void;
 }) {
-  if (state.packageSaleAvailable)
+  if (
+    state.packageSaleAvailable ||
+    (state.tour && state.serviceKinds.includes('HOTEL'))
+  )
     return (
       <PublishedPackagePrices
         key={JSON.stringify(state.packageSaleQuote)}

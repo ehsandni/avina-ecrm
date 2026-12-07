@@ -1,3 +1,9 @@
+## MANUAL-EXCEL-PARITY-1207 / PC-A / READY FOR CI MERGE
+
+CI follow-up reserves one additive Web en-overrides translation for the child-airfare hint; existing translation entries and coverage rules remain unchanged.
+
+Base develop 0d25cec0f; branch codex/pc-a-manual-excel-parity-1207. Reserve package-pricing manual sale projection, passenger fare classification, additive frozen room-price JSON hints, price-field fallback and focused manual/Excel/site-catalog regressions. Producer: package-pricing contracts/API; consumers: pricing editor, Sales and site catalog. Preserve existing fully priced snapshots; optional hints require no migration. No dependency, operational data or deployment changes. User authorizes develop merge after validation.
+
 ## PACKAGE-COMPOSITION-GROUPING-1207 / PC-A
 
 Group amounts in the package composition price editor on `codex/pc-a-composition-money-grouping-1207` from `develop@0d25cec0f`. Scope is the composition table, a backward-compatible money input option, and the focused regression. Covers the broader request beyond the inactive rial-only PR #1945.
@@ -13869,6 +13875,10 @@ PC-C | codex/pc-c-nora-owner-reports-1973 | Read-only document-release status re
 
 PC-C | codex/pc-c-nora-shared-report-ownership | Shared definition ownership and regression tests. No migration.
 
+## CONTRACT-TOUR-PACKAGE-FLOW-1207 — PC-A
+
+Reserve the Sales package tour selectors, fixed quote and adjustment flow, related validation and focused tests. Owner authorizes develop merge.
+
 ## PROMINENT-FLOATING-TOUR-BADGE-1206 — PC-A
 
 Reserve the Site Management floating tour header badge and its focused test. Owner authorizes develop merge.
@@ -13992,3 +14002,7 @@ Reserve registered hotel period city filter across the existing public Reservati
 Reserve charter Excel version conversion, the existing edit endpoint and pricing checkbox wiring. Optional conversion flag uses server-approved BUY rates through the existing tour service; historical versions and bookings remain intact. Base c273cfcc4; user authorizes develop merge. No schema or dependency changes.
 
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
+
+## NORA-CI-SOURCE-DRIFT-1207 / PC-A
+
+Reserve the assistant inventory check messages and the narrow Nora CI test preflight on `codex/pc-a-nora-ci-drift-1207` from `develop@e5e908c61`. Preserve the existing repository test and source freshness gates.

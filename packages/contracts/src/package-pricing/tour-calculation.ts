@@ -1,6 +1,8 @@
 export interface TourRoomCurrencyAmount {
   /** New composition publications keep flight/footer charges outside hotel rows. */
   priceBasis?: 'HOTEL_ONLY';
+  /** Frozen child fare treatment, before optional currency conversion. */
+  childFare?: 'WITH_BED' | 'WITHOUT_BED' | 'WITHOUT_BED_FLIGHT_INCLUDED';
   currencyCode: string;
   purchase: string | null;
   sale: string;

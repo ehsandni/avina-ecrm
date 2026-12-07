@@ -522,6 +522,7 @@ export {
   buildHotelOnlyPackageCompositions,
   packageRoomCode,
   packageRoomIdentity,
+  packageChildFare,
   packageRoomTitle,
 } from './room-compositions';
 export type { PackageRoomIdentity } from './room-compositions';

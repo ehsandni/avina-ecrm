@@ -427,10 +427,29 @@ const serialized =
     .map((r) => JSON.stringify(r))
     .join('\n') + '\n';
 if (process.argv.includes('--check')) {
-  if (read(file) !== serialized)
+  const saved = read(file);
+  if (saved !== serialized) {
+    let previous: Record<string, string> = {};
+    try {
+      previous =
+        JSON.parse(saved.split('\n', 1)[0] ?? '{}').sourceFingerprints ?? {};
+    } catch {
+      // A malformed inventory still needs the same review and regeneration.
+    }
+    const changed = [
+      ...new Set([...Object.keys(hashes), ...Object.keys(previous)]),
+    ]
+      .filter((source) => hashes[source] !== previous[source])
+      .sort();
     throw new Error(
-      'Stale workflow coverage. Review changed workflows and rebuild ' + file,
+      [
+        'Stale workflow coverage: ' + file,
+        ...(changed.length ? ['Changed sources:', ...changed] : []),
+        'Review the affected workflows, then run:',
+        'node apps/api/node_modules/tsx/dist/cli.mjs --tsconfig apps/web/tsconfig.json scripts/operations/nora-agent/build-workflow-coverage.ts',
+      ].join('\n'),
     );
+  }
 } else if (process.argv.includes('--table')) {
   const escape = (s: string) => s.replaceAll('|', '\\|').replaceAll('\n', ' ');
   console.log('|شناسه|کار کاربر|مسیر پنل|مجوز|منبع|وضعیت اتصال|آزمون|');

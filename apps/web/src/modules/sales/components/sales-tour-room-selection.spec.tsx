@@ -7,20 +7,34 @@ import { emptySalesForm } from '../model/sales-form';
 const fixture = vi.hoisted(() => ({
   rows: [] as unknown[],
   index: 0,
-  select: (id: string) => {
-    void id;
-  },
+  selectedPackage: '',
+  pickers: new Map<
+    string,
+    { onValueChange: (id: string) => void; disabled?: boolean }
+  >(),
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof React>()),
-  useState: (initial: unknown) => [
-    fixture.index++ === 0 ? fixture.rows : initial,
-    vi.fn(),
-  ],
+  useState: (initial: unknown) => {
+    const index = fixture.index++;
+    if (index === 0) return [fixture.rows, vi.fn()];
+    if (index === 5)
+      return [
+        fixture.selectedPackage,
+        (id: string) => {
+          fixture.selectedPackage = id;
+        },
+      ];
+    return [initial, vi.fn()];
+  },
 }));
 vi.mock('@/components/ui/search-combobox', () => ({
-  SearchCombobox: (props: { onValueChange: (id: string) => void }) => {
-    fixture.select = props.onValueChange;
+  SearchCombobox: (props: {
+    label: string;
+    onValueChange: (id: string) => void;
+    disabled?: boolean;
+  }) => {
+    fixture.pickers.set(props.label, props);
     return <span />;
   },
 }));
@@ -47,6 +61,7 @@ it('starts fresh per-room tour entry while retaining the package outbound and re
       outbound,
       returning,
       package: {
+        id: 'package',
         name: 'Synthetic tour',
         hotelIds: ['hotel'],
         originId: 'origin',
@@ -54,38 +69,46 @@ it('starts fresh per-room tour entry while retaining the package outbound and re
       },
     },
   ];
-  fixture.index = 0;
+  fixture.selectedPackage = '';
   const onChange = vi.fn();
-  renderToStaticMarkup(
-    <SalesTourPicker
-      state={{
-        ...emptySalesForm,
-        roomDrivenGuests: false,
-        hotelChildAssignments: { '1': ['child:0'] },
-        hotel: {
-          ...emptySalesForm.hotel,
-          hotelId: 'old',
-          roomTypeId: 'old-type',
-          roomCount: 2,
-          doubleRoomCount: 2,
-          rooms: [
-            {
-              ordinal: 1,
-              roomTypeId: 'old-type',
-              roomTypeNameSnapshot: 'Old Room',
-              adults: 2,
-              childAges: [4],
-            },
-          ],
-        },
-      }}
-      countries={[]}
-      cities={[]}
-      hotels={[]}
-      onChange={onChange}
-    />,
-  );
-  fixture.select('tour');
+  const render = () => {
+    fixture.index = 0;
+    renderToStaticMarkup(
+      <SalesTourPicker
+        state={{
+          ...emptySalesForm,
+          roomDrivenGuests: false,
+          hotelChildAssignments: { '1': ['child:0'] },
+          hotel: {
+            ...emptySalesForm.hotel,
+            hotelId: 'old',
+            roomTypeId: 'old-type',
+            roomCount: 2,
+            doubleRoomCount: 2,
+            rooms: [
+              {
+                ordinal: 1,
+                roomTypeId: 'old-type',
+                roomTypeNameSnapshot: 'Old Room',
+                adults: 2,
+                childAges: [4],
+              },
+            ],
+          },
+        }}
+        countries={[]}
+        cities={[]}
+        hotels={[]}
+        onChange={onChange}
+      />,
+    );
+  };
+  render();
+  expect(fixture.pickers.get('انتخاب نوبت تور')?.disabled).toBe(true);
+  fixture.pickers.get('جست‌وجو و انتخاب تور')!.onValueChange('package');
+  render();
+  expect(fixture.pickers.get('انتخاب نوبت تور')?.disabled).toBe(false);
+  fixture.pickers.get('انتخاب نوبت تور')!.onValueChange('tour');
   await vi.waitFor(() => expect(onChange).toHaveBeenCalledOnce());
   const next = onChange.mock.calls[0]![0];
   expect(next.roomDrivenGuests).toBe(true);

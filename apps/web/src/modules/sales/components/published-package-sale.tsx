@@ -6,6 +6,9 @@ import {
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   matchingPublishedRooms,
+  packageRoomIdentity,
+  packageRoomTitle,
+  salesHotelRoomSummary,
   publishedSaleTotals,
   type PackagePublishedSaleV1,
 } from '@nora/contracts';
@@ -16,6 +19,12 @@ import {
 } from '../model/sales-form';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { PassengerAgeField } from './passenger-age-field';
+import { withRoomDrivenGuests } from '../model/contract-guest-stays';
+
+const tariffKey = (
+  row: Pick<PackagePublishedSaleV1, 'publicationId' | 'roomCode'>,
+) => JSON.stringify([row.publicationId, row.roomCode]);
 
 export function PublishedPackageSale({
   state,
@@ -84,6 +93,37 @@ export function PublishedPackageSale({
     };
   }, [tourId, onChange]);
   const rooms = state.hotel.rooms ?? [];
+  const singleHotelRates =
+    loadedTourId === tourId
+      ? catalog.filter(
+          (rate) =>
+            !rate.stays?.length &&
+            rate.hotelId === state.hotel.hotelId &&
+            rate.checkIn === state.hotel.checkIn &&
+            rate.checkOut === state.hotel.checkOut &&
+            packageRoomIdentity(rate.roomCode),
+        )
+      : [];
+  const updateRoom = (
+    index: number,
+    patch: Partial<(typeof rooms)[number]>,
+  ) => {
+    onChange((current) => {
+      const currentRooms = current.hotel.rooms ?? [];
+      const next = currentRooms.map((r, i) =>
+        index === i ? { ...r, ...patch } : r,
+      );
+      return withRoomDrivenGuests({
+        ...current,
+        hotel: {
+          ...current.hotel,
+          ...salesHotelRoomSummary(next),
+          roomTypeId: next[0]?.roomTypeId ?? '',
+          rooms: next,
+        },
+      });
+    });
+  };
   const matches = rooms.map((room) =>
     room.childAges.some((a) => a === null)
       ? []
@@ -105,7 +145,10 @@ export function PublishedPackageSale({
       ? rows[0]
       : rows.find(
           (r) =>
-            JSON.stringify([r.publicationId, r.roomCode]) === choices[index],
+            tariffKey(r) ===
+            (choices[index] ??
+              (state.packageSaleQuote?.items[index] &&
+                tariffKey(state.packageSaleQuote.items[index]))),
         ),
   );
   const complete = !!tourId && rooms.length > 0 && selected.every(Boolean);
@@ -128,7 +171,9 @@ export function PublishedPackageSale({
       }
     : undefined;
   const signature = JSON.stringify(snapshot);
+  const catalogReady = !tourId || loadedTourId === tourId;
   useEffect(() => {
+    if (!catalogReady) return;
     onChange((current) => {
       if (JSON.stringify(current.packageSaleQuote) === signature)
         return current;
@@ -136,6 +181,7 @@ export function PublishedPackageSale({
       const next: SalesFormState = {
         ...current,
         packageSaleQuote: snapshot,
+        packageSaleCommission: undefined,
         automaticComponentPricing: false,
         passengerTotalPricing: false,
         hotel: {
@@ -157,7 +203,7 @@ export function PublishedPackageSale({
     });
     // Snapshot contains every quote input; selection changes reset the manual discount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, onChange]);
+  }, [signature, onChange, catalogReady]);
   if (!tourId) return null;
   return (
     <section className="grid gap-2 rounded-xl border p-3">
@@ -168,31 +214,117 @@ export function PublishedPackageSale({
         onChange={onChange}
       />
       {error && <p role="alert">{error}</p>}
-      {matches.map((rows, index) =>
-        rows.length > 1 ? (
-          <NativeSearchSelect
-            key={index}
-            aria-label={`قیمت پکیج اتاق ${index + 1}`}
-            value={choices[index] ?? ''}
-            onChange={(e) =>
-              setChoices({ ...choices, [index]: e.target.value })
-            }
-          >
-            <option value="">انتخاب تعرفه پکیج</option>
-            {rows.map((row) => (
-              <option
-                key={JSON.stringify([row.publicationId, row.roomCode])}
-                value={JSON.stringify([row.publicationId, row.roomCode])}
-              >
-                {row.roomTypeName} ·{' '}
-                {row.prices
-                  .map((p) => p.amount + ' ' + currencySymbol(p.currencyCode))
-                  .join(' + ')}
-              </option>
-            ))}
-          </NativeSearchSelect>
-        ) : null,
-      )}
+      {singleHotelRates.length > 0 &&
+        rooms.map((room, index) => {
+          const rate = singleHotelRates.find(
+            (row) =>
+              tariffKey(row) ===
+              (choices[index] ??
+                (selected[index] && tariffKey(selected[index]))),
+          );
+          const identity = rate && packageRoomIdentity(rate.roomCode);
+          return (
+            <div
+              key={room.ordinal}
+              className="grid gap-3 rounded-lg border p-3"
+            >
+              <label>
+                ترکیب پکیج اتاق {index + 1}
+                <NativeSearchSelect
+                  value={rate ? tariffKey(rate) : ''}
+                  onChange={(event) => {
+                    const picked = singleHotelRates.find(
+                      (row) => tariffKey(row) === event.target.value,
+                    );
+                    const composition =
+                      picked && packageRoomIdentity(picked.roomCode);
+                    if (!picked || !composition) return;
+                    setChoices((current) => ({
+                      ...current,
+                      [index]: tariffKey(picked),
+                    }));
+                    updateRoom(index, {
+                      roomTypeId: composition.roomTypeId,
+                      roomTypeNameSnapshot: picked.roomTypeName,
+                      roomCategory: undefined,
+                      adults: composition.adults,
+                      childAges: composition.childAges.map(
+                        (band, childIndex) => {
+                          const age = room.childAges[childIndex];
+                          return age != null &&
+                            age >= band.min &&
+                            age < band.maxExclusive
+                            ? age
+                            : null;
+                        },
+                      ),
+                    });
+                  }}
+                >
+                  <option value="">انتخاب تعرفه پکیج</option>
+                  {singleHotelRates.map((row) => (
+                    <option key={tariffKey(row)} value={tariffKey(row)}>
+                      {row.roomTypeName} · {packageRoomTitle(row.roomCode)} ·{' '}
+                      {packageRoomIdentity(row.roomCode)?.board} ·{' '}
+                      {row.prices
+                        .map(
+                          (money) =>
+                            money.amount +
+                            ' ' +
+                            currencySymbol(money.currencyCode),
+                        )
+                        .join(' + ')}
+                    </option>
+                  ))}
+                </NativeSearchSelect>
+              </label>
+              {identity?.childAges.map((band, childIndex) => (
+                <PassengerAgeField
+                  key={childIndex}
+                  label={`سن کودک ${childIndex + 1}`}
+                  allowedAges={Array.from(
+                    { length: band.maxExclusive - band.min },
+                    (_, i) => band.min + i,
+                  )}
+                  value={room.childAges[childIndex] ?? null}
+                  onChange={(age) =>
+                    updateRoom(index, {
+                      childAges: room.childAges.map((old, i) =>
+                        i === childIndex ? age : old,
+                      ),
+                    })
+                  }
+                />
+              ))}
+            </div>
+          );
+        })}
+      {!singleHotelRates.length &&
+        matches.map((rows, index) =>
+          rows.length > 1 ? (
+            <NativeSearchSelect
+              key={index}
+              aria-label={`قیمت پکیج اتاق ${index + 1}`}
+              value={choices[index] ?? ''}
+              onChange={(e) =>
+                setChoices({ ...choices, [index]: e.target.value })
+              }
+            >
+              <option value="">انتخاب تعرفه پکیج</option>
+              {rows.map((row) => (
+                <option
+                  key={JSON.stringify([row.publicationId, row.roomCode])}
+                  value={JSON.stringify([row.publicationId, row.roomCode])}
+                >
+                  {row.roomTypeName} ·{' '}
+                  {row.prices
+                    .map((p) => p.amount + ' ' + currencySymbol(p.currencyCode))
+                    .join(' + ')}
+                </option>
+              ))}
+            </NativeSearchSelect>
+          ) : null,
+        )}
       {snapshot ? (
         snapshot.prices.map((p) => (
           <p key={p.currencyCode}>
