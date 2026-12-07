@@ -6,7 +6,12 @@ window.PackageGallery = (() => {
   const workspace = get('packageWorkspace');
   const controls = workspace.querySelector('.controls');
   let selected = '', loading = false, exporting = false, editing = false;
-  const template = () => PackageGalleryTemplates[get('template').value];
+  const workbookTemplates = new Map();
+  const winterFormats = {
+    'package-jahan-kuala-winter': 'malaysia-kuala',
+    'package-nss-singapore-winter': 'malaysia-singapore-azar',
+  };
+  const template = () => workbookTemplates.get(get('template').value) || PackageGalleryTemplates[get('template').value];
   const model = () => {
     const id = get('template').value;
     if (!models.has(id)) models.set(id, { fields: {}, selected: template().fields[0].id });
@@ -53,12 +58,60 @@ window.PackageGallery = (() => {
   function activate() {
     if (!template()) return;
     workspace.classList.add('package-gallery-mode');
+    workspace.classList.toggle('gallery-workbook', Boolean(winterFormats[get('template').value]));
     panel.hidden = false;
     const p = template();
     selected = model().selected;
     get('galleryField').replaceChildren(...p.fields.map(f => new Option(f.label, f.id)));
     syncPanel();
     render();
+  }
+  function importWorkbook(id, data) {
+    if (!winterFormats[id]) return false;
+    if (winterFormats[id] !== data.template) throw Error('قالب و مقصد فایل اکسل یکسان نیستند.');
+    const source = PackageGalleryTemplates[id], combined = id === 'package-nss-singapore-winter';
+    const edges = combined ? [21,69,400,498,597,698,789,880] : [158,426,498,636,722,811,911,1010];
+    const top = combined ? 462 : 406, bottom = combined ? 1140 : 921;
+    if (!data.groups.length || (bottom-top)/data.groups.length < 15) throw Error('تعداد ردیف‌ها برای این قالب مناسب نیست.');
+    const fields = source.fields.filter(f => !f.id.startsWith('cell-')).map(f => ({...f}));
+    function set(id, text) {
+      const field = fields.find(f => f.id === id);
+      field.text = String(text || '—');
+      field.imported = true;
+    }
+    const feeKeys = ['commission','infant','childFlight','adult'];
+    feeKeys.forEach((key,i) => {
+      const amount = data.cards[key]?.value;
+      set(combined ? 'detail-'+(i+4) : key, typeof amount === 'number' ? amount.toLocaleString('en-US') : amount);
+    });
+    if (combined) {
+      set('detail-1',data.date); set('detail-2',data.duration); set('detail-3',data.stays);
+    } else {
+      set('date',data.date); set('date-repeat',data.date);
+      set('duration',data.duration); set('stay',data.duration);
+    }
+    data.groups.forEach((group,row) => {
+      const hotel = key => group.hotels.map(h => h[key]).filter(Boolean).join(key === 'stars' ? '+' : ' / ');
+      const values = combined ? [String(row+1),hotel('hotel'),hotel('stars')] : [hotel('hotel'),hotel('stars'),hotel('room')];
+      const labels = combined ? ['ردیف','هتل','ستاره'] : ['هتل','ستاره','نوع اتاق'];
+      for (const key of ['double','single','child','small']) {
+        const cell = group.prices[key];
+        values.push(typeof cell?.value === 'number' ? (cell.currency || '$') + cell.value.toLocaleString('en-US') : 'N/A');
+      }
+      labels.push('دوتخته','یک‌تخته','کودک با تخت','کودک بدون تخت');
+      const y = Math.round(top+(bottom-top)*row/data.groups.length);
+      const height = Math.round(top+(bottom-top)*(row+1)/data.groups.length)-y;
+      values.forEach((text,col) => fields.push({
+        id: 'cell-'+row+'-'+col, label: labels[col]+' · '+(row+1), text: text || '—', imported:true,
+        box:[edges[col],y,edges[col+1]-edges[col],height], size:combined ? 18 : 16,
+        color:'#10243b', background:row%2 ? '#e5eef7' : '#fff', radius:0, font:'Arial',
+        align:col === (combined ? 1 : 0) ? 'left' : 'center', ltr:true,
+      }));
+    });
+    workbookTemplates.set(id,{...source,fields});
+    models.delete(id);
+    activate();
+    return true;
   }
   function leave() {
     workspace.classList.remove('package-gallery-mode');
@@ -88,7 +141,7 @@ window.PackageGallery = (() => {
     if (reference) return page;
     for (const f of p.fields) {
       const current = value(f), changed = model().fields[f.id];
-      if (changed) {
+      if (changed || f.imported) {
         const node = document.createElement(f.kind === 'image' ? 'img' : 'div');
         node.className = f.kind === 'image' ? 'gallery-photo' : 'gallery-text';
         node.dataset.galleryValue = f.id;
@@ -217,5 +270,5 @@ window.PackageGallery = (() => {
     finally { stage.remove(); exporting = false; render(); syncPanel(); }
   }
   new ResizeObserver(() => { if (template()) render(); }).observe(get('pages'));
-  return { activate, leave, render, exportFile };
+  return { activate, leave, render, exportFile, importWorkbook };
 })();

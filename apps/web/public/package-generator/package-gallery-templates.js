@@ -384,6 +384,23 @@ window.PackageGalleryTemplates = (() => {
     ],
     logos: [[157,5,176,154],[780,4,196,165]]
   });
+  const winterId = 'package-jahan-kuala-winter';
+  templates[winterId] = {
+    country: 'malaysia', label: 'جهان باستان · کوالالامپور · کریسمس',
+    width: 1024, height: 1536, image: 'assets/' + winterId + '.png',
+    fields: [
+      photo('brand', 'لوگو', [160, 37, 178, 176]),
+      photo('airline', 'ایرلاین', [780, 70, 212, 165]),
+      field('date', 'تاریخ', '۲۸ آذر', [185,260,184,55], 38, {color:'#fff',background:'#9a130f'}),
+      field('date-repeat', 'تاریخ', '۲۸ آذر', [192,1232,300,46], 26, {color:'#fff',background:'#9a130f'}),
+      field('duration', 'مدت سفر', '۷ شب و ۸ روز', [856,1003,152,60], 26),
+      field('stay', 'مدت سفر', 'کوالالامپور · ۷ شب و ۸ روز', [195,1306,316,37], 24),
+      ...['commission','infant','childFlight','adult'].map((key,i) => field(key,
+        ['کمیسیون','نوزاد','هزینه پرواز کودک','هزینه پرواز بزرگسال'][i],
+        ['8,000,000','25,000,000','128,000,000','135,000,000'][i],
+        [[159,1002,161,39],[329,1002,156,39],[495,1002,167,39],[675,1002,169,39]][i],28,{ltr:true})),
+    ],
+  };
   for (const [id, template] of Object.entries(templates)) {
     window.TEMPLATES[id] = { ...template, gallery: true, style: id, title: template.label,
       font: 20, color: '#07276b', cardSlots: [], fixedCardSlots: true, columns: [], rows: 1 };

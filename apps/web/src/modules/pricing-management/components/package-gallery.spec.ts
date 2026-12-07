@@ -34,7 +34,7 @@ function getTemplate(id: string): GalleryTemplate {
 }
 
 describe('supplied editable package artwork', () => {
-  it('offers ten distinct designs under the correct countries', () => {
+  it('offers distinct designs under the correct countries', () => {
     expect(
       Object.entries(templates).map(([id, template]) => [id, template.country]),
     ).toEqual([
@@ -48,6 +48,7 @@ describe('supplied editable package artwork', () => {
       ['package-nss-kuala-winter', 'malaysia'],
       ['package-jahan-antalya-3n', 'turkey'],
       ['package-jahan-antalya-7n', 'turkey'],
+      ['package-jahan-kuala-winter', 'malaysia'],
     ]);
     const html = readFileSync(resolve(root, 'index.html'), 'utf8');
     for (const country of new Set(
