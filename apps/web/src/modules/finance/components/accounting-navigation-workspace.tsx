@@ -60,13 +60,16 @@ const parityItems = (
   accountingParityDefinitions
     .filter((definition) => definition.route.startsWith(prefix))
     .map((definition) => ({
-      title: definition.sourcePath.endsWith(
-        'گزارش ها / اعلامیه بدهکار / بستانکار',
-      )
-        ? 'اعلامیه بدهکار / بستانکار'
-        : definition.sourcePath.endsWith('جمع آوری / ارسال صورتحساب')
-          ? 'جمع آوری / ارسال صورتحساب'
-          : (definition.sourcePath.split(' / ').at(-1) ?? definition.title),
+      title:
+        definition.route === 'general-ledger/documents/opening-deployment'
+          ? definition.title
+          : definition.sourcePath.endsWith(
+                'گزارش ها / اعلامیه بدهکار / بستانکار',
+              )
+            ? 'اعلامیه بدهکار / بستانکار'
+            : definition.sourcePath.endsWith('جمع آوری / ارسال صورتحساب')
+              ? 'جمع آوری / ارسال صورتحساب'
+              : (definition.sourcePath.split(' / ').at(-1) ?? definition.title),
       href: `/finance/accounting/${definition.route}`,
       icon,
     }));
