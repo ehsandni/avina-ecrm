@@ -111,6 +111,7 @@ export function SalesPeopleSheet({
   const [confirmed, setConfirmed] = useState(false);
   const inFlight = useRef(false);
   const slots = passengerSlotKeys(state);
+  const travelDate = salesTravelDate(state);
   const counts = salesPassengerCounts(state);
   const passportIdentity = salesRequiresPassportIdentity(state);
   const visibleEntryFields: readonly EntryField[] = passportIdentity
@@ -423,13 +424,11 @@ export function SalesPeopleSheet({
           </p>
           {key !== 'primary' ? (
             <p className="text-primary">
-              {row.values.birthDate && !salesTravelDate(state)
-                ? '—'
-                : salesPassengerAgeLabel(
-                    row.values.birthDate,
-                    salesTravelDate(state),
-                    bookedSlotCategory(state, key),
-                  )}
+              {salesPassengerAgeLabel(
+                travelDate ? row.values.birthDate : '',
+                travelDate,
+                bookedSlotCategory(state, key),
+              )}
             </p>
           ) : null}
           {row.person ? (
