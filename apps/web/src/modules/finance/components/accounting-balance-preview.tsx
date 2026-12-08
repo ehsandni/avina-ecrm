@@ -158,7 +158,7 @@ export function BalancePreview({
             {!sheet.rows.length && (
               <tr>
                 <td colSpan={table.headers.length}>
-                  در این محدوده گردش قطعی ثبت نشده است.
+                  در این محدوده گردش مطابق فیلترها وجود ندارد.
                 </td>
               </tr>
             )}

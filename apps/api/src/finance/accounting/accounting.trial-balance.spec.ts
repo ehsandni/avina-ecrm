@@ -43,6 +43,34 @@ describe('source trial balance presentation', () => {
       '0',
     ]);
   });
+  it('puts explicit opening movement in its own pair and includes it exactly once in closing', () => {
+    const table = trialBalanceTable(
+      [{ ...row, openingDebit: '20', openingCredit: '3' }],
+      '8',
+      'ALL',
+      true,
+    );
+    expect(table.headers.slice(2)).toEqual([
+      'گردش قبل دوره — بدهکار',
+      'گردش قبل دوره — بستانکار',
+      'گردش افتتاحیه — بدهکار',
+      'گردش افتتاحیه — بستانکار',
+      'گردش طی دوره — بدهکار',
+      'گردش طی دوره — بستانکار',
+      'مانده تاکنون — بدهکار',
+      'مانده تاکنون — بستانکار',
+    ]);
+    expect(table.totals.slice(2)).toEqual([
+      '100',
+      '40',
+      '20',
+      '3',
+      '5',
+      '15',
+      '67',
+      '0',
+    ]);
+  });
   it('filters on the selected balance and totals only the displayed accounts', () => {
     expect(trialBalanceTable([row], '4', 'DEBIT').rows).toEqual([]);
     expect(trialBalanceTable([row], '6', 'DEBIT').totals.slice(2)).toEqual([

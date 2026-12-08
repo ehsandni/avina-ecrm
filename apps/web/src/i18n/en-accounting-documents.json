@@ -415,5 +415,19 @@
   "حداقل مانده بدهکار": "Minimum debit balance",
   "حداکثر مانده بدهکار": "Maximum debit balance",
   "حداقل مانده بستانکار": "Minimum credit balance",
-  "حداکثر مانده بستانکار": "Maximum credit balance"
+  "حداکثر مانده بستانکار": "Maximum credit balance",
+  "روش تطبیق": "Match mode",
+  "برابر باشد": "Is equal to",
+  "شامل باشد": "Contains",
+  "شروع شود با": "Starts with",
+  "پایان یابد با": "Ends with",
+  "فقط ردیف‌های ارزی": "Foreign currency lines only",
+  "افتتاحیه در ستون مجزا": "Separate opening columns",
+  "گردش افتتاحیه": "Opening movement",
+  "روش تطبیق فیلتر معتبر نیست.": "Invalid filter match mode.",
+  "پیش‌نمایش اسناد ثبت‌نشده در دفتر": "Preview includes unposted journals",
+  "در این محدوده گردش مطابق فیلترها وجود ندارد.": "No activity matches the selected filters.",
+  "در انتظار بررسی": "Pending review",
+  "سطح تفصیلی": "Detail level",
+  "نوع تفصیلی در این دفتر معتبر نیست.": "The detail type is invalid for this book."
 }
