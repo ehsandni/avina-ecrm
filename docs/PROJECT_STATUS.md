@@ -11178,3 +11178,8 @@ Imported room assignment prefers a unique active canonical code over duplicated 
 Room-level rate tiles replace the ready-composition dropdown. Each change resolves an existing published tariff and preserves authoritative pricing, age bands and immutable publication identity.
 
 Mixed charter companions are derived from the same saved per-person price version, restricted to published hotel/room identities. Historical quotes remain unchanged; no database or migration changes.
+
+
+## DEVELOP-RELEASE-TYPECHECK-1208 — PC-A
+
+Release-only compatibility fix in the existing turnover PostgreSQL test: explicitly retain the union of returned row types when flattening pages under exactOptionalPropertyTypes. No accounting production logic, test assertions, data, dependencies or schema changes. Base 4fc30ccb6; owner requests latest develop deployment with existing data preserved.

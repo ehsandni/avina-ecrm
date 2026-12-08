@@ -14058,3 +14058,7 @@ Reserve canonical room-code matching and row/hotel diagnostics in the Master Dat
 Reserve published package room fare selector and authoritative tariff transition UI. Match website double-pair and companion limits while retaining versioned server quotes and guest age validation. No dependency or schema changes; user authorizes develop merge.
 
 Mixed charter companions are derived from the same saved per-person price version, restricted to published hotel/room identities. Historical quotes remain unchanged; no database or migration changes.
+
+## DEVELOP-RELEASE-TYPECHECK-1208 — PC-A
+
+Release-only compatibility fix in the existing turnover PostgreSQL test: explicitly retain the union of returned row types when flattening pages under exactOptionalPropertyTypes. No accounting production logic, test assertions, data, dependencies or schema changes. Base 4fc30ccb6; owner requests latest develop deployment with existing data preserved.
