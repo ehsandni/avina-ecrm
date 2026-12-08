@@ -51,7 +51,15 @@ const icons = {
   monthly: ChartColumn,
 };
 const field = 'min-h-11 rounded-xl border border-input bg-surface px-3';
-const date = (s: string) => new Date(s).toLocaleString('fa-IR');
+const dateFormat = new Intl.DateTimeFormat('fa-IR', {
+  dateStyle: 'short',
+  timeStyle: 'medium',
+});
+const date = (s: string) => {
+  const value = new Date(s);
+  return Number.isNaN(value.getTime()) ? '' : dateFormat.format(value);
+};
+const findingsPageSize = 15;
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : 'دریافت اطلاعات ناموفق بود.';
 
@@ -68,6 +76,7 @@ function Finding({
   onJob: () => void;
   submit: (v: Request) => Promise<boolean>;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [state, setState] = useState(row.state);
   const [due, setDue] = useState(row.due_date?.slice(0, 10) || '');
   const [pending, setPending] = useState(false);
@@ -85,84 +94,95 @@ function Finding({
     }
   }
   return (
-    <details className="rounded-xl border border-border p-3">
+    <details
+      className="rounded-xl border border-border p-3"
+      onToggle={(e) => setExpanded(e.currentTarget.open)}
+    >
       <summary>
         {row.title} · {row.provider} · {stateLabels[row.state]}
       </summary>
-      <p className="my-2 whitespace-pre-wrap break-words">{row.detail}</p>
-      <p className="text-sm">
-        {date(row.observed_at)}{' '}
-        {row.due_date && ' · موعد ' + row.due_date.slice(0, 10)}{' '}
-        {row.owner_id && (
-          <>
-            {' '}
-            · مسئول <bdi>{row.owner_id}</bdi>
-          </>
-        )}
-      </p>
-      {row.url && (
-        <a
-          className="break-all underline"
-          href={row.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <bdi>{row.url}</bdi>
-        </a>
-      )}
-      {Object.keys(row.data).length > 0 && (
-        <details>
-          <summary>شواهد و مقادیر ثبت‌شده</summary>
-          <pre dir="auto" className="whitespace-pre-wrap break-all text-sm">
-            {JSON.stringify(row.data, null, 2)}
-          </pre>
-        </details>
-      )}
-      <Button type="button" variant="outline" onClick={onJob}>
-        مشاهدهٔ کار مبدأ
-      </Button>
-      {site.capabilities.includes('draft') && (
-        <div className="mt-2 flex flex-wrap items-end gap-2">
-          <label>
-            وضعیت{' '}
-            <select
-              className={field}
-              value={state}
-              onChange={(e) => setState(e.target.value as ObservationState)}
+      {expanded && (
+        <>
+          <p className="my-2 whitespace-pre-wrap break-words">{row.detail}</p>
+          <p className="text-sm">
+            {date(row.observed_at)}{' '}
+            {row.due_date && ' · موعد ' + row.due_date.slice(0, 10)}{' '}
+            {row.owner_id && (
+              <>
+                {' '}
+                · مسئول <bdi>{row.owner_id}</bdi>
+              </>
+            )}
+          </p>
+          {row.url && (
+            <a
+              className="break-all underline"
+              href={row.url}
+              target="_blank"
+              rel="noreferrer"
             >
-              {Object.entries(stateLabels).map(([v, n]) => (
-                <option key={v} value={v}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-          <FormField label="موعد">
-            <DatePicker aria-label="موعد" value={due} onChange={setDue} />
-          </FormField>
-          <Button type="button" disabled={pending} onClick={() => void save()}>
-            ثبت پیگیری به نام من
-          </Button>
-          {['calendar', 'refresh'].includes(row.kind) && !site.paused && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                void submit({
-                  action: 'compose',
-                  message: (row.title + '\n' + row.detail).slice(0, 3000),
-                  ...(row.kind === 'refresh' && row.url
-                    ? { url: row.url }
-                    : {}),
-                })
-              }
-            >
-              تهیهٔ پیش‌نویس از این مورد
-            </Button>
+              <bdi>{row.url}</bdi>
+            </a>
           )}
-        </div>
+          {Object.keys(row.data).length > 0 && (
+            <details>
+              <summary>شواهد و مقادیر ثبت‌شده</summary>
+              <pre dir="auto" className="whitespace-pre-wrap break-all text-sm">
+                {JSON.stringify(row.data, null, 2)}
+              </pre>
+            </details>
+          )}
+          <Button type="button" variant="outline" onClick={onJob}>
+            مشاهدهٔ کار مبدأ
+          </Button>
+          {site.capabilities.includes('draft') && (
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <label>
+                وضعیت{' '}
+                <select
+                  className={field}
+                  value={state}
+                  onChange={(e) => setState(e.target.value as ObservationState)}
+                >
+                  {Object.entries(stateLabels).map(([v, n]) => (
+                    <option key={v} value={v}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <FormField label="موعد">
+                <DatePicker aria-label="موعد" value={due} onChange={setDue} />
+              </FormField>
+              <Button
+                type="button"
+                disabled={pending}
+                onClick={() => void save()}
+              >
+                ثبت پیگیری به نام من
+              </Button>
+              {['calendar', 'refresh'].includes(row.kind) && !site.paused && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    void submit({
+                      action: 'compose',
+                      message: (row.title + '\n' + row.detail).slice(0, 3000),
+                      ...(row.kind === 'refresh' && row.url
+                        ? { url: row.url }
+                        : {}),
+                    })
+                  }
+                >
+                  تهیهٔ پیش‌نویس از این مورد
+                </Button>
+              )}
+            </div>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </>
       )}
-      {error && <p role="alert">{error}</p>}
     </details>
   );
 }
@@ -186,6 +206,8 @@ export function ProviderWorkspace({
     [error, setError] = useState('');
   const [revision, setRevision] = useState(0),
     [originJob, setOriginJob] = useState<SeoJob | null>(null);
+  const [findingsOpen, setFindingsOpen] = useState(false);
+  const [visibleFindings, setVisibleFindings] = useState(findingsPageSize);
   const sourceRequest = useRef<AbortController | null>(null);
   useEffect(() => () => sourceRequest.current?.abort(), []);
   useEffect(() => {
@@ -207,7 +229,11 @@ export function ProviderWorkspace({
     return () => c.abort();
   }, [site.site, kind, revision, refreshKey]);
   function choose(v: Workflow) {
+    if (v === kind) return;
     setKind(v);
+    setFindingsOpen(false);
+    setVisibleFindings(findingsPageSize);
+    setError('');
     setResult(null);
     setOriginJob(null);
     sourceRequest.current?.abort();
@@ -324,23 +350,35 @@ export function ProviderWorkspace({
               ))}
             </ul>
           </details>
-          <details>
+          <details onToggle={(e) => setFindingsOpen(e.currentTarget.open)}>
             <summary>
               یافته‌های این کار ({result.rows.length.toLocaleString('fa-IR')})
             </summary>
-            {result.rows.length === 0 && (
+            {findingsOpen && result.rows.length === 0 && (
               <p>یافته‌ای برای این کار ثبت نشده است.</p>
             )}
-            {result.rows.map((row) => (
-              <Finding
-                key={row.id + row.state + row.due_date}
-                row={row}
-                site={site}
-                submit={submit}
-                onJob={() => void show(row.job_id)}
-                onSave={() => setRevision((n) => n + 1)}
-              />
-            ))}
+            {findingsOpen &&
+              result.rows
+                .slice(0, visibleFindings)
+                .map((row) => (
+                  <Finding
+                    key={row.id + row.state + row.due_date}
+                    row={row}
+                    site={site}
+                    submit={submit}
+                    onJob={() => void show(row.job_id)}
+                    onSave={() => setRevision((n) => n + 1)}
+                  />
+                ))}
+            {findingsOpen && visibleFindings < result.rows.length && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setVisibleFindings((n) => n + findingsPageSize)}
+              >
+                نمایش یافته‌های بیشتر
+              </Button>
+            )}
           </details>
         </>
       )}
