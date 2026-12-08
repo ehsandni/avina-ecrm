@@ -595,7 +595,9 @@ export function TourPricingWorkspace() {
               ? 'single'
               : identity.childAges.length === 0 && identity.adults === 2
                 ? 'double'
-                : packageRoomTitle(price.roomCode)
+                : identity.childAges.length === 0 && identity.adults === 3
+                  ? 'extra'
+                  : packageRoomTitle(price.roomCode)
             : price.roomCode === 'doubleChild'
               ? 'childBed'
               : price.roomCode;

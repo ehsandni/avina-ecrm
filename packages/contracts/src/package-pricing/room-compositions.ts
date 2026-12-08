@@ -146,20 +146,35 @@ export function packageRoomIdentity(code: string): PackageRoomIdentity | null {
     return null;
   }
 }
+export function packageAdultRoomTitle(adults: number): string | undefined {
+  switch (adults) {
+    case 1:
+      return 'یک تخته';
+    case 2:
+      return 'دو تخته';
+    case 3:
+      return 'تخت اضافه';
+  }
+}
+
 export function packageRoomTitle(code: string): string {
   const room = packageRoomIdentity(code);
   if (!room)
     return (
       (
         {
-          single: 'سینگل',
-          double: 'دبل',
+          single: packageAdultRoomTitle(1)!,
+          double: packageAdultRoomTitle(2)!,
           doubleChild: 'دبل با کودک با تخت',
         } as Record<string, string>
       )[code] ?? code
     );
   if (!room.adults)
     return `کودک ${room.childAges[0]!.min} تا کمتر از ${room.childAges[0]!.maxExclusive}`;
+  if (!room.childAges.length) {
+    const title = packageAdultRoomTitle(room.adults);
+    if (title) return title;
+  }
   return (
     `${room.adults} بزرگسال` +
     room.childAges

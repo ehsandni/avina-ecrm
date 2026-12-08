@@ -9,6 +9,7 @@ import { Choice, Lookup, type Option } from './controls';
 import {
   buildManualRates,
   combinationKey,
+  combinationName,
   combinationsFromRates,
   type Combination,
 } from './manual-coefficients';
@@ -348,11 +349,6 @@ export function HotelCoefficients({
       id: String(i + min),
       name: String(i + min),
     }));
-  const combinationName = (combination: Combination) =>
-    combination.label ||
-    (combination.adults === 0 && combination.childAges.length === 1
-      ? 'کودک با تخت'
-      : `${combination.adults} AD + ${combination.childAges.length} CHD`);
   async function submitRoomType(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!onAddRoomType || addingRoomType || disabled) return;
@@ -720,7 +716,12 @@ export function HotelCoefficients({
                             </td>
                             <td>
                               <input
-                                aria-label="ضریب ترکیب اتاق"
+                                aria-label={
+                                  combination.adults === 3 &&
+                                  !combination.childAges.length
+                                    ? 'ضریب تخت اضافه'
+                                    : 'ضریب ترکیب اتاق'
+                                }
                                 inputMode="decimal"
                                 value={combination.coefficient}
                                 onChange={(e) =>
@@ -729,6 +730,12 @@ export function HotelCoefficients({
                                   })
                                 }
                               />
+                              {combination.adults === 3 &&
+                                !combination.childAges.length && (
+                                  <small className="block">
+                                    ضریب کل اتاق دوتخته با تخت اضافه
+                                  </small>
+                                )}
                             </td>
                             <td>
                               <button

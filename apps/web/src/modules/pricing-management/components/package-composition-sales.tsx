@@ -227,6 +227,9 @@ export function PackageCompositionSales({
               <tbody>
                 {row.prices.map((price) => {
                   const key = compositionSelectionKey(row.id, price.roomCode);
+                  const identity = packageRoomIdentity(price.roomCode);
+                  const isExtraBed =
+                    identity?.adults === 3 && !identity.childAges.length;
                   return (
                     <tr key={key} className="border-t">
                       <td className="p-3">
@@ -261,6 +264,11 @@ export function PackageCompositionSales({
                         {currencySymbol(price.currencyCode)}
                       </td>
                       <td className="p-2">
+                        {isExtraBed && (
+                          <small className="block text-muted-foreground">
+                            جمع قیمت دوتخته و تخت اضافه
+                          </small>
+                        )}
                         {price.currencyAmounts.map((p) => {
                           const cell = {
                             hotelRateId: row.id,
