@@ -274,10 +274,15 @@ it('keeps canonical room identity when the hotel already has duplicate display-n
   await service.commit(tour.id, bytes, {}, preview.digest, actor);
   expect(directory.assignImportedRoomTypes).not.toHaveBeenCalled();
   expect(
-    (await service.catalog(tour)).every(
-      (sale) => sale.stays?.[0]?.roomTypeId === 'canonical',
-    ),
-  ).toBe(true);
+    matchingPublishedRooms(await service.catalog(tour), {
+      hotelId: 'hotel',
+      roomTypeId: 'canonical',
+      checkIn: tour.startsOn,
+      checkOut: tour.endsOn,
+      adults: 2,
+      childAges: [],
+    }),
+  ).toHaveLength(1);
 });
 
 it('previews an unassigned room without writing and publishes using the assigned room ID', async () => {
