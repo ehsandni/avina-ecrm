@@ -110,7 +110,7 @@ export function PublishedRoomFares({
   onPick,
 }: {
   rates: readonly PackagePublishedSaleV1[];
-  current?: PackagePublishedSaleV1;
+  current?: PackagePublishedSaleV1 | undefined;
   onPick: (rate: PackagePublishedSaleV1) => void;
 }) {
   const families = [
