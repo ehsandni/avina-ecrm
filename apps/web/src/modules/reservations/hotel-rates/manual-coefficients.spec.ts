@@ -15,11 +15,12 @@ describe('manual hotel combinations', () => {
       '2026-10-01',
       '2026-11-01',
     );
-  it('starts with double/single/child-with-bed and does not invent optional factors', () => {
+  it('offers the standard room and supplement rows with optional factors blank', () => {
     expect(defaultCombinations().map((c) => c.label)).toEqual([
-      'دبل',
-      'سینگل',
+      'دو تخته',
+      'یک تخته',
       'کودک با تخت',
+      'تخت اضافه',
     ]);
     expect(build()?.map((r) => r.amount)).toEqual(['200.00', '150.00']);
     expect(build()?.[0]?.manualPricing?.baseAmount).toBe('100');

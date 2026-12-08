@@ -57,8 +57,9 @@ describe('manual hotel coefficient tables', () => {
     );
     for (const text of [
       'جدول ضرایب هتل',
-      'دبل',
-      'سینگل',
+      'دو تخته',
+      'یک تخته',
+      'تخت اضافه',
       'کودک با تخت',
       'افزودن ردیف',
       'Land View',

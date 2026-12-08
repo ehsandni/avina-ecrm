@@ -1,6 +1,7 @@
 import {
   calculateManualHotelPrices,
   hotelChildBed,
+  packageAdultRoomTitle,
   type HotelOccupancyRateV1,
   type HotelSaleAdjustmentV1,
 } from '@nora/contracts';
@@ -13,10 +14,16 @@ export type Combination = {
   coefficient: string;
 };
 export const defaultCombinations = (): Combination[] => [
-  { id: 'double', label: 'دبل', adults: 2, childAges: [], coefficient: '2' },
+  {
+    id: 'double',
+    label: 'دو تخته',
+    adults: 2,
+    childAges: [],
+    coefficient: '2',
+  },
   {
     id: 'single',
-    label: 'سینگل',
+    label: 'یک تخته',
     adults: 1,
     childAges: [],
     coefficient: '1.5',
@@ -28,7 +35,26 @@ export const defaultCombinations = (): Combination[] => [
     childAges: [{ min: 6, maxExclusive: 12 }],
     coefficient: '',
   },
+  {
+    id: 'extra-bed',
+    label: 'تخت اضافه',
+    adults: 3,
+    childAges: [],
+    coefficient: '',
+  },
 ];
+
+export function combinationName(combination: Combination): string {
+  if (!combination.childAges.length) {
+    const title = packageAdultRoomTitle(combination.adults);
+    if (title) return title;
+  }
+  if (combination.label) return combination.label;
+  if (combination.adults === 0 && combination.childAges.length === 1)
+    return 'کودک با تخت';
+  return `${combination.adults} AD + ${combination.childAges.length} CHD`;
+}
+
 export const combinationKey = (
   row: Pick<HotelOccupancyRateV1, 'adults' | 'childAges'> & {
     label?: string;
@@ -117,11 +143,7 @@ export function buildManualRates(
     result.push({
       adults: combination.adults,
       childAges: combination.childAges.map((a) => ({ ...a })),
-      composition:
-        combination.label ||
-        (combination.adults === 0 && combination.childAges.length === 1
-          ? 'کودک با تخت'
-          : `${combination.adults} AD + ${combination.childAges.length} CHD`),
+      composition: combinationName(combination),
       board: '',
       startsOn,
       endsOnExclusive,

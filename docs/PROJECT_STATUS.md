@@ -1,3 +1,7 @@
+## Manual hotel extra bed (PC-A, 2026-12-08)
+
+Manual hotel rates offer an optional extra-bed coefficient. Single, double and extra-bed prices use the same labels in the package editor and publication summary. The extra-bed input represents the three-adult room total. Website publication uses the existing difference from the double-room total as the extra passenger's price, including applicable airfare. Existing unpublished or empty extra-bed rows do not generate a rate. No schema change.
+
 ## Package child supplement pricing (PC-A, 2026-12-08)
 
 Independent hotel child tariffs, group selection and website per-passenger publication on `codex/pc-a-package-child-room-pricing`.

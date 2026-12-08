@@ -157,20 +157,20 @@ it('selects priced cells by default, applies changes repeatedly and restricts ex
   expect(rows[0]?.prices[0]?.hotelPurchase).toBe('100');
 });
 it('retains raw manual text and rejects an invalid bulk update atomically', () => {
-  input('قیمت فروش a Standard دبل EUR', '235.');
+  input('قیمت فروش a Standard دو تخته EUR', '235.');
   expect(overrides[0]?.amount).toBe('235.');
   input('مقدار تغییر قیمت فروش', '10');
   click('اعمال روی ترکیب‌های منتخب');
   expect(overrides).toHaveLength(1);
   expect(render().some((n) => n.props.role === 'alert')).toBe(true);
-  input('قیمت فروش a Standard دبل EUR', '235.20');
+  input('قیمت فروش a Standard دو تخته EUR', '235.20');
   click('اعمال روی ترکیب‌های منتخب');
   expect(overrides.map((item) => item.amount)).toEqual(['258.72', '220.00']);
 });
 
 it('groups fixed adjustments and hotel prices while applying the exact amounts', () => {
   const adjustment = 'مقدار تغییر قیمت فروش';
-  const sale = 'قیمت فروش a Standard دبل EUR';
+  const sale = 'قیمت فروش a Standard دو تخته EUR';
   const price = rows[0]!.prices[0]!;
   const purchase = price.hotelPurchase;
   price.hotelPurchase = '2160.00';
@@ -205,6 +205,39 @@ it('groups fixed adjustments and hotel prices while applying the exact amounts',
   } finally {
     price.hotelPurchase = purchase;
   }
+});
+
+it('labels exact occupancies and explains the extra-bed sale amount', () => {
+  const row = rows[0]!;
+  const tree = nodes(
+    PackageCompositionSales({
+      rows: [
+        {
+          ...row,
+          prices: [1, 2, 3].map((adults) => ({
+            ...row.prices[0]!,
+            roomCode: JSON.stringify([2, 'room', adults, [], 'BB']),
+          })),
+        },
+      ],
+      overrides: [],
+      onChange: vi.fn(),
+      selectedRoomKeys: [],
+      onSelect: vi.fn(),
+    }),
+  );
+  expect(
+    tree
+      .filter((node) => typeof node.props.onValueChange === 'function')
+      .map((node) => node.props['aria-label']),
+  ).toEqual([
+    'قیمت فروش a Standard یک تخته EUR',
+    'قیمت فروش a Standard دو تخته EUR',
+    'قیمت فروش a Standard تخت اضافه EUR',
+  ]);
+  expect(
+    tree.some((node) => node.props.children === 'جمع قیمت دوتخته و تخت اضافه'),
+  ).toBe(true);
 });
 
 it('selects only the requested child bed type across hotels', () => {

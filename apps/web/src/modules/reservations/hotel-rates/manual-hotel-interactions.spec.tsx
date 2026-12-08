@@ -298,6 +298,33 @@ it('has no sale controls and preserves historical sale metadata when editing pur
   ).toBe(false);
 });
 
+it('saves the optional extra bed as a priced three-adult occupancy and restores it', () => {
+  input('قیمت پایه Land', '100');
+  expect(row.roomRates[0]?.occupancyRates).toHaveLength(2);
+  input('ضریب تخت اضافه', '2.5');
+  expect(row.roomRates[0]).toMatchObject({
+    maxAdults: '3',
+    occupancyRates: expect.arrayContaining([
+      expect.objectContaining({
+        adults: 3,
+        childAges: [],
+        composition: 'تخت اضافه',
+        amount: '250.00',
+        manualPricing: expect.objectContaining({ coefficient: '2.5' }),
+      }),
+    ]),
+  });
+  hooks.states = [];
+  hooks.effects = [];
+  render();
+  input('قیمت پایه Land', '200');
+  expect(
+    row.roomRates[0]?.occupancyRates?.find((rate) => rate.adults === 3)?.amount,
+  ).toBe('500.00');
+  input('ضریب تخت اضافه', '');
+  expect(row.roomRates[0]?.occupancyRates).toHaveLength(2);
+});
+
 it('restores different coefficients per room and keeps both after save/reopen', () => {
   selectRoom('Sea');
   input('قیمت پایه Land', '100');
