@@ -162,7 +162,12 @@ export class AccountingController {
     const language = requestDisplayLanguage(request);
     return new StreamableFile(
       accountingXlsx(
-        displayText('تراز حساب‌ها', language),
+        [
+          displayText('تراز حساب‌ها', language),
+          ...(query.priorities && query.statuses && query.statuses !== 'POSTED'
+            ? [displayText('پیش‌نمایش اسناد ثبت‌نشده در دفتر', language)]
+            : []),
+        ].join(' · '),
         (
           report.table?.headers ?? [
             'کد',

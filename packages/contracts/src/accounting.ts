@@ -361,6 +361,8 @@ export interface AccountingReportRowV1 {
   /** Gross movement before the selected range; never inferred from net opening. */
   priorDebit?: string;
   priorCredit?: string;
+  openingDebit?: string;
+  openingCredit?: string;
 }
 export interface AccountingBalanceTableRowV1 {
   accountId: string;
@@ -389,7 +391,7 @@ export interface AccountingTurnoverV1 {
     journalId: string;
     lineId?: string;
     accountCode?: string;
-    number: number;
+    number: number | null;
     date: string;
     description: string;
     foreignDebit?: string;

@@ -1,3 +1,7 @@
+## Trial balance reference verification (PC-D, 2026-12-08)
+
+Live, read-only report runs covered two-, four-, six-, and eight-column results, reordered levels and a three-level combination, grouping by person detail type, opening as a separate column, and posted-only filtering. Rubi supports detail-level and detail-type priority modes, document-number ranges, status selection, four text match operators, and separate opening movement. The active fiscal context governs the report. Cross-year movement was observed in the reference and requires reconciliation of prior-year turnover and carried opening before implementation.
+
 ## Ordered trial balance (PC-D, 2026-12-08)
 
 The trial balance accepts ordered chart and independent detail levels, report and line filters, scoped turnover, and workbook export. The preview paginates exact leaf amounts and displays subtotals and cumulative totals. The report uses the active book and fiscal context and posted journal lines. Read-only inspection of the reference report confirmed its priority lists, secondary filters, print preview and cumulative page footer. Verified on synthetic PostgreSQL and Chrome fixtures. No migration or production release.

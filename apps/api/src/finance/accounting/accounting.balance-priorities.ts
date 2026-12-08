@@ -7,6 +7,10 @@ import {
 import { Prisma } from '@nora/database';
 import { DecimalValue } from '../finance.money';
 import { trialBalanceTable } from './accounting.trial-balance';
+import {
+  journalDetailSql,
+  openingJournalSql,
+} from './accounting.detail-levels';
 import * as v from './accounting.validation';
 
 const sql = Prisma.sql;
@@ -20,8 +24,13 @@ for (const n of accountingDetailLevels)
 
 export function balancePriorities(value: string) {
   const list = value.split(',');
-  if (new Set(list).size !== list.length || list.some((x) => !axes.has(x)))
+  if (
+    new Set(list).size !== list.length ||
+    list.length > 12 ||
+    list.some((x) => !axes.has(x) && !x.startsWith('TYPE:'))
+  )
     v.invalid('ترتیب سطوح گزارش معتبر نیست.');
+  for (const axis of list) if (axis.startsWith('TYPE:')) v.uuid(axis.slice(5));
   return list;
 }
 
@@ -29,11 +38,15 @@ type Query = Record<string, string>;
 type Node = { id: string | null; code: string; title: string };
 type Bucket = {
   path: Node[];
+  openingDebit?: string;
+  openingCredit?: string;
   fx?: {
     debit: string;
     credit: string;
     priorDebit: string;
     priorCredit: string;
+    openingDebit?: string;
+    openingCredit?: string;
   };
   missingFx?: boolean;
   debit: string;
@@ -43,37 +56,99 @@ type Bucket = {
 };
 type Tx = Prisma.TransactionClient;
 
+async function resolveAxes(tx: Tx, bookId: string, priorities: string[]) {
+  const ids = priorities
+    .filter((axis) => axis.startsWith('TYPE:'))
+    .map((axis) => axis.slice(5));
+  const types = ids.length
+    ? await tx.accountingConfiguration.findMany({
+        where: { bookId, kind: 'detail-types', id: { in: ids } },
+        select: { id: true, title: true },
+      })
+    : [];
+  if (types.length !== ids.length)
+    v.invalid('نوع تفصیلی در این دفتر معتبر نیست.');
+  return new Map<
+    string,
+    { alias: string; label: string; typeId: string | undefined }
+  >(
+    priorities.map((axis, index) => {
+      const fixed = axes.get(axis);
+      if (fixed) return [axis, { ...fixed, typeId: undefined }];
+      const typeId = axis.slice(5);
+      return [
+        axis,
+        {
+          alias: 'dt' + index,
+          label: types.find((t) => t.id === typeId)!.title,
+          typeId,
+        },
+      ];
+    }),
+  );
+}
+
 function balanceSource(
   bookId: string,
   periodId: string,
   to: string,
   query: Query,
-  priorities: string[],
+  dimensions: Awaited<ReturnType<typeof resolveAxes>>,
   scope?: (string | null)[],
 ) {
+  const statuses = (query.statuses || 'POSTED').split(',');
+  if (
+    statuses.length > 4 ||
+    statuses.some(
+      (status) =>
+        !['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED'].includes(status),
+    )
+  )
+    v.invalid('وضعیت سند معتبر نیست.');
   const filters = [
-    sql`j."bookId"=${bookId}::uuid AND j."periodId"=${periodId}::uuid AND j.status='POSTED' AND j."documentDate"<=${to}`,
+    sql`j."bookId"=${bookId}::uuid AND j."periodId"=${periodId}::uuid AND j.status IN (${Prisma.join(statuses)}) AND j."documentDate"<=${to}`,
   ];
   const joins: Prisma.Sql[] = [];
-  for (const [index, axis] of priorities.entries()) {
+  for (const [index, [axis, dimension]] of [...dimensions].entries()) {
     // All interpolated identifiers originate from the closed axis catalog.
-    const alias = Prisma.raw(axes.get(axis)!.alias);
+    const alias = Prisma.raw(dimension.alias);
     if (axis.startsWith('DETAIL')) {
       const field = Prisma.raw('l."detail' + axis.slice(6) + 'Id"');
       joins.push(
         sql`LEFT JOIN accounting_details ${alias} ON ${alias}.id=${field} AND ${alias}."bookId"=j."bookId"`,
       );
     }
+    if (dimension.typeId) {
+      // Aggregate each line's matching details once, including repeated use of the same ID at different levels.
+      joins.push(sql`LEFT JOIN LATERAL (
+        SELECT string_agg(d.id::text, ',' ORDER BY d.id) id,
+          string_agg(d.code, ' / ' ORDER BY d.id) code,
+          string_agg(d.title, ' / ' ORDER BY d.id) title
+        FROM accounting_details d
+        WHERE d."bookId"=j."bookId" AND d."typeId"=${dimension.typeId}::uuid AND d.id IN (${journalDetailSql})
+      ) ${alias} ON true`);
+    }
     const ids = query['only' + axis];
     if (ids) {
       const items = ids.split(',');
       if (items.length > 100) v.invalid('حداکثر صد حساب انتخاب کنید.');
+      const values = Prisma.join(items.map((id) => sql`${v.uuid(id)}::text`));
       filters.push(
-        sql`${alias}.id IN (${Prisma.join(items.map((id) => sql`${v.uuid(id)}::uuid`))})`,
+        dimension.typeId
+          ? sql`string_to_array(${alias}.id,',') && ARRAY[${values}]`
+          : sql`${alias}.id::text IN (${values})`,
       );
     }
-    if (scope && index < scope.length)
-      filters.push(sql`${alias}.id IS NOT DISTINCT FROM ${scope[index]}::uuid`);
+    if (scope && index < scope.length) {
+      const key = scope[index] ?? null;
+      if (key !== null) {
+        const ids = dimension.typeId ? key.split(',') : [key];
+        if (ids.length > accountingDetailLevels.length)
+          v.invalid('مسیر گزارش معتبر نیست.');
+        ids.forEach((id) => v.uuid(id));
+      }
+      filters.push(sql`${alias}.id::text IS NOT DISTINCT FROM ${key}::text`);
+    }
   }
   if (query.activeOnly === 'true') filters.push(sql`sub.active`);
   if (query.traceableOnly === 'true')
@@ -88,14 +163,28 @@ function balanceSource(
       sql`j."typeId" IN (${Prisma.join(ids.map((id) => sql`${v.uuid(id)}::uuid`))})`,
     );
   }
-  if (query.description)
-    filters.push(
-      sql`strpos(lower(j.description), lower(${v.text(query.description, 200, true)}))>0`,
-    );
-  if (query.trackingNumber)
-    filters.push(
-      sql`l.attributes->>'trackingNumber'=${v.text(query.trackingNumber, 160, true)}`,
-    );
+  for (const [key, column, max] of [
+    ['description', sql`j.description`, 200],
+    ['trackingNumber', sql`l.attributes->>'trackingNumber'`, 160],
+  ] as const) {
+    if (!query[key]) continue;
+    const value = v.text(query[key], max, true);
+    const match =
+      query[key + 'Match'] ?? (key === 'description' ? 'CONTAINS' : 'EXACT');
+    const left = sql`lower(${column})`,
+      right = sql`lower(${value})`;
+    const predicates = {
+      EXACT: sql`${left}=${right}`,
+      CONTAINS: sql`strpos(${left},${right})>0`,
+      STARTS: sql`starts_with(${left},${right})`,
+      ENDS: sql`right(${left},length(${right}))=${right}`,
+    };
+    if (!Object.hasOwn(predicates, match))
+      v.invalid('روش تطبیق فیلتر معتبر نیست.');
+    filters.push(predicates[match as keyof typeof predicates]);
+  }
+  if (query.foreignOnly === 'true')
+    filters.push(sql`l.currency IS NOT NULL AND l.currency<>b."baseCurrency"`);
   if (query.trackingFrom)
     filters.push(
       sql`l.attributes->>'trackingDate'>=${v.date(query.trackingFrom)}`,
@@ -178,12 +267,17 @@ export function groupedBalance(
   buckets: Bucket[],
   priorities: string[],
   query: Query,
+  titles: ReadonlyMap<string, { label: string }> = axes,
 ): AccountingReportV1 & { table: NonNullable<AccountingReportV1['table']> } {
   const rows = buckets.map((b) => {
     const leaf = b.path[b.path.length - 1]!;
-    const opening = DecimalValue.parse(b.priorDebit).subtract(
-      DecimalValue.parse(b.priorCredit),
-    );
+    const opening = DecimalValue.parse(b.priorDebit)
+      .add(DecimalValue.parse(b.openingDebit ?? '0'))
+      .subtract(
+        DecimalValue.parse(b.priorCredit).add(
+          DecimalValue.parse(b.openingCredit ?? '0'),
+        ),
+      );
     return {
       accountId: JSON.stringify(b.path.map((p) => p.id)),
       code: leaf.code,
@@ -191,6 +285,9 @@ export function groupedBalance(
       opening: opening.toString(),
       priorDebit: b.priorDebit,
       priorCredit: b.priorCredit,
+      ...(b.openingDebit !== undefined
+        ? { openingDebit: b.openingDebit, openingCredit: b.openingCredit! }
+        : {}),
       debit: b.debit,
       credit: b.credit,
       balance: opening
@@ -199,7 +296,13 @@ export function groupedBalance(
         .toString(),
     };
   });
-  const table = trialBalanceTable(rows, query.structure, query.balanceType);
+  const splitOpening = query.structure === '8' && query.splitOpening === 'true';
+  const table = trialBalanceTable(
+    rows,
+    query.structure,
+    query.balanceType,
+    splitOpening,
+  );
   if (query.amountBasis === 'BOTH') {
     const visible = new Set(table.rows.map((row) => row.accountId));
     const foreignRows = rows.flatMap((row, index) => {
@@ -208,7 +311,12 @@ export function groupedBalance(
       if (!fx) v.rule('مبلغ ارزی ردیف سند موجود نیست.');
       return [{ ...row, ...fx }];
     });
-    const fxTable = trialBalanceTable(foreignRows, query.structure, 'ALL');
+    const fxTable = trialBalanceTable(
+      foreignRows,
+      query.structure,
+      'ALL',
+      splitOpening,
+    );
     table.headers = [
       ...table.headers.slice(0, 2),
       ...table.headers.slice(2).map((h) => 'ارز پایه · ' + h),
@@ -255,7 +363,7 @@ export function groupedBalance(
       const part = path[i]!,
         prefix = scope.slice(0, i + 1);
       const label =
-        axes.get(priorities[i]!)!.label +
+        titles.get(priorities[i]!)!.label +
         ' · ' +
         [part.code, part.title].filter(Boolean).join(' — ');
       stack.push({
@@ -340,30 +448,41 @@ export async function readOrderedBalance(
   query: Query,
 ) {
   const priorities = balancePriorities(query.priorities!);
+  const dimensions = await resolveAxes(tx, bookId, priorities);
   const { source, debit, credit, fxDebit, fxCredit } = balanceSource(
     bookId,
     periodId,
     to,
     query,
-    priorities,
+    dimensions,
   );
-  const nodes = priorities.map((axis) => Prisma.raw(axes.get(axis)!.alias));
+  const nodes = [...dimensions.values()].map(({ alias }) => Prisma.raw(alias));
   const path = nodes.map(
     (n) =>
       sql`jsonb_build_object('id',${n}.id,'code',coalesce(${n}.code,''),'title',coalesce(${n}.title,'تعیین نشده'))`,
   );
   const order = nodes.flatMap((n) => [sql`${n}.code`, sql`${n}.id`]);
-  const summed = (amount: Prisma.Sql, prior: boolean) =>
-    sql`trim_scale(coalesce(sum(${amount}) FILTER(WHERE j."documentDate" ${prior ? sql`<` : sql`>=`} ${from}),0))::text`;
+  const splitOpening = query.structure === '8' && query.splitOpening === 'true';
+  const ordinary = splitOpening ? sql`NOT ${openingJournalSql}` : sql`true`;
+  const prior = sql`j."documentDate"<${from} AND ${ordinary}`;
+  const movement = sql`j."documentDate">=${from} AND ${ordinary}`;
+  const summed = (amount: Prisma.Sql, filter: Prisma.Sql) =>
+    sql`trim_scale(coalesce(sum(${amount}) FILTER(WHERE ${filter}),0))::text`;
+  const openingColumns = splitOpening
+    ? sql`,${summed(debit, openingJournalSql)} AS "openingDebit",${summed(credit, openingJournalSql)} AS "openingCredit"`
+    : Prisma.empty;
+  const foreignOpening = splitOpening
+    ? sql`,'openingDebit',${summed(fxDebit, openingJournalSql)},'openingCredit',${summed(fxCredit, openingJournalSql)}`
+    : Prisma.empty;
   const foreignColumns =
     query.amountBasis === 'BOTH'
-      ? sql`,jsonb_build_object('debit',${summed(fxDebit, false)},'credit',${summed(fxCredit, false)},'priorDebit',${summed(fxDebit, true)},'priorCredit',${summed(fxCredit, true)}) AS fx`
+      ? sql`,jsonb_build_object('debit',${summed(fxDebit, movement)},'credit',${summed(fxCredit, movement)},'priorDebit',${summed(fxDebit, prior)},'priorCredit',${summed(fxCredit, prior)} ${foreignOpening}) AS fx`
       : Prisma.empty;
   const terms = leafConditions(query, from, debit, credit);
   const buckets = await tx.$queryRaw<
     Bucket[]
   >(sql`SELECT jsonb_build_array(${Prisma.join(path)}) AS path,
-    ${summed(debit, false)} debit,${summed(credit, false)} credit,${summed(debit, true)} "priorDebit",${summed(credit, true)} "priorCredit",
+    ${summed(debit, movement)} debit,${summed(credit, movement)} credit,${summed(debit, prior)} "priorDebit",${summed(credit, prior)} "priorCredit" ${openingColumns},
     bool_or(l.currency IS NOT NULL AND l.currency<>b."baseCurrency" AND l."foreignAmount" IS NULL) AS "missingFx" ${foreignColumns}
     ${source} GROUP BY ${Prisma.join(nodes.flatMap((n) => [sql`${n}.id`, sql`${n}.code`, sql`${n}.title`]))}
     ${terms.length ? sql`HAVING ${Prisma.join(terms, ' AND ')}` : Prisma.empty} ORDER BY ${Prisma.join(order)}`);
@@ -372,7 +491,7 @@ export async function readOrderedBalance(
     buckets.some((r) => r.missingFx)
   )
     v.rule('مبلغ ارزی ردیف سند موجود نیست.');
-  return groupedBalance(buckets, priorities, query);
+  return groupedBalance(buckets, priorities, query, dimensions);
 }
 
 export async function readOrderedTurnover(
@@ -396,6 +515,7 @@ export async function readOrderedTurnover(
     scope.length > priorities.length
   )
     v.invalid('مسیر گزارش معتبر نیست.');
+  const dimensions = await resolveAxes(tx, bookId, priorities);
   const {
     source: base,
     fxDebit,
@@ -407,14 +527,16 @@ export async function readOrderedTurnover(
     periodId,
     to,
     query,
-    priorities,
-    scope.map((id) => (id === null ? null : v.uuid(id))),
+    dimensions,
+    scope.map((id) => (id === null ? null : v.text(id, 350, true))),
   );
   let source = base;
   const terms = leafConditions(query, from, debit, credit);
   if (terms.length) {
     const keys = Prisma.join(
-      priorities.map((axis) => Prisma.raw(axes.get(axis)!.alias + '.id')),
+      [...dimensions.values()].map(({ alias }) =>
+        Prisma.raw(alias + '.id::text'),
+      ),
     );
     source = sql`${base} AND ARRAY[${keys}] IN (SELECT ARRAY[${keys}] ${base} GROUP BY ${keys} HAVING ${Prisma.join(terms, ' AND ')})`;
   }

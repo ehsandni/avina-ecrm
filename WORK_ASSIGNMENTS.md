@@ -1,3 +1,7 @@
+## BALANCE-REFERENCE-1208 / PC-D
+
+Verified live report combinations and implemented detail type mode, additional filters and separate opening movement. No schema change.
+
 ## BALANCE-PRIORITY-1208 / PC-D / VERIFIED
 
 Completed the ordered trial balance, grouped export, book-scoped turnover and preview. Additive report row metadata and optional foreign turnover amounts. No schema changes.

@@ -19,7 +19,7 @@ import { completionJournalHref } from '../accounting-completion-routes';
 import {
   BalancePriorityPicker,
   BalanceSecondaryFilters,
-  axisTitle,
+  balanceAxisChoices,
   fiscalMonths,
 } from './accounting-balance-options';
 import { BalancePreview } from './accounting-balance-preview';
@@ -59,6 +59,14 @@ export function AccountingReportWorkspace({
     [options, setOptions] = useState<Record<string, string>>({}),
     [separate, setSeparate] = useState(false);
   const [dateMode, setDateMode] = useState('date');
+  const [minNumber, setMinNumber] = useState('');
+  const [maxNumber, setMaxNumber] = useState('');
+  const [splitOpening, setSplitOpening] = useState(false);
+  const [detailMode, setDetailMode] = useState('level');
+  const choices = balanceAxisChoices(book, detailMode);
+  const axisTitle = (axis: string) =>
+    choices.find((c) => c.id === axis)?.label ?? axis;
+  const statuses = options.statuses || 'POSTED';
   const period = book.periods.find((p) => p.id === periodId);
   const months = useMemo(
     () => (period ? fiscalMonths(period.startDate, period.endDate) : []),
@@ -68,6 +76,8 @@ export function AccountingReportWorkspace({
     ? { from, to, periodId }
     : {
         ...options,
+        ...(dateMode === 'number' ? { minNumber, maxNumber } : {}),
+        ...(structure === '8' && splitOpening ? { splitOpening: 'true' } : {}),
         from,
         to,
         periodId,
@@ -173,21 +183,21 @@ export function AccountingReportWorkspace({
         >
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             {!turnoverMode && (
-              <Link
-                className="rounded border px-3 py-2"
-                href={
-                  '/finance/accounting/general-ledger/reports/account-browser?' +
-                  new URLSearchParams({
-                    bookId: book.book.id,
-                    view: 'details',
-                    periodId,
-                    from,
-                    to,
-                  })
-                }
-              >
+              <label className="flex items-center gap-2">
                 مرور تفصیلی‌ها
-              </Link>
+                <select
+                  className="rounded border bg-background p-1.5"
+                  aria-label="مرور تفصیلی‌ها"
+                  value={detailMode}
+                  onChange={(event) => {
+                    setDetailMode(event.target.value);
+                    updateAxes(['SUBSIDIARY']);
+                  }}
+                >
+                  <option value="level">سطح تفصیلی</option>
+                  <option value="type">نوع تفصیلی</option>
+                </select>
+              </label>
             )}
             <Button
               disabled={
@@ -230,7 +240,8 @@ export function AccountingReportWorkspace({
             <BalanceSecondaryFilters
               book={book}
               axes={axes}
-              options={options}
+              choices={choices}
+              options={{ ...options, statuses }}
               set={setOption}
             />
           ) : (
@@ -239,6 +250,7 @@ export function AccountingReportWorkspace({
                 <label>
                   فیلتر زمانی{' '}
                   <select
+                    aria-label="فیلتر زمانی"
                     value={dateMode}
                     onChange={(e) => {
                       setDateMode(e.target.value);
@@ -248,10 +260,32 @@ export function AccountingReportWorkspace({
                   >
                     <option value="date">تاریخ</option>
                     <option value="month">ماه</option>
+                    <option value="number">شماره سند</option>
                   </select>
                 </label>
               )}
-              {dateMode === 'month' ? (
+              {dateMode === 'number' ? (
+                <>
+                  <label>
+                    از شماره سند{' '}
+                    <input
+                      className="rounded border bg-background p-1.5"
+                      inputMode="numeric"
+                      value={minNumber}
+                      onChange={(event) => setMinNumber(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    تا شماره سند{' '}
+                    <input
+                      className="rounded border bg-background p-1.5"
+                      inputMode="numeric"
+                      value={maxNumber}
+                      onChange={(event) => setMaxNumber(event.target.value)}
+                    />
+                  </label>
+                </>
+              ) : dateMode === 'month' ? (
                 <>
                   <label>
                     از ماه{' '}
@@ -359,7 +393,24 @@ export function AccountingReportWorkspace({
                       ]}
                     />
                   </FormField>
-                  <BalancePriorityPicker value={axes} change={updateAxes} />
+                  {structure === '8' && (
+                    <label className="sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={splitOpening}
+                        onChange={(event) =>
+                          setSplitOpening(event.target.checked)
+                        }
+                      />{' '}
+                      افتتاحیه در ستون مجزا
+                    </label>
+                  )}
+                  <BalancePriorityPicker
+                    key={detailMode}
+                    value={axes}
+                    change={updateAxes}
+                    choices={choices}
+                  />
                 </>
               )}
             </>
@@ -396,7 +447,9 @@ export function AccountingReportWorkspace({
                     : '',
                 )
                 .join(' — '),
-              'اسناد قطعی',
+              statuses === 'POSTED'
+                ? 'اسناد قطعی'
+                : 'پیش‌نمایش اسناد ثبت‌نشده در دفتر',
               options.amountBasis === 'FOREIGN'
                 ? options.currency
                 : book.book.baseCurrency,
@@ -471,7 +524,7 @@ export function AccountingReportWorkspace({
                         )}
                         className="text-primary"
                       >
-                        {r.number}
+                        {r.number ?? 'بدون شماره'}
                       </Link>
                     </td>
                     {[

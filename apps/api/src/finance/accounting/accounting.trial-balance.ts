@@ -9,6 +9,7 @@ export function trialBalanceTable(
   rows: AccountingReportRowV1[],
   structure = '4',
   balanceType = 'ALL',
+  splitOpening = false,
 ): NonNullable<AccountingReportV1['table']> {
   if (!['2', '4', '6', '8'].includes(structure))
     v.invalid('ساختار گزارش معتبر نیست.');
@@ -21,7 +22,9 @@ export function trialBalanceTable(
         ? ['گردش طی دوره', 'مانده طی دوره']
         : structure === '6'
           ? ['گردش قبل دوره', 'گردش طی دوره', 'مانده تاکنون']
-          : ['گردش قبل دوره', 'گردش طی دوره', 'گردش تا کنون', 'مانده تاکنون'];
+          : splitOpening
+            ? ['گردش قبل دوره', 'گردش افتتاحیه', 'گردش طی دوره', 'مانده تاکنون']
+            : ['گردش قبل دوره', 'گردش طی دوره', 'گردش تا کنون', 'مانده تاکنون'];
   const headers = [
     'کد حساب',
     'عنوان حساب',
@@ -41,9 +44,14 @@ export function trialBalanceTable(
       v.rule('اطلاعات گردش قبل دوره برای این گزارش موجود نیست.');
     const priorDebit = DecimalValue.parse(row.priorDebit ?? '0'),
       priorCredit = DecimalValue.parse(row.priorCredit ?? '0');
+    const openingDebit = DecimalValue.parse(row.openingDebit ?? '0'),
+      openingCredit = DecimalValue.parse(row.openingCredit ?? '0');
     const balance = ['2', '4'].includes(structure)
       ? debit.subtract(credit)
-      : priorDebit.add(debit).subtract(priorCredit.add(credit));
+      : priorDebit
+          .add(openingDebit)
+          .add(debit)
+          .subtract(priorCredit.add(openingCredit).add(credit));
     if (
       (balanceType === 'DEBIT' && (balance.isNegative || balance.isZero)) ||
       (balanceType === 'CREDIT' && !balance.isNegative) ||
@@ -61,15 +69,25 @@ export function trialBalanceTable(
           ? [debit, credit, ...balancePair]
           : structure === '6'
             ? [priorDebit, priorCredit, debit, credit, ...balancePair]
-            : [
-                priorDebit,
-                priorCredit,
-                debit,
-                credit,
-                priorDebit.add(debit),
-                priorCredit.add(credit),
-                ...balancePair,
-              ];
+            : splitOpening
+              ? [
+                  priorDebit,
+                  priorCredit,
+                  openingDebit,
+                  openingCredit,
+                  debit,
+                  credit,
+                  ...balancePair,
+                ]
+              : [
+                  priorDebit,
+                  priorCredit,
+                  debit,
+                  credit,
+                  priorDebit.add(debit),
+                  priorCredit.add(credit),
+                  ...balancePair,
+                ];
     amounts.forEach((amount, index) => {
       totals[index] = totals[index]!.add(amount);
     });

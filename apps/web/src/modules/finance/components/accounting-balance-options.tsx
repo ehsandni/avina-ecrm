@@ -8,7 +8,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 
 import { chartDetailLevelTitles } from '../accounting-chart-form';
 
-export const balanceAxes = [
+const balanceAxes = [
   { id: 'GROUP', label: 'گروه حساب' },
   { id: 'GENERAL', label: 'حساب کل' },
   { id: 'SUBSIDIARY', label: 'حساب معین' },
@@ -17,24 +17,40 @@ export const balanceAxes = [
     label: chartDetailLevelTitles[n],
   })),
 ];
-export const axisTitle = (id: string) =>
-  balanceAxes.find((a) => a.id === id)?.label ?? id;
+type BalanceAxis = { id: string; label: string };
+export function balanceAxisChoices(
+  book: AccountingSnapshotV1,
+  mode: string,
+): BalanceAxis[] {
+  return mode === 'type'
+    ? [
+        ...balanceAxes.slice(0, 3),
+        ...book.configurations
+          .filter((c) => c.kind === 'detail-types')
+          .map((c) => ({ id: 'TYPE:' + c.id, label: c.title })),
+      ]
+    : balanceAxes;
+}
 const control = 'rounded border bg-background p-1.5 text-sm';
 const action = 'rounded border px-2 py-1 text-sm disabled:opacity-40';
 
 export function BalancePriorityPicker({
   value,
   change,
+  choices,
 }: {
   value: string[];
+  choices: BalanceAxis[];
   change: (axes: string[]) => void;
 }) {
   const [available, setAvailable] = useState(''),
     [selected, setSelected] = useState(''),
     [search, setSearch] = useState<string | null>(null);
+  const axisTitle = (id: string) =>
+    choices.find((item) => item.id === id)?.label ?? id;
   const index = value.indexOf(selected);
   function add(id: string) {
-    if (id && !value.includes(id)) {
+    if (id && !value.includes(id) && value.length < 12) {
       change([...value, id]);
       setSelected(id);
     }
@@ -86,7 +102,7 @@ export function BalancePriorityPicker({
           <p>سطوح قابل انتخاب</p>
           {list(
             'سطوح قابل انتخاب',
-            balanceAxes.map((a) => a.id),
+            choices.map((a) => a.id),
             available,
             setAvailable,
             add,
@@ -94,7 +110,9 @@ export function BalancePriorityPicker({
           <button
             className={action}
             type="button"
-            disabled={!available || value.includes(available)}
+            disabled={
+              !available || value.includes(available) || value.length >= 12
+            }
             onClick={() => add(available)}
           >
             افزودن به اولویت‌ها ←
@@ -159,14 +177,23 @@ export function BalancePriorityPicker({
   );
 }
 
+export const balanceStatusLabels = {
+  POSTED: 'قطعی شده',
+  APPROVED: 'بررسی شده',
+  PENDING_APPROVAL: 'در انتظار بررسی',
+  DRAFT: 'موقت',
+};
+
 export function BalanceSecondaryFilters({
   book,
   axes,
+  choices,
   options,
   set,
 }: {
   book: AccountingSnapshotV1;
   axes: string[];
+  choices: BalanceAxis[];
   options: Record<string, string>;
   set: (key: string, value: string) => void;
 }) {
@@ -204,13 +231,51 @@ export function BalanceSecondaryFilters({
         'نوع سند',
         book.configurations.filter((c) => c.kind === 'voucher-types'),
       )}
+      {pick(
+        'statuses',
+        'وضعیت سند',
+        Object.entries(balanceStatusLabels).map(([id, title]) => ({
+          id,
+          title,
+        })),
+      )}
+      {(['description', 'trackingNumber'] as const).map((key) => (
+        <div className="grid gap-1" key={key}>
+          <label>
+            {key === 'description' ? 'شرح سند' : 'شماره پیگیری'}
+            <input
+              className={control}
+              value={options[key] ?? ''}
+              onChange={(event) => set(key, event.target.value)}
+            />
+          </label>
+          <label>
+            روش تطبیق
+            <select
+              className={control}
+              value={
+                options[key + 'Match'] ??
+                (key === 'description' ? 'CONTAINS' : 'EXACT')
+              }
+              onChange={(event) => set(key + 'Match', event.target.value)}
+            >
+              <option value="EXACT">برابر باشد</option>
+              <option value="CONTAINS">شامل باشد</option>
+              <option value="STARTS">شروع شود با</option>
+              <option value="ENDS">پایان یابد با</option>
+            </select>
+          </label>
+        </div>
+      ))}
       {axes.map((axis) =>
         pick(
           'only' + axis,
-          axisTitle(axis),
-          (axis.startsWith('DETAIL')
-            ? book.details
-            : book.accounts.filter((a) => a.level === axis)
+          choices.find((item) => item.id === axis)?.label ?? axis,
+          (axis.startsWith('TYPE:')
+            ? book.details.filter((detail) => detail.typeId === axis.slice(5))
+            : axis.startsWith('DETAIL')
+              ? book.details
+              : book.accounts.filter((a) => a.level === axis)
           ).map((a) => ({ id: a.id, title: a.code + ' — ' + a.title })),
         ),
       )}
@@ -226,8 +291,6 @@ export function BalanceSecondaryFilters({
         </select>
       </label>
       {Object.entries({
-        minNumber: 'از شماره سند',
-        maxNumber: 'تا شماره سند',
         minReference: 'از شماره عطف',
         maxReference: 'تا شماره عطف',
         minAuxiliary: 'از شماره فرعی',
@@ -250,8 +313,6 @@ export function BalanceSecondaryFilters({
           options.amountTarget === 'BALANCE'
             ? 'حداکثر مانده بستانکار'
             : 'حداکثر بستانکار ردیف',
-        description: 'شرح سند',
-        trackingNumber: 'شماره پیگیری',
         currency: 'کد ارز',
       }).map(([key, label]) => (
         <label key={key} className="grid gap-1">
@@ -297,6 +358,7 @@ export function BalanceSecondaryFilters({
         </select>
       </label>
       {Object.entries({
+        foreignOnly: 'فقط ردیف‌های ارزی',
         activeOnly: 'معین‌های فعال',
         traceableOnly: 'معین‌های دارای ویژگی پیگیری',
         withoutDetails: 'فقط ردیف‌های بدون تفصیلی',

@@ -31,3 +31,6 @@ export function lineDetails(row: AccountingDetailIds): AccountingDetailIds {
     ),
   };
 }
+
+/** Shared by report queries whose journal alias is j. */
+export const openingJournalSql = Prisma.sql`(COALESCE(j."sourceKey" LIKE 'OPEN:%',false) OR COALESCE(j.attributes->>'sourcePage'='setup-opening',false))`;

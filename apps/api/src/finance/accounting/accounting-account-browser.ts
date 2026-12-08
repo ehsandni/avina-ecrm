@@ -1,7 +1,10 @@
 import { commercialIssuerMatches } from '../../sales/finance-contract-read.public';
 import { purchaseSupplierMatches } from '../../reservations/finance-review-packet.public';
 import { accountingDetailLevels } from '@nora/contracts';
-import { journalDetailSql } from './accounting.detail-levels';
+import {
+  journalDetailSql,
+  openingJournalSql as openingVoucher,
+} from './accounting.detail-levels';
 import { Prisma } from '@nora/database';
 import * as v from './accounting.validation';
 
@@ -184,7 +187,6 @@ export async function readAccountBrowser(
     contractId && sourceConditions.length === 1
       ? sql`(NOT EXISTS(SELECT 1 FROM accounting_posting_slots slot WHERE slot."journalId"=j.id) AND EXISTS(SELECT 1 FROM finance_accounting_workflows w WHERE w."journalId"=j.id AND w."bookId"=j."bookId" AND w."contractId"=${contractId}::uuid))`
       : undefined;
-  const openingVoucher = sql`(COALESCE(j."sourceKey" LIKE 'OPEN:%',false) OR COALESCE(j.attributes->>'sourcePage'='setup-opening',false))`;
   const movement = sql`j."documentDate">=${from} AND NOT ${openingVoucher}`;
   const filters = [
     ...(linkedEffect
