@@ -575,11 +575,9 @@ it('reuses active room types and links a newly imported type only once per name'
 });
 
 it('validates a brokerless hotel without looking up or inventing a broker', async () => {
-  const detail = vi
-    .fn()
-    .mockResolvedValue({
-      data: { id: 'hotel', name: 'Hotel', status: 'active', attributes: {} },
-    });
+  const detail = vi.fn().mockResolvedValue({
+    data: { id: 'hotel', name: 'Hotel', status: 'active', attributes: {} },
+  });
   const directory = new MasterTravelDirectory({ detail } as never);
   expect(await directory.hotelRateReference('hotel', null)).toMatchObject({
     hotelName: 'Hotel',
