@@ -2,15 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Archive,
-  ArrowLeft,
-  FileSpreadsheet,
-  FolderPen,
-  Plus,
-} from 'lucide-react';
+import { ArrowLeft, FileSpreadsheet, FolderPen, Plus } from 'lucide-react';
 import { HotelRatePacksWorkspace } from './packs-workspace';
-import { PackArchivePanel } from './pack-archive-panel';
 import styles from './hotel-rate-hub.module.css';
 
 const sections = [
@@ -32,12 +25,6 @@ const sections = [
     description: 'جست‌وجوی بسته‌ها، مشاهده و ویرایش نرخ‌ها',
     icon: FolderPen,
   },
-  {
-    id: 'archive',
-    title: 'حذف بسته',
-    description: 'کنارگذاری بسته از انتخاب‌های جدید با حفظ سابقه',
-    icon: Archive,
-  },
 ] as const;
 type Section = (typeof sections)[number]['id'];
 
@@ -57,7 +44,7 @@ export function HotelRateHub() {
       disabled={busy}
       onClick={() => {
         if (busy) return;
-        if (section && section !== 'archive') {
+        if (section) {
           setExitPage(true);
           setConfirmExit(true);
         } else goBack();
@@ -80,8 +67,7 @@ export function HotelRateHub() {
                 onClick={() => {
                   if (busy) return;
                   setExitPage(false);
-                  if (section === 'archive') setSection(null);
-                  else setConfirmExit(true);
+                  setConfirmExit(true);
                 }}
               >
                 بازگشت به نرخ هتل
@@ -113,15 +99,11 @@ export function HotelRateHub() {
               </button>
             </div>
           )}
-          {section === 'archive' ? (
-            <PackArchivePanel onBusyChange={setBusy} />
-          ) : (
-            <HotelRatePacksWorkspace
-              key={section}
-              initialMode={section}
-              onBusyChange={setBusy}
-            />
-          )}
+          <HotelRatePacksWorkspace
+            key={section}
+            initialMode={section}
+            onBusyChange={setBusy}
+          />
         </>
       ) : (
         <>
