@@ -272,7 +272,13 @@ it('previews an unassigned room without writing and publishes using the assigned
   await service.commit(tour.id, bytes, {}, preview.digest, actor);
   expect(directory.assignImportedRoomTypes).toHaveBeenCalledExactlyOnceWith(
     tx,
-    [{ hotelId: 'hotel', name: 'STD' }],
+    [
+      expect.objectContaining({
+        hotelId: 'hotel',
+        name: 'STD',
+        context: expect.stringContaining('ردیف'),
+      }),
+    ],
     actor.userId,
   );
   expect(

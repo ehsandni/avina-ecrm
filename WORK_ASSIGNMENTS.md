@@ -14032,3 +14032,7 @@ Base d4afd5fff; branch codex/pc-a-tour-delete-1207. User authorizes fixing block
 ## ERP-PASSPORT-RECOVERY-1207 / PC-A
 
 Reserved passenger-row scan placement, OCR recovery, and regression tests on codex/pc-a-erp-passport-recovery. Scope is the new-contract web form.
+
+## KUL-PENANG-IMPORT-1208 — PC-A
+
+Reserve canonical room-code matching and row/hotel diagnostics in the Master Data imported-room operation and its charter caller. Test the supplied workbook locally without committing its commercial data. Preserve inactive records and actual hotel cities; owner accepts Singapore/Penang combinations. Base 299736f3c. User authorizes develop merge and safe server deployment; no schema/dependency changes.

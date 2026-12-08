@@ -153,14 +153,14 @@ it('infers three destination cities from Excel hotels and assigns form nights wi
       refs,
     ),
   ).toThrow();
-  expect(() =>
+  expect(
     parseFloatingRows(
       workbook,
       input,
       tour,
       refs.map((h) => ({ ...h, cityId: 'same' })),
     ),
-  ).toThrow();
+  ).toHaveLength(1);
 });
 it('uses the configured destination count for merged Excel groups', () => {
   const refs = [1, 2, 3, 4].map((n) => ({
@@ -335,6 +335,22 @@ it('ignores dates for monthly prices and retains the selected night count', () =
   expect(row.endsOn).toBeNull();
   expect(row.nights).toBe(7);
 });
+it('allows explicitly configured stays in the same city without altering their city or doubling shared prices', () => {
+  const b = book();
+  b.push(book({ hotel_name: 'Hotel Two' })[1]!);
+  const rows = parseFloatingRows(
+    b,
+    { ...options, combined: true, destinationNights: [4, 3] },
+    tour,
+    [...hotels, { id: 'h2', name: 'Hotel Two', cityId: 'city' }],
+  );
+  expect(rows).toHaveLength(1);
+  expect(rows[0]!.stays.map((stay) => [stay.cityId, stay.nights])).toEqual([
+    ['city', 4],
+    ['city', 3],
+  ]);
+});
+
 it('pairs two hotels once without doubling package price', () => {
   const b = book();
   b.push(book({ hotel_name: 'Hotel Two' })[1]!);

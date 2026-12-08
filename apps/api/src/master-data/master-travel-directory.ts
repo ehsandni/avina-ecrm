@@ -220,7 +220,7 @@ export class MasterTravelDirectory {
   /** Called by the confirmed charter price import inside its publication transaction. */
   async assignImportedRoomTypes(
     tx: Prisma.TransactionClient,
-    rooms: readonly { hotelId: string; name: string }[],
+    rooms: readonly { hotelId: string; name: string; context?: string }[],
     userId: string,
   ) {
     await tx.$queryRaw(
@@ -242,7 +242,7 @@ export class MasterTravelDirectory {
       },
     });
     const assigned: { id: string }[] = [];
-    for (const { hotelId, name } of rooms) {
+    for (const { hotelId, name, context } of rooms) {
       const roomKey = key(name);
       const matches = catalog.filter((room) =>
         [room.name, room.englishName ?? '', room.code].some(
@@ -250,11 +250,20 @@ export class MasterTravelDirectory {
         ),
       );
       const active = matches.filter((room) => room.isActive);
-      if (active.length > 1 || (!active.length && matches.length))
+      // A stable catalog code is more specific than duplicated display names.
+      const coded = active.filter(
+        (room) => key(room.code.replace(/[_-]+/g, ' ')) === roomKey,
+      );
+      const candidates = coded.length === 1 ? coded : active;
+      if (candidates.length > 1)
         throw new BadRequestException(
-          `نوع اتاق «${name}» در اطلاعات پایه مبهم یا غیرفعال است.`,
+          `${context ? context + ': ' : ''}برای نوع اتاق «${name}» چند تعریف فعال وجود دارد: ${candidates.map((room) => room.code).join('، ')}. کد نوع اتاق موردنظر را در ستون room وارد کنید.`,
         );
-      let room = active[0];
+      if (!active.length && matches.length)
+        throw new BadRequestException(
+          `${context ? context + ': ' : ''}نوع اتاق «${name}» غیرفعال است. در اطلاعات پایه فعالش کنید یا کد یک نوع اتاق فعال را در ستون room وارد کنید.`,
+        );
+      let room = candidates[0];
       if (!room) {
         const code =
           'XLS_' +

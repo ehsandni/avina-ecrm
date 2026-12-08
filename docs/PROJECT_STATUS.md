@@ -11152,3 +11152,7 @@ Deleting a tour now retires its live departures and archives the definition inst
 ## New-contract passport scan recovery (PC-A, 2026-12-07)
 
 The passenger row header provides the scan action. The OCR reader isolates the machine-readable lines and retries transient failures before offering manual retry.
+
+## Charter workbook room matching — 2026-12-08
+
+Imported room assignment prefers a unique active canonical code over duplicated display names. Remaining ambiguous/inactive references name the affected hotel, source rows and available codes. Existing room records and hotel cities remain unchanged.
