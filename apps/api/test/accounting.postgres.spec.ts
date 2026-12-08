@@ -5408,7 +5408,9 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
         ),
       );
       const entries = pages
-        .flatMap((result) => result.rows)
+        .flatMap<(typeof pages)[number]['rows'][number]>(
+          (result) => result.rows,
+        )
         .filter((row) => row.journalId === j.id);
       expect(entries).toHaveLength(72);
       expect(new Set(entries.map((row) => row.lineId)).size).toBe(72);
