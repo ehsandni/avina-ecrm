@@ -5,7 +5,6 @@ import {
 } from '@nora/contracts';
 import type { Dispatch, SetStateAction } from 'react';
 import type { SalesFormState } from '../model/sales-form';
-import { roomFareFamily } from './published-room-fares';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
 export function combinedSaleMatchesState(
@@ -42,7 +41,16 @@ export function CombinedPublishedPicker({
 }) {
   const rows = [
     ...new Map(
-      catalog.filter((p) => p.stays?.length).map((p) => [roomFareFamily(p), p]),
+      catalog
+        .filter((p) => p.stays?.length)
+        .slice()
+        .reverse()
+        .map((p) => [
+          JSON.stringify(
+            p.stays!.map((s) => [s.hotelId, s.checkIn, s.checkOut]),
+          ),
+          p,
+        ]),
     ).values(),
   ];
   if (!rows.length) return null;
@@ -52,11 +60,7 @@ export function CombinedPublishedPicker({
       <NativeSearchSelect
         aria-label="پکیج هتل‌های تور ترکیبی"
         value={
-          rows.find(
-            (p) =>
-              combinedSaleMatchesState(p, state) &&
-              p.stays?.[0]?.roomTypeId === state.hotel.rooms?.[0]?.roomTypeId,
-          )?.roomCode ?? ''
+          rows.find((p) => combinedSaleMatchesState(p, state))?.roomCode ?? ''
         }
         onChange={(e) => {
           const price = rows.find((p) => p.roomCode === e.target.value);

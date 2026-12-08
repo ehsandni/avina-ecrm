@@ -107,6 +107,7 @@ export function PublishedPackageSale({
   const updateRoom = (
     index: number,
     patch: Partial<(typeof rooms)[number]>,
+    picked?: PackagePublishedSaleV1,
   ) => {
     onChange((current) => {
       const currentRooms = current.hotel.rooms ?? [];
@@ -122,25 +123,35 @@ export function PublishedPackageSale({
           rooms: next,
           ...(current.hotel.additionalStays
             ? {
-                additionalStays: current.hotel.additionalStays.map((stay) => ({
-                  ...stay,
-                  rooms: next.map((room) => ({
-                    ...room,
-                    roomTypeId:
-                      stay.rooms?.find(
-                        (value) => value.ordinal === room.ordinal,
-                      )?.roomTypeId ??
-                      stay.rooms?.[0]?.roomTypeId ??
-                      room.roomTypeId,
-                    roomTypeNameSnapshot:
-                      stay.rooms?.find(
-                        (value) => value.ordinal === room.ordinal,
-                      )?.roomTypeNameSnapshot ??
-                      stay.rooms?.[0]?.roomTypeNameSnapshot ??
-                      room.roomTypeNameSnapshot ??
-                      '',
-                  })),
-                })),
+                additionalStays: current.hotel.additionalStays.map(
+                  (stay, stayIndex) => ({
+                    ...stay,
+                    rooms: next.map((room, roomIndex) => ({
+                      ...room,
+                      ...(roomIndex === index && picked?.stays?.[stayIndex + 1]
+                        ? {
+                            roomTypeId: picked.stays[stayIndex + 1]!.roomTypeId,
+                            roomTypeNameSnapshot:
+                              picked.stays[stayIndex + 1]!.roomTypeName,
+                          }
+                        : {
+                            roomTypeId:
+                              stay.rooms?.find(
+                                (value) => value.ordinal === room.ordinal,
+                              )?.roomTypeId ??
+                              stay.rooms?.[0]?.roomTypeId ??
+                              room.roomTypeId,
+                            roomTypeNameSnapshot:
+                              stay.rooms?.find(
+                                (value) => value.ordinal === room.ordinal,
+                              )?.roomTypeNameSnapshot ??
+                              stay.rooms?.[0]?.roomTypeNameSnapshot ??
+                              room.roomTypeNameSnapshot ??
+                              '',
+                          }),
+                    })),
+                  }),
+                ),
               }
             : {}),
         },
@@ -261,20 +272,26 @@ export function PublishedPackageSale({
                     ...current,
                     [index]: tariffKey(picked),
                   }));
-                  updateRoom(index, {
-                    roomTypeId: composition.roomTypeId,
-                    roomTypeNameSnapshot: picked.roomTypeName,
-                    roomCategory: undefined,
-                    adults: composition.adults,
-                    childAges: composition.childAges.map((band, childIndex) => {
-                      const age = room.childAges[childIndex];
-                      return age != null &&
-                        age >= band.min &&
-                        age < band.maxExclusive
-                        ? age
-                        : null;
-                    }),
-                  });
+                  updateRoom(
+                    index,
+                    {
+                      roomTypeId: composition.roomTypeId,
+                      roomTypeNameSnapshot: picked.roomTypeName,
+                      roomCategory: undefined,
+                      adults: composition.adults,
+                      childAges: composition.childAges.map(
+                        (band, childIndex) => {
+                          const age = room.childAges[childIndex];
+                          return age != null &&
+                            age >= band.min &&
+                            age < band.maxExclusive
+                            ? age
+                            : null;
+                        },
+                      ),
+                    },
+                    picked,
+                  );
                 }}
               />
               {identity?.childAges.map((band, childIndex) => (

@@ -466,3 +466,34 @@ it('stores combined city stays from Excel with each configured night count and t
   ]);
   expect(tour.package.details?.isCombined).toBeUndefined();
 });
+
+it('extends legacy catalogs from saved prices without rewriting their quotes', async () => {
+  const { service, prices } = fixture();
+  const bytes = workbook();
+  const preview = await service.preview(tour.id, bytes, {}, actor);
+  await service.commit(tour.id, bytes, {}, preview.digest, actor);
+  const publication = (await prices.findFirst()) as unknown as {
+    rows: {
+      rows: { prices: Record<string, unknown> }[];
+      sales: { roomCode: string; prices: unknown[] }[];
+    };
+  };
+  // Simulate a historical publication created before mixed companions existed.
+  const old = publication.rows.sales.filter(
+    (sale) => !sale.roomCode.includes('نوزاد'),
+  );
+  publication.rows.sales = old;
+  publication.rows.rows[0]!.prices.infant = [
+    { currency: 'IRR', amount: '12345' },
+  ];
+  const before = JSON.stringify(publication.rows);
+  const catalog = await service.catalog(tour);
+  expect(catalog.slice(0, old.length)).toEqual(
+    old.map((sale) => ({ ...sale, publicationId: 'publication' })),
+  );
+  expect(
+    catalog.some((sale) => sale.roomTypeName?.includes('کودک با تخت + نوزاد')),
+  ).toBe(true);
+  expect(JSON.stringify(publication.rows)).toBe(before);
+  expect(prices.create).toHaveBeenCalledTimes(1);
+});

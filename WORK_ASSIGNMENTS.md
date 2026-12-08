@@ -14040,3 +14040,5 @@ Reserve canonical room-code matching and row/hotel diagnostics in the Master Dat
 ## SALES-FARE-PICKER-1208 — PC-A
 
 Reserve published package room fare selector and authoritative tariff transition UI. Match website double-pair and companion limits while retaining versioned server quotes and guest age validation. No dependency or schema changes; user authorizes develop merge.
+
+Mixed charter companions are derived from the same saved per-person price version, restricted to published hotel/room identities. Historical quotes remain unchanged; no database or migration changes.

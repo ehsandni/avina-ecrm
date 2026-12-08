@@ -103,7 +103,9 @@ export function charterExcelSales(
     const quote = (
       adults: number,
       money: FloatingTourMoney[][],
-      band?: { min: number; maxExclusive: number },
+      band?:
+        | { min: number; maxExclusive: number }
+        | { min: number; maxExclusive: number }[],
       label?: string,
     ): CharterExcelSale => {
       const roomStays = stays.map(({ board, ...stay }) => ({
@@ -111,7 +113,7 @@ export function charterExcelSales(
         roomCode: packageRoomCode({
           roomTypeId: stay.roomTypeId,
           adults,
-          childAges: band ? [band] : [],
+          childAges: Array.isArray(band) ? band : band ? [band] : [],
           board: [board, label].filter(Boolean).join(' · ').slice(0, 120),
         }),
       }));
@@ -148,6 +150,39 @@ export function charterExcelSales(
         prices,
       };
     };
+    const mixed: CharterExcelSale[] = [];
+    if (double) {
+      const addons = [
+        { money: extra, label: '', band: undefined },
+        {
+          money: childBed,
+          label: 'کودک با تخت',
+          band: { min: 2, maxExclusive: 12 },
+        },
+        {
+          money: childNoBed,
+          label: 'کودک بدون تخت',
+          band: { min: 2, maxExclusive: 12 },
+        },
+        { money: infant, label: 'نوزاد', band: { min: 0, maxExclusive: 2 } },
+      ];
+      for (let mask = 1; mask < 16; mask++) {
+        const selected = addons.filter((_, index) => mask & (1 << index));
+        if (selected.length < 2 || selected.some((item) => !item.money?.length))
+          continue;
+        mixed.push(
+          quote(
+            mask & 1 ? 3 : 2,
+            [double, double, ...selected.map((item) => item.money!)],
+            selected.flatMap((item) => (item.band ? [item.band] : [])),
+            selected
+              .map((item) => item.label)
+              .filter(Boolean)
+              .join(' + '),
+          ),
+        );
+      }
+    }
     return [
       ...(single ? [quote(1, [single])] : []),
       ...(double ? [quote(2, [double, double])] : []),
@@ -182,6 +217,7 @@ export function charterExcelSales(
             ),
           ]
         : []),
+      ...mixed,
     ];
   });
 }

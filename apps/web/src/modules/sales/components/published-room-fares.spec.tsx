@@ -70,3 +70,39 @@ it('shows per-person grouped prices and accessible add/remove controls', () => {
   expect(html).toContain('کم‌کردن کودک بدون تخت');
   expect(html).not.toContain('انتخاب تعرفه پکیج');
 });
+
+it('adds and removes mixed companion classes independently within one double room', () => {
+  const child = rate(2, [{ min: 2, maxExclusive: 12 }], 'کودک بدون تخت');
+  const mixed = rate(
+    2,
+    [
+      { min: 2, maxExclusive: 12 },
+      { min: 0, maxExclusive: 2 },
+    ],
+    'کودک بدون تخت + نوزاد',
+  );
+  const all = rate(
+    3,
+    [
+      { min: 2, maxExclusive: 12 },
+      { min: 2, maxExclusive: 12 },
+      { min: 0, maxExclusive: 2 },
+    ],
+    'کودک با تخت + کودک بدون تخت + نوزاد',
+  );
+  expect(roomFareTransition([child, mixed, all], child, 'infant', 1)).toBe(
+    mixed,
+  );
+  expect(roomFareTransition([child, mixed, all], mixed, 'infant', 0)).toBe(
+    child,
+  );
+  expect(roomFareCounts(all)).toEqual({
+    double: 2,
+    single: 0,
+    extra: 1,
+    childBed: 1,
+    childNoBed: 1,
+    infant: 1,
+  });
+  expect(roomFareTransition([all], all, 'childBed', 2)).toBeUndefined();
+});

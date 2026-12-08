@@ -62,6 +62,10 @@ export function roomFareCounts(row?: PackagePublishedSaleV1) {
 export const roomFareFamily = (row: PackagePublishedSaleV1) => {
   const room = packageRoomIdentity(row.roomCode);
   return JSON.stringify([
+    row.publicationId,
+    row.hotelId,
+    row.checkIn,
+    row.checkOut,
     room?.roomTypeId,
     room?.board.split(' · ')[0],
     row.stays?.map((s) => [s.hotelId, s.roomTypeId, s.checkIn, s.checkOut]),
@@ -142,7 +146,7 @@ export function PublishedRoomFares({
             <option key={roomFareFamily(row)} value={roomFareFamily(row)}>
               {packageRoomIdentity(row.roomCode)?.roomTypeId &&
                 row.roomTypeName.split(' · ')[0]}{' '}
-              · {packageRoomIdentity(row.roomCode)?.board}
+              · {packageRoomIdentity(row.roomCode)?.board.split(' · ')[0]}
             </option>
           ))}
         </NativeSearchSelect>
