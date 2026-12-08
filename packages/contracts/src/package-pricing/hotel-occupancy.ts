@@ -78,6 +78,8 @@ export function quoteHotelOccupancy(
     adults: number;
     childAges: readonly number[];
     rooms: number;
+    /** Price a standalone one-child tariff in the package editor. */
+    childSupplement?: boolean;
     /** Optional exact adult occupancy for each booked room. */
     roomAdults?: readonly number[];
     checkIn: string;
@@ -98,7 +100,13 @@ export function quoteHotelOccupancy(
     input.rooms < 1 ||
     input.rooms > 20 ||
     !Number.isInteger(input.adults) ||
-    input.adults < 1 ||
+    (input.adults < 1 &&
+      !(
+        input.childSupplement &&
+        input.adults === 0 &&
+        input.rooms === 1 &&
+        input.childAges.length === 1
+      )) ||
     input.adults + input.childAges.length > 30 ||
     input.childAges.some((age) => !Number.isFinite(age) || age < 0 || age >= 18)
   )
@@ -154,7 +162,7 @@ export function quoteHotelOccupancy(
               : row.amount,
           ),
         );
-      if (!prices.length && ages.length) {
+      if (!prices.length && adults > 0 && ages.length) {
         const nightly = options.filter(
           (row) => row.startsOn <= date && row.endsOnExclusive > date,
         );
@@ -174,7 +182,6 @@ export function quoteHotelOccupancy(
             .filter(
               (row) =>
                 row.adults === 0 &&
-                row.manualPricing &&
                 row.childAges.length === 1 &&
                 hotelChildrenFit([age], row.childAges),
             )
@@ -241,11 +248,14 @@ export function quoteHotelOccupancy(
     cache.set(key, best);
     return best;
   }
-  const total = allocate(
-    input.rooms,
-    input.adults,
-    [...input.childAges].sort((a, b) => a - b),
-  );
+  const total =
+    input.childSupplement && input.adults === 0
+      ? roomPrice(0, [...input.childAges])
+      : allocate(
+          input.rooms,
+          input.adults,
+          [...input.childAges].sort((a, b) => a - b),
+        );
   return budget < 0 || total === null
     ? null
     : { amount: decimal(total), currencyCode: currency };

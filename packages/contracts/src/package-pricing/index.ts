@@ -523,6 +523,8 @@ export {
   packageRoomCode,
   packageRoomIdentity,
   packageChildFare,
+  hotelChildBed,
+  childTariffBaseBoard,
   packageRoomTitle,
 } from './room-compositions';
 export type { PackageRoomIdentity } from './room-compositions';

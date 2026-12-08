@@ -1,5 +1,6 @@
 import {
   calculateManualHotelPrices,
+  hotelChildBed,
   type HotelOccupancyRateV1,
   type HotelSaleAdjustmentV1,
 } from '@nora/contracts';
@@ -29,10 +30,16 @@ export const defaultCombinations = (): Combination[] => [
   },
 ];
 export const combinationKey = (
-  row: Pick<HotelOccupancyRateV1, 'adults' | 'childAges'>,
+  row: Pick<HotelOccupancyRateV1, 'adults' | 'childAges'> & {
+    label?: string;
+    composition?: string;
+  },
 ) =>
   JSON.stringify([
     row.adults,
+    row.adults === 0
+      ? (hotelChildBed(row.label ?? row.composition ?? '') ?? 'WITH_BED')
+      : null,
     row.childAges
       .map((a) => [a.min, a.maxExclusive])
       .sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!),

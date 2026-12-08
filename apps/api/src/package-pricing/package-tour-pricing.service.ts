@@ -41,6 +41,7 @@ import {
   packageRoomIdentity,
   packageRoomCode,
   packageChildFare,
+  childTariffBaseBoard,
   packageTourSelectionBatch,
   matchingPublishedRooms,
   publishedSaleTotals,
@@ -402,6 +403,8 @@ export class PackageTourPricingService {
           priceBasis: 'HOTEL_ONLY',
         })),
       }));
+      const doubleSales = new Map<string, PackagePublishedSaleV1>();
+      const supplements: { group: string; sale: PackagePublishedSaleV1 }[] = [];
       const pricedRooms: {
         group: string;
         identity: NonNullable<ReturnType<typeof packageRoomIdentity>>;
@@ -465,6 +468,13 @@ export class PackageTourPricingService {
         const amounts =
           price.currencyAmounts as unknown as TourRoomCurrencyAmount[];
         if (!Array.isArray(amounts)) continue;
+        const group = JSON.stringify([
+          price.hotelRateId,
+          identity.roomTypeId,
+          identity.adults === 0
+            ? childTariffBaseBoard(identity.board)
+            : identity.board,
+        ]);
         let prices = amounts.map((p) => ({
           currencyCode: p.currencyCode,
           amount: p.sale,
@@ -505,6 +515,7 @@ export class PackageTourPricingService {
                 )
               : undefined);
           const airfare = calculateTourRoom({
+            childSupplement: identity.adults === 0,
             basePerNight: '0',
             factor: '1',
             nights: 1,
@@ -544,11 +555,7 @@ export class PackageTourPricingService {
             .map((p) => ({ currencyCode: p.currencyCode, amount: p.sale }));
           if (includePassengerRates && !combination) {
             pricedRooms.push({
-              group: JSON.stringify([
-                price.hotelRateId,
-                identity.roomTypeId,
-                identity.board,
-              ]),
+              group,
               identity,
               childFare,
               info: {
@@ -563,7 +570,7 @@ export class PackageTourPricingService {
           }
           prices = publishedSaleTotals([{ prices }, { prices: flight }]);
         }
-        data.push({
+        const sale: PackagePublishedSaleV1 = {
           publicationId: publication.id,
           hotelId: row.hotelId,
           hotelName: row.hotelName,
@@ -573,7 +580,25 @@ export class PackageTourPricingService {
           checkOut: combination?.stays[0]?.checkOut ?? grid.tour.endsOn,
           ...(combination ? { stays: combination.stays } : {}),
           prices,
-        });
+        };
+        if (identity.adults === 0) {
+          supplements.push({
+            group,
+            sale: {
+              ...sale,
+              roomCode: packageRoomCode({ ...identity, adults: 2 }),
+            },
+          });
+        } else {
+          data.push(sale);
+          if (identity.adults === 2 && !identity.childAges.length)
+            doubleSales.set(group, sale);
+        }
+      }
+      for (const { group, sale } of supplements) {
+        const double = doubleSales.get(group);
+        if (double)
+          data.push({ ...sale, prices: publishedSaleTotals([double, sale]) });
       }
       const doubles = new Map(
         pricedRooms
@@ -618,7 +643,11 @@ export class PackageTourPricingService {
                   row.childFare === 'WITHOUT_BED_FLIGHT_INCLUDED'
                 ? 'childWithoutBed'
                 : undefined;
-        if (adults === 2 && childAges.length === 1 && childKind && base)
+        if (
+          (adults === 0 || (adults === 2 && base)) &&
+          childAges.length === 1 &&
+          childKind
+        )
           rate = passengerRate(
             {
               ...row.info,
@@ -628,7 +657,7 @@ export class PackageTourPricingService {
             },
             row.hotel,
             row.flight,
-            base,
+            adults === 0 ? undefined : base,
           );
         // The website receives the same final per-traveler representation as
         // charter Excel. Consumers must not append the flight footer again.

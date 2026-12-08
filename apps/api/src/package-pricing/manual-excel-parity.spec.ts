@@ -42,6 +42,7 @@ function fixture(
   child: string | undefined,
   business = false,
   infantFlight = '0',
+  supplement?: string,
 ) {
   const rate = (
     adults: number,
@@ -81,7 +82,13 @@ function fixture(
           rate(1, '400', 'SGL'),
           rate(2, '600', 'DBL'),
           rate(3, '800', 'TPL'),
-          rate(2, '700', bed ? '2AD+CWB' : '2AD+CNB', 2, 12),
+          rate(
+            supplement === undefined ? 2 : 0,
+            supplement ?? '700',
+            bed ? 'CHD W BED' : 'CHD NO BED',
+            2,
+            12,
+          ),
           rate(2, '620', '2AD+INF', 0, 2),
         ],
       },
@@ -165,7 +172,9 @@ function fixture(
     dbl: cell(`300 ${currency}`),
     sgl: cell(`400 ${currency}`),
     extra: cell(`200 ${currency}`),
-    [bed ? 'chd w bed' : 'child no bed']: cell(`100 ${currency}`),
+    [bed ? 'chd w bed' : 'child no bed']: cell(
+      `${supplement ?? '100'} ${currency}`,
+    ),
     infant: cell(`20 ${currency} + ${infantFlight} IRR`),
     'flight per person': cell(`${business ? '510000000' : '500000000'} IRR`),
     'flight child w bed': cell(child ? child + ' IRR' : ''),
@@ -347,4 +356,66 @@ it('prices wide hotel age bands at flight boundaries without rewriting the saved
     { currencyCode: 'IRR', amount: '1500000000' },
   ]);
   expect(child.roomCode).toBe(frozen);
+});
+
+it.each([
+  [true, '0'],
+  [true, '100'],
+  [false, '0'],
+  [false, '100'],
+] as const)(
+  'uses the single child supplement (%s, %s) once in passenger and room prices',
+  async (bed, amount) => {
+    const f = fixture('EUR', bed, '450000000', false, '0', amount);
+    const saved = f.publication.roomPrices.find(
+      (p) => packageRoomIdentity(p.roomCode)?.adults === 0,
+    );
+    expect(saved?.hotelPurchase).toBe(Number(amount).toFixed(2));
+    const result = await f.service.saleCatalog('tour', actor, 'branch', true);
+    const child = result.passengerRates!.find(
+      (p) => p.kind === (bed ? 'childWithBed' : 'childWithoutBed'),
+    )!;
+    expect(totals(child.total)).toEqual(
+      totals(
+        charterPassengerRates(f.excel).find((p) => p.kind === child.kind)!
+          .total,
+      ),
+    );
+    const room = result.data.find(
+      (p) => packageRoomIdentity(p.roomCode)?.childAges[0]?.min === 2,
+    )!;
+    expect(packageRoomIdentity(room.roomCode)?.adults).toBe(2);
+    expect(totals(room.prices)).toEqual(
+      totals(
+        f.excel.find(
+          (p) => packageRoomIdentity(p.roomCode)?.childAges[0]?.min === 2,
+        )!.prices,
+      ),
+    );
+    expect(
+      result.data.every((p) => packageRoomIdentity(p.roomCode)!.adults > 0),
+    ).toBe(true);
+  },
+);
+
+it('publishes the full 2160 EUR double as 1080 EUR and one airfare per adult', async () => {
+  const f = fixture('EUR', true, '450000000', false, '0', '0');
+  const dbl = f.publication.roomPrices.find((p) => {
+    const room = packageRoomIdentity(p.roomCode)!;
+    return room.adults === 2 && !room.childAges.length;
+  })!;
+  dbl.currencyAmounts[0]!.sale = '2160.00';
+  const catalog = await f.service.saleCatalog('tour', actor, 'branch', true);
+  expect(
+    totals(catalog.passengerRates!.find((p) => p.kind === 'double')!.total),
+  ).toEqual([
+    { currencyCode: 'EUR', amount: '1080.00' },
+    { currencyCode: 'IRR', amount: '500000000' },
+  ]);
+  expect(
+    totals(catalog.data.find((p) => p.roomCode === dbl.roomCode)!.prices),
+  ).toEqual([
+    { currencyCode: 'EUR', amount: '2160.00' },
+    { currencyCode: 'IRR', amount: '1000000000' },
+  ]);
 });

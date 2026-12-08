@@ -13,6 +13,14 @@ import { formatSalesMoney, MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
 
+function combinationGroup(price: PackageSaleRow['prices'][number]) {
+  const identity = packageRoomIdentity(price.roomCode);
+  const fare = price.currencyAmounts[0]?.childFare;
+  if (!identity || !fare) return packageRoomTitle(price.roomCode);
+  const child = fare === 'WITH_BED' ? 'کودک با تخت' : 'کودک بدون تخت';
+  return identity.adults ? `${identity.adults} بزرگسال + ${child}` : child;
+}
+
 export const compositionSelectionKey = (
   hotelRateId: string,
   roomCode: string,
@@ -48,6 +56,14 @@ export function PackageCompositionSales({
       })),
     ),
   );
+  const groups = new Map<string, string[]>();
+  for (const row of rows) {
+    for (const price of row.prices) {
+      const group = combinationGroup(price);
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group)!.push(compositionSelectionKey(row.id, price.roomCode));
+    }
+  }
   const current = (cell: PackageRoomSaleOverrideV1) =>
     overrides.find(
       (v) =>
@@ -85,6 +101,22 @@ export function PackageCompositionSales({
         >
           لغو انتخاب‌ها
         </Button>
+        <NativeSearchSelect
+          aria-label="انتخاب بر اساس ترکیب"
+          value=""
+          disabled={disabled}
+          onChange={(event) => {
+            const keys = groups.get(event.target.value);
+            if (keys) onSelect(keys);
+          }}
+        >
+          <option value="">انتخاب بر اساس ترکیب</option>
+          {[...groups.keys()].map((group) => (
+            <option key={group} value={group}>
+              {group}
+            </option>
+          ))}
+        </NativeSearchSelect>
         <NativeSearchSelect
           aria-label="نوع تغییر قیمت فروش"
           value={kind}
@@ -212,7 +244,18 @@ export function PackageCompositionSales({
                           }
                         />
                       </td>
-                      <td>{packageRoomTitle(price.roomCode)}</td>
+                      <td>
+                        {price.currencyAmounts[0]?.childFare
+                          ? `${combinationGroup(price)} · ${packageRoomIdentity(
+                              price.roomCode,
+                            )
+                              ?.childAges.map(
+                                (age) =>
+                                  `${age.min} تا کمتر از ${age.maxExclusive}`,
+                              )
+                              .join('، ')}`
+                          : packageRoomTitle(price.roomCode)}
+                      </td>
                       <td>
                         {formatSalesMoney(price.hotelPurchase)}{' '}
                         {currencySymbol(price.currencyCode)}

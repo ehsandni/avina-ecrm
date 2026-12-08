@@ -1,3 +1,7 @@
+## Package child supplement pricing (PC-A, 2026-12-08)
+
+Independent hotel child tariffs, group selection and website per-passenger publication on `codex/pc-a-package-child-room-pricing`.
+
 ## Sales passenger age label after passport scan (PC-A, 2026-12-08)
 
 Passenger rows retain their booked adult, child, or infant label after passport entry while the trip date is pending. With a trip date, the displayed age category uses the existing age-at-travel calculation.

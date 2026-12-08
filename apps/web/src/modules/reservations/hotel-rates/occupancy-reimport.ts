@@ -1,4 +1,4 @@
-import type { HotelOccupancyRateV1 } from '@nora/contracts';
+import { hotelChildBed, type HotelOccupancyRateV1 } from '@nora/contracts';
 import type { PackDetail } from './packs-workspace';
 import type { BulkPack } from './occupancy-bulk';
 import { packPriceUpdateBody } from './existing-packs-model';
@@ -25,6 +25,7 @@ const shape = (r: HotelOccupancyRateV1) =>
       (a, b) => a.min - b.min || a.maxExclusive - b.maxExclusive,
     ),
     r.board,
+    r.adults === 0 ? hotelChildBed(r.composition) : null,
     r.startsOn,
     r.endsOnExclusive,
   ]);
