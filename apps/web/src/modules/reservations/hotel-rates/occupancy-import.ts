@@ -1,4 +1,4 @@
-import type { HotelOccupancyRateV1 } from '@nora/contracts';
+import { hotelChildBed, type HotelOccupancyRateV1 } from '@nora/contracts';
 
 export type ImportedOccupancy = HotelOccupancyRateV1 & {
   hotel: string;
@@ -51,7 +51,9 @@ export function occupancyImportRows(rows: readonly string[][]): {
         children = Number(r[6]);
       if (
         !Number.isInteger(adults) ||
-        adults < 1 ||
+        adults < 0 ||
+        (adults === 0 &&
+          (r[5]?.trim() !== '0' || children !== 1 || !hotelChildBed(r[8]!))) ||
         adults > 20 ||
         !Number.isInteger(children) ||
         children < 0 ||

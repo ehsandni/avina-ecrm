@@ -206,3 +206,35 @@ it('groups fixed adjustments and hotel prices while applying the exact amounts',
     price.hotelPurchase = purchase;
   }
 });
+
+it('selects only the requested child bed type across hotels', () => {
+  const onSelect = vi.fn();
+  const testRows = rows.map((row) => ({
+    ...row,
+    prices: (['WITH_BED', 'WITHOUT_BED'] as const).map((childFare) => ({
+      ...row.prices[0]!,
+      roomCode: JSON.stringify([2, 'room', 0, [[6, 12]], childFare]),
+      currencyAmounts: [{ ...row.prices[0]!.currencyAmounts[0]!, childFare }],
+    })),
+  }));
+  const tree = nodes(
+    PackageCompositionSales({
+      rows: testRows,
+      overrides: [],
+      onChange: vi.fn(),
+      selectedRoomKeys: [],
+      onSelect,
+    }),
+  );
+  const select = tree.find(
+    (node) => node.props['aria-label'] === 'انتخاب بر اساس ترکیب',
+  )!;
+  (select.props.onChange as (event: unknown) => void)({
+    target: { value: 'کودک با تخت' },
+  });
+  expect(onSelect).toHaveBeenCalledWith(
+    testRows.map((row) =>
+      compositionSelectionKey(row.id, row.prices[0]!.roomCode),
+    ),
+  );
+});

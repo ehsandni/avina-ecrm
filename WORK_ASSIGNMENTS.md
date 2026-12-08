@@ -1,3 +1,7 @@
+## Package child supplement pricing (PC-A, 2026-12-08)
+
+Independent hotel child tariffs, group selection and website per-passenger publication on `codex/pc-a-package-child-room-pricing`.
+
 ## PASSPORT-AGE-LABEL-1208 — PC-A
 
 Reserve the Sales passenger-row age label, its passport-fill regression, and the dependent assistant workflow fingerprint from develop a55723362. Use the booked age category while the trip date is pending. User authorizes merging into develop. No schema, dependency, or deployment changes.

@@ -87,3 +87,24 @@ describe('Nora occupancy import rows', () => {
     expect(occupancyImportRows([header, r]).issues).toHaveLength(1);
   });
 });
+
+it.each(['CHD W BED', 'CHD NO BED'])(
+  'imports a zero-priced standalone %s row',
+  (label) => {
+    const values = row();
+    Object.assign(values, {
+      5: '0',
+      6: '1',
+      8: label,
+      9: '2 تا کمتر از 12 سال',
+      13: '0',
+    });
+    const result = occupancyImportRows([header, values]);
+    expect(result.issues).toEqual([]);
+    expect(result.rows[0]).toMatchObject({
+      adults: 0,
+      composition: label,
+      amount: '0',
+    });
+  },
+);
