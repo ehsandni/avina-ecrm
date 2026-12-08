@@ -152,6 +152,7 @@ export function AccountingJournalLines({
   compact?: boolean;
   currencyFields?: { visible: boolean; onToggle: () => void } | undefined;
 }) {
+  const revealedLine = useRef<string | undefined>(undefined);
   const initialIndex = initialLineId
     ? rows.findIndex((row) => row.id === initialLineId)
     : initialContract
@@ -921,6 +922,22 @@ export function AccountingJournalLines({
               return (
                 <tr
                   key={row.id ?? index}
+                  ref={
+                    row.id && row.id === initialLineId
+                      ? (element) => {
+                          if (
+                            element &&
+                            revealedLine.current !== initialLineId
+                          ) {
+                            revealedLine.current = initialLineId;
+                            element.scrollIntoView({
+                              block: 'nearest',
+                              inline: 'nearest',
+                            });
+                          }
+                        }
+                      : undefined
+                  }
                   onDoubleClick={showEditor}
                   onKeyDown={(e) => {
                     if (e.target === e.currentTarget && e.key === 'Enter') {

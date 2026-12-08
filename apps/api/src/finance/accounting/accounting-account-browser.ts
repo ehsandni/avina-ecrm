@@ -61,6 +61,28 @@ function dimension(axis: string) {
   return { join: Prisma.empty, key: value, code: value, title: value };
 }
 
+// Each pin constrains the same journal line independently of the displayed axis.
+function pinnedAxes(query: Record<string, string>) {
+  return Object.entries(query)
+    .filter(([field]) => field.startsWith('pin_'))
+    .map(([field, value]) => {
+      const axis = field.slice(4);
+      if (axis === 'CURRENCY' || axis === 'TRACKING')
+        return sql`${dimension(axis).key} = ${v.text(value, 160, true)}`;
+      const id = v.uuid(value);
+      if (axis.startsWith('TYPE:'))
+        return sql`EXISTS (SELECT 1 FROM accounting_details pinned WHERE pinned."bookId"=j."bookId" AND pinned.id=${id}::uuid AND pinned."typeId"=${v.uuid(axis.slice(5))}::uuid AND pinned.id IN (${journalDetailSql}))`;
+      if (axis === 'STRUCTURE')
+        return sql`${id}::uuid IN (grp.id,gl.id,sub.id)`;
+      if (axis === 'DETAIL') return sql`${id}::uuid IN (${journalDetailSql})`;
+      if (Object.hasOwn(detailLevels, axis))
+        return sql`${detailLevels[axis]} = ${id}::uuid`;
+      if (Object.hasOwn(hierarchy, axis))
+        return sql`${hierarchy[axis as keyof typeof hierarchy]}.id = ${id}::uuid`;
+      return v.invalid('سطح گزارش معتبر نیست.');
+    });
+}
+
 // Only a persisted article-to-effect link assigns a posted daily line to a contract.
 export function articleSourceConditions(query: Record<string, string>) {
   const conditions: Prisma.Sql[] = [];
@@ -189,6 +211,7 @@ export async function readAccountBrowser(
       : undefined;
   const movement = sql`j."documentDate">=${from} AND NOT ${openingVoucher}`;
   const filters = [
+    ...pinnedAxes(query),
     ...(linkedEffect
       ? [legacy ? sql`(${linkedEffect} OR ${legacy})` : linkedEffect]
       : []),
@@ -248,7 +271,7 @@ export async function readAccountBrowser(
           sql`(strpos(lower(${title}),lower(${search}))>0 OR strpos(lower(${code}),lower(${search}))>0)`,
         ]
       : []),
-    ...(drill ? [sql`${key}=${drill} AND ${movement}`] : []),
+    ...(drill ? [sql`${key}=${drill}`] : []),
   ];
   const source = sql`FROM accounting_journals j
     JOIN accounting_books b ON b.id=j."bookId"
@@ -263,6 +286,31 @@ export async function readAccountBrowser(
   if (fullExport && page !== 1) v.invalid('صفحه خروجی کامل باید یک باشد.');
   const pageSize = fullExport ? 2000 : 50;
   const pagination = sql`LIMIT ${pageSize + 1} OFFSET ${(page - 1) * pageSize}`;
+  const lineColumns = {
+    number: sql`number`,
+    reference: sql`reference`,
+    auxiliary: sql`auxiliary`,
+    header: sql`header`,
+    position: sql`position+1`,
+    account: sql`account`,
+    description: sql`description`,
+    debit: sql`debit`,
+    credit: sql`credit`,
+    currency: sql`COALESCE(currency,"baseCurrency")`,
+    foreignAmount: sql`"foreignAmount"`,
+    rate: sql`rate`,
+    trackingNumber: sql`"trackingNumber"`,
+    checkNumber: sql`"checkNumber"`,
+  };
+  const lineFilters = Object.entries(lineColumns).flatMap(([field, column]) => {
+    const value = query['line_' + field];
+    if (!value) return [];
+    if (['debit', 'credit', 'foreignAmount', 'rate'].includes(field))
+      return [sql`(${column})::numeric=${v.decimal(value)}::numeric`];
+    return [
+      sql`strpos(lower((${column})::text),lower(${v.text(value, 160, true)}))>0`,
+    ];
+  });
   const lines = drill
     ? await tx.$queryRaw<
         {
@@ -283,17 +331,47 @@ export async function readAccountBrowser(
           checkNumber: string | null;
           details: (string | null)[];
           description: string;
+          header: string;
+          reference: string | null;
+          auxiliary: string | null;
+          running: string;
+          records: number;
           debit: string;
           credit: string;
         }[]
       >(sql`
-    SELECT l.id,j.id AS "journalId",j.number,j."documentDate" AS date,l.description,l.position, concat(sub.code,' — ',sub.title) AS account,l.currency,trim_scale(l."foreignAmount")::text AS "foreignAmount",trim_scale(l.rate)::text AS rate,
+    WITH activity AS (SELECT l.id,j.id AS "journalId",j.number,j."documentDate" AS date,l.description,l.position,
+      j.description AS header,b."baseCurrency",j.reference,j.attributes->>'auxiliaryNumber' AS auxiliary,${movement} AS movement,
+      trim_scale(sum(l.debit-l.credit) OVER(ORDER BY CASE WHEN ${openingVoucher} THEN 0 ELSE 1 END,j."documentDate",j.number,j.id,l.position,l.id))::text AS running, concat(sub.code,' — ',sub.title) AS account,l.currency,trim_scale(l."foreignAmount")::text AS "foreignAmount",trim_scale(l.rate)::text AS rate,
       l.attributes->>'trackingNumber' AS "trackingNumber",l.attributes->>'trackingDate' AS "trackingDate",
       eff."contractId",eff.kind,(eff."occurredAt" AT TIME ZONE 'Asia/Tehran')::date::text AS "operationDate",ck.number AS "checkNumber",
       ARRAY[${journalDetailSql}]::text[] AS details,
-      trim_scale(l.debit)::text AS debit,trim_scale(l.credit)::text AS credit ${source}
-    ORDER BY j."documentDate",j.number,j.id,l.position ${pagination}`)
+      trim_scale(l.debit)::text AS debit,trim_scale(l.credit)::text AS credit ${source})
+    SELECT *,count(*) OVER()::int AS records FROM activity WHERE movement ${lineFilters.length ? sql`AND ${Prisma.join(lineFilters, ' AND ')}` : Prisma.empty}
+    ORDER BY date,number,"journalId",position,id ${pagination}`)
     : [];
+  const groupColumns = {
+    code: sql`f.code`,
+    title: sql`f.title`,
+    debit: sql`f.debit`,
+    credit: sql`f.credit`,
+    debitBalance: sql`greatest(f.balance,0)`,
+    creditBalance: sql`greatest(-f.balance,0)`,
+  };
+  const groupFilters = Object.entries(groupColumns).flatMap(
+    ([name, column]) => {
+      const raw = query['column_' + name];
+      if (!raw) return [];
+      return name === 'code' || name === 'title'
+        ? [sql`strpos(lower(${column}),lower(${v.text(raw, 160, true)})) > 0`]
+        : [sql`${column} = ${v.decimal(raw)}::numeric`];
+    },
+  );
+  const sort =
+    query.sort && Object.hasOwn(groupColumns, query.sort)
+      ? groupColumns[query.sort as keyof typeof groupColumns]
+      : groupColumns.code;
+  const direction = query.desc === 'true' ? sql`DESC` : sql`ASC`;
   const rows = drill
     ? []
     : await tx.$queryRaw<
@@ -301,18 +379,27 @@ export async function readAccountBrowser(
           key: string;
           code: string;
           title: string;
+          records: number;
+          totalDebit: string;
+          totalCredit: string;
+          totalDebitBalance: string;
+          totalCreditBalance: string;
           opening: string;
           debit: string;
           credit: string;
           balance: string;
         }[]
       >(sql`
-    SELECT ${key} AS key,${code} AS code,${title} AS title,
-      trim_scale(sum(CASE WHEN j."documentDate"<${from} OR ${openingVoucher} THEN l.debit-l.credit ELSE 0 END))::text AS opening,
-      trim_scale(sum(CASE WHEN ${movement} THEN l.debit ELSE 0 END))::text AS debit,
-      trim_scale(sum(CASE WHEN ${movement} THEN l.credit ELSE 0 END))::text AS credit,
-      trim_scale(sum(l.debit-l.credit))::text AS balance ${source}
-    GROUP BY 1,2,3 ORDER BY 2,3,1 ${pagination}`);
+    WITH groups AS (SELECT ${key} AS key,${code} AS code,${title} AS title,
+      sum(CASE WHEN j."documentDate"<${from} OR ${openingVoucher} THEN l.debit-l.credit ELSE 0 END) AS opening,
+      sum(CASE WHEN ${movement} THEN l.debit ELSE 0 END) AS debit,
+      sum(CASE WHEN ${movement} THEN l.credit ELSE 0 END) AS credit,
+      sum(l.debit-l.credit) AS balance ${source} GROUP BY 1,2,3),
+    filtered AS (SELECT * FROM groups f ${groupFilters.length ? sql`WHERE ${Prisma.join(groupFilters, ' AND ')}` : Prisma.empty})
+    SELECT key,code,title,trim_scale(opening)::text AS opening,trim_scale(debit)::text AS debit,trim_scale(credit)::text AS credit,trim_scale(balance)::text AS balance,
+      count(*) OVER()::int AS records, trim_scale(sum(debit) OVER())::text AS "totalDebit", trim_scale(sum(credit) OVER())::text AS "totalCredit",
+      trim_scale(sum(greatest(balance,0)) OVER())::text AS "totalDebitBalance", trim_scale(sum(greatest(-balance,0)) OVER())::text AS "totalCreditBalance"
+    FROM filtered f ORDER BY ${sort} ${direction},f.code,f.title,key ${pagination}`);
   if (fullExport && Math.max(lines.length, rows.length) > pageSize)
     v.invalid('بیش از ۲۰۰۰ ردیف در خروجی است. بازه یا فیلتر را محدود کنید.');
   const authorized = new Map(
@@ -330,7 +417,26 @@ export async function readAccountBrowser(
     page,
     pageSize,
     hasNext: Math.max(lines.length, rows.length) > pageSize,
-    rows: rows.slice(0, pageSize),
+    total: rows[0]?.records ?? lines[0]?.records ?? 0,
+    totals: rows[0]
+      ? [
+          rows[0].totalDebit,
+          rows[0].totalCredit,
+          rows[0].totalDebitBalance,
+          rows[0].totalCreditBalance,
+        ]
+      : [],
+    rows: rows
+      .slice(0, pageSize)
+      .map(({ key, code, title, opening, debit, credit, balance }) => ({
+        key,
+        code,
+        title,
+        opening,
+        debit,
+        credit,
+        balance,
+      })),
     lines: lines.slice(0, pageSize).map(({ contractId: id, ...line }) => ({
       ...line,
       contractNumber: id ? (authorized.get(id) ?? null) : null,

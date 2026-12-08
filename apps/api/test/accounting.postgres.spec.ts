@@ -6510,6 +6510,28 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
         ],
       });
       const movements = await service.readJournal(book.id, later.id, maker);
+      const pinned = { axis, pin_SUBSIDIARY: secondAccount.id };
+      expect(await browse(pinned)).toMatchObject({
+        total: 1,
+        rows: [{ key: detail.id, debit: '25', credit: '0' }],
+      });
+      expect(await browse({ ...pinned, selectedKey: detail.id })).toMatchObject(
+        {
+          total: 1,
+          lines: [
+            { journalId: later.id, id: movements.lines[0]!.id, running: '25' },
+          ],
+        },
+      );
+      expect(
+        await browse({
+          axis: 'CURRENCY',
+          pin_SUBSIDIARY: secondAccount.id,
+          [`pin_${axis}`]: detail.id,
+        }),
+      ).toMatchObject({
+        rows: [{ debit: '25', credit: '0' }],
+      });
       expect(await browse({ axis, selectedKey: detail.id })).toMatchObject({
         lines: [
           {
