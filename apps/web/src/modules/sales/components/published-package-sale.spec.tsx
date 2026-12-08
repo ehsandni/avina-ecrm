@@ -308,3 +308,59 @@ it('selects a priced double with an extra child bed, then quotes both currencies
   expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('with-bed');
   expect(state.contractPrices).toEqual(withBed.prices);
 });
+
+it('synchronizes combined-stay room types and occupants for the selected room only', async () => {
+  const combined = {
+    ...price,
+    stays: [
+      {
+        hotelId: price.hotelId,
+        hotelName: price.hotelName,
+        cityId: 'city',
+        checkIn: price.checkIn,
+        checkOut: price.checkOut,
+        roomTypeId: 'room',
+        roomTypeName: 'Standard',
+        roomCode: price.roomCode,
+      },
+      {
+        hotelId: 'second',
+        hotelName: 'Second',
+        cityId: 'city2',
+        checkIn: price.checkOut,
+        checkOut: '2026-10-10',
+        roomTypeId: 'second-suite',
+        roomTypeName: 'Suite',
+        roomCode: price.roomCode,
+      },
+    ],
+  };
+  hooks.fetch.mockResolvedValue({ data: [combined] });
+  state = {
+    ...state,
+    hotel: {
+      ...state.hotel,
+      additionalStays: [
+        {
+          hotelId: 'second',
+          hotelNameSnapshot: 'Second',
+          cityId: 'city2',
+          checkInDate: price.checkOut,
+          checkOutDate: '2026-10-10',
+          rooms: [{ ...state.hotel.rooms![0]!, roomTypeId: 'old-type' }],
+        },
+      ],
+    },
+  };
+  render();
+  await Promise.resolve();
+  const picker = allElements(render()).find(
+    (n) => n.type === PublishedRoomFares,
+  )!;
+  (picker.props.onPick as (rate: typeof combined) => void)(combined);
+  expect(state.hotel.additionalStays?.[0]?.rooms?.[0]).toMatchObject({
+    roomTypeId: 'second-suite',
+    adults: 2,
+    childAges: [],
+  });
+});
