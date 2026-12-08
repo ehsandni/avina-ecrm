@@ -2,6 +2,10 @@
 
 Independent hotel child tariffs, group selection and website per-passenger publication on `codex/pc-a-package-child-room-pricing`.
 
+## Sales passenger age label after passport scan (PC-A, 2026-12-08)
+
+Passenger rows retain their booked adult, child, or infant label after passport entry while the trip date is pending. With a trip date, the displayed age category uses the existing age-at-travel calculation.
+
 ## Tour workbook empty cells (PC-A, 2026-12-07)
 
 The shared charter and floating tour reader consumes self-closing worksheet cells and rows without taking values from their neighbors. Excel-formatted blank cells in merged price blocks import without a false merge error. Actual overlapping merges and hidden values still fail validation.

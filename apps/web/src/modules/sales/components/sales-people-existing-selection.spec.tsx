@@ -43,6 +43,7 @@ vi.mock('@/modules/customers/public/entry', async (original) => ({
         {props.rows.map((row) => (
           <div key={row.key} data-row={row.key}>
             {row.labelAction}
+            {row.role}
             {row.actions}
           </div>
         ))}
@@ -151,8 +152,8 @@ it('opens selection at the clicked passenger row and hydrates authorized saved i
   expect(render()).not.toContain('data-testid="existing-person-search"');
 });
 
-it('applies reviewed passport fields to only the selected international passenger', () => {
-  render({
+it('applies scanned fields only to the selected passenger and keeps their booked age label until the travel date is set', () => {
+  const form: SalesFormState = {
     ...state,
     firstPassengerIsCustomer: false,
     originCountryId: 'iran',
@@ -160,8 +161,14 @@ it('applies reviewed passport fields to only the selected international passenge
     destinationCountryId: 'turkey',
     destinationCountryCode: 'TR',
     serviceKinds: ['FLIGHT'],
-    passengerComposition: { adults: 2, children: 0, infants: 0 },
-  });
+    departureDate: '',
+    passengerComposition: { adults: 1, children: 1, infants: 0 },
+  };
+  render(form);
+  const ageColumn = (row: number) =>
+    renderToStaticMarkup(<>{fixture.rows[row]!.role}</>);
+  const bookedLabel = ageColumn(1);
+  expect(bookedLabel).toContain('کودک');
   const scans = fixture.scans;
   expect(scans).toHaveLength(2);
   expect(change).not.toHaveBeenCalled();
@@ -178,4 +185,8 @@ it('applies reviewed passport fields to only the selected international passenge
   scans[1]!(fields);
   expect(draft?.rows.p1?.values).toMatchObject({ ...fields, gender: 'F' });
   expect(draft?.rows.p0?.values.passportNumber || '').toBe('');
+  render(form);
+  expect(ageColumn(1)).toBe(bookedLabel);
+  render({ ...form, departureDate: '2027-09-14' });
+  expect(ageColumn(1)).toContain('بزرگسال');
 });
