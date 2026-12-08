@@ -1,3 +1,7 @@
+## PUBLISHED-INFANT-AGE-1208 / PC-A
+
+Reserve the published package sale room picker, its regression and dependent workflow fingerprint on develop c6c7b14cf. User authorizes develop merge.
+
 ## BALANCE-REFERENCE-1208 / PC-D
 
 Verified live report combinations and implemented detail type mode, additional filters and separate opening movement. No schema change.

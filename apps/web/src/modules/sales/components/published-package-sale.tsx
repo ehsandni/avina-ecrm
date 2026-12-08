@@ -268,6 +268,7 @@ export function PublishedPackageSale({
                 onPick={(picked) => {
                   const composition = packageRoomIdentity(picked.roomCode);
                   if (!composition) return;
+                  const previousAges = [...room.childAges];
                   setChoices((current) => ({
                     ...current,
                     [index]: tariffKey(picked),
@@ -279,39 +280,44 @@ export function PublishedPackageSale({
                       roomTypeNameSnapshot: picked.roomTypeName,
                       roomCategory: undefined,
                       adults: composition.adults,
-                      childAges: composition.childAges.map(
-                        (band, childIndex) => {
-                          const age = room.childAges[childIndex];
-                          return age != null &&
+                      childAges: composition.childAges.map((band) => {
+                        const index = previousAges.findIndex(
+                          (age) =>
+                            age != null &&
                             age >= band.min &&
-                            age < band.maxExclusive
-                            ? age
-                            : null;
-                        },
-                      ),
+                            age < band.maxExclusive &&
+                            age < 2 === band.maxExclusive <= 2,
+                        );
+                        if (index >= 0)
+                          return previousAges.splice(index, 1)[0]!;
+                        // Use the tariff band for quoting until passenger details are entered.
+                        return band.maxExclusive <= 2 ? band.min : null;
+                      }),
                     },
                     picked,
                   );
                 }}
               />
-              {identity?.childAges.map((band, childIndex) => (
-                <PassengerAgeField
-                  key={childIndex}
-                  label={`سن کودک ${childIndex + 1}`}
-                  allowedAges={Array.from(
-                    { length: band.maxExclusive - band.min },
-                    (_, i) => band.min + i,
-                  )}
-                  value={room.childAges[childIndex] ?? null}
-                  onChange={(age) =>
-                    updateRoom(index, {
-                      childAges: room.childAges.map((old, i) =>
-                        i === childIndex ? age : old,
-                      ),
-                    })
-                  }
-                />
-              ))}
+              {identity?.childAges.map((band, childIndex) =>
+                band.maxExclusive <= 2 ? null : (
+                  <PassengerAgeField
+                    key={childIndex}
+                    label={`سن کودک ${childIndex + 1}`}
+                    allowedAges={Array.from(
+                      { length: band.maxExclusive - band.min },
+                      (_, i) => band.min + i,
+                    )}
+                    value={room.childAges[childIndex] ?? null}
+                    onChange={(age) =>
+                      updateRoom(index, {
+                        childAges: room.childAges.map((old, i) =>
+                          i === childIndex ? age : old,
+                        ),
+                      })
+                    }
+                  />
+                ),
+              )}
             </div>
           );
         })}

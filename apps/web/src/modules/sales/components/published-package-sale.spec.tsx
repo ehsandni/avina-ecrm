@@ -277,7 +277,7 @@ function allElements(
   return [node, ...allElements(node.props.children as ReactModule.ReactNode)];
 }
 
-it('selects a priced double with an extra child bed, then quotes both currencies after entering the child age', async () => {
+it('selects a priced double with an extra child bed, then adds an infant without another age field', async () => {
   const withBed = {
     ...price,
     publicationId: 'with-bed',
@@ -288,7 +288,20 @@ it('selects a priced double with an extra child bed, then quotes both currencies
       board: 'BB · کودک با تخت',
     }),
   };
-  hooks.fetch.mockResolvedValue({ data: [price, withBed] });
+  const withInfant = {
+    ...withBed,
+    publicationId: 'with-infant',
+    roomCode: packageRoomCode({
+      roomTypeId: 'room',
+      adults: 2,
+      childAges: [
+        { min: 2, maxExclusive: 12 },
+        { min: 0, maxExclusive: 2 },
+      ],
+      board: 'BB · child bed + infant',
+    }),
+  };
+  hooks.fetch.mockResolvedValue({ data: [price, withBed, withInfant] });
   state = {
     ...state,
     roomDrivenGuests: true,
@@ -307,6 +320,20 @@ it('selects a priced double with an extra child bed, then quotes both currencies
   expect(state.passengerComposition).toMatchObject({ adults: 2, children: 1 });
   expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('with-bed');
   expect(state.contractPrices).toEqual(withBed.prices);
+  const updatedPicker = allElements(render()).find(
+    (node) => node.type === PublishedRoomFares,
+  )!;
+  (updatedPicker.props.onPick as (rate: typeof withInfant) => void)(withInfant);
+  const fields = allElements(render()).filter(
+    (node) => node.type === PassengerAgeField,
+  );
+  expect(fields.map((field) => field.props.value)).toEqual([7]);
+  expect(state.passengerComposition).toMatchObject({
+    adults: 2,
+    children: 1,
+    infants: 1,
+  });
+  expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('with-infant');
 });
 
 it('synchronizes combined-stay room types and occupants for the selected room only', async () => {
