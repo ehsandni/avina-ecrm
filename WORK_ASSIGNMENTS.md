@@ -1,3 +1,7 @@
+## PUBLISHED-INFANT-AGE-1208 / PC-A
+
+Reserve the published package sale room picker, its regression and dependent workflow fingerprint on develop c6c7b14cf. User authorizes develop merge.
+
 ## Inline hotel pack deletion (PC-A, 2026-12-08)
 
 Move pack removal into the existing pack selector using the versioned archive API on codex/pc-a-hotel-pack-inline-delete.

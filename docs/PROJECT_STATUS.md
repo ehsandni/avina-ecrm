@@ -1,3 +1,7 @@
+## Published package infant age (PC-A, 2026-12-08)
+
+Selecting a published infant fare uses its age band for room pricing without requiring a separate age choice. Child age selection and passenger birth-date validation remain in their existing workflows.
+
 ## Inline hotel pack deletion (PC-A, 2026-12-08)
 
 Move pack removal into the existing pack selector using the versioned archive API on codex/pc-a-hotel-pack-inline-delete.
