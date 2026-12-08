@@ -70,12 +70,18 @@ export function charterExcelSales(
       const hotel = hotels.find((hotel) => hotel.id === stay.hotelId);
       if (!hotel || hotel.cityId !== stay.cityId) fail('شهر هتل معتبر نیست.');
       const key = floatingHotelKey(stay.room);
-      const matches =
+      const namedMatches =
         hotel?.roomTypes.filter(
           (room) =>
             floatingHotelKey(room.name) === key ||
             floatingHotelKey(room.code) === key,
         ) ?? [];
+      const coded = namedMatches.filter(
+        (room) =>
+          floatingHotelKey(room.code.replace(/[_-]+/g, ' ')) === key ||
+          floatingHotelKey(room.code) === key,
+      );
+      const matches = coded.length === 1 ? coded : namedMatches;
       if (matches.length !== 1)
         fail(
           `نوع اتاق «${stay.room}» برای هتل «${stay.hotelName}» پیدا نشد یا مبهم است.`,

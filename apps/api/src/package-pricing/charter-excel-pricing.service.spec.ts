@@ -260,6 +260,26 @@ it('converts an already published version using buy rates without mutating its o
   ).rejects.toThrow();
 });
 
+it('keeps canonical room identity when the hotel already has duplicate display-name assignments', async () => {
+  const { service, directory } = fixture(
+    tour,
+    [],
+    [
+      { id: 'legacy', name: 'STD', code: 'OLD_CODE' },
+      { id: 'canonical', name: 'STD', code: 'STD' },
+    ],
+  );
+  const bytes = workbook();
+  const preview = await service.preview(tour.id, bytes, {}, actor);
+  await service.commit(tour.id, bytes, {}, preview.digest, actor);
+  expect(directory.assignImportedRoomTypes).not.toHaveBeenCalled();
+  expect(
+    (await service.catalog(tour)).every(
+      (sale) => sale.stays?.[0]?.roomTypeId === 'canonical',
+    ),
+  ).toBe(true);
+});
+
 it('previews an unassigned room without writing and publishes using the assigned room ID', async () => {
   const { service, directory, tx } = fixture(tour, [], []);
   const bytes = workbook();
