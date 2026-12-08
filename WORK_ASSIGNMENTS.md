@@ -1,3 +1,7 @@
+## ACCOUNT-REVIEW-1208 / PC-D / VERIFIED
+
+Delivered book-scoped multi-axis account review, scoped activity, full-journal navigation and regression coverage on codex/pc-d-account-review-navigation-1208.
+
 ## BALANCE-REFERENCE-1208 / PC-D
 
 Verified live report combinations and implemented detail type mode, additional filters and separate opening movement. No schema change.

@@ -1,3 +1,7 @@
+## Account review navigation (PC-D, 2026-12-08)
+
+The right-hand axis search distinguishes choosing an independent report from pinning a selected row. Pins apply to the same posted line across grouping, filtering, pagination, export and turnover. A movement opens its complete book-scoped journal with the original line selected. Database coverage includes independently configured detail levels 7, 8 and 12. Read-only reference navigation and a synthetic Chrome drill through a repeated journal number verified the path. No migration.
+
 ## Trial balance reference verification (PC-D, 2026-12-08)
 
 Live, read-only report runs covered two-, four-, six-, and eight-column results, reordered levels and a three-level combination, grouping by person detail type, opening as a separate column, and posted-only filtering. Rubi supports detail-level and detail-type priority modes, document-number ranges, status selection, four text match operators, and separate opening movement. The active fiscal context governs the report. Cross-year movement was observed in the reference and requires reconciliation of prior-year turnover and carried opening before implementation.
