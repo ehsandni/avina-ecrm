@@ -536,7 +536,22 @@ export class CharterExcelPricingService {
       if (missingRooms.size) {
         const assigned = await this.directory.assignImportedRoomTypes(
           tx,
-          [...missingRooms.values()],
+          [...missingRooms.values()].map((room) => ({
+            ...room,
+            context: rows
+              .flatMap((row) =>
+                row.stays.some(
+                  (stay) =>
+                    stay.hotelId === room.hotelId &&
+                    stay.room.trim() === room.name,
+                )
+                  ? [
+                      `ردیف ${row.sourceRows.join('، ')}؛ هتل ${row.stays.find((stay) => stay.hotelId === room.hotelId)!.hotelName}`,
+                    ]
+                  : [],
+              )
+              .join(' / '),
+          })),
           actor.userId,
         );
         for (const [index, [temporaryId, { hotelId }]] of [

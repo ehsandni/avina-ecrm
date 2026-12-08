@@ -1,4 +1,8 @@
 {
+  ". کد نوع اتاق موردنظر را در ستون room وارد کنید.": ". Enter the required room type code in the room column.",
+  "» چند تعریف فعال وجود دارد:": " has multiple active definitions:",
+  "» غیرفعال است. در اطلاعات پایه فعالش کنید یا کد یک نوع اتاق فعال را در ستون room وارد کنید.": " is inactive. Activate it in master data or enter an active room type code in the room column.",
+  "برای نوع اتاق «": "For room type ",
   "تکمیل با تصویر گذرنامه برای": "Fill from passport photo for",
   "تکمیل با تصویر گذرنامه": "Fill from passport photo",
   "نمونهٔ گذرنامه با کادر قرمز دور دو خط پایین صفحهٔ مشخصات": "Sample passport with a red outline around the two machine-readable lines",

@@ -485,6 +485,42 @@ describe('public travel reference boundary', () => {
   });
 });
 
+it('prefers the canonical room code over duplicate display names without changing either record', async () => {
+  const createMany = vi.fn();
+  const upsert = vi.fn();
+  const catalog = [
+    {
+      id: 'legacy',
+      code: 'ROOM_TYPE_OLD',
+      name: 'STANDARD ROOM',
+      englishName: null,
+      isActive: true,
+    },
+    {
+      id: 'canonical',
+      code: 'STANDARD_ROOM',
+      name: 'STANDARD ROOM',
+      englishName: 'STANDARD ROOM',
+      isActive: true,
+    },
+  ];
+  const tx = {
+    $queryRaw: vi.fn(),
+    masterRoomType: { findMany: vi.fn().mockResolvedValue(catalog), upsert },
+    masterHotelRoomType: { createMany },
+  };
+  const directory = new MasterTravelDirectory({} as never);
+  expect(
+    await directory.assignImportedRoomTypes(
+      tx as never,
+      [{ hotelId: 'hotel', name: 'STANDARD ROOM' }],
+      'operator',
+    ),
+  ).toEqual([{ id: 'canonical' }]);
+  expect(upsert).not.toHaveBeenCalled();
+  expect(catalog).toHaveLength(2);
+});
+
 it('reuses active room types and links a newly imported type only once per name', async () => {
   const upsert = vi.fn().mockResolvedValue({
     id: 'new-room',

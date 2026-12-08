@@ -603,6 +603,24 @@ function combineConfiguredRows(
 ): FloatingTourSaleRow {
   const nights = options.destinationNights!;
   const first = rows[0];
+  const sourceRows = [...new Set(rows.flatMap((row) => row.sourceRows))].join(
+    ', ',
+  );
+  if (rows.length !== nights.length)
+    return fail(
+      `Row ${sourceRows}: این ترکیب ${rows.length} هتل دارد، ولی در فرم ${nights.length} اقامت مشخص شده است.`,
+    );
+  if (
+    first &&
+    rows.some(
+      (row) =>
+        JSON.stringify(row.prices) !== JSON.stringify(first.prices) ||
+        JSON.stringify(row.commission) !== JSON.stringify(first.commission),
+    )
+  )
+    return fail(
+      `Row ${sourceRows}: قیمت مشترک اقامت‌ها یکسان نیست؛ ستون‌های قیمت این ترکیب را در اکسل یکپارچه ادغام کنید.`,
+    );
   if (
     !first ||
     nights.length < 2 ||
@@ -615,11 +633,10 @@ function combineConfiguredRows(
         row.startsOn !== first.startsOn ||
         JSON.stringify(row.prices) !== JSON.stringify(first.prices) ||
         JSON.stringify(row.commission) !== JSON.stringify(first.commission),
-    ) ||
-    new Set(rows.map((row) => row.stays[0]!.cityId)).size !== nights.length
+    )
   )
     return fail(
-      `Row ${[...new Set(rows.flatMap((row) => row.sourceRows))].join(', ')}: تعداد مقصدها، شب‌ها، شهر هتل‌ها و قیمت مشترک تور ترکیبی را بررسی کنید.`,
+      `Row ${sourceRows}: مجموع شب‌های اقامت ${nights.join(' + ')} باید با ${options.nights} شب فرم برابر باشد و تاریخ حرکت هتل‌ها یکسان باشد.`,
     );
   return {
     ...first,

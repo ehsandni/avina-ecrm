@@ -260,6 +260,31 @@ it('converts an already published version using buy rates without mutating its o
   ).rejects.toThrow();
 });
 
+it('keeps canonical room identity when the hotel already has duplicate display-name assignments', async () => {
+  const { service, directory } = fixture(
+    tour,
+    [],
+    [
+      { id: 'legacy', name: 'STD', code: 'OLD_CODE' },
+      { id: 'canonical', name: 'STD', code: 'STD' },
+    ],
+  );
+  const bytes = workbook();
+  const preview = await service.preview(tour.id, bytes, {}, actor);
+  await service.commit(tour.id, bytes, {}, preview.digest, actor);
+  expect(directory.assignImportedRoomTypes).not.toHaveBeenCalled();
+  expect(
+    matchingPublishedRooms(await service.catalog(tour), {
+      hotelId: 'hotel',
+      roomTypeId: 'canonical',
+      checkIn: tour.startsOn,
+      checkOut: tour.endsOn,
+      adults: 2,
+      childAges: [],
+    }),
+  ).toHaveLength(1);
+});
+
 it('previews an unassigned room without writing and publishes using the assigned room ID', async () => {
   const { service, directory, tx } = fixture(tour, [], []);
   const bytes = workbook();
@@ -272,7 +297,13 @@ it('previews an unassigned room without writing and publishes using the assigned
   await service.commit(tour.id, bytes, {}, preview.digest, actor);
   expect(directory.assignImportedRoomTypes).toHaveBeenCalledExactlyOnceWith(
     tx,
-    [{ hotelId: 'hotel', name: 'STD' }],
+    [
+      expect.objectContaining({
+        hotelId: 'hotel',
+        name: 'STD',
+        context: expect.stringContaining('ردیف'),
+      }),
+    ],
     actor.userId,
   );
   expect(
