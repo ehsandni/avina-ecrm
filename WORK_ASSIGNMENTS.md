@@ -14036,3 +14036,7 @@ Reserved passenger-row scan placement, OCR recovery, and regression tests on cod
 ## KUL-PENANG-IMPORT-1208 — PC-A
 
 Reserve canonical room-code matching and row/hotel diagnostics in the Master Data imported-room operation and its charter caller. Test the supplied workbook locally without committing its commercial data. Preserve inactive records and actual hotel cities; owner accepts Singapore/Penang combinations. Base 299736f3c. User authorizes develop merge and safe server deployment; no schema/dependency changes.
+
+## SALES-FARE-PICKER-1208 — PC-A
+
+Reserve published package room fare selector and authoritative tariff transition UI. Match website double-pair and companion limits while retaining versioned server quotes and guest age validation. No dependency or schema changes; user authorizes develop merge.

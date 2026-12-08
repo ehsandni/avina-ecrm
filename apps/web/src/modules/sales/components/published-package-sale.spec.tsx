@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type * as ReactModule from 'react';
-import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { PublishedRoomFares } from './published-room-fares';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { PassengerAgeField } from './passenger-age-field';
 import { packageRoomCode } from '@nora/contracts';
@@ -297,13 +297,9 @@ it('selects a priced double with an extra child bed, then quotes both currencies
   render();
   await Promise.resolve();
   const picker = allElements(render()).find(
-    (n) => n.type === NativeSearchSelect,
+    (n) => n.type === PublishedRoomFares,
   )!;
-  (picker.props.onChange as (e: unknown) => void)({
-    target: {
-      value: JSON.stringify([withBed.publicationId, withBed.roomCode]),
-    },
-  });
+  (picker.props.onPick as (rate: typeof withBed) => void)(withBed);
   const age = allElements(render()).find((n) => n.type === PassengerAgeField)!;
   expect(age.props.allowedAges).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   (age.props.onChange as (age: number) => void)(7);

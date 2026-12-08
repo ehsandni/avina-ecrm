@@ -11156,3 +11156,7 @@ The passenger row header provides the scan action. The OCR reader isolates the m
 ## Charter workbook room matching — 2026-12-08
 
 Imported room assignment prefers a unique active canonical code over duplicated display names. Remaining ambiguous/inactive references name the affected hotel, source rows and available codes. Existing room records and hotel cities remain unchanged.
+
+## Sales package fare selection — 2026-12-08
+
+Room-level rate tiles replace the ready-composition dropdown. Each change resolves an existing published tariff and preserves authoritative pricing, age bands and immutable publication identity.

@@ -371,6 +371,8 @@
   "تخصیص سال مالی در سوابق استفاده شده و قابل حذف نیست.": "The fiscal year allocation is referenced by existing records and cannot be removed.",
   "ایجاد زیرمجموعه مجاز نیست": "Child account creation is not available",
   "عملیات ساختار حساب": "Account structure actions",
+  "کم‌کردن": "Decrease",
+  "بدون تخت": "Without bed",
   ". کد نوع اتاق موردنظر را در ستون room وارد کنید.": ". Enter the required room type code in the room column.",
   "» چند تعریف فعال وجود دارد:": " has multiple active definitions:",
   "» غیرفعال است. در اطلاعات پایه فعالش کنید یا کد یک نوع اتاق فعال را در ستون room وارد کنید.": " is inactive. Activate it in master data or enter an active room type code in the room column.",

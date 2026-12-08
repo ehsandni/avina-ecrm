@@ -7,7 +7,6 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   matchingPublishedRooms,
   packageRoomIdentity,
-  packageRoomTitle,
   salesHotelRoomSummary,
   publishedSaleTotals,
   type PackagePublishedSaleV1,
@@ -19,6 +18,7 @@ import {
 } from '../model/sales-form';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { PublishedRoomFares } from './published-room-fares';
 import { PassengerAgeField } from './passenger-age-field';
 import { withRoomDrivenGuests } from '../model/contract-guest-stays';
 
@@ -97,7 +97,7 @@ export function PublishedPackageSale({
     loadedTourId === tourId
       ? catalog.filter(
           (rate) =>
-            !rate.stays?.length &&
+            combinedSaleMatchesState(rate, state) &&
             rate.hotelId === state.hotel.hotelId &&
             rate.checkIn === state.hotel.checkIn &&
             rate.checkOut === state.hotel.checkOut &&
@@ -120,6 +120,21 @@ export function PublishedPackageSale({
           ...salesHotelRoomSummary(next),
           roomTypeId: next[0]?.roomTypeId ?? '',
           rooms: next,
+          additionalStays: current.hotel.additionalStays?.map((stay) => ({
+            ...stay,
+            rooms: next.map((room) => ({
+              ...room,
+              roomTypeId:
+                stay.rooms?.find((value) => value.ordinal === room.ordinal)
+                  ?.roomTypeId ??
+                stay.rooms?.[0]?.roomTypeId ??
+                room.roomTypeId,
+              roomTypeNameSnapshot:
+                stay.rooms?.find((value) => value.ordinal === room.ordinal)
+                  ?.roomTypeNameSnapshot ??
+                stay.rooms?.[0]?.roomTypeNameSnapshot,
+            })),
+          })),
         },
       });
     });
@@ -228,56 +243,32 @@ export function PublishedPackageSale({
               key={room.ordinal}
               className="grid gap-3 rounded-lg border p-3"
             >
-              <label>
-                ترکیب پکیج اتاق {index + 1}
-                <NativeSearchSelect
-                  value={rate ? tariffKey(rate) : ''}
-                  onChange={(event) => {
-                    const picked = singleHotelRates.find(
-                      (row) => tariffKey(row) === event.target.value,
-                    );
-                    const composition =
-                      picked && packageRoomIdentity(picked.roomCode);
-                    if (!picked || !composition) return;
-                    setChoices((current) => ({
-                      ...current,
-                      [index]: tariffKey(picked),
-                    }));
-                    updateRoom(index, {
-                      roomTypeId: composition.roomTypeId,
-                      roomTypeNameSnapshot: picked.roomTypeName,
-                      roomCategory: undefined,
-                      adults: composition.adults,
-                      childAges: composition.childAges.map(
-                        (band, childIndex) => {
-                          const age = room.childAges[childIndex];
-                          return age != null &&
-                            age >= band.min &&
-                            age < band.maxExclusive
-                            ? age
-                            : null;
-                        },
-                      ),
-                    });
-                  }}
-                >
-                  <option value="">انتخاب تعرفه پکیج</option>
-                  {singleHotelRates.map((row) => (
-                    <option key={tariffKey(row)} value={tariffKey(row)}>
-                      {row.roomTypeName} · {packageRoomTitle(row.roomCode)} ·{' '}
-                      {packageRoomIdentity(row.roomCode)?.board} ·{' '}
-                      {row.prices
-                        .map(
-                          (money) =>
-                            money.amount +
-                            ' ' +
-                            currencySymbol(money.currencyCode),
-                        )
-                        .join(' + ')}
-                    </option>
-                  ))}
-                </NativeSearchSelect>
-              </label>
+              <PublishedRoomFares
+                rates={singleHotelRates}
+                current={rate ?? selected[index]}
+                onPick={(picked) => {
+                  const composition = packageRoomIdentity(picked.roomCode);
+                  if (!composition) return;
+                  setChoices((current) => ({
+                    ...current,
+                    [index]: tariffKey(picked),
+                  }));
+                  updateRoom(index, {
+                    roomTypeId: composition.roomTypeId,
+                    roomTypeNameSnapshot: picked.roomTypeName,
+                    roomCategory: undefined,
+                    adults: composition.adults,
+                    childAges: composition.childAges.map((band, childIndex) => {
+                      const age = room.childAges[childIndex];
+                      return age != null &&
+                        age >= band.min &&
+                        age < band.maxExclusive
+                        ? age
+                        : null;
+                    }),
+                  });
+                }}
+              />
               {identity?.childAges.map((band, childIndex) => (
                 <PassengerAgeField
                   key={childIndex}
