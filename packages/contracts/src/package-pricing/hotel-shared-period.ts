@@ -11,7 +11,7 @@ export interface HotelRatePeriodV1 {
   rows: {
     hotelId: string;
     hotelName: string;
-    brokerId: string;
+    brokerId: string | null;
     brokerName: string;
     currency: string;
     roomRates: readonly HotelRoomRateV1[];
@@ -22,7 +22,7 @@ export interface SharedHotelCandidateV1 {
   key: string;
   hotelId: string;
   hotelName: string;
-  brokerId: string;
+  brokerId: string | null;
   brokerName: string;
   currency: string;
   sourceBatchIds: string[];

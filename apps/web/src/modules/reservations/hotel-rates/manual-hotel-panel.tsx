@@ -405,12 +405,14 @@ export function HotelCoefficients({
         </div>
       </div>
       <div className={styles.hotelSettings}>
-        <Lookup
-          kind="brokers"
-          label="کارگزار هتل"
-          value={row.broker}
-          onChange={(broker) => onChange({ broker })}
-        />
+        {row.broker && (
+          <Lookup
+            kind="brokers"
+            label="کارگزار هتل"
+            value={row.broker}
+            onChange={(broker) => onChange({ broker })}
+          />
+        )}
         <Choice
           label="ارز نرخ هتل"
           value={row.currency}

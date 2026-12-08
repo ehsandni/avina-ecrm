@@ -81,7 +81,8 @@ describe('manual hotel coefficient tables', () => {
     expect(html).toContain('قیمت پایه Land View');
     expect(html).not.toContain('قیمت پایه Sea View');
     expect(html).toContain('انتخاب نوع اتاق Sea View');
-    expect(html).toContain('data-source="brokers"');
+    expect(html).not.toContain('data-source="brokers"');
+    expect(html).not.toContain('��ѐ��� ���');
     expect(html).not.toContain('data-source="organizations"');
   });
   it('shows inline room type creation only when Master Data access is available', () => {
@@ -145,4 +146,19 @@ describe('manual hotel coefficient tables', () => {
     expect(html).toContain('برای حفظ نرخ‌های واردشده');
     expect(html).not.toContain('ضریب ترکیب اتاق');
   });
+});
+
+it('retains the editor for an existing broker-backed rate without requiring it for new rates', () => {
+  const html = renderToStaticMarkup(
+    <ManualHotelPanel
+      rows={[{ ...row, broker: { id: 'saved-broker', name: 'Saved broker' } }]}
+      hotelId="h1"
+      onChoose={() => {}}
+      onChange={() => {}}
+      checkIn="2026-10-01"
+      checkOut="2026-10-06"
+      onValidityChange={() => {}}
+    />,
+  );
+  expect(html).toContain('data-source="brokers"');
 });

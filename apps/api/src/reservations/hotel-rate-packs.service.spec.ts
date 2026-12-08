@@ -187,3 +187,48 @@ describe('versioned Reservations hotel rate packs', () => {
     );
   });
 });
+
+it('saves brokerless packs with real null references and keeps optional input validation', async () => {
+  const data = input();
+  const { brokerId: previous, ...row } = data.rows[0]!;
+  expect(previous).toBeTruthy();
+  const createBatch = vi.fn().mockResolvedValue({ id: randomUUID() });
+  const tx = {
+    reservationHotelRatePack: { create: vi.fn() },
+    reservationHotelRateBatch: { create: createBatch },
+    auditEvent: { create: vi.fn() },
+  };
+  const directory = {
+    cityReference: vi.fn(),
+    hotelRatePackReference: vi
+      .fn()
+      .mockResolvedValue({ hotelName: 'Hotel', brokerName: '' }),
+  };
+  const service = new HotelRatePacksService(
+    {
+      client: {
+        reservationHotelRateBatch: {
+          findUnique: vi.fn().mockResolvedValue(null),
+        },
+        $transaction: vi.fn(async (run) => run(tx)),
+      },
+    } as unknown as DatabaseService,
+    directory as unknown as MasterTravelDirectory,
+  );
+  await service.create(
+    { ...data, rows: [row] },
+    randomUUID(),
+    actor(data.branchId),
+  );
+  expect(directory.hotelRatePackReference).toHaveBeenCalledWith(
+    data.cityId,
+    row.hotelId,
+    null,
+    [],
+  );
+  expect(createBatch.mock.calls[0]![0].data.rows.create[0]).toMatchObject({
+    brokerId: null,
+    registeredBrokerId: null,
+    brokerName: '',
+  });
+});

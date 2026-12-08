@@ -1,6 +1,6 @@
-/** Persist exactly one real FK while retaining the public brokerId contract. */
+/** Persist at most one real FK while retaining the public brokerId contract. */
 export function hotelRateBrokerFields(
-  brokerId: string,
+  brokerId: string | null,
   source?: 'BROKER' | 'ORGANIZATION',
 ) {
   return source === 'BROKER'
@@ -11,8 +11,7 @@ export function hotelRateBrokerFields(
 export function hotelRateBrokerId(row: {
   brokerId: string | null;
   registeredBrokerId?: string | null;
-}): string {
+}): string | null {
   const id = row.registeredBrokerId ?? row.brokerId;
-  if (!id) throw new Error('Hotel rate broker reference is missing.');
-  return id;
+  return id ?? null;
 }

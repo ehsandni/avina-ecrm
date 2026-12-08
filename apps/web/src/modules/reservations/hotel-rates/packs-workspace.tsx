@@ -85,7 +85,7 @@ export type PackDetail = Omit<PackSummary, 'hotelCount' | 'updatedAt'> & {
   rows: {
     hotelId: string;
     hotelName: string;
-    brokerId: string;
+    brokerId: string | null;
     brokerName: string;
     base: string;
     currency: string;
@@ -713,7 +713,9 @@ export function HotelRatePacksWorkspace({
             })),
           },
           selected: true,
-          broker: { id: row.brokerId, name: row.brokerName },
+          broker: row.brokerId
+            ? { id: row.brokerId, name: row.brokerName }
+            : null,
           base: row.base,
           currency: row.currency ?? item.currency,
           factors: row.roomRates.some((room) => room.occupancyRates?.length)
@@ -756,7 +758,6 @@ export function HotelRatePacksWorkspace({
       selected.some((row) => manualValidity[row.hotel.id] === false) ||
       selected.some(
         (row) =>
-          !row.broker ||
           !row.base ||
           (!Object.values(row.factors).some((value) => Number(value) > 0) &&
             !row.roomRates.some((room) => room.occupancyRates?.length)) ||
@@ -765,7 +766,7 @@ export function HotelRatePacksWorkspace({
       )
     ) {
       setError(
-        'شهر و بازهٔ معتبر را مشخص کنید و برای هر هتل منتخب، کارگزار، قیمت، ظرفیت و حداقل یک ضریب چیدمان را وارد کنید.',
+        'شهر و بازهٔ معتبر را مشخص کنید و برای هر هتل منتخب، قیمت، ظرفیت و حداقل یک ضریب چیدمان را وارد کنید.',
       );
       return;
     }
@@ -780,7 +781,7 @@ export function HotelRatePacksWorkspace({
       ...(editing ? { expectedVersion: editing.version } : {}),
       rows: selected.map((row) => ({
         hotelId: row.hotel.id,
-        brokerId: row.broker!.id,
+        brokerId: row.broker?.id ?? null,
         base: row.base,
         currency: row.currency,
         factors: availableFactors(row.factors),

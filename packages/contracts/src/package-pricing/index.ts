@@ -323,7 +323,7 @@ export interface PackageTourHotelPurchaseRowV1 {
   batchId: string;
   hotelId: string;
   hotelName: string;
-  brokerId: string;
+  brokerId: string | null;
   brokerName: string;
   basePerNight: string;
   /** Row currency; omitted only for legacy batches that used batch currency. */

@@ -54,7 +54,7 @@ export interface RatePackInput {
   expectedVersion?: number;
   rows: {
     hotelId: string;
-    brokerId: string;
+    brokerId: string | null;
     base: string;
     currency: 'EUR' | 'USD' | 'IRR';
     factors: Partial<Record<RoomKind, string>>;
@@ -152,7 +152,7 @@ const roomRate = Joi.object({
   .unknown(false);
 const packRow = Joi.object({
   hotelId: Joi.string().uuid().required(),
-  brokerId: Joi.string().uuid().required(),
+  brokerId: Joi.string().uuid().allow(null).optional(),
   base: money,
   currency: Joi.string().valid('EUR', 'USD', 'IRR').optional(),
   factors: Joi.object(
@@ -238,8 +238,9 @@ export function validateRatePack(
   const parsed = value as Omit<RatePackInput, 'rows'> & {
     rows: (Omit<
       RatePackInput['rows'][number],
-      'currency' | 'factors' | 'roomRates'
+      'currency' | 'factors' | 'roomRates' | 'brokerId'
     > & {
+      brokerId?: string | null;
       currency?: 'EUR' | 'USD' | 'IRR';
       factors?: Partial<Record<RoomKind, string>>;
       roomRates?: HotelRoomRateInput[];
@@ -249,6 +250,7 @@ export function validateRatePack(
     ...parsed,
     rows: parsed.rows.map((row) => ({
       ...row,
+      brokerId: row.brokerId ?? null,
       currency: row.currency ?? parsed.currency,
       factors: row.factors ?? {},
       roomRates: (row.roomRates ?? []).map((room) => {

@@ -17,6 +17,8 @@ it('preserves historical organization references without converting data', () =>
   expect(hotelRateBrokerId({ brokerId: 'legacy' })).toBe('legacy');
 });
 
-it('rejects missing references instead of returning an invalid broker ID', () => {
-  expect(() => hotelRateBrokerId({ brokerId: null })).toThrow();
+it('stores and projects an explicitly brokerless rate without a fabricated identity', () => {
+  const fields = hotelRateBrokerFields(null);
+  expect(fields).toEqual({ brokerId: null, registeredBrokerId: null });
+  expect(hotelRateBrokerId(fields)).toBeNull();
 });

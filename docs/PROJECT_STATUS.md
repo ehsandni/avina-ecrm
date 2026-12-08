@@ -11199,3 +11199,8 @@ Mixed charter companions are derived from the same saved per-person price versio
 ## DEVELOP-RELEASE-TYPECHECK-1208 — PC-A
 
 Release-only compatibility fix in the existing turnover PostgreSQL test: explicitly retain the union of returned row types when flattening pages under exactOptionalPropertyTypes. No accounting production logic, test assertions, data, dependencies or schema changes. Base 4fc30ccb6; owner requests latest develop deployment with existing data preserved.
+
+
+## HOTEL-PACK-NO-BROKER-1208 — PC-A
+
+Reserve new hotel-pack UI, optional pack broker validation and Master Data reference checks, nullable broker projections in Contracts and shared-period consumers, and the scoped additive migration 20261208140000_hotel_pack_optional_broker plus its PostgreSQL integrity test. Nullable database columns already exist; permit zero or one real broker FK, preserve all historical references and retain duplicate prevention. Sole migration lease for this work; no schema.prisma or dependency changes. User explicitly chooses rates without brokers and authorizes develop merge. No deployment requested.

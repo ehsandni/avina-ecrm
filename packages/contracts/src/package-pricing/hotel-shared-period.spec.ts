@@ -172,3 +172,24 @@ describe('shared hotel stay periods', () => {
     expect(JSON.stringify(source)).toBe(before);
   });
 });
+
+it('combines brokerless periods without changing rate ownership or amounts', () => {
+  const one = period('one', '2030-01-01', '2030-01-03');
+  const two = period('two', '2030-01-03', '2030-01-05');
+  for (const item of [one, two]) {
+    item.rows[0]!.brokerId = null;
+    item.rows[0]!.brokerName = '';
+  }
+  const candidates = sharedHotelCandidates(
+    [one, two],
+    '2030-01-01',
+    '2030-01-05',
+  );
+  expect(candidates).toHaveLength(1);
+  expect(candidates[0]).toMatchObject({
+    brokerId: null,
+    brokerName: '',
+    available: true,
+    sourceBatchIds: ['one', 'two'],
+  });
+});

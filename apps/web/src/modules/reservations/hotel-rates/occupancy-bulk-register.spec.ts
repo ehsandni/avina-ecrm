@@ -89,9 +89,16 @@ it('creates missing references through owner public APIs, then persists actual d
     prices: 1,
     hotels: 1,
   });
-  expect(api.create).toHaveBeenCalledWith('organizations', {
-    values: { legalName: options.brokerName, roleCodes: ['BROKER'] },
-  });
+  expect(
+    api.create.mock.calls.every(
+      ([resource]) => resource !== 'organizations' && resource !== 'brokers',
+    ),
+  ).toBe(true);
+  expect(
+    api.list.mock.calls.every(
+      ([resource]) => resource !== 'organizations' && resource !== 'brokers',
+    ),
+  ).toBe(true);
   expect(api.create).toHaveBeenCalledWith('room-types', {
     values: { name: 'STANDARD', referenceCapacity: 2 },
   });
@@ -131,6 +138,7 @@ it('creates missing references through owner public APIs, then persists actual d
     checkOut: rate.endsOnExclusive,
     rows: [
       {
+        brokerId: null,
         roomRates: [
           { occupancyRates: [expect.objectContaining({ amount: '123.4567' })] },
         ],
@@ -143,9 +151,6 @@ it('fails destination/permission/supplier preflight without any mutation', async
   await expect(
     registerOccupancyBatch({ ...input(), countryId: 'wrong' }),
   ).rejects.toThrow('کشور');
-  await expect(
-    registerOccupancyBatch({ ...input(), createBroker: false }),
-  ).rejects.toThrow('تأیید');
   await expect(
     registerOccupancyBatch({ ...input(), permissions: ['master_data.read'] }),
   ).rejects.toThrow('ایجاد');
@@ -279,7 +284,7 @@ it('reuploads changed prices with PATCH to the persisted pack, not another POST'
     rows: previous.rows.map((row: { roomRates: object[] }) => ({
       ...row,
       hotelName: 'HOTEL',
-      brokerName: 'BROKER',
+      brokerName: '',
       roomRates: row.roomRates.map((r) => ({
         ...r,
         maxChildren: 0,

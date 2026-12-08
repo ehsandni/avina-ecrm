@@ -267,7 +267,7 @@ export function exactReference(
 
 type PackRow = {
   hotelId: string;
-  brokerId: string;
+  brokerId: string | null;
   base: string;
   currency: BulkGroup['currency'];
   factors: Record<string, string>;
@@ -294,7 +294,7 @@ export function buildBulkPacks(
   plan: ReturnType<typeof planOccupancyBatch>,
   branchId: string,
   cityId: string,
-  brokerId: string,
+  brokerId: string | null,
   hotels: ReadonlyMap<string, string>,
   rooms: ReadonlyMap<string, string>,
 ) {

@@ -282,9 +282,7 @@ export function OccupancyImportPanel({
           'این انتخاب بزرگ است؛ بازهٔ کوتاه‌تر انتخاب کنید تا ثبت اتمیک و امن بماند.',
         );
       onApply(hotel.id, roomRates);
-      setMessage(
-        'نرخ‌ها به پیش‌نویس بسته افزوده شدند؛ کارگزار را تعیین و ثبت بسته را بزنید.',
-      );
+      setMessage('نرخ‌ها به پیش‌نویس بسته افزوده شدند؛ ثبت بسته را بزنید.');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'نگاشت انجام نشد.');
     }

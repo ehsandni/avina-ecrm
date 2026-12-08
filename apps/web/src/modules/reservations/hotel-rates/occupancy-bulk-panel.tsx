@@ -38,8 +38,6 @@ export function OccupancyBulkPanel({
     ignoredRoomCount: number;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [brokerName, setBrokerName] = useState('کارگزار آنتالیا ۱');
-  const [createBroker, setCreateBroker] = useState(false);
   const [skipInvalid, setSkipInvalid] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -98,8 +96,6 @@ export function OccupancyBulkPanel({
         countryId,
         cityId,
         actorId,
-        brokerName,
-        createBroker,
         permissions,
         onProgress: setMessage,
         onSaved,
@@ -150,25 +146,6 @@ export function OccupancyBulkPanel({
       {preview && (
         <>
           <OccupancyImportPreview {...preview} />
-          <label className="block">
-            کارگزار کل فایل
-            <input
-              className="mt-2 block w-full rounded border p-3"
-              value={brokerName}
-              disabled={disabled || busy || done}
-              onChange={(e) => setBrokerName(e.target.value)}
-            />
-          </label>
-          <label className="block">
-            <input
-              type="checkbox"
-              checked={createBroker}
-              disabled={disabled || busy || done}
-              onChange={(e) => setCreateBroker(e.target.checked)}
-            />{' '}
-            اگر این کارگزار موجود نیست، با همین نام در اطلاعات پایه
-            تأمین‌کنندگان ایجاد شود.
-          </label>
           <p>
             هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود.
             نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند بسته
