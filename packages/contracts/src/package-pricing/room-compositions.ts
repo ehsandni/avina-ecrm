@@ -12,6 +12,29 @@ export interface PackageRoomIdentity {
   board: string;
 }
 
+export function hotelChildBed(composition: string) {
+  if (
+    /CNB|CHD\s*NB|\bW(?:O|\/O)\s*BED\b|no\s*bed|without\s*bed|بدون\s*تخت/i.test(
+      composition,
+    )
+  )
+    return 'WITHOUT_BED' as const;
+  if (/CWB|CHD\s*WB|\bW\s*BED\b|with\s*bed|با\s*تخت/i.test(composition))
+    return 'WITH_BED' as const;
+  return undefined;
+}
+
+export function childTariffBoard(board: string, composition: string) {
+  const bed = hotelChildBed(composition);
+  return bed
+    ? board + (bed === 'WITH_BED' ? ' · کودک با تخت' : ' · کودک بدون تخت')
+    : board;
+}
+
+export function childTariffBaseBoard(board: string) {
+  return board.replace(/ · (?:کودک با تخت|کودک بدون تخت)$/, '');
+}
+
 /** Use explicit tariff labels only; an age alone does not determine bed service. */
 export function packageChildFare(
   identity: PackageRoomIdentity,
@@ -40,7 +63,9 @@ export function packageChildFare(
       .filter(
         (rate) =>
           (rate.adults === identity.adults || rate.adults === 0) &&
-          rate.board === identity.board &&
+          (identity.adults === 0
+            ? childTariffBoard(rate.board, rate.composition)
+            : rate.board) === identity.board &&
           rate.startsOn < checkOut &&
           rate.endsOnExclusive > checkIn &&
           rate.childAges.length === 1 &&
@@ -48,17 +73,10 @@ export function packageChildFare(
           rate.childAges[0]!.maxExclusive >= age.maxExclusive,
       )
       .map((rate) => {
-        if (
-          /CNB|CHD\s*NB|no\s*bed|without\s*bed|بدون\s*تخت/i.test(
-            rate.composition,
-          )
-        )
-          return currency === 'IRR'
-            ? ('WITHOUT_BED_FLIGHT_INCLUDED' as const)
-            : ('WITHOUT_BED' as const);
-        if (/CWB|CHD\s*WB|with\s*bed|با\s*تخت/i.test(rate.composition))
-          return 'WITH_BED' as const;
-        return undefined;
+        const bed = hotelChildBed(rate.composition);
+        if (bed === 'WITHOUT_BED' && currency === 'IRR')
+          return 'WITHOUT_BED_FLIGHT_INCLUDED' as const;
+        return bed;
       }),
   );
   return kinds.size === 1 ? [...kinds][0] : undefined;
@@ -96,10 +114,11 @@ export function packageRoomIdentity(code: string): PackageRoomIdentity | null {
       !v[1] ||
       v[1].length > 160 ||
       !Number.isInteger(v[2]) ||
-      v[2] < 1 ||
+      v[2] < 0 ||
       v[2] > 20 ||
       !Array.isArray(v[3]) ||
       v[3].length > 20 ||
+      (v[2] === 0 && v[3].length !== 1) ||
       typeof v[4] !== 'string' ||
       v[4].length > 120 ||
       v[3].some(
@@ -139,6 +158,8 @@ export function packageRoomTitle(code: string): string {
         } as Record<string, string>
       )[code] ?? code
     );
+  if (!room.adults)
+    return `کودک ${room.childAges[0]!.min} تا کمتر از ${room.childAges[0]!.maxExclusive}`;
   return (
     `${room.adults} بزرگسال` +
     room.childAges
@@ -148,7 +169,9 @@ export function packageRoomTitle(code: string): string {
 }
 /** Exact room totals, never a cheapest-room substitute. Every night and age boundary must match. */
 export function buildHotelPackageCompositions(
-  input: Parameters<typeof buildHotelPackageTable>[0],
+  input: Parameters<typeof buildHotelPackageTable>[0] & {
+    includeChildSupplements?: boolean;
+  },
 ) {
   if (!input.row.roomRates.some((room) => room.occupancyRates?.length))
     return buildHotelPackageTable(input);
@@ -158,6 +181,7 @@ export function buildHotelPackageCompositions(
     const identities = new Map<string, PackageRoomIdentity>();
     for (const rate of rates) {
       if (
+        (rate.adults === 0 && !input.includeChildSupplements) ||
         rate.currencyCode !== currency ||
         rate.startsOn >= input.checkOut ||
         rate.endsOnExclusive <= input.checkIn
@@ -167,7 +191,10 @@ export function buildHotelPackageCompositions(
         roomTypeId: room.roomTypeId,
         adults: rate.adults,
         childAges: [...rate.childAges],
-        board: rate.board,
+        board:
+          rate.adults === 0
+            ? childTariffBoard(rate.board, rate.composition)
+            : rate.board,
       };
       let variants = [identity];
       if (input.calculation.infantFlight) {
@@ -196,16 +223,29 @@ export function buildHotelPackageCompositions(
         identities.set(packageRoomCode(variant), variant);
     }
     return [...identities].flatMap(([roomCode, identity]) => {
+      const sourceRates =
+        identity.adults === 0
+          ? rates.filter(
+              (r) =>
+                r.adults === 0 &&
+                childTariffBoard(r.board, r.composition) === identity.board,
+            )
+          : rates;
+      const board =
+        identity.adults === 0
+          ? childTariffBaseBoard(identity.board)
+          : identity.board;
       const quote = (ages: number[]) =>
-        quoteHotelOccupancy(rates, {
+        quoteHotelOccupancy(sourceRates, {
           adults: identity.adults,
           childAges: ages,
           rooms: 1,
           checkIn: input.checkIn,
           checkOut: input.checkOut,
           currencyCode: currency,
-          board: identity.board,
+          board,
           priceBasis: 'PURCHASE',
+          childSupplement: identity.adults === 0,
         });
       // Enumerate all tariff boundaries inside the advertised bands, including overlaps.
       let ages: number[][] = [[]];
@@ -231,6 +271,7 @@ export function buildHotelPackageCompositions(
         return [];
       const calculated = calculateTourRoom({
         ...input.calculation,
+        childSupplement: identity.adults === 0,
         basePerNight: quotes[0].amount,
         factor: '1',
         nights: 1,
@@ -255,7 +296,7 @@ export function buildHotelPackageCompositions(
           hotelRateId: input.row.id,
           roomCode,
           roomTypeName: room.roomTypeName,
-          board: identity.board,
+          board,
           currencyCode: currency,
         },
       ];
@@ -274,6 +315,7 @@ export function buildHotelOnlyPackageCompositions(
     currencyCode: input.row.currencyCode ?? input.currencyCode,
   };
   return buildHotelPackageCompositions({
+    includeChildSupplements: true,
     ...input,
     calculation: {
       ...input.calculation,

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
-import { calculateManualHotelPrices } from '@nora/contracts';
+import { calculateManualHotelPrices, hotelChildBed } from '@nora/contracts';
 import type {
   HotelOccupancyRateV1,
   HotelSaleAdjustmentV1,
@@ -331,7 +331,9 @@ export function HotelCoefficients({
         ? {
             ...c,
             ...patch,
-            ...(patch.adults !== undefined || patch.childAges !== undefined
+            ...(patch.adults !== undefined ||
+            (patch.childAges !== undefined &&
+              !(c.adults === 0 && patch.childAges.length === 1))
               ? { label: '' }
               : {}),
           }
@@ -635,6 +637,36 @@ export function HotelCoefficients({
                                     options={countOptions(10)}
                                   />
                                 </label>
+                                {combination.adults === 0 &&
+                                  combination.childAges.length === 1 && (
+                                    <Choice
+                                      label="نوع تخت کودک"
+                                      value={
+                                        hotelChildBed(
+                                          combinationName(combination),
+                                        ) ?? 'WITH_BED'
+                                      }
+                                      options={[
+                                        { id: 'WITH_BED', name: 'کودک با تخت' },
+                                        {
+                                          id: 'WITHOUT_BED',
+                                          name: 'کودک بدون تخت',
+                                        },
+                                      ]}
+                                      onChange={(bed) =>
+                                        changeCombination(
+                                          room.roomTypeId,
+                                          index,
+                                          {
+                                            label:
+                                              bed === 'WITHOUT_BED'
+                                                ? 'کودک بدون تخت'
+                                                : 'کودک با تخت',
+                                          },
+                                        )
+                                      }
+                                    />
+                                  )}
                                 <span>ردهٔ سنی هر کودک</span>
                                 {combination.childAges.map((age, i) => (
                                   <div key={i} className={styles.childRange}>

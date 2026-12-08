@@ -3,6 +3,7 @@ import Joi from 'joi';
 import { Prisma } from '@nora/database';
 import {
   calculateManualHotelPrices,
+  hotelChildBed,
   type HotelOccupancyRateV1,
 } from '@nora/contracts';
 
@@ -288,6 +289,7 @@ export function validateRatePack(
             .map((a) => [a.min, a.maxExclusive])
             .sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!),
           rate.board,
+          rate.adults === 0 ? hotelChildBed(rate.composition) : null,
         ]);
       tariffs.forEach((rate, index) => {
         if (
@@ -319,7 +321,8 @@ export function validateRatePack(
       for (const tariff of room.occupancyRates ?? []) {
         if (
           tariff.adults === 0 &&
-          (!tariff.manualPricing || tariff.childAges.length !== 1)
+          ((!tariff.manualPricing && !hotelChildBed(tariff.composition)) ||
+            tariff.childAges.length !== 1)
         )
           throw new BadRequestException(
             'نرخ مستقل کودک باید برای یک کودک باشد.',
@@ -327,6 +330,7 @@ export function validateRatePack(
         if (tariff.manualPricing) {
           const composition = JSON.stringify([
             tariff.adults,
+            tariff.adults === 0 ? hotelChildBed(tariff.composition) : null,
             tariff.childAges
               .map((a) => [a.min, a.maxExclusive])
               .sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!),

@@ -1,3 +1,7 @@
+## Package child supplement pricing (PC-A, 2026-12-08)
+
+Independent hotel child tariffs, group selection and website per-passenger publication on `codex/pc-a-package-child-room-pricing`.
+
 ## Tour workbook empty cells (PC-A, 2026-12-07)
 
 The shared charter and floating tour reader consumes self-closing worksheet cells and rows without taking values from their neighbors. Excel-formatted blank cells in merged price blocks import without a false merge error. Actual overlapping merges and hidden values still fail validation.

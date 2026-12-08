@@ -55,6 +55,7 @@ export function combinedHotelOptions(
         row,
         stay,
         prices: buildHotelOnlyPackageCompositions({
+          includeChildSupplements: false,
           row,
           checkIn: stay.checkIn,
           checkOut: stay.checkOut,

@@ -1,4 +1,8 @@
-import type { HotelOccupancyRateV1, MasterDataRecord } from '@nora/contracts';
+import {
+  hotelChildBed,
+  type HotelOccupancyRateV1,
+  type MasterDataRecord,
+} from '@nora/contracts';
 import type { ImportedOccupancy } from './occupancy-import';
 
 export const importName = (value: string) =>
@@ -22,6 +26,7 @@ export type BulkGroup = {
 const occupancyShape = (rate: HotelOccupancyRateV1) =>
   JSON.stringify([
     rate.adults,
+    rate.adults === 0 ? hotelChildBed(rate.composition) : null,
     [...rate.childAges].sort(
       (a, b) => a.min - b.min || a.maxExclusive - b.maxExclusive,
     ),

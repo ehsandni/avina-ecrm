@@ -1,3 +1,7 @@
+## Package child supplement pricing (PC-A, 2026-12-08)
+
+Independent hotel child tariffs, group selection and website per-passenger publication on `codex/pc-a-package-child-room-pricing`.
+
 ## XLSX-EMPTY-CELLS-1207 / PC-A
 
 Reserve the shared tour workbook reader and its synthetic regression on `codex/pc-a-xlsx-empty-cells-1207` from `develop@a6b3f7e7d`. Preserve existing merge, amount and untrusted workbook validation.

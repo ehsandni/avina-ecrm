@@ -23,6 +23,7 @@ export interface TourRoomCalculationInput {
   };
   infants?: number;
   infantFlight?: { amount: string; currencyCode: string } | undefined;
+  childSupplement?: boolean;
   adults: number;
   children: number;
   adultFlight: { amount: string; currencyCode: string };
@@ -73,7 +74,7 @@ export function calculateTourRoom(input: TourRoomCalculationInput) {
     !Number.isSafeInteger(input.nights) ||
     input.nights < 1 ||
     !Number.isSafeInteger(input.adults) ||
-    input.adults < 1 ||
+    input.adults < (input.childSupplement ? 0 : 1) ||
     input.adults > 20 ||
     !Number.isSafeInteger(input.infants ?? 0) ||
     (input.infants ?? 0) < 0 ||

@@ -1,4 +1,8 @@
 {
+  "نوع تخت کودک": "Child bed type",
+  "انتخاب بر اساس ترکیب": "Select by occupancy",
+  "· کودک با تخت": "· Child with bed",
+  "· کودک بدون تخت": "· Child without bed",
   ". کد نوع اتاق موردنظر را در ستون room وارد کنید.": ". Enter the required room type code in the room column.",
   "» چند تعریف فعال وجود دارد:": " has multiple active definitions:",
   "» غیرفعال است. در اطلاعات پایه فعالش کنید یا کد یک نوع اتاق فعال را در ستون room وارد کنید.": " is inactive. Activate it in master data or enter an active room type code in the room column.",
