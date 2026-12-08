@@ -1,3 +1,7 @@
+## BALANCE-PRIORITY-1208 / PC-D / VERIFIED
+
+Completed the ordered trial balance, grouped export, book-scoped turnover and preview. Additive report row metadata and optional foreign turnover amounts. No schema changes.
+
 ## MANUAL-HOTEL-EXTRA-BED-1208 / PC-A
 
 Reserve manual hotel occupancy entry and package composition labels on `codex/pc-a-manual-hotel-extra-bed-1208` from `develop@58024f565`. Scope is the occupancy editor, package pricing display and their regressions. Use the existing website passenger-rate contract. The owner authorizes develop merge and production release.

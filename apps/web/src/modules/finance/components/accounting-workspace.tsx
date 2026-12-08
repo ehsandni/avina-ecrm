@@ -1016,7 +1016,16 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
   else if (snapshot && section === 'general-ledger/reports/account-browser')
     content = (
       <AccountingAccountBrowser
-        key={bookId + (fiscal?.period?.id ?? '')}
+        key={bookId + (fiscal?.period?.id ?? '') + urlParams.toString()}
+        detailRange={
+          urlParams.get('view') === 'details'
+            ? {
+                periodId: urlParams.get('periodId') ?? '',
+                from: urlParams.get('from') ?? '',
+                to: urlParams.get('to') ?? '',
+              }
+            : undefined
+        }
         book={snapshot}
       />
     );
