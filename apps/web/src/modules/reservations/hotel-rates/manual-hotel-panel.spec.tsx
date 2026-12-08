@@ -81,7 +81,8 @@ describe('manual hotel coefficient tables', () => {
     expect(html).toContain('قیمت پایه Land View');
     expect(html).not.toContain('قیمت پایه Sea View');
     expect(html).toContain('انتخاب نوع اتاق Sea View');
-    expect(html).toContain('data-source="brokers"');
+    expect(html).not.toContain('data-source="brokers"');
+    expect(html).not.toContain('��ѐ��� ���');
     expect(html).not.toContain('data-source="organizations"');
   });
   it('shows inline room type creation only when Master Data access is available', () => {

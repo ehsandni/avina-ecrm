@@ -573,3 +573,23 @@ it('reuses active room types and links a newly imported type only once per name'
     skipDuplicates: true,
   });
 });
+
+it('validates a brokerless hotel without looking up or inventing a broker', async () => {
+  const detail = vi
+    .fn()
+    .mockResolvedValue({
+      data: { id: 'hotel', name: 'Hotel', status: 'active', attributes: {} },
+    });
+  const directory = new MasterTravelDirectory({ detail } as never);
+  expect(await directory.hotelRateReference('hotel', null)).toMatchObject({
+    hotelName: 'Hotel',
+    brokerName: '',
+  });
+  expect(detail.mock.calls).toEqual([['hotels', 'hotel']]);
+  detail.mockResolvedValue({
+    data: { id: 'hotel', name: 'Hotel', status: 'inactive', attributes: {} },
+  });
+  await expect(
+    directory.hotelRateReference('hotel', null),
+  ).rejects.toBeInstanceOf(BadRequestException);
+});

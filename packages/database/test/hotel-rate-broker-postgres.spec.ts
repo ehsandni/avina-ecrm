@@ -242,6 +242,36 @@ it.skipIf(process.env.HOTEL_RATE_BROKER_TEST !== '1')(
       await expect(
         db.query('DELETE FROM master_brokers WHERE id=$1', [id(2)]),
       ).rejects.toMatchObject({ code: '23001' });
+      await db.query(
+        readFileSync(
+          resolve(
+            process.cwd(),
+            'prisma/migrations/20261208140000_hotel_pack_optional_broker/migration.sql',
+          ),
+          'utf8',
+        ),
+      );
+      await db.query(insert, [id(5), id(4), null, null]);
+      await expect(
+        db.query(insert, [id(5), id(4), null, null]),
+      ).rejects.toMatchObject({ code: '23505' });
+      await expect(
+        db.query(insert, [id(6), id(4), id(1), id(2)]),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        db.query(insert, [id(6), id(4), null, id(99)]),
+      ).rejects.toMatchObject({ code: '23503' });
+      expect(
+        (
+          await db.query(
+            'SELECT "brokerId", "registeredBrokerId" FROM reservation_hotel_group_rates ORDER BY "batchId", "brokerId" NULLS LAST',
+          )
+        ).rows,
+      ).toEqual([
+        { brokerId: id(1), registeredBrokerId: null },
+        { brokerId: null, registeredBrokerId: id(2) },
+        { brokerId: null, registeredBrokerId: null },
+      ]);
     } finally {
       await db.end();
     }

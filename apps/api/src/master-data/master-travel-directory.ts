@@ -300,7 +300,7 @@ export class MasterTravelDirectory {
   async hotelRatePackReference(
     cityId: string,
     hotelId: string,
-    brokerId: string,
+    brokerId: string | null,
     roomTypeIds: readonly string[] = [],
   ) {
     const [{ data: hotel }, reference] = await Promise.all([
@@ -327,10 +327,10 @@ export class MasterTravelDirectory {
     };
   }
 
-  async hotelRateReference(hotelId: string, brokerId: string) {
+  async hotelRateReference(hotelId: string, brokerId: string | null) {
     const [{ data: hotel }, broker] = await Promise.all([
       this.master.detail('hotels', hotelId),
-      this.brokerReference(brokerId),
+      brokerId ? this.brokerReference(brokerId) : Promise.resolve(null),
     ]);
     if (hotel.status !== 'active')
       throw new BadRequestException(
@@ -338,8 +338,8 @@ export class MasterTravelDirectory {
       );
     return {
       hotelName: String(hotel.attributes.englishName || hotel.name),
-      brokerName: broker.name,
-      brokerSource: broker.source,
+      brokerName: broker?.name ?? '',
+      brokerSource: broker?.source,
     };
   }
 

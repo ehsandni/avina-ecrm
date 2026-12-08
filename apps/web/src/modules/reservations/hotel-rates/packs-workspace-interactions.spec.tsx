@@ -282,7 +282,6 @@ it('saves all selected hotel panels together and links the saved batch to packag
     ['second', 'sea', '200'],
   ]) {
     (panel.props.onChange as (id: string, patch: unknown) => void)(id!, {
-      broker: { id: 'broker', name: 'Synthetic broker' },
       base: '1',
       roomRates: [
         {
@@ -314,6 +313,11 @@ it('saves all selected hotel panels together and links the saved batch to packag
   });
   expect(savedRequests).toHaveLength(1);
   const payload = JSON.parse(savedRequests[0]!.body as string);
+  expect(
+    payload.rows.every(
+      (row: { brokerId: string | null }) => row.brokerId === null,
+    ),
+  ).toBe(true);
   expect(payload.rows.map((row: { hotelId: string }) => row.hotelId)).toEqual([
     'hotel',
     'second',

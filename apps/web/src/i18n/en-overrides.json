@@ -7395,5 +7395,10 @@
   "عکس تور را انتخاب کنید؛ پس از ذخیرهٔ تور، این تصویر برای انتشار در سایت‌ها استفاده می‌شود.": "Choose a tour photo. After saving the tour, this image will be used on published websites.",
   "در حال آماده‌سازی تصویر…": "Preparing image…",
   "مبلغ خالی: نرخ پرواز بزرگسال؛ صفر: بدون هزینه پرواز کودک.": "Leave blank to use the adult airfare; enter zero for no child airfare.",
-  "تور و تمام نوبت‌های آن از فهرست و فروش خارج می‌شوند. قراردادها و سوابق سفر حفظ می‌شوند.": "The tour and all its departures will be removed from listings and sales. Contracts and travel history will be retained."
+  "تور و تمام نوبت‌های آن از فهرست و فروش خارج می‌شوند. قراردادها و سوابق سفر حفظ می‌شوند.": "The tour and all its departures will be removed from listings and sales. Contracts and travel history will be retained.",
+  "شهر و بازهٔ معتبر را مشخص کنید و برای هر هتل منتخب، قیمت، ظرفیت و حداقل یک ضریب چیدمان را وارد کنید.": "Specify a valid city and period and enter a price, capacity and at least one occupancy coefficient for each selected hotel.",
+  "نرخ‌ها به پیش‌نویس بسته افزوده شدند؛ ثبت بسته را بزنید.": "The rates were added to the draft package; save the package.",
+  "تطبیق همه هتل‌ها و اتاق‌ها با اطلاعات پایه…": "Matching all hotels and room types against master data…",
+  "بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…": "Checking existing packages in this city for updates…",
+  "بدون تغییر. دوباره همین فایل را ثبت کنید.": "Unchanged. Submit the same file again."
 }

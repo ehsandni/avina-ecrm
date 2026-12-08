@@ -51,7 +51,8 @@ export function SavedPackHotelPrices({
           >
             <h3 className="font-bold">{row.hotelName}</h3>
             <p>
-              کارگزار: {row.brokerName} · ارز: {row.currency}
+              {row.brokerName ? `کارگزار: ${row.brokerName} · ` : ''}ارز:{' '}
+              {row.currency}
             </p>
             {exact && !manual && (
               <p>

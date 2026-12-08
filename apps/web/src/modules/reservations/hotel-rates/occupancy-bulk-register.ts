@@ -50,8 +50,6 @@ export async function registerOccupancyBatch(input: {
   cityId: string;
   countryId: string;
   actorId: string;
-  brokerName: string;
-  createBroker: boolean;
   permissions: readonly string[];
   onProgress: (message: string) => void;
   onSaved: () => void;
@@ -68,27 +66,14 @@ export async function registerOccupancyBatch(input: {
     new Map([...plan.hotelNames].map((name) => [name, fakeId])),
     new Map([...plan.capacities.keys()].map((name) => [name, fakeId])),
   );
-  if (!input.brokerName.trim())
-    throw Error('نام کارگزار کل فایل را وارد کنید.');
   if (!input.permissions.includes('master_data.read'))
     throw Error('برای تطبیق هتل و اتاق، دسترسی خواندن اطلاعات پایه لازم است.');
   const city = (await masterDataApi.detail('cities', input.cityId)).data;
   if (city.status !== 'active' || city.attributes.countryId !== input.countryId)
     throw Error('کشور و شهر انتخاب‌شده معتبر نیستند.');
-  onProgress('تطبیق همه هتل‌ها، اتاق‌ها و کارگزار با اطلاعات پایه…');
+  onProgress('تطبیق همه هتل‌ها و اتاق‌ها با اطلاعات پایه…');
   const hotels = await allImportReferences('hotels', input.cityId);
   const roomTypes = await allImportReferences('room-types');
-  const organizations = await allImportReferences('organizations');
-  let broker = exactReference(organizations, input.brokerName);
-  if (
-    broker &&
-    !String(broker.attributes.roleCodes ?? '')
-      .split(',')
-      .includes('BROKER')
-  )
-    throw Error('نام انتخاب‌شده متعلق به تأمین‌کننده با نقش کارگزار نیست.');
-  if (!broker && !input.createBroker)
-    throw Error('کارگزار موجود نیست؛ ایجاد کارگزار با همین نام را تأیید کنید.');
   const hotelMap = new Map<string, MasterDataRecord>();
   const roomMap = new Map<string, MasterDataRecord>();
   for (const name of plan.hotelNames) {
@@ -102,7 +87,6 @@ export async function registerOccupancyBatch(input: {
     if (existing) roomMap.set(name, existing);
   }
   const needsCreate =
-    !broker ||
     hotelMap.size !== plan.hotelNames.size ||
     roomMap.size !== plan.capacities.size;
   if (needsCreate && !input.permissions.includes('master_data.create'))
@@ -122,12 +106,6 @@ export async function registerOccupancyBatch(input: {
       'برای اتصال اتاق جدید به هتل موجود، دسترسی ویرایش اطلاعات پایه لازم است.',
     );
   // No deletion/rollback: accepted references and packs survive a partial failure.
-  if (!broker)
-    broker = (
-      await masterDataApi.create('organizations', {
-        values: { legalName: input.brokerName.trim(), roleCodes: ['BROKER'] },
-      })
-    ).data;
   for (const [name, capacity] of plan.capacities) {
     if (!roomMap.has(name)) {
       onProgress(`ایجاد نوع اتاق: ${name}`);
@@ -186,11 +164,11 @@ export async function registerOccupancyBatch(input: {
     plan,
     input.branchId,
     input.cityId,
-    broker.id,
+    null,
     new Map([...hotelMap].map(([n, h]) => [n, h.id])),
     new Map([...roomMap].map(([n, r]) => [n, r.id])),
   );
-  onProgress('بررسی بسته‌های موجود همین شهر و کارگزار برای به‌روزرسانی…');
+  onProgress('بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…');
   const directory = await loadPackDirectory(input.branchId, rateRequest);
   const periods = new Set(
     packs.map((p) => JSON.stringify([p.checkIn, p.checkOut, p.currency])),
@@ -255,7 +233,7 @@ export async function registerOccupancyBatch(input: {
     }
   } catch (error) {
     throw Error(
-      `${saved} از ${commands.length} بسته بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل و کارگزار را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
+      `${saved} از ${commands.length} بسته بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
     );
   } finally {
     if (saved) input.onSaved();

@@ -5,7 +5,7 @@ import type {
   HotelOccupancyRateV1,
   HotelSaleAdjustmentV1,
 } from '@nora/contracts';
-import { Choice, Lookup, type Option } from './controls';
+import { Choice, type Option } from './controls';
 import {
   buildManualRates,
   combinationKey,
@@ -405,12 +405,6 @@ export function HotelCoefficients({
         </div>
       </div>
       <div className={styles.hotelSettings}>
-        <Lookup
-          kind="brokers"
-          label="کارگزار هتل"
-          value={row.broker}
-          onChange={(broker) => onChange({ broker })}
-        />
         <Choice
           label="ارز نرخ هتل"
           value={row.currency}
