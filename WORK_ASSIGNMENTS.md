@@ -2,6 +2,14 @@
 
 Delivered book-scoped multi-axis account review, scoped activity, full-journal navigation and regression coverage on codex/pc-d-account-review-navigation-1208.
 
+## PUBLISHED-INFANT-AGE-1208 / PC-A
+
+Reserve the published package sale room picker, its regression and dependent workflow fingerprint on develop c6c7b14cf. User authorizes develop merge.
+
+## Inline hotel pack deletion (PC-A, 2026-12-08)
+
+Move pack removal into the existing pack selector using the versioned archive API on codex/pc-a-hotel-pack-inline-delete.
+
 ## BALANCE-REFERENCE-1208 / PC-D
 
 Verified live report combinations and implemented detail type mode, additional filters and separate opening movement. No schema change.

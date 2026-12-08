@@ -2,6 +2,14 @@
 
 The right-hand axis search distinguishes choosing an independent report from pinning a selected row. Pins apply to the same posted line across grouping, filtering, pagination, export and turnover. A movement opens its complete book-scoped journal with the original line selected. Database coverage includes independently configured detail levels 7, 8 and 12. Read-only reference navigation and a synthetic Chrome drill through a repeated journal number verified the path. No migration.
 
+## Published package infant age (PC-A, 2026-12-08)
+
+Selecting a published infant fare uses its age band for room pricing without requiring a separate age choice. Child age selection and passenger birth-date validation remain in their existing workflows.
+
+## Inline hotel pack deletion (PC-A, 2026-12-08)
+
+Move pack removal into the existing pack selector using the versioned archive API on codex/pc-a-hotel-pack-inline-delete.
+
 ## Trial balance reference verification (PC-D, 2026-12-08)
 
 Live, read-only report runs covered two-, four-, six-, and eight-column results, reordered levels and a three-level combination, grouping by person detail type, opening as a separate column, and posted-only filtering. Rubi supports detail-level and detail-type priority modes, document-number ranges, status selection, four text match operators, and separate opening movement. The active fiscal context governs the report. Cross-year movement was observed in the reference and requires reconciliation of prior-year turnover and carried opening before implementation.
