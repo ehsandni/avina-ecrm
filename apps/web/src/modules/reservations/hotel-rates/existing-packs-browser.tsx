@@ -1,4 +1,5 @@
 'use client';
+import { Trash2 } from 'lucide-react';
 import { currencySymbol } from '@/lib/currency-symbol';
 
 import { useEffect, useId, useRef, useState } from 'react';
@@ -191,6 +192,7 @@ export function ExistingPacksBrowser({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [reload, setReload] = useState(0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const saver = useRef(new PackPriceSave());
   const original = useRef<PackDetail | null>(null);
   const saveInFlight = useRef(false);
@@ -267,12 +269,40 @@ export function ExistingPacksBrowser({
       );
       return;
     }
+    setConfirmDelete(false);
     setDetail(null);
     original.current = null;
     setSearch('');
     setError('');
     setMessage('');
     action();
+  }
+
+  async function removePack() {
+    if (!detail || !canWrite || dirty || saveInFlight.current) return;
+    saveInFlight.current = true;
+    setBusy(true);
+    onLockChange(true);
+    setError('');
+    try {
+      await rateRequest(`/packs/${encodeURIComponent(detail.id)}/archive`, {
+        method: 'POST',
+        body: JSON.stringify({ expectedVersion: detail.version }),
+      });
+      setPacks((items) => items.filter((item) => item.id !== detail.id));
+      setPackId('');
+      setDetail(null);
+      original.current = null;
+      setConfirmDelete(false);
+      setMessage('بسته حذف شد.');
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'حذف بسته انجام نشد.');
+    } finally {
+      saveInFlight.current = false;
+      setBusy(false);
+      onLockChange(false);
+    }
   }
 
   async function save() {
@@ -347,15 +377,49 @@ export function ExistingPacksBrowser({
         <label htmlFor={`${fieldId}-pack`} className="text-sm font-semibold">
           بسته
         </label>
-        <SearchCombobox
-          id={`${fieldId}-pack`}
-          label="تاریخ بسته‌های شهر"
-          value={packId}
-          options={packsForCity(packs, cityId)}
-          disabled={busy || loading || !cityId}
-          onValueChange={(id) => navigate(() => setPackId(id))}
-        />
+        <div className="flex items-center gap-2">
+          <SearchCombobox
+            id={`${fieldId}-pack`}
+            label="تاریخ بسته‌های شهر"
+            value={packId}
+            options={packsForCity(packs, cityId)}
+            disabled={busy || loading || !cityId}
+            onValueChange={(id) => navigate(() => setPackId(id))}
+          />
+          <button
+            type="button"
+            aria-label="حذف بسته"
+            title="حذف بسته"
+            className="shrink-0 rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"
+            disabled={!canWrite || busy || dirty || detailLoading || !opened}
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
+        </div>
       </div>
+      {confirmDelete && opened && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+        >
+          <p>این بسته حذف شود؟</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void removePack()}
+          >
+            حذف بسته
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmDelete(false)}
+          >
+            انصراف
+          </button>
+        </div>
+      )}
       {detailLoading && <p role="status">در حال دریافت هتل‌های بسته…</p>}
       {opened && (
         <>

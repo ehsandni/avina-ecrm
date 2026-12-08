@@ -1,3 +1,7 @@
+## Inline hotel pack deletion (PC-A, 2026-12-08)
+
+Move pack removal into the existing pack selector using the versioned archive API on codex/pc-a-hotel-pack-inline-delete.
+
 ## Trial balance reference verification (PC-D, 2026-12-08)
 
 Live, read-only report runs covered two-, four-, six-, and eight-column results, reordered levels and a three-level combination, grouping by person detail type, opening as a separate column, and posted-only filtering. Rubi supports detail-level and detail-type priority modes, document-number ranges, status selection, four text match operators, and separate opening movement. The active fiscal context governs the report. Cross-year movement was observed in the reference and requires reconciliation of prior-year turnover and carried opening before implementation.

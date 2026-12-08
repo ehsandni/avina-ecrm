@@ -209,3 +209,25 @@ it('retains an offline draft and retries the same whole-pack operation key befor
   });
   expect(callbacks.onLockChange).toHaveBeenLastCalledWith(false);
 });
+
+it('deletes the opened package only after confirmation using its version', async () => {
+  await open();
+  const expectedVersion = (prices()!.props.pack as { version: number }).version;
+  const trash = nodes(render()).find(
+    (n) => n.props['aria-label'] === 'حذف بسته',
+  )!;
+  expect(trash.props.disabled).toBe(false);
+  (trash.props.onClick as () => void)();
+  expect(harness.request).not.toHaveBeenCalledWith(
+    expect.stringContaining('/archive'),
+    expect.anything(),
+  );
+  await (button('حذف بسته').props.onClick as () => Promise<void>)();
+  await vi.waitFor(() =>
+    expect(harness.request).toHaveBeenCalledWith('/packs/pack-1/archive', {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion }),
+    }),
+  );
+  await vi.waitFor(() => expect(prices()).toBeUndefined());
+});
