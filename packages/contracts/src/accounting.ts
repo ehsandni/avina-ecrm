@@ -362,6 +362,12 @@ export interface AccountingReportRowV1 {
   priorDebit?: string;
   priorCredit?: string;
 }
+export interface AccountingBalanceTableRowV1 {
+  accountId: string;
+  values: string[];
+  kind?: 'group' | 'item' | 'subtotal';
+  scope?: (string | null)[];
+}
 export interface AccountingReportV1 {
   generatedAt: string;
   rows: AccountingReportRowV1[];
@@ -370,7 +376,7 @@ export interface AccountingReportV1 {
   table?: {
     structure: string;
     headers: string[];
-    rows: { accountId: string; values: string[] }[];
+    rows: AccountingBalanceTableRowV1[];
     totals: string[];
   };
 }
@@ -386,6 +392,8 @@ export interface AccountingTurnoverV1 {
     number: number;
     date: string;
     description: string;
+    foreignDebit?: string;
+    foreignCredit?: string;
     debit: string;
     credit: string;
     balance: string;

@@ -98,9 +98,11 @@ export function AccountingAccountBrowser({
   book,
   initialAccountId,
   initialTree = false,
+  detailRange,
 }: {
   initialAccountId?: string;
   initialTree?: boolean;
+  detailRange?: { periodId: string; from: string; to: string } | undefined;
   book: AccountingSnapshotV1;
 }) {
   const router = useRouter();
@@ -111,6 +113,7 @@ export function AccountingAccountBrowser({
     book.periods.map((p) => p.id).join(','),
     initialAccountId ?? '',
     initialTree ? 'tree' : '',
+    detailRange ? JSON.stringify(detailRange) : '',
   ].join(':');
   const previous =
     typeof window !== 'undefined' &&
@@ -129,9 +132,12 @@ export function AccountingAccountBrowser({
   const [openContract, setOpenContract] = useState('');
   const [form, setForm] = useState<Filter>(
     previous?.form ?? {
-      periodId: book.periods[0]?.id ?? '',
-      from: '',
-      to: '',
+      periodId:
+        book.periods.find((p) => p.id === detailRange?.periodId)?.id ??
+        book.periods[0]?.id ??
+        '',
+      from: detailRange?.from ?? '',
+      to: detailRange?.to ?? '',
       minAmount: '',
       maxAmount: '',
       typeId: '',
@@ -155,7 +161,13 @@ export function AccountingAccountBrowser({
   const [applied, setApplied] = useState(form);
   const [axis, setAxis] = useState(
       previous?.axis ??
-        (initialTree ? 'STRUCTURE' : initialAccountId ? 'SUBSIDIARY' : 'GROUP'),
+        (detailRange
+          ? 'DETAIL'
+          : initialTree
+            ? 'STRUCTURE'
+            : initialAccountId
+              ? 'SUBSIDIARY'
+              : 'GROUP'),
     ),
     [search, setSearch] = useState(previous?.term ?? ''),
     [term, setTerm] = useState(previous?.term ?? '');

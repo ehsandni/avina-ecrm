@@ -1,3 +1,7 @@
+## Ordered trial balance (PC-D, 2026-12-08)
+
+The trial balance accepts ordered chart and independent detail levels, report and line filters, scoped turnover, and workbook export. The preview paginates exact leaf amounts and displays subtotals and cumulative totals. The report uses the active book and fiscal context and posted journal lines. Read-only inspection of the reference report confirmed its priority lists, secondary filters, print preview and cumulative page footer. Verified on synthetic PostgreSQL and Chrome fixtures. No migration or production release.
+
 ## Manual hotel extra bed (PC-A, 2026-12-08)
 
 Manual hotel rates offer an optional extra-bed coefficient. Single, double and extra-bed prices use the same labels in the package editor and publication summary. The extra-bed input represents the three-adult room total. Website publication uses the existing difference from the double-room total as the extra passenger's price, including applicable airfare. Existing unpublished or empty extra-bed rows do not generate a rate. No schema change.

@@ -33,6 +33,10 @@ import { fiscalYearAttributes } from './accounting.fiscal-year';
 import { readAccountingJournal } from './accounting-journal-read';
 import { FinanceSourceReferences } from '../source-read/finance-source-references.service';
 import { listFilterAttributes } from './accounting-list-filter';
+import {
+  readOrderedBalance,
+  readOrderedTurnover,
+} from './accounting.balance-priorities';
 import { trialBalanceTable } from './accounting.trial-balance';
 import { codingStandardAttributes } from './accounting.coding-standard';
 import {
@@ -7105,6 +7109,14 @@ export class AccountingService {
     return this.database.client.$transaction(
       async (tx) => {
         await this.book(tx, bookId, actor);
+        if (query.priorities !== undefined) {
+          const { period, from, to } = await this.reportPeriod(
+            tx,
+            bookId,
+            query,
+          );
+          return readOrderedTurnover(tx, bookId, period.id, from, to, query);
+        }
         const accountId = v.uuid(query.accountId)!;
         const account = await tx.accountingAccount.findFirst({
           where: { id: accountId, bookId },
@@ -7249,6 +7261,26 @@ export class AccountingService {
     query: Record<string, string>,
   ) {
     const { period, from, to } = await this.reportPeriod(tx, bookId, query);
+    // Preserve the existing single-level chart, including unused accounts, for unfiltered base-currency reports.
+    const singleChart =
+      ['GROUP', 'GENERAL', 'SUBSIDIARY'].includes(query.priorities ?? '') &&
+      Object.entries(query).every(
+        ([key, value]) =>
+          !value ||
+          [
+            'periodId',
+            'from',
+            'to',
+            'priorities',
+            'structure',
+            'balanceType',
+            'level',
+          ].includes(key) ||
+          (key === 'amountBasis' && value === 'BASE'),
+      );
+    if (query.priorities !== undefined && !singleChart)
+      return readOrderedBalance(tx, bookId, period.id, from, to, query);
+    if (singleChart) query = { ...query, level: query.priorities! };
     const groupId = v.uuid(query.groupId, true),
       group = groupId
         ? await tx.accountingAccountGroup.findFirst({
@@ -7358,12 +7390,19 @@ export class AccountingService {
         (sum, row) => sum.add(DecimalValue.parse(row.credit)),
         DecimalValue.zero(),
       );
+    const table = trialBalanceTable(rows, query.structure, query.balanceType);
+    if (singleChart)
+      table.rows = table.rows.map((row) => ({
+        ...row,
+        kind: 'item',
+        scope: [row.accountId],
+      }));
     return {
       generatedAt: new Date().toISOString(),
       rows,
       debit: (groupMembers ? selectedDebit : debit).toString(),
       credit: (groupMembers ? selectedCredit : credit).toString(),
-      table: trialBalanceTable(rows, query.structure, query.balanceType),
+      table,
     };
   }
   async analyticalReport(

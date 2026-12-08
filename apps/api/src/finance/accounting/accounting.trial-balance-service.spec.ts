@@ -75,6 +75,17 @@ function setup(visible = true) {
   return { service, tx, groupBy };
 }
 describe('trial balance gross opening aggregation', () => {
+  it('retains the single-level chart and exposes its turnover scope', async () => {
+    const { service } = setup();
+    const report = await service.report(
+      bookId,
+      { periodId, priorities: 'GENERAL' },
+      actor,
+    );
+    expect(report.table.rows.map((row) => [row.kind, row.scope])).toEqual([
+      ['item', ['general']],
+    ]);
+  });
   it('rolls each child into its parent once while retaining the old net opening', async () => {
     const { service, tx, groupBy } = setup();
     const report = await service.report(
