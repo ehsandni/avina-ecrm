@@ -154,22 +154,19 @@ it('confirms page-back from an editor, preserves cancellation and blocks while s
   (button.props.onClick as () => void)();
   expect(mock.back).toHaveBeenCalledOnce();
 });
-it('routes all four cards to their corresponding workflow', () => {
-  for (const section of ['excel', 'manual', 'existing', 'archive']) {
+it('routes all three cards to their corresponding workflow', () => {
+  for (const section of ['excel', 'manual', 'existing']) {
     mock.states = [];
     const cards = render(HotelRateHub).filter((n) => n.props['data-section']);
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(3);
     (
       cards.find((n) => n.props['data-section'] === section)!.props
         .onClick as () => void
     )();
     const tree = render(HotelRateHub);
-    if (section === 'archive')
-      expect(tree.some((n) => n.type === PackArchivePanel)).toBe(true);
-    else
-      expect(
-        tree.find((n) => n.type === HotelRatePacksWorkspace)?.props.initialMode,
-      ).toBe(section);
+    expect(
+      tree.find((n) => n.type === HotelRatePacksWorkspace)?.props.initialMode,
+    ).toBe(section);
   }
 });
 it('requires confirmation before archiving and sends the selected version', async () => {

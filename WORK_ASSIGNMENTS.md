@@ -2,6 +2,10 @@
 
 Reserve the published package sale room picker, its regression and dependent workflow fingerprint on develop c6c7b14cf. User authorizes develop merge.
 
+## Inline hotel pack deletion (PC-A, 2026-12-08)
+
+Move pack removal into the existing pack selector using the versioned archive API on codex/pc-a-hotel-pack-inline-delete.
+
 ## BALANCE-REFERENCE-1208 / PC-D
 
 Verified live report combinations and implemented detail type mode, additional filters and separate opening movement. No schema change.
