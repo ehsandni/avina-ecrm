@@ -1,4 +1,8 @@
 {
+  "حذف بسته": "Delete rate package",
+  "این بسته حذف شود؟": "Delete this rate package?",
+  "بسته حذف شد.": "Rate package deleted.",
+  "حذف بسته انجام نشد.": "Could not delete the rate package.",
   "کم‌کردن": "Decrease",
   "بدون تخت": "Without bed",
   "نوع تخت کودک": "Child bed type",
