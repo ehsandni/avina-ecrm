@@ -147,3 +147,18 @@ describe('manual hotel coefficient tables', () => {
     expect(html).not.toContain('ضریب ترکیب اتاق');
   });
 });
+
+it('retains the editor for an existing broker-backed rate without requiring it for new rates', () => {
+  const html = renderToStaticMarkup(
+    <ManualHotelPanel
+      rows={[{ ...row, broker: { id: 'saved-broker', name: 'Saved broker' } }]}
+      hotelId="h1"
+      onChoose={() => {}}
+      onChange={() => {}}
+      checkIn="2026-10-01"
+      checkOut="2026-10-06"
+      onValidityChange={() => {}}
+    />,
+  );
+  expect(html).toContain('data-source="brokers"');
+});
