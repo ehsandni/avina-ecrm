@@ -429,5 +429,15 @@
   "در این محدوده گردش مطابق فیلترها وجود ندارد.": "No activity matches the selected filters.",
   "در انتظار بررسی": "Pending review",
   "سطح تفصیلی": "Detail level",
-  "نوع تفصیلی در این دفتر معتبر نیست.": "The detail type is invalid for this book."
+  "نوع تفصیلی در این دفتر معتبر نیست.": "The detail type is invalid for this book.",
+  "تفکیک بر اساس": "Break down by",
+  "جستجوی سطح": "Search report levels",
+  "جمع صفحه": "Page total",
+  "ریز گردش": "Account activity lines",
+  "سطوح بیشتر": "More levels",
+  "شرح سربرگ": "Journal description",
+  "مانده در خط": "Running balance",
+  "محدوده اسناد": "Journal scope",
+  "مسیر گزارش": "Report path",
+  "نمایش مانده در خط": "Show running balance"
 }

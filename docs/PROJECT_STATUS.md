@@ -1,3 +1,7 @@
+## Account review navigation (PC-D, 2026-12-08)
+
+The right-hand axis search distinguishes choosing an independent report from pinning a selected row. Pins apply to the same posted line across grouping, filtering, pagination, export and turnover. A movement opens its complete book-scoped journal with the original line selected. Database coverage includes independently configured detail levels 7, 8 and 12. Read-only reference navigation and a synthetic Chrome drill through a repeated journal number verified the path. No migration.
+
 ## Published package infant age (PC-A, 2026-12-08)
 
 Selecting a published infant fare uses its age band for room pricing without requiring a separate age choice. Child age selection and passenger birth-date validation remain in their existing workflows.
