@@ -226,6 +226,7 @@ export function SiteChat({
   const [error, setError] = useState('');
   const [readError, setReadError] = useState('');
   const [status, setStatus] = useState('');
+  const [submittedJobId, setSubmittedJobId] = useState('');
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
   const [prompt, setPrompt] = useState('');
@@ -262,6 +263,7 @@ export function SiteChat({
         if (control.signal.aborted) return;
         if (lostAccess(e)) {
           setJobs([]);
+          setSubmittedJobId('');
           setSourceId('');
           setPrompt('');
           retry.current = null;
@@ -279,6 +281,7 @@ export function SiteChat({
   const can = (cap: string) => site.capabilities.includes(cap);
   const domain = commerceWebsites.find((w) => w.code === site.site)?.url;
   const filteredJobs = jobs && recentSeoTasks(jobs, filter);
+  const submittedJob = jobs?.find((job) => job.id === submittedJobId);
   const source = jobs?.find((j) => j.id === sourceId && j.result?.reviewable);
   async function submit(input: Request) {
     if (lock.current) return false;
@@ -290,12 +293,13 @@ export function SiteChat({
     if (retry.current?.input !== fingerprint)
       retry.current = { input: fingerprint, id: crypto.randomUUID() };
     try {
-      await seoApi.enqueue(site.site, {
+      const { id } = await seoApi.enqueue(site.site, {
         ...input,
         requestId: retry.current.id,
       });
       if (!mounted.current) return false;
       retry.current = null;
+      setSubmittedJobId(id);
       setTick((i) => i + 1);
       setStatus('درخواست برای ' + site.name + ' ثبت شد.');
       return true;
@@ -453,6 +457,24 @@ export function SiteChat({
               </Button>
             )}
           </form>
+          {submittedJobId && (
+            <section aria-label="نتیجهٔ درخواست ثبت‌شده">
+              <h2 className="mb-2 font-semibold">نتیجهٔ درخواست ثبت‌شده</h2>
+              {submittedJob ? (
+                <SeoJobCard
+                  job={submittedJob}
+                  site={site}
+                  busy={busy}
+                  select={choose}
+                  submit={(v) => void submit(v)}
+                />
+              ) : readError ? (
+                <Alert tone="error" title={readError} />
+              ) : (
+                <p role="status">در حال دریافت وضعیت درخواست…</p>
+              )}
+            </section>
+          )}
         </div>
       </div>
       <div hidden={panel !== 'settings'}>
