@@ -13,7 +13,11 @@ import type {
   FloatingTourSaleRow,
   TourDepartureV1,
 } from '@nora/contracts';
-import { tourStayPeriods, packageAmountToRial } from '@nora/contracts';
+import {
+  tourStayPeriods,
+  packageAmountToRial,
+  packageRoomIdentity,
+} from '@nora/contracts';
 import { Prisma } from '@nora/database';
 import Joi from 'joi';
 import { createHash } from 'node:crypto';
@@ -131,7 +135,45 @@ export class CharterExcelPricingService {
     if (!usesCharterTickets(tour)) return [];
     const publication = await this.latest(tour.id);
     if (!publication || publication.tourVersion !== tour.version) return [];
-    return (publication.rows as unknown as StoredPrices).sales.map((sale) => ({
+    const stored = publication.rows as unknown as StoredPrices;
+    let sales = stored.sales;
+    if (stored.rows?.length) {
+      const allowed = new Map<string, Set<string>>();
+      for (const sale of stored.sales) {
+        const rooms = sale.stays ?? [
+          {
+            hotelId: sale.hotelId,
+            roomTypeId: packageRoomIdentity(sale.roomCode)?.roomTypeId,
+          },
+        ];
+        for (const room of rooms) {
+          if (!room.roomTypeId) continue;
+          const ids = allowed.get(room.hotelId) ?? new Set<string>();
+          ids.add(room.roomTypeId);
+          allowed.set(room.hotelId, ids);
+        }
+      }
+      const hotels = await this.hotelsFor(
+        stored.rows.flatMap((row) => row.stays.map((stay) => stay.cityId)),
+      );
+      for (const hotel of hotels)
+        hotel.roomTypes = hotel.roomTypes.filter((room) =>
+          allowed.get(hotel.id)?.has(room.id),
+        );
+      try {
+        const existing = new Set(stored.sales.map((sale) => sale.roomCode));
+        sales = [
+          ...stored.sales,
+          ...charterExcelSales(stored.rows, tour, hotels).filter(
+            (sale) => !existing.has(sale.roomCode),
+          ),
+        ];
+      } catch (error) {
+        if (!(error instanceof BadRequestException)) throw error;
+        // Legacy publications with retired references retain their saved quotes.
+      }
+    }
+    return sales.map((sale) => ({
       ...sale,
       publicationId: publication.id,
     }));

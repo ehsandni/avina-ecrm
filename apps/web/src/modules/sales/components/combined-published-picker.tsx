@@ -39,7 +39,20 @@ export function CombinedPublishedPicker({
   state: SalesFormState;
   onChange: Dispatch<SetStateAction<SalesFormState>>;
 }) {
-  const rows = catalog.filter((p) => p.stays?.length);
+  const rows = [
+    ...new Map(
+      catalog
+        .filter((p) => p.stays?.length)
+        .slice()
+        .reverse()
+        .map((p) => [
+          JSON.stringify(
+            p.stays!.map((s) => [s.hotelId, s.checkIn, s.checkOut]),
+          ),
+          p,
+        ]),
+    ).values(),
+  ];
   if (!rows.length) return null;
   return (
     <div className="grid gap-3 rounded-xl border bg-secondary/20 p-3">
@@ -47,11 +60,7 @@ export function CombinedPublishedPicker({
       <NativeSearchSelect
         aria-label="پکیج هتل‌های تور ترکیبی"
         value={
-          rows.find(
-            (p) =>
-              combinedSaleMatchesState(p, state) &&
-              p.stays?.[0]?.roomTypeId === state.hotel.rooms?.[0]?.roomTypeId,
-          )?.roomCode ?? ''
+          rows.find((p) => combinedSaleMatchesState(p, state))?.roomCode ?? ''
         }
         onChange={(e) => {
           const price = rows.find((p) => p.roomCode === e.target.value);
@@ -62,8 +71,7 @@ export function CombinedPublishedPicker({
         <option value="">انتخاب ترکیب کامل هتل‌ها</option>
         {rows.map((p) => (
           <option key={p.publicationId + p.roomCode} value={p.roomCode}>
-            {p.stays!.map((s) => s.hotelName).join(' + ')} · {p.roomTypeName} ·{' '}
-            {p.prices.map((m) => m.amount + ' ' + m.currencyCode).join(' + ')}
+            {p.stays!.map((s) => s.hotelName).join(' + ')}
           </option>
         ))}
       </NativeSearchSelect>

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { FloatingTourSaleRow, TourDepartureV1 } from '@nora/contracts';
+import { packageRoomIdentity } from '@nora/contracts';
 import { charterExcelSales } from './charter-excel-pricing';
 import { charterPassengerRates } from './charter-passenger-rates';
 
@@ -111,4 +112,30 @@ it('does not borrow a double quote from another publication or board', () => {
       { ...sales[1]!, roomCode: JSON.stringify(code) },
     ]).some((rate) => rate.kind === 'childWithBed'),
   ).toBe(false);
+});
+
+it('combines one of each companion using the same immutable per-person prices', () => {
+  const sales = charterExcelSales([row], tour, hotels);
+  expect(sales).toHaveLength(17);
+  const mixed = sales.find((sale) => {
+    const room = packageRoomIdentity(sale.roomCode)!;
+    return room.adults === 3 && room.childAges.length === 3;
+  })!;
+  expect(packageRoomIdentity(mixed.roomCode)?.childAges).toHaveLength(3);
+  expect(mixed.roomTypeName).toContain('کودک با تخت + کودک بدون تخت + نوزاد');
+  expect(mixed.prices).toEqual([
+    { currencyCode: 'EUR', amount: '530.00' },
+    { currencyCode: 'IRR', amount: '2604900000' },
+  ]);
+  const { childNoBed: omitted, ...prices } = row.prices;
+  expect(omitted).toBeDefined();
+  const limited = charterExcelSales([{ ...row, prices }], tour, hotels);
+  expect(
+    limited.every((sale) => !sale.roomTypeName?.includes('بدون تخت')),
+  ).toBe(true);
+  expect(
+    limited.every(
+      (sale) => packageRoomIdentity(sale.roomCode)!.childAges.length <= 2,
+    ),
+  ).toBe(true);
 });

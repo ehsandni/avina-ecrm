@@ -7,7 +7,6 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   matchingPublishedRooms,
   packageRoomIdentity,
-  packageRoomTitle,
   salesHotelRoomSummary,
   publishedSaleTotals,
   type PackagePublishedSaleV1,
@@ -19,6 +18,7 @@ import {
 } from '../model/sales-form';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { PublishedRoomFares } from './published-room-fares';
 import { PassengerAgeField } from './passenger-age-field';
 import { withRoomDrivenGuests } from '../model/contract-guest-stays';
 
@@ -97,7 +97,7 @@ export function PublishedPackageSale({
     loadedTourId === tourId
       ? catalog.filter(
           (rate) =>
-            !rate.stays?.length &&
+            combinedSaleMatchesState(rate, state) &&
             rate.hotelId === state.hotel.hotelId &&
             rate.checkIn === state.hotel.checkIn &&
             rate.checkOut === state.hotel.checkOut &&
@@ -107,6 +107,7 @@ export function PublishedPackageSale({
   const updateRoom = (
     index: number,
     patch: Partial<(typeof rooms)[number]>,
+    picked?: PackagePublishedSaleV1,
   ) => {
     onChange((current) => {
       const currentRooms = current.hotel.rooms ?? [];
@@ -120,6 +121,39 @@ export function PublishedPackageSale({
           ...salesHotelRoomSummary(next),
           roomTypeId: next[0]?.roomTypeId ?? '',
           rooms: next,
+          ...(current.hotel.additionalStays
+            ? {
+                additionalStays: current.hotel.additionalStays.map(
+                  (stay, stayIndex) => ({
+                    ...stay,
+                    rooms: next.map((room, roomIndex) => ({
+                      ...room,
+                      ...(roomIndex === index && picked?.stays?.[stayIndex + 1]
+                        ? {
+                            roomTypeId: picked.stays[stayIndex + 1]!.roomTypeId,
+                            roomTypeNameSnapshot:
+                              picked.stays[stayIndex + 1]!.roomTypeName,
+                          }
+                        : {
+                            roomTypeId:
+                              stay.rooms?.find(
+                                (value) => value.ordinal === room.ordinal,
+                              )?.roomTypeId ??
+                              stay.rooms?.[0]?.roomTypeId ??
+                              room.roomTypeId,
+                            roomTypeNameSnapshot:
+                              stay.rooms?.find(
+                                (value) => value.ordinal === room.ordinal,
+                              )?.roomTypeNameSnapshot ??
+                              stay.rooms?.[0]?.roomTypeNameSnapshot ??
+                              room.roomTypeNameSnapshot ??
+                              '',
+                          }),
+                    })),
+                  }),
+                ),
+              }
+            : {}),
         },
       });
     });
@@ -228,22 +262,19 @@ export function PublishedPackageSale({
               key={room.ordinal}
               className="grid gap-3 rounded-lg border p-3"
             >
-              <label>
-                ترکیب پکیج اتاق {index + 1}
-                <NativeSearchSelect
-                  value={rate ? tariffKey(rate) : ''}
-                  onChange={(event) => {
-                    const picked = singleHotelRates.find(
-                      (row) => tariffKey(row) === event.target.value,
-                    );
-                    const composition =
-                      picked && packageRoomIdentity(picked.roomCode);
-                    if (!picked || !composition) return;
-                    setChoices((current) => ({
-                      ...current,
-                      [index]: tariffKey(picked),
-                    }));
-                    updateRoom(index, {
+              <PublishedRoomFares
+                rates={singleHotelRates}
+                current={rate ?? selected[index]}
+                onPick={(picked) => {
+                  const composition = packageRoomIdentity(picked.roomCode);
+                  if (!composition) return;
+                  setChoices((current) => ({
+                    ...current,
+                    [index]: tariffKey(picked),
+                  }));
+                  updateRoom(
+                    index,
+                    {
                       roomTypeId: composition.roomTypeId,
                       roomTypeNameSnapshot: picked.roomTypeName,
                       roomCategory: undefined,
@@ -258,26 +289,11 @@ export function PublishedPackageSale({
                             : null;
                         },
                       ),
-                    });
-                  }}
-                >
-                  <option value="">انتخاب تعرفه پکیج</option>
-                  {singleHotelRates.map((row) => (
-                    <option key={tariffKey(row)} value={tariffKey(row)}>
-                      {row.roomTypeName} · {packageRoomTitle(row.roomCode)} ·{' '}
-                      {packageRoomIdentity(row.roomCode)?.board} ·{' '}
-                      {row.prices
-                        .map(
-                          (money) =>
-                            money.amount +
-                            ' ' +
-                            currencySymbol(money.currencyCode),
-                        )
-                        .join(' + ')}
-                    </option>
-                  ))}
-                </NativeSearchSelect>
-              </label>
+                    },
+                    picked,
+                  );
+                }}
+              />
               {identity?.childAges.map((band, childIndex) => (
                 <PassengerAgeField
                   key={childIndex}
