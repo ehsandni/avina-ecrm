@@ -120,21 +120,29 @@ export function PublishedPackageSale({
           ...salesHotelRoomSummary(next),
           roomTypeId: next[0]?.roomTypeId ?? '',
           rooms: next,
-          ...(current.hotel.additionalStays ? { additionalStays: current.hotel.additionalStays.map((stay) => ({
-            ...stay,
-            rooms: next.map((room) => ({
-              ...room,
-              roomTypeId:
-                stay.rooms?.find((value) => value.ordinal === room.ordinal)
-                  ?.roomTypeId ??
-                stay.rooms?.[0]?.roomTypeId ??
-                room.roomTypeId,
-              roomTypeNameSnapshot:
-                stay.rooms?.find((value) => value.ordinal === room.ordinal)
-                  ?.roomTypeNameSnapshot ??
-                stay.rooms?.[0]?.roomTypeNameSnapshot ?? room.roomTypeNameSnapshot ?? '',
-            })) } : {}),
-          })) } : {}),
+          ...(current.hotel.additionalStays
+            ? {
+                additionalStays: current.hotel.additionalStays.map((stay) => ({
+                  ...stay,
+                  rooms: next.map((room) => ({
+                    ...room,
+                    roomTypeId:
+                      stay.rooms?.find(
+                        (value) => value.ordinal === room.ordinal,
+                      )?.roomTypeId ??
+                      stay.rooms?.[0]?.roomTypeId ??
+                      room.roomTypeId,
+                    roomTypeNameSnapshot:
+                      stay.rooms?.find(
+                        (value) => value.ordinal === room.ordinal,
+                      )?.roomTypeNameSnapshot ??
+                      stay.rooms?.[0]?.roomTypeNameSnapshot ??
+                      room.roomTypeNameSnapshot ??
+                      '',
+                  })),
+                })),
+              }
+            : {}),
         },
       });
     });
