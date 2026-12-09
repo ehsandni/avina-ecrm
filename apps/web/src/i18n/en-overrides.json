@@ -100,6 +100,15 @@
   "ورود قیمت فروش ناموفق بود.": "Sale price import failed.",
   "قالب قیمت فروش تور شناور را برای تاریخ همین نوبت تکمیل کنید. فروش با بلیت و ظرفیت همین نوبت چارتر انجام می‌شود.": "Complete the floating tour workbook for this departure. Sales use the tickets and capacity of this charter departure.",
   "فایل قیمت فروش": "Sale price workbook",
+  "درصد سهم کودک با تخت": "Child with bed share percentage",
+  "فقط کودک با تخت را انتخاب کنید.": "Select only children with a bed.",
+  "قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده است.": "Prices are per person for the entire stay; nights have been counted once.",
+  "۳۰ درصد یعنی ۳۰ درصد قیمت یک بزرگسال در اتاق دوتخته همین هتل و نوع اتاق.": "30 percent means 30 percent of one adult in a double room at the same hotel and room type.",
+  "قیمت خرید هتل · هر نفر": "Hotel purchase price · per person",
+  "قیمت فروش · هر نفر": "Sale price · per person",
+  "سهم یک نفر در تخت اضافه": "One extra-bed passenger’s share",
+  "جمع این ترکیب": "Composition total",
+  "قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده است. ردیف‌های گروهی با عنوان «جمع این ترکیب» مشخص شده‌اند.": "Prices are per person for the entire stay; nights have been counted once. Group rows are marked as composition totals.",
   "ثبت نهایی قیمت فروش چارتر": "Publish charter sale prices",
   "قیمت فروش چارتر ثبت شد · نسخه": "Charter prices published · version",
   "در رزرواسیون نرخ هتل را ثبت کنید یا، برای نوبت چارتر، قیمت فروش پکیج را با اکسل وارد کنید.": "Register hotel rates in Reservations, or import package sale prices from Excel for a charter departure.",
@@ -7453,18 +7462,6 @@
   "قیمت‌های جدول برای هر نفر در هر شب هستند؛ سلول‌های بدون نرخ معتبر ثبت نمی‌شوند. این پیش‌نمایش ثبت نیست.": "Table prices are per person per night. Cells without a valid rate will not be saved. This is a preview.",
   "ردیف؛ صفحه": "rows; page",
   "قیمت پایهٔ هر نفر/شب": "Base prices per person/night",
-<<<<<<< HEAD
-  "درصد سهم کودک با تخت": "Child with bed share percentage",
-  "فقط کودک با تخت را انتخاب کنید.": "Select only children with a bed.",
-  "قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده است.": "Prices are per person for the entire stay; nights have been counted once.",
-  "۳۰ درصد یعنی ۳۰ درصد قیمت یک بزرگسال در اتاق دوتخته همین هتل و نوع اتاق.": "30 percent means 30 percent of one adult in a double room at the same hotel and room type.",
-  "قیمت خرید هتل · هر نفر": "Hotel purchase price · per person",
-  "قیمت فروش · هر نفر": "Sale price · per person",
-  "سهم یک نفر در تخت اضافه": "One extra-bed passenger’s share",
-  "جمع این ترکیب": "Composition total",
-  "قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده است. ردیف‌های گروهی با عنوان «جمع این ترکیب» مشخص شده‌اند.": "Prices are per person for the entire stay; nights have been counted once. Group rows are marked as composition totals."
-=======
   "بسته ·": "packages ·",
   "بسته در شعبه": "packages in this branch"
->>>>>>> origin/develop
 }
