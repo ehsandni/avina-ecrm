@@ -1,3 +1,7 @@
+## GENERATOR-REJECTED-INPUT-1209 / PC-A
+
+Clear an earlier generator preview when a new published input fails validation, keeping failed and successful imports retryable. Follow-up to the owner-requested Antalya output.
+
 ## ANTALYA-CHARTER-GENERATOR-1209 / PC-A
 
 Reserve the canonical charter XLSX generator adapter, Antalya Niayesh table template, published package handoff, black transparent text styling and regression tests on codex/pc-a-antalya-generator-charter. Owner authorizes develop merge and production release. No migration.

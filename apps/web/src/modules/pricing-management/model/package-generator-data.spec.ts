@@ -16,7 +16,10 @@ type BridgeData = {
 };
 type Bridge = {
   normalize: (data: unknown) => BridgeData;
-  connect: (apply: (data: BridgeData) => void) => void;
+  connect: (
+    apply: (data: BridgeData) => void,
+    reject?: (error: Error) => void,
+  ) => void;
 };
 const grid = {
   tour: {
@@ -75,7 +78,8 @@ describe('published package generator transfer', () => {
   it('accepts only messages from the same-origin parent, strips extra properties and imports once per publication', () => {
     const listeners: Record<string, (event: unknown) => void> = {};
     const parent = { postMessage: vi.fn() },
-      apply = vi.fn();
+      apply = vi.fn(),
+      reject = vi.fn();
     const window: {
       parent?: typeof parent;
       location?: { origin: string };
@@ -92,9 +96,9 @@ describe('published package generator transfer', () => {
         resolve('public/package-generator/pricing-bridge.js'),
         'utf8',
       ),
-      { window, console },
+      { window, console: { error: vi.fn() } },
     );
-    window.PackagePricingBridge!.connect(apply);
+    window.PackagePricingBridge!.connect(apply, reject);
     const data = packageGeneratorData(grid, batch, publication);
     const event = {
       source: parent,
@@ -116,6 +120,10 @@ describe('published package generator transfer', () => {
       'single',
       'child',
     ]);
+    listeners.message!({ ...event, data: { ...event.data, data: {} } });
+    expect(reject).toHaveBeenCalledTimes(1);
+    listeners.message!(event);
+    expect(apply).toHaveBeenCalledTimes(2);
     listeners.load!({});
     expect(parent.postMessage).toHaveBeenCalledWith(
       { type: 'rubi-package-pricing-ready' },

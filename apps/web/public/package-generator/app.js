@@ -281,4 +281,4 @@ $('downloadUnit').addEventListener('change',()=>{if(state.busy)return;$('unit').
 $('png').addEventListener('click',()=>exportPackage('png'));$('pdf').addEventListener('click',()=>exportPackage('pdf'));syncTemplateOptions($('templateCountry').value,$('template').value);drawCards();render();
 
 window.PackageDailyPublisher?.register('png',()=>exportPackage('pdf',true));
-window.PackagePricingBridge?.connect(d=>{applyData(d);window.BannerEditor?.importPricing(d);if(d.saleTableOnly&&!d.tableOutput)void window.PackageGeneratorModeLoader?.showBanner();});
+window.PackagePricingBridge?.connect(d=>{applyData(d);window.BannerEditor?.importPricing(d);if(d.saleTableOnly&&!d.tableOutput)void window.PackageGeneratorModeLoader?.showBanner();},error=>{state.data=null;state.cards={};state.reference=false;render();message(error.message||'فایل قابل خواندن نیست.',true);});
