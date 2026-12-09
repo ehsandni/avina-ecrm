@@ -1,9 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { createReservationXlsx } from '../foundation/reservation-xlsx';
+import { createHotelRateTemplate } from './hotel-rate-template';
 import {
   isPackageHotelMatrix,
-  packageHotelHeaders,
   parsePackageHotelMatrix,
 } from './package-hotel-excel';
 import {
@@ -51,6 +50,7 @@ export function OccupancyBulkPanel({
     excluded: number;
     ignoredRoomCount: number;
     hotelMatrix: boolean;
+    matrixSheet?: string[][];
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [skipInvalid, setSkipInvalid] = useState(false);
@@ -86,6 +86,7 @@ export function OccupancyBulkPanel({
         excluded: parsed.excluded,
         ignoredRoomCount: review.ignoredRoomCount,
         hotelMatrix,
+        ...(hotelMatrix ? { matrixSheet: sheet } : {}),
       });
       const plan = planOccupancyBatch(review.rows);
       setPlanReady(true);
@@ -151,9 +152,7 @@ export function OccupancyBulkPanel({
         type="button"
         className="rounded border px-3 py-2"
         onClick={() => {
-          const template = createReservationXlsx([
-            [...packageHotelHeaders, '09 dec 5 night', '09 dec 6 night'],
-          ]);
+          const template = createHotelRateTemplate();
           const url = URL.createObjectURL(
             new Blob([template], {
               type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -314,52 +314,48 @@ it('reuploads changed prices with PATCH to the persisted pack, not another POST'
   expect(api.create).not.toHaveBeenCalled();
 });
 
-it('uses the room linked to the hotel and allows explicit mapping when linked names collide', async () => {
-  let hotel = record('hotels', 'HOTEL', {
+it('reuses each hotel linked room type when multiple active records have the same room name', async () => {
+  const firstRoom = record('room-types', 'STANDARD');
+  const secondRoom = { ...firstRoom, id: 'other-standard', code: 'STD2' };
+  const first = record('hotels', 'FIRST', {
     cityId: 'city',
     isSaleableReference: true,
-    roomTypeIds: 'room-a',
+    roomTypeIds: firstRoom.id,
   });
-  const a = { ...record('room-types', 'STANDARD'), id: 'room-a', code: 'A' };
-  const b = { ...record('room-types', 'STANDARD'), id: 'room-b', code: 'B' };
-  api.list.mockImplementation(async (resource: MasterDataResource) => {
-    const data =
-      resource === 'hotels' ? [hotel] : resource === 'room-types' ? [a, b] : [];
-    return { data, meta: { total: data.length } };
+  const second = record('hotels', 'SECOND', {
+    cityId: 'city',
+    isSaleableReference: true,
+    roomTypeIds: secondRoom.id,
   });
-  api.detail.mockImplementation(async (resource: MasterDataResource) => ({
-    data:
-      resource === 'cities'
-        ? record('cities', 'CITY', { countryId: 'country' })
-        : hotel,
+  api.list.mockImplementation(async (resource: MasterDataResource) => ({
+    data: resource === 'hotels' ? [first, second] : [firstRoom, secondRoom],
+    meta: { total: 2 },
   }));
-  await registerOccupancyBatch(input());
-  expect(
-    JSON.parse(api.request.mock.calls[0]![1].body).rows[0].roomRates[0]
-      .roomTypeId,
-  ).toBe('room-a');
-
-  api.request.mockClear();
-  hotel = {
-    ...hotel,
-    attributes: { ...hotel.attributes, roomTypeIds: 'room-a,room-b' },
-  };
-  await expect(registerOccupancyBatch(input())).rejects.toMatchObject({
-    choices: [
-      {
-        hotel: 'HOTEL',
-        room: 'STANDARD',
-        options: [{ id: 'room-a' }, { id: 'room-b' }],
-      },
-    ],
-  });
-  expect(api.request).not.toHaveBeenCalled();
+  api.detail.mockImplementation(
+    async (resource: MasterDataResource, id: string) => ({
+      data:
+        resource === 'cities'
+          ? record('cities', 'CITY', { countryId: 'country' })
+          : [first, second].find((hotel) => hotel.id === id),
+    }),
+  );
   await registerOccupancyBatch({
     ...input(),
-    roomSelections: { [JSON.stringify(['HOTEL', 'STANDARD'])]: 'room-b' },
+    permissions: ['master_data.read'],
+    rows: [
+      { ...rate, hotel: 'FIRST' },
+      { ...rate, hotel: 'SECOND', sourceRow: 3 },
+    ],
   });
+  expect(api.create).not.toHaveBeenCalled();
+  expect(api.update).not.toHaveBeenCalled();
+  const payload = JSON.parse(api.request.mock.calls[0]![1].body);
   expect(
-    JSON.parse(api.request.mock.calls[0]![1].body).rows[0].roomRates[0]
-      .roomTypeId,
-  ).toBe('room-b');
+    payload.rows.find((row: { hotelId: string }) => row.hotelId === first.id)
+      .roomRates[0].roomTypeId,
+  ).toBe(firstRoom.id);
+  expect(
+    payload.rows.find((row: { hotelId: string }) => row.hotelId === second.id)
+      .roomRates[0].roomTypeId,
+  ).toBe(secondRoom.id);
 });

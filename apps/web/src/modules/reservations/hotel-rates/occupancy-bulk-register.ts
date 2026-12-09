@@ -5,7 +5,7 @@ import {
   buildBulkPacks,
   bulkOperationKey,
   exactReference,
-  matchingImportReferences,
+  importRoomReference,
   planOccupancyBatch,
 } from './occupancy-bulk';
 import type { ImportedOccupancy } from './occupancy-import';
@@ -45,25 +45,6 @@ export async function allImportReferences(
   throw Error('فهرست اطلاعات پایه کامل خوانده نشد؛ ثبت انجام نمی‌شود.');
 }
 
-export type RoomImportChoice = {
-  key: string;
-  hotel: string;
-  room: string;
-  options: { id: string; label: string }[];
-};
-
-export class RoomImportChoiceRequired extends Error {
-  constructor(public readonly choices: RoomImportChoice[]) {
-    super('نوع اتاق‌های مبهم را مشخص کنید؛ هنوز بسته‌ای ثبت نشده است.');
-  }
-}
-
-const roomKey = (hotel: string, room: string) => JSON.stringify([hotel, room]);
-const hotelRoomIds = (hotel?: MasterDataRecord) =>
-  String(hotel?.attributes.roomTypeIds ?? '')
-    .split(',')
-    .filter(Boolean);
-
 export async function registerOccupancyBatch(input: {
   rows: readonly ImportedOccupancy[];
   branchId: string;
@@ -71,7 +52,6 @@ export async function registerOccupancyBatch(input: {
   countryId: string;
   actorId: string;
   permissions: readonly string[];
-  roomSelections?: Readonly<Record<string, string>>;
   onProgress: (message: string) => void;
   onSaved: () => void;
 }) {
@@ -101,70 +81,45 @@ export async function registerOccupancyBatch(input: {
     const existing = exactReference(hotels, name);
     if (existing && existing.attributes.isSaleableReference !== true)
       throw Error(`هتل «${name}» برای فروش فعال نیست؛ خودکار تغییر نمی‌کند.`);
-    if (existing) hotelMap.set(name, existing);
-  }
-  const resolvedRooms = new Map<string, MasterDataRecord>();
-  const missingRooms = new Set<string>();
-  const choices: RoomImportChoice[] = [];
-  const roomsByHotel = new Map(
-    [...plan.hotelNames].map((hotel) => [
-      hotel,
-      new Set(
-        plan.groups.flatMap((group) => [
-          ...(group.hotels.get(hotel)?.keys() ?? []),
-        ]),
-      ),
-    ]),
-  );
-  for (const [hotel, names] of roomsByHotel) {
-    const linked = hotelRoomIds(hotelMap.get(hotel));
-    for (const room of names) {
-      const key = roomKey(hotel, room);
-      const matches = matchingImportReferences(roomTypes, room);
-      const active = matches.filter((record) => record.status === 'active');
-      if (!matches.length) {
-        missingRooms.add(room);
-        continue;
-      }
-      if (!active.length)
-        throw Error(`«${room}» غیرفعال است؛ خودکار فعال نمی‌شود.`);
-      const linkedMatches = active.filter((record) =>
-        linked.includes(record.id),
-      );
-      const candidates = linkedMatches.length ? linkedMatches : active;
-      const selected = candidates.find(
-        (candidate) => candidate.id === input.roomSelections?.[key],
-      );
-      if (selected || candidates.length === 1) {
-        resolvedRooms.set(key, selected ?? candidates[0]!);
-        continue;
-      }
-      choices.push({
-        key,
-        hotel,
-        room,
-        options: candidates.map((candidate) => ({
-          id: candidate.id,
-          label: `${candidate.name} · ${candidate.code}`,
-        })),
-      });
+    if (existing) {
+      const detail = (await masterDataApi.detail('hotels', existing.id)).data;
+      if (
+        detail.id !== existing.id ||
+        detail.status !== 'active' ||
+        detail.attributes.cityId !== input.cityId ||
+        detail.attributes.isSaleableReference !== true
+      )
+        throw Error(`وضعیت هتل ${name} تغییر کرده است.`);
+      hotelMap.set(name, detail);
     }
   }
-  if (choices.length) throw new RoomImportChoiceRequired(choices);
-  const resolveRoom = (hotel: string, room: string) =>
-    resolvedRooms.get(roomKey(hotel, room)) ?? roomMap.get(room);
+  for (const name of plan.capacities.keys()) {
+    const existing = importRoomReference(roomTypes, name);
+    if (existing) roomMap.set(name, existing);
+  }
+  const roomForHotel = (hotel: MasterDataRecord | undefined, name: string) =>
+    importRoomReference(
+      roomTypes,
+      name,
+      String(hotel?.attributes.roomTypeIds ?? '')
+        .split(',')
+        .filter(Boolean),
+    ) ?? roomMap.get(name);
+  const hotelRoomIds = new Map<string, Map<string, string>>();
   const needsCreate =
-    hotelMap.size !== plan.hotelNames.size || missingRooms.size > 0;
+    hotelMap.size !== plan.hotelNames.size ||
+    roomMap.size !== plan.capacities.size;
   if (needsCreate && !input.permissions.includes('master_data.create'))
     throw Error('برای ساخت موارد جدید، دسترسی ایجاد اطلاعات پایه لازم است.');
-  const linksNeeded = [...roomsByHotel].some(([name, rooms]) => {
+  const linksNeeded = [...plan.hotelNames].some((name) => {
     const hotel = hotelMap.get(name);
-    const ids = hotelRoomIds(hotel);
+    const ids = String(hotel?.attributes.roomTypeIds ?? '').split(',');
+    const names = new Set(
+      plan.groups.flatMap((g) => [...(g.hotels.get(name)?.keys() ?? [])]),
+    );
     return (
       hotel &&
-      [...rooms].some(
-        (room) => !ids.includes(resolveRoom(name, room)?.id ?? ''),
-      )
+      [...names].some((n) => !ids.includes(roomForHotel(hotel, n)?.id ?? ''))
     );
   });
   if (linksNeeded && !input.permissions.includes('master_data.update'))
@@ -173,7 +128,7 @@ export async function registerOccupancyBatch(input: {
     );
   // No deletion/rollback: accepted references and packs survive a partial failure.
   for (const [name, capacity] of plan.capacities) {
-    if (missingRooms.has(name)) {
+    if (!roomMap.has(name)) {
       onProgress(`ایجاد نوع اتاق: ${name}`);
       roomMap.set(
         name,
@@ -186,10 +141,14 @@ export async function registerOccupancyBatch(input: {
     }
   }
   for (const name of plan.hotelNames) {
-    const needed = new Set(
-      [...roomsByHotel.get(name)!].map((room) => resolveRoom(name, room)!.id),
-    );
     let hotel = hotelMap.get(name);
+    const names = [
+      ...new Set(
+        plan.groups.flatMap((g) => [...(g.hotels.get(name)?.keys() ?? [])]),
+      ),
+    ];
+    const chosen = new Map(names.map((n) => [n, roomForHotel(hotel, n)!.id]));
+    let needed = new Set(chosen.values());
     if (!hotel) {
       onProgress(`ایجاد هتل در شهر انتخاب‌شده: ${name}`);
       hotel = (
@@ -205,11 +164,15 @@ export async function registerOccupancyBatch(input: {
     } else {
       const detail = (await masterDataApi.detail('hotels', hotel.id)).data;
       if (
+        detail.id !== hotel.id ||
         detail.status !== 'active' ||
         detail.attributes.cityId !== input.cityId ||
         detail.attributes.isSaleableReference !== true
       )
         throw Error(`وضعیت هتل ${name} تغییر کرده است.`);
+      for (const n of names) chosen.set(n, roomForHotel(detail, n)!.id);
+      needed = new Set(chosen.values());
+      hotel = detail;
       const attached = String(detail.attributes.roomTypeIds ?? '')
         .split(',')
         .filter(Boolean);
@@ -223,6 +186,7 @@ export async function registerOccupancyBatch(input: {
       }
     }
     hotelMap.set(name, hotel);
+    hotelRoomIds.set(name, chosen);
   }
   const packs = buildBulkPacks(
     plan,
@@ -231,7 +195,7 @@ export async function registerOccupancyBatch(input: {
     null,
     new Map([...hotelMap].map(([n, h]) => [n, h.id])),
     new Map([...roomMap].map(([n, r]) => [n, r.id])),
-    (hotel, room) => resolveRoom(hotel, room)?.id,
+    hotelRoomIds,
   );
   onProgress('بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…');
   const directory = await loadPackDirectory(input.branchId, rateRequest);
