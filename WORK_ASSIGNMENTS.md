@@ -1,3 +1,7 @@
+## PACKAGE-HOTEL-XLSX-1209 / PC-A
+
+Reserve the bulk hotel rate input, nightly per-person double calculation metadata and validation, template, and focused tests. Owner authorizes develop merge. No database migration.
+
 ## ACCOUNT-REVIEW-1208 / PC-D / VERIFIED
 
 Delivered book-scoped multi-axis account review, scoped activity, full-journal navigation and regression coverage on codex/pc-d-account-review-navigation-1208.

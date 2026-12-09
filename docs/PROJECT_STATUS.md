@@ -1,3 +1,7 @@
+## Hotel rate Excel matrix (PC-A, 2026-12-09)
+
+Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR template. Each added column is an exact stay, with a nightly per-person base, DBL factor 1, the workbook SGL factor, and child with bed factor 0. Unavailable cells create no rates.
+
 ## Account review navigation (PC-D, 2026-12-08)
 
 The right-hand axis search distinguishes choosing an independent report from pinning a selected row. Pins apply to the same posted line across grouping, filtering, pagination, export and turnover. A movement opens its complete book-scoped journal with the original line selected. Database coverage includes independently configured detail levels 7, 8 and 12. Read-only reference navigation and a synthetic Chrome drill through a repeated journal number verified the path. No migration.

@@ -67,6 +67,21 @@ describe('hotel occupancy API validation', () => {
     expect(rate.saleAmount).toBe('220.00');
     expect(rate.manualPricing?.coefficient).toBe('2');
   });
+  it('validates a per-person double with a unit coefficient and an exact stay', () => {
+    const p = manualPack();
+    const rate = p.rows[0]!.roomRates[0]!.occupancyRates[0]!;
+    Object.assign(rate, { childAges: [], exactStay: true });
+    Object.assign(rate.manualPricing, {
+      coefficient: '1',
+      perPersonDouble: true,
+    });
+    const parsed =
+      validateRatePack(p).rows[0]!.roomRates[0]!.occupancyRates![0]!;
+    expect(parsed.amount).toBe('200.00');
+    expect(parsed.exactStay).toBe(true);
+    rate.endsOnExclusive = '2026-10-25';
+    expect(() => validateRatePack(p)).toThrow();
+  });
   it('accepts a zero-cost standalone manual child tariff and rejects an empty-guest tariff', () => {
     const p = manualPack();
     const rate = p.rows[0]!.roomRates[0]!.occupancyRates[0]!;

@@ -122,8 +122,11 @@ export function reviewOccupancyBatch(rows: readonly ImportedOccupancy[]) {
     const previous = shapes.get(key) ?? [];
     for (const other of previous)
       if (
-        other.startsOn < row.endsOnExclusive &&
-        row.startsOn < other.endsOnExclusive &&
+        (row.exactStay && other.exactStay
+          ? row.startsOn === other.startsOn &&
+            row.endsOnExclusive === other.endsOnExclusive
+          : other.startsOn < row.endsOnExclusive &&
+            row.startsOn < other.endsOnExclusive) &&
         moneyValue(other.amount) !== moneyValue(row.amount)
       ) {
         rejected.add(other.sourceRow);
@@ -198,6 +201,9 @@ export function planOccupancyBatch(rows: readonly ImportedOccupancy[]) {
       currencyCode: row.currencyCode,
       composition: row.composition,
       board: row.board,
+      ...(row.exactStay ? { exactStay: true as const } : {}),
+      ...(row.saleAmount === undefined ? {} : { saleAmount: row.saleAmount }),
+      ...(row.manualPricing ? { manualPricing: row.manualPricing } : {}),
     };
     const shape = (r: HotelOccupancyRateV1) =>
       JSON.stringify([

@@ -7404,5 +7404,15 @@
   "نرخ‌ها به پیش‌نویس بسته افزوده شدند؛ ثبت بسته را بزنید.": "The rates were added to the draft package; save the package.",
   "تطبیق همه هتل‌ها و اتاق‌ها با اطلاعات پایه…": "Matching all hotels and room types against master data…",
   "بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…": "Checking existing packages in this city for updates…",
-  "بدون تغییر. دوباره همین فایل را ثبت کنید.": "Unchanged. Submit the same file again."
+  "بدون تغییر. دوباره همین فایل را ثبت کنید.": "Unchanged. Submit the same file again.",
+  ": تاریخ یا تعداد شب نامعتبر است؛ نمونه: 09 dec 5 night.": ": Invalid date or night count. Example: 09 dec 5 night.",
+  ": نام هتل، اتاق، بورد، ضریب سینگل، ارز یا تعداد ستون‌ها معتبر نیست.": ": Invalid hotel, room, board, single factor, currency, or column count.",
+  ": نرخ پایه معتبر نیست.": ": Invalid base rate.",
+  "تاریخ نرخ با تاریخ بسته مطابقت ندارد.": "The rate dates must match the package dates.",
+  "حداکثر ۲۵۶ ستون قابل ورود است.": "You can import up to 256 columns.",
+  "دانلود قالب نرخ هتل": "Download hotel rate template",
+  "شش ستون اول باید HOTEL NAME، LOC، STAR، ROOM TYPE، SGL و CUR باشند.": "The first six columns must be HOTEL NAME, LOC, STAR, ROOM TYPE, SGL, and CUR.",
+  "فایل باید حداقل یک بازه و سرستون‌های بدون تکرار داشته باشد.": "The file must have at least one stay and unique column headers.",
+  "فایل نرخ هتل یا خروجی نورا": "Hotel rates or Nora export",
+  "سلول‌های بدون عرضه": "Unavailable rate cells"
 }

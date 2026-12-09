@@ -297,8 +297,11 @@ export interface HotelOccupancyRateV1 {
   manualPricing?: {
     baseAmount: string;
     coefficient: string;
+    /** Base is per person and the tariff stores the two-person nightly room total. */
+    perPersonDouble?: true;
     adjustment: HotelSaleAdjustmentV1;
   };
+  exactStay?: true;
   /** Derived sale/night; amount remains purchase/night. */
   saleAmount?: string;
   adults: number;
