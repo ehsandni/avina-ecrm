@@ -5,6 +5,9 @@ import { expect, it } from 'vitest';
 const context: {
   CharterPackageInput?: {
     money: (cell: unknown) => unknown;
+    separate: (data: unknown) => {
+      cards: Record<string, { value: string; unit: string }>;
+    };
     read: (...args: unknown[]) => {
       priceKeys: string[];
       cards: Record<string, { value: string; unit: string }>;
@@ -106,4 +109,47 @@ it('refuses to put different hotel flight prices into one common footer', () => 
       }),
     );
   expect(() => parser.read(cells, headers, [1, 2, 3], 1, [])).toThrow();
+});
+
+it('reads Excel locale currency tags without treating the format marker as a dollar', () => {
+  expect(parser.money({ value: 155, format: '[$€-2]\\ #,##0' })).toEqual([
+    { currencyCode: 'EUR', amount: '155' },
+  ]);
+  expect(parser.money({ value: 155, format: '[$$-409]#,##0' })).toEqual([
+    { currencyCode: 'USD', amount: '155' },
+  ]);
+  expect(parser.money({ value: 50000000, format: '#,##0' })).toEqual([
+    { currencyCode: 'IRR', amount: '500000000' },
+  ]);
+  expect(parser.money({ value: 155, format: '[$-409]#,##0' })).toEqual([
+    { currencyCode: 'IRR', amount: '1550' },
+  ]);
+});
+
+it('keeps the explicit published no-bed fare in the original child footer card', () => {
+  const result = parser.separate({
+    priceKeys: ['double'],
+    groups: [
+      {
+        hotels: [{ hotel: 'Hotel' }],
+        prices: {
+          double: {
+            parts: [
+              { currencyCode: 'EUR', amount: '155' },
+              { currencyCode: 'IRR', amount: '509000000' },
+            ],
+          },
+        },
+      },
+    ],
+    cards: {
+      childNoBed: {
+        label: 'Child without bed',
+        value: '529000000',
+        unit: 'ریال',
+      },
+    },
+  });
+  expect(result.cards.small).toMatchObject({ value: '529000000', unit: '﷼' });
+  expect(result.cards.childNoBed).toBeUndefined();
 });

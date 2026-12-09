@@ -43,16 +43,16 @@ window.PackageCards=(()=>{
   return {delta,slots,rows,bottom,panelBottom:panelBottom-delta};
  }
  function adjustedProfile(p){
-  if(!model().dirty)return p;const l=layout(p),body=[...p.body];body[3]-=l.delta;
+  if(p.fixedCardSlots||!model().dirty)return p;const l=layout(p),body=[...p.body];body[3]-=l.delta;
   return {...p,body,rows:Math.max(1,Math.floor(p.rows*body[3]/p.body[3])),cardSlots:l.slots};
  }
  function holes(){
-  if(!model().dirty)return [];const p=base(),g=geometry[p.style],l=layout(p),top=Math.min(g.panel[1]+g.panel[3],l.panelBottom)-g.radius-2;
+  if(base().fixedCardSlots||!model().dirty)return [];const p=base(),g=geometry[p.style],l=layout(p),top=Math.min(g.panel[1]+g.panel[3],l.panelBottom)-g.radius-2;
   const left=Math.min(g.panel[0],g.band[0])-2,right=Math.max(g.panel[0]+g.panel[2],g.band[0]+g.band[2])+2;
   return [[left,top,right-left,l.bottom-top+2]];
  }
  function artwork(){
-  if(!model().dirty)return '';const p=base(),g=geometry[p.style],l=layout(p),w=g.panel[2],r=g.radius,h=r+2;
+  if(base().fixedCardSlots||!model().dirty)return '';const p=base(),g=geometry[p.style],l=layout(p),w=g.panel[2],r=g.radius,h=r+2;
   const curve=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="M .75 0 H ${w-.75} V 2 Q ${w-.75} ${h-.75} ${w-r} ${h-.75} H ${r} Q .75 ${h-.75} .75 2 Z" fill="${p.style==='antalya'?'#fff':'#f7f7f7'}"/><path d="M .75 0 V 2 Q .75 ${h-.75} ${r} ${h-.75} H ${w-r} Q ${w-.75} ${h-.75} ${w-.75} 2 V 0" fill="none" stroke="${g.tableColor}" stroke-width="1.3"/></svg>`;
   let html=place('reflow-table-border',[g.panel[0],l.panelBottom-h,w,h],curve);
   for(const slot of l.slots)html+=place('price-card-frame',slot.frameBox,'').replace('style="',`data-card-frame="${slot.key}" style="border-color:${g.color};`);
@@ -60,7 +60,7 @@ window.PackageCards=(()=>{
  }
  function syncTitles(){
   for(const slot of profile().cardSlots){const input=$('cards').querySelector(`[data-card-title="${slot.key}"]`);if(input&&input!==document.activeElement)input.value=title(slot);}
-  const count=profile().cardSlots.length,m=model();$('importCards').disabled=state.busy||!state.data;$('addCard').disabled=state.busy||count>=maxCount();$('resetCards').disabled=state.busy||!m.dirty;
+  const count=profile().cardSlots.length,m=model();$('importCards').disabled=base().fixedCardSlots||state.busy||!state.data;$('addCard').disabled=base().fixedCardSlots||state.busy||count>=maxCount();$('resetCards').disabled=state.busy||!m.dirty;
   $('cardCount').textContent=count?`${fa(count)} کادر${m.dirty?' در '+fa(layout().rows)+' ردیف':''}`:'بدون کادر قیمت؛ فضای آن به جدول اختصاص پیدا می‌کند.';
  }
  function refresh(focus){state.reference=false;$('reference').textContent='نمایش مرجع';drawCards();render();syncTitles();if(focus){const input=$('cards').querySelector(`[data-card-title="${focus}"]`);input?.focus({preventScroll:true});input?.select();}}

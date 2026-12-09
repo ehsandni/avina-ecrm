@@ -6,6 +6,10 @@ The saved directory displays all scoped packs and appears immediately after Exce
 
 Clear an earlier generator preview when a new published input fails validation, keeping failed and successful imports retryable. Follow-up to the owner-requested Antalya output.
 
+## ANTALYA-EXACT-ARTWORK-1209 / PC-A
+
+Implemented locale-tagged currency parsing and reference-preserving Antalya footer/text geometry on codex/pc-a-antalya-exact-template. Unmarked amounts remain tomans; internal IRR source amounts are displayed and edited as exact tomans in the footer. The supplied 31-hotel workbook imports and exports PNG/PDF, inline prices remain editable, and 36 rows fit one page. Protected frame, icon, header and branding pixels match the reference. All 134 focused pricing and translation tests and targeted lint pass. Published child-without-bed metadata remains compatible with the original child footer card. Owner authorizes develop merge and production release. No migration, dependency or operational data changes.
+
 ## ANTALYA-CHARTER-GENERATOR-1209 / PC-A
 
 Reserve the canonical charter XLSX generator adapter, Antalya Niayesh table template, published package handoff, black transparent text styling and regression tests on codex/pc-a-antalya-generator-charter. Owner authorizes develop merge and production release. No migration.

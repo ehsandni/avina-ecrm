@@ -72,28 +72,23 @@
   word-break: normal;
 }
 
-/* Black, transparent data text on the owner's Antalya poster. */
-.package-page.antalya-niyayesh .data-table,
-.package-page.antalya-niyayesh .data-table td,
-.package-page.antalya-niyayesh .data-table tr,
-.package-page.antalya-niyayesh .editable,
-.package-page.antalya-niyayesh .date-slot,
-.package-page.antalya-niyayesh .duration-slot,
-.package-page.antalya-niyayesh .custom-header,
-.package-page.antalya-niyayesh .custom-header span,
-.package-page.antalya-niyayesh .editor-text,
-.package-page.antalya-niyayesh .services-slot,
-.package-page.antalya-niyayesh .rate-legend { background:transparent!important;color:#000!important;box-shadow:none!important;text-shadow:none!important; }
-.package-page.antalya-niyayesh .data-table td { border:0;padding:4px 2px; }
-.package-page.antalya-niyayesh .data-table .hotel { font-size:12px; }
-.package-page.antalya-niyayesh .data-table .room { font-size:11px; }
+/* Keep the reference frame and icons; only the table has a new background. */
+.package-page.antalya-niyayesh .data-region { background:#fff; }
+.package-page.antalya-niyayesh .data-table { border-collapse:collapse; }
+.package-page.antalya-niyayesh .data-table td { border:0;border-radius:0;padding:2px;color:#000;background:transparent; }
+.package-page.antalya-niyayesh .data-table tr:nth-child(even) { background:#e7e7e7; }
+.package-page.antalya-niyayesh .data-table .editable { background:transparent!important;box-shadow:none;text-shadow:none;color:#000; }
+.package-page.antalya-niyayesh .data-table .price,.package-page.antalya-niyayesh .data-table .service { font-weight:400; }
+.package-page.antalya-niyayesh .date-slot,.package-page.antalya-niyayesh .duration-slot,
+.package-page.antalya-niyayesh .value-slot,.package-page.antalya-niyayesh .editor-text,
+.package-page.antalya-niyayesh .services-slot,.package-page.antalya-niyayesh .charter-schedule { background:transparent!important;box-shadow:none;text-shadow:none; }
 .package-page.antalya-niyayesh .date-slot { font-size:15px; }
 .package-page.antalya-niyayesh .duration-slot { font-size:14px; }
-.package-page.antalya-niyayesh .rate-legend { position:absolute;display:flex;align-items:center;justify-content:center;direction:rtl;font-size:16px; }
-
-.package-page.antalya-niyayesh .charter-footer { position:absolute;display:flex;align-items:center;justify-content:space-around;gap:8px;direction:ltr;color:#000;background:transparent; }
-.package-page.antalya-niyayesh .charter-footer div { display:grid;gap:2px;text-align:center;direction:rtl;font-size:13px; }
-.package-page.antalya-niyayesh .charter-footer b { font-size:17px;direction:ltr; }
-.package-page.antalya-niyayesh .data-table { border-collapse:collapse; }
-
-.package-page.antalya-niyayesh .data-table td { padding-top:2px;padding-bottom:2px; }
+.package-page.antalya-niyayesh .value-slot { color:#092d5b; }
+.package-page.antalya-niyayesh .value-slot b { font-size:18px; }
+.package-page.antalya-niyayesh .value-commission b { font-size:16px; }
+.package-page.antalya-niyayesh .value-slot small { font-size:11px;margin:0; }
+.package-page.antalya-niyayesh .value-small { color:#fff; }
+.package-page.antalya-niyayesh .charter-schedule { position:absolute;z-index:1;display:flex;flex-direction:column;justify-content:center;text-align:center;direction:rtl;font-size:11px;line-height:1.25;color:#092d5b; }
+.package-page.antalya-niyayesh .charter-schedule small { font:inherit; }
+.package-page.antalya-niyayesh .charter-schedule b { font-size:10px; }

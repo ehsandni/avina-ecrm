@@ -65,13 +65,14 @@ window.PackageEditor=(()=>{
   );return list;
  }
  function def(key=selected){return definitions().find(d=>d.id===key);}
- function customHeader(){return definitions().some(d=>d.kind==='header'&&needs(d.id));}
+ function customHeader(){return definitions().some(d=>d.kind==='header'&&(profile().referenceColumns?(hasText(d.id)||!!model().styles[d.id]):needs(d.id)));}
  function holes(){
   const p=profile(),list=[];
   for(const d of definitions()){
+   if(p.referenceColumns&&d.kind==='core')continue;
    if(p.style==='antalya-niyayesh'&&d.kind==='static'&&!hasText(d.id)&&!model().styles[d.id])continue;
    if(d.kind==='static'&&needs(d.id))list.push(d.box);
-   if(d.kind==='core'&&needs(d.id)&&(!state.data||d.id==='services'||d.id==='duration'))list.push(d.box);
+   if(d.kind==='core'&&needs(d.id)&&(!state.data||d.id==='services'||d.id==='duration')&&!(p.referenceColumns&&state.data&&d.id==='duration'))list.push(d.box);
   }
   if(!state.data&&customHeader())list.push(headerBox());
   for(const key of ['agency','airline'])if(logos[key])list.push(LAYER_GEOMETRY[p.style][key]);
@@ -131,7 +132,7 @@ window.PackageEditor=(()=>{
   const m=model(),all=$('globalFont').value;
   for(const d of definitions()){
    const style=d.id.startsWith('column_')?{...m.styles.table,...m.styles[d.id]}:(m.styles[d.id]||{}),isColumn=d.kind==='column',base=isColumn?{}:{size:d.size,color:d.color||'#071c50',weight:'700'},merged={...base,...style};
-   if(profile().style==='antalya-niyayesh'){merged.color='#000000';if(d.id==='title')merged.size=30;if(d.id==='date')merged.size=15;if(d.kind==='header')merged.size=13;}
+   if(profile().style==='antalya-niyayesh'){merged.color='#000000';if(d.id==='title')merged.size=30;if(d.id==='date')merged.size=15;if(d.kind==='header')merged.size=13;const slot=profile().cardSlots.find(s=>d.id==='value_'+s.key||d.id==='unit_'+s.key);if(slot){merged.size=d.id.startsWith('unit_')?11:slot.font;merged.color=slot.key==='small'?'#ffffff':'#092d5b';}}
    for(const el of nodes(page,d)){
      if(d.kind!=='core'&&d.kind!=='column'){el.dataset.section=d.id;el.dir=d.direction||'rtl';}
      if(d.kind==='core')el.dataset.section=d.id;
