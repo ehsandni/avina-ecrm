@@ -1227,18 +1227,19 @@ export function HotelRatePacksWorkspace({
           مجوز ثبت نرخ خرید ندارید؛ مشاهدهٔ بسته‌ها در دسترس است.
         </p>
       )}
-      {initialMode === 'existing' && (
-        <details
-          className={styles.savedPackages}
-          open={initialMode === 'existing' || undefined}
-        >
+      {(initialMode === 'existing' ||
+        (initialMode === 'excel' && revision > 0)) && (
+        <details className={styles.savedPackages} open>
           <summary>بسته‌های ثبت‌شده و ویرایش نرخ</summary>
           <ExistingPacksBrowser
             key={branch}
+            initialCityId={initialMode === 'excel' ? cityId : undefined}
             branchId={branch}
             revision={revision}
             canWrite={canWrite && !busy && !opening}
-            onEdit={(id) => void openPack(id)}
+            onEdit={
+              initialMode === 'existing' ? (id) => void openPack(id) : undefined
+            }
             onLockChange={setBrowserLocked}
             onSaved={() => setRevision((value) => value + 1)}
           />

@@ -252,15 +252,22 @@ export function planOccupancyBatch(rows: readonly ImportedOccupancy[]) {
   };
 }
 
-export function exactReference(
+export function matchingImportReferences(
   records: readonly MasterDataRecord[],
   name: string,
 ) {
-  const matches = records.filter((record) =>
+  return records.filter((record) =>
     [record.name, String(record.attributes.englishName ?? '')].some(
       (value) => importName(value) === importName(name),
     ),
   );
+}
+
+export function exactReference(
+  records: readonly MasterDataRecord[],
+  name: string,
+) {
+  const matches = matchingImportReferences(records, name);
   if (matches.length > 1)
     throw Error(
       `چند رکورد برای «${name}» وجود دارد؛ اطلاعات پایه را اصلاح کنید.`,
@@ -303,6 +310,7 @@ export function buildBulkPacks(
   brokerId: string | null,
   hotels: ReadonlyMap<string, string>,
   rooms: ReadonlyMap<string, string>,
+  roomForHotel?: (hotel: string, room: string) => string | undefined,
 ) {
   const packs: BulkPack[] = [];
   for (const group of plan.groups) {
@@ -330,7 +338,8 @@ export function buildBulkPacks(
         roomRates: [...hotelRooms.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([roomName, rates]) => {
-            const roomTypeId = rooms.get(roomName);
+            const roomTypeId =
+              roomForHotel?.(name, roomName) ?? rooms.get(roomName);
             if (!roomTypeId) throw Error(`شناسه اتاق ${roomName} پیدا نشد.`);
             return {
               roomTypeId,

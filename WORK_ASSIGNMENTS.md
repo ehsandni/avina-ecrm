@@ -1,3 +1,7 @@
+## HOTEL-PACK-DIRECTORY-1209 / PC-A
+
+Reserve hotel-rate bulk room matching, existing-pack directory UI and focused tests. Owner authorizes develop merge. No schema or production writes.
+
 ## GENERATOR-REJECTED-INPUT-1209 / PC-A
 
 Clear an earlier generator preview when a new published input fails validation, keeping failed and successful imports retryable. Follow-up to the owner-requested Antalya output.

@@ -313,3 +313,50 @@ it('reuploads changed prices with PATCH to the persisted pack, not another POST'
   expect(result).toMatchObject({ created: 0, updated: 1 });
   expect(api.create).not.toHaveBeenCalled();
 });
+
+it('uses the room linked to the hotel and allows explicit mapping when linked names collide', async () => {
+  const hotel = record('hotels', 'HOTEL', {
+    cityId: 'city',
+    isSaleableReference: true,
+    roomTypeIds: 'room-a',
+  });
+  const a = { ...record('room-types', 'STANDARD'), id: 'room-a', code: 'A' };
+  const b = { ...record('room-types', 'STANDARD'), id: 'room-b', code: 'B' };
+  api.list.mockImplementation(async (resource: MasterDataResource) => {
+    const data =
+      resource === 'hotels' ? [hotel] : resource === 'room-types' ? [a, b] : [];
+    return { data, meta: { total: data.length } };
+  });
+  api.detail.mockImplementation(async (resource: MasterDataResource) => ({
+    data:
+      resource === 'cities'
+        ? record('cities', 'CITY', { countryId: 'country' })
+        : hotel,
+  }));
+  await registerOccupancyBatch(input());
+  expect(
+    JSON.parse(api.request.mock.calls[0]![1].body).rows[0].roomRates[0]
+      .roomTypeId,
+  ).toBe('room-a');
+
+  api.request.mockClear();
+  hotel.attributes.roomTypeIds = 'room-a,room-b';
+  await expect(registerOccupancyBatch(input())).rejects.toMatchObject({
+    choices: [
+      {
+        hotel: 'HOTEL',
+        room: 'STANDARD',
+        options: [{ id: 'room-a' }, { id: 'room-b' }],
+      },
+    ],
+  });
+  expect(api.request).not.toHaveBeenCalled();
+  await registerOccupancyBatch({
+    ...input(),
+    roomSelections: { [JSON.stringify(['HOTEL', 'STANDARD'])]: 'room-b' },
+  });
+  expect(
+    JSON.parse(api.request.mock.calls[0]![1].body).rows[0].roomRates[0]
+      .roomTypeId,
+  ).toBe('room-b');
+});
