@@ -277,7 +277,7 @@ export interface HotelRoomRateV1 {
     HotelOccupancyRateV1,
     'adults' | 'childAges'
   >[];
-  /** Exact room-per-night occupancy tariffs; absence preserves legacy factors. */
+  /** Exact nightly occupancy tariffs; explicit amountBasis identifies per-person rates. */
   occupancyRates?: readonly HotelOccupancyRateV1[];
   roomTypeId: string;
   roomTypeName: string;
@@ -293,7 +293,9 @@ export interface HotelRoomRateV1 {
 }
 
 export interface HotelOccupancyRateV1 {
-  /** Manual room base and composition coefficient; absent for imported tariffs. */
+  /** Explicit per-person nightly tariff. Absent means legacy whole-room/night. */
+  amountBasis?: 'PERSON_NIGHT';
+  /** Manual base and composition coefficient; absent for imported tariffs. */
   manualPricing?: {
     baseAmount: string;
     coefficient: string;

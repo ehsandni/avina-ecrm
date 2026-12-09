@@ -95,6 +95,7 @@ const roomRate = Joi.object({
     .max(2000)
     .items(
       Joi.object({
+        amountBasis: Joi.string().valid('PERSON_NIGHT').optional(),
         saleAmount: money.optional(),
         manualPricing: Joi.object({
           baseAmount: money,

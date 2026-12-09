@@ -12,6 +12,7 @@ export type Combination = {
   adults: number;
   childAges: { min: number; maxExclusive: number }[];
   coefficient: string;
+  amountBasis?: 'PERSON_NIGHT';
 };
 export const defaultCombinations = (): Combination[] => [
   {
@@ -19,7 +20,8 @@ export const defaultCombinations = (): Combination[] => [
     label: 'دو تخته',
     adults: 2,
     childAges: [],
-    coefficient: '2',
+    coefficient: '1',
+    amountBasis: 'PERSON_NIGHT',
   },
   {
     id: 'single',
@@ -27,6 +29,7 @@ export const defaultCombinations = (): Combination[] => [
     adults: 1,
     childAges: [],
     coefficient: '1.5',
+    amountBasis: 'PERSON_NIGHT',
   },
   {
     id: 'child-bed',
@@ -34,6 +37,7 @@ export const defaultCombinations = (): Combination[] => [
     adults: 0,
     childAges: [{ min: 6, maxExclusive: 12 }],
     coefficient: '',
+    amountBasis: 'PERSON_NIGHT',
   },
   {
     id: 'extra-bed',
@@ -41,6 +45,7 @@ export const defaultCombinations = (): Combination[] => [
     adults: 3,
     childAges: [],
     coefficient: '',
+    amountBasis: 'PERSON_NIGHT',
   },
 ];
 
@@ -79,6 +84,7 @@ export function combinationsFromRates(rates: readonly HotelOccupancyRateV1[]) {
     adults: rate.adults,
     childAges: rate.childAges.map((a) => ({ ...a })),
     coefficient: rate.manualPricing!.coefficient,
+    ...(rate.amountBasis ? { amountBasis: rate.amountBasis } : {}),
   }));
   return [
     ...restored,
@@ -86,7 +92,13 @@ export function combinationsFromRates(rates: readonly HotelOccupancyRateV1[]) {
       .filter(
         (c) => !restored.some((r) => combinationKey(r) === combinationKey(c)),
       )
-      .map((c) => ({ ...c, coefficient: '' })),
+      .map(({ amountBasis, ...c }) => ({
+        ...c,
+        coefficient: '',
+        ...(manual.every((r) => r.amountBasis) && amountBasis
+          ? { amountBasis }
+          : {}),
+      })),
   ];
 }
 export function buildManualRates(
@@ -148,6 +160,9 @@ export function buildManualRates(
       startsOn,
       endsOnExclusive,
       currencyCode: currency,
+      ...(combination.amountBasis
+        ? { amountBasis: combination.amountBasis }
+        : {}),
       amount: calculated.purchase,
       saleAmount: calculated.sale,
       manualPricing: {

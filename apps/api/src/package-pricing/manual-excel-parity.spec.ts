@@ -43,7 +43,9 @@ function fixture(
   business = false,
   infantFlight = '0',
   supplement?: string,
+  personNights = 0,
 ) {
+  const checkOut = personNights ? '2030-01-10' : endsOn;
   const rate = (
     adults: number,
     amount: string,
@@ -52,13 +54,14 @@ function fixture(
     maxExclusive?: number,
   ) => ({
     adults,
-    amount,
+    amount: personNights && adults === 2 && min === undefined ? '100' : amount,
+    ...(personNights ? { amountBasis: 'PERSON_NIGHT' as const } : {}),
     composition,
     childAges: min === undefined ? [] : [{ min, maxExclusive: maxExclusive! }],
     currencyCode: currency,
     board: 'BB',
     startsOn,
-    endsOnExclusive: endsOn,
+    endsOnExclusive: checkOut,
   });
   const row: PackageTourHotelPurchaseRowV1 = {
     id: 'rate',
@@ -112,7 +115,7 @@ function fixture(
   const roomPrices = buildHotelOnlyPackageCompositions({
     row,
     checkIn: startsOn,
-    checkOut: endsOn,
+    checkOut,
     currencyCode: currency,
     calculation,
   });
@@ -139,6 +142,7 @@ function fixture(
   };
   const currentTour = {
     ...tour,
+    endsOn: checkOut,
     outbound: { cabinClassCode: business ? 'BUSINESS' : 'ECONOMY' },
   };
   const service = new PackageTourPricingService(
@@ -184,8 +188,8 @@ function fixture(
     {
       sourceRows: [2],
       startsOn,
-      endsOn,
-      nights: 1,
+      endsOn: checkOut,
+      nights: personNights || 1,
       ...prices,
       stays: [
         {
@@ -195,12 +199,12 @@ function fixture(
           location: 'City',
           room: 'Standard',
           service: 'BB',
-          nights: 1,
+          nights: personNights || 1,
         },
       ],
     },
   ];
-  const excel = charterExcelSales(excelRows, tour, [
+  const excel = charterExcelSales(excelRows, currentTour, [
     {
       id: 'hotel',
       name: 'Hotel',
@@ -418,4 +422,26 @@ it('publishes the full 2160 EUR double as 1080 EUR and one airfare per adult', a
     { currencyCode: 'EUR', amount: '2160.00' },
     { currencyCode: 'IRR', amount: '1000000000' },
   ]);
+});
+
+it('publishes the full five-night per-person double fare without halving it again', async () => {
+  const f = fixture('EUR', true, '450000000', false, '0', undefined, 5);
+  const actual = await f.service.saleCatalog('tour', actor, 'branch', true);
+  const double = actual.passengerRates!.find((p) => p.kind === 'double')!;
+  expect(double.total).toEqual(
+    expect.arrayContaining([
+      { currencyCode: 'EUR', amount: '500' },
+      { currencyCode: 'IRR', amount: '500000000' },
+    ]),
+  );
+  const room = actual.data.find((r) => {
+    const identity = packageRoomIdentity(r.roomCode)!;
+    return identity.adults === 2 && !identity.childAges.length;
+  })!;
+  expect(room.prices).toEqual(
+    expect.arrayContaining([
+      { currencyCode: 'EUR', amount: '1000.00' },
+      { currencyCode: 'IRR', amount: '1000000000' },
+    ]),
+  );
 });

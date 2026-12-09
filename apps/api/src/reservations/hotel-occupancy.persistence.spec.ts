@@ -19,6 +19,7 @@ const manualTariff = {
   ...tariff,
   amount: '200.00',
   saleAmount: '220.00',
+  amountBasis: 'PERSON_NIGHT' as const,
   manualPricing: {
     baseAmount: '100',
     coefficient: '2',

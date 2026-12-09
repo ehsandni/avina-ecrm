@@ -473,7 +473,11 @@ export function HotelCoefficients({
                   <div className={styles.roomHeader}>
                     <h3>{room.roomTypeName}</h3>
                     <label className={styles.baseField}>
-                      قیمت پایهٔ اتاق / هر شب
+                      {combinations.some(
+                        (c) => c.amountBasis === 'PERSON_NIGHT',
+                      )
+                        ? 'قیمت پایهٔ هر نفر / هر شب'
+                        : 'قیمت پایهٔ اتاق / هر شب'}
                       <input
                         aria-label={`قیمت پایه ${room.roomTypeName}`}
                         inputMode="decimal"
@@ -497,7 +501,13 @@ export function HotelCoefficients({
                       <thead>
                         <tr>
                           <th>ترکیب</th>
-                          <th>قیمت خرید</th>
+                          <th>
+                            {combinations.some(
+                              (c) => c.amountBasis === 'PERSON_NIGHT',
+                            )
+                              ? 'قیمت خرید هر نفر / هر شب'
+                              : 'قیمت خرید'}
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -775,6 +785,9 @@ export function HotelCoefficients({
                                     adults: 2,
                                     childAges: [],
                                     coefficient: '',
+                                    ...(combinations.every((c) => c.amountBasis)
+                                      ? { amountBasis: 'PERSON_NIGHT' as const }
+                                      : {}),
                                   },
                                 ];
                                 const values = {

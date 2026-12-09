@@ -141,6 +141,17 @@ export function quoteHotelOccupancy(
       ),
   );
   const day = (stamp: number) => new Date(stamp).toISOString().slice(0, 10);
+  // Normalize only explicitly per-person tariffs to the whole-room quote.
+  // Historical tariffs and imported room totals keep their original meaning.
+  const value = (row: HotelOccupancyRateV1) =>
+    units(
+      input.priceBasis === 'SALE' ? (row.saleAmount ?? row.amount) : row.amount,
+    ) *
+    BigInt(
+      row.amountBasis === 'PERSON_NIGHT'
+        ? row.adults + row.childAges.length
+        : 1,
+    );
   let budget = 25000;
   const cache = new Map<string, bigint | null>();
   function roomPrice(adults: number, ages: number[]): bigint | null {
@@ -155,23 +166,11 @@ export function quoteHotelOccupancy(
             row.endsOnExclusive > date &&
             hotelChildrenFit(ages, row.childAges),
         )
-        .map((row) =>
-          units(
-            input.priceBasis === 'SALE'
-              ? (row.saleAmount ?? row.amount)
-              : row.amount,
-          ),
-        );
+        .map(value);
       if (!prices.length && adults > 0 && ages.length) {
         const nightly = options.filter(
           (row) => row.startsOn <= date && row.endsOnExclusive > date,
         );
-        const value = (row: HotelOccupancyRateV1) =>
-          units(
-            input.priceBasis === 'SALE'
-              ? (row.saleAmount ?? row.amount)
-              : row.amount,
-          );
         const bases = nightly
           .filter((row) => row.adults === adults && row.childAges.length === 0)
           .map(value);
