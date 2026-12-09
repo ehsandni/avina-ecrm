@@ -1,3 +1,7 @@
+## ANTALYA-EXACT-ARTWORK-1209 / PC-A
+
+Implemented locale-tagged currency parsing and reference-preserving Antalya footer/text geometry on codex/pc-a-antalya-exact-template. Unmarked amounts remain tomans; internal IRR source amounts are displayed and edited as exact tomans in the footer. The supplied 31-hotel workbook imports and exports PNG/PDF, inline prices remain editable, and 36 rows fit one page. Protected frame, icon, header and branding pixels match the reference. All 130 pricing-management tests and targeted lint pass. Owner authorizes develop merge and production release. No migration, dependency or operational data changes.
+
 ## GENERATOR-REJECTED-INPUT-1209 / PC-A
 
 Clear an earlier generator preview when a new published input fails validation, keeping failed and successful imports retryable. Follow-up to the owner-requested Antalya output.

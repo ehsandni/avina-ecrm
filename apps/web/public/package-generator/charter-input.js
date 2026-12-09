@@ -19,7 +19,9 @@
       .replace(/[,،٬\s]/g, '')
       .replace(/٫/g, '.');
     for (const part of raw.split('+')) {
-      const hints = part + ' ' + (cell.format || '');
+      const format = (cell.format || '').replace(/\[\$([^\]\-]*)(?:-[^\]]*)?\]/g, '$1');
+      const explicit = /USD|EUR|TRY|IRR|IRT|دلار|یورو|لیر|تومان|ریال|[$€₺﷼]/i.test(part);
+      const hints = part + ' ' + (explicit ? '' : format);
       const found = [
         /USD|دلار|\$/i.test(hints) && 'USD',
         /EUR|یورو|€/i.test(hints) && 'EUR',
@@ -28,7 +30,7 @@
       if (found.length > 1) throw Error('ارز قیمت در اکسل مبهم است.');
       const currencyCode = found[0] || 'IRR';
       const value = part.replace(
-        /USD|EUR|TRY|IRR|IRT|دلار|یورو|لیر|تومان|ریال|[$€₺]/gi,
+        /USD|EUR|TRY|IRR|IRT|دلار|یورو|لیر|تومان|ریال|[$€₺﷼]/gi,
         '',
       );
       if (!/^\d{1,20}(?:\.\d{1,4})?$/.test(value))
@@ -36,7 +38,7 @@
       const [whole, fraction = ''] = value.split('.');
       const units = BigInt(whole) * 10000n + BigInt(fraction.padEnd(4, '0'));
       const factor =
-        currencyCode === 'IRR' && !/IRR|ریال/i.test(hints) ? 10n : 1n;
+        currencyCode === 'IRR' && !/IRR|ریال|﷼/i.test(hints) ? 10n : 1n;
       result.set(
         currencyCode,
         (result.get(currencyCode) || 0n) + units * factor,

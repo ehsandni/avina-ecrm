@@ -107,3 +107,18 @@ it('refuses to put different hotel flight prices into one common footer', () => 
     );
   expect(() => parser.read(cells, headers, [1, 2, 3], 1, [])).toThrow();
 });
+
+it('reads Excel locale currency tags without treating the format marker as a dollar', () => {
+  expect(parser.money({ value: 155, format: '[$€-2]\\ #,##0' })).toEqual([
+    { currencyCode: 'EUR', amount: '155' },
+  ]);
+  expect(parser.money({ value: 155, format: '[$$-409]#,##0' })).toEqual([
+    { currencyCode: 'USD', amount: '155' },
+  ]);
+  expect(parser.money({ value: 50000000, format: '#,##0' })).toEqual([
+    { currencyCode: 'IRR', amount: '500000000' },
+  ]);
+  expect(parser.money({ value: 155, format: '[$-409]#,##0' })).toEqual([
+    { currencyCode: 'IRR', amount: '1550' },
+  ]);
+});
