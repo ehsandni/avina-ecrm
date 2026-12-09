@@ -11,6 +11,8 @@ A modern double amount is divided by two; the extra-bed passenger and a child
 in an existing two-adult composition use the supplement above the same room’s
 double. Standalone child and legacy per-person rates remain unchanged. Night
 multiplication stays in the existing quote calculation and is never repeated here.
+Complex group rows that cannot identify a single passenger rate keep an explicit
+composition-total label rather than guessing an average child fare.
 
 Selecting child with bed in the composition toolbar exposes one percentage.
 Thirty percent uses 30 percent of one adult double fare at the same hotel,
@@ -23,7 +25,7 @@ edits are converted back together, including dependent room compositions when
 the adult double changes. Hotel purchase records, footer airfare and commissions
 are not rewritten. Existing publication consumers continue receiving room totals.
 
-Validation: 18 focused Web tests including currency isolation, a five-night quote,
+Validation: 19 focused Web tests including currency isolation, a five-night quote,
 30-percent child pricing, repeated apply, room-total round trip, dependent totals,
 legacy behavior and translation completeness. Scoped ESLint, Web typecheck and
 both source inventory checks and the Web production build passed. Full GitHub CI

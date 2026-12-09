@@ -357,3 +357,38 @@ it('offers one toolbar percentage for child-with-bed rows and applies every sele
     rows.splice(0, rows.length, ...originals);
   }
 });
+
+it('labels a multi-child room total explicitly instead of presenting it as one passenger price', () => {
+  const row = rows[0]!;
+  const tree = nodes(
+    PackageCompositionSales({
+      rows: [
+        {
+          ...row,
+          prices: [
+            {
+              ...row.prices[0]!,
+              roomCode: JSON.stringify([
+                2,
+                'room',
+                2,
+                [
+                  [2, 6],
+                  [6, 12],
+                ],
+                'BB',
+              ]),
+            },
+          ],
+        },
+      ],
+      overrides: [],
+      onChange: vi.fn(),
+      selectedRoomKeys: [],
+      onSelect: vi.fn(),
+    }),
+  );
+  expect(
+    tree.filter((node) => node.props.children === 'جمع این ترکیب'),
+  ).toHaveLength(2);
+});

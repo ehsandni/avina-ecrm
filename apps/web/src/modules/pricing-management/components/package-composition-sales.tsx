@@ -249,7 +249,7 @@ export function PackageCompositionSales({
       </div>
       <p className="text-sm text-muted-foreground">
         قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده
-        است.
+        است. ردیف‌های گروهی با عنوان «جمع این ترکیب» مشخص شده‌اند.
       </p>
       {childShare && (
         <p className="text-sm">
@@ -299,6 +299,22 @@ export function PackageCompositionSales({
                   const identity = packageRoomIdentity(price.roomCode);
                   const isExtraBed =
                     identity?.adults === 3 && !identity.childAges.length;
+                  let totalComposition =
+                    !!identity?.adults &&
+                    !!identity.childAges.length &&
+                    !(identity.adults === 2 && identity.childAges.length === 1);
+                  let purchaseAmount = price.hotelPurchase;
+                  try {
+                    purchaseAmount = compositionPersonAmount(
+                      row,
+                      price,
+                      price.hotelPurchase,
+                      price.currencyCode,
+                      (double) => double.hotelPurchase,
+                    );
+                  } catch {
+                    totalComposition = true;
+                  }
                   return (
                     <tr key={key} className="border-t">
                       <td className="p-3">
@@ -332,24 +348,16 @@ export function PackageCompositionSales({
                             : packageRoomTitle(price.roomCode)}
                       </td>
                       <td>
-                        {(() => {
-                          try {
-                            return formatSalesMoney(
-                              compositionPersonAmount(
-                                row,
-                                price,
-                                price.hotelPurchase,
-                                price.currencyCode,
-                                (double) => double.hotelPurchase,
-                              ),
-                            );
-                          } catch {
-                            return '—';
-                          }
-                        })()}{' '}
+                        {totalComposition && (
+                          <small className="block">جمع این ترکیب</small>
+                        )}
+                        {formatSalesMoney(purchaseAmount)}{' '}
                         {currencySymbol(price.currencyCode)}
                       </td>
                       <td className="p-2">
+                        {totalComposition && (
+                          <small className="block">جمع این ترکیب</small>
+                        )}
                         {isExtraBed && (
                           <small className="block text-muted-foreground">
                             سهم یک نفر در تخت اضافه
