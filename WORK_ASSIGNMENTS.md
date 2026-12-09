@@ -2,6 +2,10 @@
 
 Reserve the bulk hotel rate input, nightly per-person double calculation metadata and validation, template, and focused tests. Owner authorizes develop merge. No database migration.
 
+## Child rate from double (PC-A, 2026-12-09)
+
+Per-row child pricing from one adult double share, percentage adjustment and fixed addition on codex/pc-a-child-double-formula. Final amounts use existing versioned package overrides and publication.
+
 ## ACCOUNT-REVIEW-1208 / PC-D / VERIFIED
 
 Delivered book-scoped multi-axis account review, scoped activity, full-journal navigation and regression coverage on codex/pc-d-account-review-navigation-1208.

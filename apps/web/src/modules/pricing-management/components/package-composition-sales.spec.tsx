@@ -1,3 +1,4 @@
+import { ChildRateFormula } from './child-rate-formula';
 import { it, expect, vi, beforeEach } from 'vitest';
 import type { ReactNode, ReactElement } from 'react';
 import type * as ReactModule from 'react';
@@ -270,4 +271,47 @@ it('selects only the requested child bed type across hotels', () => {
       compositionSelectionKey(row.id, row.prices[0]!.roomCode),
     ),
   );
+});
+
+it('applies the child formula to zero standalone rates and preserves the double in combined quotes', () => {
+  for (const includesDouble of [false, true]) {
+    hooks.states = ['DOUBLE', '30', '40', '10'];
+    hooks.index = 0;
+    const onApply = vi.fn();
+    const tree = nodes(
+      ChildRateFormula({
+        double: '2160',
+        current: includesDouble ? '2160' : '0',
+        currency: 'EUR',
+        disabled: false,
+        includesDouble,
+        onApply,
+      }),
+    );
+    const button = tree.find(
+      (node) => node.props.children === 'اعمال قیمت ردیف',
+    )!;
+    expect(button.props.disabled).toBe(false);
+    (button.props.onClick as () => void)();
+    expect(onApply).toHaveBeenCalledWith(includesDouble ? '2623.60' : '463.60');
+  }
+});
+it('increases an existing child rate then adds the fixed amount', () => {
+  hooks.states = ['CURRENT', '100', '40', '10'];
+  hooks.index = 0;
+  const onApply = vi.fn();
+  const tree = nodes(
+    ChildRateFormula({
+      double: undefined,
+      current: '100',
+      currency: 'EUR',
+      disabled: false,
+      onApply,
+    }),
+  );
+  (
+    tree.find((node) => node.props.children === 'اعمال قیمت ردیف')!.props
+      .onClick as () => void
+  )();
+  expect(onApply).toHaveBeenCalledWith('150.00');
 });

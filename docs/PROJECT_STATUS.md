@@ -2,6 +2,10 @@
 
 Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR template. Each added column is an exact stay, with a nightly per-person base, DBL factor 1, the workbook SGL factor, and child with bed factor 0. Unavailable cells create no rates.
 
+## Child rate from double (PC-A, 2026-12-09)
+
+Per-row child pricing from one adult double share, percentage adjustment and fixed addition on codex/pc-a-child-double-formula. Final amounts use existing versioned package overrides and publication.
+
 ## Account review navigation (PC-D, 2026-12-08)
 
 The right-hand axis search distinguishes choosing an independent report from pinning a selected row. Pins apply to the same posted line across grouping, filtering, pagination, export and turnover. A movement opens its complete book-scoped journal with the original line selected. Database coverage includes independently configured detail levels 7, 8 and 12. Read-only reference navigation and a synthetic Chrome drill through a repeated journal number verified the path. No migration.
