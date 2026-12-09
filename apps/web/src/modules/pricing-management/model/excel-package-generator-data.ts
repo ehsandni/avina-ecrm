@@ -66,7 +66,25 @@ export function excelPackageGeneratorData(
     ]
       .filter(Boolean)
       .join('\n'),
-    priceFields: [],
+    priceFields:
+      template === 'antalya-niyayesh' &&
+      first.commission.length === 1 &&
+      /^(0|[1-9]\d{0,19})(\.\d{1,2})?$/.test(first.commission[0]!.amount) &&
+      active.every(
+        (row) =>
+          JSON.stringify(row.commission) === JSON.stringify(first.commission),
+      )
+        ? [
+            {
+              id: 'commission',
+              title: 'کمیسیون',
+              kind: 'commission' as const,
+              mode: 'fixed' as const,
+              amount: first.commission[0]!.amount,
+              currencyCode: first.commission[0]!.currency,
+            },
+          ]
+        : [],
     priceKeys: keys.map(([, target]) => target),
     bannerPriceKey: keys[0]![1],
     groups: active.map((row) => ({

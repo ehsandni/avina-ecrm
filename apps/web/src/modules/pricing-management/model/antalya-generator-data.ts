@@ -61,7 +61,12 @@ export function antalyaGeneratorData(
   const entries = publication.roomPrices.flatMap((price) => {
     const room = packageRoomIdentity(price.roomCode);
     const row = batch.rows.find((row) => row.id === price.hotelRateId);
-    if (!room || !row || !publication.selectedHotelRateIds?.includes(row.id))
+    if (
+      !room ||
+      !row ||
+      !price.currencyAmounts?.length ||
+      !publication.selectedHotelRateIds?.includes(row.id)
+    )
       return [];
     const key = JSON.stringify([
       row.id,

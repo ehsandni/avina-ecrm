@@ -7,6 +7,7 @@ const context: {
     money: (cell: unknown) => unknown;
     read: (...args: unknown[]) => {
       priceKeys: string[];
+      cards: Record<string, { value: string; unit: string }>;
       groups: { prices: Record<string, { parts: unknown[] }> }[];
     };
   };
@@ -56,6 +57,12 @@ it('reads the unchanged charter column contract and prices zero/absent child rat
   );
   const result = parser.read(cells, headers, [1, 2], 1, []);
   expect(result.priceKeys).toEqual(['double', 'single', 'child']);
+  expect(result.cards.adult).toMatchObject({ value: '459000000', unit: '﷼' });
+  expect(result.cards.childFlight).toMatchObject({
+    value: '400000000',
+    unit: '﷼',
+  });
+  expect(result.cards.small).toMatchObject({ value: '529000000', unit: '﷼' });
   expect(result.groups[0]!.prices.double!.parts).toEqual([
     { currencyCode: 'EUR', amount: '185' },
   ]);
