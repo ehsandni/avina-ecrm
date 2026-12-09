@@ -168,3 +168,50 @@ it('preserves legacy per-room capacity and exact child age bands', () => {
     },
   ]);
 });
+
+it('multiplies per-person nightly purchase and sale by occupants and each night exactly once', () => {
+  const rate = {
+    ...tariff(2, 0, '100'),
+    saleAmount: '110',
+    amountBasis: 'PERSON_NIGHT' as const,
+  };
+  const fiveNights = { ...stay, checkOut: '2026-10-10' };
+  expect(quoteHotelOccupancy([rate], fiveNights)?.amount).toBe('1000');
+  expect(
+    quoteHotelOccupancy([rate], { ...fiveNights, priceBasis: 'SALE' })?.amount,
+  ).toBe('1100');
+  const { amountBasis, ...legacy } = rate;
+  void amountBasis;
+  expect(quoteHotelOccupancy([legacy], fiveNights)?.amount).toBe('500');
+  expect(
+    quoteHotelOccupancy([rate], { ...fiveNights, adults: 4, rooms: 2 })?.amount,
+  ).toBe('2000');
+});
+it('normalizes each nightly basis independently and adds a standalone child once', () => {
+  const first = {
+    ...tariff(2, 0, '100'),
+    amountBasis: 'PERSON_NIGHT' as const,
+    endsOnExclusive: '2026-10-06',
+  };
+  const last = { ...tariff(2, 0, '300'), startsOn: '2026-10-06' };
+  const child = { ...tariff(0, 1, '50'), amountBasis: 'PERSON_NIGHT' as const };
+  expect(quoteHotelOccupancy([first, last], stay)?.amount).toBe('500');
+  expect(
+    quoteHotelOccupancy([first, last, child], { ...stay, childAges: [5] })
+      ?.amount,
+  ).toBe('600');
+});
+
+it('adds a per-person extra-bed tariff to the double instead of multiplying the supplement by three', () => {
+  const double = {
+    ...tariff(2, 0, '100'),
+    amountBasis: 'PERSON_NIGHT' as const,
+  };
+  const extra = { ...tariff(3, 0, '75'), amountBasis: 'PERSON_NIGHT' as const };
+  const input = { ...stay, adults: 3, checkOut: '2026-10-10' };
+  expect(quoteHotelOccupancy([double, extra], input)?.amount).toBe('1375');
+  expect(quoteHotelOccupancy([extra], input)).toBeNull();
+  expect(
+    quoteHotelOccupancy([double, extra, { ...double, amount: '120' }], input),
+  ).toBeNull();
+});

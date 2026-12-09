@@ -95,6 +95,7 @@ const roomRate = Joi.object({
     .max(2000)
     .items(
       Joi.object({
+        amountBasis: Joi.string().valid('PERSON_NIGHT').optional(),
         saleAmount: money.optional(),
         exactStay: Joi.boolean().valid(true).optional(),
         manualPricing: Joi.object({
@@ -372,6 +373,7 @@ export function validateRatePack(
             tariff.manualPricing.perPersonDouble,
           );
           if (
+            (tariff.amountBasis && tariff.manualPricing.perPersonDouble) ||
             (tariff.manualPricing.perPersonDouble &&
               (tariff.adults !== 2 ||
                 tariff.childAges.length !== 0 ||

@@ -22,8 +22,10 @@ describe('manual hotel combinations', () => {
       'کودک با تخت',
       'تخت اضافه',
     ]);
-    expect(build()?.map((r) => r.amount)).toEqual(['200.00', '150.00']);
+    expect(build()?.map((r) => r.amount)).toEqual(['100.00', '150.00']);
     expect(build()?.[0]?.manualPricing?.baseAmount).toBe('100');
+    expect(build()?.[0]?.amountBasis).toBe('PERSON_NIGHT');
+    expect(defaultCombinations()[0]?.coefficient).toBe('1');
   });
   it('restores metadata and exact children, ignoring invalid legacy coefficients', () => {
     const combinations = defaultCombinations().map((c) => ({
@@ -133,4 +135,44 @@ describe('manual hotel combinations', () => {
     expect(rates[1]).toBe(imported);
     expect(manual.startsOn).toBe('2026-10-01');
   });
+});
+
+it('does not reclassify historical manual room totals or coefficients on reopen', () => {
+  const old = buildManualRates(
+    defaultCombinations(),
+    '100',
+    'EUR',
+    '2026-10-01',
+    '2026-11-01',
+  )!.map(({ amountBasis, ...r }) => {
+    void amountBasis;
+    return {
+      ...r,
+      amount: '200.00',
+      saleAmount: '200.00',
+      manualPricing: { ...r.manualPricing!, coefficient: '2' },
+    };
+  });
+  const restored = buildManualRates(
+    combinationsFromRates(old),
+    '100',
+    'EUR',
+    '2026-10-01',
+    '2026-11-01',
+  )!;
+  expect(restored).toEqual(old);
+});
+
+it('keeps the matrix importer double room representation from being multiplied a second time', () => {
+  const rates = buildManualRates(
+    [{ ...defaultCombinations()[0]!, perPersonDouble: true }],
+    '100',
+    'EUR',
+    '2026-10-01',
+    '2026-11-01',
+  )!;
+  expect(rates[0]!.amount).toBe('200.00');
+  expect(rates[0]!.amountBasis).toBeUndefined();
+  expect(rates[0]!.manualPricing!.perPersonDouble).toBe(true);
+  expect(combinationsFromRates(rates)[0]!.perPersonDouble).toBe(true);
 });

@@ -179,3 +179,14 @@ describe('hotel occupancy API validation', () => {
     ).toThrow('مستقل');
   });
 });
+
+it('preserves explicit per-person basis and rejects unknown basis values', () => {
+  const p = pack();
+  const rate = p.rows[0]!.roomRates[0]!.occupancyRates[0]!;
+  Object.assign(rate, { amountBasis: 'PERSON_NIGHT' });
+  expect(
+    validateRatePack(p).rows[0]!.roomRates[0]!.occupancyRates![0]!.amountBasis,
+  ).toBe('PERSON_NIGHT');
+  Object.assign(rate, { amountBasis: 'TOTAL' });
+  expect(() => validateRatePack(p)).toThrow();
+});

@@ -7424,5 +7424,10 @@
   "شش ستون اول باید HOTEL NAME، LOC، STAR، ROOM TYPE، SGL و CUR باشند.": "The first six columns must be HOTEL NAME, LOC, STAR, ROOM TYPE, SGL, and CUR.",
   "فایل باید حداقل یک بازه و سرستون‌های بدون تکرار داشته باشد.": "The file must have at least one stay and unique column headers.",
   "فایل نرخ هتل یا خروجی نورا": "Hotel rates or Nora export",
-  "سلول‌های بدون عرضه": "Unavailable rate cells"
+  "سلول‌های بدون عرضه": "Unavailable rate cells",
+  "قیمت خرید هر نفر / هر شب": "Purchase price per person / night",
+  "نرخ جدید برای هر نفر در هر شب = قیمت پایه × ضریب؛ قیمت اقامت در تعداد شب‌ها ضرب می‌شود. مبلغ ریالی را به ریال وارد کنید.": "New rate per person per night = base price × coefficient; the stay price is multiplied by the number of nights. Enter rial amounts in rials.",
+  "مبنای قیمت": "Price basis",
+  "هر نفر / هر شب": "Per person / night",
+  "کل اتاق / هر شب": "Whole room / night"
 }

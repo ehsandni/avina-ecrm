@@ -112,7 +112,8 @@ export function SavedPackHotelPrices({
                         <thead>
                           <tr>
                             <th>ترکیب</th>
-                            <th>قیمت پایهٔ اتاق</th>
+                            <th>قیمت پایه</th>
+                            <th>مبنای قیمت</th>
                             <th>ضریب</th>
                             <th>قیمت خرید</th>
                           </tr>
@@ -122,6 +123,11 @@ export function SavedPackHotelPrices({
                             <tr key={index}>
                               <td>{rate.composition}</td>
                               <td>{rate.manualPricing?.baseAmount ?? '—'}</td>
+                              <td>
+                                {rate.amountBasis === 'PERSON_NIGHT'
+                                  ? 'هر نفر / هر شب'
+                                  : 'کل اتاق / هر شب'}
+                              </td>
                               <td>{rate.manualPricing?.coefficient ?? '—'}</td>
                               <td dir="ltr">
                                 {rate.amount}{' '}
