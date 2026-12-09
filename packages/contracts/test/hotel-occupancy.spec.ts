@@ -201,3 +201,17 @@ it('normalizes each nightly basis independently and adds a standalone child once
       ?.amount,
   ).toBe('600');
 });
+
+it('adds a per-person extra-bed tariff to the double instead of multiplying the supplement by three', () => {
+  const double = {
+    ...tariff(2, 0, '100'),
+    amountBasis: 'PERSON_NIGHT' as const,
+  };
+  const extra = { ...tariff(3, 0, '75'), amountBasis: 'PERSON_NIGHT' as const };
+  const input = { ...stay, adults: 3, checkOut: '2026-10-10' };
+  expect(quoteHotelOccupancy([double, extra], input)?.amount).toBe('1375');
+  expect(quoteHotelOccupancy([extra], input)).toBeNull();
+  expect(
+    quoteHotelOccupancy([double, extra, { ...double, amount: '120' }], input),
+  ).toBeNull();
+});

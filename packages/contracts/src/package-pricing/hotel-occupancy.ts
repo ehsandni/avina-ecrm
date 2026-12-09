@@ -143,49 +143,79 @@ export function quoteHotelOccupancy(
   const day = (stamp: number) => new Date(stamp).toISOString().slice(0, 10);
   // Normalize only explicitly per-person tariffs to the whole-room quote.
   // Historical tariffs and imported room totals keep their original meaning.
-  const value = (row: HotelOccupancyRateV1) =>
+  const rawValue = (row: HotelOccupancyRateV1) =>
     units(
       input.priceBasis === 'SALE' ? (row.saleAmount ?? row.amount) : row.amount,
-    ) *
-    BigInt(
-      row.amountBasis === 'PERSON_NIGHT'
-        ? row.adults + row.childAges.length
-        : 1,
     );
+  const value = (row: HotelOccupancyRateV1, date: string): bigint | null => {
+    if (!row.amountBasis) return rawValue(row);
+    // The three-adult row is the advertised extra-bed fare for the third
+    // traveler. Add it to the matching double; do not charge it three times.
+    if (row.adults === 3 && !row.childAges.length) {
+      const bases = options
+        .filter(
+          (base) =>
+            base.adults === 2 &&
+            !base.childAges.length &&
+            base.startsOn <= date &&
+            base.endsOnExclusive > date,
+        )
+        .map((base) => rawValue(base) * BigInt(base.amountBasis ? 2 : 1));
+      if (!bases.length || new Set(bases.map(String)).size !== 1) return null;
+      return bases[0]! + rawValue(row);
+    }
+    return rawValue(row) * BigInt(row.adults + row.childAges.length);
+  };
+  const values = (
+    rows: readonly HotelOccupancyRateV1[],
+    date: string,
+  ): bigint[] | null => {
+    const result = rows.map((row) => value(row, date));
+    return result.some((amount) => amount === null)
+      ? null
+      : (result as bigint[]);
+  };
   let budget = 25000;
   const cache = new Map<string, bigint | null>();
   function roomPrice(adults: number, ages: number[]): bigint | null {
     let total = 0n;
     for (let night = 0; night < nights; night++) {
       const date = day(start + night * 86400000);
-      const prices = options
-        .filter(
+      const prices = values(
+        options.filter(
           (row) =>
             row.adults === adults &&
             row.startsOn <= date &&
             row.endsOnExclusive > date &&
             hotelChildrenFit(ages, row.childAges),
-        )
-        .map(value);
+        ),
+        date,
+      );
+      if (!prices) return null;
       if (!prices.length && adults > 0 && ages.length) {
         const nightly = options.filter(
           (row) => row.startsOn <= date && row.endsOnExclusive > date,
         );
-        const bases = nightly
-          .filter((row) => row.adults === adults && row.childAges.length === 0)
-          .map(value);
-        if (!bases.length || new Set(bases.map(String)).size !== 1) return null;
+        const bases = values(
+          nightly.filter(
+            (row) => row.adults === adults && row.childAges.length === 0,
+          ),
+          date,
+        );
+        if (!bases || !bases.length || new Set(bases.map(String)).size !== 1)
+          return null;
         let combined = bases[0]!;
         for (const age of ages) {
-          const child = nightly
-            .filter(
+          const child = values(
+            nightly.filter(
               (row) =>
                 row.adults === 0 &&
                 row.childAges.length === 1 &&
                 hotelChildrenFit([age], row.childAges),
-            )
-            .map(value);
-          if (!child.length || new Set(child.map(String)).size !== 1)
+            ),
+            date,
+          );
+          if (!child || !child.length || new Set(child.map(String)).size !== 1)
             return null;
           combined += child[0]!;
         }
