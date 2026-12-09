@@ -5,6 +5,7 @@ import {
   buildBulkPacks,
   bulkOperationKey,
   exactReference,
+  importRoomReference,
   planOccupancyBatch,
   resolveRoomPrices,
   reviewOccupancyBatch,
@@ -175,4 +176,33 @@ describe('whole-file occupancy registration plan', () => {
       await bulkOperationKey('actor', build([{ ...a, amount: '200' }, b])[0]!),
     ).not.toBe(key);
   });
+});
+
+it('resolves equivalent active room records stably and never reactivates an inactive room', () => {
+  const base = {
+    id: 'a',
+    resource: 'room-types',
+    name: 'STANDARD ROOM',
+    code: 'STD',
+    version: 1,
+    status: 'active',
+    attributes: {},
+    createdAt: '',
+    updatedAt: '',
+  } as MasterDataRecord;
+  const other = { ...base, id: 'b', code: 'STD2' };
+  expect(importRoomReference([base, other], 'STANDARD ROOM')!.id).toBe('a');
+  expect(importRoomReference([other, base], 'STANDARD ROOM')!.id).toBe('a');
+  expect(importRoomReference([base, other], 'STANDARD ROOM', ['b'])!.id).toBe(
+    'b',
+  );
+  expect(
+    importRoomReference(
+      [{ ...base, status: 'inactive' }, other],
+      'STANDARD ROOM',
+    )!.id,
+  ).toBe('b');
+  expect(() =>
+    importRoomReference([{ ...base, status: 'inactive' }], 'STANDARD ROOM'),
+  ).toThrow('غیرفعال');
 });

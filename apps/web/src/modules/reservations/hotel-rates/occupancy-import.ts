@@ -5,6 +5,7 @@ export type ImportedOccupancy = HotelOccupancyRateV1 & {
   room: string;
   capacity: string;
   sourceRow: number;
+  sourceColumn?: number;
 };
 const date = (value: string) => {
   const text = /^\d+(?:\.\d+)?$/.test(value)
@@ -145,7 +146,7 @@ export function occupancyImportRows(rows: readonly string[][]): {
   return { rows: result, issues, excluded };
 }
 
-/** Bounded local XLSX reader: no upload or formula evaluation; only canonical output sheet. */
+/** Bounded local reader: bulk hotel import reads the first tab; legacy Nora import uses its named tab. */
 export async function readOccupancyXlsx(
   file: File,
   allowHotelMatrix = false,
@@ -280,14 +281,15 @@ export async function readOccupancyXlsx(
   const matching = sheets.filter(
     (sheet) => sheet.getAttribute('name')?.trim() === 'خروجی نورا',
   );
-  const hotelMatrix =
-    !matching.length && allowHotelMatrix && sheets.length === 1;
-  if (hotelMatrix) matching.push(sheets[0]!);
-  if (matching.length !== 1)
+  const hotelMatrix = allowHotelMatrix;
+  const selectedSheet = allowHotelMatrix ? sheets[0] : matching[0];
+  if (allowHotelMatrix && !selectedSheet)
+    throw new Error('فایل اکسل شیت قابل‌خواندن ندارد.');
+  if (!selectedSheet || (!allowHotelMatrix && matching.length !== 1))
     throw new Error(
       'فایل باید دقیقاً یک شیت با نام «خروجی نورا» داشته باشد؛ وجود شیت‌های دیگر مجاز است.',
     );
-  const sheetId = matching[0]!.getAttributeNS(
+  const sheetId = selectedSheet.getAttributeNS(
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
     'id',
   );
@@ -305,7 +307,11 @@ export async function readOccupancyXlsx(
     !/^xl\/worksheets\/[^/]+\.xml$/.test(sheetPath) ||
     !entries.has(sheetPath)
   )
-    throw new Error('آدرس شیت خروجی نورا در فایل معتبر نیست.');
+    throw new Error(
+      allowHotelMatrix
+        ? 'آدرس شیت اول در فایل معتبر نیست.'
+        : 'آدرس شیت خروجی نورا در فایل معتبر نیست.',
+    );
   if (
     book
       .getElementsByTagNameNS('*', 'workbookPr')[0]

@@ -26,5 +26,5 @@ are not rewritten. Existing publication consumers continue receiving room totals
 Validation: 18 focused Web tests including currency isolation, a five-night quote,
 30-percent child pricing, repeated apply, room-total round trip, dependent totals,
 legacy behavior and translation completeness. Scoped ESLint, Web typecheck and
-both source inventory checks passed. Production build and full GitHub CI must
-pass before merge. No database migration or dependency changes.
+both source inventory checks and the Web production build passed. Full GitHub CI
+must pass before merge. No database migration or dependency changes.
