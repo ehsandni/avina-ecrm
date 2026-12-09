@@ -169,6 +169,10 @@ export function TourPricingWorkspace() {
   const [publishReason, setPublishReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [actionFeedback, setActionFeedback] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const [loadingTours, setLoadingTours] = useState(true);
   const [loadingCosts, setLoadingCosts] = useState(false);
   const [error, setError] = useState('');
@@ -365,6 +369,7 @@ export function TourPricingWorkspace() {
     setPublications([]);
     setPublicationId('');
     setNotice('');
+    setActionFeedback(null);
     if (!id || !activeSession) return;
     setLoadingCosts(true);
     try {
@@ -687,7 +692,7 @@ export function TourPricingWorkspace() {
   async function saveDraft() {
     if (!session || !grid || !batch || saving || invalidSale) return;
     setSaving(true);
-    setCostError('');
+    setActionFeedback(null);
     try {
       const saved = await packagePricingApi.saveTourDraft(
         {
@@ -762,13 +767,17 @@ export function TourPricingWorkspace() {
         session,
       );
       applyDraft(saved);
-      setNotice(
-        'پیش‌نویس این بازه ذخیره شد؛ هر زمان می‌توانید دوباره ویرایش کنید.',
-      );
+      setActionFeedback({
+        kind: 'success',
+        message:
+          'پیش‌نویس این بازه ذخیره شد؛ هر زمان می‌توانید دوباره ویرایش کنید.',
+      });
     } catch (cause) {
-      setCostError(
-        cause instanceof Error ? cause.message : 'ذخیره پیش‌نویس ناموفق بود.',
-      );
+      setActionFeedback({
+        kind: 'error',
+        message:
+          cause instanceof Error ? cause.message : 'ذخیره پیش‌نویس ناموفق بود.',
+      });
     } finally {
       setSaving(false);
     }
@@ -777,7 +786,7 @@ export function TourPricingWorkspace() {
   async function publishDraft() {
     if (!session || !draft || publicationState.disabled) return;
     setSaving(true);
-    setCostError('');
+    setActionFeedback(null);
     try {
       const published = await packagePricingApi.publishTourDraft(
         draft.id,
@@ -792,11 +801,18 @@ export function TourPricingWorkspace() {
       setPublicationId(published.id);
       setShowGenerator(true);
       setPublishReason('');
-      setNotice('نسخهٔ ' + published.priceVersion + ' قیمت پکیج منتشر شد.');
+      setActionFeedback({
+        kind: 'success',
+        message: 'نسخهٔ ' + published.priceVersion + ' قیمت پکیج منتشر شد.',
+      });
     } catch (cause) {
-      setCostError(
-        cause instanceof Error ? cause.message : 'انتشار قیمت پکیج ناموفق بود.',
-      );
+      setActionFeedback({
+        kind: 'error',
+        message:
+          cause instanceof Error
+            ? cause.message
+            : 'انتشار قیمت پکیج ناموفق بود.',
+      });
     } finally {
       setSaving(false);
     }
@@ -1033,6 +1049,7 @@ export function TourPricingWorkspace() {
                   setPublications([]);
                   setPublicationId('');
                   setNotice('');
+                  setActionFeedback(null);
                   void loadDraft(
                     tourId,
                     id,
@@ -1211,6 +1228,18 @@ export function TourPricingWorkspace() {
             انتشار نسخهٔ قیمت پکیج
           </Button>
         </div>
+        {actionFeedback ? (
+          <p
+            role={actionFeedback.kind === 'error' ? 'alert' : 'status'}
+            className={
+              actionFeedback.kind === 'error'
+                ? 'text-sm font-bold text-destructive'
+                : 'text-sm font-bold text-green-700 dark:text-green-400'
+            }
+          >
+            {actionFeedback.message}
+          </p>
+        ) : null}
         {publicationState.reasons.length > 0 && draft ? (
           <ul className="text-xs text-muted-foreground" aria-live="polite">
             {publicationState.reasons.map((reason) => (
