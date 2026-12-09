@@ -7452,5 +7452,7 @@
   "بدون نرخ معتبر؛ ثبت نمی‌شود.": "No valid rate; this cell will not be saved.",
   "قیمت‌های جدول برای هر نفر در هر شب هستند؛ سلول‌های بدون نرخ معتبر ثبت نمی‌شوند. این پیش‌نمایش ثبت نیست.": "Table prices are per person per night. Cells without a valid rate will not be saved. This is a preview.",
   "ردیف؛ صفحه": "rows; page",
-  "قیمت پایهٔ هر نفر/شب": "Base prices per person/night"
+  "قیمت پایهٔ هر نفر/شب": "Base prices per person/night",
+  "بسته ·": "packages ·",
+  "بسته در شعبه": "packages in this branch"
 }

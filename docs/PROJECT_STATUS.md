@@ -1,3 +1,7 @@
+## Hotel rate Excel room matching and saved packs (PC-A, 2026-12-09)
+
+The saved directory displays all scoped packs and appears immediately after Excel saves. The importer uses the existing per-hotel room resolution and code-based ordering.
+
 ## GENERATOR-REJECTED-INPUT-1209 / PC-A
 
 Clear an earlier generator preview when a new published input fails validation, keeping failed and successful imports retryable. Follow-up to the owner-requested Antalya output.
