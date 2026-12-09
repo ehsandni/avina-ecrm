@@ -7429,5 +7429,19 @@
   "نرخ جدید برای هر نفر در هر شب = قیمت پایه × ضریب؛ قیمت اقامت در تعداد شب‌ها ضرب می‌شود. مبلغ ریالی را به ریال وارد کنید.": "New rate per person per night = base price × coefficient; the stay price is multiplied by the number of nights. Enter rial amounts in rials.",
   "مبنای قیمت": "Price basis",
   "هر نفر / هر شب": "Per person / night",
-  "کل اتاق / هر شب": "Whole room / night"
+  "کل اتاق / هر شب": "Whole room / night",
+  "آنتالیا · نیایش سیر · چارتر": "Antalya · Niayesh Seir · Charter",
+  "ادغام افقی در جدول چارتر مجاز نیست.": "Horizontal merges are not supported in the charter table.",
+  "ارز قیمت در اکسل مبهم است.": "The spreadsheet price currency is ambiguous.",
+  "برای خروجی، فایل یک بازهٔ پرواز را انتخاب کنید.": "Select a single flight period for export.",
+  "برای خروجی، یک ردهٔ سنی کودک برای هر نوع تخت انتخاب کنید.": "Select one child age band per bed type for export.",
+  "ردیف قیمت معتبر در اکسل چارتر یافت نشد.": "No valid charter price rows were found.",
+  "ستون‌های قالب اکسل چارتر کامل و یکتا باشند.": "The charter spreadsheet columns must be complete and unique.",
+  "قیمت ارزی برای جدول این قالب وجود ندارد.": "This template requires foreign currency table prices.",
+  "قیمتتور": "Tour price",
+  "محدوده ادغام اکسل بیش از حد بزرگ است.": "The spreadsheet merged range is too large.",
+  "محدوده ادغام سلول‌ها معتبر نیست.": "The merged cell range is invalid.",
+  "نتیجهٔ فرمول در اکسل ذخیره نشده است.": "Save the calculated formula result in Excel before importing.",
+  "نرخ ریالی دبل و سینگل برای کادر پرواز یکسان نیست.": "Double and single rial flight rates do not match.",
+  "نرخ ریالی هتل‌ها متفاوت است؛ برای این قالب یک گروه با نرخ پرواز یکسان انتخاب کنید.": "Select hotels with a common rial flight rate for this template."
 }

@@ -1,3 +1,7 @@
+## ANTALYA-CHARTER-GENERATOR-1209 / PC-A
+
+Reserve the canonical charter XLSX generator adapter, Antalya Niayesh table template, published package handoff, black transparent text styling and regression tests on codex/pc-a-antalya-generator-charter. Owner authorizes develop merge and production release. No migration.
+
 ## Hotel rate Excel matrix (PC-A, 2026-12-09)
 
 Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR template. Each added column is an exact stay, with a nightly per-person base, DBL factor 1, the workbook SGL factor, and child with bed factor 0. Unavailable cells create no rates.

@@ -79,7 +79,7 @@ export function ExcelPackageBanner({
             هتل‌ها و قیمت‌های نفری به پکیج‌جنریتور منتقل می‌شوند؛ قالب را انتخاب
             و خروجی تصویر را دریافت کنید.
           </DialogDescription>
-          {base && (
+          {base && base.template !== 'antalya-niyayesh' && (
             <label className="grid gap-2 text-sm">
               مبنای قیمت بنر
               <NativeSearchSelect

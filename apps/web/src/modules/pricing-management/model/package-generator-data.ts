@@ -1,3 +1,4 @@
+import { antalyaGeneratorData } from './antalya-generator-data';
 import { packageRoomIdentity, tourPriceFields } from '@nora/contracts';
 import type {
   PackageTourCostGridV1,
@@ -35,6 +36,14 @@ export function packageGeneratorData(
   batch: PackageTourHotelPurchaseBatchV1,
   publication: PackageTourPublicationV1,
 ) {
+  if (
+    packageDestinationTemplate(
+      grid.destinationName ?? grid.tour.package.name,
+    ) === 'antalya-niyayesh' &&
+    !publication.hotelCombinations?.length &&
+    publication.roomPrices.some((price) => packageRoomIdentity(price.roomCode))
+  )
+    return antalyaGeneratorData(grid, batch, publication);
   if (publication.hotelCombinations?.length) {
     const combinations = publication.hotelCombinations;
     const rows = combinations.map((q) => ({
@@ -231,7 +240,7 @@ function compositionGeneratorData(
 
 export function packageDestinationTemplate(destination: string) {
   if (/استانبول|istanbul/i.test(destination)) return 'istanbul-4';
-  if (/آنتالیا|انتالیا|antalya/i.test(destination)) return 'antalya';
+  if (/آنتالیا|انتالیا|antalya/i.test(destination)) return 'antalya-niyayesh';
   if (/کوش|kusadasi|kuşadası/i.test(destination)) return 'kus';
   if (/بدروم|bodrum/i.test(destination)) return 'bodrum';
   if (/کوالا|kuala/i.test(destination)) return 'malaysia-kuala';

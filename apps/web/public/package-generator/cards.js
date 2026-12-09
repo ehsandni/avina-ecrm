@@ -3,6 +3,7 @@
 window.PackageCards=(()=>{
  const models={},customValues={};let serial=0;
  const geometry={
+  'antalya-niyayesh':{band:[42,1130,774,75],panel:[40,159,774,941],gap:8,rowGap:8,radius:14,color:'#1599a6',tableColor:'#ddd'},
   'antalya-airtour':{band:[158,1010,850,80],panel:[158,242,850,753],gap:8,rowGap:8,radius:12,color:'#6e8cae',tableColor:'#d6e1ee'},
   'malaysia-singapore-azar':{band:[158,1010,850,80],panel:[158,242,850,753],gap:8,rowGap:8,radius:12,color:'#6e8cae',tableColor:'#d6e1ee'},
 

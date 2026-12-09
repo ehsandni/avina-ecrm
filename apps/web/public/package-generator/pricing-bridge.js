@@ -24,12 +24,13 @@ window.PackagePricingBridge = {
       seen.add(key);
       cards[key] = { label: text(field.title,120), value: field.amount, unit: field.mode === 'percent' ? '٪' : ({IRR:'ریال',EUR:'€',USD:'$'}[field.currencyCode] || field.currencyCode) };
     }
-    return {
+    const data = {
       sourceId: text(input.sourceId, 100), title: text(input.title), date: text(input.date), duration: text(input.duration),
       sheetName: 'قیمت منتشرشده پکیج', priceKeys, hasRoom: true, saleTableOnly: excelMode,
+      tableOutput: input.template === 'antalya-niyayesh',
       bannerPriceKey: excelMode && priceKeys.includes(input.bannerPriceKey) ? input.bannerPriceKey : priceKeys[0],
       priceLabels: excelMode ? {small:'کودک بدون تخت',infant:'نوزاد'} : {},
-      template: excelMode && input.template === 'combined' ? 'combined' : typeof input.template === 'string' && /^(?:antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
+      template: excelMode && input.template === 'combined' ? 'combined' : typeof input.template === 'string' && /^(?:antalya-niyayesh|antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
       cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: '', services: text(input.services || '',2000), warnings: [],
       groups: input.groups.map(group => {
         if (!Array.isArray(group.hotels) || (excelMode ? !group.hotels.length || group.hotels.length > 10 : group.hotels.length !== 1)) throw Error('Invalid hotel');
@@ -48,6 +49,7 @@ window.PackagePricingBridge = {
         };
       }),
     };
+    return data.template === 'antalya-niyayesh' && window.CharterPackageInput ? window.CharterPackageInput.separate(data) : data;
   },
   bannerModel(data) {
     if (!data?.saleTableOnly) return null;
