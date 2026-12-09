@@ -140,10 +140,13 @@ function fixture(
     priceFields: fields,
     roomPrices,
   };
-  const currentTour = {
+  const currentTour: TourDepartureV1 = {
     ...tour,
     endsOn: checkOut,
-    outbound: { cabinClassCode: business ? 'BUSINESS' : 'ECONOMY' },
+    outbound: {
+      ...tour.outbound,
+      cabinClassCode: business ? 'BUSINESS' : 'ECONOMY',
+    },
   };
   const service = new PackageTourPricingService(
     {
