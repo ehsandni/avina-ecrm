@@ -5,6 +5,9 @@ import { expect, it } from 'vitest';
 const context: {
   CharterPackageInput?: {
     money: (cell: unknown) => unknown;
+    separate: (data: unknown) => {
+      cards: Record<string, { value: string; unit: string }>;
+    };
     read: (...args: unknown[]) => {
       priceKeys: string[];
       cards: Record<string, { value: string; unit: string }>;
@@ -121,4 +124,32 @@ it('reads Excel locale currency tags without treating the format marker as a dol
   expect(parser.money({ value: 155, format: '[$-409]#,##0' })).toEqual([
     { currencyCode: 'IRR', amount: '1550' },
   ]);
+});
+
+it('keeps the explicit published no-bed fare in the original child footer card', () => {
+  const result = parser.separate({
+    priceKeys: ['double'],
+    groups: [
+      {
+        hotels: [{ hotel: 'Hotel' }],
+        prices: {
+          double: {
+            parts: [
+              { currencyCode: 'EUR', amount: '155' },
+              { currencyCode: 'IRR', amount: '509000000' },
+            ],
+          },
+        },
+      },
+    ],
+    cards: {
+      childNoBed: {
+        label: 'Child without bed',
+        value: '529000000',
+        unit: 'ریال',
+      },
+    },
+  });
+  expect(result.cards.small).toMatchObject({ value: '529000000', unit: '﷼' });
+  expect(result.cards.childNoBed).toBeUndefined();
 });

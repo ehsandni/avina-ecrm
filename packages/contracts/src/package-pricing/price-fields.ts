@@ -5,6 +5,7 @@ export interface PackageTourPriceFieldV1 {
     | 'adultFlight'
     | 'childFlight'
     | 'infantFlight'
+    | 'childNoBed'
     | 'business'
     | 'commission'
     | 'custom';
@@ -33,7 +34,10 @@ export function tourPriceFields(
   value: LegacyPrices = {},
 ): PackageTourPriceFieldV1[] {
   if (value.priceFields !== undefined)
-    return value.priceFields.map((row) => ({ ...row }));
+    return value.priceFields.map((row) => ({
+      ...row,
+      ...(row.kind === 'infantFlight' ? { title: 'نوزاد' } : {}),
+    }));
   const currency = value.currencyCode ?? 'IRR';
   return [
     {
@@ -73,9 +77,17 @@ export function tourPriceFields(
     },
     {
       id: 'infantFlight',
-      title: 'قیمت فروش پرواز نوزاد',
+      title: 'نوزاد',
       kind: 'infantFlight',
       amount: '0',
+      currencyCode: currency,
+      mode: 'fixed',
+    },
+    {
+      id: 'childNoBed',
+      title: 'کودک بدون تخت',
+      kind: 'childNoBed',
+      amount: '',
       currencyCode: currency,
       mode: 'fixed',
     },
@@ -102,6 +114,7 @@ export function validateTourPriceFields(
         'adultFlight',
         'childFlight',
         'infantFlight',
+        'childNoBed',
         'business',
         'commission',
         'custom',
@@ -112,7 +125,10 @@ export function validateTourPriceFields(
       typeof row.currencyCode !== 'string' ||
       !/^[A-Z]{3}$/.test(row.currencyCode) ||
       typeof row.amount !== 'string' ||
-      (!(row.kind === 'childFlight' && row.amount === '') &&
+      (!(
+        (row.kind === 'childFlight' || row.kind === 'childNoBed') &&
+        row.amount === ''
+      ) &&
         !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(row.amount))
     )
       throw new Error('ردیف قیمت، نام، مبلغ یا ارز معتبر نیست.');

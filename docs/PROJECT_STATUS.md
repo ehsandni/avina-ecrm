@@ -1,10 +1,14 @@
-## ANTALYA-EXACT-ARTWORK-1209 / PC-A
+## Hotel rate Excel room matching and saved packs (PC-A, 2026-12-09)
 
-Implemented locale-tagged currency parsing and reference-preserving Antalya footer/text geometry on codex/pc-a-antalya-exact-template. Unmarked amounts remain tomans; internal IRR source amounts are displayed and edited as exact tomans in the footer. The supplied 31-hotel workbook imports and exports PNG/PDF, inline prices remain editable, and 36 rows fit one page. Protected frame, icon, header and branding pixels match the reference. All 130 pricing-management tests and targeted lint pass. Owner authorizes develop merge and production release. No migration, dependency or operational data changes.
+The saved directory displays all scoped packs and appears immediately after Excel saves. The importer uses the existing per-hotel room resolution and code-based ordering.
 
 ## GENERATOR-REJECTED-INPUT-1209 / PC-A
 
 Clear an earlier generator preview when a new published input fails validation, keeping failed and successful imports retryable. Follow-up to the owner-requested Antalya output.
+
+## ANTALYA-EXACT-ARTWORK-1209 / PC-A
+
+Implemented locale-tagged currency parsing and reference-preserving Antalya footer/text geometry on codex/pc-a-antalya-exact-template. Unmarked amounts remain tomans; internal IRR source amounts are displayed and edited as exact tomans in the footer. The supplied 31-hotel workbook imports and exports PNG/PDF, inline prices remain editable, and 36 rows fit one page. Protected frame, icon, header and branding pixels match the reference. All 134 focused pricing and translation tests and targeted lint pass. Published child-without-bed metadata remains compatible with the original child footer card. Owner authorizes develop merge and production release. No migration, dependency or operational data changes.
 
 ## ANTALYA-CHARTER-GENERATOR-1209 / PC-A
 
@@ -11236,3 +11240,5 @@ New manual hotel tariffs explicitly retain PERSON_NIGHT basis, with a default do
 The hotel matrix template uses a fixed left-to-right layout, left-aligned text, colored column headers and light input fills. The English import headers and shared reservation export defaults are preserved. No pricing, schema or dependency changes.
 
 Bulk hotel import now selects the first workbook tab. Its preview shows the original hotel/date matrix and per-person nightly amounts. Same-name active room types reuse the hotel-linked record before a deterministic fallback; existing records and room links remain intact.
+
+- Manual tour pricing exposes a configurable total for child without bed and labels the infant field as «نوزاد». The published catalog and authoritative booking quote use these saved supplements when an explicit hotel tariff is absent.

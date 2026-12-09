@@ -6,6 +6,8 @@
   "کم‌کردن": "Decrease",
   "بدون تخت": "Without bed",
   "نوع تخت کودک": "Child bed type",
+  "افزودن نرخ کودک بدون تخت": "Add child without bed fare",
+  "مبلغ کل هر کودک ۲ تا کمتر از ۱۲ سال، برای اتاق‌هایی که نرخ کودک بدون تخت ندارند.": "Total fare per child aged 2 to under 12 for rooms without a child-without-bed hotel rate.",
   "انتخاب بر اساس ترکیب": "Select by occupancy",
   "· کودک با تخت": "· Child with bed",
   "· کودک بدون تخت": "· Child without bed",
@@ -7453,7 +7455,6 @@
   "قیمت‌های جدول برای هر نفر در هر شب هستند؛ سلول‌های بدون نرخ معتبر ثبت نمی‌شوند. این پیش‌نمایش ثبت نیست.": "Table prices are per person per night. Cells without a valid rate will not be saved. This is a preview.",
   "ردیف؛ صفحه": "rows; page",
   "قیمت پایهٔ هر نفر/شب": "Base prices per person/night",
-  "زمینهٔ متن": "Text background",
-  "قالب اصلی نیایش سیر": "Original Niayesh Seir template",
-  "لیر": "Turkish lira"
+  "بسته ·": "packages ·",
+  "بسته در شعبه": "packages in this branch"
 }

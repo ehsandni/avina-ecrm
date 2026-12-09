@@ -22,7 +22,7 @@
   };
   const patch = (box,fill='#fff') => ({box,src:'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${box[2]}" height="${box[3]}"><rect width="100%" height="100%" fill="${fill}"/></svg>`)});
   p.artworkLayers = ({data,title,header,edits=[]}) => {
-    const layers=[{key:'background',label:'قالب اصلی نیایش سیر',box:[0,0,p.width,p.height],src:p.image}];
+    const layers=[{key:'background',label:'زمینهٔ قالب',box:[0,0,p.width,p.height],src:p.image}];
     const regions=[];
     if(data){
       regions.push(p.body,p.date,p.durationBox,p.scheduleBox);
@@ -31,7 +31,7 @@
     if(title)regions.push(p.titleBox);
     if(header)regions.push(p.headerBox);
     regions.push(...edits);
-    for(const [i,box] of regions.entries())layers.push({key:'text-background-'+i,label:'زمینهٔ متن',...patch(box,box===p.cardSlots[2].box||box===p.cardSlots[2].unitBox||box===p.cardSlots[2].labelBox?'#159dab':'#fff')});
+    for(const [i,box] of regions.entries())layers.push({key:'text-background-'+i,label:'زمینهٔ قابل ویرایش',...patch(box,box===p.cardSlots[2].box||box===p.cardSlots[2].unitBox||box===p.cardSlots[2].labelBox?'#159dab':'#fff')});
     return layers;
   };
   p.footerMoney = (card) => {
@@ -41,7 +41,7 @@
     if(/^(?:IRR|ریال|﷼)$/i.test(unit)&&/^\d+(?:\.\d+)?$/.test(value)){
       const [whole,fraction='']=value.split('.');value=(whole.length>1?whole.slice(0,-1):'0')+'.'+whole.slice(-1)+fraction;value=value.replace(/0+$/,'').replace(/\.$/,'');unit='تومان';
     }
-    unit=({EUR:'€',USD:'$',TRY:'₺','یورو':'€','دلار':'$','لیر':'₺'})[unit]||unit;
+    unit=({EUR:'€',USD:'$',TRY:'₺','یورو':'€','دلار':'$'})[unit]||unit;
     const [whole,fraction]=value.split('.');
     return {value:whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(fraction?'.'+fraction:''),unit};
   };
@@ -56,8 +56,8 @@
     if(schedule)lines.push(esc(prettyFa(schedule)).replace(/\n/g,'<br>'));
     else if(/^\d{4}-\d{2}-\d{2}/.test(date)){
       const dates=date.match(/\d{4}-\d{2}-\d{2}/g)||[];
-      lines.push('رفت: '+esc(posterDate(dates[0])));
-      if(dates[1])lines.push('برگشت: '+esc(posterDate(dates[1])));
+      lines.push('رفت '+esc(posterDate(dates[0])));
+      if(dates[1])lines.push('برگشت '+esc(posterDate(dates[1])));
     }
     for(const s of p.cardSlots.slice(3))if(!unavailable(cards[s.key]?.value)){
       const c=p.footerMoney(cards[s.key]);lines.push('<span class="value-'+s.key+'">'+esc(window.PackageCards?.title(s)||s.label)+': <b>'+esc(c.value)+'</b> <small>'+esc(c.unit)+'</small></span>');

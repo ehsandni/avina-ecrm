@@ -51,7 +51,7 @@ export function packCities(packs: readonly PackSummary[]) {
 
 export function packsForCity(packs: readonly PackSummary[], cityId: string) {
   return packs
-    .filter((pack) => pack.cityId === cityId)
+    .filter((pack) => !cityId || pack.cityId === cityId)
     .map((pack) => ({
       value: pack.id,
       label: `${pack.checkIn} تا ${pack.checkOut} (خروج) · ${pack.currency} · نسخه ${pack.version} · ${pack.hotelCount} هتل${pack.tourLabel ? ` · ${pack.tourLabel}` : ''}`,

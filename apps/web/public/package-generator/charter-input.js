@@ -222,6 +222,8 @@
   function separate(data) {
     const keys = data.priceKeys,
       cards = { ...data.cards };
+    if (!cards.small && cards.childNoBed) cards.small = { ...cards.childNoBed };
+    delete cards.childNoBed;
     const destinations = {
       double: 'adult',
       single: 'adult',
