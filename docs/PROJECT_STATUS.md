@@ -11216,3 +11216,8 @@ Release-only compatibility fix in the existing turnover PostgreSQL test: explici
 ## HOTEL-PACK-NO-BROKER-1208 — PC-A
 
 Reserve new hotel-pack UI, optional pack broker validation and Master Data reference checks, nullable broker projections in Contracts and shared-period consumers, and the scoped additive migration 20261208140000_hotel_pack_optional_broker plus its PostgreSQL integrity test. Nullable database columns already exist; permit zero or one real broker FK, preserve all historical references and retain duplicate prevention. Sole migration lease for this work; no schema.prisma or dependency changes. User explicitly chooses rates without brokers and authorizes develop merge. No deployment requested.
+
+
+## Hotel per-person nightly rates — 2026-12-09
+
+New manual hotel tariffs explicitly retain PERSON_NIGHT basis, with a default double coefficient of 1. The shared quote normalizes occupants once and sums each stay night before publication; canonical passenger rates stay per person. Historical unmarked room tariffs and coefficients retain their original semantics. No schema or data rewrite.
