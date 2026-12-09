@@ -448,3 +448,65 @@ it('publishes the full five-night per-person double fare without halving it agai
     ]),
   );
 });
+
+it('publishes the two configured companion fields as bookable per-passenger rates without a hotel tariff', async () => {
+  const f = fixture('EUR', true, '450000000', false, '59900000');
+  f.publication.roomPrices = f.publication.roomPrices.filter(
+    (p) => packageRoomIdentity(p.roomCode)!.childAges[0]?.min !== 0,
+  );
+  expect(
+    (await f.service.saleCatalog('tour', actor, 'branch', true)).passengerRates,
+  ).not.toContainEqual(expect.objectContaining({ kind: 'childWithoutBed' }));
+
+  f.publication.priceFields = f.publication.priceFields.map((field) =>
+    field.kind === 'childNoBed' ? { ...field, amount: '509000000' } : field,
+  );
+  const { data, passengerRates } = await f.service.saleCatalog(
+    'tour',
+    actor,
+    'branch',
+    true,
+  );
+  expect(passengerRates?.map((rate) => rate.kind)).toEqual(
+    expect.arrayContaining([
+      'double',
+      'single',
+      'childWithBed',
+      'childWithoutBed',
+      'infant',
+    ]),
+  );
+  for (const [kind, label, min, maxExclusive, amount] of [
+    ['childWithoutBed', 'کودک بدون تخت', 2, 12, '509000000'],
+    ['infant', 'نوزاد', 0, 2, '59900000'],
+  ] as const) {
+    expect(passengerRates?.find((rate) => rate.kind === kind)).toMatchObject({
+      childAgeMin: min,
+      childAgeMaxExclusive: maxExclusive,
+      total: [{ currencyCode: 'IRR', amount }],
+    });
+    const quote = data.find((room) =>
+      packageRoomIdentity(room.roomCode)?.board.endsWith(' · ' + label),
+    );
+    expect(packageRoomIdentity(quote!.roomCode)).toMatchObject({
+      adults: 2,
+      childAges: [{ min, maxExclusive }],
+    });
+    expect(quote?.prices).toEqual([
+      { currencyCode: 'EUR', amount: '600.00' },
+      { currencyCode: 'IRR', amount: String(1000000000 + Number(amount)) },
+    ]);
+  }
+  expect((await f.service.saleCatalog('tour', actor)).data).toEqual(data);
+});
+
+it('keeps the existing hotel no-bed and infant rates when package supplements are also configured', async () => {
+  const f = fixture('EUR', false, '450000000', false, '59900000');
+  const before = await f.service.saleCatalog('tour', actor, 'branch', true);
+  f.publication.priceFields = f.publication.priceFields.map((field) =>
+    field.kind === 'childNoBed' ? { ...field, amount: '509000000' } : field,
+  );
+  expect(await f.service.saleCatalog('tour', actor, 'branch', true)).toEqual(
+    before,
+  );
+});

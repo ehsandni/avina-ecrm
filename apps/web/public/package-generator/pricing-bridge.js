@@ -14,15 +14,18 @@ window.PackagePricingBridge = {
     const cards = {};
     const fields = input.priceFields ?? [];
     if (!Array.isArray(fields) || fields.length > 50) throw Error('Invalid footer prices');
-    const keys = { adultFlight: 'adult', childFlight: 'childFlight', infantFlight: 'infant', business: 'business', commission: 'commission' };
+    const keys = { adultFlight: 'adult', childFlight: 'childFlight', childNoBed: 'childNoBed', infantFlight: 'infant', business: 'business', commission: 'commission' };
     const seen = new Set();
     for (const field of fields) {
-      if (!field || typeof field.amount !== 'string' || typeof field.currencyCode !== 'string' || !['fixed', 'percent'].includes(field.mode) || !/^(0|[1-9]\d{0,19})(\.\d{1,2})?$/.test(field.amount) || !/^[A-Z]{3}$/.test(field.currencyCode) || (field.mode !== 'percent' && field.currencyCode === 'IRR' && /\./.test(field.amount))) throw Error('Invalid footer price');
+      const unsetNoBed = field?.kind === 'childNoBed' && field.amount === '';
+      if (!field || typeof field.amount !== 'string' || typeof field.currencyCode !== 'string' || !['fixed', 'percent'].includes(field.mode) || (!unsetNoBed && !/^(0|[1-9]\d{0,19})(\.\d{1,2})?$/.test(field.amount)) || !/^[A-Z]{3}$/.test(field.currencyCode) || (field.mode !== 'percent' && field.currencyCode === 'IRR' && /\./.test(field.amount))) throw Error('Invalid footer price');
       if (field.mode === 'percent' && (field.kind !== 'commission' || Number(field.amount) > 100)) throw Error('Invalid footer percentage');
       const key = field.kind === 'custom' ? 'source_card_' + text(field.id,80) : Object.hasOwn(keys,field.kind) ? keys[field.kind] : '';
       if (!key || seen.has(key)) throw Error('Invalid footer field');
       seen.add(key);
-      cards[key] = { label: text(field.title,120), value: field.amount, unit: field.mode === 'percent' ? '٪' : ({IRR:'ریال',EUR:'€',USD:'$'}[field.currencyCode] || field.currencyCode) };
+      const label = text(field.title,120);
+      if (unsetNoBed) continue;
+      cards[key] = { label, value: field.amount, unit: field.mode === 'percent' ? '٪' : ({IRR:'ریال',EUR:'€',USD:'$'}[field.currencyCode] || field.currencyCode) };
     }
     const data = {
       sourceId: text(input.sourceId, 100), title: text(input.title), date: text(input.date), duration: text(input.duration),
