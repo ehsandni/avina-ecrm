@@ -101,7 +101,7 @@ function columnName(index: number) {
 }
 
 type XlsxOptions = { layout?: 'hotel-rates' };
-const hotelColumnColors = [
+export const hotelRateColumnColors = [
   ['1D4ED8', 'EFF6FF'],
   ['0F766E', 'F0FDFA'],
   ['6D28D9', 'F5F3FF'],
@@ -116,7 +116,7 @@ function hotelStylesXml() {
     '<fill><patternFill patternType="none"/></fill>',
     '<fill><patternFill patternType="gray125"/></fill>',
     ...[1, 0].flatMap((shade) =>
-      hotelColumnColors.map(
+      hotelRateColumnColors.map(
         (colors) =>
           `<fill><patternFill patternType="solid"><fgColor rgb="FF${colors[shade]!}"/><bgColor indexed="64"/></patternFill></fill>`,
       ),
@@ -125,7 +125,7 @@ function hotelStylesXml() {
   const xfs = [
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
     ...[0, 1].flatMap((header) =>
-      hotelColumnColors.map(
+      hotelRateColumnColors.map(
         (_, index) =>
           `<xf numFmtId="0" fontId="${header}" fillId="${2 + header * 8 + index}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" readingOrder="1"${header ? ' wrapText="1"' : ''}/></xf>`,
       ),

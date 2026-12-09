@@ -271,6 +271,36 @@ export function exactReference(
   return found;
 }
 
+/** Reuse active equivalent room types without deduplicating master records. */
+export function importRoomReference(
+  records: readonly MasterDataRecord[],
+  name: string,
+  preferredIds: readonly string[] = [],
+) {
+  const key = importName(name);
+  const matches = records.filter((record) =>
+    [
+      record.name,
+      String(record.attributes.englishName ?? ''),
+      record.code,
+    ].some((value) => importName(value) === key),
+  );
+  if (!matches.length) return undefined;
+  const active = matches.filter((record) => record.status === 'active');
+  if (!active.length)
+    throw Error(`«${name}» غیرفعال است؛ خودکار فعال نمی‌شود.`);
+  const rank = (record: MasterDataRecord) =>
+    Number(preferredIds.includes(record.id)) * 4 +
+    Number(importName(record.code) === key) * 2 +
+    Number(importName(record.name) === key);
+  return active.sort(
+    (a, b) =>
+      rank(b) - rank(a) ||
+      a.code.localeCompare(b.code, 'en') ||
+      a.id.localeCompare(b.id, 'en'),
+  )[0];
+}
+
 type PackRow = {
   hotelId: string;
   brokerId: string | null;
@@ -303,6 +333,7 @@ export function buildBulkPacks(
   brokerId: string | null,
   hotels: ReadonlyMap<string, string>,
   rooms: ReadonlyMap<string, string>,
+  hotelRoomReferences?: ReadonlyMap<string, ReadonlyMap<string, string>>,
 ) {
   const packs: BulkPack[] = [];
   for (const group of plan.groups) {
@@ -330,7 +361,9 @@ export function buildBulkPacks(
         roomRates: [...hotelRooms.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([roomName, rates]) => {
-            const roomTypeId = rooms.get(roomName);
+            const roomTypeId =
+              hotelRoomReferences?.get(name)?.get(roomName) ??
+              rooms.get(roomName);
             if (!roomTypeId) throw Error(`شناسه اتاق ${roomName} پیدا نشد.`);
             return {
               roomTypeId,

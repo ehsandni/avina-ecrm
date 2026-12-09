@@ -3,6 +3,7 @@ import { currencySymbol } from '@/lib/currency-symbol';
 
 import { useMemo, useState } from 'react';
 import type { ImportedOccupancy } from './occupancy-import';
+import { HotelMatrixPreview } from './hotel-matrix-preview';
 
 export function OccupancyImportPreview({
   rows,
@@ -10,12 +11,14 @@ export function OccupancyImportPreview({
   excluded,
   ignoredRoomCount = 0,
   hotelMatrix = false,
+  matrixSheet,
 }: {
   rows: readonly ImportedOccupancy[];
   issues: readonly string[];
   excluded: number;
   ignoredRoomCount?: number;
   hotelMatrix?: boolean;
+  matrixSheet?: readonly (readonly string[])[];
 }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -23,7 +26,10 @@ export function OccupancyImportPreview({
     const hotels = new Set<string>(),
       rooms = new Set<string>(),
       currencies = new Map<string, number>();
-    for (const row of rows) {
+    const prices = matrixSheet
+      ? rows.filter((row) => row.adults === 2 && !row.childAges.length)
+      : rows;
+    for (const row of prices) {
       hotels.add(row.hotel);
       rooms.add(JSON.stringify([row.hotel, row.room]));
       currencies.set(
@@ -32,11 +38,12 @@ export function OccupancyImportPreview({
       );
     }
     return {
+      prices: prices.length,
       hotels: hotels.size,
       rooms: rooms.size,
       currencies: [...currencies],
     };
-  }, [rows]);
+  }, [rows, matrixSheet]);
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return query
@@ -81,7 +88,10 @@ export function OccupancyImportPreview({
                   rows.length + issues.length + excluded + ignoredRoomCount,
                 ],
               ]),
-          ['نرخ سالم خوانده‌شده', rows.length],
+          [
+            matrixSheet ? 'قیمت پایهٔ هر نفر/شب' : 'نرخ سالم خوانده‌شده',
+            summary.prices,
+          ],
           ['ردیف نیازمند اصلاح', issues.length],
           [
             hotelMatrix
@@ -111,8 +121,9 @@ export function OccupancyImportPreview({
           .join(' / ') || '—'}
       </p>
       <p>
-        هر ردیف سالم، یک قیمت کل اتاق در هر شب برای ترکیب و بازهٔ خودش است. این
-        پیش‌نمایش ثبت نیست؛ ردیف‌های نامعتبر وارد پیش‌نویس نمی‌شوند.
+        {matrixSheet
+          ? 'قیمت‌های جدول برای هر نفر در هر شب هستند؛ سلول‌های بدون نرخ معتبر ثبت نمی‌شوند. این پیش‌نمایش ثبت نیست.'
+          : 'هر ردیف سالم، یک قیمت کل اتاق در هر شب برای ترکیب و بازهٔ خودش است. این پیش‌نمایش ثبت نیست؛ ردیف‌های نامعتبر وارد پیش‌نویس نمی‌شوند.'}
       </p>
       {issues.length > 0 && (
         <details>
@@ -127,108 +138,115 @@ export function OccupancyImportPreview({
           {issues.length > 50 && <p>۵۰ خطای اول نمایش داده شده است.</p>}
         </details>
       )}
-      <label className="block">
-        جست‌وجو در ردیف‌های سالم
-        <input
-          className="mt-1 w-full rounded border p-2"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setPage(0);
-          }}
-          placeholder="شماره ردیف، هتل، اتاق، ترکیب، تاریخ، ارز یا قیمت"
-        />
-      </label>
-      <p role="status">
-        {count(filtered.length)} نرخ مطابق جست‌وجو؛ صفحه{' '}
-        {count(currentPage + 1)} از{' '}
-        {count(Math.max(1, Math.ceil(filtered.length / 30)))}
-      </p>
-      <div className="overflow-x-auto">
-        <table className="w-full text-right text-sm">
-          <thead>
-            <tr>
-              {[
-                'ردیف اکسل',
-                'هتل',
-                'اتاق / بورد',
-                'ترکیب / سن کودک',
-                'از تاریخ',
-                'تا تاریخ (شامل)',
-                'قیمت کل اتاق/شب',
-                'ارز',
-              ].map((label) => (
-                <th className="p-2" key={label}>
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filtered
-              .slice(currentPage * 30, (currentPage + 1) * 30)
-              .map((row) => (
-                <tr key={row.sourceRow} className="border-t">
-                  <td className="p-2">{count(row.sourceRow)}</td>
-                  <td className="p-2">{row.hotel}</td>
-                  <td className="p-2">
-                    {row.room} / {row.board || '—'}
-                  </td>
-                  <td className="p-2">
-                    {row.composition}
-                    <div>
-                      {row.childAges
-                        .map(
-                          (age) =>
-                            `${age.min} تا کمتر از ${age.maxExclusive} سال`,
-                        )
-                        .join(' / ') || 'بدون کودک'}
-                    </div>
-                  </td>
-                  <td className="p-2" dir="ltr">
-                    {row.startsOn}
-                  </td>
-                  <td className="p-2" dir="ltr">
-                    {new Date(
-                      Date.parse(`${row.endsOnExclusive}T00:00:00Z`) - 86400000,
-                    )
-                      .toISOString()
-                      .slice(0, 10)}
-                  </td>
-                  <td className="p-2" dir="ltr">
-                    {row.amount}
-                  </td>
-                  <td className="p-2">
-                    {currencySymbol(row.currencyCode ?? '')}
-                  </td>
+      {matrixSheet ? (
+        <HotelMatrixPreview sheet={matrixSheet} rows={rows} />
+      ) : (
+        <>
+          <label className="block">
+            جست‌وجو در ردیف‌های سالم
+            <input
+              className="mt-1 w-full rounded border p-2"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(0);
+              }}
+              placeholder="شماره ردیف، هتل، اتاق، ترکیب، تاریخ، ارز یا قیمت"
+            />
+          </label>
+          <p role="status">
+            {count(filtered.length)} نرخ مطابق جست‌وجو؛ صفحه{' '}
+            {count(currentPage + 1)} از{' '}
+            {count(Math.max(1, Math.ceil(filtered.length / 30)))}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm">
+              <thead>
+                <tr>
+                  {[
+                    'ردیف اکسل',
+                    'هتل',
+                    'اتاق / بورد',
+                    'ترکیب / سن کودک',
+                    'از تاریخ',
+                    'تا تاریخ (شامل)',
+                    'قیمت کل اتاق/شب',
+                    'ارز',
+                  ].map((label) => (
+                    <th className="p-2" key={label}>
+                      {label}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            {!filtered.length && (
-              <tr>
-                <td colSpan={8} className="p-3">
-                  نرخ سالمی مطابق جست‌وجو پیدا نشد.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex gap-4">
-        <button
-          type="button"
-          disabled={currentPage === 0}
-          onClick={() => setPage(currentPage - 1)}
-        >
-          صفحه قبلی
-        </button>
-        <button
-          type="button"
-          disabled={(currentPage + 1) * 30 >= filtered.length}
-          onClick={() => setPage(currentPage + 1)}
-        >
-          صفحه بعدی
-        </button>
-      </div>
+              </thead>
+              <tbody>
+                {filtered
+                  .slice(currentPage * 30, (currentPage + 1) * 30)
+                  .map((row) => (
+                    <tr key={row.sourceRow} className="border-t">
+                      <td className="p-2">{count(row.sourceRow)}</td>
+                      <td className="p-2">{row.hotel}</td>
+                      <td className="p-2">
+                        {row.room} / {row.board || '—'}
+                      </td>
+                      <td className="p-2">
+                        {row.composition}
+                        <div>
+                          {row.childAges
+                            .map(
+                              (age) =>
+                                `${age.min} تا کمتر از ${age.maxExclusive} سال`,
+                            )
+                            .join(' / ') || 'بدون کودک'}
+                        </div>
+                      </td>
+                      <td className="p-2" dir="ltr">
+                        {row.startsOn}
+                      </td>
+                      <td className="p-2" dir="ltr">
+                        {new Date(
+                          Date.parse(`${row.endsOnExclusive}T00:00:00Z`) -
+                            86400000,
+                        )
+                          .toISOString()
+                          .slice(0, 10)}
+                      </td>
+                      <td className="p-2" dir="ltr">
+                        {row.amount}
+                      </td>
+                      <td className="p-2">
+                        {currencySymbol(row.currencyCode ?? '')}
+                      </td>
+                    </tr>
+                  ))}
+                {!filtered.length && (
+                  <tr>
+                    <td colSpan={8} className="p-3">
+                      نرخ سالمی مطابق جست‌وجو پیدا نشد.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex gap-4">
+            <button
+              type="button"
+              disabled={currentPage === 0}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              صفحه قبلی
+            </button>
+            <button
+              type="button"
+              disabled={(currentPage + 1) * 30 >= filtered.length}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              صفحه بعدی
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

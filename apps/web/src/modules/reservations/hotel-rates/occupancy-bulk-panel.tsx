@@ -42,6 +42,7 @@ export function OccupancyBulkPanel({
     excluded: number;
     ignoredRoomCount: number;
     hotelMatrix: boolean;
+    matrixSheet?: string[][];
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [skipInvalid, setSkipInvalid] = useState(false);
@@ -75,6 +76,7 @@ export function OccupancyBulkPanel({
         excluded: parsed.excluded,
         ignoredRoomCount: review.ignoredRoomCount,
         hotelMatrix,
+        ...(hotelMatrix ? { matrixSheet: sheet } : {}),
       });
       const plan = planOccupancyBatch(review.rows);
       setPlanReady(true);
