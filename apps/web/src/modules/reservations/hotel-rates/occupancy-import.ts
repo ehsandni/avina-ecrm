@@ -146,7 +146,10 @@ export function occupancyImportRows(rows: readonly string[][]): {
 }
 
 /** Bounded local XLSX reader: no upload or formula evaluation; only canonical output sheet. */
-export async function readOccupancyXlsx(file: File): Promise<string[][]> {
+export async function readOccupancyXlsx(
+  file: File,
+  allowHotelMatrix = false,
+): Promise<string[][]> {
   if (!/\.xlsx$/i.test(file.name) || file.size > 15 * 1024 * 1024)
     throw new Error('فایل XLSX تا ۱۵ مگابایت انتخاب کنید.');
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -277,6 +280,9 @@ export async function readOccupancyXlsx(file: File): Promise<string[][]> {
   const matching = sheets.filter(
     (sheet) => sheet.getAttribute('name')?.trim() === 'خروجی نورا',
   );
+  const hotelMatrix =
+    !matching.length && allowHotelMatrix && sheets.length === 1;
+  if (hotelMatrix) matching.push(sheets[0]!);
   if (matching.length !== 1)
     throw new Error(
       'فایل باید دقیقاً یک شیت با نام «خروجی نورا» داشته باشد؛ وجود شیت‌های دیگر مجاز است.',
@@ -339,7 +345,15 @@ export async function readOccupancyXlsx(file: File): Promise<string[][]> {
       const index =
         [...letter].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
       if (index < 0) throw new Error('ستون اکسل نامعتبر است.');
-      if (index > 19) continue; // Nora imports only canonical A:T, not helper columns.
+      if (index > 255 && hotelMatrix) {
+        if (
+          cell.getElementsByTagNameNS('*', 'v').length ||
+          cell.getElementsByTagNameNS('*', 'is').length
+        )
+          throw new Error('حداکثر ۲۵۶ ستون قابل ورود است.');
+        continue;
+      }
+      if (index > 19 && !hotelMatrix) continue;
       const formula = cell.getElementsByTagNameNS('*', 'f')[0];
       if (
         formula &&

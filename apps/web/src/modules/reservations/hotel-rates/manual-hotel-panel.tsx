@@ -303,7 +303,14 @@ export function HotelCoefficients({
         ),
         maxChildren6To12: '0',
         maxInfants: '0',
-        occupancyRates: rates,
+        occupancyRates: rates.map((rate) => {
+          const previous = room.occupancyRates?.[0];
+          return {
+            ...rate,
+            board: previous?.board ?? rate.board,
+            ...(previous?.exactStay ? { exactStay: true as const } : {}),
+          };
+        }),
       });
     }
     onValidityChange(valid && rooms.length > 0);
@@ -510,6 +517,7 @@ export function HotelCoefficients({
                             adjustments[room.roomTypeId]?.[
                               combinationKey(combination)
                             ] ?? { kind: 'AMOUNT', value: '0' },
+                            combination.perPersonDouble,
                           );
                           return (
                             <tr key={key}>
@@ -725,6 +733,7 @@ export function HotelCoefficients({
                                     : 'ضریب ترکیب اتاق'
                                 }
                                 inputMode="decimal"
+                                readOnly={combination.perPersonDouble}
                                 value={combination.coefficient}
                                 onChange={(e) =>
                                   changeCombination(room.roomTypeId, index, {

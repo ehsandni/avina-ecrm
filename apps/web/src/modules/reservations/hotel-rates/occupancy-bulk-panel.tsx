@@ -1,5 +1,11 @@
 'use client';
 import { useState } from 'react';
+import { createReservationXlsx } from '../foundation/reservation-xlsx';
+import {
+  isPackageHotelMatrix,
+  packageHotelHeaders,
+  parsePackageHotelMatrix,
+} from './package-hotel-excel';
 import {
   occupancyImportRows,
   readOccupancyXlsx,
@@ -36,6 +42,7 @@ export function OccupancyBulkPanel({
     issues: string[];
     excluded: number;
     ignoredRoomCount: number;
+    hotelMatrix: boolean;
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [skipInvalid, setSkipInvalid] = useState(false);
@@ -57,13 +64,18 @@ export function OccupancyBulkPanel({
     setSkipInvalid(false);
     setPlanReady(false);
     try {
-      const parsed = occupancyImportRows(await readOccupancyXlsx(file));
+      const sheet = await readOccupancyXlsx(file, true);
+      const hotelMatrix = isPackageHotelMatrix(sheet[0] ?? []);
+      const parsed = hotelMatrix
+        ? parsePackageHotelMatrix(sheet)
+        : occupancyImportRows(sheet);
       const review = reviewOccupancyBatch(parsed.rows);
       setPreview({
         rows: review.rows,
         issues: [...parsed.issues, ...review.issues],
         excluded: parsed.excluded,
         ignoredRoomCount: review.ignoredRoomCount,
+        hotelMatrix,
       });
       const plan = planOccupancyBatch(review.rows);
       setPlanReady(true);
@@ -117,8 +129,29 @@ export function OccupancyBulkPanel({
       aria-label="ثبت گروهی فایل نرخ هتل"
     >
       <h2 className="font-bold">ورودی اکسل — ثبت همه هتل‌ها و نرخ‌ها</h2>
+      <button
+        type="button"
+        className="rounded border px-3 py-2"
+        onClick={() => {
+          const template = createReservationXlsx([
+            [...packageHotelHeaders, '09 dec 5 night', '09 dec 6 night'],
+          ]);
+          const url = URL.createObjectURL(
+            new Blob([template], {
+              type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            }),
+          );
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'package.xlsx';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }}
+      >
+        دانلود قالب نرخ هتل
+      </button>
       <label className="block">
-        فایل خروجی نورا
+        فایل نرخ هتل یا خروجی نورا
         <input
           className="block w-full rounded border p-3"
           type="file"

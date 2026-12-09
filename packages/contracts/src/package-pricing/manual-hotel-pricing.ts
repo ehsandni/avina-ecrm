@@ -6,6 +6,7 @@ export function calculateManualHotelPrices(
   coefficient: string,
   currency: string,
   adjustment: HotelSaleAdjustmentV1 = { kind: 'AMOUNT', value: '0' },
+  perPersonDouble = false,
 ): { purchase: string; sale: string } | null {
   if (
     !['EUR', 'USD', 'IRR'].includes(currency) ||
@@ -30,7 +31,10 @@ export function calculateManualHotelPrices(
   const round = (amount: bigint, divisor: bigint) =>
     (amount + divisor / 2n) / divisor;
   const precision = currency === 'IRR' ? 0 : 2;
-  const purchase = round(b * c, precision === 0 ? 100000n : 1000n);
+  const purchase = round(
+    b * c * (perPersonDouble ? 2n : 1n),
+    precision === 0 ? 100000n : 1000n,
+  );
   let sale: bigint;
   if (adjustment.kind === 'PERCENT') {
     if (v < -10000n || v > 1000000n) return null;

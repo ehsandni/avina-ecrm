@@ -125,6 +125,9 @@ export function quoteHotelOccupancy(
   const activeRates = rates.filter(
     (row) =>
       row.currencyCode === currency &&
+      (!row.exactStay ||
+        (row.startsOn === input.checkIn &&
+          row.endsOnExclusive === input.checkOut)) &&
       row.startsOn < input.checkOut &&
       row.endsOnExclusive > input.checkIn,
   );

@@ -9,11 +9,13 @@ export function OccupancyImportPreview({
   issues,
   excluded,
   ignoredRoomCount = 0,
+  hotelMatrix = false,
 }: {
   rows: readonly ImportedOccupancy[];
   issues: readonly string[];
   excluded: number;
   ignoredRoomCount?: number;
+  hotelMatrix?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -66,16 +68,27 @@ export function OccupancyImportPreview({
       className="space-y-3 rounded-lg border bg-muted/20 p-3"
       aria-label="پیش‌نمایش فایل نرخ هتل"
     >
-      <h3 className="font-bold">پیش‌نمایش شیت خروجی نورا</h3>
+      <h3 className="font-bold">
+        {hotelMatrix ? 'پیش‌نمایش فایل نرخ هتل' : 'پیش‌نمایش شیت خروجی نورا'}
+      </h3>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {[
-          [
-            'کل ردیف‌های داده',
-            rows.length + issues.length + excluded + ignoredRoomCount,
-          ],
+          ...(hotelMatrix
+            ? []
+            : [
+                [
+                  'کل ردیف‌های داده',
+                  rows.length + issues.length + excluded + ignoredRoomCount,
+                ],
+              ]),
           ['نرخ سالم خوانده‌شده', rows.length],
           ['ردیف نیازمند اصلاح', issues.length],
-          ['ردیف کنارگذاشته‌شده IN DBL PP', excluded],
+          [
+            hotelMatrix
+              ? 'سلول‌های بدون عرضه'
+              : 'ردیف کنارگذاشته‌شده IN DBL PP',
+            excluded,
+          ],
           ['هتل با نرخ سالم', summary.hotels],
           ['اتاق هتل با نرخ سالم', summary.rooms],
         ].map(([label, value]) => (
