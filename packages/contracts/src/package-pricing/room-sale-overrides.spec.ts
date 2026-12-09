@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   applyPackageRoomSales,
   changePackageSale,
+  childSaleFromDouble,
   validatePackageRoomSales,
 } from './room-sale-overrides';
 describe('package room sale changes', () => {
@@ -102,4 +103,15 @@ describe('package room sale changes', () => {
       validatePackageRoomSales([{ ...item, roomCode: 'unknown' }]),
     ).toThrow();
   });
+});
+
+it('prices a child from one adult share then adds the uplift and fixed amount exactly', () => {
+  expect(childSaleFromDouble('2160', 'EUR', '30', '0', '0')).toBe('324.00');
+  expect(childSaleFromDouble('2160', 'EUR', '30', '40', '10')).toBe('463.60');
+  expect(childSaleFromDouble('2160', 'EUR', '100', '40', '10')).toBe('1522.00');
+  expect(childSaleFromDouble('0', 'EUR', '30', '40', '10')).toBe('10.00');
+  expect(childSaleFromDouble('101', 'IRR', '30', '40', '10')).toBe('31');
+  expect(() => childSaleFromDouble('2160', 'EUR', '', '0', '0')).toThrow();
+  expect(() => childSaleFromDouble('2160', 'EUR', '101', '0', '0')).toThrow();
+  expect(() => childSaleFromDouble('2160', 'IRR', '30', '0', '0.5')).toThrow();
 });
