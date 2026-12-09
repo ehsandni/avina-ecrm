@@ -7443,5 +7443,12 @@
   "محدوده ادغام سلول‌ها معتبر نیست.": "The merged cell range is invalid.",
   "نتیجهٔ فرمول در اکسل ذخیره نشده است.": "Save the calculated formula result in Excel before importing.",
   "نرخ ریالی دبل و سینگل برای کادر پرواز یکسان نیست.": "Double and single rial flight rates do not match.",
-  "نرخ ریالی هتل‌ها متفاوت است؛ برای این قالب یک گروه با نرخ پرواز یکسان انتخاب کنید.": "Select hotels with a common rial flight rate for this template."
+  "نرخ ریالی هتل‌ها متفاوت است؛ برای این قالب یک گروه با نرخ پرواز یکسان انتخاب کنید.": "Select hotels with a common rial flight rate for this template.",
+  "درصد سهم کودک با تخت": "Child with bed share percentage",
+  "فقط کودک با تخت را انتخاب کنید.": "Select only children with a bed.",
+  "قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده است.": "Prices are per person for the entire stay; nights have been counted once.",
+  "۳۰ درصد یعنی ۳۰ درصد قیمت یک بزرگسال در اتاق دوتخته همین هتل و نوع اتاق.": "30 percent means 30 percent of one adult in a double room at the same hotel and room type.",
+  "قیمت خرید هتل · هر نفر": "Hotel purchase price · per person",
+  "قیمت فروش · هر نفر": "Sale price · per person",
+  "سهم یک نفر در تخت اضافه": "One extra-bed passenger’s share"
 }

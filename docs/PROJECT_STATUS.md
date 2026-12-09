@@ -1,3 +1,7 @@
+## PACKAGE-PERSON-CHILD-SHARE-1209 / PC-A / READY FOR CI
+
+Owner-requested continuation of the child-double formula and package composition editor. Branch `codex/pc-a-package-person-child-share-1209` from `develop@9e336ac0b`. Reserve the Web composition editor, scoped per-person conversion helper and tests, additive Web translation overrides, and task/status notes. Display/edit hotel-only per-person stay amounts; move the child-with-bed percentage to the composition selection toolbar and update all selected currencies atomically. Preserve the existing room-total override/publication contract. No API/schema/dependency changes. User authorizes develop merge after checks. Existing PC-A child-formula work is the predecessor of this correction. Implementation and 18 focused tests, scoped lint, Web typecheck and inventory checks passed; see [scope and validation](tasks/PACKAGE-PERSON-CHILD-SHARE-1209.md).
+
 ## GENERATOR-REJECTED-INPUT-1209 / PC-A
 
 Clear an earlier generator preview when a new published input fails validation, keeping failed and successful imports retryable. Follow-up to the owner-requested Antalya output.
