@@ -140,7 +140,20 @@ describe('published package generator transfer', () => {
       { window },
     );
     const data = packageGeneratorData(grid, batch, publication);
-    const normalized = window.PackagePricingBridge!.normalize(data);
+    const bridge = window.PackagePricingBridge!;
+    const normalized = bridge.normalize(data);
+    expect(normalized.cards.childNoBed).toBeUndefined();
+    const priced = bridge.normalize({
+      ...data,
+      priceFields: data.priceFields.map((field) =>
+        field.kind === 'childNoBed' ? { ...field, amount: '509000000' } : field,
+      ),
+    });
+    expect(priced.cards.childNoBed).toEqual({
+      label: 'کودک بدون تخت',
+      value: '509000000',
+      unit: 'ریال',
+    });
     const source = readFileSync(
       resolve('public/package-generator/app.js'),
       'utf8',
