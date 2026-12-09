@@ -257,6 +257,8 @@
       if (values[0] !== '0')
         cards[target] = { label: labels[target], value: values[0], unit: '﷼' };
     }
+    if (common.get('childFlight') === '0' && common.get('adult') !== '0')
+      cards.childFlight = { label: 'پرواز کودک با تخت', value: '0', unit: '﷼' };
     if (cards.childFlight?.value === cards.adult?.value)
       delete cards.childFlight;
     for (const card of Object.values(cards))
