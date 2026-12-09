@@ -1233,13 +1233,13 @@ export function HotelRatePacksWorkspace({
           <summary>بسته‌های ثبت‌شده و ویرایش نرخ</summary>
           <ExistingPacksBrowser
             key={branch}
-            initialCityId={initialMode === 'excel' ? cityId : undefined}
+            initialCityId={initialMode === 'excel' ? cityId : ''}
             branchId={branch}
             revision={revision}
             canWrite={canWrite && !busy && !opening}
-            onEdit={
-              initialMode === 'existing' ? (id) => void openPack(id) : undefined
-            }
+            {...(initialMode === 'existing'
+              ? { onEdit: (id: string) => void openPack(id) }
+              : {})}
             onLockChange={setBrowserLocked}
             onSaved={() => setRevision((value) => value + 1)}
           />

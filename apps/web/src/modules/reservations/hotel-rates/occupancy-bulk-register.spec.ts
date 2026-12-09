@@ -315,7 +315,7 @@ it('reuploads changed prices with PATCH to the persisted pack, not another POST'
 });
 
 it('uses the room linked to the hotel and allows explicit mapping when linked names collide', async () => {
-  const hotel = record('hotels', 'HOTEL', {
+  let hotel = record('hotels', 'HOTEL', {
     cityId: 'city',
     isSaleableReference: true,
     roomTypeIds: 'room-a',
@@ -340,7 +340,10 @@ it('uses the room linked to the hotel and allows explicit mapping when linked na
   ).toBe('room-a');
 
   api.request.mockClear();
-  hotel.attributes.roomTypeIds = 'room-a,room-b';
+  hotel = {
+    ...hotel,
+    attributes: { ...hotel.attributes, roomTypeIds: 'room-a,room-b' },
+  };
   await expect(registerOccupancyBatch(input())).rejects.toMatchObject({
     choices: [
       {
