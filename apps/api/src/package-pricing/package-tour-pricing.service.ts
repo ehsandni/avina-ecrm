@@ -403,7 +403,28 @@ export class PackageTourPricingService {
           priceBasis: 'HOTEL_ONLY',
         })),
       }));
+      const hotelOnlyDoubles = new Set<string>();
       const doubleSales = new Map<string, PackagePublishedSaleV1>();
+      const hotelCompanions = new Map<
+        string,
+        Set<'infant' | 'childWithoutBed'>
+      >();
+      const readFields = () =>
+        Array.isArray(publication.priceFields)
+          ? validateTourPriceFields(publication.priceFields)
+          : tourPriceFields({
+              currencyCode: publication.currencyCode,
+              adultFlightSale: publication.adultFlightSale.toString(),
+              adultFlightSaleCurrencyCode:
+                publication.adultFlightSaleCurrencyCode,
+              childFlightSale: publication.childFlightSale.toString(),
+              childFlightSaleCurrencyCode:
+                publication.childFlightSaleCurrencyCode,
+              businessUplift: publication.businessUplift.toString(),
+              businessUpliftCurrencyCode:
+                publication.businessUpliftCurrencyCode,
+            });
+      let fields: ReturnType<typeof readFields> | undefined;
       const supplements: { group: string; sale: PackagePublishedSaleV1 }[] = [];
       const pricedRooms: {
         group: string;
@@ -485,20 +506,13 @@ export class PackageTourPricingService {
           amounts.length &&
           amounts.every((p) => p.priceBasis === 'HOTEL_ONLY')
         ) {
-          const fields = Array.isArray(publication.priceFields)
-            ? validateTourPriceFields(publication.priceFields)
-            : tourPriceFields({
-                currencyCode: publication.currencyCode,
-                adultFlightSale: publication.adultFlightSale.toString(),
-                adultFlightSaleCurrencyCode:
-                  publication.adultFlightSaleCurrencyCode,
-                childFlightSale: publication.childFlightSale.toString(),
-                childFlightSaleCurrencyCode:
-                  publication.childFlightSaleCurrencyCode,
-                businessUplift: publication.businessUplift.toString(),
-                businessUpliftCurrencyCode:
-                  publication.businessUpliftCurrencyCode,
-              });
+          fields ??= readFields();
+          if (
+            !combination &&
+            identity.adults === 2 &&
+            !identity.childAges.length
+          )
+            hotelOnlyDoubles.add(group);
           const values = tourPriceFieldValues(fields);
           const hotel = batch.rows.find((r) => r.id === price.hotelRateId);
           const childFare =
@@ -514,6 +528,19 @@ export class PackageTourPricingService {
                   grid.tour.endsOn,
                 )
               : undefined);
+          if (
+            identity.childAges.length === 1 &&
+            [0, 2].includes(identity.adults)
+          ) {
+            const covered = hotelCompanions.get(group) ?? new Set();
+            if (identity.childAges[0]!.maxExclusive <= 2) covered.add('infant');
+            if (
+              childFare === 'WITHOUT_BED' ||
+              childFare === 'WITHOUT_BED_FLIGHT_INCLUDED'
+            )
+              covered.add('childWithoutBed');
+            hotelCompanions.set(group, covered);
+          }
           const airfare = calculateTourRoom({
             childSupplement: identity.adults === 0,
             basePerNight: '0',
@@ -599,6 +626,62 @@ export class PackageTourPricingService {
         const double = doubleSales.get(group);
         if (double)
           data.push({ ...sale, prices: publishedSaleTotals([double, sale]) });
+      }
+      // Website and booking use the same published quote, even when the
+      // operator set a package supplement without a corresponding hotel tariff.
+      const configuredCompanions = [
+        {
+          field: 'childNoBed',
+          kind: 'childWithoutBed',
+          label: 'کودک بدون تخت',
+          min: 2,
+          maxExclusive: 12,
+        },
+        {
+          field: 'infantFlight',
+          kind: 'infant',
+          label: 'نوزاد',
+          min: 0,
+          maxExclusive: 2,
+        },
+      ] as const;
+      for (const [group, double] of doubleSales) {
+        if (!hotelOnlyDoubles.has(group)) continue;
+        const identity = packageRoomIdentity(double.roomCode)!;
+        for (const companion of configuredCompanions) {
+          const field = fields?.find((f) => f.kind === companion.field);
+          if (
+            !field?.amount ||
+            (companion.kind === 'infant' && !/[1-9]/.test(field.amount)) ||
+            hotelCompanions.get(group)?.has(companion.kind)
+          )
+            continue;
+          const prices = publishedSaleTotals([{ prices: [field] }]);
+          data.push({
+            ...double,
+            roomCode: packageRoomCode({
+              ...identity,
+              board: identity.board + ' · ' + companion.label,
+              childAges: [
+                { min: companion.min, maxExclusive: companion.maxExclusive },
+              ],
+            }),
+            prices: publishedSaleTotals([double, { prices }]),
+          });
+          if (includePassengerRates)
+            passengerRates.push({
+              kind: companion.kind,
+              hotelId: double.hotelId,
+              roomTypeName: double.roomTypeName,
+              checkIn: double.checkIn,
+              checkOut: double.checkOut,
+              childAgeMin: companion.min,
+              childAgeMaxExclusive: companion.maxExclusive,
+              hotel: [],
+              flight: [],
+              total: prices,
+            });
+        }
       }
       const doubles = new Map(
         pricedRooms
@@ -925,7 +1008,11 @@ export class PackageTourPricingService {
         priceFields ??
         (Array.isArray(existing?.priceFields)
           ? validateTourPriceFields(existing.priceFields).map((field) => {
-              if (field.kind === 'custom' || field.kind === 'infantFlight')
+              if (
+                field.kind === 'custom' ||
+                field.kind === 'infantFlight' ||
+                field.kind === 'childNoBed'
+              )
                 return field;
               const legacy = tourPriceFields({
                 ...input,

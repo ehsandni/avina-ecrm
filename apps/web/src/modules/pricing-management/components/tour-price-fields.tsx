@@ -26,31 +26,50 @@ export function TourPriceFields({
     );
   }
   const types = tourPriceFields();
+  const childNoBed = types.find((field) => field.kind === 'childNoBed')!;
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-bold">فیلدهای قیمت</h3>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled || value.length >= 50}
-          onClick={() =>
-            onChange([
-              ...value,
-              {
-                id: globalThis.crypto.randomUUID(),
-                title: '',
-                kind: 'custom',
-                amount: '0',
-                currencyCode: 'IRR',
-                mode: 'fixed',
-              },
-            ])
-          }
-        >
-          <Plus className="size-4" /> افزودن فیلد قیمت
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {!value.some((field) => field.kind === 'childNoBed') && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled || value.length >= 50}
+              onClick={() =>
+                onChange([
+                  ...value,
+                  { ...childNoBed, id: globalThis.crypto.randomUUID() },
+                ])
+              }
+            >
+              افزودن نرخ کودک بدون تخت
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled || value.length >= 50}
+            onClick={() =>
+              onChange([
+                ...value,
+                {
+                  id: globalThis.crypto.randomUUID(),
+                  title: '',
+                  kind: 'custom',
+                  amount: '0',
+                  currencyCode: 'IRR',
+                  mode: 'fixed',
+                },
+              ])
+            }
+          >
+            <Plus className="size-4" /> افزودن فیلد قیمت
+          </Button>
+        </div>
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         {value.map((field, index) => (
@@ -78,6 +97,7 @@ export function TourPriceFields({
                   update(field.id, {
                     kind,
                     title: template?.title ?? field.title,
+                    amount: kind === 'childNoBed' ? '' : field.amount || '0',
                     mode: kind === 'commission' ? 'percent' : 'fixed',
                   });
                 }}
@@ -95,6 +115,12 @@ export function TourPriceFields({
                 ))}
                 <option value="custom">سایر خدمات</option>
               </NativeSearchSelect>
+              {field.kind === 'childNoBed' && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  مبلغ کل هر کودک ۲ تا کمتر از ۱۲ سال، برای اتاق‌هایی که نرخ
+                  کودک بدون تخت ندارند.
+                </span>
+              )}
               {field.kind === 'custom' && (
                 <Input
                   aria-label={`نام فیلد قیمت ${index + 1}`}

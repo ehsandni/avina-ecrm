@@ -11225,3 +11225,5 @@ Reserve new hotel-pack UI, optional pack broker validation and Master Data refer
 ## Hotel per-person nightly rates — 2026-12-09
 
 New manual hotel tariffs explicitly retain PERSON_NIGHT basis, with a default double coefficient of 1. The shared quote normalizes occupants once and sums each stay night before publication; canonical passenger rates stay per person. Historical unmarked room tariffs and coefficients retain their original semantics. No schema or data rewrite.
+
+- Manual tour pricing exposes a configurable total for child without bed and labels the infant field as «نوزاد». The published catalog and authoritative booking quote use these saved supplements when an explicit hotel tariff is absent.

@@ -32,7 +32,7 @@ export function packageFieldsToRial(
   rates: PackageRialRates,
 ) {
   return fields.map((f) =>
-    f.mode === 'percent' || (f.kind === 'childFlight' && f.amount === '')
+    f.mode === 'percent' || f.amount === ''
       ? f
       : {
           ...f,

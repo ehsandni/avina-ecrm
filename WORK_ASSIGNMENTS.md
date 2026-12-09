@@ -14102,3 +14102,7 @@ Reserve new hotel-pack UI, optional pack broker validation and Master Data refer
 ## HOTEL-PERSON-NIGHT-1209 — PC-A
 
 Reserve optional nightly amount basis on Contracts occupancy tariffs, Reservations validation/manual editor and shared occupancy calculation, with end-to-end publication regressions. New manual rates are per person per night and default double coefficient is 1; absent basis preserves historical room tariffs on read and edit. Website consumes existing canonical passengerRates, without another division. No migration or dependency changes. Owner authorizes develop merge and safe server/site deployment with current data and overlays preserved.
+
+## ERP-TOUR-PASSENGER-RATES-1209 — PC-A
+
+Reserve the manual tour package fields and shared sale catalog projection for published child-without-bed and infant rates. Use approved hotel tariffs first and explicit frozen package supplements for missing rows. No dependency or migration changes. User authorizes develop merge and production release.
