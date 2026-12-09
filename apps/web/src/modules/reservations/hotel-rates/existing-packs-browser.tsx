@@ -172,6 +172,7 @@ export function SavedPackHotelPrices({
 
 export function ExistingPacksBrowser({
   branchId,
+  initialCityId = '',
   revision,
   canWrite,
   onSaved,
@@ -179,6 +180,7 @@ export function ExistingPacksBrowser({
   onEdit,
 }: {
   branchId: string;
+  initialCityId?: string;
   revision: number;
   canWrite: boolean;
   onSaved: () => void;
@@ -187,7 +189,7 @@ export function ExistingPacksBrowser({
 }) {
   const fieldId = useId();
   const [packs, setPacks] = useState<PackSummary[]>([]);
-  const [cityId, setCityId] = useState('');
+  const [cityId, setCityId] = useState(initialCityId);
   const [packId, setPackId] = useState('');
   const [detail, setDetail] = useState<PackDetail | null>(null);
   const [search, setSearch] = useState('');
@@ -199,6 +201,7 @@ export function ExistingPacksBrowser({
   const [message, setMessage] = useState('');
   const [reload, setReload] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [page, setPage] = useState(1);
   const saver = useRef(new PackPriceSave());
   const original = useRef<PackDetail | null>(null);
   const saveInFlight = useRef(false);
@@ -267,6 +270,14 @@ export function ExistingPacksBrowser({
       active = false;
     };
   }, [packId, branchId, cityId, reload]);
+
+  function selectPack(pack: PackSummary) {
+    if (packId === pack.id) return;
+    navigate(() => {
+      setCityId(pack.cityId);
+      setPackId(pack.id);
+    });
+  }
 
   function navigate(action: () => void) {
     if (dirty || saveInFlight.current) {
@@ -339,6 +350,12 @@ export function ExistingPacksBrowser({
 
   const opened =
     detail?.id === packId && detail.cityId === cityId ? detail : null;
+  const visiblePacks = packs.filter(
+    (pack) => !cityId || pack.cityId === cityId,
+  );
+  const pageSize = 12;
+  const lastPage = Math.max(1, Math.ceil(visiblePacks.length / pageSize));
+  const currentPage = Math.min(page, lastPage);
   return (
     <section
       className="space-y-4 rounded-xl border p-4"
@@ -374,6 +391,7 @@ export function ExistingPacksBrowser({
           onValueChange={(id) =>
             navigate(() => {
               setCityId(id);
+              setPage(1);
               setPackId('');
             })
           }
@@ -384,14 +402,20 @@ export function ExistingPacksBrowser({
           بسته
         </label>
         <div className="flex items-center gap-2">
-          <SearchCombobox
-            id={`${fieldId}-pack`}
-            label="تاریخ بسته‌های شهر"
-            value={packId}
-            options={packsForCity(packs, cityId)}
-            disabled={busy || loading || !cityId}
-            onValueChange={(id) => navigate(() => setPackId(id))}
-          />
+          <div className="min-w-0 flex-1">
+            <SearchCombobox
+              id={`${fieldId}-pack`}
+              label="تاریخ بسته‌های شهر"
+              value={packId}
+              options={packsForCity(packs, cityId)}
+              disabled={busy || loading || !visiblePacks.length}
+              onValueChange={(id) => {
+                const pack = packs.find((item) => item.id === id);
+                if (pack) selectPack(pack);
+                else navigate(() => setPackId(''));
+              }}
+            />
+          </div>
           <button
             type="button"
             aria-label="حذف بسته"
@@ -404,6 +428,94 @@ export function ExistingPacksBrowser({
           </button>
         </div>
       </div>
+      {!loading && visiblePacks.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>
+              {visiblePacks.length.toLocaleString('fa-IR')} بسته ·{' '}
+              {packs.length.toLocaleString('fa-IR')} بسته در شعبه
+            </span>
+            {cityId && (
+              <button
+                type="button"
+                disabled={busy || dirty}
+                onClick={() =>
+                  navigate(() => {
+                    setCityId('');
+                    setPackId('');
+                    setPage(1);
+                  })
+                }
+              >
+                همه شهرها
+              </button>
+            )}
+          </div>
+          <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {visiblePacks
+              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .map((pack) => {
+                const nights = Math.round(
+                  (Date.parse(pack.checkOut) - Date.parse(pack.checkIn)) /
+                    86400000,
+                );
+                return (
+                  <li key={pack.id}>
+                    <button
+                      className="grid w-full gap-2 rounded-xl border bg-background p-3 text-start hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted"
+                      type="button"
+                      disabled={busy || detailLoading}
+                      aria-pressed={packId === pack.id}
+                      onClick={() => selectPack(pack)}
+                    >
+                      <span className="font-semibold">
+                        {pack.cityName}
+                        {pack.tourLabel && ` · ${pack.tourLabel}`}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-2 text-sm">
+                        <bdi dir="ltr">{pack.checkIn}</bdi>
+                        <span>تا</span>
+                        <bdi dir="ltr">{pack.checkOut}</bdi>
+                      </span>
+                      <span className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        {nights > 0 && (
+                          <span>{nights.toLocaleString('fa-IR')} شب</span>
+                        )}
+                        <bdi>{pack.currency}</bdi>
+                        <span>
+                          {pack.hotelCount.toLocaleString('fa-IR')} هتل
+                        </span>
+                        <span>نسخه {pack.version.toLocaleString('fa-IR')}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+          {lastPage > 1 && (
+            <div className="flex items-center gap-3 text-sm">
+              <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => setPage(currentPage - 1)}
+              >
+                صفحهٔ قبل
+              </button>
+              <span>
+                {currentPage.toLocaleString('fa-IR')} /{' '}
+                {lastPage.toLocaleString('fa-IR')}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage === lastPage}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                صفحهٔ بعد
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {confirmDelete && opened && (
         <div
           role="alert"
