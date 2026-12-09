@@ -14098,3 +14098,7 @@ Reserve new hotel-pack UI, optional pack broker validation and Master Data refer
 ## HOTEL-PERSON-NIGHT-1209 — PC-A
 
 Reserve optional nightly amount basis on Contracts occupancy tariffs, Reservations validation/manual editor and shared occupancy calculation, with end-to-end publication regressions. New manual rates are per person per night and default double coefficient is 1; absent basis preserves historical room tariffs on read and edit. Website consumes existing canonical passengerRates, without another division. No migration or dependency changes. Owner authorizes develop merge and safe server/site deployment with current data and overlays preserved.
+
+## HOTEL-TEMPLATE-STYLE-1209 — PC-A
+
+Reserve an opt-in hotel-rate layout in the shared reservation XLSX writer and the hotel template download factory. Force LTR sheet/text, preserve import headers, and add column colors plus bounded blank input rows. Existing reservation/report exports retain their default layout. No schema, dependencies, pricing or data changes.
