@@ -71,7 +71,7 @@ window.PackagePricingBridge = {
       return amount+' '+({IRR:'ریال',EUR:'€',USD:'$',TRY:'TRY'}[part.currencyCode] || part.currencyCode);
     }).join(' + ') || '—';
   },
-  connect(apply) {
+  connect(apply, reject) {
     let sourceId = '';
     window.addEventListener('message', event => {
       if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== 'rubi-package-pricing') return;
@@ -80,7 +80,7 @@ window.PackagePricingBridge = {
         if (data.sourceId === sourceId) return;
         apply(data);
         sourceId = data.sourceId;
-      } catch (error) { console.error('Package pricing import failed', error); }
+      } catch (error) { sourceId = ''; console.error('Package pricing import failed', error); reject?.(error); }
     });
     window.addEventListener('load', () => {
       if (window.parent !== window) window.parent.postMessage({type:'rubi-package-pricing-ready'},window.location.origin);
