@@ -144,6 +144,7 @@ export function parsePackageHotelMatrix(
           board,
           capacity: '2',
           sourceRow,
+          sourceColumn: period.index,
           exactStay: true,
         })),
       );
