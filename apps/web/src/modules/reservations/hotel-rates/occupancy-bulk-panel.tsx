@@ -11,11 +11,7 @@ import {
   type ImportedOccupancy,
 } from './occupancy-import';
 import { OccupancyImportPreview } from './occupancy-import-preview';
-import {
-  registerOccupancyBatch,
-  RoomImportChoiceRequired,
-  type RoomImportChoice,
-} from './occupancy-bulk-register';
+import { registerOccupancyBatch } from './occupancy-bulk-register';
 import { planOccupancyBatch, reviewOccupancyBatch } from './occupancy-bulk';
 
 export function OccupancyBulkPanel({
@@ -39,10 +35,6 @@ export function OccupancyBulkPanel({
   onSaved: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
-  const [roomChoices, setRoomChoices] = useState<RoomImportChoice[]>([]);
-  const [roomSelections, setRoomSelections] = useState<Record<string, string>>(
-    {},
-  );
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<{
     rows: ImportedOccupancy[];
@@ -71,8 +63,6 @@ export function OccupancyBulkPanel({
     setDone(false);
     setSkipInvalid(false);
     setPlanReady(false);
-    setRoomChoices([]);
-    setRoomSelections({});
     try {
       const sheet = await readOccupancyXlsx(file, true);
       const hotelMatrix = isPackageHotelMatrix(sheet[0] ?? []);
@@ -120,24 +110,16 @@ export function OccupancyBulkPanel({
         cityId,
         actorId,
         permissions,
-        roomSelections,
         onProgress: setMessage,
         onSaved,
       });
-      setRoomChoices([]);
       setDone(true);
       onDirtyChange?.(false);
       setMessage(
         `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} بسته جدید، ${result.updated} بسته به‌روزرسانی و ${result.unchanged} بسته بدون تغییر. از کارت «بسته‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
       );
     } catch (e) {
-      if (e instanceof RoomImportChoiceRequired) {
-        setRoomChoices(e.choices);
-        setMessage(e.message);
-      } else {
-        setMessage('');
-        setError(e instanceof Error ? e.message : 'ثبت ناموفق بود.');
-      }
+      setError(e instanceof Error ? e.message : 'ثبت ناموفق بود.');
     } finally {
       lock(false);
     }
@@ -176,8 +158,6 @@ export function OccupancyBulkPanel({
           disabled={disabled || busy}
           onChange={(e) => {
             setFile(e.target.files?.[0] ?? null);
-            setRoomChoices([]);
-            setRoomSelections({});
             onDirtyChange?.(Boolean(e.target.files?.[0]));
             setPreview(null);
             setPlanReady(false);
@@ -216,39 +196,6 @@ export function OccupancyBulkPanel({
               گذاشته شود.
             </label>
           )}
-          {roomChoices.length > 0 && (
-            <fieldset className="grid gap-3 rounded-xl border border-amber-300 p-4">
-              <legend className="font-semibold">
-                تطبیق نوع اتاق با اطلاعات پایه
-              </legend>
-              {roomChoices.map((choice) => (
-                <label key={choice.key} className="grid gap-1">
-                  <bdi>
-                    {choice.hotel} · {choice.room}
-                  </bdi>
-                  <select
-                    className="rounded border p-2"
-                    value={roomSelections[choice.key] ?? ''}
-                    disabled={busy || disabled}
-                    onChange={(event) => {
-                      const id = event.target.value;
-                      setRoomSelections((current) => ({
-                        ...current,
-                        [choice.key]: id,
-                      }));
-                    }}
-                  >
-                    <option value="">انتخاب نوع اتاق</option>
-                    {choice.options.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            </fieldset>
-          )}
           <button
             type="button"
             className="rounded bg-primary px-5 py-3 text-primary-foreground disabled:opacity-50"
@@ -258,12 +205,6 @@ export function OccupancyBulkPanel({
               done ||
               !preview.rows.length ||
               !planReady ||
-              roomChoices.some(
-                (choice) =>
-                  !choice.options.some(
-                    (option) => option.id === roomSelections[choice.key],
-                  ),
-              ) ||
               (preview.issues.length > 0 && !skipInvalid)
             }
             onClick={() => void save()}
