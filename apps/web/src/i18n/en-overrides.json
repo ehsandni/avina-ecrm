@@ -7404,5 +7404,15 @@
   "نرخ‌ها به پیش‌نویس بسته افزوده شدند؛ ثبت بسته را بزنید.": "The rates were added to the draft package; save the package.",
   "تطبیق همه هتل‌ها و اتاق‌ها با اطلاعات پایه…": "Matching all hotels and room types against master data…",
   "بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…": "Checking existing packages in this city for updates…",
-  "بدون تغییر. دوباره همین فایل را ثبت کنید.": "Unchanged. Submit the same file again."
+  "بدون تغییر. دوباره همین فایل را ثبت کنید.": "Unchanged. Submit the same file again.",
+  "محاسبه از دبل": "Calculate from double",
+  "مبنای محاسبه، نصف قیمت فروش اتاق دبل همین هتل و نوع اتاق است.": "Based on half the double room sale for this hotel and room type.",
+  "درصد سهم بزرگسال دبل": "Percentage of one adult double fare",
+  "افزایش درصدی": "Percentage increase",
+  "مبلغ ثابت اضافه": "Fixed addition",
+  "قیمت دبل متناظر موجود نیست.": "Matching double price is unavailable.",
+  "اعمال قیمت ردیف": "Apply row price",
+  "مبنای قیمت ردیف": "Row price basis",
+  "درصدی از بزرگسال دبل": "Percentage of one adult double fare",
+  "افزایش قیمت فعلی ردیف": "Increase current row price"
 }

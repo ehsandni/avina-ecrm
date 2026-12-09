@@ -1,6 +1,8 @@
 'use client';
+import { ChildRateFormula } from './child-rate-formula';
 import { useState } from 'react';
 import {
+  childTariffBaseBoard,
   changePackageSale,
   packageRoomTitle,
   packageRoomIdentity,
@@ -277,19 +279,71 @@ export function PackageCompositionSales({
                             amount: p.sale,
                           };
                           return (
-                            <label className="flex gap-2" key={p.currencyCode}>
-                              <MoneyInput
-                                className="w-40"
-                                aria-label={`قیمت فروش ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)} ${p.currencyCode}`}
-                                disabled={disabled}
-                                value={current(cell)}
-                                maxWholeDigits={20}
-                                onValueChange={(amount) =>
-                                  update([{ ...cell, amount }])
-                                }
-                              />
-                              {currencySymbol(p.currencyCode)}
-                            </label>
+                            <div key={p.currencyCode}>
+                              <label className="flex gap-2">
+                                <MoneyInput
+                                  className="w-40"
+                                  aria-label={`قیمت فروش ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)} ${p.currencyCode}`}
+                                  disabled={disabled}
+                                  value={current(cell)}
+                                  maxWholeDigits={20}
+                                  onValueChange={(amount) =>
+                                    update([{ ...cell, amount }])
+                                  }
+                                />
+                                {currencySymbol(p.currencyCode)}
+                              </label>
+                              {(identity?.adults === 0 ||
+                                identity?.adults === 2) &&
+                                !!p.childFare &&
+                                identity.childAges.length === 1 && (
+                                  <ChildRateFormula
+                                    includesDouble={identity.adults === 2}
+                                    current={current(cell)}
+                                    currency={p.currencyCode}
+                                    disabled={disabled}
+                                    double={(() => {
+                                      const matches =
+                                        rows
+                                          .find((item) => item.id === row.id)
+                                          ?.prices.filter((candidate) => {
+                                            const room = packageRoomIdentity(
+                                              candidate.roomCode,
+                                            );
+                                            return (
+                                              room?.adults === 2 &&
+                                              !room.childAges.length &&
+                                              room.roomTypeId ===
+                                                identity.roomTypeId &&
+                                              room.board ===
+                                                childTariffBaseBoard(
+                                                  identity.board,
+                                                )
+                                            );
+                                          }) ?? [];
+                                      if (matches.length !== 1)
+                                        return undefined;
+                                      const part =
+                                        matches[0]!.currencyAmounts.find(
+                                          (part) =>
+                                            part.currencyCode ===
+                                            p.currencyCode,
+                                        );
+                                      return part
+                                        ? current({
+                                            hotelRateId: row.id,
+                                            roomCode: matches[0]!.roomCode,
+                                            currencyCode: part.currencyCode,
+                                            amount: part.sale,
+                                          })
+                                        : undefined;
+                                    })()}
+                                    onApply={(amount) =>
+                                      update([{ ...cell, amount }])
+                                    }
+                                  />
+                                )}
+                            </div>
                           );
                         })}
                       </td>
