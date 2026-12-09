@@ -158,7 +158,7 @@ function worksheetXml(
     ? (rows[0] ?? [])
         .map(
           (_, index) =>
-            `<col min="${index + 1}" max="${index + 1}" width="${widths[index] ?? 22}" customWidth="1"/>`,
+            `<col min="${index + 1}" max="${index + 1}" width="${widths[index] ?? 22}" customWidth="1" style="${1 + (index % 8)}"/>`,
         )
         .join('')
     : '<col min="1" max="2" width="22" customWidth="1"/><col min="3" max="3" width="35" customWidth="1"/><col min="4" max="20" width="20" customWidth="1"/>';
