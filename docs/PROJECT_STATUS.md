@@ -1,3 +1,7 @@
+## Hotel rate Excel matrix (PC-A, 2026-12-09)
+
+Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR template. Each added column is an exact stay, with a nightly per-person base, DBL factor 1, the workbook SGL factor, and child with bed factor 0. Unavailable cells create no rates.
+
 ## Child rate from double (PC-A, 2026-12-09)
 
 Per-row child pricing from one adult double share, percentage adjustment and fixed addition on codex/pc-a-child-double-formula. Final amounts use existing versioned package overrides and publication.

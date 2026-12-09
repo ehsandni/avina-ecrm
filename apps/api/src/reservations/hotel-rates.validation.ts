@@ -97,9 +97,11 @@ const roomRate = Joi.object({
       Joi.object({
         amountBasis: Joi.string().valid('PERSON_NIGHT').optional(),
         saleAmount: money.optional(),
+        exactStay: Joi.boolean().valid(true).optional(),
         manualPricing: Joi.object({
           baseAmount: money,
           coefficient: factor,
+          perPersonDouble: Joi.boolean().valid(true).optional(),
           adjustment: Joi.object({
             kind: Joi.string().valid('AMOUNT', 'PERCENT', 'SET').required(),
             value: Joi.string()
@@ -330,6 +332,14 @@ export function validateRatePack(
           throw new BadRequestException(
             'نرخ مستقل کودک باید برای یک کودک باشد.',
           );
+        if (
+          tariff.exactStay &&
+          (tariff.startsOn !== input.checkIn ||
+            tariff.endsOnExclusive !== input.checkOut)
+        )
+          throw new BadRequestException(
+            'تاریخ نرخ با تاریخ بسته مطابقت ندارد.',
+          );
         if (tariff.manualPricing) {
           const composition = JSON.stringify([
             tariff.adults,
@@ -360,8 +370,16 @@ export function validateRatePack(
             tariff.manualPricing.coefficient,
             tariff.currencyCode,
             tariff.manualPricing.adjustment,
+            tariff.manualPricing.perPersonDouble,
           );
           if (
+            (tariff.amountBasis && tariff.manualPricing.perPersonDouble) ||
+            (tariff.manualPricing.perPersonDouble &&
+              (tariff.adults !== 2 ||
+                tariff.childAges.length !== 0 ||
+                !new Prisma.Decimal(tariff.manualPricing.coefficient).equals(
+                  1,
+                ))) ||
             !expected ||
             !tariff.saleAmount ||
             !new Prisma.Decimal(expected.purchase).equals(tariff.amount) ||

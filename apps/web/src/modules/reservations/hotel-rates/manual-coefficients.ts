@@ -13,6 +13,7 @@ export type Combination = {
   childAges: { min: number; maxExclusive: number }[];
   coefficient: string;
   amountBasis?: 'PERSON_NIGHT';
+  perPersonDouble?: true;
 };
 export const defaultCombinations = (): Combination[] => [
   {
@@ -85,6 +86,9 @@ export function combinationsFromRates(rates: readonly HotelOccupancyRateV1[]) {
     childAges: rate.childAges.map((a) => ({ ...a })),
     coefficient: rate.manualPricing!.coefficient,
     ...(rate.amountBasis ? { amountBasis: rate.amountBasis } : {}),
+    ...(rate.manualPricing!.perPersonDouble
+      ? { perPersonDouble: true as const }
+      : {}),
   }));
   return [
     ...restored,
@@ -141,6 +145,13 @@ export function buildManualRates(
       )
     )
       return null;
+    if (
+      combination.perPersonDouble &&
+      (combination.adults !== 2 ||
+        combination.childAges.length !== 0 ||
+        Number(combination.coefficient) !== 1)
+    )
+      return null;
     const adjustment = adjustments[combinationKey(combination)] ?? {
       kind: 'AMOUNT',
       value: '0',
@@ -150,6 +161,7 @@ export function buildManualRates(
       combination.coefficient,
       currency,
       adjustment,
+      combination.perPersonDouble,
     );
     if (!calculated) return null;
     result.push({
@@ -160,7 +172,7 @@ export function buildManualRates(
       startsOn,
       endsOnExclusive,
       currencyCode: currency,
-      ...(combination.amountBasis
+      ...(combination.amountBasis && !combination.perPersonDouble
         ? { amountBasis: combination.amountBasis }
         : {}),
       amount: calculated.purchase,
@@ -169,6 +181,9 @@ export function buildManualRates(
         baseAmount: base,
         coefficient: combination.coefficient,
         adjustment,
+        ...(combination.perPersonDouble
+          ? { perPersonDouble: true as const }
+          : {}),
       },
     });
   }

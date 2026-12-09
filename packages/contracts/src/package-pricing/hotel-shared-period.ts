@@ -86,6 +86,14 @@ export function sharedHotelCandidates(
           ].sort()[0]!;
           if (startsOn >= endsOnExclusive || rate.currencyCode !== row.currency)
             return [];
+          if (
+            rate.exactStay &&
+            (rate.startsOn !== checkIn ||
+              rate.endsOnExclusive !== checkOut ||
+              startsOn !== checkIn ||
+              endsOnExclusive !== checkOut)
+          )
+            return [];
           // A derived snapshot preserves amounts; original coefficients remain on
           // the source revision, whose exact FK is saved with the shared period.
           const value = { ...rate };

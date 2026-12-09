@@ -162,3 +162,17 @@ it('does not reclassify historical manual room totals or coefficients on reopen'
   )!;
   expect(restored).toEqual(old);
 });
+
+it('keeps the matrix importer double room representation from being multiplied a second time', () => {
+  const rates = buildManualRates(
+    [{ ...defaultCombinations()[0]!, perPersonDouble: true }],
+    '100',
+    'EUR',
+    '2026-10-01',
+    '2026-11-01',
+  )!;
+  expect(rates[0]!.amount).toBe('200.00');
+  expect(rates[0]!.amountBasis).toBeUndefined();
+  expect(rates[0]!.manualPricing!.perPersonDouble).toBe(true);
+  expect(combinationsFromRates(rates)[0]!.perPersonDouble).toBe(true);
+});
