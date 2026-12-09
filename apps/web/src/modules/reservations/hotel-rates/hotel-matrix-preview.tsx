@@ -108,6 +108,10 @@ export function HotelMatrixPreview({
                         }
                         style={{
                           backgroundColor: `#${hotelRateColumnColors[index % 8]![1]}`,
+                          color:
+                            index >= 6 && price === undefined
+                              ? '#475569'
+                              : '#0F172A',
                         }}
                       >
                         {index < 6
