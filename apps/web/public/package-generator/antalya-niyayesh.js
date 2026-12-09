@@ -1,0 +1,37 @@
+/* Owner-provided Niayesh Seir Antalya artwork with editable data regions. */
+window.TEMPLATES['antalya-niyayesh'] = {
+  label: 'آنتالیا · نیایش سیر · چارتر',
+  title: 'آنتالیا',
+  style: 'antalya-niyayesh',
+  image: 'assets/antalya-niyayesh-reference.png',
+  externalImage: true,
+  width: 854,
+  height: 1280,
+  rows: 36,
+  maxRows: 36,
+  font: 13,
+  color: '#000000',
+  body: [48, 222, 755, 867],
+  headerBox: [48, 166, 755, 49],
+  titleBox: [452, 35, 110, 58],
+  date: [463, 110, 102, 30],
+  durationBox: [342, 110, 112, 30],
+  columns: [28, 10, 26, 12, 12, 12],
+  fixedCardSlots: true,
+  charterFooter: true,
+  cardSlots: ['commission', 'adult', 'small', 'childFlight', 'infant'].map(
+    (key, i) => ({
+      key,
+      label: {
+        commission: 'کمیسیون',
+        adult: 'نرخ پرواز',
+        small: 'کودک بدون تخت',
+        childFlight: 'پرواز کودک با تخت',
+        infant: 'نوزاد',
+      }[key],
+      box: [45 + i * 154, 1152, 150, 32],
+    }),
+  ),
+  servicesBox: [48, 1093, 755, 28],
+  rateLegendBox: [42, 1130, 774, 75],
+};

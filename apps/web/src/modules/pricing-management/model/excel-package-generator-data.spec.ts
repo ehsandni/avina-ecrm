@@ -123,7 +123,7 @@ describe('Excel sale prices to the shared package generator', () => {
       { amount: '123.4567', currencyCode: 'EUR' },
     ]);
     expect(output.groups[0]!.prices.small!.parts[0]!.amount).toBe('0');
-    expect(output.template).toBe('antalya');
+    expect(output.template).toBe('antalya-niyayesh');
     expect(output.services).toBe('TRANSFER / HOTEL');
     expect(JSON.stringify(output)).not.toContain('SECRET');
     expect(JSON.stringify(output)).not.toContain('purchase');

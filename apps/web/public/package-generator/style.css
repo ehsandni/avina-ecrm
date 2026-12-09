@@ -71,3 +71,29 @@
   overflow-wrap: anywhere;
   word-break: normal;
 }
+
+/* Black, transparent data text on the owner's Antalya poster. */
+.package-page.antalya-niyayesh .data-table,
+.package-page.antalya-niyayesh .data-table td,
+.package-page.antalya-niyayesh .data-table tr,
+.package-page.antalya-niyayesh .editable,
+.package-page.antalya-niyayesh .date-slot,
+.package-page.antalya-niyayesh .duration-slot,
+.package-page.antalya-niyayesh .custom-header,
+.package-page.antalya-niyayesh .custom-header span,
+.package-page.antalya-niyayesh .editor-text,
+.package-page.antalya-niyayesh .services-slot,
+.package-page.antalya-niyayesh .rate-legend { background:transparent!important;color:#000!important;box-shadow:none!important;text-shadow:none!important; }
+.package-page.antalya-niyayesh .data-table td { border:0;padding:4px 2px; }
+.package-page.antalya-niyayesh .data-table .hotel { font-size:12px; }
+.package-page.antalya-niyayesh .data-table .room { font-size:11px; }
+.package-page.antalya-niyayesh .date-slot { font-size:15px; }
+.package-page.antalya-niyayesh .duration-slot { font-size:14px; }
+.package-page.antalya-niyayesh .rate-legend { position:absolute;display:flex;align-items:center;justify-content:center;direction:rtl;font-size:16px; }
+
+.package-page.antalya-niyayesh .charter-footer { position:absolute;display:flex;align-items:center;justify-content:space-around;gap:8px;direction:ltr;color:#000;background:transparent; }
+.package-page.antalya-niyayesh .charter-footer div { display:grid;gap:2px;text-align:center;direction:rtl;font-size:13px; }
+.package-page.antalya-niyayesh .charter-footer b { font-size:17px;direction:ltr; }
+.package-page.antalya-niyayesh .data-table { border-collapse:collapse; }
+
+.package-page.antalya-niyayesh .data-table td { padding-top:2px;padding-bottom:2px; }

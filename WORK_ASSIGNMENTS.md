@@ -1,3 +1,7 @@
+## ANTALYA-CHARTER-GENERATOR-1209 / PC-A
+
+Reserve the canonical charter XLSX generator adapter, Antalya Niayesh table template, published package handoff, black transparent text styling and regression tests on codex/pc-a-antalya-generator-charter. Owner authorizes develop merge and production release. No migration.
+
 ## PACKAGE-HOTEL-XLSX-1209 / PC-A
 
 Reserve the bulk hotel rate input, nightly per-person double calculation metadata and validation, template, and focused tests. Owner authorizes develop merge. No database migration.

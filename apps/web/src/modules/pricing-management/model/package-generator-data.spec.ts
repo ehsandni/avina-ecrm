@@ -144,7 +144,7 @@ describe('published package generator transfer', () => {
     const context: { priceText?: (value: unknown) => string } = {};
     runInNewContext(fn, context);
     expect(context.priceText!(normalized.groups[0]!.prices.double)).toBe(
-      '9,007,199,254,740,993 IRR + 123.45 USD',
+      '9,007,199,254,740,993 ﷼ + 123.45 $',
     );
     data.groups[0]!.prices.double!.parts[0]!.amount = '-1';
     expect(() => window.PackagePricingBridge!.normalize(data)).toThrow();
@@ -217,7 +217,7 @@ it('hands off separate selected room types and exact one/two adult prices to the
     current,
   );
   expect(data.title).toBe('آنتالیا');
-  expect('template' in data && data.template).toBe('antalya');
+  expect('template' in data && data.template).toBe('antalya-niyayesh');
   expect(data.groups).toHaveLength(2);
   expect(data.groups[0]?.prices.double?.parts[0]?.amount).toBe('90.00');
   expect(data.groups[1]?.prices.double?.parts[0]?.amount).toBe('150.00');
