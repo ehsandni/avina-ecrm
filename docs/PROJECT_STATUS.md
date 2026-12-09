@@ -18,6 +18,10 @@ Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR temp
 
 Per-row child pricing from one adult double share, percentage adjustment and fixed addition on codex/pc-a-child-double-formula. Final amounts use existing versioned package overrides and publication.
 
+## PACKAGE-PERSON-CHILD-SHARE-1209 / PC-A / READY FOR CI
+
+Owner-requested continuation of the child-double formula and package composition editor. Branch `codex/pc-a-package-person-child-share-1209` from `develop@9e336ac0b`. Reserve the Web composition editor, scoped per-person conversion helper and tests, additive Web translation overrides, and task/status notes. Display/edit hotel-only per-person stay amounts; move the child-with-bed percentage to the composition selection toolbar and update all selected currencies atomically. Preserve the existing room-total override/publication contract. No API/schema/dependency changes. User authorizes develop merge after checks. Existing PC-A child-formula work is the predecessor of this correction. Implementation and 19 focused tests, scoped lint, Web typecheck and inventory checks passed; see [scope and validation](tasks/PACKAGE-PERSON-CHILD-SHARE-1209.md).
+
 ## Account review navigation (PC-D, 2026-12-08)
 
 The right-hand axis search distinguishes choosing an independent report from pinning a selected row. Pins apply to the same posted line across grouping, filtering, pagination, export and turnover. A movement opens its complete book-scoped journal with the original line selected. Database coverage includes independently configured detail levels 7, 8 and 12. Read-only reference navigation and a synthetic Chrome drill through a repeated journal number verified the path. No migration.

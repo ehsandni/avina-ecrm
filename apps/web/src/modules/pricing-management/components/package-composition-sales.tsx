@@ -1,14 +1,19 @@
 'use client';
-import { ChildRateFormula } from './child-rate-formula';
 import { useState } from 'react';
 import {
-  childTariffBaseBoard,
   changePackageSale,
   packageRoomTitle,
   packageRoomIdentity,
   type PackageRoomSaleOverrideV1,
 } from '@nora/contracts';
 import type { PackageSaleRow } from './package-room-sales';
+import {
+  compositionStoredSale,
+  compositionPersonAmount,
+  compositionPersonSale,
+  compositionChildShare,
+  updateCompositionPersonSales,
+} from './composition-person-prices';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { formatSalesMoney, MoneyInput } from '@/components/ui/money-input';
@@ -16,11 +21,12 @@ import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
 
 function combinationGroup(price: PackageSaleRow['prices'][number]) {
+  if (price.roomCode === 'doubleChild') return 'کودک با تخت';
   const identity = packageRoomIdentity(price.roomCode);
   const fare = price.currencyAmounts[0]?.childFare;
   if (!identity || !fare) return packageRoomTitle(price.roomCode);
   const child = fare === 'WITH_BED' ? 'کودک با تخت' : 'کودک بدون تخت';
-  return identity.adults ? `${identity.adults} بزرگسال + ${child}` : child;
+  return child;
 }
 
 export const compositionSelectionKey = (
@@ -42,6 +48,9 @@ export function PackageCompositionSales({
   onSelect: (keys: string[]) => void;
   disabled?: boolean;
 }) {
+  const [group, setGroup] = useState('');
+  const [share, setShare] = useState('');
+  const childShare = group === 'کودک با تخت';
   const [kind, setKind] = useState<'PERCENT' | 'AMOUNT' | 'SET'>('PERCENT');
   const [direction, setDirection] = useState<'increase' | 'decrease'>(
     'increase',
@@ -66,48 +75,47 @@ export function PackageCompositionSales({
       groups.get(group)!.push(compositionSelectionKey(row.id, price.roomCode));
     }
   }
-  const current = (cell: PackageRoomSaleOverrideV1) =>
-    overrides.find(
-      (v) =>
-        v.hotelRateId === cell.hotelRateId &&
-        v.roomCode === cell.roomCode &&
-        v.currencyCode === cell.currencyCode,
-    )?.amount ?? cell.amount;
-  const update = (changes: PackageRoomSaleOverrideV1[]) => {
-    const key = (c: PackageRoomSaleOverrideV1) =>
-      JSON.stringify([c.hotelRateId, c.roomCode, c.currencyCode]);
-    const map = new Map(overrides.map((c) => [key(c), c]));
-    changes.forEach((c) => map.set(key(c), c));
-    onChange([...map.values()]);
+  const current = (cell: PackageRoomSaleOverrideV1) => {
+    const row = rows.find((row) => row.id === cell.hotelRateId)!;
+    const price = row.prices.find((price) => price.roomCode === cell.roomCode)!;
+    return compositionPersonSale(row, price, cell, overrides);
   };
+  const update = (changes: PackageRoomSaleOverrideV1[]) =>
+    onChange(updateCompositionPersonSales(rows, overrides, changes));
   return (
     <section aria-label="قیمت فروش ترکیب‌های پکیج" className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
         <Button
           variant="outline"
           disabled={disabled}
-          onClick={() =>
+          onClick={() => {
+            setGroup('');
             onSelect(
               rows.flatMap((r) =>
                 r.prices.map((p) => compositionSelectionKey(r.id, p.roomCode)),
               ),
-            )
-          }
+            );
+          }}
         >
           انتخاب همه
         </Button>
         <Button
           variant="outline"
           disabled={disabled}
-          onClick={() => onSelect([])}
+          onClick={() => {
+            setGroup('');
+            onSelect([]);
+          }}
         >
           لغو انتخاب‌ها
         </Button>
         <NativeSearchSelect
           aria-label="انتخاب بر اساس ترکیب"
-          value=""
+          value={group}
           disabled={disabled}
           onChange={(event) => {
+            setGroup(event.target.value);
+            setError('');
             const keys = groups.get(event.target.value);
             if (keys) onSelect(keys);
           }}
@@ -119,44 +127,72 @@ export function PackageCompositionSales({
             </option>
           ))}
         </NativeSearchSelect>
-        <NativeSearchSelect
-          aria-label="نوع تغییر قیمت فروش"
-          value={kind}
-          disabled={disabled}
-          onChange={(e) => setKind(e.target.value as typeof kind)}
-        >
-          <option value="PERCENT">درصدی</option>
-          <option value="AMOUNT">مبلغ ثابت</option>
-          <option value="SET">تعیین قیمت فروش</option>
-        </NativeSearchSelect>
-        {kind !== 'SET' && (
-          <NativeSearchSelect
-            aria-label="افزایش یا کاهش"
-            value={direction}
-            disabled={disabled}
-            onChange={(e) => setDirection(e.target.value as typeof direction)}
-          >
-            <option value="increase">افزایش</option>
-            <option value="decrease">کاهش</option>
-          </NativeSearchSelect>
-        )}
-        {kind === 'PERCENT' ? (
-          <Input
-            className="w-28"
-            aria-label="مقدار تغییر قیمت فروش"
-            value={value}
-            disabled={disabled}
-            onChange={(e) => setValue(e.target.value)}
-          />
+        {childShare ? (
+          <label className="grid gap-1 text-sm">
+            درصد سهم کودک با تخت
+            <Input
+              className="w-40"
+              aria-label="درصد سهم کودک با تخت"
+              inputMode="decimal"
+              value={share}
+              disabled={disabled}
+              onChange={(event) =>
+                setShare(
+                  event.target.value
+                    .replace(/[۰-۹٠-٩]/g, (digit) =>
+                      String(
+                        digit.charCodeAt(0) - (digit >= '۰' ? 1776 : 1632),
+                      ),
+                    )
+                    .replace('٫', '.'),
+                )
+              }
+            />
+          </label>
         ) : (
-          <MoneyInput
-            className="w-40"
-            aria-label="مقدار تغییر قیمت فروش"
-            value={value}
-            disabled={disabled}
-            maxWholeDigits={20}
-            onValueChange={setValue}
-          />
+          <>
+            <NativeSearchSelect
+              aria-label="نوع تغییر قیمت فروش"
+              value={kind}
+              disabled={disabled}
+              onChange={(e) => setKind(e.target.value as typeof kind)}
+            >
+              <option value="PERCENT">درصدی</option>
+              <option value="AMOUNT">مبلغ ثابت</option>
+              <option value="SET">تعیین قیمت فروش</option>
+            </NativeSearchSelect>
+            {kind !== 'SET' && (
+              <NativeSearchSelect
+                aria-label="افزایش یا کاهش"
+                value={direction}
+                disabled={disabled}
+                onChange={(e) =>
+                  setDirection(e.target.value as typeof direction)
+                }
+              >
+                <option value="increase">افزایش</option>
+                <option value="decrease">کاهش</option>
+              </NativeSearchSelect>
+            )}
+            {kind === 'PERCENT' ? (
+              <Input
+                className="w-28"
+                aria-label="مقدار تغییر قیمت فروش"
+                value={value}
+                disabled={disabled}
+                onChange={(e) => setValue(e.target.value)}
+              />
+            ) : (
+              <MoneyInput
+                className="w-40"
+                aria-label="مقدار تغییر قیمت فروش"
+                value={value}
+                disabled={disabled}
+                maxWholeDigits={20}
+                onValueChange={setValue}
+              />
+            )}
+          </>
         )}
         <Button
           disabled={disabled || !selectedRoomKeys.length}
@@ -170,13 +206,34 @@ export function PackageCompositionSales({
                 )
                 .map((c) => ({
                   ...c,
-                  amount: changePackageSale(
-                    current(c),
-                    c.currencyCode,
-                    kind,
-                    value,
-                    direction,
-                  ),
+                  amount: childShare
+                    ? (() => {
+                        const row = rows.find(
+                          (row) => row.id === c.hotelRateId,
+                        )!;
+                        const price = row.prices.find(
+                          (price) => price.roomCode === c.roomCode,
+                        )!;
+                        if (
+                          price.roomCode !== 'doubleChild' &&
+                          price.currencyAmounts[0]?.childFare !== 'WITH_BED'
+                        )
+                          throw Error('فقط کودک با تخت را انتخاب کنید.');
+                        return compositionChildShare(
+                          row,
+                          price,
+                          c.currencyCode,
+                          share,
+                          overrides,
+                        );
+                      })()
+                    : changePackageSale(
+                        current(c),
+                        c.currencyCode,
+                        kind,
+                        value,
+                        direction,
+                      ),
                 }));
               update(changed);
               setError('');
@@ -190,6 +247,16 @@ export function PackageCompositionSales({
           اعمال روی ترکیب‌های منتخب
         </Button>
       </div>
+      <p className="text-sm text-muted-foreground">
+        قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده
+        است. ردیف‌های گروهی با عنوان «جمع این ترکیب» مشخص شده‌اند.
+      </p>
+      {childShare && (
+        <p className="text-sm">
+          ۳۰ درصد یعنی ۳۰ درصد قیمت یک بزرگسال در اتاق دوتخته همین هتل و نوع
+          اتاق.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {rows
         .flatMap((row) => {
@@ -222,8 +289,8 @@ export function PackageCompositionSales({
                 <tr>
                   <th>انتخاب</th>
                   <th>ترکیب اتاق</th>
-                  <th>قیمت خرید هتل</th>
-                  <th>قیمت فروش</th>
+                  <th>قیمت خرید هتل · هر نفر</th>
+                  <th>قیمت فروش · هر نفر</th>
                 </tr>
               </thead>
               <tbody>
@@ -232,6 +299,22 @@ export function PackageCompositionSales({
                   const identity = packageRoomIdentity(price.roomCode);
                   const isExtraBed =
                     identity?.adults === 3 && !identity.childAges.length;
+                  let totalComposition =
+                    !!identity?.adults &&
+                    !!identity.childAges.length &&
+                    !(identity.adults === 2 && identity.childAges.length === 1);
+                  let purchaseAmount = price.hotelPurchase;
+                  try {
+                    purchaseAmount = compositionPersonAmount(
+                      row,
+                      price,
+                      price.hotelPurchase,
+                      price.currencyCode,
+                      (double) => double.hotelPurchase,
+                    );
+                  } catch {
+                    totalComposition = true;
+                  }
                   return (
                     <tr key={key} className="border-t">
                       <td className="p-3">
@@ -240,35 +323,44 @@ export function PackageCompositionSales({
                           aria-label={`انتخاب ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)}`}
                           disabled={disabled}
                           checked={selectedRoomKeys.includes(key)}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setGroup('');
                             onSelect(
                               e.target.checked
                                 ? [...selectedRoomKeys, key]
                                 : selectedRoomKeys.filter((k) => k !== key),
-                            )
-                          }
+                            );
+                          }}
                         />
                       </td>
                       <td>
-                        {price.currencyAmounts[0]?.childFare
-                          ? `${combinationGroup(price)} · ${packageRoomIdentity(
-                              price.roomCode,
-                            )
-                              ?.childAges.map(
-                                (age) =>
-                                  `${age.min} تا کمتر از ${age.maxExclusive}`,
+                        {price.roomCode === 'doubleChild'
+                          ? 'کودک با تخت'
+                          : price.currencyAmounts[0]?.childFare
+                            ? `${combinationGroup(price)} · ${packageRoomIdentity(
+                                price.roomCode,
                               )
-                              .join('، ')}`
-                          : packageRoomTitle(price.roomCode)}
+                                ?.childAges.map(
+                                  (age) =>
+                                    `${age.min} تا کمتر از ${age.maxExclusive}`,
+                                )
+                                .join('، ')}`
+                            : packageRoomTitle(price.roomCode)}
                       </td>
                       <td>
-                        {formatSalesMoney(price.hotelPurchase)}{' '}
+                        {totalComposition && (
+                          <small className="block">جمع این ترکیب</small>
+                        )}
+                        {formatSalesMoney(purchaseAmount)}{' '}
                         {currencySymbol(price.currencyCode)}
                       </td>
                       <td className="p-2">
+                        {totalComposition && (
+                          <small className="block">جمع این ترکیب</small>
+                        )}
                         {isExtraBed && (
                           <small className="block text-muted-foreground">
-                            جمع قیمت دوتخته و تخت اضافه
+                            سهم یک نفر در تخت اضافه
                           </small>
                         )}
                         {price.currencyAmounts.map((p) => {
@@ -285,64 +377,54 @@ export function PackageCompositionSales({
                                   className="w-40"
                                   aria-label={`قیمت فروش ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)} ${p.currencyCode}`}
                                   disabled={disabled}
-                                  value={current(cell)}
+                                  value={(() => {
+                                    try {
+                                      return current(cell);
+                                    } catch {
+                                      return compositionStoredSale(
+                                        cell,
+                                        overrides,
+                                      );
+                                    }
+                                  })()}
                                   maxWholeDigits={20}
-                                  onValueChange={(amount) =>
-                                    update([{ ...cell, amount }])
-                                  }
+                                  onValueChange={(amount) => {
+                                    try {
+                                      update([{ ...cell, amount }]);
+                                      setError('');
+                                    } catch (cause) {
+                                      try {
+                                        changePackageSale(
+                                          '0',
+                                          cell.currencyCode,
+                                          'SET',
+                                          amount,
+                                          'increase',
+                                        );
+                                      } catch {
+                                        const other = overrides.filter(
+                                          (item) =>
+                                            item.hotelRateId !==
+                                              cell.hotelRateId ||
+                                            item.roomCode !== cell.roomCode ||
+                                            item.currencyCode !==
+                                              cell.currencyCode,
+                                        );
+                                        onChange([
+                                          ...other,
+                                          { ...cell, amount },
+                                        ]);
+                                      }
+                                      setError(
+                                        cause instanceof Error
+                                          ? cause.message
+                                          : 'قیمت فروش معتبر نیست.',
+                                      );
+                                    }
+                                  }}
                                 />
                                 {currencySymbol(p.currencyCode)}
                               </label>
-                              {(identity?.adults === 0 ||
-                                identity?.adults === 2) &&
-                                !!p.childFare &&
-                                identity.childAges.length === 1 && (
-                                  <ChildRateFormula
-                                    includesDouble={identity.adults === 2}
-                                    current={current(cell)}
-                                    currency={p.currencyCode}
-                                    disabled={disabled}
-                                    double={(() => {
-                                      const matches =
-                                        rows
-                                          .find((item) => item.id === row.id)
-                                          ?.prices.filter((candidate) => {
-                                            const room = packageRoomIdentity(
-                                              candidate.roomCode,
-                                            );
-                                            return (
-                                              room?.adults === 2 &&
-                                              !room.childAges.length &&
-                                              room.roomTypeId ===
-                                                identity.roomTypeId &&
-                                              room.board ===
-                                                childTariffBaseBoard(
-                                                  identity.board,
-                                                )
-                                            );
-                                          }) ?? [];
-                                      if (matches.length !== 1)
-                                        return undefined;
-                                      const part =
-                                        matches[0]!.currencyAmounts.find(
-                                          (part) =>
-                                            part.currencyCode ===
-                                            p.currencyCode,
-                                        );
-                                      return part
-                                        ? current({
-                                            hotelRateId: row.id,
-                                            roomCode: matches[0]!.roomCode,
-                                            currencyCode: part.currencyCode,
-                                            amount: part.sale,
-                                          })
-                                        : undefined;
-                                    })()}
-                                    onApply={(amount) =>
-                                      update([{ ...cell, amount }])
-                                    }
-                                  />
-                                )}
                             </div>
                           );
                         })}
