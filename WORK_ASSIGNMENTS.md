@@ -14103,6 +14103,12 @@ Reserve new hotel-pack UI, optional pack broker validation and Master Data refer
 
 Reserve optional nightly amount basis on Contracts occupancy tariffs, Reservations validation/manual editor and shared occupancy calculation, with end-to-end publication regressions. New manual rates are per person per night and default double coefficient is 1; absent basis preserves historical room tariffs on read and edit. Website consumes existing canonical passengerRates, without another division. No migration or dependency changes. Owner authorizes develop merge and safe server/site deployment with current data and overlays preserved.
 
+## HOTEL-TEMPLATE-STYLE-1209 — PC-A
+
+Reserve an opt-in hotel-rate layout in the shared reservation XLSX writer and the hotel template download factory. Force LTR sheet/text, preserve import headers, and add column colors plus bounded blank input rows. Existing reservation/report exports retain their default layout. No schema, dependencies, pricing or data changes.
+
+HOTEL-TEMPLATE-STYLE-1209 scope extension: bulk hotel import reads only the first workbook tab; matrix preview retains the source columns and per-person base fares. Resolve active same-name room types per hotel, preferring its existing room link and stable code/ID; keep generic hotel ambiguity checks, permissions and all existing master records.
+
 ## ERP-TOUR-PASSENGER-RATES-1209 — PC-A
 
 Reserve the manual tour package fields and shared sale catalog projection for published child-without-bed and infant rates. Use approved hotel tariffs first and explicit frozen package supplements for missing rows. No dependency or migration changes. User authorizes develop merge and production release.

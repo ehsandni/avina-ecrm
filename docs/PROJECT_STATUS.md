@@ -11226,4 +11226,11 @@ Reserve new hotel-pack UI, optional pack broker validation and Master Data refer
 
 New manual hotel tariffs explicitly retain PERSON_NIGHT basis, with a default double coefficient of 1. The shared quote normalizes occupants once and sums each stay night before publication; canonical passenger rates stay per person. Historical unmarked room tariffs and coefficients retain their original semantics. No schema or data rewrite.
 
+
+## Hotel rate template presentation — 2026-12-09
+
+The hotel matrix template uses a fixed left-to-right layout, left-aligned text, colored column headers and light input fills. The English import headers and shared reservation export defaults are preserved. No pricing, schema or dependency changes.
+
+Bulk hotel import now selects the first workbook tab. Its preview shows the original hotel/date matrix and per-person nightly amounts. Same-name active room types reuse the hotel-linked record before a deterministic fallback; existing records and room links remain intact.
+
 - Manual tour pricing exposes a configurable total for child without bed and labels the infant field as «نوزاد». The published catalog and authoritative booking quote use these saved supplements when an explicit hotel tariff is absent.
