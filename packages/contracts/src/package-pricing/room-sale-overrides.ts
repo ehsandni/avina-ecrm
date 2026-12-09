@@ -87,6 +87,27 @@ export function changePackageSale(
   return text(result, p);
 }
 
+/** Double is the complete room amount. Calculate a child share and round once. */
+export function childSaleFromDouble(
+  double: string,
+  currency: string,
+  sharePercent: string,
+  increasePercent: string,
+  addition: string,
+) {
+  const p = precision(currency);
+  const share = units(sharePercent, 2);
+  const increase = units(increasePercent, 2);
+  if (share > 10000n || increase > 10000n)
+    throw Error('درصد تغییر بیش از ۱۰۰ نیست.');
+  const denominator = 200000000n;
+  const amount =
+    (units(double, p) * share * (10000n + increase) + denominator / 2n) /
+      denominator +
+    units(addition, p);
+  return text(amount, p);
+}
+
 export function applyPackageRoomSales<
   T extends {
     hotelRateId: string;
