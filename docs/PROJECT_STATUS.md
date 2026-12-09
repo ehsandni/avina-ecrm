@@ -1,6 +1,12 @@
+<<<<<<< HEAD
 ## PACKAGE-PERSON-CHILD-SHARE-1209 / PC-A / READY FOR CI
 
 Owner-requested continuation of the child-double formula and package composition editor. Branch `codex/pc-a-package-person-child-share-1209` from `develop@9e336ac0b`. Reserve the Web composition editor, scoped per-person conversion helper and tests, additive Web translation overrides, and task/status notes. Display/edit hotel-only per-person stay amounts; move the child-with-bed percentage to the composition selection toolbar and update all selected currencies atomically. Preserve the existing room-total override/publication contract. No API/schema/dependency changes. User authorizes develop merge after checks. Existing PC-A child-formula work is the predecessor of this correction. Implementation and 19 focused tests, scoped lint, Web typecheck and inventory checks passed; see [scope and validation](tasks/PACKAGE-PERSON-CHILD-SHARE-1209.md).
+=======
+## Hotel rate Excel room matching and saved packs (PC-A, 2026-12-09)
+
+The saved directory displays all scoped packs and appears immediately after Excel saves. The importer uses the existing per-hotel room resolution and code-based ordering.
+>>>>>>> origin/develop
 
 ## GENERATOR-REJECTED-INPUT-1209 / PC-A
 
