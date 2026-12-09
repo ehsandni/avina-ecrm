@@ -5,6 +5,7 @@ import {
   buildBulkPacks,
   bulkOperationKey,
   exactReference,
+  importRoomReference,
   planOccupancyBatch,
 } from './occupancy-bulk';
 import type { ImportedOccupancy } from './occupancy-import';
@@ -80,12 +81,31 @@ export async function registerOccupancyBatch(input: {
     const existing = exactReference(hotels, name);
     if (existing && existing.attributes.isSaleableReference !== true)
       throw Error(`هتل «${name}» برای فروش فعال نیست؛ خودکار تغییر نمی‌کند.`);
-    if (existing) hotelMap.set(name, existing);
+    if (existing) {
+      const detail = (await masterDataApi.detail('hotels', existing.id)).data;
+      if (
+        detail.id !== existing.id ||
+        detail.status !== 'active' ||
+        detail.attributes.cityId !== input.cityId ||
+        detail.attributes.isSaleableReference !== true
+      )
+        throw Error(`وضعیت هتل ${name} تغییر کرده است.`);
+      hotelMap.set(name, detail);
+    }
   }
   for (const name of plan.capacities.keys()) {
-    const existing = exactReference(roomTypes, name);
+    const existing = importRoomReference(roomTypes, name);
     if (existing) roomMap.set(name, existing);
   }
+  const roomForHotel = (hotel: MasterDataRecord | undefined, name: string) =>
+    importRoomReference(
+      roomTypes,
+      name,
+      String(hotel?.attributes.roomTypeIds ?? '')
+        .split(',')
+        .filter(Boolean),
+    ) ?? roomMap.get(name);
+  const hotelRoomIds = new Map<string, Map<string, string>>();
   const needsCreate =
     hotelMap.size !== plan.hotelNames.size ||
     roomMap.size !== plan.capacities.size;
@@ -98,7 +118,8 @@ export async function registerOccupancyBatch(input: {
       plan.groups.flatMap((g) => [...(g.hotels.get(name)?.keys() ?? [])]),
     );
     return (
-      hotel && [...names].some((n) => !ids.includes(roomMap.get(n)?.id ?? ''))
+      hotel &&
+      [...names].some((n) => !ids.includes(roomForHotel(hotel, n)?.id ?? ''))
     );
   });
   if (linksNeeded && !input.permissions.includes('master_data.update'))
@@ -120,12 +141,14 @@ export async function registerOccupancyBatch(input: {
     }
   }
   for (const name of plan.hotelNames) {
-    const needed = new Set(
-      plan.groups
-        .flatMap((g) => [...(g.hotels.get(name)?.keys() ?? [])])
-        .map((n) => roomMap.get(n)!.id),
-    );
     let hotel = hotelMap.get(name);
+    const names = [
+      ...new Set(
+        plan.groups.flatMap((g) => [...(g.hotels.get(name)?.keys() ?? [])]),
+      ),
+    ];
+    const chosen = new Map(names.map((n) => [n, roomForHotel(hotel, n)!.id]));
+    let needed = new Set(chosen.values());
     if (!hotel) {
       onProgress(`ایجاد هتل در شهر انتخاب‌شده: ${name}`);
       hotel = (
@@ -141,11 +164,15 @@ export async function registerOccupancyBatch(input: {
     } else {
       const detail = (await masterDataApi.detail('hotels', hotel.id)).data;
       if (
+        detail.id !== hotel.id ||
         detail.status !== 'active' ||
         detail.attributes.cityId !== input.cityId ||
         detail.attributes.isSaleableReference !== true
       )
         throw Error(`وضعیت هتل ${name} تغییر کرده است.`);
+      for (const n of names) chosen.set(n, roomForHotel(detail, n)!.id);
+      needed = new Set(chosen.values());
+      hotel = detail;
       const attached = String(detail.attributes.roomTypeIds ?? '')
         .split(',')
         .filter(Boolean);
@@ -159,6 +186,7 @@ export async function registerOccupancyBatch(input: {
       }
     }
     hotelMap.set(name, hotel);
+    hotelRoomIds.set(name, chosen);
   }
   const packs = buildBulkPacks(
     plan,
@@ -167,6 +195,7 @@ export async function registerOccupancyBatch(input: {
     null,
     new Map([...hotelMap].map(([n, h]) => [n, h.id])),
     new Map([...roomMap].map(([n, r]) => [n, r.id])),
+    hotelRoomIds,
   );
   onProgress('بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…');
   const directory = await loadPackDirectory(input.branchId, rateRequest);

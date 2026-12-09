@@ -61,6 +61,7 @@ function fixture({
   date1904 = false,
   formula = 'SUM(F6:G6)',
   extraRelations = '',
+  firstSheetData = false,
 } = {}) {
   const docs = new Map<string, ReturnType<typeof node>>([
     [
@@ -83,6 +84,11 @@ function fixture({
         {},
         {
           Relationship: [
+            node({
+              Id: 'r1',
+              Target: 'worksheets/first-by-order.xml',
+              Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet',
+            }),
             node({
               Id: 'r3',
               Target: target,
@@ -163,7 +169,10 @@ function fixture({
     'xl/workbook.xml': 'book',
     'xl/_rels/workbook.xml.rels': 'relations',
     'xl/worksheets/sheet1.xml': 'not-selected',
-    'xl/worksheets/sheet3.xml': 'selected',
+    'xl/worksheets/first-by-order.xml': firstSheetData
+      ? 'selected'
+      : 'not-selected',
+    'xl/worksheets/sheet3.xml': firstSheetData ? 'must-not-read' : 'selected',
     ...(extraRelations
       ? { 'xl/worksheets/_rels/sheet1.xml.rels': extraRelations }
       : {}),
@@ -237,4 +246,12 @@ describe('bounded Nora XLSX relationship reader', () => {
       ),
     ).rejects.toThrow('ارتباط خارجی');
   });
+});
+
+it('bulk hotel import reads the first tab by workbook order and ignores later named/duplicate tabs', async () => {
+  const file = fixture({ firstSheetData: true, duplicate: true });
+  const result = occupancyImportRows(await readOccupancyXlsx(file, true));
+  expect(result.issues).toEqual([]);
+  expect(result.rows).toHaveLength(1);
+  expect(result.rows[0]!.hotel).toBe('TEST HOTEL');
 });
