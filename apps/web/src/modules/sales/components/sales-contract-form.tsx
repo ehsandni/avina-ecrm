@@ -295,6 +295,12 @@ export function SalesContractForm() {
   const [peopleDraft, setPeopleDraft] = useState<SalesPeopleDraft | null>(null);
   const [peopleDirty, setPeopleDirty] = useState(false);
   const [insuranceReady, setInsuranceReady] = useState(false);
+  const insuranceSelectionReady = state.tour
+    ? Boolean(
+        state.insurancePlan?.id &&
+        state.insurancePlan.id === state.tour.package.insuranceId,
+      )
+    : insuranceReady;
   const [hotelRateSnapshot, setHotelRateSnapshot] = useState<{
     key: string;
     data: readonly HotelRoomRateV1[];
@@ -917,7 +923,7 @@ export function SalesContractForm() {
         (!state.serviceKinds.includes('VISA') ||
           Boolean(state.visaReferenceId)) &&
         (!state.serviceKinds.includes('INSURANCE') ||
-          (Boolean(state.insurancePlan) && insuranceReady)) &&
+          (Boolean(state.insurancePlan) && insuranceSelectionReady)) &&
         (!(state.tour || state.serviceKinds.includes('TOUR')) ||
           Boolean(
             state.tour &&
@@ -1481,7 +1487,7 @@ export function SalesContractForm() {
                         !salesFlightsValid(state)) &&
                       'انتخاب و تاریخ پرواز',
                     state.serviceKinds.includes('INSURANCE') &&
-                      (!state.insurancePlan || !insuranceReady) &&
+                      (!state.insurancePlan || !insuranceSelectionReady) &&
                       'طرح و مشخصات بیمه',
                     state.serviceKinds.includes('VISA') &&
                       (!state.visaReferenceId ||

@@ -11257,5 +11257,6 @@ Bulk hotel import now selects the first workbook tab. Its preview shows the orig
 
 PC-A 1210: Sales package catalog supports a double with one infant and one child using either published child tariff.
 
+PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published tour checkout. Validate the selected bundled plan against the tour plan and request automatic issuance on reservation handoff. No schema changes.
 ## HOTEL-PACK-DATE-ORDER-1210
 Hotel-rate packs list uses ascending arrival date, then departure date and id, before pagination.

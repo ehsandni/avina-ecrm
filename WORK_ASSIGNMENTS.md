@@ -14135,5 +14135,8 @@ Reserve the manual tour package fields and shared sale catalog projection for pu
 
 PC-A 1210: Sales package catalog supports a double with one infant and one child using either published child tariff.
 
+PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published tour checkout. Validate the selected bundled plan against the tour plan and request automatic issuance on reservation handoff. No schema changes.
+
 ## PC-A HOTEL-PACK-DATE-ORDER-1210
+
 Completed. Hotel pack listing ordered by arrival, departure and stable id. User authorized develop merge.

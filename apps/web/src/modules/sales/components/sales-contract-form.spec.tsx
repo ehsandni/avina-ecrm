@@ -703,7 +703,7 @@ it.each([false, true])(
         startsOn: '2099-10-01',
         endsOn: '2099-10-04',
         package: { name: 'Synthetic tour', hotelIds: ['hotel'] },
-      } as SalesFormState['tour'],
+      } as unknown as SalesFormState['tour'],
       hotel: {
         ...emptySalesForm.hotel,
         hotelId: 'hotel',
@@ -736,6 +736,38 @@ it.each([false, true])(
         expect(html).toContain('دسته‌بندی اتاق');
         expect(html).toContain('تعداد کل مسافران انتخاب‌شده: ۳');
       }
+    } finally {
+      fixture.ticketDraft = null;
+      fixture.step = 0;
+    }
+  },
+);
+
+it.each([true, false])(
+  'checks bundled tour insurance without a hidden picker (matching plan %s)',
+  (matching) => {
+    fixture.step = 0;
+    fixture.ticketDraft = {
+      ...emptySalesForm,
+      serviceKinds: ['INSURANCE'],
+      tour: {
+        id: 'tour',
+        startsOn: '2099-10-01',
+        package: { name: 'Synthetic tour', hotelIds: [], insuranceId: 'plan' },
+      } as unknown as SalesFormState['tour'],
+      insurancePlan: {
+        id: matching ? 'plan' : 'different',
+        name: 'Synthetic plan',
+        code: 'PLAN',
+        recordVersion: 1,
+        insurerId: 'insurer',
+        insurerName: 'Synthetic',
+      },
+    };
+    try {
+      const html = renderToStaticMarkup(<SalesContractForm />);
+      expect(html.includes('طرح و مشخصات بیمه')).toBe(!matching);
+      expect(html).not.toContain('انتخاب بیمه سفر');
     } finally {
       fixture.ticketDraft = null;
       fixture.step = 0;

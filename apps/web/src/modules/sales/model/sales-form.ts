@@ -1759,7 +1759,8 @@ export function salesPayload(
           ? [
               salesInsuranceService(
                 state.insurancePlan,
-                state.insuranceAutomaticIssue,
+                Boolean(state.tour?.package.insuranceId) ||
+                  state.insuranceAutomaticIssue,
               ),
             ]
           : [
