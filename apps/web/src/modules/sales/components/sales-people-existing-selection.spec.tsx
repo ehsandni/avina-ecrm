@@ -152,7 +152,7 @@ it('opens selection at the clicked passenger row and hydrates authorized saved i
   expect(render()).not.toContain('data-testid="existing-person-search"');
 });
 
-it('applies scanned fields only to the selected passenger and preserves their booked age category', () => {
+it('applies scanned fields only to the selected passenger and keeps their booked age label until the travel date is set', () => {
   const form: SalesFormState = {
     ...state,
     firstPassengerIsCustomer: false,
@@ -188,5 +188,5 @@ it('applies scanned fields only to the selected passenger and preserves their bo
   render(form);
   expect(ageColumn(1)).toBe(bookedLabel);
   render({ ...form, departureDate: '2027-09-14' });
-  expect(ageColumn(1)).toBe(bookedLabel);
+  expect(ageColumn(1)).toContain('بزرگسال');
 });

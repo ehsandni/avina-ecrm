@@ -21,6 +21,11 @@ import {
   DialogTitle,
 } from '@/components/ui/overlays';
 import { Input } from '@/components/ui/form-controls';
+import {
+  buildStayTotals,
+  totalColumns,
+  type TotalPrices,
+} from './stay-total-rates';
 import styles from './manual-tables.module.css';
 
 export type ManualRoom = {
@@ -265,31 +270,60 @@ export function HotelCoefficients({
   const [roomTypeName, setRoomTypeName] = useState('');
   const [addingRoomType, setAddingRoomType] = useState(false);
   const [roomTypeError, setRoomTypeError] = useState('');
+  const [totalMode, setTotalMode] = useState(() =>
+    row.roomRates.some((room) =>
+      room.occupancyRates?.some((rate) => rate.amountBasis === 'PERSON_STAY'),
+    ),
+  );
+  const [totalPrices, setTotalPrices] = useState<Record<string, TotalPrices>>(
+    () =>
+      Object.fromEntries(
+        row.roomRates.map((room) => [
+          room.roomTypeId,
+          Object.fromEntries(
+            (room.occupancyRates ?? [])
+              .filter((rate) => rate.amountBasis === 'PERSON_STAY')
+              .map((rate) => [rate.composition, rate.amount]),
+          ),
+        ]),
+      ),
+  );
   const imported = row.roomRates.some((r) =>
-    r.occupancyRates?.some((p) => !p.manualPricing),
+    r.occupancyRates?.some(
+      (p) => !p.manualPricing && p.amountBasis !== 'PERSON_STAY',
+    ),
   );
   function update(
     nextCombinations = roomCombinations,
     nextBases = bases,
     nextAdjustments = adjustments,
     roomIds = selectedRooms,
+    useTotals = totalMode,
+    prices = totalPrices,
   ) {
     const rooms: ManualRoom[] = [];
     let valid = true;
     for (const room of allRooms) {
       if (!roomIds.includes(room.roomTypeId)) continue;
-      if (!nextBases[room.roomTypeId]) {
+      if (!useTotals && !nextBases[room.roomTypeId]) {
         valid = false;
         continue;
       }
-      const rates = buildManualRates(
-        combinationsFor(room.roomTypeId, nextCombinations),
-        nextBases[room.roomTypeId]!,
-        row.currency,
-        checkIn,
-        checkOut,
-        nextAdjustments[room.roomTypeId],
-      );
+      const rates = useTotals
+        ? buildStayTotals(
+            prices[room.roomTypeId] ?? {},
+            row.currency,
+            checkIn,
+            checkOut,
+          )
+        : buildManualRates(
+            combinationsFor(room.roomTypeId, nextCombinations),
+            nextBases[room.roomTypeId]!,
+            row.currency,
+            checkIn,
+            checkOut,
+            nextAdjustments[room.roomTypeId],
+          );
       if (!rates) {
         valid = false;
         continue;
@@ -299,16 +333,22 @@ export function HotelCoefficients({
         factor: '1',
         maxAdults: String(Math.max(...rates.map((r) => r.adults))),
         maxChildren2To6: String(
-          Math.max(...rates.map((r) => r.childAges.length)),
+          useTotals
+            ? Number(rates.some((r) => r.composition === 'CHD NB'))
+            : Math.max(...rates.map((r) => r.childAges.length)),
         ),
-        maxChildren6To12: '0',
+        maxChildren6To12: useTotals
+          ? String(Number(rates.some((r) => r.composition === 'CHD WB')))
+          : '0',
         maxInfants: '0',
         occupancyRates: rates.map((rate) => {
           const previous = room.occupancyRates?.[0];
           return {
             ...rate,
             board: previous?.board ?? rate.board,
-            ...(previous?.exactStay ? { exactStay: true as const } : {}),
+            ...(previous?.exactStay && previous.amountBasis !== 'PERSON_STAY'
+              ? { exactStay: true as const }
+              : {}),
           };
         }),
       });
@@ -434,7 +474,27 @@ export function HotelCoefficients({
           ]}
         />
       </div>
-      <div className={styles.roomPairs}>
+      <label className={styles.totalToggle}>
+        <input
+          type="checkbox"
+          aria-label="توتال"
+          checked={totalMode}
+          disabled={disabled}
+          onChange={(event) => {
+            const checked = event.target.checked;
+            setTotalMode(checked);
+            update(
+              roomCombinations,
+              bases,
+              adjustments,
+              selectedRooms,
+              checked,
+            );
+          }}
+        />{' '}
+        توتال
+      </label>
+      <div className={totalMode ? styles.totalRooms : styles.roomPairs}>
         <div
           className={styles.hotelChoices}
           aria-label={`نوع اتاق‌های ${row.hotel.name}`}
@@ -461,6 +521,43 @@ export function HotelCoefficients({
         {allRooms
           .filter((room) => selectedRooms.includes(room.roomTypeId))
           .map((room) => {
+            if (totalMode)
+              return (
+                <section key={room.roomTypeId} className={styles.roomCard}>
+                  <h3>{room.roomTypeName}</h3>
+                  <div className={styles.totalPrices} dir="ltr">
+                    {totalColumns.map((column) => (
+                      <label key={column}>
+                        {column}
+                        <Input
+                          inputMode="decimal"
+                          aria-label={column + ' ' + room.roomTypeName}
+                          disabled={disabled}
+                          value={totalPrices[room.roomTypeId]?.[column] ?? ''}
+                          onChange={(event) => {
+                            const next = {
+                              ...totalPrices,
+                              [room.roomTypeId]: {
+                                ...totalPrices[room.roomTypeId],
+                                [column]: event.target.value,
+                              },
+                            };
+                            setTotalPrices(next);
+                            update(
+                              roomCombinations,
+                              bases,
+                              adjustments,
+                              selectedRooms,
+                              true,
+                              next,
+                            );
+                          }}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              );
             const combinations = combinationsFor(room.roomTypeId);
             const rates = buildManualRates(
               combinations,

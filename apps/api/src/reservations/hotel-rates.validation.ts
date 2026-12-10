@@ -95,7 +95,9 @@ const roomRate = Joi.object({
     .max(2000)
     .items(
       Joi.object({
-        amountBasis: Joi.string().valid('PERSON_NIGHT').optional(),
+        amountBasis: Joi.string()
+          .valid('PERSON_NIGHT', 'PERSON_STAY')
+          .optional(),
         saleAmount: money.optional(),
         exactStay: Joi.boolean().valid(true).optional(),
         manualPricing: Joi.object({
@@ -286,6 +288,18 @@ export function validateRatePack(
       );
     for (const room of row.roomRates) {
       const tariffs = room.occupancyRates ?? [];
+      if (
+        tariffs.some((rate) => rate.amountBasis === 'PERSON_STAY') &&
+        tariffs.some(
+          (rate) =>
+            rate.amountBasis !== 'PERSON_STAY' ||
+            !rate.exactStay ||
+            rate.manualPricing,
+        )
+      )
+        throw new BadRequestException(
+          'نرخ توتال باید برای کل بازه و بدون ضرایب ثبت شود.',
+        );
       let manualBase: string | undefined;
       const shape = (rate: HotelOccupancyRateV1) =>
         JSON.stringify([

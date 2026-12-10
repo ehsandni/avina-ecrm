@@ -63,6 +63,28 @@ const input = {
     commissionPercent: '0',
   },
 };
+it('carries the total hotel cost into each package room without charging it for every night', () => {
+  const totalRow = {
+    ...row,
+    roomRates: row.roomRates.map((room) => ({
+      ...room,
+      occupancyRates: room.occupancyRates!.map((r) => ({
+        ...r,
+        exactStay: true as const,
+        amountBasis: 'PERSON_STAY' as const,
+      })),
+    })),
+  };
+  const prices = buildHotelOnlyPackageCompositions({
+    ...input,
+    checkOut: rate.endsOnExclusive,
+    row: totalRow,
+  });
+  expect(prices.map((price) => price.currencyAmounts[0]?.purchase)).toEqual([
+    '200.00',
+    '300.00',
+  ]);
+});
 it('keeps footer prices out of hotel rows, including matching currency and fixed commission', () => {
   const calculation = {
     ...input.calculation,

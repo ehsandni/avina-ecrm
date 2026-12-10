@@ -293,8 +293,8 @@ export interface HotelRoomRateV1 {
 }
 
 export interface HotelOccupancyRateV1 {
-  /** Explicit per-person nightly tariff. Absent means legacy whole-room/night. */
-  amountBasis?: 'PERSON_NIGHT';
+  /** Explicit per-person tariff for one night or the entire booked stay. Absent means legacy whole-room/night. */
+  amountBasis?: 'PERSON_NIGHT' | 'PERSON_STAY';
   /** Manual base and composition coefficient; absent for imported tariffs. */
   manualPricing?: {
     baseAmount: string;

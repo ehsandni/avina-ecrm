@@ -34,6 +34,38 @@ const stay = {
   checkIn: '2026-10-05',
   checkOut: '2026-10-07',
 };
+it('charges exact per-person stay totals once for each passenger across five nights', () => {
+  const fullStay = { ...stay, checkOut: '2026-10-10' };
+  const rate = (
+    adults: number,
+    amount: string,
+    childAges: { min: number; maxExclusive: number }[] = [],
+  ) => ({
+    ...tariff(adults, 0, amount),
+    childAges,
+    startsOn: fullStay.checkIn,
+    endsOnExclusive: fullStay.checkOut,
+    exactStay: true as const,
+    amountBasis: 'PERSON_STAY' as const,
+  });
+  const rates = [
+    rate(2, '100'),
+    rate(1, '165'),
+    rate(3, '75'),
+    rate(0, '40', [{ min: 6, maxExclusive: 12 }]),
+    rate(0, '15', [{ min: 2, maxExclusive: 6 }]),
+  ];
+  const quote = (adults: number, childAges: number[] = [], rooms = 1) =>
+    quoteHotelOccupancy(rates, { ...fullStay, adults, childAges, rooms })
+      ?.amount;
+  expect(quote(1)).toBe('165');
+  expect(quote(2)).toBe('200');
+  expect(quote(3)).toBe('275');
+  expect(quote(2, [8])).toBe('240');
+  expect(quote(2, [4])).toBe('215');
+  expect(quote(4, [], 2)).toBe('400');
+  expect(quoteHotelOccupancy(rates, stay)).toBeNull();
+});
 describe('exact hotel occupancy and room nightly rates', () => {
   it('preserves high precision source tariffs and rounds only the final total', () =>
     expect(

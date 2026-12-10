@@ -42,6 +42,11 @@ export function SavedPackHotelPrices({
         const exact = row.roomRates.some((room) => room.occupancyRates?.length);
         const onlyExact =
           exact && row.roomRates.every((room) => room.occupancyRates?.length);
+        const total = row.roomRates.some((room) =>
+          room.occupancyRates?.some(
+            (rate) => rate.amountBasis === 'PERSON_STAY',
+          ),
+        );
         const manual = row.roomRates.some((room) =>
           room.occupancyRates?.some((rate) => rate.manualPricing),
         );
@@ -55,7 +60,7 @@ export function SavedPackHotelPrices({
               {row.brokerName ? `کارگزار: ${row.brokerName} · ` : ''}ارز:{' '}
               {row.currency}
             </p>
-            {exact && !manual && (
+            {exact && !manual && !total && (
               <p>
                 قیمت واقعی ترکیبی، کل اتاق در هر شب است؛ پایه و ضرایب قدیمی روی
                 آن اعمال نمی‌شوند.
@@ -67,16 +72,16 @@ export function SavedPackHotelPrices({
                 معتبر، این بسته را در پنل جدید هتل باز کنید.
               </p>
             )}
-            {(manual || !exact) && onEdit && (
+            {(total || manual || !exact) && onEdit && (
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onEdit(pack.id)}
               >
-                باز کردن پنل ضرایب و قیمت پایه
+                {total ? 'ویرایش قیمت توتال' : 'باز کردن پنل ضرایب و قیمت پایه'}
               </button>
             )}
-            {exact && !manual && (
+            {exact && !manual && !total && (
               <label className="flex items-center gap-3">
                 {onlyExact
                   ? 'پایهٔ سازگاری نرخ قدیمی (نه قیمت ترکیب)'
@@ -106,7 +111,25 @@ export function SavedPackHotelPrices({
               .map((room) => (
                 <div key={room.roomTypeId}>
                   <h4>{room.roomTypeName}</h4>
-                  {room.occupancyRates!.some((rate) => rate.manualPricing) ? (
+                  {room.occupancyRates!.some(
+                    (rate) => rate.amountBasis === 'PERSON_STAY',
+                  ) ? (
+                    <dl
+                      className="flex flex-wrap gap-4"
+                      aria-label="قیمت توتال"
+                    >
+                      {room.occupancyRates!.map((rate) => (
+                        <div key={rate.composition}>
+                          <dt>{rate.composition}</dt>
+                          <dd>
+                            {rate.amount} {currencySymbol(rate.currencyCode)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : room.occupancyRates!.some(
+                      (rate) => rate.manualPricing,
+                    ) ? (
                     <div className="overflow-x-auto">
                       <table aria-label="قیمت‌های دستی ذخیره‌شده">
                         <thead>
