@@ -1,4 +1,6 @@
 {
+  "نام هتل‌های ترکیب را بررسی کنید.": "Check the hotel names for the combined tour.",
+  "تعداد نام هتل‌ها باید با تعداد اقامت‌ها برابر باشد و قیمت ترکیب در همین ردیف وارد شود.": "Enter one hotel per stay and the package price on the same row.",
   "نرخ توتال باید برای کل بازه و بدون ضرایب ثبت شود.": "Enter the total rate for the entire stay without coefficients.",
   "صدور سند دستی": "Issue manual journal",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",

@@ -287,6 +287,10 @@ function CharterExcelPricingForm({
               </label>
               {options.combined && (
                 <>
+                  <p>
+                    نام هتل‌ها را به ترتیب اقامت با / یا Alt+Enter در یک سلول
+                    بنویسید و قیمت کل ترکیب را در همان ردیف وارد کنید.
+                  </p>
                   <label>
                     تعداد مقصد
                     <NativeSearchSelect

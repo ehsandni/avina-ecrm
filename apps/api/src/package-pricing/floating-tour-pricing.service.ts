@@ -56,7 +56,7 @@ const flightLeg = Joi.object({
 });
 const optionsSchema = Joi.object({
   hotelSelections: Joi.object()
-    .pattern(/^\d{1,5}:\d{1,2}$/, Joi.string().guid().required())
+    .pattern(/^\d{1,5}:\d{1,2}(?::\d{1,2})?$/, Joi.string().guid().required())
     .max(10000),
   nights: Joi.number().integer().min(1).max(365).required(),
   mode: Joi.string().valid('DATED', 'MONTHLY').required(),
@@ -471,6 +471,7 @@ export class FloatingTourPricingService {
       workbook,
       hotels,
       options.hotelSelections,
+      options.combined,
     );
     if (hotelMatches.length)
       return {

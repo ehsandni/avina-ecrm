@@ -413,8 +413,8 @@ export function FloatingTourPricingWorkspace() {
             </a>
             {options.combined && (
               <p className="text-sm text-slate-600">
-                قیمت مشترک را در سلول ادغام‌شده وارد کنید؛ هر ردیف یک اقامت از
-                همان ترکیب است.
+                نام هتل‌ها را به ترتیب اقامت با / یا Alt+Enter در یک سلول
+                بنویسید و قیمت کل ترکیب را در همان ردیف وارد کنید.
               </p>
             )}
             <Input
