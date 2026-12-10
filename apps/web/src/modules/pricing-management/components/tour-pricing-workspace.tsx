@@ -1,5 +1,6 @@
 'use client';
 import { CombinedHotelPackages } from './combined-hotel-packages';
+import { CopyCombinedHotelPackages } from './copy-combined-hotel-packages';
 import { charterExcelPriceGroups } from './floating-price-rows';
 import { CharterExcelPricing } from './charter-excel-pricing';
 import { TourBulkPriceRange } from './tour-bulk-price-range';
@@ -1021,6 +1022,47 @@ export function TourPricingWorkspace() {
           />
         )}
 
+      {grid && combined && !excelMode && (
+        <Card className="grid gap-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Hotel className="size-5 text-primary" />
+              <h2 className="text-lg font-black">ترکیب‌های هتل تور</h2>
+            </div>
+            {session && (
+              <CopyCombinedHotelPackages
+                key={tourKey}
+                tours={tours}
+                grid={grid}
+                session={session}
+                value={hotelCombinations}
+                onChange={setHotelCombinations}
+                disabled={
+                  loadingCosts ||
+                  saving ||
+                  !session.user.permissions.includes(
+                    'package_pricing.period.manage',
+                  )
+                }
+              />
+            )}
+          </div>
+          <CombinedHotelPackages
+            key={tourKey}
+            grid={grid}
+            value={hotelCombinations}
+            onChange={setHotelCombinations}
+            disabled={
+              loadingCosts ||
+              saving ||
+              !session?.user.permissions.includes(
+                'package_pricing.period.manage',
+              )
+            }
+          />
+        </Card>
+      )}
+
       {grid?.tour.id === tourId && grid && (
         <>
           <WebsiteTourPreviewPrices
@@ -1200,19 +1242,6 @@ export function TourPricingWorkspace() {
             })}
           </div>
         ) : null}
-        {grid && combined ? (
-          <CombinedHotelPackages
-            grid={grid}
-            value={hotelCombinations}
-            onChange={setHotelCombinations}
-            disabled={
-              saving ||
-              !session?.user.permissions.includes(
-                'package_pricing.period.manage',
-              )
-            }
-          />
-        ) : null}
         <TourPriceFields
           value={priceFields}
           onChange={setPriceFields}
@@ -1322,7 +1351,8 @@ export function TourPricingWorkspace() {
           </label>
           {publication?.hotelCombinations?.map((q) => (
             <div key={q.definition.id} className="rounded-xl border p-3">
-              <strong>{q.stays.map((s) => s.hotelName).join(' / ')}</strong>
+              <strong>{q.stays.map((s) => s.hotelName).join(' + ')}</strong>
+              <p>{packageRoomTitle(q.roomCode)}</p>
               <p>
                 {q.prices
                   .map((p) => p.amount + ' ' + p.currencyCode)

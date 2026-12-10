@@ -9,6 +9,7 @@ import { tourStayPeriods } from '../travel/tours';
 
 export interface CombinedHotelPackageV1 {
   id: string;
+  hotelGroupId?: string;
   rooms: { rateId: string; roomCode: string }[];
   /** Optional explicit whole-combination hotel sale, one amount per currency. */
   sales?: undefined | { currencyCode: string; amount: string }[];
@@ -99,6 +100,8 @@ export function quoteCombinedHotels(
   const optionsByStay = periods.map(
     (_, i) => new Map(combinedHotelOptions(grid, i).map((o) => [o.row.id, o])),
   );
+  const groupSources = new Map<string, string>();
+  const groupedFares = new Set<string>();
   return input.map((c: CombinedHotelPackageV1) => {
     if (
       !c ||
@@ -125,6 +128,24 @@ export function quoteCombinedHotels(
         return { option, price, identity };
       },
     );
+    if (c.hotelGroupId !== undefined) {
+      if (
+        typeof c.hotelGroupId !== 'string' ||
+        !/^[a-zA-Z0-9-]{1,80}$/.test(c.hotelGroupId)
+      )
+        throw Error('شناسهٔ ترکیب هتل معتبر نیست.');
+      const sources = JSON.stringify(c.rooms.map((room) => room.rateId));
+      const previousSources = groupSources.get(c.hotelGroupId);
+      if (previousSources !== undefined && previousSources !== sources)
+        throw Error('هتل‌های همهٔ تعرفه‌های یک ترکیب باید یکسان باشند.');
+      groupSources.set(c.hotelGroupId, sources);
+      const fare = JSON.stringify(
+        c.rooms.map((room) => [room.rateId, room.roomCode]),
+      );
+      if (groupedFares.has(fare))
+        throw Error('این تعرفهٔ اتاق برای همین ترکیب هتل تکراری است.');
+      groupedFares.add(fare);
+    }
     const first = selected[0]!.identity;
     const bands = first.childAges.map((a) => ({ ...a }));
     for (const { identity } of selected) {

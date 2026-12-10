@@ -275,3 +275,101 @@ it('rejects a hotel from another destination before saving and a changed draft v
     ),
   ).rejects.toThrow('تغییر کرده');
 });
+
+it('publishes the chosen hotel pairs independently with multiple fares under one pair', async () => {
+  const { service, input, grid } = setup();
+  for (const batch of grid.purchaseBatches) {
+    const room = batch.rows[0]!.roomRates![0]!;
+    const rates = room.occupancyRates!;
+    room.occupancyRates = [
+      ...rates,
+      { ...rates[0]!, adults: 1, amount: '220' },
+    ];
+  }
+  const second = grid.purchaseBatches[1]!;
+  second.rows = [
+    ...second.rows,
+    {
+      ...second.rows[0]!,
+      id: 'alternate-rate',
+      hotelId: 'alternate-hotel',
+      hotelName: 'Alternate Hotel',
+    },
+  ];
+  const double = input.hotelCombinations[0]!;
+  const singleRooms = double.rooms.map((room, i) => ({
+    ...room,
+    roomCode: packageRoomCode({
+      roomTypeId: `room-${i}`,
+      adults: 1,
+      childAges: [],
+      board: 'BB',
+    }),
+  }));
+  const groupedDouble = { ...double, hotelGroupId: 'pair-one' };
+  const alternate = {
+    ...double,
+    id: 'alternate',
+    hotelGroupId: 'pair-two',
+    rooms: [
+      double.rooms[0]!,
+      { ...double.rooms[1]!, rateId: 'alternate-rate' },
+    ],
+    sales: [{ currencyCode: 'EUR', amount: '820' }],
+  };
+  await expect(
+    service.save(
+      {
+        ...input,
+        hotelCombinations: [
+          groupedDouble,
+          { ...alternate, hotelGroupId: 'pair-one' },
+        ],
+      },
+      actor,
+    ),
+  ).rejects.toThrow('هتل‌های همهٔ تعرفه‌های یک ترکیب باید یکسان باشند.');
+  await expect(
+    service.save(
+      {
+        ...input,
+        hotelCombinations: [
+          groupedDouble,
+          { ...groupedDouble, id: 'duplicate' },
+        ],
+      },
+      actor,
+    ),
+  ).rejects.toThrow('تکراری است');
+  const combinations = [
+    groupedDouble,
+    {
+      id: 'single',
+      hotelGroupId: 'pair-one',
+      rooms: singleRooms,
+      sales: [{ currencyCode: 'EUR', amount: '900' }],
+    },
+    alternate,
+  ];
+  const saved = await service.save(
+    { ...input, hotelCombinations: combinations },
+    actor,
+  );
+  expect(saved.hotelCombinations).toEqual(combinations);
+  await service.publish(
+    saved.id,
+    { version: 1, expectedDraftVersion: 1, reason: '' },
+    actor,
+  );
+  const catalog = await service.saleCatalog('tour', actor);
+  expect(
+    catalog.data.map((sale) => [
+      sale.stays?.map((stay) => stay.hotelId),
+      sale.prices[0]?.amount,
+    ]),
+  ).toEqual([
+    [['hotel-0', 'hotel-1'], '770.00'],
+    [['hotel-0', 'hotel-1'], '910.00'],
+    [['hotel-0', 'alternate-hotel'], '840.00'],
+  ]);
+});
