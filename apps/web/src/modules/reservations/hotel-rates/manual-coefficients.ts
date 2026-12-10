@@ -85,7 +85,9 @@ export function combinationsFromRates(rates: readonly HotelOccupancyRateV1[]) {
     adults: rate.adults,
     childAges: rate.childAges.map((a) => ({ ...a })),
     coefficient: rate.manualPricing!.coefficient,
-    ...(rate.amountBasis ? { amountBasis: rate.amountBasis } : {}),
+    ...(rate.amountBasis === 'PERSON_NIGHT'
+      ? { amountBasis: rate.amountBasis }
+      : {}),
     ...(rate.manualPricing!.perPersonDouble
       ? { perPersonDouble: true as const }
       : {}),
@@ -196,6 +198,8 @@ export function retimeManualRates(
   endsOnExclusive: string,
 ) {
   return rates.map((rate) =>
-    rate.manualPricing ? { ...rate, startsOn, endsOnExclusive } : rate,
+    rate.manualPricing || rate.amountBasis === 'PERSON_STAY'
+      ? { ...rate, startsOn, endsOnExclusive }
+      : rate,
   );
 }

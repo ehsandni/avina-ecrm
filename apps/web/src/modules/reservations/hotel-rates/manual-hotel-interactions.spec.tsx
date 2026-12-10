@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import type * as ReactModule from 'react';
 import { canonicalTestTree } from '@/i18n/test-tree';
+import { Input } from '@/components/ui/form-controls';
 import { Choice } from './controls';
 import {
   HotelCoefficients,
@@ -70,7 +71,9 @@ function nodes(tree: ReactNode): ReactElement<Record<string, unknown>>[] {
 }
 function input(label: string, value: string, index = 0) {
   const node = nodes(render()).filter(
-    (n) => n.type === 'input' && n.props['aria-label'] === label,
+    (n) =>
+      (n.type === 'input' || n.type === Input) &&
+      n.props['aria-label'] === label,
   )[index]!;
   (node.props.onChange as (e: unknown) => void)({ target: { value } });
 }
@@ -116,6 +119,42 @@ beforeEach(() => {
     inCityList: true,
     roomRates: [],
   };
+});
+it('saves direct total prices per room and restores the total editor on reopening', () => {
+  const toggle = nodes(render()).find(
+    (n) => n.props['aria-label'] === 'توتال',
+  )!;
+  (toggle.props.onChange as (e: unknown) => void)({
+    target: { checked: true },
+  });
+  input('DBL Land', '100');
+  input('SNG Land', '150');
+  input('EXT ADL Land', '70');
+  input('CHD WB Land', '50');
+  input('CHD NB Land', '0');
+  selectRoom('Sea');
+  input('DBL Sea', '200');
+  expect(
+    row.roomRates.map((room) =>
+      room.occupancyRates!.map((rate) => rate.amount),
+    ),
+  ).toEqual([['100', '150', '70', '50', '0'], ['200']]);
+  expect(
+    row.roomRates[0]!.occupancyRates!.every(
+      (rate) =>
+        rate.exactStay &&
+        rate.amountBasis === 'PERSON_STAY' &&
+        !rate.manualPricing,
+    ),
+  ).toBe(true);
+  hooks.states = [];
+  const reopened = nodes(render());
+  expect(
+    reopened.find((n) => n.props['aria-label'] === 'DBL Sea')?.props.value,
+  ).toBe('200');
+  expect(reopened.some((n) => n.props['aria-label'] === 'قیمت پایه Land')).toBe(
+    false,
+  );
 });
 it('selects only the first room by default even when lookup initializes all empty room rows', () => {
   row.roomRates = row.hotel.roomTypes!.map((room) => ({
