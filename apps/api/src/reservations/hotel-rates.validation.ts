@@ -176,7 +176,7 @@ const packSchema = Joi.object({
   tourDepartureId: Joi.string().uuid().optional(),
   cityId: Joi.string().uuid().required(),
   expectedVersion: Joi.number().integer().positive().optional(),
-  rows: Joi.array().min(1).max(50).items(packRow).required(),
+  rows: Joi.array().min(1).max(500).items(packRow).required(),
 });
 
 function assertDates(input: { checkIn: string; checkOut: string }) {

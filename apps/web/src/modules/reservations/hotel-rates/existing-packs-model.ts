@@ -112,7 +112,7 @@ export class PackPriceSave {
   ) {
     if (this.saving) throw new Error('ثبت قبلی هنوز در حال انجام است.');
     const body = packPriceUpdateBody(pack);
-    if (new TextEncoder().encode(body).byteLength > 90000)
+    if (new TextEncoder().encode(body).byteLength > 1900000)
       throw new Error('حجم بسته زیاد است؛ هیچ تغییری ثبت نشده است.');
     const route = `/packs/${encodeURIComponent(pack.id)}`;
     if (this.pending?.route !== route || this.pending.body !== body)

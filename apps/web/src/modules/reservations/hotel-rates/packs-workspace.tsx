@@ -754,7 +754,7 @@ export function HotelRatePacksWorkspace({
       nights <= 0 ||
       nights > 365 ||
       !selected.length ||
-      selected.length > 50 ||
+      selected.length > 500 ||
       selected.some((row) => manualValidity[row.hotel.id] === false) ||
       selected.some(
         (row) =>
@@ -809,7 +809,7 @@ export function HotelRatePacksWorkspace({
           })),
       })),
     });
-    if (new TextEncoder().encode(body).byteLength > 90000) {
+    if (new TextEncoder().encode(body).byteLength > 1900000) {
       setError(
         'حجم بسته زیاد است؛ بازه یا تعداد هتل‌ها را کمتر کنید. چیزی ثبت نشده است.',
       );

@@ -159,7 +159,7 @@ describe('whole-pack price updates', () => {
     ).rejects.toThrow('پاسخ ثبت');
     const pack = savedPack();
     pack.rows[0]!.roomRates[0]!.occupancyRates = Array.from(
-      { length: 1000 },
+      { length: 18000 },
       () => ({ ...rate }),
     );
     await expect(saver.save(pack, request(fn))).rejects.toThrow('حجم بسته');

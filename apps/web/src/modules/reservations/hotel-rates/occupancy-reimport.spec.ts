@@ -129,3 +129,38 @@ it('fails closed on ambiguous existing duplicate packages', () => {
     ),
   ).toThrow('چند بسته');
 });
+
+it('extends the same matrix pack when a later upload adds another hotel in another currency', () => {
+  const existing = stored();
+  const previous = {
+    ...rate,
+    exactStay: true as const,
+    manualPricing: {
+      baseAmount: '100',
+      coefficient: '1',
+      adjustment: { kind: 'AMOUNT' as const, value: '0' },
+    },
+  };
+  existing.rows[0]!.roomRates[0]!.occupancyRates = [previous];
+  const pack = incoming();
+  const room = { ...pack.rows[0]!.roomRates[0]!, occupancyRates: [previous] };
+  pack.rows[0]!.roomRates = [room];
+  pack.rows.push({
+    ...pack.rows[0]!,
+    hotelId: 'new-hotel',
+    currency: 'USD',
+    roomRates: [
+      {
+        ...room,
+        occupancyRates: [{ ...previous, currencyCode: 'USD', board: 'ALL' }],
+      },
+    ],
+  });
+  const commands = planOccupancyReimport([pack], [existing], true);
+  expect(commands).toHaveLength(1);
+  expect(commands[0]?.id).toBe(existing.id);
+  expect(commands[0]?.body.rows.map((row) => row.currency)).toEqual([
+    'EUR',
+    'USD',
+  ]);
+});

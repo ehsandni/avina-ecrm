@@ -18,6 +18,7 @@ const moneyValue = (value: string) => {
   return `${whole.replace(/^0+(?=\d)/, '')}.${fraction.replace(/0+$/, '')}`;
 };
 export type BulkGroup = {
+  sourceColumn?: number;
   checkIn: string;
   checkOut: string;
   currency: 'EUR' | 'USD' | 'IRR';
@@ -173,8 +174,9 @@ export function planOccupancyBatch(rows: readonly ImportedOccupancy[]) {
     const key = JSON.stringify([
       row.startsOn,
       row.endsOnExclusive,
-      row.currencyCode,
-      row.board,
+      ...(row.sourceColumn === undefined
+        ? [row.currencyCode, row.board]
+        : [row.sourceColumn]),
     ]);
     let group = groups.get(key);
     if (!group) {
@@ -182,6 +184,9 @@ export function planOccupancyBatch(rows: readonly ImportedOccupancy[]) {
         checkIn: row.startsOn,
         checkOut: row.endsOnExclusive,
         currency: row.currencyCode as BulkGroup['currency'],
+        ...(row.sourceColumn === undefined
+          ? {}
+          : { sourceColumn: row.sourceColumn }),
         hotels: new Map(),
       };
       groups.set(key, group);
@@ -356,7 +361,8 @@ export function buildBulkPacks(
         hotelId,
         brokerId,
         base: '1',
-        currency: group.currency,
+        currency: [...hotelRooms.values()][0]![0]!
+          .currencyCode as BulkGroup['currency'],
         factors: {},
         roomRates: [...hotelRooms.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
@@ -382,6 +388,20 @@ export function buildBulkPacks(
       };
       const bytes = (value: BulkPack) =>
         new TextEncoder().encode(JSON.stringify(value)).byteLength;
+      if (group.sourceColumn !== undefined) {
+        if (
+          row.roomRates.some(
+            (room) =>
+              room.occupancyRates.some(
+                (rate) => rate.currencyCode !== row.currency,
+              ) ||
+              new Set(room.occupancyRates.map((rate) => rate.board)).size > 1,
+          )
+        )
+          throw Error('ارز هتل یا خدمات یک نوع اتاق در همین ستون یکسان نیست.');
+        pack.rows.push(row);
+        continue;
+      }
       if (bytes({ ...blank(), rows: [row] }) > 85000)
         throw Error(
           `نرخ‌های هتل ${name} در یک بازه از سقف درخواست بیشتر است؛ فایل را تفکیک کنید.`,
@@ -395,6 +415,12 @@ export function buildBulkPacks(
       }
       pack.rows.push(row);
     }
+    if (
+      group.sourceColumn !== undefined &&
+      (pack.rows.length > 500 ||
+        new TextEncoder().encode(JSON.stringify(pack)).byteLength > 1900000)
+    )
+      throw Error('حجم ستون از سقف ثبت یک بسته بیشتر است.');
     if (pack.rows.length) packs.push(pack);
   }
   if (packs.length > 5000)

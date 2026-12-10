@@ -116,6 +116,24 @@ describe('whole-file occupancy registration plan', () => {
       ),
     ).toBe(true);
   });
+  it('keeps the entire matrix column together across currencies, boards and chunk limits', () => {
+    const packs = build(
+      Array.from({ length: 121 }, (_, i) =>
+        row({
+          sourceColumn: 6,
+          hotel: 'Hotel ' + i,
+          board: i % 2 ? 'BB' : 'ALL',
+          currencyCode: i % 3 ? 'USD' : 'EUR',
+        }),
+      ),
+    );
+    expect(packs).toHaveLength(1);
+    expect(packs[0]!.rows).toHaveLength(121);
+    for (const hotel of packs[0]!.rows)
+      expect(hotel.roomRates[0]!.occupancyRates[0]!.currencyCode).toBe(
+        hotel.currency,
+      );
+  });
   it('splits batches at 50 hotels and never drops later hotels', () => {
     const packs = build(
       Array.from({ length: 121 }, (_, n) => row({ hotel: `HOTEL ${n}` })),

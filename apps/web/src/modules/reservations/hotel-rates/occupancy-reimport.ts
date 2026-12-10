@@ -79,6 +79,7 @@ function mergeRow(previous: Row, incoming: Row): Row {
 export function planOccupancyReimport(
   incoming: readonly BulkPack[],
   existing: readonly PackDetail[],
+  columnImport = false,
 ) {
   const targets = new Map<string, PackDetail[]>();
   const originals = new Map<string, BulkPack & { expectedVersion: number }>();
@@ -107,6 +108,53 @@ export function planOccupancyReimport(
   const updates = new Map<string, ImportCommand>();
   const creates: ImportCommand[] = [];
   for (const pack of incoming) {
+    if (columnImport) {
+      const matches = existing.filter(
+        (p) =>
+          !p.archivedAt &&
+          !p.tourDepartureId &&
+          p.method === pack.method &&
+          p.branchId === pack.branchId &&
+          p.cityId === pack.cityId &&
+          p.checkIn === pack.checkIn &&
+          p.checkOut === pack.checkOut &&
+          p.rows.some(
+            (old) =>
+              pack.rows.some(
+                (row) =>
+                  row.hotelId === old.hotelId && row.brokerId === old.brokerId,
+              ) &&
+              old.roomRates.some((room) =>
+                room.occupancyRates?.some(
+                  (rate) => rate.exactStay && rate.manualPricing,
+                ),
+              ),
+          ),
+      );
+      if (matches.length > 1)
+        throw Error(
+          'برای این ستون چند بستهٔ قبلی وجود دارد؛ ابتدا بسته‌های همان ستون را یکپارچه کنید.',
+        );
+      const target = matches[0];
+      if (!target) creates.push({ body: pack });
+      else {
+        const body = structuredClone(originals.get(target.id)!);
+        for (const row of pack.rows) {
+          const index = body.rows.findIndex(
+            (old) => old.hotelId === row.hotelId,
+          );
+          if (index < 0) body.rows.push(row);
+          else {
+            const old = body.rows[index]!;
+            if (old.brokerId !== row.brokerId || old.currency !== row.currency)
+              throw Error('ارز یا کارگزار هتل با بستهٔ موجود متفاوت است.');
+            body.rows[index] = mergeRow(old, row);
+          }
+        }
+        updates.set(target.id, { id: target.id, body });
+      }
+      continue;
+    }
     const newRows: Row[] = [];
     for (const row of pack.rows) {
       const boards = new Set(
@@ -150,7 +198,8 @@ export function planOccupancyReimport(
   }
   for (const command of updates.values()) {
     if (
-      new TextEncoder().encode(JSON.stringify(command.body)).byteLength > 90000
+      new TextEncoder().encode(JSON.stringify(command.body)).byteLength >
+      1900000
     )
       throw Error(
         'حجم بسته پس از به‌روزرسانی بیش از حد مجاز است؛ ثبت انجام نشد.',

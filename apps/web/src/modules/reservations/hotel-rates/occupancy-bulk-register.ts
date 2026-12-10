@@ -199,16 +199,28 @@ export async function registerOccupancyBatch(input: {
   );
   onProgress('بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…');
   const directory = await loadPackDirectory(input.branchId, rateRequest);
+  const columnImport = input.rows.every(
+    (row) => row.sourceColumn !== undefined,
+  );
   const periods = new Set(
-    packs.map((p) => JSON.stringify([p.checkIn, p.checkOut, p.currency])),
+    packs.map((p) =>
+      JSON.stringify([p.checkIn, p.checkOut, columnImport ? null : p.currency]),
+    ),
   );
   const existing: PackDetail[] = [];
   for (const summary of directory.filter(
     (p) =>
+      !p.archivedAt &&
       p.cityId === input.cityId &&
       p.method === 'STAY' &&
       !p.tourDepartureId &&
-      periods.has(JSON.stringify([p.checkIn, p.checkOut, p.currency])),
+      periods.has(
+        JSON.stringify([
+          p.checkIn,
+          p.checkOut,
+          columnImport ? null : p.currency,
+        ]),
+      ),
   )) {
     const detail = await rateRequest<PackDetail>(
       `/packs/${encodeURIComponent(summary.id)}`,
@@ -226,7 +238,7 @@ export async function registerOccupancyBatch(input: {
       throw Error('بسته موجود حین بررسی تغییر کرد؛ دوباره تلاش کنید.');
     existing.push(detail);
   }
-  const commands = planOccupancyReimport(packs, existing);
+  const commands = planOccupancyReimport(packs, existing, columnImport);
   let saved = 0;
   let created = 0,
     updated = 0,
