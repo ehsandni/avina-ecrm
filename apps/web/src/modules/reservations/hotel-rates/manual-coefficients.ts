@@ -37,7 +37,7 @@ export const defaultCombinations = (): Combination[] => [
     label: 'کودک با تخت',
     adults: 0,
     childAges: [{ min: 6, maxExclusive: 12 }],
-    coefficient: '',
+    coefficient: '0',
     amountBasis: 'PERSON_NIGHT',
   },
   {
@@ -100,7 +100,7 @@ export function combinationsFromRates(rates: readonly HotelOccupancyRateV1[]) {
       )
       .map(({ amountBasis, ...c }) => ({
         ...c,
-        coefficient: '',
+        coefficient: c.id === 'child-bed' ? c.coefficient : '',
         ...(manual.every((r) => r.amountBasis) && amountBasis
           ? { amountBasis }
           : {}),

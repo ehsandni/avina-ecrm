@@ -15,17 +15,41 @@ describe('manual hotel combinations', () => {
       '2026-10-01',
       '2026-11-01',
     );
-  it('offers the standard room and supplement rows with optional factors blank', () => {
+  it('defaults child with bed to zero while extra bed remains blank', () => {
     expect(defaultCombinations().map((c) => c.label)).toEqual([
       'دو تخته',
       'یک تخته',
       'کودک با تخت',
       'تخت اضافه',
     ]);
-    expect(build()?.map((r) => r.amount)).toEqual(['100.00', '150.00']);
+    expect(build()?.map((r) => r.amount)).toEqual(['100.00', '150.00', '0.00']);
     expect(build()?.[0]?.manualPricing?.baseAmount).toBe('100');
     expect(build()?.[0]?.amountBasis).toBe('PERSON_NIGHT');
     expect(defaultCombinations()[0]?.coefficient).toBe('1');
+  });
+  it('defaults a missing child row to zero on reopen and preserves an explicitly saved child factor', () => {
+    const adultRates = buildManualRates(
+      defaultCombinations().slice(0, 2),
+      '100',
+      'EUR',
+      '2026-10-01',
+      '2026-11-01',
+    )!;
+    const reopened = combinationsFromRates(adultRates);
+    expect(reopened.find((c) => c.id === 'child-bed')?.coefficient).toBe('0');
+    expect(reopened.find((c) => c.id === 'extra-bed')?.coefficient).toBe('');
+    const rates = buildManualRates(
+      defaultCombinations().map((c) =>
+        c.id === 'child-bed' ? { ...c, coefficient: '0.6' } : c,
+      ),
+      '100',
+      'EUR',
+      '2026-10-01',
+      '2026-11-01',
+    )!;
+    expect(
+      combinationsFromRates(rates).find((c) => c.childAges.length)?.coefficient,
+    ).toBe('0.6');
   });
   it('restores metadata and exact children, ignoring invalid legacy coefficients', () => {
     const combinations = defaultCombinations().map((c) => ({

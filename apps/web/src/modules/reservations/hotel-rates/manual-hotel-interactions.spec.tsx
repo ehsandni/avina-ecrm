@@ -179,10 +179,12 @@ it('selects only the first room by default even when lookup initializes all empt
     [
       ['100.00', '100.00'],
       ['150.00', '150.00'],
+      ['0.00', '0.00'],
     ],
     [
       ['200.00', '200.00'],
       ['300.00', '300.00'],
+      ['0.00', '0.00'],
     ],
   ]);
 });
@@ -296,13 +298,14 @@ it('edits each room coefficient and child composition independently', () => {
     [
       ['200.00', '200.00'],
       ['300.00', '300.00'],
+      ['0.00', '0.00'],
     ],
   ]);
   expect(row.roomRates[0]!.occupancyRates![2]).toMatchObject({
     adults: 0,
     childAges: [{ min: 2, maxExclusive: 6 }],
   });
-  expect(row.roomRates[1]!.occupancyRates).toHaveLength(2);
+  expect(row.roomRates[1]!.occupancyRates).toHaveLength(3);
   input('ضریب ترکیب اتاق', '3', 3);
   expect(prices()[0]).toEqual([
     ['100.00', '100.00'],
@@ -312,6 +315,7 @@ it('edits each room coefficient and child composition independently', () => {
   expect(prices()[1]).toEqual([
     ['600.00', '600.00'],
     ['300.00', '300.00'],
+    ['0.00', '0.00'],
   ]);
 });
 
@@ -328,6 +332,7 @@ it('has no sale controls and preserves historical sale metadata when editing pur
     [
       ['150.00', '235.20'],
       ['225.00', '225.00'],
+      ['0.00', '0.00'],
     ],
   ]);
   expect(
@@ -339,7 +344,7 @@ it('has no sale controls and preserves historical sale metadata when editing pur
 
 it('saves the optional extra bed as a priced three-adult occupancy and restores it', () => {
   input('قیمت پایه Land', '100');
-  expect(row.roomRates[0]?.occupancyRates).toHaveLength(2);
+  expect(row.roomRates[0]?.occupancyRates).toHaveLength(3);
   input('ضریب تخت اضافه', '2.5');
   expect(row.roomRates[0]).toMatchObject({
     maxAdults: '3',
@@ -361,7 +366,7 @@ it('saves the optional extra bed as a priced three-adult occupancy and restores 
     row.roomRates[0]?.occupancyRates?.find((rate) => rate.adults === 3)?.amount,
   ).toBe('500.00');
   input('ضریب تخت اضافه', '');
-  expect(row.roomRates[0]?.occupancyRates).toHaveLength(2);
+  expect(row.roomRates[0]?.occupancyRates).toHaveLength(3);
 });
 
 it('restores different coefficients per room and keeps both after save/reopen', () => {
@@ -378,10 +383,12 @@ it('restores different coefficients per room and keeps both after save/reopen', 
     [
       ['150.00', '150.00'],
       ['225.00', '225.00'],
+      ['0.00', '0.00'],
     ],
     [
       ['600.00', '600.00'],
       ['300.00', '300.00'],
+      ['0.00', '0.00'],
     ],
   ]);
   expect(row.roomRates[1]!.occupancyRates).toEqual(saved[1]!.occupancyRates);
@@ -410,10 +417,14 @@ it('adds and removes compositions only in the associated room, including newly l
   ).toHaveLength(7);
   click('land', 'حذف ردیف');
   expect(prices()).toEqual([
-    [['150.00', '150.00']],
+    [
+      ['150.00', '150.00'],
+      ['0.00', '0.00'],
+    ],
     [
       ['200.00', '200.00'],
       ['300.00', '300.00'],
+      ['0.00', '0.00'],
     ],
   ]);
   expect(row.roomRates.map((r) => r.roomTypeId)).toEqual(['land', 'sea']);
