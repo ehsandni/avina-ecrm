@@ -280,7 +280,7 @@ it('downloads a bounded combined template when combined mode is enabled in the f
   const template = readFloatingWorkbook(
     await f.service.template('tour', actor, '3'),
   );
-  expect(template[1]?.[5]?.mergedRows).toEqual({ first: 2, last: 4 });
+  expect(template[1]?.[5]?.mergedRows).toBeUndefined();
   await expect(f.service.template('tour', actor, '11')).rejects.toThrow();
   await expect(
     f.service.template('tour', { ...actor, permissions: [] }, '3'),

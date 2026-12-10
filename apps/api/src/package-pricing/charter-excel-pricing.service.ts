@@ -304,6 +304,7 @@ export class CharterExcelPricingService {
       workbook,
       hotels,
       parsed.value,
+      options.combined,
     );
     const current = await this.latest(id);
     const preview: FloatingTourImportPreview = {

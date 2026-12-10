@@ -41,6 +41,7 @@ const digits = (s: string) =>
   );
 export type FloatingCell = {
   selectedHotelId?: string;
+  hotelParts?: FloatingCell[];
   value: string;
   format: string;
   numeric: boolean;
@@ -358,10 +359,29 @@ const hotelNamePairs = (value: string) =>
     ),
   );
 
+function combinedHotelParts(
+  cell: FloatingCell | undefined,
+  exactName: (name: string) => boolean,
+) {
+  if (
+    !cell ||
+    !/[/\r\n]/.test(cell.value) ||
+    exactName(floatingHotelKey(cell.value))
+  )
+    return undefined;
+  return (
+    cell.hotelParts ??
+    cell.value
+      .split(/\/|\r\n|[\r\n]/)
+      .map((value) => ({ ...cell, value: value.trim() }))
+  );
+}
+
 export function resolveFloatingHotelCells(
   workbook: FloatingCell[][],
   hotels: FloatingHotelReference[],
   selections: Record<string, string> = {},
+  combined = false,
 ): NonNullable<FloatingTourImportPreview['hotelMatches']> {
   const columns = (workbook[0] ?? []).flatMap((cell, index) =>
     /^hotel_name(?:_[12])?$/i.test(cell?.value.trim() ?? '') ? [index] : [],
@@ -381,49 +401,63 @@ export function resolveFloatingHotelCells(
     const cells = workbook[index]!;
     if (!cells.some((cell) => cell?.value)) continue;
     for (const column of columns) {
-      const cell = cells[column];
-      const row = index + 1;
-      const key = `${row}:${column + 1}`;
-      const name = cell?.value.trim() ?? '';
-      const normalized = floatingHotelKey(name);
-      if (normalized && exactCounts.get(normalized) === 1) continue;
-      let candidates = suggestions.get(normalized);
-      if (!candidates) {
-        const pairs = hotelNamePairs(normalized);
-        candidates = directory
-          .map((hotel) => ({
-            id: hotel.id,
-            name: hotel.name,
-            score: Math.max(
-              0,
-              ...hotel.names.map(({ name, pairs: reference }) => {
-                if (name === normalized) return 1;
-                let overlap = 0;
-                for (const pair of reference) if (pairs.has(pair)) overlap++;
-                return (2 * overlap) / (pairs.size + reference.size || 1);
-              }),
-            ),
-          }))
-          .sort(
-            (a, b) =>
-              b.score - a.score ||
-              a.name.localeCompare(b.name) ||
-              a.id.localeCompare(b.id),
-          )
-          .slice(0, 3)
-          .map(({ id, name }) => ({ id, name }));
-        suggestions.set(normalized, candidates);
+      const original = cells[column];
+      const split =
+        combined &&
+        workbook[0]?.[column]?.value.trim().toLowerCase() === 'hotel_name'
+          ? combinedHotelParts(original, (name) => exactCounts.has(name))
+          : undefined;
+      if (split && (split.length > 10 || split.some((part) => !part.value)))
+        return fail(`Row ${index + 1}: نام هتل‌های ترکیب را بررسی کنید.`);
+      if (original && split) original.hotelParts = split;
+      for (const [part, cell] of (split ?? [original]).entries()) {
+        const row = index + 1;
+        const key = split
+          ? `${row}:${column + 1}:${part + 1}`
+          : `${row}:${column + 1}`;
+        const name = cell?.value.trim() ?? '';
+        const normalized = floatingHotelKey(name);
+        if (normalized && exactCounts.get(normalized) === 1) continue;
+        let candidates = suggestions.get(normalized);
+        if (!candidates) {
+          const pairs = hotelNamePairs(normalized);
+          candidates = directory
+            .map((hotel) => ({
+              id: hotel.id,
+              name: hotel.name,
+              score: Math.max(
+                0,
+                ...hotel.names.map(({ name, pairs: reference }) => {
+                  if (name === normalized) return 1;
+                  let overlap = 0;
+                  for (const pair of reference) if (pairs.has(pair)) overlap++;
+                  return (2 * overlap) / (pairs.size + reference.size || 1);
+                }),
+              ),
+            }))
+            .sort(
+              (a, b) =>
+                b.score - a.score ||
+                a.name.localeCompare(b.name) ||
+                a.id.localeCompare(b.id),
+            )
+            .slice(0, 3)
+            .map(({ id, name }) => ({ id, name }));
+          suggestions.set(normalized, candidates);
+        }
+        const selected = selections[key];
+        if (selected && candidates.some(({ id }) => id === selected)) {
+          const resolved = {
+            value: '',
+            format: '',
+            numeric: false,
+            ...cell,
+            selectedHotelId: selected,
+          };
+          if (split) split[part] = resolved;
+          else cells[column] = resolved;
+        } else issues.push({ key, row, name, candidates });
       }
-      const selected = selections[key];
-      if (selected && candidates.some(({ id }) => id === selected)) {
-        cells[column] = {
-          value: '',
-          format: '',
-          numeric: false,
-          ...cell,
-          selectedHotelId: selected,
-        };
-      } else issues.push({ key, row, name, candidates });
     }
   }
   return issues;
@@ -467,26 +501,35 @@ export function parseFloatingRows(
     if (!headers.includes(h)) return fail(`Missing Excel column: ${h}`);
   if (new Set(headers.filter(Boolean)).size !== headers.filter(Boolean).length)
     return fail('ستون تکراری در فایل مجاز نیست.');
-  if (
-    options.combined &&
-    workbook
-      .slice(1)
-      .some((row) =>
-        ['dbl', 'sgl', 'extra', 'chd w bed', 'child no bed', 'infant'].some(
-          (key) =>
-            hasPrice(row[headers.indexOf(key)]) &&
-            row[headers.indexOf(key)]?.mergedRows,
-        ),
-      )
-  )
-    return parseMergedFloatingRows(
-      workbook,
-      headers,
-      options,
-      tour,
-      hotels,
-      previous,
+  if (options.combined) {
+    const names = new Set(hotels.flatMap(hotelNames));
+    const hotelColumn = headers.indexOf('hotel_name');
+    const partsFor = (row: FloatingCell[]) =>
+      combinedHotelParts(row[hotelColumn], (name) => names.has(name));
+    const priceColumns = [
+      'dbl',
+      'sgl',
+      'extra',
+      'chd w bed',
+      'child no bed',
+      'infant',
+    ].map((key) => headers.indexOf(key));
+    const hasMergedPrices = workbook.some((row) =>
+      priceColumns.some((col) => hasPrice(row[col]) && row[col]?.mergedRows),
     );
+    if (hasMergedPrices || workbook.slice(1).some(partsFor))
+      return parseGroupedFloatingRows(
+        workbook,
+        headers,
+        options,
+        tour,
+        hotels,
+        previous,
+        partsFor,
+        priceColumns,
+        hasMergedPrices,
+      );
+  }
   const rows: FloatingTourSaleRow[] = [];
   const duplicate = new Set<string>();
   const errors: string[] = [];
@@ -648,14 +691,17 @@ function combineConfiguredRows(
   };
 }
 
-/** Excel's actual price merge defines the package, independently of row count. */
-function parseMergedFloatingRows(
+/** A compact hotel cell or a vertical price merge defines a single package. */
+function parseGroupedFloatingRows(
   workbook: FloatingCell[][],
   headers: string[],
   options: FloatingTourImportOptions,
   tour: TourPackageInputV1,
   hotels: FloatingHotelReference[],
   previous: FloatingTourSaleRow[],
+  partsFor: (row: FloatingCell[]) => FloatingCell[] | undefined,
+  priceColumns: number[],
+  hasMergedPrices: boolean,
 ): FloatingTourSaleRow[] {
   const definitions = tour.details?.destinations ?? [];
   if (
@@ -669,14 +715,8 @@ function parseMergedFloatingRows(
   const result: FloatingTourSaleRow[] = [];
   const errors: string[] = [];
   const identities = new Set<string>();
-  const priceColumns = [
-    'dbl',
-    'sgl',
-    'extra',
-    'chd w bed',
-    'child no bed',
-    'infant',
-  ].map((key) => headers.indexOf(key));
+  const hotelColumn = headers.indexOf('hotel_name');
+  const stopCount = options.destinationNights?.length ?? definitions.length;
   for (let index = 1; index < workbook.length; index++) {
     const source = workbook[index]!;
     if (!source.some((cell) => cell?.value)) continue;
@@ -688,29 +728,58 @@ function parseMergedFloatingRows(
         )
         .filter((range) => range !== undefined);
       const range = ranges[0];
-      if (
-        !range ||
-        range.first !== index + 1 ||
-        range.last - range.first + 1 !==
-          (options.destinationNights?.length ?? definitions.length) ||
-        ranges.some(
-          (other) => other.first !== range.first || other.last !== range.last,
+      const parts = partsFor(source);
+      const cells: FloatingCell[][] = [];
+      const numbers: number[] = [];
+      if (parts) {
+        if (
+          range ||
+          parts.length !== stopCount ||
+          parts.some((part) => !part.value)
         )
-      )
-        return fail(
-          `Row ${index + 1}: ادغام قیمت‌ها باید تمام اقامت‌های همین ترکیب را پوشش دهد.`,
-        );
-      lastIndex = range.last - 1;
+          return fail(
+            `Row ${index + 1}: تعداد نام هتل‌ها باید با تعداد اقامت‌ها برابر باشد و قیمت ترکیب در همین ردیف وارد شود.`,
+          );
+        for (const part of parts) {
+          const entry = source.slice();
+          entry[hotelColumn] = part;
+          cells.push(entry);
+          numbers.push(index + 1);
+        }
+      } else {
+        if (
+          (hasMergedPrices && !range) ||
+          (range &&
+            (range.first !== index + 1 ||
+              range.last - range.first + 1 !== stopCount ||
+              ranges.some(
+                (other) =>
+                  other.first !== range.first || other.last !== range.last,
+              )))
+        )
+          return fail(
+            `Row ${index + 1}: ادغام قیمت‌ها باید تمام اقامت‌های همین ترکیب را پوشش دهد.`,
+          );
+        for (
+          let i = index;
+          i < workbook.length && cells.length < stopCount;
+          i++
+        ) {
+          const entry = workbook[i]!;
+          if (!entry.some((cell) => cell?.value)) continue;
+          if (partsFor(entry)) break;
+          cells.push(entry);
+          numbers.push(i + 1);
+          lastIndex = i;
+        }
+      }
       const members = parseFloatingRows(
-        [workbook[0]!, ...workbook.slice(index, range.last)],
+        [workbook[0]!, ...cells],
         { ...options, combined: false },
         tour,
         hotels,
         previous,
-        Array.from(
-          { length: range.last - index },
-          (_, offset) => index + offset + 1,
-        ),
+        numbers,
       );
       const first = members[0]!;
       if (options.destinationNights) {
@@ -724,9 +793,11 @@ function parseMergedFloatingRows(
         identities.add(key);
         result.push({
           ...combined,
-          sourceRows: members.flatMap((member) => member.sourceRows),
+          sourceRows: [
+            ...new Set(members.flatMap((member) => member.sourceRows)),
+          ],
         });
-        index = range.last - 1;
+        index = lastIndex;
         continue;
       }
       if (
@@ -756,9 +827,11 @@ function parseMergedFloatingRows(
       result.push({
         ...first,
         stays,
-        sourceRows: members.flatMap((member) => member.sourceRows),
+        sourceRows: [
+          ...new Set(members.flatMap((member) => member.sourceRows)),
+        ],
       });
-      index = range.last - 1;
+      index = lastIndex;
     } catch (error) {
       if (!(error instanceof BadRequestException)) throw error;
       errors.push(error.message);

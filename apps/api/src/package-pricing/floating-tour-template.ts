@@ -26,7 +26,7 @@ const xml = (value: string) =>
 const cell = (column: number, row: number, value: string, style: number) =>
   `<c r="${String.fromCharCode(65 + column)}${row}" s="${style}" t="inlineStr"><is><t>${xml(value)}</t></is></c>`;
 
-/** Blank merged inputs match the selected itinerary; they contain no sale data. */
+/** Blank unmerged inputs match the selected itinerary; they contain no sale data. */
 export function buildFloatingTourTemplate(
   tour: TourPackageInputV1,
   destinationCount?: number,
@@ -45,23 +45,15 @@ export function buildFloatingTourTemplate(
     const row = index + 2;
     return `<row r="${row}" ht="28" customHeight="1">${selectedColumns.map((_, column) => cell(column, row, '', 2)).join('')}</row>`;
   }).join('');
-  const ranges =
-    count > 1
-      ? [
-          ...(charter ? [] : [0]),
-          ...selectedColumns
-            .map((_, index) => index)
-            .filter((index) => index >= selectedColumns.indexOf('DBL')),
-        ].map(
-          (column) =>
-            `<mergeCell ref="${String.fromCharCode(65 + column)}2:${String.fromCharCode(65 + column)}${count + 1}"/>`,
-        )
-      : [];
   const guide = [
     'نام برگه قیمت تور و عنوان ستون‌ها را تغییر ندهید.',
-    'نام هتل، نوع اتاق و خدمات هر اقامت را در یک ردیف، به ترتیب مقصدهای تور وارد کنید.',
-    'در تور ترکیبی، قیمت کل ترکیب را فقط یک‌بار در سلول ادغام‌شده بنویسید؛ قیمت هر اقامت جدا نیست.',
-    'برای ترکیب جدید، تمام ردیف‌های ترکیب و ادغام سلول‌های آن را کپی کنید.',
+    ...(count > 1
+      ? [
+          'نام هتل‌ها را به ترتیب اقامت در ستون hotel_name با / یا Alt+Enter جدا کنید.',
+          'قیمت کل ترکیب را یک‌بار در همان ردیف وارد کنید. نوع اتاق و خدمات این ردیف برای همهٔ اقامت‌ها استفاده می‌شود.',
+          'برای اتاق یا خدمات متفاوت، هر هتل را در یک ردیف بنویسید و سلول‌های قیمت مشترک را ادغام کنید.',
+        ]
+      : ['نام هتل، نوع اتاق و خدمات را در یک ردیف وارد کنید.']),
     charter
       ? 'تاریخ حرکت از بلیت نوبت چارتر خوانده می‌شود؛ ستون departure_date در فایل قدیمی نادیده گرفته می‌شود.'
       : 'تاریخ حرکت مانند 2027-01-12 یا 1405/10/22 است؛ در حالت ویژه ماه خالی بماند.',
@@ -84,13 +76,7 @@ export function buildFloatingTourTemplate(
       '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     'xl/styles.xml':
       '<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Tahoma"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Tahoma"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF163B70"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>',
-    'xl/worksheets/sheet1.xml': sheet(
-      header + rows,
-      ranges.length
-        ? `<mergeCells count="${ranges.length}">${ranges.join('')}</mergeCells>`
-        : '',
-      !charter,
-    ),
+    'xl/worksheets/sheet1.xml': sheet(header + rows, '', !charter),
     'xl/worksheets/sheet2.xml': sheet(
       guide
         .map(

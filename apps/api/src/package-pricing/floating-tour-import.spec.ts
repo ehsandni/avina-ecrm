@@ -106,6 +106,39 @@ it('reports invalid Excel rows together and preserves their original numbers', (
     /Row 2: نام هتل[^\n]*\nRow 4: تاریخ حرکت/,
   );
 });
+it.each([' / ', '\n', '\r\n'])(
+  'imports one unmerged row for a combined stay using %j',
+  (separator) => {
+    const refs = [...hotels, { id: 'h2', name: 'Hotel Two', cityId: 'city2' }];
+    const workbook = book({
+      hotel_name: ['Hotel One', 'Hotel Twwo'].join(separator),
+    });
+    const [issue] = resolveFloatingHotelCells(workbook, refs, {}, true);
+    expect(issue).toMatchObject({ name: 'Hotel Twwo', row: 2 });
+    expect(
+      resolveFloatingHotelCells(workbook, refs, { [issue!.key]: 'h2' }, true),
+    ).toEqual([]);
+    const opts = { ...options, combined: true, destinationNights: [3, 4] };
+    const [result] = parseFloatingRows(workbook, opts, tour, refs);
+    expect(result?.sourceRows).toEqual([2]);
+    expect(result?.stays.map((s) => [s.hotelId, s.nights])).toEqual([
+      ['h1', 3],
+      ['h2', 4],
+    ]);
+    expect(result?.prices.double).toEqual([
+      { currency: 'EUR', amount: '300' },
+      { currency: 'IRR', amount: '500000000' },
+    ]);
+    expect(() =>
+      parseFloatingRows(
+        workbook,
+        { ...opts, destinationNights: [2, 2, 3] },
+        tour,
+        refs,
+      ),
+    ).toThrow('Row 2');
+  },
+);
 it('infers three destination cities from Excel hotels and assigns form nights without changing the saved route', () => {
   const refs = [1, 2, 3].map((n) => ({
     id: `h${n}`,
@@ -195,7 +228,7 @@ it('uses the configured destination count for merged Excel groups', () => {
       4,
     ),
   );
-  expect(template[1]?.[5]?.mergedRows).toEqual({ first: 2, last: 5 });
+  expect(template[1]?.[5]?.mergedRows).toBeUndefined();
 });
 it('reads the actual customer template, keeping guide content out of data', () => {
   expect(
@@ -529,7 +562,18 @@ function mergedWorkbook(
   );
   return zipSync({
     ...files,
-    'xl/worksheets/sheet1.xml': strToU8(transform(sheet)),
+    'xl/worksheets/sheet1.xml': strToU8(
+      transform(
+        sheet.replace(
+          '</worksheet>',
+          '<mergeCells count="10">' +
+            ['A', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N']
+              .map((col) => `<mergeCell ref="${col}2:${col}4"/>`)
+              .join('') +
+            '</mergeCells></worksheet>',
+        ),
+      ),
+    ),
   });
 }
 it('downloads a three-stay template and imports merged prices once for the whole itinerary', () => {

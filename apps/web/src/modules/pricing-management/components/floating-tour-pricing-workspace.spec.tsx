@@ -120,7 +120,7 @@ it('requires an explicitly entered night count before enabling the Excel picker'
   ).toContain('readOnly=""');
   expect(html).toContain('دانلود قالب قیمت تور');
   expect(html).toContain('/api/v1/sales/pricing/floating-tours/tour/template');
-  expect(html).toContain('قیمت مشترک را در سلول ادغام‌شده وارد کنید');
+  expect(html).toContain('Alt+Enter');
   expect(html).not.toContain('دو ردیف پشت‌سرهم');
   expect(
     html.match(/<input[^>]*aria-label="فایل قیمت تور"[^>]*>/)?.[0],

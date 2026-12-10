@@ -407,13 +407,10 @@ it('stores combined city stays from Excel with each configured night count and t
   const generated = unzipSync(await f.service.template(tour.id, actor, '2'));
   let generatedSheet = strFromU8(generated[key]!);
   for (const [ref, value] of Object.entries({
-    A2: 'Hotel One',
+    A2: 'Hotel One&#10;Hotel Two',
     C2: 'STD',
     D2: 'BB',
     E2: '100 EUR',
-    A3: 'Hotel Two',
-    C3: 'STD',
-    D3: 'BB',
   })) {
     generatedSheet = generatedSheet.replace(
       new RegExp('(<c r="' + ref + '"[^>]*><is><t>).*?(</t></is></c>)'),
@@ -429,6 +426,7 @@ it('stores combined city stays from Excel with each configured night count and t
     options,
   );
   expect(generatedPreview.rows).toHaveLength(1);
+  expect(generatedPreview.rows[0]!.sourceRows).toEqual([2]);
   expect(generatedPreview.rows[0]!.prices.double).toEqual([
     { currency: 'EUR', amount: '100' },
   ]);
