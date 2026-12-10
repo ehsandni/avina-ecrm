@@ -11250,3 +11250,5 @@ The hotel matrix template uses a fixed left-to-right layout, left-aligned text, 
 Bulk hotel import now selects the first workbook tab. Its preview shows the original hotel/date matrix and per-person nightly amounts. Same-name active room types reuse the hotel-linked record before a deterministic fallback; existing records and room links remain intact.
 
 - Manual tour pricing exposes a configurable total for child without bed and labels the infant field as «نوزاد». The published catalog and authoritative booking quote use these saved supplements when an explicit hotel tariff is absent.
+
+PC-A 1210: Sales package catalog supports a double with one infant and one child using either published child tariff.

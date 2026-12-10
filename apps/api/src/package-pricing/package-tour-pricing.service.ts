@@ -52,7 +52,11 @@ import {
   type TourRoomCurrencyAmount,
 } from '@nora/contracts';
 import { DatabaseService } from '../database/database.service';
-import { passengerRate, type PassengerRate } from './passenger-rates';
+import {
+  passengerRate,
+  subtractPassengerAmounts,
+  type PassengerRate,
+} from './passenger-rates';
 import { charterPassengerRates } from './charter-passenger-rates';
 import { PackagePricingService } from './package-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
@@ -405,6 +409,13 @@ export class PackageTourPricingService {
       }));
       const hotelOnlyDoubles = new Set<string>();
       const doubleSales = new Map<string, PackagePublishedSaleV1>();
+      const groupSales = new Map<string, PackagePublishedSaleV1[]>();
+      const addSale = (group: string, sale: PackagePublishedSaleV1) => {
+        data.push(sale);
+        const rows = groupSales.get(group) ?? [];
+        rows.push(sale);
+        groupSales.set(group, rows);
+      };
       const hotelCompanions = new Map<
         string,
         Set<'infant' | 'childWithoutBed'>
@@ -617,7 +628,7 @@ export class PackageTourPricingService {
             },
           });
         } else {
-          data.push(sale);
+          addSale(group, sale);
           if (identity.adults === 2 && !identity.childAges.length)
             doubleSales.set(group, sale);
         }
@@ -625,7 +636,10 @@ export class PackageTourPricingService {
       for (const { group, sale } of supplements) {
         const double = doubleSales.get(group);
         if (double)
-          data.push({ ...sale, prices: publishedSaleTotals([double, sale]) });
+          addSale(group, {
+            ...sale,
+            prices: publishedSaleTotals([double, sale]),
+          });
       }
       // Website and booking use the same published quote, even when the
       // operator set a package supplement without a corresponding hotel tariff.
@@ -657,7 +671,7 @@ export class PackageTourPricingService {
           )
             continue;
           const prices = publishedSaleTotals([{ prices: [field] }]);
-          data.push({
+          addSale(group, {
             ...double,
             roomCode: packageRoomCode({
               ...identity,
@@ -681,6 +695,44 @@ export class PackageTourPricingService {
               flight: [],
               total: prices,
             });
+        }
+      }
+      for (const [group, double] of doubleSales) {
+        if (!hotelOnlyDoubles.has(group)) continue;
+        const rooms = groupSales.get(group)!.filter((row) => !row.stays);
+        const existing = new Set(rooms.map((room) => room.roomCode));
+        const companions = rooms.flatMap((sale) => {
+          const identity = packageRoomIdentity(sale.roomCode)!;
+          const [band] = identity.childAges;
+          return identity.adults === 2 &&
+            identity.childAges.length === 1 &&
+            band
+            ? [{ sale, identity, band }]
+            : [];
+        });
+        for (const infant of companions.filter(
+          (r) => r.band.maxExclusive <= 2,
+        )) {
+          const supplement = subtractPassengerAmounts(
+            infant.sale.prices,
+            double.prices,
+          );
+          if (!supplement) continue;
+          for (const child of companions.filter(
+            (r) => r.band.min >= 2 && r.band.maxExclusive <= 12,
+          )) {
+            const roomCode = packageRoomCode({
+              ...child.identity,
+              childAges: [infant.band, child.band],
+            });
+            if (existing.has(roomCode)) continue;
+            existing.add(roomCode);
+            data.push({
+              ...child.sale,
+              roomCode,
+              prices: publishedSaleTotals([child.sale, { prices: supplement }]),
+            });
+          }
         }
       }
       const doubles = new Map(
