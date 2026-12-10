@@ -445,6 +445,20 @@ export function peopleCreateInput(
     ...(v.gender ? { gender: v.gender as 'M' | 'F' } : {}),
   };
 }
+export function adultBirthDateLimit(state: SalesFormState, key: string) {
+  if (key === 'primary' || bookedSlotCategory(state, key) !== 'ADT')
+    return undefined;
+  const reference = salesTravelDate(state) || tehranToday();
+  const year = Number(reference.slice(0, 4)) - 12;
+  const monthDay = reference.slice(5, 10);
+  const limit = year + '-' + monthDay;
+  // February 29 has no counterpart in a non-leap birth year.
+  return monthDay === '02-29' &&
+    new Date(limit + 'T00:00:00Z').getUTCMonth() !== 1
+    ? year + '-02-28'
+    : limit;
+}
+
 export function validateSalesPeopleDraft(
   state: SalesFormState,
   draft: SalesPeopleDraft,
@@ -485,6 +499,9 @@ export function validateSalesPeopleDraft(
       throw new Error(
         `${label}: نتیجه ثبت قبلی نیازمند بررسی است؛ پرونده موجود را انتخاب کنید.`,
       );
+    const latestBirthDate = adultBirthDateLimit(state, key);
+    if (latestBirthDate && row.values.birthDate > latestBirthDate)
+      throw new Error(label + ': سن مسافر بزرگسال باید حداقل ۱۲ سال باشد.');
     validatePassport(row);
     if (international && key !== 'primary') {
       const v = row.values;
