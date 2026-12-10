@@ -703,7 +703,7 @@ it.each([false, true])(
         startsOn: '2099-10-01',
         endsOn: '2099-10-04',
         package: { name: 'Synthetic tour', hotelIds: ['hotel'] },
-      } as SalesFormState['tour'],
+      } as unknown as SalesFormState['tour'],
       hotel: {
         ...emptySalesForm.hotel,
         hotelId: 'hotel',
@@ -754,7 +754,7 @@ it.each([true, false])(
         id: 'tour',
         startsOn: '2099-10-01',
         package: { name: 'Synthetic tour', hotelIds: [], insuranceId: 'plan' },
-      } as SalesFormState['tour'],
+      } as unknown as SalesFormState['tour'],
       insurancePlan: {
         id: matching ? 'plan' : 'different',
         name: 'Synthetic plan',
