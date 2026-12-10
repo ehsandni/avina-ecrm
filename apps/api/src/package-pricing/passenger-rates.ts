@@ -18,8 +18,8 @@ export type PassengerRate = {
 type RateInput = Omit<PassengerRate, 'hotel' | 'flight' | 'total'>;
 
 export function subtractPassengerAmounts(
-  value: Money[],
-  base: Money[],
+  value: readonly Money[],
+  base: readonly Money[],
   divisor = 1,
 ): Money[] | null {
   const amounts = new Map<string, Prisma.Decimal>();
