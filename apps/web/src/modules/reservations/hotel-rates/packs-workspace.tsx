@@ -1145,7 +1145,9 @@ export function HotelRatePacksWorkspace({
                         (room) =>
                           room.occupancyRates &&
                           !room.occupancyRates.some(
-                            (rate) => rate.manualPricing,
+                            (rate) =>
+                              rate.manualPricing ||
+                              rate.amountBasis === 'PERSON_STAY',
                           ),
                       )
                       .map((room) => (
