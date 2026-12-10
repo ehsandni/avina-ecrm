@@ -69,6 +69,7 @@ export function CustomerDateField({
   initialOpen = false,
   compact = false,
   allowTyping = false,
+  maxDate,
   minDate,
 }: {
   id: string;
@@ -81,6 +82,7 @@ export function CustomerDateField({
   initialOpen?: boolean;
   compact?: boolean;
   allowTyping?: boolean;
+  maxDate?: string | undefined;
   minDate?: string | undefined;
 }) {
   const [typed, setTyped] = useState('');
@@ -92,10 +94,11 @@ export function CustomerDateField({
   const [open, setOpen] = useState(initialOpen);
   const [calendarView, setCalendarView] =
     useState<CustomerCalendarView>('days');
+  const anchor = maxDate && (!value || value > maxDate) ? maxDate : value;
   const selected = useMemo(
     () =>
-      mode === 'persian' ? currentPersianParts(value) : gregorianParts(value),
-    [mode, value],
+      mode === 'persian' ? currentPersianParts(anchor) : gregorianParts(anchor),
+    [mode, anchor],
   );
   const [view, setView] = useState({
     year: selected.year,
@@ -158,6 +161,7 @@ export function CustomerDateField({
   }, [compact, open, disabled]);
 
   function selectDate(nextValue: string) {
+    if (nextValue && maxDate && nextValue > maxDate) return;
     if (nextValue && minDate && nextValue < minDate) return;
     setTyping(false);
     setDateError(false);
@@ -173,8 +177,8 @@ export function CustomerDateField({
       onChange={(nextMode) => {
         const nextSelected =
           nextMode === 'persian'
-            ? currentPersianParts(value)
-            : gregorianParts(value);
+            ? currentPersianParts(anchor)
+            : gregorianParts(anchor);
         setView({ year: nextSelected.year, month: nextSelected.month });
         setCalendarView('days');
         setTyping(false);
@@ -238,9 +242,15 @@ export function CustomerDateField({
                   setTyped(text);
                   setTyping(true);
                   const iso = parseTypedCustomerDate(text, mode);
-                  const valid = Boolean(iso && (!minDate || iso >= minDate));
+                  const valid = Boolean(
+                    iso &&
+                    (!minDate || iso >= minDate) &&
+                    (!maxDate || iso <= maxDate),
+                  );
                   setDateError(Boolean(text) && !valid);
-                  onChange(valid ? iso! : '');
+                  onChange(
+                    iso && maxDate && iso > maxDate ? iso : valid ? iso! : '',
+                  );
                   requestAnimationFrame(() => {
                     if (document.activeElement === input)
                       input.setSelectionRange(caret, caret);
@@ -395,7 +405,10 @@ export function CustomerDateField({
                               day.iso === today &&
                               'border border-primary text-primary',
                           )}
-                          disabled={Boolean(minDate && day.iso < minDate)}
+                          disabled={Boolean(
+                            (minDate && day.iso < minDate) ||
+                            (maxDate && day.iso > maxDate),
+                          )}
                           key={day.iso}
                           onClick={() => {
                             selectDate(day.iso);
@@ -461,6 +474,7 @@ export function CustomerDateField({
               )}
               <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
                 <Button
+                  disabled={Boolean(maxDate && today > maxDate)}
                   onClick={() => {
                     selectDate(today);
                   }}

@@ -33,6 +33,7 @@ import {
 } from '../model/sales-form';
 import {
   initialSalesPeopleDraft,
+  adultBirthDateLimit,
   bookedSlotCategory,
   passengerSlotKeys,
   peopleRow,
@@ -374,6 +375,7 @@ export function SalesPeopleSheet({
         : `مسافر ${(slots.indexOf(key) + 1).toLocaleString('fa-IR')}`;
     return {
       key: 'sales-entry-' + key,
+      maxBirthDate: adultBirthDateLimit(state, key),
       label,
       labelAction: passportIdentity && !row.person && (
         <PassportScan
@@ -425,7 +427,7 @@ export function SalesPeopleSheet({
           {key !== 'primary' ? (
             <p className="text-primary">
               {salesPassengerAgeLabel(
-                travelDate ? row.values.birthDate : '',
+                '',
                 travelDate,
                 bookedSlotCategory(state, key),
               )}

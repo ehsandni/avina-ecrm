@@ -57,6 +57,15 @@ const filled = (): SalesPeopleDraft => ({
     ),
   ),
 });
+it('enforces twelve completed years on the travel date for each adult slot', () => {
+  const draft = filled();
+  draft.rows.p0!.values.birthDate = '2014-10-01';
+  expect(() => validateSalesPeopleDraft(state, draft)).not.toThrow();
+  draft.rows.p0!.values.birthDate = '2014-10-02';
+  draft.rows.p2!.values.birthDate = '1990-01-01';
+  expect(() => validateSalesPeopleDraft(state, draft)).toThrow('۱۲ سال');
+});
+
 const detail = (id: string, input: Partial<CustomerDetail> = {}) =>
   ({
     id,

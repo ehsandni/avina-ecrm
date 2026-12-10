@@ -64,6 +64,7 @@ export interface CustomerEntryRow {
     >;
   readOnly?: boolean;
   editableFields?: readonly EntryField[];
+  maxBirthDate?: string | undefined;
   labelAction?: ReactNode;
   actions?: ReactNode;
   onChange: (field: EntryField, value: string) => void;
@@ -409,6 +410,11 @@ export function CustomerEntrySheet({
                         field === 'passportExpiryDate' ? (
                         <div className="relative">
                           <CustomerDateField
+                            maxDate={
+                              field === 'birthDate'
+                                ? row.maxBirthDate
+                                : undefined
+                            }
                             allowTyping={salesDatePolicy}
                             minDate={
                               salesDatePolicy && field === 'passportExpiryDate'
