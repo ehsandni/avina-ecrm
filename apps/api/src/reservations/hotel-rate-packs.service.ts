@@ -620,7 +620,7 @@ export class HotelRatePacksService {
           city: { select: { name: true } },
           sourcePeriods: { select: { sourceBatchId: true } },
         },
-        orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+        orderBy: [{ checkIn: 'asc' }, { checkOut: 'asc' }, { id: 'asc' }],
         skip: (page - 1) * 50,
         take: 50,
       }),
