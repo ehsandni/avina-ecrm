@@ -497,6 +497,29 @@ it('publishes the two configured companion fields as bookable per-passenger rate
       { currencyCode: 'IRR', amount: String(1000000000 + Number(amount)) },
     ]);
   }
+  const mixed = data.filter(
+    (sale) => packageRoomIdentity(sale.roomCode)?.childAges.length === 2,
+  );
+  expect(mixed).toHaveLength(2);
+  for (const sale of mixed) {
+    const identity = packageRoomIdentity(sale.roomCode)!;
+    expect(identity.adults).toBe(2);
+    expect(identity.childAges).toEqual([
+      { min: 0, maxExclusive: 2 },
+      { min: 2, maxExclusive: 12 },
+    ]);
+    const child = data.find(
+      (row) =>
+        row.roomCode ===
+        packageRoomCode({ ...identity, childAges: [identity.childAges[1]!] }),
+    )!;
+    expect(sale.prices).toEqual(
+      publishedSaleTotals([
+        child,
+        { prices: [{ currencyCode: 'IRR', amount: '59900000' }] },
+      ]),
+    );
+  }
   expect((await f.service.saleCatalog('tour', actor)).data).toEqual(data);
 });
 

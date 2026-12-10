@@ -17,7 +17,11 @@ export type PassengerRate = {
 };
 type RateInput = Omit<PassengerRate, 'hotel' | 'flight' | 'total'>;
 
-function subtract(value: Money[], base: Money[], divisor = 1): Money[] | null {
+export function subtractPassengerAmounts(
+  value: readonly Money[],
+  base: readonly Money[],
+  divisor = 1,
+): Money[] | null {
   const amounts = new Map<string, Prisma.Decimal>();
   for (const p of value)
     amounts.set(
@@ -45,13 +49,17 @@ export function passengerRate(
   base?: { hotel: Money[]; flight: Money[] },
   divisor = 1,
 ): PassengerRate | null {
-  const hotelPart = subtract(hotel, base?.hotel ?? [], divisor);
-  const flightPart = subtract(flight, base?.flight ?? [], divisor);
+  const hotelPart = subtractPassengerAmounts(hotel, base?.hotel ?? [], divisor);
+  const flightPart = subtractPassengerAmounts(
+    flight,
+    base?.flight ?? [],
+    divisor,
+  );
   if (!hotelPart || !flightPart) return null;
   return {
     ...info,
     hotel: hotelPart,
     flight: flightPart,
-    total: subtract([...hotelPart, ...flightPart], [])!,
+    total: subtractPassengerAmounts([...hotelPart, ...flightPart], [])!,
   };
 }
