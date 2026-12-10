@@ -1,4 +1,9 @@
 {
+  "توتال": "Total",
+  "قیمت توتال": "Total price",
+  "ویرایش قیمت توتال": "Edit total price",
+  "نرخ توتال باید برای کل بازه و بدون ضرایب ثبت شود.": "Enter the total rate for the entire stay without coefficients.",
+  ": سن مسافر بزرگسال باید حداقل ۱۲ سال باشد.": ": An adult passenger must be at least 12 years old.",
   "· پیش‌نویس قیمت": "· Pricing draft",
   "· قیمت اکسل چارتر": "· Charter Excel price",
   "· قیمت قابل تعدیل ندارد": "· No eligible sale price",

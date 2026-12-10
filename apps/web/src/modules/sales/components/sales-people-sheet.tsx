@@ -427,7 +427,7 @@ export function SalesPeopleSheet({
           {key !== 'primary' ? (
             <p className="text-primary">
               {salesPassengerAgeLabel(
-                '',
+                travelDate ? row.values.birthDate : '',
                 travelDate,
                 bookedSlotCategory(state, key),
               )}
