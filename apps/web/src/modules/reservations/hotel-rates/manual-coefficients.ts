@@ -98,7 +98,7 @@ export function combinationsFromRates(rates: readonly HotelOccupancyRateV1[]) {
       )
       .map(({ amountBasis, ...c }) => ({
         ...c,
-        coefficient: '',
+        coefficient: c.id === 'child-bed' ? c.coefficient : '',
         ...(manual.every((r) => r.amountBasis) && amountBasis
           ? { amountBasis }
           : {}),
