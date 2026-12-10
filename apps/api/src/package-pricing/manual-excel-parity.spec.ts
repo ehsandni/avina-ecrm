@@ -498,7 +498,9 @@ it('publishes the two configured companion fields as bookable per-passenger rate
     ]);
   }
   const mixed = data.filter(
-    (sale) => packageRoomIdentity(sale.roomCode)?.childAges.length === 2,
+    (sale) =>
+      packageRoomIdentity(sale.roomCode)?.childAges[0]?.maxExclusive === 2 &&
+      packageRoomIdentity(sale.roomCode)?.childAges.length === 2,
   );
   expect(mixed).toHaveLength(2);
   for (const sale of mixed) {
@@ -520,6 +522,23 @@ it('publishes the two configured companion fields as bookable per-passenger rate
       ]),
     );
   }
+  const mixedBeds = data.filter(
+    (sale) =>
+      packageRoomIdentity(sale.roomCode)?.board ===
+      'BB · کودک با تخت + کودک بدون تخت',
+  );
+  expect(mixedBeds).toHaveLength(1);
+  expect(packageRoomIdentity(mixedBeds[0]!.roomCode)).toMatchObject({
+    adults: 2,
+    childAges: [
+      { min: 2, maxExclusive: 12 },
+      { min: 2, maxExclusive: 12 },
+    ],
+  });
+  expect(mixedBeds[0]!.prices).toEqual([
+    { currencyCode: 'EUR', amount: '700.00' },
+    { currencyCode: 'IRR', amount: '1959000000' },
+  ]);
   expect((await f.service.saleCatalog('tour', actor)).data).toEqual(data);
 });
 
