@@ -11256,3 +11256,6 @@ Bulk hotel import now selects the first workbook tab. Its preview shows the orig
 - Manual tour pricing exposes a configurable total for child without bed and labels the infant field as «نوزاد». The published catalog and authoritative booking quote use these saved supplements when an explicit hotel tariff is absent.
 
 PC-A 1210: Sales package catalog supports a double with one infant and one child using either published child tariff.
+
+## HOTEL-PACK-DATE-ORDER-1210
+Hotel-rate packs list uses ascending arrival date, then departure date and id, before pagination.
