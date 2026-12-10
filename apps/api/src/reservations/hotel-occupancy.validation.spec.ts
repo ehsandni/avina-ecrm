@@ -38,6 +38,22 @@ const pack = () => ({
   ],
 });
 describe('hotel occupancy API validation', () => {
+  it('retains the per-stay basis for an exact pack and rejects it on a partial period', () => {
+    const p = pack();
+    const rate = p.rows[0]!.roomRates[0]!.occupancyRates[0]!;
+    Object.assign(rate, {
+      exactStay: true,
+      amountBasis: 'PERSON_STAY',
+      composition: 'DBL',
+      childAges: [],
+      amount: '100',
+    });
+    expect(
+      validateRatePack(p).rows[0]!.roomRates[0]!.occupancyRates![0],
+    ).toMatchObject({ amountBasis: 'PERSON_STAY', amount: '100' });
+    rate.endsOnExclusive = '2026-10-10';
+    expect(() => validateRatePack(p)).toThrow();
+  });
   const manualPack = () => {
     const p = pack();
     return {
