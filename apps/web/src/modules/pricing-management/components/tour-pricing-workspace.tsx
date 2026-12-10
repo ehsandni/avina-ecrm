@@ -2,6 +2,7 @@
 import { CombinedHotelPackages } from './combined-hotel-packages';
 import { charterExcelPriceGroups } from './floating-price-rows';
 import { CharterExcelPricing } from './charter-excel-pricing';
+import { TourBulkPriceRange } from './tour-bulk-price-range';
 import {
   quoteCombinedHotels,
   type CombinedHotelPackageV1,
@@ -935,6 +936,33 @@ export function TourPricingWorkspace() {
                 ))}
               </NativeSearchSelect>
             </label>
+            {session &&
+              tourPackageId &&
+              departuresForPackage.length > 0 &&
+              session.user.permissions.includes(
+                'package_pricing.period.manage',
+              ) && (
+                <div className="sm:col-span-2">
+                  <TourBulkPriceRange
+                    key={tourPackageId}
+                    departures={departuresForPackage}
+                    session={session}
+                    currencies={currencies}
+                    onApplied={(changed) => {
+                      if (!changed.includes(tourId)) return;
+                      if (!excelMode && draft && !unsaved) {
+                        void selectDeparture(tourId, session, batchId);
+                      } else {
+                        setActionFeedback({
+                          kind: 'success',
+                          message:
+                            'تعدیل گروهی ذخیره شد. برای دیدن قیمت جدید، نوبت را دوباره بارگذاری کنید.',
+                        });
+                      }
+                    }}
+                  />
+                </div>
+              )}
           </div>
         ) : null}
         <label className="flex justify-self-end items-center gap-2 text-sm font-bold">

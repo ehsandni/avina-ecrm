@@ -1,3 +1,7 @@
+## TOUR-PRICE-DATE-RANGE-1210 / PC-A
+
+Reserve the pricing management departure selector, bulk sale-price UI, matching Web English labels and model tests. Reuse existing versioned pricing API operations. Owner authorizes develop merge. No shared API, schema, dependency or production deployment changes.
+
 ## HOTEL-PACK-DIRECTORY-1209 / PC-A
 
 Reserve hotel-rate bulk room matching, existing-pack directory UI and focused tests. Owner authorizes develop merge. No schema or production writes.
