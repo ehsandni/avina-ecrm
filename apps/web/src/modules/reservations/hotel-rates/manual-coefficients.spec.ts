@@ -22,7 +22,7 @@ describe('manual hotel combinations', () => {
       'کودک با تخت',
       'تخت اضافه',
     ]);
-    expect(build()?.map((r) => r.amount)).toEqual(['100.00', '150.00']);
+    expect(build()?.map((r) => r.amount)).toEqual(['100.00', '150.00', '0.00']);
     expect(build()?.[0]?.manualPricing?.baseAmount).toBe('100');
     expect(build()?.[0]?.amountBasis).toBe('PERSON_NIGHT');
     expect(defaultCombinations()[0]?.coefficient).toBe('1');

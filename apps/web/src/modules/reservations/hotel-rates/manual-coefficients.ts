@@ -37,7 +37,7 @@ export const defaultCombinations = (): Combination[] => [
     label: 'کودک با تخت',
     adults: 0,
     childAges: [{ min: 6, maxExclusive: 12 }],
-    coefficient: '',
+    coefficient: '0',
     amountBasis: 'PERSON_NIGHT',
   },
   {
