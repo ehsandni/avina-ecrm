@@ -14134,3 +14134,5 @@ HOTEL-TEMPLATE-STYLE-1209 scope extension: bulk hotel import reads only the firs
 Reserve the manual tour package fields and shared sale catalog projection for published child-without-bed and infant rates. Use approved hotel tariffs first and explicit frozen package supplements for missing rows. No dependency or migration changes. User authorizes develop merge and production release.
 
 PC-A 1210: Sales package catalog supports a double with one infant and one child using either published child tariff.
+
+PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published tour checkout. Validate the selected bundled plan against the tour plan and request automatic issuance on reservation handoff. No schema changes.

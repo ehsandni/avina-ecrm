@@ -27,3 +27,29 @@ describe('tour provenance in Sales', () => {
     );
   });
 });
+
+it('requests automatic insurance issuance for a bundled tour including older drafts', () => {
+  const result = salesPayload({
+    ...emptySalesForm,
+    tour: {
+      id: 'tour',
+      version: 1,
+      package: { name: 'Synthetic', insuranceId: 'plan' },
+    } as TourDepartureV1,
+    departureDate: '2099-10-01',
+    serviceKinds: ['INSURANCE'],
+    insuranceAutomaticIssue: false,
+    insurancePlan: {
+      id: 'plan',
+      name: 'Synthetic plan',
+      code: 'PLAN',
+      recordVersion: 1,
+      insurerId: 'insurer',
+      insurerName: 'Synthetic',
+    },
+  });
+  expect(
+    result.services.find((s) => s.kind === 'INSURANCE')?.metadata
+      ?.insuranceAutomaticIssue,
+  ).toBe(true);
+});

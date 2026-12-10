@@ -11256,3 +11256,5 @@ Bulk hotel import now selects the first workbook tab. Its preview shows the orig
 - Manual tour pricing exposes a configurable total for child without bed and labels the infant field as «نوزاد». The published catalog and authoritative booking quote use these saved supplements when an explicit hotel tariff is absent.
 
 PC-A 1210: Sales package catalog supports a double with one infant and one child using either published child tariff.
+
+PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published tour checkout. Validate the selected bundled plan against the tour plan and request automatic issuance on reservation handoff. No schema changes.

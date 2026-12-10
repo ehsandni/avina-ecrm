@@ -160,6 +160,7 @@ export function SalesTourPicker({
           returnOffer: tour.returning,
           contractFlights: {},
           insurancePlan: insurance,
+          insuranceAutomaticIssue: Boolean(insurance),
           ticket: {
             ...state.ticket,
             outboundOfferId: tour.outbound.id,
