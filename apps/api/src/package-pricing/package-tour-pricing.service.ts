@@ -710,6 +710,35 @@ export class PackageTourPricingService {
             ? [{ sale, identity, band }]
             : [];
         });
+        const children = companions.filter(
+          (r) => r.band.min >= 2 && r.band.maxExclusive <= 12,
+        );
+        const isWithoutBed = (child: (typeof children)[number]) =>
+          child.identity.board.endsWith(' · کودک بدون تخت');
+        const withBed = children.filter((child) => !isWithoutBed(child));
+        for (const withoutBed of children.filter(isWithoutBed)) {
+          const supplement = subtractPassengerAmounts(
+            withoutBed.sale.prices,
+            double.prices,
+          );
+          if (!supplement) continue;
+          for (const child of withBed) {
+            const roomCode = packageRoomCode({
+              ...child.identity,
+              board:
+                childTariffBaseBoard(child.identity.board) +
+                ' · کودک با تخت + کودک بدون تخت',
+              childAges: [child.band, withoutBed.band],
+            });
+            if (existing.has(roomCode)) continue;
+            existing.add(roomCode);
+            data.push({
+              ...child.sale,
+              roomCode,
+              prices: publishedSaleTotals([child.sale, { prices: supplement }]),
+            });
+          }
+        }
         for (const infant of companions.filter(
           (r) => r.band.maxExclusive <= 2,
         )) {
@@ -718,9 +747,7 @@ export class PackageTourPricingService {
             double.prices,
           );
           if (!supplement) continue;
-          for (const child of companions.filter(
-            (r) => r.band.min >= 2 && r.band.maxExclusive <= 12,
-          )) {
+          for (const child of children) {
             const roomCode = packageRoomCode({
               ...child.identity,
               childAges: [infant.band, child.band],
