@@ -26,12 +26,22 @@ const double = packageRoomCode({
   childAges: [],
   board: 'BB',
 });
-const batch = {
+const batch: PackageTourHotelPurchaseBatchV1 = {
   id: 'batch',
+  version: 1,
+  branchId: 'branch',
+  checkIn: '2030-01-01',
+  checkOut: '2030-01-06',
+  method: 'STAY',
+  observedAt: '2029-12-01',
   currencyCode: 'EUR',
   rows: [
     {
       id: 'rate',
+      version: 1,
+      batchId: 'batch',
+      hotelId: 'hotel',
+      brokerId: 'broker',
       hotelName: 'Hotel',
       brokerName: 'Supplier',
       currencyCode: 'EUR',
@@ -60,7 +70,7 @@ const batch = {
       ],
     },
   ],
-} as PackageTourHotelPurchaseBatchV1;
+};
 
 const grid = {
   tour: {
@@ -160,16 +170,35 @@ it('adjusts a saved sale instead of its purchase and preserves the version guard
 });
 
 it('uses the previously published hotel sale when there is no draft override', () => {
-  const publication = {
+  const publication: PackageTourPublicationV1 = {
+    version: 1,
+    id: 'publication',
+    draftId: 'draft',
+    priceVersion: 1,
+    draftVersion: 1,
+    tourVersion: 1,
+    currencyCode: 'EUR',
+    adultFlightSale: '0',
+    childFlightSale: '0',
+    businessUplift: '0',
+    commissionPercent: '0',
+    outboundCostRevisionId: null,
+    returnCostRevisionId: null,
+    publishedAt: '2029-12-01',
     roomPrices: [
       {
         hotelRateId: 'rate',
         roomCode: double,
         currencyCode: 'EUR',
         hotelSale: '1200.00',
+        hotelPurchase: '1000.00',
+        packagePurchase: null,
+        packageSale: null,
+        commissionAmount: null,
+        netProfit: null,
       },
     ],
-  } as PackageTourPublicationV1;
+  };
   expect(
     adjustHotelPackageDraft(grid, batch, null, publication, increase),
   ).toMatchObject({ roomSaleOverrides: [{ amount: '1230.00' }] });
