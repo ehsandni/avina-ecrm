@@ -1,3 +1,7 @@
+## Tour pricing date range (PC-A, 2026-12-10)
+
+Pricing management can preview and apply an increase or decrease to active departures by inclusive departure date. Existing sales are the baseline, with reservation hotel purchase pricing used where no sale price exists. Ordinary pricing saves versioned drafts; existing charter Excel sales use the versioned charter price editor.
+
 ## Hotel rate Excel room matching and saved packs (PC-A, 2026-12-09)
 
 The saved directory displays all scoped packs and appears immediately after Excel saves. The importer uses the existing per-hotel room resolution and code-based ordering.
