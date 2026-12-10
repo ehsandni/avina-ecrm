@@ -406,6 +406,46 @@
   padding: 4px 7px;
 }
 
+.totalToggle {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.totalToggle input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  accent-color: var(--primary);
+}
+.totalRooms,
+.totalPrices {
+  display: grid;
+  gap: 12px;
+}
+.totalRooms > .roomCard {
+  padding: 12px;
+  border: 1px solid var(--border);
+}
+.totalRooms h3 {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.totalPrices label {
+  min-width: 0;
+}
+.totalRooms > .hotelChoices {
+  grid-column: 1 / -1;
+}
+.totalPrices {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (min-width: 900px) {
+  .totalRooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .roomPairs {
   display: grid;
   gap: 12px;

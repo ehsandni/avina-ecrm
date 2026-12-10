@@ -143,6 +143,18 @@ export function quoteHotelOccupancy(
           : row.amount,
       ),
   );
+  const stayTotal = options.some((rate) => rate.amountBasis === 'PERSON_STAY');
+  if (
+    stayTotal &&
+    options.some(
+      (rate) =>
+        rate.amountBasis !== 'PERSON_STAY' ||
+        rate.startsOn !== input.checkIn ||
+        rate.endsOnExclusive !== input.checkOut,
+    )
+  )
+    return null;
+  const chargePeriods = stayTotal ? 1 : nights;
   const day = (stamp: number) => new Date(stamp).toISOString().slice(0, 10);
   // Normalize only explicitly per-person tariffs to the whole-room quote.
   // Historical tariffs and imported room totals keep their original meaning.
@@ -182,7 +194,7 @@ export function quoteHotelOccupancy(
   const cache = new Map<string, bigint | null>();
   function roomPrice(adults: number, ages: number[]): bigint | null {
     let total = 0n;
-    for (let night = 0; night < nights; night++) {
+    for (let night = 0; night < chargePeriods; night++) {
       const date = day(start + night * 86400000);
       const prices = values(
         options.filter(

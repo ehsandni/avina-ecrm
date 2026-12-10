@@ -177,7 +177,9 @@ export function buildHotelPackageTable(input: {
           .filter(
             (rate) =>
               (rate.adults === 2 ||
-                (rate.adults === 0 && rate.manualPricing)) &&
+                (rate.adults === 0 &&
+                  (rate.manualPricing ||
+                    rate.amountBasis === 'PERSON_STAY'))) &&
               rate.childAges.length === 1 &&
               (rate.childAges[0]!.min >= 6 ||
                 /CWB|CHD\s*WB|with\s*bed|با\s*تخت/i.test(rate.composition)),
