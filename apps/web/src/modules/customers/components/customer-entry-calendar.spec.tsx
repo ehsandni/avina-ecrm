@@ -147,3 +147,28 @@ it('allows typed DOB and disables dates before the Sales passport minimum', () =
   expect(html).toContain('YYYY/MM/DD');
   expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(18);
 });
+
+it.each(['persian', 'gregorian'] as const)(
+  'allows the adult cutoff day and disables the following day in %s',
+  (mode) => {
+    const html = renderToStaticMarkup(
+      <CustomerDateField
+        initialOpen
+        id="dob"
+        label="DOB"
+        mode={mode}
+        onModeChange={vi.fn()}
+        onChange={vi.fn()}
+        value="2014-10-10"
+        maxDate="2014-10-10"
+      />,
+    );
+    const days = html.match(
+      /<button[^>]*aria-pressed="(?:true|false)"[^>]*>/g,
+    )!;
+    const cutoff = days.findIndex((day) => day.includes('aria-pressed="true"'));
+    expect(cutoff).toBeGreaterThanOrEqual(0);
+    expect(days[cutoff]).not.toContain('disabled');
+    expect(days[cutoff + 1]).toContain('disabled');
+  },
+);
