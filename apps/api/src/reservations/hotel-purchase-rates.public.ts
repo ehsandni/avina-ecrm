@@ -35,7 +35,7 @@ export class HotelPurchaseRatesPublicService {
   ): Promise<HotelRegisteredPeriodsPageV1> {
     const page = query.page ?? 1;
     if (!branchIds.length)
-      return { version: 1, data: [], total: 0, page, pageSize: 50 };
+      return { version: 1 as const, data: [], total: 0, page, pageSize: 50 };
     const cityIds =
       await this.database.client.reservationHotelRatePack.findMany({
         where: {
@@ -99,7 +99,7 @@ export class HotelPurchaseRatesPublicService {
       ) rows),'[]'::json) AS data FROM filtered
     `);
     return {
-      version: 1,
+      version: 1 as const,
       data: (result[0]?.data ?? []).map((row) => ({
         ...row,
         cityName: cityNames.get(row.cityId) ?? row.cityId,
@@ -199,7 +199,7 @@ export class HotelPurchaseRatesPublicService {
         id: batch.id,
         sharedPeriod: !!batch.pack?.sourcePeriods?.length,
         cityId: batch.cityId ?? undefined,
-        version: 1,
+        version: 1 as const,
         branchId: batch.branchId,
         tourDepartureId: batch.tourDepartureId,
         checkIn: dateOnly(batch.checkIn),
@@ -233,7 +233,7 @@ export class HotelPurchaseRatesPublicService {
           )
           .map((row) => ({
             id: row.id,
-            version: 1,
+            version: 1 as const,
             batchId: row.batchId,
             hotelId: row.hotelId,
             hotelName: row.hotelName,
