@@ -19006,5 +19006,6 @@
   "کپی ترکیب‌های هتل": "Copy hotel combinations",
   "هتل مبدأ برای": "Source hotels for",
   "هتل‌ها و تعرفه‌ها": "Hotels and rates",
-  "یک تور یا نوبت با همین مسیر انتخاب کنید. هتل‌ها و تعرفه‌های اتاق با بازهٔ این نوبت تطبیق داده می‌شوند و قیمت فروش از مبدأ کپی نمی‌شود.": "Select a tour or departure with the same route. Hotels and room rates are matched to this departure's dates, and previous sale prices are excluded."
+  "یک تور یا نوبت با همین مسیر انتخاب کنید. هتل‌ها و تعرفه‌های اتاق با بازهٔ این نوبت تطبیق داده می‌شوند و قیمت فروش از مبدأ کپی نمی‌شود.": "Select a tour or departure with the same route. Hotels and room rates are matched to this departure's dates, and previous sale prices are excluded.",
+  "تاریخ ورود، خروج و تعداد شب نرخ‌های اقامت دقیق باید با نوبت تور یکسان باشد. نرخ متناسب با این نوبت را در رزرواسیون ثبت کنید یا نوبت تور را اصلاح کنید.": "Exact-stay hotel rates must match the tour arrival, departure and number of nights. Register matching rates in Reservations or correct the tour departure."
 }
