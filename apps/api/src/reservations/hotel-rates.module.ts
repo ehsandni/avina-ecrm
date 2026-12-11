@@ -1,4 +1,8 @@
 import {
+  CombinedHotelRatePacksController,
+  CombinedHotelRatePacksService,
+} from './combined-hotel-rate-packs';
+import {
   hotelRateBrokerFields,
   hotelRateBrokerId,
 } from './hotel-rate-broker-reference';
@@ -362,8 +366,9 @@ export class HotelRatesController {
 }
 @Module({
   imports: [IamModule, MasterDataModule, TicketRuntimeModule],
-  controllers: [HotelRatesController],
+  controllers: [HotelRatesController, CombinedHotelRatePacksController],
   providers: [
+    CombinedHotelRatePacksService,
     AuthGuard,
     HotelRatesService,
     HotelRatePacksService,

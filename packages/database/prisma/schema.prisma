@@ -441,6 +441,8 @@ model Branch {
   procurementCategories               ProcurementCategory[]
   automationTasks                     AutomationTask[]
 
+  combinedHotelRatePacks ReservationCombinedHotelRatePack[]
+
   @@map("branches")
 }
 
@@ -1173,44 +1175,46 @@ model MasterCountry {
 }
 
 model MasterCity {
-  salesHotelStays             SalesContractHotelStay[]
-  ticketSaleOrigins           TicketOfferSaleRoute[]      @relation("TicketSaleOrigin")
-  ticketSaleDestinations      TicketOfferSaleRoute[]      @relation("TicketSaleDestination")
-  id                          String                      @id @default(uuid()) @db.Uuid
-  countryId                   String                      @db.Uuid
-  regionId                    String?                     @db.Uuid
-  code                        String                      @db.VarChar(32)
-  name                        String                      @db.VarChar(160)
-  englishName                 String?                     @db.VarChar(160)
-  sourceMainImage             String?                     @db.VarChar(2000)
-  sourceGalleryImages         String?                     @db.VarChar(2000)
-  displayOrder                Int                         @default(0)
-  isActive                    Boolean                     @default(true)
-  version                     Int                         @default(1)
-  createdByUserId             String                      @db.Uuid
-  updatedByUserId             String                      @db.Uuid
-  deactivatedByUserId         String?                     @db.Uuid
-  deactivatedAt               DateTime?                   @db.Timestamptz(3)
-  createdAt                   DateTime                    @default(now()) @db.Timestamptz(3)
-  updatedAt                   DateTime                    @updatedAt @db.Timestamptz(3)
-  country                     MasterCountry               @relation(fields: [countryId], references: [id], onDelete: Restrict)
-  region                      MasterRegion?               @relation(fields: [regionId, countryId], references: [id, countryId], onDelete: Restrict)
-  hotels                      MasterHotel[]
-  airports                    MasterAirport[]
-  railTerminals               MasterRailTerminal[]
-  bankBranches                MasterBankBranch[]
-  suppliers                   MasterSupplier[]
-  brokerCities                MasterBrokerCity[]
-  brokers                     MasterBroker[]
-  compositeHotels             MasterCompositeHotel[]
-  customerAddresses           CustomerAddress[]
-  masterHotelImportSessions   MasterHotelImportSession[]
-  leaders                     MasterLeader[]
-  organizationAddresses       MasterOrganizationAddress[]
-  manifestTemplates           MasterManifestTemplate[]
-  hotelBaseRatePeriods        MasterHotelRatePeriod[]
-  reservationHotelRatePacks   ReservationHotelRatePack[]
-  reservationHotelRateBatches ReservationHotelRateBatch[]
+  salesHotelStays              SalesContractHotelStay[]
+  ticketSaleOrigins            TicketOfferSaleRoute[]             @relation("TicketSaleOrigin")
+  ticketSaleDestinations       TicketOfferSaleRoute[]             @relation("TicketSaleDestination")
+  id                           String                             @id @default(uuid()) @db.Uuid
+  countryId                    String                             @db.Uuid
+  regionId                     String?                            @db.Uuid
+  code                         String                             @db.VarChar(32)
+  name                         String                             @db.VarChar(160)
+  englishName                  String?                            @db.VarChar(160)
+  sourceMainImage              String?                            @db.VarChar(2000)
+  sourceGalleryImages          String?                            @db.VarChar(2000)
+  displayOrder                 Int                                @default(0)
+  isActive                     Boolean                            @default(true)
+  version                      Int                                @default(1)
+  createdByUserId              String                             @db.Uuid
+  updatedByUserId              String                             @db.Uuid
+  deactivatedByUserId          String?                            @db.Uuid
+  deactivatedAt                DateTime?                          @db.Timestamptz(3)
+  createdAt                    DateTime                           @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime                           @updatedAt @db.Timestamptz(3)
+  country                      MasterCountry                      @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  region                       MasterRegion?                      @relation(fields: [regionId, countryId], references: [id, countryId], onDelete: Restrict)
+  hotels                       MasterHotel[]
+  airports                     MasterAirport[]
+  railTerminals                MasterRailTerminal[]
+  bankBranches                 MasterBankBranch[]
+  suppliers                    MasterSupplier[]
+  brokerCities                 MasterBrokerCity[]
+  brokers                      MasterBroker[]
+  compositeHotels              MasterCompositeHotel[]
+  customerAddresses            CustomerAddress[]
+  masterHotelImportSessions    MasterHotelImportSession[]
+  leaders                      MasterLeader[]
+  organizationAddresses        MasterOrganizationAddress[]
+  manifestTemplates            MasterManifestTemplate[]
+  hotelBaseRatePeriods         MasterHotelRatePeriod[]
+  reservationHotelRatePacks    ReservationHotelRatePack[]
+  reservationHotelRateBatches  ReservationHotelRateBatch[]
+  firstCombinedHotelRatePacks  ReservationCombinedHotelRatePack[] @relation("CombinedHotelFirstCity")
+  secondCombinedHotelRatePacks ReservationCombinedHotelRatePack[] @relation("CombinedHotelSecondCity")
 
   @@unique([countryId, code])
   @@unique([id, countryId])
@@ -5811,6 +5815,28 @@ model FinanceCustomerDocumentDeliveryRevision {
   @@unique([contractId, version])
   @@index([branchId, createdAt])
   @@map("finance_customer_document_delivery_revisions")
+}
+
+model ReservationCombinedHotelRatePack {
+  id           String     @id @db.Uuid
+  branchId     String     @db.Uuid
+  firstCityId  String     @db.Uuid
+  secondCityId String     @db.Uuid
+  title        String     @db.VarChar(150)
+  checkIn      DateTime   @db.Date
+  checkOut     DateTime   @db.Date
+  currencyCode String     @db.VarChar(3)
+  pairs        Json
+  version      Int        @default(1)
+  fingerprint  String     @db.VarChar(64)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  branch       Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  firstCity    MasterCity @relation("CombinedHotelFirstCity", fields: [firstCityId], references: [id], onDelete: Restrict)
+  secondCity   MasterCity @relation("CombinedHotelSecondCity", fields: [secondCityId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, checkIn])
+  @@map("reservation_combined_hotel_rate_packs")
 }
 
 model ReservationHotelRatePack {
