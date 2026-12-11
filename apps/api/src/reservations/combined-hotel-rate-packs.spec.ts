@@ -1,0 +1,106 @@
+import { expect, it, vi } from 'vitest';
+import type { AuthenticatedActor } from '@nora/contracts';
+import type { DatabaseService } from '../database/database.service';
+import type { MasterTravelDirectory } from '../master-data/master-travel-directory';
+import {
+  CombinedHotelRatePacksService,
+  validateCombinedHotelRatePack,
+} from './combined-hotel-rate-packs';
+
+const id = (suffix: number) =>
+  `10000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
+const input = {
+  id: id(1),
+  branchId: id(2),
+  expectedVersion: 0,
+  firstCityId: id(3),
+  secondCityId: id(4),
+  title: 'Two cities',
+  checkIn: '2030-01-03',
+  checkOut: '2030-01-10',
+  currencyCode: 'USD',
+  pairs: [
+    { firstHotelId: id(5), secondHotelId: id(6), total: '780.25' },
+    { firstHotelId: id(5), secondHotelId: id(7), total: '865.00' },
+  ],
+};
+const actor = {
+  userId: id(10),
+  branchIds: [input.branchId],
+  permissions: ['reservations.read', 'reservations.hotel_purchase.write'],
+} as AuthenticatedActor;
+
+it('allows reusing a hotel in distinct pairs and rejects duplicate pairs, invalid dates and money', () => {
+  expect(validateCombinedHotelRatePack(input)).toEqual(input);
+  for (const invalid of [
+    { ...input, pairs: [input.pairs[0], input.pairs[0]] },
+    { ...input, pairs: [{ ...input.pairs[0], total: '780.251' }] },
+    { ...input, checkIn: '2030-02-31', checkOut: '2030-03-04' },
+    { ...input, secondCityId: input.firstCityId },
+  ])
+    expect(() => validateCombinedHotelRatePack(invalid)).toThrow();
+});
+
+it('stores the total per pair, validates hotels against the correct city and replays saves', async () => {
+  let saved: unknown;
+  const table = {
+    findFirst: vi.fn(async () => saved),
+    create: vi.fn(async ({ data }) => {
+      saved = {
+        ...data,
+        firstCity: { name: 'Kuala Lumpur' },
+        secondCity: { name: 'Singapore' },
+      };
+    }),
+  };
+  const transaction = {
+    reservationCombinedHotelRatePack: table,
+    auditEvent: { create: vi.fn() },
+  };
+  const db = {
+    client: {
+      ...transaction,
+      $transaction: vi.fn(async (work) => work(transaction)),
+    },
+  } as unknown as DatabaseService;
+  const directory = {
+    cityReference: vi.fn(),
+    currencyReference: vi.fn(),
+    hotelRatePackReference: vi.fn(async (_city, hotelId) => ({
+      hotelName: hotelId,
+    })),
+  };
+  const service = new CombinedHotelRatePacksService(
+    db,
+    directory as unknown as MasterTravelDirectory,
+  );
+  await expect(
+    service.save({ ...actor, branchIds: [id(11)] }, input),
+  ).rejects.toMatchObject({ status: 403 });
+  expect(table.findFirst).not.toHaveBeenCalled();
+
+  const pack = await service.save(actor, input);
+  expect(pack.pairs.map((pair) => pair.total)).toEqual(['780.25', '865.00']);
+  expect(directory.hotelRatePackReference.mock.calls).toEqual([
+    [input.firstCityId, id(5), null],
+    [input.secondCityId, id(6), null],
+    [input.secondCityId, id(7), null],
+  ]);
+  expect(await service.save(actor, input)).toEqual(pack);
+  expect(transaction.auditEvent.create).toHaveBeenCalledTimes(1);
+  await expect(
+    service.save(actor, {
+      ...input,
+      expectedVersion: 0,
+      title: 'Another name',
+    }),
+  ).rejects.toMatchObject({ status: 409 });
+
+  directory.hotelRatePackReference.mockRejectedValueOnce(
+    new Error('wrong city'),
+  );
+  await expect(
+    service.save(actor, { ...input, expectedVersion: 1 }),
+  ).rejects.toThrow('wrong city');
+  expect(transaction.auditEvent.create).toHaveBeenCalledTimes(1);
+});

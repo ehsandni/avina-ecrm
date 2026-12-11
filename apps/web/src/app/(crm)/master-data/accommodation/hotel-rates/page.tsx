@@ -1,3 +1,4 @@
+import { HotelRateMode } from '@/modules/reservations/hotel-rates/hotel-rate-mode';
 import { localizedMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { HotelBaseRateWorkspace } from '@/modules/master-data/hotel-base-rates/workspace';
@@ -7,5 +8,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return <HotelBaseRateWorkspace />;
+  return (
+    <HotelRateMode>
+      <HotelBaseRateWorkspace />
+    </HotelRateMode>
+  );
 }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, FileSpreadsheet, FolderPen, Plus } from 'lucide-react';
 import { HotelRatePacksWorkspace } from './packs-workspace';
+import { HotelRateMode } from './hotel-rate-mode';
 import styles from './hotel-rate-hub.module.css';
 
 const sections = [
@@ -31,7 +32,9 @@ type Section = (typeof sections)[number]['id'];
 export function HotelRateHub() {
   const router = useRouter();
   const [section, setSection] = useState<Section | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [regularBusy, setBusy] = useState(false);
+  const [combinedBusy, setCombinedBusy] = useState(false);
+  const busy = regularBusy || combinedBusy;
   const [confirmExit, setConfirmExit] = useState(false);
   const [exitPage, setExitPage] = useState(false);
   const goBack = () => {
@@ -99,11 +102,20 @@ export function HotelRateHub() {
               </button>
             </div>
           )}
-          <HotelRatePacksWorkspace
-            key={section}
-            initialMode={section}
-            onBusyChange={setBusy}
-          />
+          {section === 'manual' ? (
+            <HotelRateMode disabled={busy} onBusyChange={setCombinedBusy}>
+              <HotelRatePacksWorkspace
+                initialMode="manual"
+                onBusyChange={setBusy}
+              />
+            </HotelRateMode>
+          ) : (
+            <HotelRatePacksWorkspace
+              key={section}
+              initialMode={section}
+              onBusyChange={setBusy}
+            />
+          )}
         </>
       ) : (
         <>

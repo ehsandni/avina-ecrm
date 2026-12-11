@@ -129,7 +129,11 @@ export async function listReferences(
 }
 
 export async function listActiveCurrencyReferences(
-  workflow: 'ticket-catalog' | 'sales' | 'procurement' = 'ticket-catalog',
+  workflow:
+    | 'ticket-catalog'
+    | 'sales'
+    | 'reservations'
+    | 'procurement' = 'ticket-catalog',
 ): Promise<readonly Reference[]> {
   const records: MasterDataRecord[] = [];
   for (let page = 1; page <= 100; page += 1) {

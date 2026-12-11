@@ -10290,5 +10290,7 @@
   "version برای ویرایش الزامی است.": "version is required for editing.",
   "این تعرفهٔ اتاق برای همین ترکیب هتل تکراری است.": "This room rate is already present for this hotel combination.",
   "شناسهٔ ترکیب هتل معتبر نیست.": "The hotel combination ID is invalid.",
-  "هتل‌های همهٔ تعرفه‌های یک ترکیب باید یکسان باشند.": "All rates in a combination must use the same hotels."
+  "هتل‌های همهٔ تعرفه‌های یک ترکیب باید یکسان باشند.": "All rates in a combination must use the same hotels.",
+  "دو شهر متفاوت، بازهٔ معتبر و هتل‌ها و مبلغ هر ترکیب را بررسی کنید.": "Check the two distinct cities, date range, hotels and total amount for each pair.",
+  "نسخهٔ بسته تغییر کرده است. بسته را دوباره باز کنید.": "The package version has changed. Reopen the package and try again."
 }
