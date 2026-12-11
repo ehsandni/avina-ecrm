@@ -11260,3 +11260,6 @@ PC-A 1210: Sales package catalog supports a double with one infant and one child
 PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published tour checkout. Validate the selected bundled plan against the tour plan and request automatic issuance on reservation handoff. No schema changes.
 ## HOTEL-PACK-DATE-ORDER-1210
 Hotel-rate packs list uses ascending arrival date, then departure date and id, before pagination.
+
+## HOTEL-EXACT-STAY-1211
+Purchase grid excludes exact-stay tariffs with different arrival/departure dates, preserving nightly tariffs. Empty state explains matching dates and nights. Regression covers Dec 24-29 against Dec 23-29 rates.
