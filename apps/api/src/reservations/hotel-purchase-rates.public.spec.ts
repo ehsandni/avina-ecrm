@@ -244,3 +244,45 @@ it('exposes all rated rooms and recorded capacity alternatives without changing 
     true,
   );
 });
+
+it('excludes exact-stay purchases from a shorter tour while keeping nightly and exact matching rows', async () => {
+  const rate = {
+    adults: 2,
+    childAges: [],
+    amount: '100',
+    currencyCode: 'EUR',
+    startsOn: '2026-12-23',
+    endsOnExclusive: '2026-12-29',
+    exactStay: true,
+  };
+  const batch = {
+    id: 'batch',
+    branchId: 'branch',
+    pack: null,
+    checkIn: new Date('2026-12-23'),
+    checkOut: new Date('2026-12-29'),
+    method: 'STAY',
+    currency: 'EUR',
+    createdAt: new Date(),
+    rows: [
+      {
+        id: 'row',
+        batchId: 'batch',
+        hotelName: 'Hotel',
+        base: 0,
+        factors: {},
+        roomRates: [{ roomTypeId: 'room', factor: 1, occupancyRates: [rate] }],
+      },
+    ],
+  };
+  const findMany = vi.fn().mockResolvedValue([batch]);
+  const service = new HotelPurchaseRatesPublicService({
+    client: { reservationHotelRateBatch: { findMany } },
+  } as unknown as DatabaseService);
+  const read = (start: string) =>
+    service.forTour('branch', [], start, '2026-12-29', 'tour', 'city', true);
+  expect(await read('2026-12-24')).toEqual([]);
+  expect((await read('2026-12-23'))[0]?.rows).toHaveLength(1);
+  batch.rows[0]!.roomRates[0]!.occupancyRates = [{ ...rate, exactStay: false }];
+  expect((await read('2026-12-24'))[0]?.rows).toHaveLength(1);
+});

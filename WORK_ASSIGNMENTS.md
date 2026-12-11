@@ -14140,3 +14140,6 @@ PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published
 ## PC-A HOTEL-PACK-DATE-ORDER-1210
 
 Completed. Hotel pack listing ordered by arrival, departure and stable id. User authorized develop merge.
+
+## PC-A HOTEL-EXACT-STAY-1211
+Reserved. Fix incompatible exact-stay hotel purchase rows in pricing grid. User authorizes develop merge and Avina deployment.
