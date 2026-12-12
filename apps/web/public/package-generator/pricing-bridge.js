@@ -30,10 +30,10 @@ window.PackagePricingBridge = {
     const data = {
       sourceId: text(input.sourceId, 100), title: text(input.title), date: text(input.date), duration: text(input.duration),
       sheetName: 'قیمت منتشرشده پکیج', priceKeys, hasRoom: true, saleTableOnly: excelMode,
-      tableOutput: ['antalya-niyayesh', 'kuala-niyayesh', 'kuala-singapore-niyayesh'].includes(input.template),
+      tableOutput: ['antalya-niyayesh', 'kuala-niyayesh', 'kuala-singapore-niyayesh', 'kuala-penang-niyayesh'].includes(input.template),
       bannerPriceKey: excelMode && priceKeys.includes(input.bannerPriceKey) ? input.bannerPriceKey : priceKeys[0],
       priceLabels: excelMode ? {small:'کودک بدون تخت',infant:'نوزاد'} : {},
-      template: excelMode && input.template === 'combined' ? 'combined' : typeof input.template === 'string' && /^(?:antalya-niyayesh|kuala-niyayesh|kuala-singapore-niyayesh|antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
+      template: excelMode && input.template === 'combined' ? 'combined' : typeof input.template === 'string' && /^(?:antalya-niyayesh|kuala-niyayesh|kuala-singapore-niyayesh|kuala-penang-niyayesh|antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
       airline: text(input.airline || '', 120),
       cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: text(input.adjustments || '',240), services: text(input.services || '',2000), warnings: [],
       groups: input.groups.map(group => {
@@ -53,7 +53,7 @@ window.PackagePricingBridge = {
         };
       }),
     };
-    if (data.template === 'kuala-singapore-niyayesh' && data.groups.some((group) => group.hotels.length !== 2)) throw Error('Invalid combined hotel pair');
+    if (['kuala-singapore-niyayesh', 'kuala-penang-niyayesh'].includes(data.template) && data.groups.some((group) => group.hotels.length !== 2)) throw Error('Invalid combined hotel pair');
     if (data.template.startsWith('kuala-') && window.CharterPackageInput)
       return window.CharterPackageInput.kuala(data);
     return data.template === 'antalya-niyayesh' && window.CharterPackageInput ? window.CharterPackageInput.separate(data) : data;

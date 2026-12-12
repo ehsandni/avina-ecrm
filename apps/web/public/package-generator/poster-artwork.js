@@ -40,9 +40,9 @@
     return layers;
   }
 
-  const money = (cards, key, box, separator = '.') => {
+  const money = (cards, key, box, separator = '.', format = (value) => value) => {
     const {value, unit} = cardMoney(cards[key]);
-    return place('poster-money poster-' + key + ' value-' + key, box, '<b>' + esc(value.replaceAll('.', separator)) + '</b><small>' + esc(unit) + '</small>');
+    return place('poster-money poster-' + key + ' value-' + key, box, '<b>' + esc(format(value.replaceAll('.', separator))) + '</b><small>' + esc(unit) + '</small>');
   };
   function legs(date, schedule) {
     const dates = date.match(/\d{4}-\d{2}-\d{2}/g) || [];

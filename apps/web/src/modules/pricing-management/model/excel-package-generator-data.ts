@@ -6,10 +6,8 @@ import type {
 } from '@nora/contracts';
 import { antalyaFlightSchedule } from './antalya-generator-data';
 import {
-  kualaSingaporeDuration,
-  kualaSingaporeOrder,
-  kualaSingaporeTemplate,
-  kualaSingaporeTitle,
+  kualaPairDuration,
+  kualaPairRoute,
 } from './kuala-singapore-generator-data';
 import {
   isPairedPackageTemplate,
@@ -58,23 +56,22 @@ export function excelPackageGeneratorData(
     active.some((row) => row.prices[key]?.length),
   );
   const combined = active.some((row) => row.stays.length > 1);
-  const pairOrder = active.every((row) => row.stays.length === 2)
-    ? (kualaSingaporeOrder(
-        first.stays.map((stay) => stay.location).join(' / '),
-      ) ?? kualaSingaporeOrder(tour.name))
+  const pair = active.every((row) => row.stays.length === 2)
+    ? (kualaPairRoute(first.stays.map((stay) => stay.location).join(' / ')) ??
+      kualaPairRoute(tour.name))
     : null;
-  const template = pairOrder
-    ? kualaSingaporeTemplate
+  const pairOrder = pair?.order;
+  const template = pair
+    ? pair.template
     : combined
       ? 'combined'
       : packageDestinationTemplate(destinationName || tour.name);
-  const kuala =
-    template === 'kuala-niyayesh' || template === kualaSingaporeTemplate;
+  const kuala = template === 'kuala-niyayesh' || !!pair;
   return {
     version: 3 as const,
     sourceId,
-    title: pairOrder
-      ? kualaSingaporeTitle
+    title: pair
+      ? pair.title
       : template === 'antalya-niyayesh'
         ? 'آنتالیا'
         : kuala
@@ -84,12 +81,14 @@ export function excelPackageGeneratorData(
     date: monthly
       ? `ویژه ماه · ${monthly.calendar === 'PERSIAN' ? 'شمسی' : 'میلادی'} · ${monthly.months.join('، ')}`
       : `${first.startsOn ?? ''} — ${first.endsOn ?? ''}`,
-    duration: pairOrder
-      ? kualaSingaporeDuration(
-          first.stays[pairOrder[0]]!.nights,
-          first.stays[pairOrder[1]]!.nights,
-        )
-      : `${first.nights} شب`,
+    duration:
+      pair && pairOrder
+        ? kualaPairDuration(
+            first.stays[pairOrder[0]]!.nights,
+            first.stays[pairOrder[1]]!.nights,
+            pair.second,
+          )
+        : `${first.nights} شب`,
     services: tour.details?.services ?? '',
     ...(isPairedPackageTemplate(template)
       ? {

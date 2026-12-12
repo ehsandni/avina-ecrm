@@ -49,7 +49,7 @@ describe('package generator workspace', () => {
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-kuala-pair-1212',
+      '/package-generator/index.html?v=rubi-kuala-penang-pair',
     );
   });
 
@@ -67,7 +67,7 @@ describe('package generator workspace', () => {
       "turkey:['antalya-niyayesh','antalya-jahan','combined','kus','antalya','antalya-airtour','package-jahan-antalya-3n','package-jahan-antalya-7n','package-jahan-antalya-5n','bodrum','nss','istanbul-3','istanbul-4']",
     );
     expect(app).toContain(
-      "malaysia:['kuala-niyayesh','kuala-jahan','kuala-singapore-niyayesh','kuala-singapore-jahan','malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman']",
+      "malaysia:['kuala-niyayesh','kuala-jahan','kuala-singapore-niyayesh','kuala-singapore-jahan','kuala-penang-niyayesh','kuala-penang-jahan','malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman']",
     );
     expect(app).toContain(
       "thailand:['thailand-phuket','thailand-bangkok-phuket','thailand-pattaya']",
@@ -88,7 +88,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-kuala-pair-1212"',
+      'src="/package-generator/index.html?v=rubi-kuala-penang-pair"',
     );
   });
 

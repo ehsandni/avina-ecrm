@@ -11,36 +11,46 @@ import {
   posterPassengerPrice,
 } from './antalya-generator-data';
 
-export const kualaSingaporeTemplate = 'kuala-singapore-niyayesh';
-export const kualaSingaporeTitle = 'کوالالامپور + سنگاپور';
-
-export function kualaSingaporeOrder(route: string) {
+export function kualaPairRoute(route: string) {
   const kuala = route.search(/کوالا|kuala/i);
   const singapore = route.search(/سنگاپور|singapore/i);
-  return kuala < 0 || singapore < 0
-    ? null
-    : kuala < singapore
-      ? ([0, 1] as const)
-      : ([1, 0] as const);
+  const penang = route.search(/پنان[گک]|penang/i);
+  if (kuala < 0 || singapore < 0 === penang < 0) return null;
+  const second = penang >= 0 ? 'پنانگ' : 'سنگاپور';
+  return {
+    order:
+      kuala < (penang >= 0 ? penang : singapore)
+        ? ([0, 1] as const)
+        : ([1, 0] as const),
+    template:
+      penang >= 0 ? 'kuala-penang-niyayesh' : 'kuala-singapore-niyayesh',
+    title: penang >= 0 ? 'کوالالامپور + پنانگ' : 'کوالالامپور + سنگاپور',
+    second,
+  };
 }
 
-export function kualaSingaporeDuration(kuala: number, singapore: number) {
-  return `${kuala} شب کوالالامپور + ${singapore} شب سنگاپور`;
+export function kualaPairDuration(
+  kuala: number,
+  nights: number,
+  destination: string,
+) {
+  return `${kuala} شب کوالالامپور + ${nights} شب ${destination}`;
 }
 
 /** Use the saved price of each hotel pair, with the same per-passenger convention as the charter poster. */
-export function kualaSingaporeGeneratorData(
+export function kualaPairGeneratorData(
   grid: PackageTourCostGridV1,
   publication: PackageTourPublicationV1,
 ) {
   const route = grid.destinationStays;
   if (route && route.length !== 2) return null;
-  const order = kualaSingaporeOrder(
+  const pair = kualaPairRoute(
     route?.map((stay) => stay.name).join(' / ') ?? grid.tour.package.name,
   );
   const nights = route ?? grid.tour.package.details?.destinations;
-  if (!order || nights?.length !== 2 || !publication.hotelCombinations?.length)
+  if (!pair || nights?.length !== 2 || !publication.hotelCombinations?.length)
     return null;
+  const { order } = pair;
   const rates = new Map(
     grid.purchaseBatches.flatMap((batch) =>
       batch.rows.map((row) => [row.id, row] as const),
@@ -128,13 +138,14 @@ export function kualaSingaporeGeneratorData(
   if (!priceKeys.length) return null;
   return {
     version: 3 as const,
-    template: kualaSingaporeTemplate,
+    template: pair.template,
     sourceId: publication.id,
-    title: kualaSingaporeTitle,
+    title: pair.title,
     date: `${grid.tour.startsOn} — ${grid.tour.endsOn}`,
-    duration: kualaSingaporeDuration(
+    duration: kualaPairDuration(
       nights[order[0]]!.nights,
       nights[order[1]]!.nights,
+      pair.second,
     ),
     services: grid.tour.package.details?.services ?? '',
     airline:

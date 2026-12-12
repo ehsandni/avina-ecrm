@@ -10,6 +10,8 @@ window.PackageEditor=(()=>{
   'kuala-jahan':{subtitle:[401,164,338,28],phone:[91,1381,161,39],address:[725,1371,345,60],serviceLabel:[863,1176,118,27],duration:[226,1094,596,60],labelOffset:32},
   'kuala-singapore-niyayesh':{phone:[98,1404,201,45],address:[706,1398,281,55],duration:[651,311,319,56],labelOffset:34},
   'kuala-singapore-jahan':{subtitle:[404,152,336,31],phone:[87,1388,157,40],address:[714,1389,347,55],serviceLabel:[845,1212,117,30],duration:[225,1124,610,59],labelOffset:30},
+  'kuala-penang-niyayesh':{phone:[98,1362,201,45],address:[706,1359,281,55],duration:[653,319,318,42],labelOffset:34},
+  'kuala-penang-jahan':{subtitle:[403,117,344,33],phone:[77,1399,161,39],address:[701,1390,357,55],serviceLabel:[857,1167,118,32],duration:[380,237,383,34],labelOffset:30},
   'antalya-airtour':{subtitle:[333,112,474,24],phone:[254,1230,218,42],address:[478,1230,530,42],serviceLabel:[880,1108,105,24],duration:[385,129,470,59],labelOffset:24},
   'malaysia-singapore-azar':{subtitle:[333,112,474,24],phone:[254,1230,218,42],address:[478,1230,530,42],serviceLabel:[880,1108,105,24],duration:[385,129,470,59],labelOffset:24},
 
@@ -44,7 +46,7 @@ window.PackageEditor=(()=>{
  }
  function definitions(){
   const p=profile(),geo=geometry[p.style],m=model(),cols=state.data?columns():p.columns.map((width,i)=>({key:(p.referenceColumns|| (p.style==='combined'?['hotel','city','service','double','single','child','small']:p.style==='antalya'?['hotel','room','service','double','single','child']:p.style==='istanbul-3'?['hotel','service','double','single','extra','child']:p.style==='istanbul-4'?['hotel','service','double','single','child']:p.style.startsWith('malaysia-')?['hotel','service','double','single','extra','child','small']:p.style.startsWith('thailand-')?['hotel','service','double','single','child','small']:p.style==='spain-combined'?['hotel','stars','service','double','single','child','small']:p.style.startsWith('spain-')?['hotel','service','double','single','child','small']:['hotel','service','double','single','child']))[i],width}));
-  const titles={starRoom:'نوع اتاق',hotelPair:'نام هتل',starsPair:'ستاره',hotelKuala:'کوالالامپور',hotelSingapore:'سنگاپور',city:'شهر',hotel:'نام هتل',stars:'ستاره',room:'نوع اتاق',service:'خدمات',double:'دوتخته',single:'یک تخت',extra:'اضافه',child:'کودک با تخت',small:p.pairedTemplates||p.style.startsWith('malaysia-')||p.style.startsWith('thailand-')?'کودک بدون تخت':'کودک ۲–۶ سال'};
+  const titles={starRoom:'نوع اتاق',hotelPair:'نام هتل',starsPair:'ستاره',hotelKuala:'کوالالامپور',hotelSingapore:p.secondDestination||'سنگاپور',city:'شهر',hotel:'نام هتل',stars:'ستاره',room:'نوع اتاق',service:'خدمات',double:'دوتخته',single:'یک تخت',extra:'اضافه',child:'کودک با تخت',small:p.pairedTemplates||p.style.startsWith('malaysia-')||p.style.startsWith('thailand-')?'کودک بدون تخت':'کودک ۲–۶ سال'};
   const list=[
    {id:'title',label:'عنوان شهر',box:p.titleBox,kind:'core',size:p.azarPoster?48:({combined:66,kus:108,antalya:120,bodrum:92,nss:120})[p.style]||86},
    {id:'date',label:'تاریخ حرکت',box:p.date,kind:'core',size:26,color:'#ffffff'},

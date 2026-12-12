@@ -4,12 +4,15 @@ import {
   type PackageTourCostGridV1,
   type PackageTourPublicationV1,
 } from '@nora/contracts';
-import { kualaSingaporeGeneratorData } from './kuala-singapore-generator-data';
+import { kualaPairGeneratorData } from './kuala-singapore-generator-data';
 
-it('formats each saved hotel pair separately and puts room shares under their own fare category', () => {
+it.each([
+  ['Singapore', 'سنگاپور', 'kuala-singapore-niyayesh'],
+  ['Penang', 'پنانگ', 'kuala-penang-niyayesh'],
+])('formats saved Kuala Lumpur hotel pairs with %s', (city, name, template) => {
   const grid = {
     destinationStays: [
-      { name: 'Singapore', nights: 3 },
+      { name: city, nights: 3 },
       { name: 'Kuala Lumpur', nights: 4 },
     ],
     tour: {
@@ -84,8 +87,9 @@ it('formats each saved hotel pair separately and puts room shares under their ow
       quote('sg2', 2, 'BB', '1800'),
     ],
   } as unknown as PackageTourPublicationV1;
-  const result = kualaSingaporeGeneratorData(grid, publication)!;
-  expect(result.duration).toBe('4 شب کوالالامپور + 3 شب سنگاپور');
+  const result = kualaPairGeneratorData(grid, publication)!;
+  expect(result.duration).toBe(`4 شب کوالالامپور + 3 شب ${name}`);
+  expect(result.template).toBe(template);
   expect(result.airline).toBe('ایران ایرتور');
   expect(
     result.groups.map((group) =>

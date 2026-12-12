@@ -87,52 +87,58 @@ const bridge = () => {
   return context.window.PackagePricingBridge!;
 };
 
-it('keeps Kuala Lumpur first on the paired poster even when the itinerary starts in Singapore', () => {
-  const stay = row.stays[0]!;
-  const source: FloatingTourSaleRow = {
-    ...row,
-    stays: [
-      {
-        ...stay,
-        hotelName: 'Singapore Hotel',
-        location: 'Singapore',
-        nights: 3,
-        starRating: 4,
+it.each([
+  ['Singapore', 'سنگاپور', 'kuala-singapore-niyayesh'],
+  ['Penang', 'پنانگ', 'kuala-penang-niyayesh'],
+])(
+  'keeps Kuala Lumpur first in the paired poster for %s',
+  (city, name, template) => {
+    const stay = row.stays[0]!;
+    const source: FloatingTourSaleRow = {
+      ...row,
+      stays: [
+        {
+          ...stay,
+          hotelName: 'Singapore Hotel',
+          location: city,
+          nights: 3,
+          starRating: 4,
+        },
+        {
+          ...stay,
+          hotelName: 'Kuala Hotel',
+          location: 'Kuala Lumpur',
+          nights: 4,
+          starRating: 5,
+        },
+      ],
+      prices: {
+        double: [{ currency: 'USD', amount: '760' }],
+        childNoBed: [{ currency: 'USD', amount: '540' }],
       },
-      {
-        ...stay,
-        hotelName: 'Kuala Hotel',
-        location: 'Kuala Lumpur',
-        nights: 4,
-        starRating: 5,
-      },
-    ],
-    prices: {
-      double: [{ currency: 'USD', amount: '760' }],
-      childNoBed: [{ currency: 'USD', amount: '540' }],
-    },
-    commission: [{ currency: 'IRR', amount: '80000000' }],
-  };
-  const data = excelPackageGeneratorData(
-    { ...tour, name: 'سنگاپور + کوالالامپور' },
-    [source],
-    'combined',
-  )!;
-  expect(data.template).toBe('kuala-singapore-niyayesh');
-  expect(data.duration).toBe('4 شب کوالالامپور + 3 شب سنگاپور');
-  expect(data.groups[0]!.hotels.map((hotel) => hotel.hotel)).toEqual([
-    'Kuala Hotel',
-    'Singapore Hotel',
-  ]);
-  expect(data.groups[0]!.hotels.map((hotel) => hotel.stars)).toEqual([
-    '5*',
-    '4*',
-  ]);
-  expect(data.groups[0]!.prices.small!.parts).toEqual([
-    { amount: '540', currencyCode: 'USD' },
-  ]);
-  expect(bridge().normalize(data).groups[0]!.hotels).toHaveLength(2);
-});
+      commission: [{ currency: 'IRR', amount: '80000000' }],
+    };
+    const data = excelPackageGeneratorData(
+      { ...tour, name: `${name} + کوالالامپور` },
+      [source],
+      'combined',
+    )!;
+    expect(data.template).toBe(template);
+    expect(data.duration).toBe(`4 شب کوالالامپور + 3 شب ${name}`);
+    expect(data.groups[0]!.hotels.map((hotel) => hotel.hotel)).toEqual([
+      'Kuala Hotel',
+      'Singapore Hotel',
+    ]);
+    expect(data.groups[0]!.hotels.map((hotel) => hotel.stars)).toEqual([
+      '5*',
+      '4*',
+    ]);
+    expect(data.groups[0]!.prices.small!.parts).toEqual([
+      { amount: '540', currencyCode: 'USD' },
+    ]);
+    expect(bridge().normalize(data).groups[0]!.hotels).toHaveLength(2);
+  },
+);
 
 describe('Excel sale prices to the shared package generator', () => {
   it('seeds image banners with only the selected exact sale price, without sample hotels or commissions', () => {
