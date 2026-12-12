@@ -240,7 +240,7 @@ function updateWarnings(){
  const warnings=[...(state.data?.warnings||[])],unknown=unmarkedPrices();
 
  const missing=state.data&&!state.data.saleTableOnly?profile().cardSlots.filter(s=>unavailable(state.cards[s.key]?.value)).map(s=>window.PackageCards?.title(s)??s.label):[];if(missing.length)warnings.push('این مبالغ در شیت منبع نبودند و با «—» نمایش داده می‌شوند: '+missing.join('، '));if(state.layoutError)warnings.push('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
- $('warnings').replaceChildren(...warnings.map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));const blocked=!state.data||state.busy||window.PackageEditor?.pending||state.layoutError||unknown&&!$('unit').value;$('png').disabled=blocked;$('pdf').disabled=blocked;updateDownloadNotice();
+ $('warnings').replaceChildren(...warnings.map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));const blocked=!state.data||state.busy||window.PackageEditor?.pending||state.layoutError||unknown&&!$('unit').value;$('png').disabled=blocked;$('pdf').disabled=blocked;$('png-niyayesh').disabled=blocked;$('png-jahan').disabled=blocked;updateDownloadNotice();
 }
 function drawCards(){return ScrollPosition.keep(()=>drawCardsContents());}
  function drawCardsContents(){
@@ -255,8 +255,9 @@ function drawCards(){return ScrollPosition.keep(()=>drawCardsContents());}
 }
 function render(){return ScrollPosition.keep(()=>renderContents());}
  function renderContents(){
+ const showPaired=!!profile().pairedTemplates; $('png').hidden=$('pdf').hidden=showPaired; $('paired-png').hidden=!showPaired;
  if(profile().gallery){window.PackageGallery?.render();return;}window.PackageGallery?.leave();
- $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();for(const type of ['png','pdf'])$(type).textContent=p.pairedTemplates?type.toUpperCase()+' · هر دو برند':type.toUpperCase();const scale=Math.min(1,Math.max(280,host.clientWidth-4)/p.width);
+ $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();const scale=Math.min(1,Math.max(280,host.clientWidth-4)/p.width);
  $('reference').disabled=!!p.azarPoster;if(!p.azarPoster&&(state.reference||(!state.data&&!window.PackageEditor))){const img=document.createElement('img');img.src=p.image;img.className='reference-image';img.alt='مرجع '+p.label;img.style.maxWidth=p.width+'px';host.append(img);if(!state.data)$('summary').textContent='نمایش مرجع؛ برای جایگزینی قیمت‌ها اکسل یا Word را وارد کن.';updateWarnings();return;}
  if(!state.data){const page=makePage([],1,1),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=p.height*scale+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);host.append(wrap);fitText(page);$('summary').textContent='پیش‌نمایش قالب؛ برای ساخت خروجی، اکسل یا Word را وارد کن.';window.PackageEditor?.sync();updateWarnings();return;}
  const chunks=[];let chunk=[],rows=0;const limit=hotelLimit();for(let i=0;i<state.data.groups.length;i++){const count=p.pairRows?1:state.data.groups[i].hotels.length;if(chunk.length&&rows+count>limit){chunks.push(chunk);chunk=[];rows=0;}chunk.push(i);rows+=count;}if(chunk.length)chunks.push(chunk);
@@ -333,10 +334,12 @@ async function capturePackage(type, stage, name, scale, publish) {
  else if(pdf)files[name+'.pdf']=new Uint8Array(pdf.output('arraybuffer'));
  return files;
 }
-async function exportPackage(type,publish=false){
+async function exportPackage(type,publish=false,brand){
+ if(state.busy)return;
  if(profile().gallery){if(publish)return;document.activeElement?.blur();return window.PackageGallery.exportFile(type);}
  document.activeElement?.blur();state.reference=false;$('reference').textContent='نمایش مرجع';render();if($(type).disabled)return;
- const paired=publish?null:profile().pairedTemplates;
+ const template=brand ? profile().pairedTemplates?.find((id)=>id.endsWith('-'+brand)) : undefined;
+ if(brand&&!template)return;
  const initial={template:$('template').value,font:$('fontSize').value,color:$('tableColor').value};
  const name=($('title').value+' '+$('date').value).replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').trim().slice(0,100)||'package';
  const stage=document.createElement('div');stage.style.cssText='position:absolute;left:0;top:0;z-index:-5;direction:ltr';document.body.append(stage);
@@ -345,18 +348,18 @@ async function exportPackage(type,publish=false){
  try{
   await window.PackageEditor?.ready();await document.fonts.ready;
   const files={};
-  if(paired){
-   for(const template of paired){
-    syncTemplateCountry(template);
-    $('fontSize').value=profile().font;$('tableColor').value=profile().color;
-    render();
-    if(state.layoutError)throw Error('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
-    Object.assign(files,await capturePackage(type,stage,template,1,false));
-   }
-  } else Object.assign(files,await capturePackage(type,stage,name,2,publish));
+  if(template){
+   syncTemplateCountry(template);
+   $('fontSize').value=profile().font;$('tableColor').value=profile().color;
+   render();
+   if(state.layoutError)throw Error('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
+  }
+  Object.assign(files,await capturePackage(type,stage,template||name,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
-   if(entries.length===1){
+   if(template){
+    for(const [filename,bytes] of entries)download(new Blob([bytes],{type:'image/png'}),filename);
+   }else if(entries.length===1){
     const [[filename,bytes]]=entries;
     download(new Blob([bytes],{type:type==='png'?'image/png':'application/pdf'}),filename);
    }else download(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),name+'-'+type.toUpperCase()+'.zip');
@@ -365,11 +368,12 @@ async function exportPackage(type,publish=false){
  }catch(e){message('خروجی ساخته نشد: '+e.message,true);}
  finally{
   stage.remove();
-  if(paired){syncTemplateCountry(initial.template);$('fontSize').value=initial.font;$('tableColor').value=initial.color;render();}
+  if(template){syncTemplateCountry(initial.template);$('fontSize').value=initial.font;$('tableColor').value=initial.color;render();}
   state.busy=false;controls.forEach((c,i)=>c.disabled=disabledBefore[i]);updateWarnings();
  }
 }
 $('downloadUnit').addEventListener('change',()=>{if(state.busy)return;$('unit').value=$('downloadUnit').value;render();});$('downloadFixLayout').addEventListener('click',showLayoutIssue);
+for(const brand of ['niyayesh','jahan'])$('png-'+brand).addEventListener('click',()=>exportPackage('png',false,brand));
 $('png').addEventListener('click',()=>exportPackage('png'));$('pdf').addEventListener('click',()=>exportPackage('pdf'));syncTemplateOptions($('templateCountry').value,$('template').value);drawCards();render();
 
 window.PackageDailyPublisher?.register('png',()=>exportPackage('pdf',true));
