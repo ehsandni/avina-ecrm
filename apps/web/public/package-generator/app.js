@@ -253,9 +253,12 @@ function drawCards(){return ScrollPosition.keep(()=>drawCardsContents());}
  }
  window.PackageCards?.syncTitles();
 }
+function syncPosterDownloadButtons(){
+ const showPaired=!!profile().pairedTemplates; $('png').hidden=$('pdf').hidden=showPaired; $('paired-png').hidden=!showPaired;
+}
 function render(){return ScrollPosition.keep(()=>renderContents());}
  function renderContents(){
- const showPaired=!!profile().pairedTemplates; $('png').hidden=$('pdf').hidden=showPaired; $('paired-png').hidden=!showPaired;
+ syncPosterDownloadButtons();
  if(profile().gallery){window.PackageGallery?.render();return;}window.PackageGallery?.leave();
  $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();const scale=Math.min(1,Math.max(280,host.clientWidth-4)/p.width);
  $('reference').disabled=!!p.azarPoster;if(!p.azarPoster&&(state.reference||(!state.data&&!window.PackageEditor))){const img=document.createElement('img');img.src=p.image;img.className='reference-image';img.alt='مرجع '+p.label;img.style.maxWidth=p.width+'px';host.append(img);if(!state.data)$('summary').textContent='نمایش مرجع؛ برای جایگزینی قیمت‌ها اکسل یا Word را وارد کن.';updateWarnings();return;}
@@ -275,10 +278,11 @@ function render(){return ScrollPosition.keep(()=>renderContents());}
  $('summary').textContent=`${fa(state.data.groups.length)} گزینه • ${fa(chunks.length)} صفحه • منبع: ${state.data.sheetName}`;window.PackageEditor?.sync();updateWarnings();
 }
 function normalizeFooterCards(){if(profile().footerMoney)for(const card of Object.values(state.cards)){const v=profile().footerMoney(card);card.value=v.value.replace(/,/g,'');card.unit=v.unit;}}
-function selectTemplate(value){$('template').value=value;if(profile().gallery){state.reference=false;if(state.data && window.PackageGallery?.reuseWorkbook(value,state.data))return;window.PackageGallery?.activate();return;}const alignScope=document.getElementById('packageAlignAll');if(alignScope)alignScope.checked=false;normalizeFooterCards();if(state.data)window.PackageCards?.includeSource(state.data.cards);else $('title').value=profile().title;$('fontSize').value=profile().font;$('tableColor').value=profile().color;drawCards();render();}
+function selectTemplate(value){$('template').value=value;syncPosterDownloadButtons();if(profile().gallery){state.reference=false;if(state.data && window.PackageGallery?.reuseWorkbook(value,state.data))return;window.PackageGallery?.activate();return;}const alignScope=document.getElementById('packageAlignAll');if(alignScope)alignScope.checked=false;normalizeFooterCards();if(state.data)window.PackageCards?.includeSource(state.data.cards);else $('title').value=profile().title;$('fontSize').value=profile().font;$('tableColor').value=profile().color;drawCards();render();}
 function applyData(d){state.data=d;state.cards=window.PackageCards?.dataForImport(d.cards)||structuredClone(d.cards);state.reference=false;$('reference').textContent='نمایش مرجع';const winterTemplate={'malaysia-kuala':'package-jahan-kuala-winter','malaysia-singapore-azar':'package-nss-singapore-winter'}[d.template];
  if(!state.templatePinned && winterTemplate && /^(?:28|۲۸)\s*آذر$/.test(d.date))syncTemplateCountry(winterTemplate);
  else if(d.template&&!state.templatePinned)syncTemplateCountry(d.template);
+ syncPosterDownloadButtons();
  if(window.PackageGallery?.importWorkbook($('template').value,d)){message(d.sheetName+' · '+fa(d.groups.length)+' هتل');return;}
  normalizeFooterCards();
  window.PackageCards?.includeSource(d.cards);$('title').value=d.title||profile().title;$('date').value=d.date;$('duration').value=d.duration;$('stays').value=d.stays||'';$('infantValue').value=d.cards.infant?.value??'';$('infantUnit').value=d.cards.infant?.unit??'';$('notes').value=d.notes;$('adjustments').value=d.adjustments||'';$('services').value=d.services||'';$('unit').value=d.template?.startsWith('malaysia-')||d.template?.startsWith('kuala-')||d.template?.startsWith('thailand-')?'$':d.template?.startsWith('spain-')||d.template==='antalya-airtour'?'€':'';$('fontSize').value=profile().font;$('tableColor').value=profile().color;drawCards();render();message(`${fa(d.groups.length)} گزینه و ${fa(Object.values(d.cards).filter(c=>!unavailable(c.value)).length)} کادرِ پایین صفحه از «${d.sheetName}» وارد شد؛ متن‌ها و نرخ‌ها قابل ویرایش‌اند.`);}
