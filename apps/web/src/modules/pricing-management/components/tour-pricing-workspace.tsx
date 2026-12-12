@@ -78,7 +78,10 @@ import {
 import { TourWorkspace } from '@/modules/ticket-catalog/components/tour-workspace';
 import { listActiveCurrencyReferences } from '@/modules/ticket-catalog/api/references';
 import { SourcePackageGenerator } from './source-package-generator';
-import { packageGeneratorData } from '../model/package-generator-data';
+import {
+  isPairedPackageTemplate,
+  packageGeneratorData,
+} from '../model/package-generator-data';
 import { packageBannerHref } from '../model/package-banner';
 import { PackagePricingBreadcrumbs } from './package-pricing-breadcrumbs';
 import {
@@ -631,17 +634,25 @@ export function TourPricingWorkspace() {
     ]),
   ].map((key) => [key, columnLabels.get(key) ?? key] as const);
   const generatorData = useMemo(() => {
-    if (!grid || !batch || !publication?.selectedHotelRateIds) return null;
+    if (
+      !grid ||
+      !batch ||
+      !publication ||
+      (!publication.selectedHotelRateIds &&
+        !publication.hotelCombinations?.length)
+    )
+      return null;
     try {
       return packageGeneratorData(grid, batch, publication);
     } catch {
       return null;
     }
   }, [grid, batch, publication]);
-  const pairedAntalyaBanner =
+  const pairedPackageBanner =
     generatorData &&
     'template' in generatorData &&
-    generatorData.template === 'antalya-niyayesh';
+    typeof generatorData.template === 'string' &&
+    isPairedPackageTemplate(generatorData.template);
   const canRenderBanner =
     session?.user.permissions.includes('package_pricing.read') &&
     session.user.permissions.includes('package_pricing.render');
@@ -1021,6 +1032,7 @@ export function TourPricingWorkspace() {
             convertToRial={convertToRial}
             key={tourKey}
             tour={grid.tour}
+            destinationName={grid.destinationName}
             session={session}
             allowImport={
               !grid.purchaseBatches.some((batch) => batch.rows.length > 0)
@@ -1326,7 +1338,7 @@ export function TourPricingWorkspace() {
         <Card className="grid gap-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-black">قیمت‌های منتشرشدهٔ همین بازه</h2>
-            {pairedAntalyaBanner && canRenderBanner ? (
+            {pairedPackageBanner && canRenderBanner ? (
               <Button
                 type="button"
                 onClick={() => setShowGenerator((current) => !current)}
@@ -1346,7 +1358,7 @@ export function TourPricingWorkspace() {
               </Button>
             )}
           </div>
-          {pairedAntalyaBanner && canRenderBanner && showGenerator ? (
+          {pairedPackageBanner && canRenderBanner && showGenerator ? (
             <SourcePackageGenerator importData={generatorData} />
           ) : null}
           <label className="grid max-w-xl gap-2 text-sm font-bold">
@@ -1479,7 +1491,7 @@ export function TourPricingWorkspace() {
                   </table>
                 </div>
               )}
-              {!pairedAntalyaBanner &&
+              {!pairedPackageBanner &&
               publication.selectedHotelRateIds &&
               grid &&
               session?.user.permissions.includes('package_pricing.render') ? (

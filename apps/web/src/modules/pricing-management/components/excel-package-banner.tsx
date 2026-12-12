@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type {
   FloatingTourSaleRow,
   FloatingTourSaleSet,
+  TourDepartureV1,
   TourPackageV1,
 } from '@nora/contracts';
 import {
@@ -18,18 +19,23 @@ import {
   excelPackageGeneratorData,
 } from '../model/excel-package-generator-data';
 import { SourcePackageGenerator } from './source-package-generator';
+import { isPairedPackageTemplate } from '../model/package-generator-data';
 
 export function ExcelPackageBanner({
   tour,
   rows,
   sourceId,
   monthly,
+  departure,
+  destinationName,
   disabled = false,
 }: {
   tour: Pick<TourPackageV1, 'id' | 'name' | 'details'>;
   rows: readonly FloatingTourSaleRow[];
   sourceId: string;
   monthly?: FloatingTourSaleSet['monthly'];
+  departure?: Pick<TourDepartureV1, 'outbound' | 'returning'>;
+  destinationName?: string | undefined;
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -43,6 +49,8 @@ export function ExcelPackageBanner({
         periods[index] ?? [],
         `${sourceId}:${index}`,
         monthly,
+        departure,
+        destinationName,
       )
     : null;
   const selectedPrice =
@@ -79,7 +87,7 @@ export function ExcelPackageBanner({
             هتل‌ها و قیمت‌های نفری به پکیج‌جنریتور منتقل می‌شوند؛ قالب را انتخاب
             و خروجی تصویر را دریافت کنید.
           </DialogDescription>
-          {base && base.template !== 'antalya-niyayesh' && (
+          {base && !isPairedPackageTemplate(base.template) && (
             <label className="grid gap-2 text-sm">
               مبنای قیمت بنر
               <NativeSearchSelect

@@ -24,6 +24,7 @@ import { MasterTravelDirectory } from '../master-data/master-travel-directory';
 import { PackageTourPricingService } from './package-tour-pricing.service';
 import { buildFloatingTourTemplate } from './floating-tour-template';
 import {
+  fillKualaHotelRatings,
   parseFloatingRows,
   readFloatingWorkbook,
   resolveFloatingHotelCells,
@@ -320,16 +321,25 @@ export class FloatingTourPricingService {
     actor: AuthenticatedActor,
   ): Promise<FloatingTourSaleSet> {
     this.authorize(actor);
-    await this.definition(id, actor);
+    const { definition } = await this.definition(id, actor);
     const row = await this.db.client.floatingTourSaleCatalog.findUnique({
       where: { packageId: id },
     });
-    return row
-      ? {
-          ...(row.payload as unknown as FloatingTourSaleSet),
-          version: row.version,
-        }
-      : { version: 0, dated: [], monthly: null };
+    if (!row) return { version: 0, dated: [], monthly: null };
+    const { dated, monthly } = row.payload as unknown as FloatingTourSaleSet;
+    const loadRatings = (ids: string[]) => this.directory.hotelStarRatings(ids);
+    const [ratedDated, ratedMonthly] = await Promise.all([
+      fillKualaHotelRatings(definition.name, dated, loadRatings),
+      monthly
+        ? fillKualaHotelRatings(definition.name, monthly.rows, loadRatings)
+        : null,
+    ]);
+    return {
+      version: row.version,
+      dated: ratedDated,
+      monthly:
+        monthly && ratedMonthly ? { ...monthly, rows: ratedMonthly } : null,
+    };
   }
   async changePeriod(
     id: string,
@@ -484,12 +494,18 @@ export class FloatingTourPricingService {
         options,
         warnings: [],
       };
-    const rows = parseFloatingRows(
-      workbook,
-      options,
-      definition,
-      hotels,
-      options.mode === 'DATED' ? current.dated : (current.monthly?.rows ?? []),
+    const rows = await fillKualaHotelRatings(
+      definition.name,
+      parseFloatingRows(
+        workbook,
+        options,
+        definition,
+        hotels,
+        options.mode === 'DATED'
+          ? current.dated
+          : (current.monthly?.rows ?? []),
+      ),
+      (ids) => this.directory.hotelStarRatings(ids),
     );
     if (options.mode === 'DATED') applyFlightSchedule(rows, options, current);
     const fx = await this.pricing.buyRates();

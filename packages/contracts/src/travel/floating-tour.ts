@@ -13,6 +13,7 @@ export interface FloatingTourStay {
   cityId: string;
   room: string;
   service: string;
+  starRating?: number;
   location: string;
   nights: number;
 }

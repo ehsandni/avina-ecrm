@@ -1,0 +1,117 @@
+import { expect, it } from 'vitest';
+import {
+  packageRoomCode,
+  type PackageTourCostGridV1,
+  type PackageTourPublicationV1,
+} from '@nora/contracts';
+import { kualaSingaporeGeneratorData } from './kuala-singapore-generator-data';
+
+it('formats each saved hotel pair separately and puts room shares under their own fare category', () => {
+  const grid = {
+    destinationStays: [
+      { name: 'Singapore', nights: 3 },
+      { name: 'Kuala Lumpur', nights: 4 },
+    ],
+    tour: {
+      startsOn: '2027-01-02',
+      endsOn: '2027-01-09',
+      outbound: {
+        carrierName: 'ایران ایرتور',
+        departureAt: '2027-01-02T03:45:00Z',
+      },
+      package: {
+        name: 'Custom package',
+        details: { services: 'ترانسفر فرودگاهی' },
+      },
+    },
+    purchaseBatches: [
+      {
+        rows: [
+          { id: 'kl', starRating: 5 },
+          { id: 'sg1', starRating: 4 },
+          { id: 'sg2', starRating: 3 },
+        ],
+      },
+    ],
+  } as unknown as PackageTourCostGridV1;
+  const quote = (sg: string, adults: number, board: string, amount: string) => {
+    const childAges = board.includes('تخت')
+      ? [{ min: 6, maxExclusive: 12 }]
+      : [];
+    const roomCode = packageRoomCode({
+      roomTypeId: 'room',
+      adults,
+      childAges,
+      board,
+    });
+    return {
+      definition: {
+        id: sg + board + adults,
+        hotelGroupId: sg,
+        rooms: [
+          { rateId: sg, roomCode },
+          { rateId: 'kl', roomCode },
+        ],
+      },
+      roomCode,
+      stays: [
+        {
+          hotelId: sg,
+          hotelName: `SG ${sg}`,
+          roomTypeId: 'room',
+          roomTypeName: 'Standard',
+          roomCode,
+        },
+        {
+          hotelId: 'kl',
+          hotelName: 'KL Hotel',
+          roomTypeId: 'room',
+          roomTypeName: 'Standard',
+          roomCode,
+        },
+      ],
+      prices: [{ amount, currencyCode: 'USD' }],
+    };
+  };
+  const publication = {
+    id: 'published',
+    priceFields: [],
+    hotelCombinations: [
+      quote('sg1', 2, 'BB', '1520'),
+      quote('sg1', 1, 'BB', '1000'),
+      quote('sg1', 2, 'BB · کودک با تخت', '2290'),
+      quote('sg1', 2, 'BB · کودک بدون تخت', '2060'),
+      quote('sg2', 2, 'BB', '1800'),
+    ],
+  } as unknown as PackageTourPublicationV1;
+  const result = kualaSingaporeGeneratorData(grid, publication)!;
+  expect(result.duration).toBe('4 شب کوالالامپور + 3 شب سنگاپور');
+  expect(result.airline).toBe('ایران ایرتور');
+  expect(
+    result.groups.map((group) =>
+      group.hotels.map((hotel) => [hotel.hotel, hotel.stars]),
+    ),
+  ).toEqual([
+    [
+      ['KL Hotel', '5*'],
+      ['SG sg1', '4*'],
+    ],
+    [
+      ['KL Hotel', '5*'],
+      ['SG sg2', '3*'],
+    ],
+  ]);
+  expect(
+    Object.fromEntries(
+      Object.entries(result.groups[0]!.prices).map(([key, value]) => [
+        key,
+        value.parts[0]!.amount,
+      ]),
+    ),
+  ).toEqual({
+    double: '760.00',
+    single: '1000.00',
+    child: '770.00',
+    small: '540.00',
+  });
+});

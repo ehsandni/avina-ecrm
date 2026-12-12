@@ -23,6 +23,7 @@ const errorText = (error: unknown) =>
 
 export function CharterExcelPricing(props: {
   tour: TourDepartureV1;
+  destinationName?: string | undefined;
   session: LoginResponse;
   allowImport?: boolean;
   convertToRial?: boolean;
@@ -32,12 +33,14 @@ export function CharterExcelPricing(props: {
 }
 function CharterExcelPricingForm({
   tour,
+  destinationName,
   session,
   allowImport = true,
   convertToRial = false,
   onExcelModeChange,
 }: {
   tour: TourDepartureV1;
+  destinationName?: string | undefined;
   session: LoginResponse;
   allowImport?: boolean;
   convertToRial?: boolean;
@@ -443,6 +446,8 @@ function CharterExcelPricingForm({
               />
               <ExcelPackageBanner
                 tour={tour.package}
+                departure={tour}
+                destinationName={destinationName}
                 rows={preview.rows}
                 sourceId={`${tour.id}:preview:${preview.digest.slice(0, 12)}`}
                 disabled={busy}
@@ -486,6 +491,8 @@ function CharterExcelPricingForm({
               )}
               <ExcelPackageBanner
                 tour={tour.package}
+                departure={tour}
+                destinationName={destinationName}
                 rows={published.rows}
                 sourceId={`${tour.id}:charter:${published.version}`}
                 disabled={busy}

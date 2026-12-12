@@ -1,10 +1,20 @@
 import type {
   FloatingTourSaleRow,
   FloatingTourSaleSet,
+  TourDepartureV1,
   TourPackageV1,
 } from '@nora/contracts';
 import { antalyaFlightSchedule } from './antalya-generator-data';
-import { packageDestinationTemplate } from './package-generator-data';
+import {
+  kualaSingaporeDuration,
+  kualaSingaporeOrder,
+  kualaSingaporeTemplate,
+  kualaSingaporeTitle,
+} from './kuala-singapore-generator-data';
+import {
+  isPairedPackageTemplate,
+  packageDestinationTemplate,
+} from './package-generator-data';
 
 const priceGroups = [
   ['double', 'double'],
@@ -21,6 +31,8 @@ export function excelPackageGeneratorData(
   rows: readonly FloatingTourSaleRow[],
   sourceId: string,
   monthly?: FloatingTourSaleSet['monthly'],
+  departure?: Pick<TourDepartureV1, 'outbound' | 'returning'>,
+  destinationName?: string,
 ) {
   const active = rows.filter(
     (row) =>
@@ -46,25 +58,56 @@ export function excelPackageGeneratorData(
     active.some((row) => row.prices[key]?.length),
   );
   const combined = active.some((row) => row.stays.length > 1);
-  const template = combined
-    ? 'combined'
-    : packageDestinationTemplate(tour.name);
+  const pairOrder = active.every((row) => row.stays.length === 2)
+    ? (kualaSingaporeOrder(
+        first.stays.map((stay) => stay.location).join(' / '),
+      ) ?? kualaSingaporeOrder(tour.name))
+    : null;
+  const template = pairOrder
+    ? kualaSingaporeTemplate
+    : combined
+      ? 'combined'
+      : packageDestinationTemplate(destinationName || tour.name);
+  const kuala =
+    template === 'kuala-niyayesh' || template === kualaSingaporeTemplate;
   return {
     version: 3 as const,
     sourceId,
-    title: template === 'antalya-niyayesh' ? 'آنتالیا' : tour.name,
+    title: pairOrder
+      ? kualaSingaporeTitle
+      : template === 'antalya-niyayesh'
+        ? 'آنتالیا'
+        : kuala
+          ? 'کوالالامپور'
+          : tour.name,
     template,
     date: monthly
       ? `ویژه ماه · ${monthly.calendar === 'PERSIAN' ? 'شمسی' : 'میلادی'} · ${monthly.months.join('، ')}`
       : `${first.startsOn ?? ''} — ${first.endsOn ?? ''}`,
-    duration: `${first.nights} شب`,
+    duration: pairOrder
+      ? kualaSingaporeDuration(
+          first.stays[pairOrder[0]]!.nights,
+          first.stays[pairOrder[1]]!.nights,
+        )
+      : `${first.nights} شب`,
     services: tour.details?.services ?? '',
-    ...(template === 'antalya-niyayesh'
+    ...(isPairedPackageTemplate(template)
       ? {
           adjustments: antalyaFlightSchedule(
-            first.flightSchedule?.outbound,
-            first.flightSchedule?.inbound,
+            first.flightSchedule?.outbound ??
+              (kuala ? departure?.outbound : undefined),
+            first.flightSchedule?.inbound ??
+              (kuala ? departure?.returning : undefined),
           ),
+        }
+      : {}),
+    ...(kuala
+      ? {
+          airline:
+            first.flightSchedule?.outbound.carrierName ||
+            departure?.outbound.carrierName ||
+            tour.details?.airlineName ||
+            '',
         }
       : {}),
     notes: [
@@ -76,7 +119,7 @@ export function excelPackageGeneratorData(
       .filter(Boolean)
       .join('\n'),
     priceFields:
-      template === 'antalya-niyayesh' &&
+      isPairedPackageTemplate(template) &&
       first.commission.length === 1 &&
       /^(0|[1-9]\d{0,19})(\.\d{1,2})?$/.test(first.commission[0]!.amount) &&
       active.every(
@@ -97,11 +140,23 @@ export function excelPackageGeneratorData(
     priceKeys: keys.map(([, target]) => target),
     bannerPriceKey: keys[0]![1],
     groups: active.map((row) => ({
-      hotels: row.stays.map((stay) => ({
+      hotels: (pairOrder
+        ? pairOrder.map((index) => row.stays[index]!)
+        : row.stays
+      ).map((stay) => ({
         hotel: stay.hotelName,
         room: stay.room,
         service: `${stay.service} · ${stay.nights} شب`,
         city: stay.location,
+        ...(kuala
+          ? {
+              stars: stay.starRating
+                ? stay.starRating + '*'
+                : (stay.service
+                    .match(/^\s*[1-5]\s*\*/)?.[0]
+                    .replace(/\s/g, '') ?? ''),
+            }
+          : {}),
       })),
       prices: Object.fromEntries(
         keys.map(([key, target]) => [

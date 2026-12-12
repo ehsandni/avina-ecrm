@@ -1,3 +1,7 @@
+## Kuala Lumpur paired rate posters (PC-A, 2026-12-12)
+
+Published Kuala Lumpur and Kuala Lumpur–Singapore prices open the paired Niayesh Seir and Jahan Bastan artwork. The exports share their registered dates, airfare, hotel classes and selling prices, while the two layouts preserve their reference tables, icons and footers.
+
 ## Antalya poster footer (PC-A, 2026-12-12)
 
 Niayesh shows the infant fare below the departure and return times. Jahan Bastan shows it in a dedicated box under the return flight. Jahan Bastan renders the registered Persian service text as complete right-to-left lines in PNG and PDF exports.
