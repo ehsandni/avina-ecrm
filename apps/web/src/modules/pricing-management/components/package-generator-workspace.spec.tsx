@@ -49,7 +49,7 @@ describe('package generator workspace', () => {
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-antalya-pair-1212',
+      '/package-generator/index.html?v=rubi-antalya-footer-1212',
     );
   });
 
@@ -88,7 +88,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-antalya-pair-1212"',
+      'src="/package-generator/index.html?v=rubi-antalya-footer-1212"',
     );
   });
 

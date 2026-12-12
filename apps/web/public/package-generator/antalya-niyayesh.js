@@ -54,11 +54,10 @@
       return { day: dateSlot(day), clock };
     });
   }
-  function supplementLines(cards) {
-    return ['childFlight', 'infant'].filter((key) => !unavailable(cards[key]?.value)).map((key) => {
-      const { value, unit } = cardMoney(cards[key]);
-      return esc(cards[key].label) + ' ' + esc(value) + ' ' + esc(unit);
-    });
+  function fareText(card, label) {
+    if (unavailable(card?.value)) return '';
+    const { value, unit } = cardMoney(card);
+    return esc(label) + ' <b><bdi dir="ltr">' + esc(value) + '</bdi></b> ' + esc(unit);
   }
 
   const common = {
@@ -107,7 +106,7 @@
     durationBox: [161, 974, 201, 57],
     date: [183, 162, 170, 43],
     titleBox: [395, 4, 348, 141],
-    servicesBox: [564, 1164, 410, 89],
+    servicesBox: [564, 1164, 410, 85],
     columns: [29.9, 13, 14, 14.1, 15, 14],
     referenceColumns: ['hotel', 'city', 'service', 'double', 'single', 'child'],
     columnFonts: {hotel: 18, service: 17, city: 17},
@@ -126,13 +125,50 @@
       ['رفت', out], ['برگشت', back],
     ].filter(([, leg]) => leg.day || leg.clock).map(([label, leg]) =>
       esc(label + ' ' + leg.day) + ' <bdi dir="ltr">' + esc(leg.clock) + '</bdi>');
+    const fares = [fareText(cards.infant, 'هزینه نوزاد'), fareText(cards.childFlight, cards.childFlight?.label)].filter(Boolean);
     return Object.entries(nMoney).map(([key, box]) => money(cards, key, box)).join('') +
-      place('poster-schedule', nSchedule, [...lines, ...supplementLines(cards)].join('<br>'));
+      place('poster-schedule', nSchedule, [...lines, ...fares].map((line) => '<div>' + line + '</div>').join(''));
   };
 
   const jMoney = { adult: [393, 974, 189, 56], small: [607, 974, 202, 56], commission: [844, 974, 195, 56] };
   const jBand = [250, 1056, 556, 53];
   const jOut = [224, 1157, 254, 31], jBack = [224, 1232, 254, 31];
+  const jInfant = [151, 1278, 384, 44];
+  jahan.captureServices = (page) => {
+    const section = page.querySelector('.services-slot');
+    const text = section?.firstChild;
+    if (!text?.textContent) return;
+    const range = document.createRange();
+    const lines = new Map();
+    for (const word of text.textContent.matchAll(/\S+/gu)) {
+      const start = word.index, end = start + word[0].length;
+      range.setStart(text, start);
+      range.setEnd(text, end);
+      const rect = range.getBoundingClientRect();
+      const line = lines.get(rect.top);
+      if (line) line.end = end;
+      else lines.set(rect.top, { start, end, centerY: rect.top + rect.height / 2 });
+    }
+    const style = getComputedStyle(section);
+    const frame = page.getBoundingClientRect();
+    const box = section.getBoundingClientRect();
+    const centerX = box.left + box.width / 2 - frame.left;
+    // html2canvas draws some Persian word fragments separately. Draw each browser-wrapped line as a single string.
+    section.setAttribute('data-html2canvas-ignore', '');
+    return (canvas, scale) => {
+      const context = canvas.getContext('2d');
+      context.save();
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      context.fillStyle = style.color;
+      context.direction = 'rtl';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      for (const { start, end, centerY } of lines.values())
+        context.fillText(text.textContent.slice(start, end), centerX, centerY - frame.top);
+      context.restore();
+    };
+  };
   jahan.artworkLayers = ({ title, edits }) => crops(jahan, [
     jahan.body, [212, 165, 112, 37],
     [162, 976, 199, 48], ...Object.values(jMoney),
@@ -143,14 +179,17 @@
   jahan.footer = (cards, date, schedule) => {
     const [out, back] = legs(date, schedule);
     const flight = (leg, box) => place('poster-flight', box, '<bdi>' + esc(leg.day) + '</bdi> <bdi dir="ltr">' + esc(leg.clock || '—') + '</bdi>');
+    const infant = fareText(cards.infant, 'هزینه نوزاد');
+    const childFlight = fareText(cards.childFlight, cards.childFlight?.label);
     return place('poster-date-fill', [212, 165, 112, 37], '') + Object.entries(jMoney).map(([key, box]) => money(cards, key, box)).join('') +
       place('poster-band', jBand, esc($('title').value + ' ' + dateSlot(date) + ' - ایران ایرتور')) +
       flight(out, jOut) + flight(back, jBack) +
-      (supplementLines(cards).length ? place('poster-supplements', [562, 1250, 472, 19], supplementLines(cards).join(' · ')) : '');
+      (infant ? place('poster-infant', jInfant, '<span>' + infant + '</span>') : '') +
+      (childFlight ? place('poster-supplements', [562, 1250, 472, 19], childFlight) : '');
   };
   for (const [poster, boxes, notes] of [[niyayesh, nMoney, nSchedule], [jahan, jMoney, jBand]]) {
     poster.cardSlots = common.cardSlots.map((slot) => ({
-      ...slot, box: boxes[slot.key] || notes,
+      ...slot, box: boxes[slot.key] || (poster === jahan && slot.key === 'infant' ? jInfant : notes),
     }));
   }
   window.TEMPLATES[niyayesh.style] = niyayesh;

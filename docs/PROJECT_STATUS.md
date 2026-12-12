@@ -1,3 +1,7 @@
+## Antalya poster footer (PC-A, 2026-12-12)
+
+Niayesh shows the infant fare below the departure and return times. Jahan Bastan shows it in a dedicated box under the return flight. Jahan Bastan renders the registered Persian service text as complete right-to-left lines in PNG and PDF exports.
+
 ## Tour pricing date range (PC-A, 2026-12-10)
 
 Pricing management can preview and apply an increase or decrease to active departures by inclusive departure date. Existing sales are the baseline, with reservation hotel purchase pricing used where no sale price exists. Ordinary pricing saves versioned drafts; existing charter Excel sales use the versioned charter price editor.

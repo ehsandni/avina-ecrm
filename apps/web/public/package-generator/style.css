@@ -112,7 +112,7 @@
 .package-page.antalya-niyayesh .date-slot { font-size: 28px; color: #111; }
 .package-page.antalya-niyayesh .duration-slot { font-size: 20px; color: #071c45; }
 .package-page.antalya-jahan .date-slot { background: transparent; color: #fff; font-size: 34px; }
-.poster-money, .poster-stay, .poster-band, .poster-flight, .poster-schedule, .poster-supplements {
+.poster-money, .poster-stay, .poster-band, .poster-flight, .poster-schedule, .poster-supplements, .poster-infant {
   position: absolute; z-index: 1;
   font-family: Tahoma, Arial, sans-serif; text-align: center; color: #091f47;
 }
@@ -122,7 +122,8 @@
 .poster-money small { font-size: 13px; margin-top: 3px; }
 .package-page.antalya-niyayesh .poster-commission b { font-size: 19px; }
 .package-page.antalya-niyayesh .poster-small { color: #fff; background: #149dad; }
-.poster-schedule { font-size: 13px; line-height: 1.22; display: block; padding: 4px 0; }
+.poster-schedule { display: flex; flex-direction: column; justify-content: center; direction: rtl; font-size: 13px; line-height: 1.15; }
+.poster-schedule div { white-space: nowrap; }
 .package-page.antalya-niyayesh .services-slot { font-size: 12px; color: #0a274f; }
 .package-page.antalya-jahan .poster-money b { font-size: 32px; }
 .package-page.antalya-jahan .poster-money small { font-size: 19px; }
@@ -130,8 +131,10 @@
 .poster-stay { font-size: 32px; }
 .poster-band { color: #fff; background: linear-gradient(180deg,#033975,#01295b); font-size: 38px; white-space: nowrap; }
 .poster-flight { direction: ltr; font-size: 27px; }
-.poster-supplements { font-size: 11px; }
-.package-page.antalya-jahan .services-slot { background: transparent; font-size: 19px; line-height: 1.3; font-weight: bold; color: #0b1937; }
+.poster-supplements { direction: rtl; font-size: 11px; }
+.poster-infant { display: flex; justify-content: center; align-items: center; direction: rtl; white-space: nowrap; border: 1.5px solid #0b2153; border-radius: 14px; background: #fff; font-size: 20px; font-weight: bold; }
+.poster-infant b { font-size: 1.15em; }
+.package-page.antalya-jahan .services-slot { background: transparent; display: block; align-content: center; direction: rtl; font-family: 'Vazirmatn Variable', Tahoma, sans-serif; font-size: 19px; line-height: 1.3; font-weight: 750; color: #0b1937; }
 .package-page.antalya-jahan .page-stamp { bottom: 23px; }
 
 .package-page.antalya-jahan .duration-slot { background: transparent; color: #091f47; font-size: 32px; }
