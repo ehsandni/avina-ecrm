@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { antalyaGeneratorData } from './antalya-generator-data';
+import {
+  antalyaGeneratorData,
+  antalyaFlightSchedule,
+} from './antalya-generator-data';
 import type {
   PackageTourCostGridV1,
   PackageTourHotelPurchaseBatchV1,
@@ -82,4 +85,13 @@ it('uses the final child fare and half the double hotel sale while counting flig
     ]),
   );
   expect(result.priceFields).toEqual([]);
+});
+
+it('uses the Tehran departure day and clock for each flight on the poster', () => {
+  expect(
+    antalyaFlightSchedule(
+      { departureAt: '2026-12-10T20:35:00Z' },
+      { departureAt: '2026-12-16T00:50:00Z' },
+    ),
+  ).toBe('2026-12-11 00:05\n2026-12-16 04:20');
 });

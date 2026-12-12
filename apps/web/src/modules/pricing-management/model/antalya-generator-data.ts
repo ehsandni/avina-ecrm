@@ -43,6 +43,29 @@ function passenger(parts: Parts, divisor = 1, base: Parts = []): Parts {
   });
 }
 
+export function antalyaFlightSchedule(
+  ...legs: (
+    Pick<PackageTourCostGridV1['tour']['outbound'], 'departureAt'> | undefined
+  )[]
+) {
+  const format = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  return legs
+    .map((leg) => {
+      const instant = new Date(leg?.departureAt ?? '');
+      return Number.isNaN(instant.getTime()) ? '' : format.format(instant);
+    })
+    .join('\n')
+    .trimEnd();
+}
+
 /** Final traveler fares from the published hotel-only amounts and flight footer. */
 export function antalyaGeneratorData(
   grid: PackageTourCostGridV1,
@@ -54,7 +77,13 @@ export function antalyaGeneratorData(
   const groups = new Map<
     string,
     {
-      hotels: { hotel: string; room: string; service: string }[];
+      hotels: {
+        hotel: string;
+        room: string;
+        service: string;
+        city: string;
+        stars: string;
+      }[];
       prices: Record<string, { parts: Parts }>;
     }
   >();
@@ -173,6 +202,11 @@ export function antalyaGeneratorData(
       hotels: [
         {
           hotel: row.hotelName,
+          city: row.sourceDestination ?? '',
+          stars:
+            row.starRating && !/^\d+\*/.test(price.board || room.board)
+              ? row.starRating + '*'
+              : '',
           room: price.roomTypeName ?? '',
           service: childTariffBaseBoard(price.board || room.board),
         },
@@ -206,7 +240,14 @@ export function antalyaGeneratorData(
     duration: grid.nights + ' شب',
     services: grid.tour.package.details?.services ?? '',
     notes: '',
-    priceFields: fields.filter((field) => field.kind === 'commission'),
+    adjustments: antalyaFlightSchedule(grid.tour.outbound, grid.tour.returning),
+    priceFields: fields.filter(
+      (field) =>
+        field.kind === 'commission' ||
+        (['childNoBed', 'infantFlight'].includes(field.kind) &&
+          field.currencyCode === 'IRR' &&
+          /[1-9]/.test(field.amount)),
+    ),
     groups: [...groups.values()],
   };
 }
