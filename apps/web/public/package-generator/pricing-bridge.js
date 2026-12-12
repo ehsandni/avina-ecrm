@@ -34,11 +34,11 @@ window.PackagePricingBridge = {
       bannerPriceKey: excelMode && priceKeys.includes(input.bannerPriceKey) ? input.bannerPriceKey : priceKeys[0],
       priceLabels: excelMode ? {small:'کودک بدون تخت',infant:'نوزاد'} : {},
       template: excelMode && input.template === 'combined' ? 'combined' : typeof input.template === 'string' && /^(?:antalya-niyayesh|antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
-      cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: '', services: text(input.services || '',2000), warnings: [],
+      cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: text(input.adjustments || '',240), services: text(input.services || '',2000), warnings: [],
       groups: input.groups.map(group => {
         if (!Array.isArray(group.hotels) || (excelMode ? !group.hotels.length || group.hotels.length > 10 : group.hotels.length !== 1)) throw Error('Invalid hotel');
         return {
-          hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel), room:text(hotel.room,1000), service:text(hotel.service), city:excelMode ? text(hotel.city || '') : '', stars:''})),
+          hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel), room:text(hotel.room,1000), service:text(hotel.service), city:excelMode ? text(hotel.city || '') : '', stars:excelMode ? text(hotel.stars || '',16) : ''})),
           prices: Object.fromEntries(priceKeys.map(key => {
             const parts = group.prices?.[key]?.parts;
             if(excelMode && (parts === undefined || Array.isArray(parts) && !parts.length)) return [key,{value:'',currency:'',parts:[]}];

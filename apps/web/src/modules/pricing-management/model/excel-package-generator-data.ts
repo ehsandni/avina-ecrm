@@ -3,6 +3,7 @@ import type {
   FloatingTourSaleSet,
   TourPackageV1,
 } from '@nora/contracts';
+import { antalyaFlightSchedule } from './antalya-generator-data';
 import { packageDestinationTemplate } from './package-generator-data';
 
 const priceGroups = [
@@ -51,13 +52,21 @@ export function excelPackageGeneratorData(
   return {
     version: 3 as const,
     sourceId,
-    title: tour.name,
+    title: template === 'antalya-niyayesh' ? 'آنتالیا' : tour.name,
     template,
     date: monthly
       ? `ویژه ماه · ${monthly.calendar === 'PERSIAN' ? 'شمسی' : 'میلادی'} · ${monthly.months.join('، ')}`
       : `${first.startsOn ?? ''} — ${first.endsOn ?? ''}`,
     duration: `${first.nights} شب`,
     services: tour.details?.services ?? '',
+    ...(template === 'antalya-niyayesh'
+      ? {
+          adjustments: antalyaFlightSchedule(
+            first.flightSchedule?.outbound,
+            first.flightSchedule?.inbound,
+          ),
+        }
+      : {}),
     notes: [
       tour.details?.description,
       tour.details?.requiredDocuments,

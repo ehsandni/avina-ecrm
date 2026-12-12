@@ -180,7 +180,10 @@ export class HotelPurchaseRatesPublicService {
             },
           },
           rows: {
-            include: { roomRates: { orderBy: { roomTypeName: 'asc' } } },
+            include: {
+              roomRates: { orderBy: { roomTypeName: 'asc' } },
+              hotel: { select: { sourceDestination: true, starRating: true } },
+            },
             ...(cityId || tourDepartureId
               ? {}
               : { where: { hotelId: { in: [...hotelIds] } } }),
@@ -237,6 +240,12 @@ export class HotelPurchaseRatesPublicService {
             batchId: row.batchId,
             hotelId: row.hotelId,
             hotelName: row.hotelName,
+            ...(row.hotel?.sourceDestination
+              ? { sourceDestination: row.hotel.sourceDestination }
+              : {}),
+            ...(row.hotel?.starRating
+              ? { starRating: row.hotel.starRating }
+              : {}),
             brokerId: hotelRateBrokerId(row),
             brokerName: row.brokerName,
             basePerNight: row.base.toString(),

@@ -4,7 +4,8 @@ window.PackageEditor=(()=>{
  const designs={},logos={},customFonts=[],jobs=new Set(),paper=new Map();let selected='title',lastTemplate='',nextText=1,nextFont=1;
  const address='آدرس: تهران، جردن، تقاطع میرداماد، کنار گذر مدرس، پلاک ۳۸۶، طبقه سوم';
  const geometry={
-  'antalya-niyayesh':{subtitle:[630,67,110,18],phone:[437,1236,125,24],address:[660,1230,140,26],serviceLabel:[700,1095,90,20],duration:[342,110,112,30],labelOffset:24},
+  'antalya-niyayesh':{subtitle:[741,76,108,25],phone:[550,1449,132,27],address:[779,1431,163,43],serviceLabel:[700,1300,90,18],duration:[384,132,125,33],labelOffset:23},
+  'antalya-jahan':{subtitle:[412,162,326,25],phone:[90,1342,157,31],address:[736,1336,321,57],serviceLabel:[874,1133,103,30],duration:[161,974,201,57],labelOffset:26},
   'antalya-airtour':{subtitle:[333,112,474,24],phone:[254,1230,218,42],address:[478,1230,530,42],serviceLabel:[880,1108,105,24],duration:[385,129,470,59],labelOffset:24},
   'malaysia-singapore-azar':{subtitle:[333,112,474,24],phone:[254,1230,218,42],address:[478,1230,530,42],serviceLabel:[880,1108,105,24],duration:[385,129,470,59],labelOffset:24},
 
@@ -47,7 +48,7 @@ window.PackageEditor=(()=>{
    {id:'subtitle',label:'نام انگلیسی آژانس',box:geo.subtitle,kind:'static',value:(p.style==='nss'||p.style==='antalya-niyayesh')?'Niayesh Seir tour & travel Agency':'Jahan Bastan tour & travel Agency',size:23,color:'#8b8b8b',direction:'ltr'},
    {id:'table',label:'همهٔ متن‌های جدول',kind:'column',size:Number($('fontSize').value),color:$('tableColor').value},
    ...cols.map(c=>({id:'column_'+c.key,label:'متن ستون '+titles[c.key],kind:'column',size:c.key==='room'?12:Number($('fontSize').value),color:$('tableColor').value})),
-   ...cols.map(c=>({id:'header_'+c.key,label:'تیتر ستون '+titles[c.key],kind:'header',value:c.label||titles[c.key],size:16,color:'#ffffff'}))
+   ...(p.pairedAntalya?[]:cols).map(c=>({id:'header_'+c.key,label:'تیتر ستون '+titles[c.key],kind:'header',value:c.label||titles[c.key],size:16,color:'#ffffff'}))
   ];
   if(p.adjustmentsBox)list.push({id:'adjustments',label:'تاریخ‌ها و افزایش نرخ',box:p.adjustmentsBox,kind:'core',size:15});
   if(p.style==='combined')list.push({id:'infant',label:'چینش کل نوار نوزاد',kind:'group',box:p.infantBox,size:24},{id:'stays',label:'تقسیم اقامت بین شهرها',kind:'core',box:p.staysBox,size:19},{id:'infantLabel',label:'عنوان نوار نوزاد',kind:'core',box:p.infantBox,size:24},{id:'infantValue',label:'مبلغ نوزاد',kind:'core',box:p.infantBox,size:28},{id:'infantUnit',label:'ارز نوزاد',kind:'core',box:p.infantBox,size:20});
@@ -70,7 +71,7 @@ window.PackageEditor=(()=>{
   const p=profile(),list=[];
   for(const d of definitions()){
    if(p.referenceColumns&&d.kind==='core')continue;
-   if(p.style==='antalya-niyayesh'&&d.kind==='static'&&!hasText(d.id)&&!model().styles[d.id])continue;
+   if(p.pairedAntalya&&d.kind==='static'&&!hasText(d.id)&&!model().styles[d.id])continue;
    if(d.kind==='static'&&needs(d.id))list.push(d.box);
    if(d.kind==='core'&&needs(d.id)&&(!state.data||d.id==='services'||d.id==='duration')&&!(p.referenceColumns&&state.data&&d.id==='duration'))list.push(d.box);
   }
@@ -97,7 +98,7 @@ window.PackageEditor=(()=>{
  function overlays(){
   const p=profile();let html='';
   for(const d of definitions())if(d.kind==='static'&&needs(d.id)||d.kind==='extra'){
-   if(p.style==='antalya-niyayesh'&&d.kind==='static'&&!hasText(d.id)&&!model().styles[d.id])continue;
+   if(p.pairedAntalya&&d.kind==='static'&&!hasText(d.id)&&!model().styles[d.id])continue;
    if(p.azarPoster&&d.id.startsWith('label_')&&!window.PackageCards?.active)continue;
    if(p.azarPoster&&d.id==='serviceLabel'&&!hasText(d.id))continue;
    let bg=d.kind==='extra'?'transparent':'#fff';
@@ -132,7 +133,7 @@ window.PackageEditor=(()=>{
   const m=model(),all=$('globalFont').value;
   for(const d of definitions()){
    const style=d.id.startsWith('column_')?{...m.styles.table,...m.styles[d.id]}:(m.styles[d.id]||{}),isColumn=d.kind==='column',base=isColumn?{}:{size:d.size,color:d.color||'#071c50',weight:'700'},merged={...base,...style};
-   if(profile().style==='antalya-niyayesh'){merged.color='#000000';if(d.id==='title')merged.size=30;if(d.id==='date')merged.size=15;if(d.kind==='header')merged.size=13;const slot=profile().cardSlots.find(s=>d.id==='value_'+s.key||d.id==='unit_'+s.key);if(slot){merged.size=d.id.startsWith('unit_')?11:slot.font;merged.color=slot.key==='small'?'#ffffff':'#092d5b';}}
+   if(profile().pairedAntalya){merged.color=style.color;merged.size=style.size;merged.weight=style.weight;}
    for(const el of nodes(page,d)){
      if(d.kind!=='core'&&d.kind!=='column'){el.dataset.section=d.id;el.dir=d.direction||'rtl';}
      if(d.kind==='core')el.dataset.section=d.id;

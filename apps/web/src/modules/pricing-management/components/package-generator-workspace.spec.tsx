@@ -49,7 +49,7 @@ describe('package generator workspace', () => {
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-antalya-charter-1209',
+      '/package-generator/index.html?v=rubi-antalya-pair-1212',
     );
   });
 
@@ -64,7 +64,7 @@ describe('package generator workspace', () => {
     expect(html).toContain('<option value="turkey" selected>ترکیه</option>');
     expect(html).toContain('<option value="thailand">تایلند</option>');
     expect(app).toContain(
-      "turkey:['antalya-niyayesh','combined','kus','antalya','antalya-airtour','package-jahan-antalya-3n','package-jahan-antalya-7n','package-jahan-antalya-5n','bodrum','nss','istanbul-3','istanbul-4']",
+      "turkey:['antalya-niyayesh','antalya-jahan','combined','kus','antalya','antalya-airtour','package-jahan-antalya-3n','package-jahan-antalya-7n','package-jahan-antalya-5n','bodrum','nss','istanbul-3','istanbul-4']",
     );
     expect(app).toContain(
       "malaysia:['malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman']",
@@ -88,7 +88,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-antalya-charter-1209"',
+      'src="/package-generator/index.html?v=rubi-antalya-pair-1212"',
     );
   });
 

@@ -1,68 +1,159 @@
-/* Preserve the owner's poster artwork; replace only bounded variable text. */
+/* Two Antalya layouts from the supplied agency artworks. The crop boxes exclude variable content entirely. */
 (function () {
-  const p = window.TEMPLATES['antalya-niyayesh'] = {
-    label: 'آنتالیا · نیایش سیر · چارتر', title: 'آنتالیا', style: 'antalya-niyayesh',
-    image: 'assets/antalya-niyayesh-reference.png', externalImage: true,
-    width: 854, height: 1280, rows: 36, maxRows: 36, minRows: 31,
-    font: 16, color: '#000000', body: [48,222,755,867],
-    headerBox: [48,184,755,29], titleBox: [455,39,100,49],
-    date: [474,116,76,23], durationBox: [350,116,105,23],
-    columns: [28.5,10.2,26.9,10.7,11.1,12.6],
-    columnFonts: {hotel:12,service:13,room:12},
-    referenceColumns: ['hotel','service','room','double','single','child'],
-    fixedCardSlots: true, charterFooter: true,
-    cardSlots: [
-      {key:'commission',label:'کمیسیون',labelBox:[95,1137,87,25],box:[94,1163,91,22],unitBox:[105,1185,70,14],font:16},
-      {key:'adult',label:'نرخ پرواز',labelBox:[273,1136,120,23],box:[270,1161,124,23],unitBox:[304,1184,75,14],font:18},
-      {key:'small',label:'کودک بدون تخت',labelBox:[690,1130,119,24],box:[690,1154,118,25],unitBox:[715,1180,70,16],font:18},
-      {key:'childFlight',label:'پرواز کودک با تخت',box:[468,1165,132,13],font:10},
-      {key:'infant',label:'نوزاد',box:[468,1180,132,13],font:10},
-    ],
-    servicesBox: [48,1095,755,22], scheduleBox:[466,1146,134,48],
+  'use strict';
+  const dateSlot = (value) => {
+    const day = value?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+    return day
+      ? new Intl.DateTimeFormat('fa-IR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z'))
+      : prettyFa(value || '');
   };
-  const patch = (box,fill='#fff') => ({box,src:'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${box[2]}" height="${box[3]}"><rect width="100%" height="100%" fill="${fill}"/></svg>`)});
-  p.artworkLayers = ({data,title,header,edits=[]}) => {
-    const layers=[{key:'background',label:'زمینهٔ قالب',box:[0,0,p.width,p.height],src:p.image}];
-    const regions=[];
-    if(data){
-      regions.push(p.body,p.date,p.durationBox,p.scheduleBox);
-      for(const s of p.cardSlots.slice(0,3))regions.push(s.box,s.unitBox);
+  const nightsAndDays = (value) => {
+    const nights = /^(\d+)\s*شب$/.exec(latin(value));
+    return nights ? fa(+nights[1]) + ' شب و ' + fa(+nights[1] + 1) + ' روز' : prettyFa(value);
+  };
+  const cardMoney = (card) => {
+    const amount = latin(String(card?.value ?? '').trim()).replace(/[,٬]/g, '');
+    const unit = card?.unit || 'تومان';
+    if (!/^\d+(?:\.\d+)?$/.test(amount)) return { value: '—', unit };
+    if (/^(IRR|ریال|﷼)$/.test(unit)) {
+      const [whole, fraction = ''] = amount.split('.');
+      const tail = (whole.at(-1) + fraction).replace(/0+$/, '');
+      return { value: digits(whole.slice(0, -1) || '0') + (tail ? '٫' + tail : ''), unit: 'تومان' };
     }
-    if(title)regions.push(p.titleBox);
-    if(header)regions.push(p.headerBox);
-    regions.push(...edits);
-    for(const [i,box] of regions.entries())layers.push({key:'text-background-'+i,label:'زمینهٔ قابل ویرایش',...patch(box,box===p.cardSlots[2].box||box===p.cardSlots[2].unitBox||box===p.cardSlots[2].labelBox?'#159dab':'#fff')});
+    const [whole, fraction] = amount.split('.');
+    return { value: digits(whole) + (fraction ? '٫' + fraction : ''), unit };
+  };
+  const digits = (amount) => amount.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  function crops(profile, holes) {
+    const stops = [...new Set([0, profile.height, ...holes.flatMap(([, y, , h]) => [y, y + h])])].sort((a, b) => a - b);
+    const layers = [];
+    for (let i = 0; i + 1 < stops.length; i++) {
+      const y = stops[i], h = stops[i + 1] - y;
+      const spans = holes.filter((box) => box[1] <= y && y < box[1] + box[3]).sort((a, b) => a[0] - b[0]);
+      let left = 0;
+      for (const [x, , w] of [...spans, [profile.width, 0, 0]]) {
+        if (x > left) layers.push({ key: 'art-' + layers.length, box: [left, y, x - left, h], crop: true, src: profile.image });
+        left = Math.max(left, x + w);
+      }
+    }
     return layers;
+  }
+
+  const money = (cards, key, box) => {
+    const {value, unit} = cardMoney(cards[key]);
+    return place('poster-money poster-' + key + ' value-' + key, box, '<b>' + esc(value) + '</b><small>' + esc(unit) + '</small>');
   };
-  p.footerMoney = (card) => {
-    let value=String(card?.value??'').trim(),unit=card?.unit||'تومان';
-    if(!value||/^(?:—|-|null|n\/?a)$/i.test(value))return {value:'—',unit:'تومان'};
-    value=value.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[,٬]/g,'');
-    if(/^(?:IRR|ریال|﷼)$/i.test(unit)&&/^\d+(?:\.\d+)?$/.test(value)){
-      const [whole,fraction='']=value.split('.');value=(whole.length>1?whole.slice(0,-1):'0')+'.'+whole.slice(-1)+fraction;value=value.replace(/0+$/,'').replace(/\.$/,'');unit='تومان';
-    }
-    unit=({EUR:'€',USD:'$',TRY:'₺','یورو':'€','دلار':'$'})[unit]||unit;
-    const [whole,fraction]=value.split('.');
-    return {value:whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(fraction?'.'+fraction:''),unit};
+  function legs(date, schedule) {
+    const dates = date.match(/\d{4}-\d{2}-\d{2}/g) || [];
+    const lines = schedule.trim().split('\n');
+    return [0, 1].map((i) => {
+      const line = lines[i] || '';
+      const clock = latin(line).match(/\b\d{2}:\d{2}\b/)?.[0] || '';
+      const day = line.match(/\d{4}-\d{2}-\d{2}/)?.[0] || dates[i];
+      return { day: dateSlot(day), clock };
+    });
+  }
+  function supplementLines(cards) {
+    return ['childFlight', 'infant'].filter((key) => !unavailable(cards[key]?.value)).map((key) => {
+      const { value, unit } = cardMoney(cards[key]);
+      return esc(cards[key].label) + ' ' + esc(value) + ' ' + esc(unit);
+    });
+  }
+
+  const common = {
+    title: 'آنتالیا',
+    externalImage: true,
+    minFont: 9,
+    fixedCardSlots: true,
+    charterFooter: true,
+    pairedAntalya: true,
+    posterDate: dateSlot,
+    posterDuration: nightsAndDays,
+    cardSlots: [
+      { key: 'commission', label: 'کمیسیون' },
+      { key: 'adult', label: 'نرخ پرواز' },
+      { key: 'small', label: 'کودک بدون تخت' },
+      { key: 'childFlight', label: 'پرواز کودک با تخت' },
+      { key: 'infant', label: 'نوزاد' },
+    ],
   };
-  p.footer = (cards,date,schedule) => {
-    let html='';
-    for(const s of p.cardSlots.slice(0,3)){
-      const c=p.footerMoney(cards[s.key]);
-      html+=place('value-slot value-'+s.key,s.box,'<b>'+esc(c.value)+'</b>');
-      html+=place('value-slot value-'+s.key,s.unitBox,'<small>'+esc(c.unit)+'</small>');
-    }
-    const lines=[];
-    if(schedule)lines.push(esc(prettyFa(schedule)).replace(/\n/g,'<br>'));
-    else if(/^\d{4}-\d{2}-\d{2}/.test(date)){
-      const dates=date.match(/\d{4}-\d{2}-\d{2}/g)||[];
-      lines.push('رفت '+esc(posterDate(dates[0])));
-      if(dates[1])lines.push('برگشت '+esc(posterDate(dates[1])));
-    }
-    for(const s of p.cardSlots.slice(3))if(!unavailable(cards[s.key]?.value)){
-      const c=p.footerMoney(cards[s.key]);lines.push('<span class="value-'+s.key+'">'+esc(window.PackageCards?.title(s)||s.label)+': <b>'+esc(c.value)+'</b> <small>'+esc(c.unit)+'</small></span>');
-    }
-    const text=lines.join('<br>')||'—';html+=place('charter-schedule',p.scheduleBox,'<div>'+text+'</div>').replace('style="','style="font-size:'+(text.split('<br>').length>3?9:11)+'px;');
-    return html;
+  const niyayesh = {
+    ...common,
+    label: 'آنتالیا · نیایش سیر · چارتر',
+    style: 'antalya-niyayesh',
+    image: 'assets/antalya-niyayesh-paired-reference.png',
+    width: 1000, height: 1500, rows: 32, minRows: 32, maxRows: 32,
+    color: '#062b60', font: 16,
+    body: [51, 238, 892, 1055],
+    headerBox: [51, 194, 892, 44],
+    date: [515, 128, 120, 45],
+    durationBox: [384, 132, 125, 33],
+    titleBox: [536, 40, 134, 64],
+    servicesBox: [58, 1300, 875, 19],
+    columns: [32.6, 8, 26.7, 10.6, 11, 11.1],
+    referenceColumns: ['hotel', 'service', 'room', 'double', 'single', 'child'],
+    columnFonts: {hotel: 15, service: 14, room: 14},
   };
+  const jahan = {
+    ...common,
+    label: 'آنتالیا · جهان باستان · چارتر',
+    style: 'antalya-jahan',
+    image: 'assets/antalya-jahan-paired-reference.png',
+    width: 1072, height: 1467, rows: 32, minRows: 31, maxRows: 32,
+    color: '#071c45', font: 18,
+    body: [151, 248, 895, 669],
+    headerBox: [151, 215, 895, 33],
+    durationBox: [161, 974, 201, 57],
+    date: [183, 162, 170, 43],
+    titleBox: [395, 4, 348, 141],
+    servicesBox: [564, 1164, 410, 89],
+    columns: [29.9, 13, 14, 14.1, 15, 14],
+    referenceColumns: ['hotel', 'city', 'service', 'double', 'single', 'child'],
+    columnFonts: {hotel: 18, service: 17, city: 17},
+  };
+
+  const nMoney = { commission: [112, 1363, 104, 39], adult: [315, 1358, 138, 45], small: [808, 1351, 139, 53] };
+  const nSchedule = [480, 1337, 222, 58];
+  niyayesh.artworkLayers = ({ title, edits }) => crops(niyayesh, [
+    niyayesh.body, niyayesh.date, niyayesh.durationBox,
+    [111, 1361, 105, 43], [319, 1358, 125, 44], nMoney.small, nSchedule,
+    ...(title ? [niyayesh.titleBox] : []), ...edits.filter(Array.isArray),
+  ]);
+  niyayesh.footer = (cards, date, schedule) => {
+    const [out, back] = legs(date, schedule);
+    const lines = [
+      ['رفت', out], ['برگشت', back],
+    ].filter(([, leg]) => leg.day || leg.clock).map(([label, leg]) =>
+      esc(label + ' ' + leg.day) + ' <bdi dir="ltr">' + esc(leg.clock) + '</bdi>');
+    return Object.entries(nMoney).map(([key, box]) => money(cards, key, box)).join('') +
+      place('poster-schedule', nSchedule, [...lines, ...supplementLines(cards)].join('<br>'));
+  };
+
+  const jMoney = { adult: [393, 974, 189, 56], small: [607, 974, 202, 56], commission: [844, 974, 195, 56] };
+  const jBand = [250, 1056, 556, 53];
+  const jOut = [224, 1157, 254, 31], jBack = [224, 1232, 254, 31];
+  jahan.artworkLayers = ({ title, edits }) => crops(jahan, [
+    jahan.body, [212, 165, 112, 37],
+    [162, 976, 199, 48], ...Object.values(jMoney),
+    jBand, [249, 1154, 231, 35], [249, 1230, 231, 36],
+    [550, 1162, 423, 32], [550, 1194, 493, 57],
+    ...(title ? [jahan.titleBox] : []), ...edits.filter(Array.isArray),
+  ]);
+  jahan.footer = (cards, date, schedule) => {
+    const [out, back] = legs(date, schedule);
+    const flight = (leg, box) => place('poster-flight', box, '<bdi>' + esc(leg.day) + '</bdi> <bdi dir="ltr">' + esc(leg.clock || '—') + '</bdi>');
+    return place('poster-date-fill', [212, 165, 112, 37], '') + Object.entries(jMoney).map(([key, box]) => money(cards, key, box)).join('') +
+      place('poster-band', jBand, esc($('title').value + ' ' + dateSlot(date) + ' - ایران ایرتور')) +
+      flight(out, jOut) + flight(back, jBack) +
+      (supplementLines(cards).length ? place('poster-supplements', [562, 1250, 472, 19], supplementLines(cards).join(' · ')) : '');
+  };
+  for (const [poster, boxes, notes] of [[niyayesh, nMoney, nSchedule], [jahan, jMoney, jBand]]) {
+    poster.cardSlots = common.cardSlots.map((slot) => ({
+      ...slot, box: boxes[slot.key] || notes,
+    }));
+  }
+  window.TEMPLATES[niyayesh.style] = niyayesh;
+  window.TEMPLATES[jahan.style] = jahan;
+  window.AntalyaPosters = { templates: [niyayesh.style, jahan.style], cardMoney };
 })();

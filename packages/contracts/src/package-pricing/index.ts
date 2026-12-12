@@ -328,6 +328,8 @@ export interface PackageTourHotelPurchaseRowV1 {
   batchId: string;
   hotelId: string;
   hotelName: string;
+  sourceDestination?: string;
+  starRating?: number;
   brokerId: string | null;
   brokerName: string;
   basePerNight: string;
