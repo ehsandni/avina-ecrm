@@ -292,5 +292,39 @@
       throw Error('قیمت ارزی برای جدول این قالب وجود ندارد.');
     return { ...data, groups, priceKeys, cards, tableOutput: true };
   }
-  root.CharterPackageInput = { read, money, separate };
+
+  function kuala(data) {
+    const cards = structuredClone(data.cards);
+    const groups = structuredClone(data.groups);
+    const amounts = (keys) => groups.flatMap((group) =>
+      keys.map((key) => group.prices[key]?.parts).filter((parts) => parts?.length),
+    );
+    const mixedRial = (parts) => parts.some((p) => p.currencyCode !== 'IRR')
+      ? parts.find((p) => p.currencyCode === 'IRR')
+      : undefined;
+    for (const [key, label, keys] of [
+      ['adult', 'هزینه پرواز بزرگسال', ['double', 'single']],
+      ['childFlight', 'هزینه پرواز کودک', ['child', 'small']],
+    ]) {
+      const fares = amounts(keys).map(mixedRial).filter(Boolean);
+      const unique = new Set(fares.map((part) => part.amount));
+      if (!cards[key] && unique.size === 1)
+        cards[key] = { label, value: fares[0].amount, unit: 'ریال' };
+      if (cards[key]?.unit !== 'ریال') continue;
+      for (const group of groups) {
+        for (const priceKey of keys) {
+          const price = group.prices[priceKey];
+          if (price && mixedRial(price.parts)?.amount === cards[key].value)
+            price.parts = price.parts.filter((part) => part.currencyCode !== 'IRR');
+        }
+      }
+    }
+    const infant = amounts(['infant']);
+    const fare = infant[0]?.[0];
+    if (!cards.infant && fare && infant.every((parts) => parts.length === 1 && parts[0].currencyCode === fare.currencyCode && parts[0].amount === fare.amount)) {
+      cards.infant = { label: 'نوزاد', value: fare.amount, unit: { IRR: 'ریال', EUR: '€', USD: '$', TRY: '₺' }[fare.currencyCode] || fare.currencyCode };
+    }
+    return { ...data, groups, cards, tableOutput: true };
+  }
+  root.CharterPackageInput = { read, money, separate, kuala };
 })(globalThis);

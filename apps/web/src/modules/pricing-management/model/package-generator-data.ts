@@ -1,4 +1,11 @@
-import { antalyaGeneratorData } from './antalya-generator-data';
+import {
+  antalyaFlightSchedule,
+  antalyaGeneratorData,
+} from './antalya-generator-data';
+import {
+  kualaSingaporeGeneratorData,
+  kualaSingaporeTemplate,
+} from './kuala-singapore-generator-data';
 import { packageRoomIdentity, tourPriceFields } from '@nora/contracts';
 import type {
   PackageTourCostGridV1,
@@ -36,15 +43,18 @@ export function packageGeneratorData(
   batch: PackageTourHotelPurchaseBatchV1,
   publication: PackageTourPublicationV1,
 ) {
+  const template = packageDestinationTemplate(
+    grid.destinationName ?? grid.tour.package.name,
+  );
   if (
-    packageDestinationTemplate(
-      grid.destinationName ?? grid.tour.package.name,
-    ) === 'antalya-niyayesh' &&
+    (template === 'antalya-niyayesh' || template === 'kuala-niyayesh') &&
     !publication.hotelCombinations?.length &&
     publication.roomPrices.some((price) => packageRoomIdentity(price.roomCode))
   )
-    return antalyaGeneratorData(grid, batch, publication);
+    return antalyaGeneratorData(grid, batch, publication, template);
   if (publication.hotelCombinations?.length) {
+    const paired = kualaSingaporeGeneratorData(grid, publication);
+    if (paired) return paired;
     const combinations = publication.hotelCombinations;
     const rows = combinations.map((q) => ({
       ...batch.rows[0]!,
@@ -87,9 +97,28 @@ export function packageGeneratorData(
   if (publication.roomPrices.some((p) => packageRoomIdentity(p.roomCode)))
     return compositionGeneratorData(grid, batch, publication);
   return {
+    ...(template === 'kuala-niyayesh'
+      ? {
+          version: 3 as const,
+          template,
+          priceKeys: ['double', 'single', 'child'],
+          bannerPriceKey: 'double',
+          adjustments: antalyaFlightSchedule(
+            grid.tour.outbound,
+            grid.tour.returning,
+          ),
+          airline:
+            grid.tour.outbound.carrierName ||
+            grid.tour.package.details?.airlineName ||
+            '',
+        }
+      : {}),
     priceFields: tourPriceFields(publication),
     sourceId: publication.id,
-    title: grid.destinationName ?? grid.tour.package.name,
+    title:
+      template === 'kuala-niyayesh'
+        ? 'کوالالامپور'
+        : (grid.destinationName ?? grid.tour.package.name),
     date: grid.tour.startsOn + ' — ' + grid.tour.endsOn,
     duration: String(grid.nights) + ' شب',
     services:
@@ -142,7 +171,16 @@ export function packageGeneratorData(
         ),
       ].join(' / ');
       return {
-        hotels: [{ hotel: row.hotelName, room: types, service: boards }],
+        hotels: [
+          {
+            hotel: row.hotelName,
+            room: types,
+            service: boards,
+            ...(template === 'kuala-niyayesh' && row.starRating
+              ? { stars: row.starRating + '*' }
+              : {}),
+          },
+        ],
         prices,
       };
     }),
@@ -243,7 +281,7 @@ export function packageDestinationTemplate(destination: string) {
   if (/آنتالیا|انتالیا|antalya/i.test(destination)) return 'antalya-niyayesh';
   if (/کوش|kusadasi|kuşadası/i.test(destination)) return 'kus';
   if (/بدروم|bodrum/i.test(destination)) return 'bodrum';
-  if (/کوالا|kuala/i.test(destination)) return 'malaysia-kuala';
+  if (/کوالا|kuala/i.test(destination)) return 'kuala-niyayesh';
   if (/پنانگ|penang/i.test(destination)) return 'malaysia-penang';
   if (/لنگکاوی|langkawi/i.test(destination)) return 'malaysia-langkawi';
   if (/سنگاپور|singapore/i.test(destination)) return 'malaysia-singapore';
@@ -251,4 +289,12 @@ export function packageDestinationTemplate(destination: string) {
   if (/بانکوک|bangkok/i.test(destination)) return 'thailand-bangkok-phuket';
   if (/پوکت|phuket/i.test(destination)) return 'thailand-phuket';
   return '';
+}
+
+export function isPairedPackageTemplate(value: string) {
+  return (
+    value === 'antalya-niyayesh' ||
+    value === 'kuala-niyayesh' ||
+    value === kualaSingaporeTemplate
+  );
 }

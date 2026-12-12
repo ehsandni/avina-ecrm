@@ -1,0 +1,181 @@
+/* Two Kuala Lumpur posters based on the agency artwork supplied for this route. */
+(function () {
+  'use strict';
+  const { dateSlot, nightsAndDays, crops, money, legs, captureServices } = window.PackagePosterArtwork;
+  const pairedTemplates = ['kuala-niyayesh', 'kuala-jahan'];
+  const combinedTemplates = ['kuala-singapore-niyayesh', 'kuala-singapore-jahan'];
+  const prices = ['double', 'single', 'child', 'small'];
+  const cards = {
+    commission: 'کمیسیون',
+    infant: 'نوزاد',
+    childFlight: 'هزینه پرواز کودک',
+    adult: 'هزینه پرواز بزرگسال',
+  };
+  const widths = (pixels) => {
+    const total = pixels.reduce((sum, width) => sum + width, 0);
+    return pixels.map((width) => 100 * width / total);
+  };
+  const withPaper = (profile, unpainted, sections) => {
+    const patches = Object.entries(sections).flatMap(([paper, boxes]) => boxes.map((box) => ({ box, paper })));
+    return [...crops(profile, [...unpainted, ...patches.map((patch) => patch.box)]), ...patches];
+  };
+  const common = {
+    title: 'کوالالامپور',
+    rows: 27,
+    color: '#061d45',
+    font: 20,
+    minFont: 9,
+    pairedTemplates,
+    fixedCardSlots: true,
+    charterFooter: true,
+    currencyPrefix: true,
+    compactCurrency: true,
+    posterDate: dateSlot,
+    posterDuration: nightsAndDays,
+    captureServices,
+  };
+
+  const niyayesh = {
+    ...common,
+    label: 'کوالالامپور · نیایش سیر',
+    style: pairedTemplates[0],
+    image: 'assets/kuala-niyayesh-paired-reference.png',
+    width: 1023, height: 1500,
+    body: [23, 422, 978, 679],
+    headerBox: [23, 383, 978, 39],
+    titleBox: [270, 165, 487, 88],
+    date: [144, 296, 197, 57],
+    durationBox: [750, 299, 210, 52],
+    servicesBox: [152, 1272, 837, 43],
+    columns: widths([347, 73, 176, 91, 93, 102, 96]),
+    referenceColumns: ['hotel', 'stars', 'room', ...prices],
+    numberedHotels: true,
+    groupCurrency: false,
+    columnFonts: { hotel: 19, stars: 19, room: 19 },
+  };
+  const jahan = {
+    ...common,
+    label: 'کوالالامپور · جهان باستان',
+    style: pairedTemplates[1],
+    image: 'assets/kuala-jahan-paired-reference.png',
+    width: 1086, height: 1448,
+    body: [149, 259, 913, 692],
+    headerBox: [149, 218, 913, 41],
+    titleBox: [374, 11, 385, 137],
+    date: [208, 169, 116, 37],
+    servicesBox: [561, 1204, 420, 97],
+    columns: widths([281, 179, 101, 100, 112, 140]),
+    referenceColumns: ['hotel', 'starRoom', ...prices],
+    columnFonts: { hotel: 19, starRoom: 18 },
+  };
+
+  const nAirline = [465, 300, 168, 51];
+  const nMoney = { commission: [32, 1181, 214, 59], infant: [286, 1181, 202, 59], childFlight: [528, 1181, 214, 59], adult: [772, 1181, 224, 59] };
+  const jMoney = { infant: [157, 1008, 201, 60], adult: [386, 1008, 194, 60], childFlight: [614, 1008, 198, 60], commission: [838, 1008, 209, 60] };
+  const jDate = [204, 169, 122, 38];
+  const jBand = [226, 1094, 596, 60];
+  const jOut = [232, 1197, 263, 35];
+  const jBack = [232, 1272, 263, 35];
+
+  niyayesh.artworkLayers = ({ title, edits }) => withPaper(niyayesh, [
+    niyayesh.body,
+    ...(title ? [niyayesh.titleBox] : []), ...edits.filter(Array.isArray),
+  ], {
+    'kuala-top-paper': [niyayesh.date, [185, 353, 106, 5], niyayesh.durationBox, nAirline],
+    'kuala-money-paper': Object.values(nMoney),
+    'kuala-services-paper': [niyayesh.servicesBox],
+  });
+  jahan.artworkLayers = ({ title, edits }) => crops(jahan, [
+    jahan.body, jDate, jBand, jOut, jBack, ...Object.values(jMoney),
+    [555, 1203, 428, 32], [555, 1235, 499, 67],
+    ...(title ? [jahan.titleBox] : []), ...edits.filter(Array.isArray),
+  ]);
+
+  const withServiceLabel = (value) => value ? 'خدمات: ' + value : '';
+  niyayesh.posterServices = withServiceLabel;
+  niyayesh.footer = (values, _date, _schedule, data) =>
+    place('kuala-airline', nAirline, esc(data.airline || '—')) +
+    Object.entries(nMoney).map(([key, box]) => money(values, key, box, ',')).join('');
+
+  jahan.footer = (values, date, schedule) => {
+    const [outbound, returning] = legs(date, schedule);
+    const flight = (leg, box) => place('poster-flight', box, leg.clock
+      ? `<bdi>${esc(leg.day)}</bdi> <bdi dir="ltr">${esc(leg.clock)}</bdi>`
+      : '–');
+    return place('poster-date-fill', jDate, '') +
+      Object.entries(jMoney).map(([key, box]) => money(values, key, box)).join('') +
+      place('poster-band', jBand, esc($('title').value + ' ' + nightsAndDays($('duration').value))) +
+      flight(outbound, jOut) + flight(returning, jBack);
+  };
+
+  const combinedNiayesh = {
+    ...common,
+    pairedTemplates: combinedTemplates,
+    title: 'کوالالامپور + سنگاپور',
+    label: 'کوالالامپور + سنگاپور · نیایش سیر',
+    style: combinedTemplates[0],
+    image: 'assets/kuala-singapore-niyayesh-paired-reference.png',
+    width: 1023, height: 1500, rows: 23,
+    body: [23, 438, 978, 699],
+    headerBox: [23, 394, 978, 44],
+    titleBox: [237, 177, 530, 96],
+    date: [136, 318, 150, 43],
+    durationBox: [654, 317, 316, 46],
+    servicesBox: [152, 1313, 840, 44],
+    columns: widths([291, 245, 83, 87, 87, 92, 93]),
+    referenceColumns: ['hotelKuala', 'hotelSingapore', 'starsPair', ...prices],
+    pairRows: true,
+    groupCurrency: false,
+    posterDate: (value) => (/^\d{4}-\d{2}-\d{2}/.test(value) ? 'ویژه ' : '') + dateSlot(value),
+    posterServices: withServiceLabel,
+    columnFonts: { hotelKuala: 19, hotelSingapore: 19, starsPair: 19 },
+  };
+  const combinedJahan = {
+    ...common,
+    pairedTemplates: combinedTemplates,
+    title: combinedNiayesh.title,
+    label: 'کوالالامپور + سنگاپور · جهان باستان',
+    style: combinedTemplates[1],
+    image: 'assets/kuala-singapore-jahan-paired-reference.png',
+    width: 1072, height: 1467, rows: 23,
+    body: [147, 242, 902, 733],
+    headerBox: [147, 209, 902, 33],
+    titleBox: [358, 15, 412, 90],
+    date: [205, 157, 125, 38],
+    servicesBox: [167, 1221, 684, 78],
+    columns: widths([292, 79, 128, 130, 123, 150]),
+    referenceColumns: ['hotelPair', 'starsPair', 'single', 'double', 'child', 'small'],
+    pairRows: true,
+    stackedHotels: true,
+    columnFonts: { hotelPair: 15, starsPair: 15 },
+  };
+  const cnAirline = [400, 317, 150, 46];
+  const cnMoney = { commission: [32, 1223, 212, 59], infant: [284, 1223, 201, 59], childFlight: [526, 1223, 213, 59], adult: [772, 1223, 224, 59] };
+  const cjMoney = { infant: [157, 1032, 198, 59], adult: [383, 1032, 198, 59], childFlight: [613, 1032, 198, 59], commission: [840, 1032, 200, 59] };
+  const cjBand = [228, 1124, 606, 60];
+
+  combinedNiayesh.artworkLayers = ({ title, edits }) => withPaper(combinedNiayesh, [
+    combinedNiayesh.body,
+    ...(title ? [combinedNiayesh.titleBox] : []), ...edits.filter(Array.isArray),
+  ], {
+    'kuala-top-paper': [combinedNiayesh.date, [649, 317, 322, 46], cnAirline],
+    'kuala-money-paper': Object.values(cnMoney),
+    'kuala-services-paper': [combinedNiayesh.servicesBox],
+  });
+  combinedJahan.artworkLayers = ({ title, edits }) => crops(combinedJahan, [
+    combinedJahan.body, combinedJahan.date, cjBand, ...Object.values(cjMoney),
+    combinedJahan.servicesBox,
+    ...(title ? [combinedJahan.titleBox] : []), ...edits.filter(Array.isArray),
+  ]);
+  combinedNiayesh.footer = (values, _date, _schedule, data) =>
+    place('kuala-airline', cnAirline, esc(data.airline || '—')) +
+    Object.entries(cnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
+  combinedJahan.footer = (values) => place('poster-date-fill', combinedJahan.date, '') +
+    Object.entries(cjMoney).map(([key, box]) => money(values, key, box)).join('') +
+    place('poster-band', cjBand, esc(nightsAndDays($('duration').value)));
+
+  for (const [poster, moneyBoxes] of [[niyayesh, nMoney], [jahan, jMoney], [combinedNiayesh, cnMoney], [combinedJahan, cjMoney]]) {
+    poster.cardSlots = Object.entries(moneyBoxes).map(([key, box]) => ({ key, box, label: cards[key] }));
+    window.TEMPLATES[poster.style] = poster;
+  }
+})();

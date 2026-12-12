@@ -9,7 +9,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-antalya-footer-1212';
+  '/package-generator/index.html?v=rubi-kuala-pair-1212';
 
 export function SourcePackageGenerator({
   importData,

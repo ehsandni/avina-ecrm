@@ -337,6 +337,32 @@ export interface FloatingHotelReference {
   englishName?: string;
   cityId: string;
 }
+
+export async function fillKualaHotelRatings(
+  destination: string,
+  rows: FloatingTourSaleRow[],
+  load: (ids: string[]) => Promise<ReadonlyMap<string, number | null>>,
+) {
+  if (!/کوالا|kuala/i.test(destination)) return rows;
+  const missing = [
+    ...new Set(
+      rows.flatMap((row) =>
+        row.stays
+          .filter((stay) => !stay.starRating)
+          .map((stay) => stay.hotelId),
+      ),
+    ),
+  ];
+  if (!missing.length) return rows;
+  const ratings = await load(missing);
+  return rows.map((row) => ({
+    ...row,
+    stays: row.stays.map((stay) => {
+      const starRating = ratings.get(stay.hotelId);
+      return !stay.starRating && starRating ? { ...stay, starRating } : stay;
+    }),
+  }));
+}
 const hotelNames = (hotel: FloatingHotelReference) =>
   [hotel.name, hotel.englishName ?? ''].filter(Boolean).map(floatingHotelKey);
 

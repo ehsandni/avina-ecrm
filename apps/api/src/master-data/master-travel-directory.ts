@@ -16,6 +16,11 @@ export class MasterTravelDirectory {
     @Inject(MasterDataService) private readonly master: MasterDataService,
   ) {}
 
+  async hotelStarRatings(ids: string[]) {
+    const profiles = await this.master.publishedHotelProfiles(ids);
+    return new Map(profiles.map((profile) => [profile.id, profile.starRating]));
+  }
+
   async voucherBrokers(search: string, page: number) {
     const result = await this.master.list('brokers', {
       search,

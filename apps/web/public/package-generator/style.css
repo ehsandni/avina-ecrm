@@ -112,7 +112,7 @@
 .package-page.antalya-niyayesh .date-slot { font-size: 28px; color: #111; }
 .package-page.antalya-niyayesh .duration-slot { font-size: 20px; color: #071c45; }
 .package-page.antalya-jahan .date-slot { background: transparent; color: #fff; font-size: 34px; }
-.poster-money, .poster-stay, .poster-band, .poster-flight, .poster-schedule, .poster-supplements, .poster-infant {
+.poster-money, .poster-stay, .poster-band, .poster-flight, .poster-schedule, .poster-supplements, .poster-infant-fare {
   position: absolute; z-index: 1;
   font-family: Tahoma, Arial, sans-serif; text-align: center; color: #091f47;
 }
@@ -132,9 +132,58 @@
 .poster-band { color: #fff; background: linear-gradient(180deg,#033975,#01295b); font-size: 38px; white-space: nowrap; }
 .poster-flight { direction: ltr; font-size: 27px; }
 .poster-supplements { direction: rtl; font-size: 11px; }
-.poster-infant { display: flex; justify-content: center; align-items: center; direction: rtl; white-space: nowrap; border: 1.5px solid #0b2153; border-radius: 14px; background: #fff; font-size: 20px; font-weight: bold; }
-.poster-infant b { font-size: 1.15em; }
+.poster-infant-fare { display: flex; justify-content: center; align-items: center; direction: rtl; white-space: nowrap; border: 1.5px solid #0b2153; border-radius: 14px; background: #fff; font-size: 20px; font-weight: bold; }
+.poster-infant-fare b { font-size: 1.15em; }
 .package-page.antalya-jahan .services-slot { background: transparent; display: block; align-content: center; direction: rtl; font-family: 'Vazirmatn Variable', Tahoma, sans-serif; font-size: 19px; line-height: 1.3; font-weight: 750; color: #0b1937; }
 .package-page.antalya-jahan .page-stamp { bottom: 23px; }
 
 .package-page.antalya-jahan .duration-slot { background: transparent; color: #091f47; font-size: 32px; }
+
+/* Fixed reference geometry for the two Kuala Lumpur rate sheets. */
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .data-table { border-collapse: collapse; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .data-table td { border-radius: 0; padding: 0 6px; border-right: 1px solid #aac2d5; background: #fff; color: #080808; font-weight: 800; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .data-table tr:nth-child(even) td { background: #dfebf7; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .data-table td:last-child { border-right: 0; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .data-table .editable { background: transparent; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .data-table .hotel { padding-left: 9px; }
+.poster-numbered-hotel { display: flex; align-items: center; gap: 9px; }
+.poster-numbered-hotel .editable { flex: 1; min-width: 0; }
+.poster-row-number { width: 41px; flex: 0 0 41px; font-size: 17px; line-height: 20px; border-radius: 8px; text-align: center; color: white; background: linear-gradient(#1bb091,#007967); }
+.package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .date-slot,
+.package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .duration-slot,
+.kuala-airline { background: transparent; color: #09152e; font-weight: 800; }
+.package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .date-slot { white-space: normal; text-align: center; border-radius: 0; font-size: 28px; }
+.package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .duration-slot { font-size: 30px; white-space: nowrap; }
+.kuala-airline { position: absolute; z-index: 1; display: flex; justify-content: center; align-items: center; text-align: center; direction: rtl; font-size: 29px; line-height: 1.15; }
+.package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .title-slot { font-size: 70px; color: white; background: #06305c; }
+.package-page:is(.kuala-jahan,.kuala-singapore-jahan) .title-slot { font-size: 87px; color: #09264b; background: transparent; }
+.package-page:is(.kuala-jahan,.kuala-singapore-jahan) .date-slot { background: transparent; font-size: 32px; }
+.package-page:is(.kuala-jahan,.kuala-singapore-jahan) .poster-band { font-size: 39px; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .poster-money { color: #08142b; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .poster-money b { font-size: 32px; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .poster-money small { font-size: 20px; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-singapore-jahan) .services-slot { display: block; align-content: center; direction: rtl; font-family: 'Vazirmatn Variable', Tahoma, sans-serif; font-size: 21px; line-height: 1.22; font-weight: 800; color: #08142b; background: transparent; }
+.package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .page-stamp { color: #092650; bottom: 32px; }
+.package-page:is(.kuala-jahan,.kuala-singapore-jahan) .page-stamp { bottom: 9px; }
+
+.package-page:is(.kuala-singapore-niyayesh,.kuala-singapore-jahan) td:is(.hotelKuala,.hotelSingapore,.hotelPair) { text-align: left; padding-left: 10px; }
+.package-page.kuala-singapore-niyayesh .duration-slot { font-size: 23px; }
+.package-page.kuala-singapore-niyayesh .date-slot { font-size: 27px; }
+.package-page.kuala-singapore-niyayesh .kuala-airline { font-size: 26px; }
+.package-page.kuala-singapore-jahan .poster-band { font-size: 35px; }
+.package-page.kuala-singapore-jahan .services-slot { font-size: 23px; }
+.poster-stacked { display: grid; }
+.package-page.kuala-singapore-jahan td .poster-stacked .editable { line-height: 1; }
+.poster-joined { display: flex; align-items: center; justify-content: center; }
+.poster-joined .editable { flex: 0 1 auto; min-width: 0; width: auto; }
+
+.poster-paper { position: absolute; z-index: 0; pointer-events: none; }
+.poster-paper.kuala-top-paper { background: linear-gradient(#fdfdfd,#f2fbff); }
+.poster-paper.kuala-money-paper { background: linear-gradient(#f8fcfd,#eefcff); }
+.poster-paper.kuala-services-paper { background: linear-gradient(#fefeff,#effaff); }
+.package-page.kuala-singapore-niyayesh .kuala-money-paper { background: linear-gradient(#f6fbfd,#eaf9ff); }
+.package-page.kuala-niyayesh .data-table .room { text-align: center; }
+.package-page.kuala-jahan .poster-date-fill { background: linear-gradient(#0a3267,#002150); }
+.package-page.kuala-singapore-jahan .poster-date-fill { background: linear-gradient(#0b3269,#08215b); }
+.package-page.kuala-jahan .poster-band { background: linear-gradient(#073b75,#002c63 53%,#01214e); }
+.package-page.kuala-singapore-jahan .poster-band { background: linear-gradient(#063874,#002e68 55%,#032354); }

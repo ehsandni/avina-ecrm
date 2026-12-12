@@ -12,7 +12,17 @@ import {
 } from '@nora/contracts';
 
 type Parts = { currencyCode: string; amount: string }[];
-function passenger(parts: Parts, divisor = 1, base: Parts = []): Parts {
+export function posterNoBedRate(fields: ReturnType<typeof tourPriceFields>) {
+  const field = fields.find((item) => item.kind === 'childNoBed');
+  return field?.amount
+    ? { parts: [{ currencyCode: field.currencyCode, amount: field.amount }] }
+    : undefined;
+}
+export function posterPassengerPrice(
+  parts: Parts,
+  divisor = 1,
+  base: Parts = [],
+): Parts {
   const sums = new Map<string, bigint>();
   for (const [items, sign] of [
     [parts, 1n],
@@ -71,7 +81,9 @@ export function antalyaGeneratorData(
   grid: PackageTourCostGridV1,
   batch: PackageTourHotelPurchaseBatchV1,
   publication: PackageTourPublicationV1,
+  template: 'antalya-niyayesh' | 'kuala-niyayesh' = 'antalya-niyayesh',
 ) {
+  const kuala = template === 'kuala-niyayesh';
   const fields = tourPriceFields(publication),
     values = tourPriceFieldValues(fields);
   const groups = new Map<
@@ -117,6 +129,7 @@ export function antalyaGeneratorData(
       amount: part.sale,
     }));
     if (
+      !kuala &&
       price.currencyAmounts.every((part) => part.priceBasis === 'HOTEL_ONLY')
     ) {
       const airfare = calculateTourRoom({
@@ -178,10 +191,10 @@ export function antalyaGeneratorData(
     let kind: string, amounts: Parts;
     if (!room.childAges.length && [1, 2].includes(room.adults)) {
       kind = room.adults === 2 ? 'double' : 'single';
-      amounts = passenger(parts, room.adults);
+      amounts = posterPassengerPrice(parts, room.adults);
     } else if (!room.childAges.length && room.adults === 3 && base) {
       kind = 'extra';
-      amounts = passenger(parts, 1, base.parts);
+      amounts = posterPassengerPrice(parts, 1, base.parts);
     } else if (
       room.childAges.length === 1 &&
       [0, 2].includes(room.adults) &&
@@ -196,7 +209,11 @@ export function antalyaGeneratorData(
               ? 'small'
               : '';
       if (!kind) continue;
-      amounts = passenger(parts, 1, room.adults === 2 ? base!.parts : []);
+      amounts = posterPassengerPrice(
+        parts,
+        1,
+        room.adults === 2 ? base!.parts : [],
+      );
     } else continue;
     const group = groups.get(key) ?? {
       hotels: [
@@ -204,9 +221,15 @@ export function antalyaGeneratorData(
           hotel: row.hotelName,
           city: row.sourceDestination ?? '',
           stars:
-            row.starRating && !/^\d+\*/.test(price.board || room.board)
+            (kuala
+              ? (price.board || room.board)
+                  .match(/^\s*[1-5]\s*\*/)?.[0]
+                  .replace(/\s/g, '')
+              : '') ||
+            (row.starRating &&
+            (kuala || !/^\d+\*/.test(price.board || room.board))
               ? row.starRating + '*'
-              : '',
+              : ''),
           room: price.roomTypeName ?? '',
           service: childTariffBaseBoard(price.board || room.board),
         },
@@ -220,6 +243,8 @@ export function antalyaGeneratorData(
   }
   if (!groups.size)
     throw Error('قیمت فروش معتبر و منتشرشده برای بنر وجود ندارد.');
+  const noBed = kuala ? posterNoBedRate(fields) : undefined;
+  if (noBed) for (const group of groups.values()) group.prices.small ??= noBed;
   const priceKeys = [
     'double',
     'single',
@@ -230,20 +255,29 @@ export function antalyaGeneratorData(
   ].filter((key) => [...groups.values()].some((group) => group.prices[key]));
   return {
     version: 3 as const,
-    template: 'antalya-niyayesh',
+    template,
     tableOutput: true,
     priceKeys,
     bannerPriceKey: priceKeys[0]!,
     sourceId: publication.id,
-    title: 'آنتالیا',
+    title: kuala ? 'کوالالامپور' : 'آنتالیا',
     date: grid.tour.startsOn + ' — ' + grid.tour.endsOn,
     duration: grid.nights + ' شب',
     services: grid.tour.package.details?.services ?? '',
     notes: '',
     adjustments: antalyaFlightSchedule(grid.tour.outbound, grid.tour.returning),
+    ...(kuala
+      ? {
+          airline:
+            grid.tour.outbound.carrierName ||
+            grid.tour.package.details?.airlineName ||
+            '',
+        }
+      : {}),
     priceFields: fields.filter(
       (field) =>
         field.kind === 'commission' ||
+        (kuala && ['adultFlight', 'childFlight'].includes(field.kind)) ||
         (field.kind === 'infantFlight' &&
           publication.priceFields !== undefined) ||
         (field.kind === 'childNoBed' &&

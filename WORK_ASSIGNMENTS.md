@@ -1,3 +1,7 @@
+## KUALA-DUAL-POSTERS-1212 / PC-A
+
+Reserve the Kuala Lumpur and Kuala Lumpur–Singapore source banners, paired pricing exports, and focused Web regressions on `codex/pc-a-kuala-dual-posters-1212` from `fa312ce31`. Owner authorizes develop merge. No database or dependency changes.
+
 ## ANTALYA-POSTER-FOOTER-1212 / PC-A
 
 Reserve the Antalya poster flight and infant fare boxes, registered services rendering, and focused Web tests on `codex/pc-a-antalya-poster-footer-1212`. Owner authorizes develop merge and production release. No migration or dependency changes.

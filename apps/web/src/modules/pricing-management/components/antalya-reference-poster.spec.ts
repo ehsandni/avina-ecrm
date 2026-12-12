@@ -30,7 +30,11 @@ const window = { TEMPLATES: {} } as {
   };
 };
 runInNewContext(
-  readFileSync(resolve('public/package-generator/antalya-niyayesh.js'), 'utf8'),
+  ['poster-artwork.js', 'antalya-niyayesh.js']
+    .map((name) =>
+      readFileSync(resolve('public/package-generator', name), 'utf8'),
+    )
+    .join('\n'),
   {
     window,
     latin: (value: string) => value,
@@ -73,9 +77,9 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   );
   const jahan = window.TEMPLATES['antalya-jahan']!;
   expect(jahan.footer(cards, date, schedule)).toMatch(
-    /poster-flight.*04:20.*poster-infant.*هزینه نوزاد.*45\.900\.000.*تومان/,
+    /poster-flight.*04:20.*poster-infant-fare.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
-  expect(jahan.footer({}, date, schedule)).not.toContain('poster-infant');
+  expect(jahan.footer({}, date, schedule)).not.toContain('poster-infant-fare');
 });
 
 it.each([

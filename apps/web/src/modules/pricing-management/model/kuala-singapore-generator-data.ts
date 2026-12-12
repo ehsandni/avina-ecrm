@@ -1,0 +1,154 @@
+import {
+  hotelChildBed,
+  packageRoomIdentity,
+  tourPriceFields,
+  type PackageTourCostGridV1,
+  type PackageTourPublicationV1,
+} from '@nora/contracts';
+import {
+  antalyaFlightSchedule,
+  posterNoBedRate,
+  posterPassengerPrice,
+} from './antalya-generator-data';
+
+export const kualaSingaporeTemplate = 'kuala-singapore-niyayesh';
+export const kualaSingaporeTitle = 'کوالالامپور + سنگاپور';
+
+export function kualaSingaporeOrder(route: string) {
+  const kuala = route.search(/کوالا|kuala/i);
+  const singapore = route.search(/سنگاپور|singapore/i);
+  return kuala < 0 || singapore < 0
+    ? null
+    : kuala < singapore
+      ? ([0, 1] as const)
+      : ([1, 0] as const);
+}
+
+export function kualaSingaporeDuration(kuala: number, singapore: number) {
+  return `${kuala} شب کوالالامپور + ${singapore} شب سنگاپور`;
+}
+
+/** Use the saved price of each hotel pair, with the same per-passenger convention as the charter poster. */
+export function kualaSingaporeGeneratorData(
+  grid: PackageTourCostGridV1,
+  publication: PackageTourPublicationV1,
+) {
+  const route = grid.destinationStays;
+  if (route && route.length !== 2) return null;
+  const order = kualaSingaporeOrder(
+    route?.map((stay) => stay.name).join(' / ') ?? grid.tour.package.name,
+  );
+  const nights = route ?? grid.tour.package.details?.destinations;
+  if (!order || nights?.length !== 2 || !publication.hotelCombinations?.length)
+    return null;
+  const rates = new Map(
+    grid.purchaseBatches.flatMap((batch) =>
+      batch.rows.map((row) => [row.id, row] as const),
+    ),
+  );
+  const rows = publication.hotelCombinations.flatMap((quote) => {
+    const identity = packageRoomIdentity(quote.roomCode);
+    if (!identity || quote.stays.length !== 2) return [];
+    const stays = order.map((index) => quote.stays[index]!);
+    const rowKey =
+      quote.definition.hotelGroupId ??
+      JSON.stringify(stays.map((stay) => [stay.hotelId, stay.roomTypeId]));
+    const beds = stays.map((stay) =>
+      hotelChildBed(packageRoomIdentity(stay.roomCode)?.board ?? ''),
+    );
+    return [{ quote, identity, stays, rowKey, beds }];
+  });
+  const doubles = new Map(
+    rows
+      .filter(
+        ({ identity }) => identity.adults === 2 && !identity.childAges.length,
+      )
+      .map((row) => [row.rowKey, row.quote.prices]),
+  );
+  const groups = new Map<
+    string,
+    {
+      hotels: {
+        hotel: string;
+        room: string;
+        service: string;
+        city: string;
+        stars: string;
+      }[];
+      prices: Record<
+        string,
+        { parts: ReturnType<typeof posterPassengerPrice> }
+      >;
+    }
+  >();
+  for (const { quote, identity, stays, rowKey, beds } of rows) {
+    const { adults, childAges } = identity;
+    const double = doubles.get(rowKey);
+    let key: string, parts: ReturnType<typeof posterPassengerPrice>;
+    if (!childAges.length && (adults === 1 || adults === 2)) {
+      key = adults === 2 ? 'double' : 'single';
+      parts = posterPassengerPrice(quote.prices, adults);
+    } else if (
+      childAges.length === 1 &&
+      (adults === 0 || (adults === 2 && double))
+    ) {
+      if (childAges[0]!.maxExclusive <= 2) key = 'infant';
+      else if (beds.includes('WITH_BED')) key = 'child';
+      else if (beds.every((bed) => bed === 'WITHOUT_BED')) key = 'small';
+      else continue;
+      parts = posterPassengerPrice(quote.prices, 1, adults === 2 ? double : []);
+    } else continue;
+    const group = groups.get(rowKey) ?? {
+      hotels: stays.map((stay, index) => {
+        const rating = rates.get(
+          quote.definition.rooms[order[index]!]!.rateId,
+        )?.starRating;
+        return {
+          hotel: stay.hotelName,
+          room: stay.roomTypeName,
+          service: '',
+          city: stay.cityId,
+          stars: rating ? `${rating}*` : '',
+        };
+      }),
+      prices: {},
+    };
+    const previous = group.prices[key];
+    if (previous && JSON.stringify(previous.parts) !== JSON.stringify(parts))
+      throw Error('برای خروجی، یک ردهٔ سنی کودک برای هر نوع تخت انتخاب کنید.');
+    group.prices[key] = { parts };
+    groups.set(rowKey, group);
+  }
+  const fields = tourPriceFields(publication);
+  const noBed = posterNoBedRate(fields);
+  if (noBed) for (const group of groups.values()) group.prices.small ??= noBed;
+  const priceKeys = ['double', 'single', 'child', 'small', 'infant'].filter(
+    (key) => [...groups.values()].some((group) => group.prices[key]),
+  );
+  if (!priceKeys.length) return null;
+  return {
+    version: 3 as const,
+    template: kualaSingaporeTemplate,
+    sourceId: publication.id,
+    title: kualaSingaporeTitle,
+    date: `${grid.tour.startsOn} — ${grid.tour.endsOn}`,
+    duration: kualaSingaporeDuration(
+      nights[order[0]]!.nights,
+      nights[order[1]]!.nights,
+    ),
+    services: grid.tour.package.details?.services ?? '',
+    airline:
+      grid.tour.outbound.carrierName ||
+      grid.tour.package.details?.airlineName ||
+      '',
+    adjustments: antalyaFlightSchedule(grid.tour.outbound, grid.tour.returning),
+    priceFields: fields.filter((field) =>
+      ['adultFlight', 'childFlight', 'infantFlight', 'commission'].includes(
+        field.kind,
+      ),
+    ),
+    priceKeys,
+    bannerPriceKey: priceKeys[0]!,
+    groups: [...groups.values()],
+  };
+}

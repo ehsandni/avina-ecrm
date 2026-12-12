@@ -30,6 +30,7 @@ import {
   type CharterExcelSale,
 } from './charter-excel-pricing';
 import {
+  fillKualaHotelRatings,
   floatingHotelKey,
   parseFloatingRows,
   readFloatingWorkbook,
@@ -118,7 +119,10 @@ export class CharterExcelPricingService {
   }
 
   async read(tourId: string, actor: AuthenticatedActor) {
-    const { tour } = await this.pricing.tourCostGrid(tourId, actor);
+    const { tour, destinationName } = await this.pricing.tourCostGrid(
+      tourId,
+      actor,
+    );
     const current = await this.latest(tour.id);
     return {
       version: current?.version ?? 0,
@@ -126,7 +130,11 @@ export class CharterExcelPricingService {
         current &&
         current.tourVersion === tour.version &&
         usesCharterTickets(tour)
-          ? (current.rows as unknown as StoredPrices).rows
+          ? await fillKualaHotelRatings(
+              destinationName ?? tour.package.name,
+              (current.rows as unknown as StoredPrices).rows,
+              (ids) => this.directory.hotelStarRatings(ids),
+            )
           : [],
     };
   }
@@ -323,7 +331,11 @@ export class CharterExcelPricingService {
         hotels,
         missingRooms: new Map(),
       };
-    const rows = parseFloatingRows(workbook, options, tour.package, hotels);
+    const rows = await fillKualaHotelRatings(
+      grid.destinationName ?? tour.package.name,
+      parseFloatingRows(workbook, options, tour.package, hotels),
+      (ids) => this.directory.hotelStarRatings(ids),
+    );
     if (options.combined) {
       for (const cityId of new Set(
         rows.flatMap((row) => row.stays.map((stay) => stay.cityId)),
