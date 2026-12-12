@@ -2,10 +2,7 @@ import {
   antalyaFlightSchedule,
   antalyaGeneratorData,
 } from './antalya-generator-data';
-import {
-  kualaSingaporeGeneratorData,
-  kualaSingaporeTemplate,
-} from './kuala-singapore-generator-data';
+import { kualaPairGeneratorData } from './kuala-singapore-generator-data';
 import { packageRoomIdentity, tourPriceFields } from '@nora/contracts';
 import type {
   PackageTourCostGridV1,
@@ -53,7 +50,7 @@ export function packageGeneratorData(
   )
     return antalyaGeneratorData(grid, batch, publication, template);
   if (publication.hotelCombinations?.length) {
-    const paired = kualaSingaporeGeneratorData(grid, publication);
+    const paired = kualaPairGeneratorData(grid, publication);
     if (paired) return paired;
     const combinations = publication.hotelCombinations;
     const rows = combinations.map((q) => ({
@@ -295,6 +292,7 @@ export function isPairedPackageTemplate(value: string) {
   return (
     value === 'antalya-niyayesh' ||
     value === 'kuala-niyayesh' ||
-    value === kualaSingaporeTemplate
+    value === 'kuala-singapore-niyayesh' ||
+    value === 'kuala-penang-niyayesh'
   );
 }

@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fa=n=>new Intl.NumberFormat('fa-IR').format(n),latin=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),profile=()=>window.PackageCards?.profile(TEMPLATES[$('template').value])||TEMPLATES[$('template').value];
 const TEMPLATE_COUNTRIES={
  turkey:['antalya-niyayesh','antalya-jahan','combined','kus','antalya','antalya-airtour','package-jahan-antalya-3n','package-jahan-antalya-7n','package-jahan-antalya-5n','bodrum','nss','istanbul-3','istanbul-4'],
- malaysia:['kuala-niyayesh','kuala-jahan','kuala-singapore-niyayesh','kuala-singapore-jahan','malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman'],
+ malaysia:['kuala-niyayesh','kuala-jahan','kuala-singapore-niyayesh','kuala-singapore-jahan','kuala-penang-niyayesh','kuala-penang-jahan','malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman'],
  spain:['spain-barcelona','spain-madrid','spain-combined'],
  thailand:['thailand-phuket','thailand-bangkok-phuket','thailand-pattaya'],
  vietnam:['package-vietnam','package-vietnam-luxury'],
@@ -42,7 +42,7 @@ function defaultServices(){if($('template').value.startsWith('istanbul-'))return
 function columns(){
  const selected=profile();
  if(selected.pairedTemplates){
-  const labels={hotel:'نام هتل',city:'منطقه',service:'خدمات',room:'نوع اتاق',stars:'ستاره',starRoom:'نوع اتاق',hotelKuala:'کوالالامپور',hotelSingapore:'سنگاپور',hotelPair:'نام هتل',starsPair:'ستاره',double:'دوتخته',single:'یک تخت',child:'کودک با تخت',small:'کودک بدون تخت'};
+  const labels={hotel:'نام هتل',city:'منطقه',service:'خدمات',room:'نوع اتاق',stars:'ستاره',starRoom:'نوع اتاق',hotelKuala:'کوالالامپور',hotelSingapore:selected.secondDestination||'سنگاپور',hotelPair:'نام هتل',starsPair:'ستاره',double:'دوتخته',single:'یک تخت',child:'کودک با تخت',small:'کودک بدون تخت'};
   return selected.referenceColumns.map((key,i)=>({key,label:labels[key],width:selected.columns[i],price:['double','single','child','small'].includes(key)}));
  }
  const p=profile(),d=state.data,thai=p.style.startsWith('thailand-'),cols=[{key:'hotel',label:'نام هتل'}];if(p.style==='combined'||p.style==='antalya-airtour')cols.push({key:'city',label:p.style==='antalya-airtour'?'منطقه':'شهر'});if(p.style==='spain-combined')cols.push({key:'stars',label:'ستاره'});if((d.hasRoom&&p.style!=='combined'&&!thai)||p.style==='antalya')cols.push({key:'room',label:'نوع اتاق'});cols.push({key:'service',label:thai&&d.hasRoom?'درجه / اتاق':'خدمات'});
@@ -59,6 +59,8 @@ const LAYER_GEOMETRY={
  'kuala-jahan':{agency:[180,6,171,150],airline:[777,4,217,183],footer:[0,1366,1086,82]},
  'kuala-singapore-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1387,989,79]},
  'kuala-singapore-jahan':{agency:[180,6,171,150],airline:[778,4,202,175],footer:[0,1379,1072,88]},
+ 'kuala-penang-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1347,989,81]},
+ 'kuala-penang-jahan':{agency:[180,6,171,150],airline:[794,4,211,167],footer:[0,1378,1076,84]},
  'antalya-airtour':{agency:[158,32,170,92],airline:[838,32,170,92]},
  'malaysia-singapore-azar':{agency:[158,32,170,92],airline:[838,32,170,92]},
  combined:{left:[0,0,233,1324],agency:[239,10,154,180],airline:[916,8,176,172],footer:[0,1324,1122,78]},
@@ -138,6 +140,7 @@ function pairedHotelCell(p,hotels,index,column){
  if(column.key==='hotelKuala')return wrap(`<div class="poster-numbered-hotel"><span class="poster-row-number">${index+1}</span>${cell('hotel',0)}</div>`);
  if(column.key==='hotelSingapore')return wrap(cell('hotel',1));
  const key=column.key==='hotelPair'?'hotel':'stars';
+ if(key==='hotel'&&!p.stackedHotels)return wrap(`<div class="poster-hotel-pair">${cell(key,0)}<span> / </span>${cell(key,1)}</div>`);
  return wrap(`<div class="${p.stackedHotels?'poster-stacked':'poster-joined'}">${cell(key,0)}${p.stackedHotels?'':'<span>/</span>'}${cell(key,1)}</div>`);
 }
 function thailandSchedule(p){
@@ -201,12 +204,12 @@ function fitText(page){
   size=Math.max(minSize,Math.min(size,Math.floor(available/lineRatio*4)/4));el.style.fontSize=size+'px';
   for(let n=0;n<160&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>available+1)&&size>minSize;n++){size=Math.max(minSize,size-.25);el.style.fontSize=size+'px';}
  }
- for(const el of page.querySelectorAll('.title-slot,.date-slot,.duration-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot b,.value-slot small,.editor-text,.custom-header span,.thai-rate-slot,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline')){let size=parseFloat(getComputedStyle(el).fontSize);for(let n=0;n<65&&(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)&&size>9;n++){size-=1;el.style.fontSize=size+'px';}}
+ for(const el of page.querySelectorAll('.title-slot,.date-slot,.duration-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot b,.value-slot small,.editor-text,.custom-header span,.thai-rate-slot,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays,.kuala-penang-day')){let size=parseFloat(getComputedStyle(el).fontSize);for(let n=0;n<65&&(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)&&size>9;n++){size-=1;el.style.fontSize=size+'px';}}
  for(const el of page.querySelectorAll('.poster-money b')) {
   let size=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&size>12){size--;el.style.fontSize=size+'px';}
  }
- return [...page.querySelectorAll('.data-region')].every(item=>item.querySelector('table').getBoundingClientRect().height<=item.getBoundingClientRect().height+2)&&[...page.querySelectorAll('.date-slot,.title-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot,.editor-text,.custom-header span,.thai-rate-grid,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline')].every(e=>e.scrollWidth<=e.clientWidth+2&&e.scrollHeight<=e.clientHeight+2);
+ return [...page.querySelectorAll('.data-region')].every(item=>item.querySelector('table').getBoundingClientRect().height<=item.getBoundingClientRect().height+2)&&[...page.querySelectorAll('.date-slot,.title-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot,.editor-text,.custom-header span,.thai-rate-grid,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays,.kuala-penang-day')].every(e=>e.scrollWidth<=e.clientWidth+2&&e.scrollHeight<=e.clientHeight+2);
 }
 function unmarkedPrices(){return state.data?.groups.some(g=>Object.values(g.prices).some(c=>!unavailable(c.value)&&!c.currency&&!/€|\$|تومان|ریال|یورو|دلار/.test(String(c.value))))||false;}
 function updateDownloadNotice(){

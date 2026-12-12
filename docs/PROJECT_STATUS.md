@@ -1,3 +1,7 @@
+## Kuala Lumpur–Penang posters (PC-A, 2026-12-12)
+
+The published combined package exports both agency designs using the recorded hotel pairs, prices and schedule.
+
 ## Kuala Lumpur paired rate posters (PC-A, 2026-12-12)
 
 Published Kuala Lumpur and Kuala Lumpur–Singapore prices open the paired Niayesh Seir and Jahan Bastan artwork. The exports share their registered dates, airfare, hotel classes and selling prices, while the two layouts preserve their reference tables, icons and footers.

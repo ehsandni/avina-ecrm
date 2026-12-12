@@ -1,3 +1,7 @@
+## KUALA-PENANG-POSTERS / PC-A
+
+Reserve the paired Kuala Lumpur–Penang artwork and pricing export mappings on `codex/pc-a-kuala-penang-posters`. Owner authorizes develop merge.
+
 ## KUALA-DUAL-POSTERS-1212 / PC-A
 
 Reserve the Kuala Lumpur and Kuala Lumpur–Singapore source banners, paired pricing exports, and focused Web regressions on `codex/pc-a-kuala-dual-posters-1212` from `fa312ce31`. Owner authorizes develop merge. No database or dependency changes.
