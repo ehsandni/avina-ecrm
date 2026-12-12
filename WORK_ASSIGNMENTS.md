@@ -1,3 +1,7 @@
+## ANTALYA-POSTER-FOOTER-1212 / PC-A
+
+Reserve the Antalya poster flight and infant fare boxes, registered services rendering, and focused Web tests on `codex/pc-a-antalya-poster-footer-1212`. Owner authorizes develop merge and production release. No migration or dependency changes.
+
 ## TOUR-PRICE-DATE-RANGE-1210 / PC-A
 
 Reserve the pricing management departure selector, bulk sale-price UI, matching Web English labels and model tests. Reuse existing versioned pricing API operations. Owner authorizes develop merge. No shared API, schema, dependency or production deployment changes.
@@ -14142,4 +14146,5 @@ PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published
 Completed. Hotel pack listing ordered by arrival, departure and stable id. User authorized develop merge.
 
 ## PC-A HOTEL-EXACT-STAY-1211
+
 Reserved. Fix incompatible exact-stay hotel purchase rows in pricing grid. User authorizes develop merge and Avina deployment.

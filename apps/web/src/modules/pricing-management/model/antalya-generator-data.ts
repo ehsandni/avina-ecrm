@@ -244,7 +244,9 @@ export function antalyaGeneratorData(
     priceFields: fields.filter(
       (field) =>
         field.kind === 'commission' ||
-        (['childNoBed', 'infantFlight'].includes(field.kind) &&
+        (field.kind === 'infantFlight' &&
+          publication.priceFields !== undefined) ||
+        (field.kind === 'childNoBed' &&
           field.currencyCode === 'IRR' &&
           /[1-9]/.test(field.amount)),
     ),

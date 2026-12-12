@@ -240,15 +240,12 @@
     };
     const common = new Map();
     for (const key of keys) {
-      const values = data.groups
+      const prices = data.groups
         .filter((g) => g.prices[key]?.parts?.length)
-        .map(
-          (g) =>
-            g.prices[key].parts
-              .filter((p) => p.currencyCode === 'IRR')
-              .map((p) => p.amount)
-              .join('+') || '0',
-        );
+        .map((g) => g.prices[key].parts);
+      const values = prices.map((parts) =>
+        parts.filter((p) => p.currencyCode === 'IRR').map((p) => p.amount).join('+') || '0',
+      );
       if (!values.length) continue;
       const target = destinations[key];
       if (new Set(values).size > 1)
@@ -260,6 +257,13 @@
       common.set(target, values[0]);
       if (values[0] !== '0')
         cards[target] = { label: labels[target], value: values[0], unit: '﷼' };
+      if (key === 'infant' && values[0] === '0' && !cards.infant) {
+        const [fare] = prices[0];
+        if (fare && prices.every((parts) => parts.length === 1 && parts[0].currencyCode === fare.currencyCode && parts[0].amount === fare.amount)) {
+          const unit = { IRR: '﷼', EUR: '€', USD: '$', TRY: '₺' }[fare.currencyCode] || fare.currencyCode;
+          cards.infant = { label: labels.infant, value: fare.amount, unit };
+        }
+      }
     }
     if (common.get('childFlight') === '0' && common.get('adult') !== '0')
       cards.childFlight = { label: 'پرواز کودک با تخت', value: '0', unit: '﷼' };

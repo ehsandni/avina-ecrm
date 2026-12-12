@@ -85,6 +85,25 @@ it('keeps huge amounts exact and refuses an unsaved formula result', () => {
   expect(parser.money({ value: 'NULL' })).toEqual([]);
 });
 
+it.each([
+  ['0', 'IRR', '﷼'],
+  ['70', 'EUR', '€'],
+])(
+  'uses an identical infant tariff of %s %s in the footer',
+  (amount, currencyCode, unit) => {
+    const prices = {
+      double: { parts: [{ currencyCode: 'EUR', amount: '155' }] },
+      infant: { parts: [{ currencyCode, amount }] },
+    };
+    const result = parser.separate({
+      priceKeys: ['double', 'infant'],
+      groups: [{ prices }, { prices }],
+      cards: {},
+    });
+    expect(result.cards.infant).toMatchObject({ value: amount, unit });
+  },
+);
+
 it('refuses to put different hotel flight prices into one common footer', () => {
   const values = [
     'Hotel',

@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 
 type Box = [number, number, number, number];
+type Card = { label: string; value: string; unit: string };
 type Poster = {
   width: number;
   height: number;
@@ -12,12 +13,17 @@ type Poster = {
     crop: boolean;
     box: Box;
   }[];
+  footer: (
+    cards: Record<string, Card>,
+    date: string,
+    schedule: string,
+  ) => string;
 };
 const window = { TEMPLATES: {} } as {
   TEMPLATES: Record<string, Poster>;
   AntalyaPosters: {
     templates: string[];
-    cardMoney: (card: { value: string; unit: string }) => {
+    cardMoney: (card: Pick<Card, 'value' | 'unit'>) => {
       value: string;
       unit: string;
     };
@@ -25,7 +31,16 @@ const window = { TEMPLATES: {} } as {
 };
 runInNewContext(
   readFileSync(resolve('public/package-generator/antalya-niyayesh.js'), 'utf8'),
-  { window, latin: (value: string) => value },
+  {
+    window,
+    latin: (value: string) => value,
+    prettyFa: (value: string) => value,
+    esc: (value: string) => value,
+    unavailable: (value?: string) => !value,
+    $: () => ({ value: 'آنتالیا' }),
+    place: (name: string, [, top]: Box, html: string) =>
+      `<div class="${name}" data-top="${top}">${html}</div>`,
+  },
 );
 
 it('converts rials to tomans exactly, including zero and large values', () => {
@@ -42,6 +57,25 @@ it('converts rials to tomans exactly, including zero and large values', () => {
     value: '900.719.925.474.099٫3',
     unit: 'تومان',
   });
+});
+
+it('positions the shared infant price within the Niayesh schedule and below the Jahan return flight', () => {
+  const cards = { infant: { label: 'نوزاد', value: '459000000', unit: 'IRR' } };
+  const date = '2026-12-11 — 2026-12-16';
+  const schedule = '2026-12-11 00:05\n2026-12-16 04:20';
+  const niyayesh = window.TEMPLATES['antalya-niyayesh']!.footer(
+    cards,
+    date,
+    schedule,
+  );
+  expect(niyayesh).toMatch(
+    /poster-schedule.*00:05.*04:20.*هزینه نوزاد.*45\.900\.000.*تومان/,
+  );
+  const jahan = window.TEMPLATES['antalya-jahan']!;
+  expect(jahan.footer(cards, date, schedule)).toMatch(
+    /poster-flight.*04:20.*poster-infant.*هزینه نوزاد.*45\.900\.000.*تومان/,
+  );
+  expect(jahan.footer({}, date, schedule)).not.toContain('poster-infant');
 });
 
 it.each([

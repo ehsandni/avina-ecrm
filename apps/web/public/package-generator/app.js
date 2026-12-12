@@ -294,8 +294,10 @@ async function capturePackage(type, stage, name, scale, publish) {
   page.querySelectorAll('[contenteditable]').forEach(el=>el.removeAttribute('contenteditable'));
   stage.replaceChildren(page);
   await Promise.all([...page.querySelectorAll('img')].map(img=>img.decode()));
+  const paintServices=p.captureServices?.(page);
   const canvas=await html2canvas(page,{scale,backgroundColor:'#fff',logging:false,windowWidth:Math.max(1440,p.width),width:p.width,height:p.height,scrollX:0,scrollY:0});
   try {
+   paintServices?.(canvas,scale);
    if(pdf){
     if(i)pdf.addPage([p.width*.75,p.height*.75]);
     const format=p.pairedAntalya?'PNG':'JPEG';
