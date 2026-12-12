@@ -200,3 +200,5 @@
 .poster-hotel-pair .editable { width: auto; flex: 0 1 auto; min-width: 0; }
 
 .package-page.kuala-penang-niyayesh .hotelSingapore .editable { white-space: nowrap; }
+
+#paired-png[hidden] { display: none; }
