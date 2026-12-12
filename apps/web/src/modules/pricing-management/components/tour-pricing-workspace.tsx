@@ -638,6 +638,13 @@ export function TourPricingWorkspace() {
       return null;
     }
   }, [grid, batch, publication]);
+  const pairedAntalyaBanner =
+    generatorData &&
+    'template' in generatorData &&
+    generatorData.template === 'antalya-niyayesh';
+  const canRenderBanner =
+    session?.user.permissions.includes('package_pricing.read') &&
+    session.user.permissions.includes('package_pricing.render');
   const bannerHref = (() => {
     if (!grid || !batch || !publication) return '';
     return packageBannerHref({
@@ -1319,9 +1326,14 @@ export function TourPricingWorkspace() {
         <Card className="grid gap-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-black">قیمت‌های منتشرشدهٔ همین بازه</h2>
-            {bannerHref &&
-            session?.user.permissions.includes('package_pricing.read') &&
-            session.user.permissions.includes('package_pricing.render') ? (
+            {pairedAntalyaBanner && canRenderBanner ? (
+              <Button
+                type="button"
+                onClick={() => setShowGenerator((current) => !current)}
+              >
+                ساخت بنر
+              </Button>
+            ) : bannerHref && canRenderBanner ? (
               <Link
                 className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                 href={bannerHref}
@@ -1334,6 +1346,9 @@ export function TourPricingWorkspace() {
               </Button>
             )}
           </div>
+          {pairedAntalyaBanner && canRenderBanner && showGenerator ? (
+            <SourcePackageGenerator importData={generatorData} />
+          ) : null}
           <label className="grid max-w-xl gap-2 text-sm font-bold">
             نسخهٔ قیمت
             <NativeSearchSelect
@@ -1464,7 +1479,8 @@ export function TourPricingWorkspace() {
                   </table>
                 </div>
               )}
-              {publication.selectedHotelRateIds &&
+              {!pairedAntalyaBanner &&
+              publication.selectedHotelRateIds &&
               grid &&
               session?.user.permissions.includes('package_pricing.render') ? (
                 <>
