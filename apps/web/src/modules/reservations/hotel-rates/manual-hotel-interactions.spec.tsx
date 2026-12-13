@@ -9,6 +9,7 @@ import type * as Controls from './controls';
 import { Choice, rateRequest } from './controls';
 import {
   HotelCoefficients,
+  savedCombinations,
   ScopedCoefficientEditor,
   ManualHotelSelector,
   ManualHotelPanel,
@@ -150,7 +151,7 @@ it('copies coefficients including zero, reloads in a new package and permits ind
     nodes(render()).filter(
       (n) => n.type === 'input' && n.props['aria-label'] === 'ضریب ترکیب اتاق',
     )[3]?.props.value,
-  ).toBe('1');
+  ).toBe('2');
 });
 
 it('loads scoped defaults before editing and posts only coefficients with their current version', async () => {
@@ -317,12 +318,12 @@ it('selects only the first room by default even when lookup initializes all empt
   selectRoom('Land');
   expect(prices()).toEqual([
     [
-      ['100.00', '100.00'],
+      ['200.00', '200.00'],
       ['150.00', '150.00'],
       ['0.00', '0.00'],
     ],
     [
-      ['200.00', '200.00'],
+      ['400.00', '400.00'],
       ['300.00', '300.00'],
       ['0.00', '0.00'],
     ],
@@ -415,8 +416,8 @@ it('retains local inputs and synchronizes new dates and currency with valid meta
   render();
   await Promise.resolve();
   expect(row.roomRates[0]?.occupancyRates?.[0]).toMatchObject({
-    amount: '100',
-    saleAmount: '100',
+    amount: '200',
+    saleAmount: '200',
     currencyCode: 'IRR',
   });
   input('قیمت پایه Land', '');
@@ -431,12 +432,12 @@ it('edits each room coefficient and child composition independently', () => {
   choose('رده سنی کودک', '2-6');
   expect(prices()).toEqual([
     [
-      ['100.00', '100.00'],
+      ['200.00', '200.00'],
       ['150.00', '150.00'],
       ['250.00', '250.00'],
     ],
     [
-      ['200.00', '200.00'],
+      ['400.00', '400.00'],
       ['300.00', '300.00'],
       ['0.00', '0.00'],
     ],
@@ -448,7 +449,7 @@ it('edits each room coefficient and child composition independently', () => {
   expect(row.roomRates[1]!.occupancyRates).toHaveLength(3);
   input('ضریب ترکیب اتاق', '3', 3);
   expect(prices()[0]).toEqual([
-    ['100.00', '100.00'],
+    ['200.00', '200.00'],
     ['150.00', '150.00'],
     ['250.00', '250.00'],
   ]);
@@ -470,7 +471,7 @@ it('has no sale controls and preserves historical sale metadata when editing pur
   input('قیمت پایه Land', '150');
   expect(prices()).toEqual([
     [
-      ['150.00', '235.20'],
+      ['300.00', '235.20'],
       ['225.00', '225.00'],
       ['0.00', '0.00'],
     ],
@@ -521,7 +522,7 @@ it('restores different coefficients per room and keeps both after save/reopen', 
   input('قیمت پایه Land', '150');
   expect(prices()).toEqual([
     [
-      ['150.00', '150.00'],
+      ['300.00', '300.00'],
       ['225.00', '225.00'],
       ['0.00', '0.00'],
     ],
@@ -562,7 +563,7 @@ it('adds and removes compositions only in the associated room, including newly l
       ['0.00', '0.00'],
     ],
     [
-      ['200.00', '200.00'],
+      ['400.00', '400.00'],
       ['300.00', '300.00'],
       ['0.00', '0.00'],
     ],
@@ -580,11 +581,11 @@ it('adds and removes compositions only in the associated room, including newly l
   expect(
     row.roomRates.find((r) => r.roomTypeId === 'suite')!.occupancyRates![0]!
       .amount,
-  ).toBe('300.00');
+  ).toBe('600.00');
   expect(
     row.roomRates.find((r) => r.roomTypeId === 'sea')!.occupancyRates![0]!
       .amount,
-  ).toBe('200.00');
+  ).toBe('400.00');
 });
 
 it('sends one package pricing mode to all selected hotels, including newly selected hotels', () => {
@@ -605,4 +606,35 @@ it('sends one package pricing mode to all selected hotels, including newly selec
     Object.is(node.type, HotelCoefficients),
   );
   expect(editors.map((editor) => editor.props.totalMode)).toEqual([true, true]);
+});
+
+it('uses copied room coefficients without per-person multiplication and keeps the saved template unchanged', () => {
+  const defaults: HotelCoefficientDefaultV1[] = [
+    {
+      roomTypeId: 'land',
+      version: 1,
+      combinations: [
+        {
+          label: 'دو تخته',
+          adults: 2,
+          childAges: [],
+          coefficient: '1',
+          amountBasis: 'PERSON_NIGHT',
+        },
+        {
+          label: 'تخت اضافه',
+          adults: 3,
+          childAges: [],
+          coefficient: '2.7',
+          amountBasis: 'PERSON_NIGHT',
+        },
+      ],
+    },
+  ];
+  const restored = savedCombinations('land', defaults);
+  expect(restored.map((r) => r.coefficient)).toEqual(['2', '2.7']);
+  expect(restored.every((r) => !r.amountBasis && !r.perPersonDouble)).toBe(
+    true,
+  );
+  expect(defaults[0]!.combinations[0]!.coefficient).toBe('1');
 });

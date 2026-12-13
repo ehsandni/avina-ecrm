@@ -7551,5 +7551,6 @@
   "پایان بازه": "End of date range",
   "نوع تغییر قیمت": "Price adjustment type",
   "هتل‌ها و تاریخ اقامت": "Hotels and stay dates",
-  "استفاده از همهٔ نرخ‌های بسته": "Use all package rates"
+  "استفاده از همهٔ نرخ‌های بسته": "Use all package rates",
+  "قیمت خرید کل اتاق / هر شب": "Whole-room purchase price per night"
 }
