@@ -92,7 +92,7 @@ function cardValueBox(p,slot){
 }
 function staticArt(){
  const p=profile();
- if(p.artworkLayers)return p.artworkLayers({data:state.data,airlineBox:state.data?.airline ? LAYER_GEOMETRY[p.style]?.airline : undefined,title:hasCustomTitle(),header:!!state.data&&(columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
+ if(p.artworkLayers)return p.artworkLayers({data:state.data,airlineBox:state.data?.sourceId ? LAYER_GEOMETRY[p.style]?.airline : undefined,title:hasCustomTitle(),header:!!state.data&&(columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
  if(p.azarPoster)return [];
  const holes=state.data?[p.body,p.date,...p.cardSlots.map(s=>cardValueBox(p,s))]:[];if(state.data&&p.rateLegendBox)holes.push(p.rateLegendBox);holes.push(...(window.PackageEditor?.holes()||[]),...(window.PackageCards?.holes()||[]));if(p.style==='combined'&&(state.data||$('stays').value||['stays','infant','infantLabel','infantValue','infantUnit'].some(k=>window.PackageEditor?.needs(k))))holes.push(p.staysBox,p.infantBox);if(hasCustomTitle())holes.push(p.titleBox);if(p.durationBox&&state.data)holes.push(p.durationHole||p.durationBox);if(servicesText())holes.push(p.servicesBox);if(p.notesBox&&state.data)holes.push(p.notesBox);if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))holes.push(p.adjustmentsBox);if(state.data&&(columns().length!==p.columns.length||window.PackageEditor?.customHeader()))holes.push(headerBox());
  const key=$('template').value+JSON.stringify(holes);if(artworkCache.has(key))return artworkCache.get(key);
@@ -108,7 +108,7 @@ function staticArt(){
   const result=[{key:'background',label:'زمینهٔ قالب',box:[0,0,p.width,p.height],src:p.image},...holes.map((box,i)=>({key:'mask-'+i,label:'زمینهٔ قابل ویرایش',box,src:'data:image/svg+xml;base64,'+btoa(svgRect(box[2],box[3],fillFor(box),box===p.date?(p.style.startsWith('istanbul-')?25:/^(malaysia|thailand)-/.test(p.style)?Math.min(28,box[3]/2):0):roundedCards.has(box.join(','))?6:0))}))];
   artworkCache.set(key,result);return result;
  }
- const geo=LAYER_GEOMETRY[p.style];if(state.data?.airline && geo.airline)holes.push(geo.airline);const layers=[{key:'left',label:'عکس چپ و انحنا',box:geo.left},{key:'agency',label:'لوگوی آژانس',box:geo.agency},{key:'airline',label:'لوگوی ایرلاین',box:geo.airline},{key:'city',label:'عنوان شهر',box:p.titleBox},{key:'footer',label:'فوتر اصلی',box:geo.footer}];if(p.noteIconBox)layers.push({key:'noteIcon',label:'آیکون توضیحات',box:p.noteIconBox});if(p.serviceIconBox)layers.push({key:'serviceIcon',label:'آیکون خدمات',box:p.serviceIconBox});
+ const geo=LAYER_GEOMETRY[p.style];if(state.data?.sourceId && geo.airline)holes.push(geo.airline);const layers=[{key:'left',label:'عکس چپ و انحنا',box:geo.left},{key:'agency',label:'لوگوی آژانس',box:geo.agency},{key:'airline',label:'لوگوی ایرلاین',box:geo.airline},{key:'city',label:'عنوان شهر',box:p.titleBox},{key:'footer',label:'فوتر اصلی',box:geo.footer}];if(p.noteIconBox)layers.push({key:'noteIcon',label:'آیکون توضیحات',box:p.noteIconBox});if(p.serviceIconBox)layers.push({key:'serviceIcon',label:'آیکون خدمات',box:p.serviceIconBox});
  const full={key:'background',label:'زمینه، خطوط و سکشن‌ها',box:[0,0,p.width,p.height]};
  const result=[full,...layers].map(layer=>{
   const removed=layer.key==='background'?[...holes,...layers.map(l=>l.box)]:layer.key==='airline'&&p.durationHole?holes.filter(h=>h!==p.durationHole):layer.key==='noteIcon'?holes.filter(h=>h!==p.notesBox):layer.key==='serviceIcon'?holes.filter(h=>h!==p.servicesBox):holes;
@@ -171,8 +171,8 @@ function makePage(ids,num,total){
   return '<img class="template-art" data-layer="'+layer.key+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px" src="'+layer.src+'" alt="'+layer.label+'">';
  }).join('');
  const airlineBox=LAYER_GEOMETRY[p.style]?.airline;
- if(state.data?.airline&&airlineBox)
-  html+=place('poster-airline-mark',airlineBox,state.data.airlineLogo?'<img alt="'+esc(state.data.airline)+'" src="'+state.data.airlineLogo+'">':esc(state.data.airline));
+ if(state.data?.sourceId&&airlineBox)
+  html+=place('poster-airline-mark',airlineBox,state.data.airlineLogo?'<img alt="'+esc(state.data.airline)+'" src="'+state.data.airlineLogo+'">':esc(state.data.airline||''));
  if(p.azarPoster){
   const source=TEMPLATES[p.artworkSource];
   const art=LAYER_GEOMETRY[p.artworkSource];
@@ -185,7 +185,7 @@ function makePage(ids,num,total){
   };
   const sideScale=1224/art.left[3];
   html+=`<div class="azar-side" style="background-image:url('${source.image}');background-size:${source.width*sideScale}px ${source.height*sideScale}px"></div>`;
-  html+=crop('agency',LAYER_GEOMETRY[p.style].agency)+(state.data?.airline?'':crop('airline',LAYER_GEOMETRY[p.style].airline));
+  html+=crop('agency',LAYER_GEOMETRY[p.style].agency)+(state.data?.sourceId?'':crop('airline',LAYER_GEOMETRY[p.style].airline));
  }
  if(state.data){const boxes=p.bodyColumns||[p.body];html+=tableGroups.map((group,index)=>place(`data-region data-region-${index+1}`,boxes[index],`<table class="data-table" style="font-size:${$('fontSize').value}px" aria-label="قیمت هتل‌ها${tableGroups.length>1?'، ستون '+fa(index+1):''}"><colgroup>${cols.map(c=>`<col style="width:${c.width}%">`).join('')}</colgroup><tbody>${rowsHTML(group,p.minRows||p.rows)}</tbody></table>`)).join('');}
  if(state.data||window.PackageEditor?.needs('date'))html+=place('date-slot',p.date,esc((p.posterDate||posterDate)($('date').value)||(window.PackageEditor?.hasText('date')?'':'—')));if(p.durationBox&&(state.data||window.PackageEditor?.needs('duration')))html+=place('duration-slot',p.durationBox,esc((p.posterDuration||prettyFa)($('duration').value).replace(/[()]/g,'')));if(hasCustomTitle())html+=place('title-slot',p.titleBox,esc($('title').value));
