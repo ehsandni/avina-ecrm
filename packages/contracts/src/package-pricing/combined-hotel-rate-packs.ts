@@ -5,10 +5,53 @@ export interface CombinedRateDestinationV1 {
   nights: number;
 }
 
+export const hotelStayPriceKinds = [
+  'DBL',
+  'SNG',
+  'EXT ADL',
+  'CHD WB',
+  'CHD NB',
+] as const;
+export type HotelStayPriceKind = (typeof hotelStayPriceKinds)[number];
+export type HotelStayPersonPrices = Partial<Record<HotelStayPriceKind, string>>;
+
+export const hotelStayPriceAdults: Record<HotelStayPriceKind, number> = {
+  DBL: 2,
+  SNG: 1,
+  'EXT ADL': 3,
+  'CHD WB': 0,
+  'CHD NB': 0,
+};
+
+export function hotelStayPriceChildAges(kind: HotelStayPriceKind) {
+  if (kind === 'CHD WB') return [{ min: 6, maxExclusive: 12 }];
+  if (kind === 'CHD NB') return [{ min: 2, maxExclusive: 6 }];
+  return [];
+}
+
+export function validCombinedPersonPrices(
+  prices: HotelStayPersonPrices,
+  currencyCode: string,
+) {
+  const pattern =
+    currencyCode === 'IRR' ? /^\d{1,15}$/ : /^\d{1,15}(?:\.\d{1,2})?$/;
+  return (
+    Boolean(prices.DBL || prices.SNG) &&
+    Boolean(
+      prices.DBL ||
+      !(prices['EXT ADL'] || prices['CHD WB'] || prices['CHD NB']),
+    ) &&
+    Object.values(prices).every((value) => pattern.test(value))
+  );
+}
+
 export interface CombinedRateRowV1 {
   hotelIds: string[];
   currencyCode: string;
-  total: string;
+  /** Legacy two-person room total. */
+  total?: string;
+  /** Per-person amounts for the entire itinerary. */
+  personPrices?: HotelStayPersonPrices;
 }
 
 export interface CombinedRateItineraryV1 {

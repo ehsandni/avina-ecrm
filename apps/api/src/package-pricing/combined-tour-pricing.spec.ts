@@ -2,6 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { PackageTourPricingService } from './package-tour-pricing.service';
 import {
   packageRoomCode,
+  packageRoomIdentity,
+  hotelChildBed,
   changePackageSale,
   registeredCombinedHotelDefinitions,
   tourPriceFields,
@@ -136,6 +138,114 @@ it('uses a saved three-city rate for a flight to the third city and sells the ad
     'hotel-0-1',
   ]);
 });
+it('publishes combined per-person totals across four nights and adds airfare by passenger', async () => {
+  const { service, grid, input } = setup();
+  const destinations = [
+    { cityId: 'city-0', name: 'City 0', nights: 2 },
+    { cityId: 'city-1', name: 'City 1', nights: 2 },
+  ];
+  grid.tour.outbound.destinationId = 'city-0';
+  grid.tour.outbound.departureAt = '2026-11-01T10:00:00Z';
+  const batch = registeredCombinedHotelBatch(grid.tour, {
+    id: 'pack',
+    branchId: 'branch',
+    version: 1,
+    title: '',
+    firstCityId: 'city-0',
+    secondCityId: 'city-1',
+    firstCityName: 'City 0',
+    secondCityName: 'City 1',
+    checkIn: '2026-11-01',
+    checkOut: '2026-11-05',
+    currencyCode: 'EUR',
+    itinerary: {
+      destinations,
+      rates: [
+        {
+          hotelIds: ['hotel-0', 'hotel-1'],
+          currencyCode: 'EUR',
+          personPrices: {
+            DBL: '100',
+            SNG: '130',
+            'EXT ADL': '55',
+            'CHD WB': '40',
+            'CHD NB': '0',
+          },
+          hotels: destinations.map((_, index) => ({
+            name: 'Hotel ' + index,
+            roomTypeId: 'room-' + index,
+            roomTypeName: 'Standard',
+          })),
+        },
+      ],
+    },
+  })!;
+  grid.purchaseBatches = [batch];
+  const hotelCombinations = registeredCombinedHotelDefinitions(batch).map(
+    (definition, index) => ({
+      ...definition,
+      sales: [
+        {
+          currencyCode: 'EUR',
+          amount: changePackageSale(
+            batch.registeredHotelRates!.rates[index]!.total,
+            'EUR',
+            'AMOUNT',
+            '10',
+            'increase',
+          ),
+        },
+      ],
+    }),
+  );
+  const saved = await service.save(
+    { ...input, batchId: batch.id, hotelCombinations },
+    actor,
+  );
+  const pub = await service.publish(
+    saved.id,
+    { version: 1, expectedDraftVersion: 1, reason: '' },
+    actor,
+  );
+  expect(
+    pub.hotelCombinations?.map((q) => [
+      q.kind,
+      q.purchase[0]?.amount,
+      q.personSale?.[0]?.amount,
+      q.prices[0]?.amount,
+    ]),
+  ).toEqual([
+    ['DBL', '200.00', '110.00', '220.00'],
+    ['SNG', '130', '140.00', '140.00'],
+    ['EXT ADL', '255.00', '65.00', '285.00'],
+    ['CHD WB', '40', '50.00', '50.00'],
+    ['CHD NB', '0', '10.00', '10.00'],
+  ]);
+  grid.purchaseBatches = [];
+  const { data } = await service.saleCatalog('tour', actor);
+  expect(
+    data.map((row) => {
+      const identity = packageRoomIdentity(row.roomCode)!;
+      return [
+        identity.adults,
+        hotelChildBed(identity.board),
+        row.prices[0]?.amount,
+      ];
+    }),
+  ).toEqual([
+    [2, undefined, '240.00'],
+    [1, undefined, '150.00'],
+    [3, undefined, '315.00'],
+    [2, 'WITH_BED', '295.00'],
+    [2, 'WITHOUT_BED', '255.00'],
+  ]);
+  expect(new Set(data.map((row) => row.roomCode)).size).toBe(5);
+  for (const row of data.slice(-2))
+    expect(
+      row.stays?.map((stay) => packageRoomIdentity(stay.roomCode)?.adults),
+    ).toEqual([2, 2]);
+});
+
 function setup() {
   const rooms = [0, 1].map((i) => ({
     rateId: `rate-${i}`,

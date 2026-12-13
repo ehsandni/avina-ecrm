@@ -1420,9 +1420,9 @@ export function TourPricingWorkspace() {
           {publication?.hotelCombinations?.map((q) => (
             <div key={q.definition.id} className="rounded-xl border p-3">
               <strong>{q.stays.map((s) => s.hotelName).join(' + ')}</strong>
-              <p>{packageRoomTitle(q.roomCode)}</p>
+              <p>{q.kind ?? packageRoomTitle(q.roomCode)}</p>
               <p>
-                {q.prices
+                {(q.personSale ?? q.prices)
                   .map((p) => p.amount + ' ' + p.currencyCode)
                   .join(' + ')}
               </p>

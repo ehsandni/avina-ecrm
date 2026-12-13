@@ -1,3 +1,7 @@
+## Combined hotel totals per person (PC-A, 2026-12-13)
+
+Combined hotel rates accept double, single, extra adult and both child rates for one person across the full stay. The existing Total editor labels the same price basis. Pricing adjustments use those amounts directly. Existing combined room totals retain their original meaning.
+
 ## Tour Definition access (PC-A, 2026-12-13)
 
 Tour Definition resolves its form references using its own consuming screen and ticket-tour authority. Available branches load from the authenticated session. Flight selection remains within assigned branches.

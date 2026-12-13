@@ -209,7 +209,7 @@ export function planHotelPackageDraft(
             ? {
                 hotelCombinations: published.hotelCombinations.map((quote) => ({
                   ...quote.definition,
-                  sales: quote.prices,
+                  sales: quote.personSale ?? quote.prices,
                 })),
               }
             : {}),
@@ -238,7 +238,7 @@ export function planHotelPackageDraft(
       draft?.hotelCombinations ??
       published?.hotelCombinations?.map((quote) => ({
         ...quote.definition,
-        sales: quote.prices,
+        sales: quote.personSale ?? quote.prices,
       })) ??
       registeredCombinedHotelDefinitions(batch);
     if (!definitions?.length) return unchangedHotel();
@@ -246,7 +246,7 @@ export function planHotelPackageDraft(
     const hotelCombinations = quoteCombinedHotels(grid, definitions).map(
       (quote) => ({
         ...quote.definition,
-        sales: quote.prices.map((part) => {
+        sales: (quote.personSale ?? quote.prices).map((part) => {
           const amount = adjustedAmount(
             part.amount,
             part.currencyCode,
@@ -255,7 +255,9 @@ export function planHotelPackageDraft(
           if (amount === null) return part;
           changes.push({
             field: 'hotel',
-            detail: quote.stays.map((stay) => stay.hotelName).join(' / '),
+            detail: [...quote.stays.map((stay) => stay.hotelName), quote.kind]
+              .filter(Boolean)
+              .join(' / '),
             currency: part.currencyCode,
             before: part.amount,
             after: amount,

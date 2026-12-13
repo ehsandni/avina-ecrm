@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import {
   packageRoomCode,
+  hotelStayPriceKinds,
+  hotelStayPriceAdults,
+  hotelStayPriceChildAges,
+  childTariffBoard,
   ticketCalendarDate,
   tourDestinationIds,
   tourStayPeriods,
@@ -51,31 +55,49 @@ export function registeredCombinedHotelBatch(
     rows: [],
     registeredHotelRates: {
       version: pack.version,
-      rates: rates.map((rate) => ({
-        id: createHash('sha256').update(rate.hotelIds.join(':')).digest('hex'),
-        currencyCode: rate.currencyCode,
-        total: rate.total,
-        stays: stays.map((stay) => {
-          const index = destinations.findIndex(
-            ({ cityId }) => cityId === stay.cityId,
-          );
-          const hotel = rate.hotels[index]!;
-          return {
-            ...stay,
-            cityName: destinations[index]!.name,
-            hotelId: rate.hotelIds[index]!,
-            hotelName: hotel.name,
-            roomTypeId: hotel.roomTypeId,
-            roomTypeName: hotel.roomTypeName,
-            roomCode: packageRoomCode({
+      rates: rates.flatMap((rate) => {
+        const hotelGroupId = createHash('sha256')
+          .update(rate.hotelIds.join(':'))
+          .digest('hex');
+        const fares = rate.personPrices
+          ? hotelStayPriceKinds.flatMap((kind) => {
+              const amount = rate.personPrices?.[kind];
+              return amount === undefined ? [] : [{ kind, amount }];
+            })
+          : rate.total === undefined
+            ? []
+            : [{ kind: undefined, amount: rate.total }];
+        return fares.map(({ kind, amount }) => ({
+          id: kind
+            ? createHash('sha256')
+                .update(hotelGroupId + ':' + kind)
+                .digest('hex')
+            : hotelGroupId,
+          ...(kind ? { kind, hotelGroupId } : {}),
+          currencyCode: rate.currencyCode,
+          total: amount,
+          stays: stays.map((stay) => {
+            const index = destinations.findIndex(
+              ({ cityId }) => cityId === stay.cityId,
+            );
+            const hotel = rate.hotels[index]!;
+            return {
+              ...stay,
+              cityName: destinations[index]!.name,
+              hotelId: rate.hotelIds[index]!,
+              hotelName: hotel.name,
               roomTypeId: hotel.roomTypeId,
-              adults: 2,
-              childAges: [],
-              board: '',
-            }),
-          };
-        }),
-      })),
+              roomTypeName: hotel.roomTypeName,
+              roomCode: packageRoomCode({
+                roomTypeId: hotel.roomTypeId,
+                adults: kind ? hotelStayPriceAdults[kind] : 2,
+                childAges: kind ? hotelStayPriceChildAges(kind) : [],
+                board: kind ? childTariffBoard('', kind) : '',
+              }),
+            };
+          }),
+        }));
+      }),
     },
   };
 }

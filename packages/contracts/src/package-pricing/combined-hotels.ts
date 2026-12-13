@@ -6,13 +6,14 @@ import {
 } from './room-compositions';
 import { publishedSaleTotals } from './published-sale-quote';
 import { tourStayPeriods } from '../travel/tours';
+import type { HotelStayPriceKind } from './combined-hotel-rate-packs';
 
 export interface CombinedHotelPackageV1 {
   id: string;
   hotelGroupId?: string;
   rooms: { rateId: string; roomCode: string }[];
   registeredRate?: { packId: string; version: number; rateId: string };
-  /** Optional explicit whole-combination hotel sale, one amount per currency. */
+  /** Override per person for registered person rates, otherwise per combination. */
   sales?: undefined | { currencyCode: string; amount: string }[];
 }
 export interface CombinedHotelStayV1 {
@@ -32,6 +33,9 @@ export interface CombinedHotelQuoteV1 {
   stays: CombinedHotelStayV1[];
   purchase: { currencyCode: string; amount: string }[];
   prices: { currencyCode: string; amount: string }[];
+  /** Source-currency sale per person, before aggregating occupants or converting. */
+  personSale?: { currencyCode: string; amount: string }[];
+  kind?: HotelStayPriceKind;
 }
 export interface RegisteredCombinedHotelRatesV1 {
   version: number;
@@ -40,6 +44,8 @@ export interface RegisteredCombinedHotelRatesV1 {
     stays: CombinedHotelStayV1[];
     currencyCode: string;
     total: string;
+    kind?: HotelStayPriceKind;
+    hotelGroupId?: string;
   }[];
 }
 
@@ -67,7 +73,7 @@ function quoteRegisteredHotelRates(
   if (!source) throw Error('بستهٔ نرخ ترکیبی برای این نوبت معتبر نیست.');
   const byId = new Map(source.rates.map((rate) => [rate.id, rate]));
   const used = new Set<string>();
-  return input.map((definition) => {
+  const selectedRates = input.map((definition) => {
     const ref = definition?.registeredRate;
     const rate = ref && byId.get(ref.rateId);
     if (
@@ -90,19 +96,49 @@ function quoteRegisteredHotelRates(
         sales.length !== 1 ||
         sales[0]?.currencyCode !== rate.currencyCode ||
         typeof sales[0].amount !== 'string' ||
-        !/^\d{1,15}(?:\.\d{1,2})?$/.test(sales[0].amount))
+        !/^\d{1,15}(?:\.\d{1,2})?$/.test(sales[0].amount) ||
+        (rate.kind &&
+          rate.currencyCode === 'IRR' &&
+          !/^\d+$/.test(sales[0].amount)))
     )
       throw Error('قیمت مشترک و ارز ترکیب را بررسی کنید.');
+    return { definition, rate, purchase, sale: sales ?? purchase };
+  });
+  const doubles = new Map(
+    selectedRates
+      .filter(({ rate }) => rate.kind === 'DBL')
+      .map((item) => [item.rate.hotelGroupId, item]),
+  );
+  return selectedRates.map(({ definition, rate, purchase, sale }) => {
+    const double = doubles.get(rate.hotelGroupId);
+    if (rate.kind && rate.kind !== 'DBL' && rate.kind !== 'SNG' && !double)
+      throw Error(
+        'برای نرخ بزرگسال اضافه یا کودک، نرخ دو تختهٔ همین ترکیب را هم انتخاب کنید.',
+      );
+    const total = (key: 'purchase' | 'sale', part: typeof purchase) => {
+      if (rate.kind === 'DBL')
+        return publishedSaleTotals([{ prices: part }, { prices: part }]);
+      if (rate.kind === 'EXT ADL')
+        return publishedSaleTotals([
+          { prices: double![key] },
+          { prices: double![key] },
+          { prices: part },
+        ]);
+      return part;
+    };
     return {
-      definition,
+      definition: rate.hotelGroupId
+        ? { ...definition, hotelGroupId: rate.hotelGroupId }
+        : definition,
       roomCode: JSON.stringify({
         combined: 1,
         id: rate.id,
         identity: rate.stays[0]!.roomCode,
       }),
       stays: rate.stays,
-      purchase,
-      prices: sales ?? purchase,
+      purchase: total('purchase', purchase),
+      prices: total('sale', sale),
+      ...(rate.kind ? { kind: rate.kind, personSale: sale } : {}),
     };
   });
 }
@@ -155,7 +191,7 @@ export function quoteCombinedHotels(
   input: readonly CombinedHotelPackageV1[],
 ): CombinedHotelQuoteV1[] {
   if (Array.isArray(input) && input.some((item) => item?.registeredRate)) {
-    if (!grid.tour.package.details?.isCombined || input.length > 100)
+    if (!grid.tour.package.details?.isCombined || input.length > 500)
       throw Error('ترکیب‌های هتل معتبر نیستند.');
     return quoteRegisteredHotelRates(grid, input);
   }

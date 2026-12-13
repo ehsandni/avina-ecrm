@@ -54,7 +54,7 @@ export function packageGeneratorData(
     const combinations = publication.hotelCombinations;
     const rows = combinations.map((q) => ({
       ...batch.rows[0]!,
-      id: q.definition.id,
+      id: (q.kind && q.definition.hotelGroupId) || q.definition.id,
       hotelName: q.stays.map((s) => s.hotelName).join(' / '),
     }));
     return compositionGeneratorData(
@@ -62,9 +62,9 @@ export function packageGeneratorData(
       { ...batch, rows },
       {
         ...publication,
-        selectedHotelRateIds: combinations.map((q) => q.definition.id),
+        selectedHotelRateIds: [...new Set(rows.map((row) => row.id))],
         roomPrices: combinations.map((q) => ({
-          hotelRateId: q.definition.id,
+          hotelRateId: (q.kind && q.definition.hotelGroupId) || q.definition.id,
           roomCode: q.roomCode,
           roomTypeName: q.stays.map((s) => s.roomTypeName).join(' / '),
           board: q.stays

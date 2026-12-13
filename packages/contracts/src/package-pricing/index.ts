@@ -535,6 +535,7 @@ export {
   packageChildFare,
   hotelChildBed,
   childTariffBaseBoard,
+  childTariffBoard,
   packageAdultRoomTitle,
   packageRoomTitle,
 } from './room-compositions';
