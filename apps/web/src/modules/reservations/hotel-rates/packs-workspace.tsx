@@ -100,7 +100,8 @@ export type PackDetail = Omit<PackSummary, 'hotelCount' | 'updatedAt'> & {
 const blankFactors = (): Factors =>
   Object.fromEntries(kinds.map((kind) => [kind, ''])) as Factors;
 export const automaticCheckOut = (value: string, days: number) => {
-  if (!value || !Number.isSafeInteger(days) || days < 1) return '';
+  if (!value || !Number.isSafeInteger(days) || days < 1 || days > 365)
+    return '';
   const date = new Date(`${value}T00:00:00.000Z`);
   if (!Number.isFinite(date.getTime())) return '';
   date.setUTCDate(date.getUTCDate() + days);
@@ -283,6 +284,9 @@ export function HotelRatePacksWorkspace({
   const pending = useRef<{ route: string; body: string; key: string } | null>(
     null,
   );
+  const [extraStays, setExtraStays] = useState<
+    { id: string; checkIn: string; nights: string }[]
+  >([]);
 
   useEffect(() => {
     onBusyChange?.(busy || opening);
@@ -513,6 +517,7 @@ export function HotelRatePacksWorkspace({
     setCheckIn('');
     setCheckOut('');
     setStayNights('');
+    setExtraStays([]);
     setRows([]);
     setManualHotelId('');
     setManualValidity({});
@@ -801,8 +806,27 @@ export function HotelRatePacksWorkspace({
       );
       return;
     }
-    const route = editing ? `/packs/${editing.id}` : '/packs';
-    const body = JSON.stringify({
+    const additionalRanges = editing
+      ? []
+      : extraStays.map((stay) => ({
+          checkIn: stay.checkIn,
+          checkOut: automaticCheckOut(stay.checkIn, Number(stay.nights)),
+        }));
+    const periods = [{ checkIn, checkOut }, ...additionalRanges];
+    if (
+      additionalRanges.some(({ checkOut }) => !checkOut) ||
+      new Set(periods.map(({ checkIn, checkOut }) => `${checkIn}/${checkOut}`))
+        .size !== periods.length
+    ) {
+      setError('بازه‌های اقامت باید معتبر و غیرتکراری باشند.');
+      return;
+    }
+    const route = editing
+      ? `/packs/${editing.id}`
+      : additionalRanges.length
+        ? '/packs/ranges'
+        : '/packs';
+    const pack = {
       branchId: branch,
       cityId,
       checkIn,
@@ -839,7 +863,10 @@ export function HotelRatePacksWorkspace({
               : {}),
           })),
       })),
-    });
+    };
+    const body = JSON.stringify(
+      additionalRanges.length ? { pack, additionalRanges } : pack,
+    );
     if (new TextEncoder().encode(body).byteLength > 1900000) {
       setError(
         'حجم بسته زیاد است؛ بازه یا تعداد هتل‌ها را کمتر کنید. چیزی ثبت نشده است.',
@@ -866,15 +893,27 @@ export function HotelRatePacksWorkspace({
         managementHref: `/sales/pricing/management?batch=${encodeURIComponent(result.batchId)}&city=${encodeURIComponent(cityId)}&branch=${encodeURIComponent(branch)}&from=${checkIn}&to=${checkOut}`,
       });
       setEditorMode('edit');
+      setExtraStays([]);
       setRevision((value) => value + 1);
       setMessage(
-        `بستهٔ ${cities.find((city) => city.id === cityId)?.name ?? 'شهر'} با ${selected.length.toLocaleString('fa-IR')} هتل و نسخهٔ ${result.version.toLocaleString('fa-IR')} ذخیره شد.`,
+        additionalRanges.length
+          ? 'نرخ هتل‌ها برای همهٔ بازه‌ها ثبت شد.'
+          : `بستهٔ ${cities.find((city) => city.id === cityId)?.name ?? 'شهر'} با ${selected.length.toLocaleString('fa-IR')} هتل و نسخهٔ ${result.version.toLocaleString('fa-IR')} ذخیره شد.`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ذخیره انجام نشد.');
     } finally {
       setBusy(false);
     }
+  }
+
+  function changeExtraStay(
+    id: string,
+    change: { checkIn?: string; nights?: string },
+  ) {
+    setExtraStays((stays) =>
+      stays.map((stay) => (stay.id === id ? { ...stay, ...change } : stay)),
+    );
   }
 
   function chooseManualHotel(id: string) {
@@ -1097,7 +1136,25 @@ export function HotelRatePacksWorkspace({
                   disabled={busy || !canWrite || opening || browserLocked}
                 >
                   <section className={styles.staySetup}>
-                    <h2>بازهٔ نرخ</h2>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <h2>بازهٔ نرخ</h2>
+                      {editorMode === 'new' && (
+                        <button
+                          type="button"
+                          disabled={extraStays.length >= 11}
+                          onClick={() => {
+                            const stay = {
+                              id: crypto.randomUUID(),
+                              checkIn: '',
+                              nights: stayNights,
+                            };
+                            setExtraStays((stays) => [...stays, stay]);
+                          }}
+                        >
+                          افزودن بازهٔ اقامت
+                        </button>
+                      )}
+                    </div>
                     {editorMode === 'edit' && (
                       <label className="mb-3 inline-flex items-center gap-2 font-semibold">
                         <input
@@ -1156,6 +1213,73 @@ export function HotelRatePacksWorkspace({
                         />
                       </label>
                     </div>
+                    {editorMode === 'new' && extraStays.length > 0 && (
+                      <>
+                        <p className="mt-3 text-sm text-muted-foreground">
+                          نرخ هتل‌های انتخاب‌شده برای همهٔ این بازه‌ها ثبت
+                          می‌شود.
+                        </p>
+                        {extraStays.map((stay) => (
+                          <div
+                            key={stay.id}
+                            className={`${styles.stayFields} mt-3 border-t pt-3`}
+                          >
+                            <label className={styles.destinationField}>
+                              ورود به هتل
+                              <DatePicker
+                                defaultCalendarSystem="gregorian"
+                                gregorianEnglish
+                                id={`hotel-rate-check-in-${stay.id}`}
+                                name={`checkIn-${stay.id}`}
+                                required
+                                value={stay.checkIn}
+                                onChange={(checkIn) =>
+                                  changeExtraStay(stay.id, { checkIn })
+                                }
+                                aria-label="ورود به هتل"
+                              />
+                            </label>
+                            <label className={styles.destinationField}>
+                              تعداد شب اقامت
+                              <input
+                                type="number"
+                                min="1"
+                                max="365"
+                                required
+                                value={stay.nights}
+                                onChange={(event) =>
+                                  changeExtraStay(stay.id, {
+                                    nights: event.target.value,
+                                  })
+                                }
+                              />
+                            </label>
+                            <div className={styles.destinationField}>
+                              <span>خروج خودکار</span>
+                              <output dir="ltr">
+                                {automaticCheckOut(
+                                  stay.checkIn,
+                                  Number(stay.nights),
+                                ) || '—'}
+                              </output>
+                            </div>
+                            <button
+                              type="button"
+                              className="self-end"
+                              onClick={() =>
+                                setExtraStays((stays) =>
+                                  stays.filter(
+                                    (candidate) => candidate.id !== stay.id,
+                                  ),
+                                )
+                              }
+                            >
+                              حذف بازهٔ اقامت
+                            </button>
+                          </div>
+                        ))}
+                      </>
+                    )}
                   </section>
                   <ManualHotelPanel
                     branchId={branch}

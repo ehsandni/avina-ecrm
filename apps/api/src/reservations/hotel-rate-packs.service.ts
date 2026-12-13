@@ -43,6 +43,23 @@ const requestKey = (value: string | undefined) => {
 };
 const fingerprint = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const rangeSchema = Joi.object<{ checkIn: string; checkOut: string }>({
+  checkIn: Joi.string().isoDate().required(),
+  checkOut: Joi.string().isoDate().required(),
+}).required();
+const multiRangeSchema = Joi.object<{
+  pack: unknown;
+  additionalRanges: { checkIn: string; checkOut: string }[];
+}>({
+  pack: Joi.object().required(),
+  additionalRanges: Joi.array().items(rangeSchema).min(1).max(11).required(),
+});
+
+function rangeRequestKey(key: string, index: number) {
+  if (!index) return key;
+  const hash = fingerprint(['hotel-rate-pack-range', key, index]);
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(12, 15)}-8${hash.slice(15, 18)}-${hash.slice(18, 30)}`;
+}
 
 @Injectable()
 export class HotelRatePacksService {
@@ -154,6 +171,104 @@ export class HotelRatePacksService {
     return this.persist(raw, rawKey, actor);
   }
 
+  async createRanges(
+    raw: unknown,
+    rawKey: string | undefined,
+    actor: AuthenticatedActor,
+  ) {
+    this.require(actor, true);
+    const { error, value } = multiRangeSchema.validate(raw, { convert: false });
+    if (error || !value)
+      throw new BadRequestException(
+        'بازه‌های اقامت را کامل و معتبر وارد کنید.',
+      );
+    const input = validateRatePack(value.pack);
+    if (input.expectedVersion !== undefined || input.tourDepartureId)
+      throw new BadRequestException('ثبت چند بازه برای بستهٔ مستقل جدید است.');
+    if (!actor.branchIds.includes(input.branchId))
+      throw new ForbiddenException();
+    const periods = [
+      { checkIn: input.checkIn, checkOut: input.checkOut },
+      ...value.additionalRanges,
+    ];
+    if (
+      periods.some(
+        ({ checkIn, checkOut }) => !validHotelStay(checkIn, checkOut),
+      ) ||
+      new Set(periods.map(({ checkIn, checkOut }) => `${checkIn}/${checkOut}`))
+        .size !== periods.length
+    )
+      throw new BadRequestException(
+        'بازه‌های اقامت باید معتبر و غیرتکراری باشند.',
+      );
+    if (
+      input.rows.some((row) =>
+        row.roomRates.some((room) =>
+          room.occupancyRates?.some(
+            (rate) => !rate.exactStay && !rate.manualPricing,
+          ),
+        ),
+      )
+    )
+      throw new BadRequestException(
+        'نرخ‌های تاریخ‌دار هر شب را جداگانه ثبت کنید.',
+      );
+    const key = requestKey(rawKey);
+    const hash = fingerprint({ action: 'create-pack-ranges', input, periods });
+    const prior = await this.replay(actor, key, hash);
+    if (prior) return prior;
+    const rows = await this.references(input);
+    try {
+      return await this.db.client.$transaction(
+        async (tx) => {
+          const result = await this.insertPack(
+            tx,
+            input,
+            actor,
+            key,
+            hash,
+            rows,
+          );
+          for (const [index, period] of value.additionalRanges.entries()) {
+            const retimed = rows.map((row) => ({
+              ...row,
+              roomRates: {
+                create: row.roomRates.create.map((room) => ({
+                  ...room,
+                  ...(room.occupancyRates
+                    ? {
+                        occupancyRates: (
+                          room.occupancyRates as unknown as HotelOccupancyRateV1[]
+                        ).map((rate) => ({
+                          ...rate,
+                          startsOn: period.checkIn,
+                          endsOnExclusive: period.checkOut,
+                        })) as unknown as Prisma.InputJsonValue,
+                      }
+                    : {}),
+                })),
+              },
+            }));
+            await this.insertPack(
+              tx,
+              { ...input, ...period },
+              actor,
+              rangeRequestKey(key, index + 1),
+              hash,
+              retimed,
+            );
+          }
+          return result;
+        },
+        { timeout: 30_000 },
+      );
+    } catch (error) {
+      const saved = await this.replay(actor, key, hash);
+      if (saved) return saved;
+      throw error;
+    }
+  }
+
   private async persist(
     raw: unknown,
     rawKey: string | undefined,
@@ -171,7 +286,6 @@ export class HotelRatePacksService {
     const prior = await this.replay(actor, key, hash);
     if (prior) return prior;
     const rows = await this.references(input);
-    const id = randomUUID();
     try {
       return await this.db.client.$transaction(
         async (tx) => {
@@ -192,61 +306,15 @@ export class HotelRatePacksService {
                 );
             }
           }
-          await tx.reservationHotelRatePack.create({
-            data: {
-              id,
-              branchId: input.branchId,
-              tourDepartureId: input.tourDepartureId ?? null,
-              cityId: input.cityId,
-              checkIn: new Date(input.checkIn),
-              checkOut: new Date(input.checkOut),
-              currency: input.currency,
-              method: input.method,
-              ...(shared
-                ? {
-                    sourcePeriods: {
-                      create: shared.periods.map((period) => ({
-                        sourceBatchId: period.batchId,
-                      })),
-                    },
-                  }
-                : {}),
-            },
-          });
-          const batch = await tx.reservationHotelRateBatch.create({
-            data: {
-              branchId: input.branchId,
-              actorId: actor.userId,
-              requestKey: key,
-              fingerprint: hash,
-              packId: id,
-              tourDepartureId: input.tourDepartureId ?? null,
-              cityId: input.cityId,
-              version: 1,
-              checkIn: new Date(input.checkIn),
-              checkOut: new Date(input.checkOut),
-              currency: input.currency,
-              method: input.method,
-              rows: { create: rows },
-            },
-          });
-          await tx.auditEvent.create({
-            data: {
-              actorUserId: actor.userId,
-              action: 'reservations.hotel_rate_pack.create',
-              entityType: 'ReservationHotelRatePack',
-              entityId: id,
-              outcome: 'SUCCESS',
-              metadata: {
-                branchId: input.branchId,
-                cityId: input.cityId,
-                version: 1,
-                batchId: batch.id,
-                count: rows.length,
-              },
-            },
-          });
-          return { id, version: 1, batchId: batch.id, idempotentReplay: false };
+          return this.insertPack(
+            tx,
+            input,
+            actor,
+            key,
+            hash,
+            rows,
+            shared?.periods,
+          );
         },
         shared ? { isolationLevel: 'Serializable' } : undefined,
       );
@@ -255,6 +323,73 @@ export class HotelRatePacksService {
       if (saved) return saved;
       throw error;
     }
+  }
+
+  private async insertPack(
+    tx: Prisma.TransactionClient,
+    input: RatePackInput,
+    actor: AuthenticatedActor,
+    key: string,
+    hash: string,
+    rows: Awaited<ReturnType<HotelRatePacksService['references']>>,
+    sourcePeriods?: HotelRatePeriodV1[],
+  ) {
+    const id = randomUUID();
+    await tx.reservationHotelRatePack.create({
+      data: {
+        id,
+        branchId: input.branchId,
+        tourDepartureId: input.tourDepartureId ?? null,
+        cityId: input.cityId,
+        checkIn: new Date(input.checkIn),
+        checkOut: new Date(input.checkOut),
+        currency: input.currency,
+        method: input.method,
+        ...(sourcePeriods
+          ? {
+              sourcePeriods: {
+                create: sourcePeriods.map((period) => ({
+                  sourceBatchId: period.batchId,
+                })),
+              },
+            }
+          : {}),
+      },
+    });
+    const batch = await tx.reservationHotelRateBatch.create({
+      data: {
+        branchId: input.branchId,
+        actorId: actor.userId,
+        requestKey: key,
+        fingerprint: hash,
+        packId: id,
+        tourDepartureId: input.tourDepartureId ?? null,
+        cityId: input.cityId,
+        version: 1,
+        checkIn: new Date(input.checkIn),
+        checkOut: new Date(input.checkOut),
+        currency: input.currency,
+        method: input.method,
+        rows: { create: rows },
+      },
+    });
+    await tx.auditEvent.create({
+      data: {
+        actorUserId: actor.userId,
+        action: 'reservations.hotel_rate_pack.create',
+        entityType: 'ReservationHotelRatePack',
+        entityId: id,
+        outcome: 'SUCCESS',
+        metadata: {
+          branchId: input.branchId,
+          cityId: input.cityId,
+          version: 1,
+          batchId: batch.id,
+          count: rows.length,
+        },
+      },
+    });
+    return { id, version: 1, batchId: batch.id, idempotentReplay: false };
   }
 
   async periods(
