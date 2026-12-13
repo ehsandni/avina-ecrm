@@ -17,6 +17,7 @@ import {
   packageFieldsToRial,
 } from '@nora/contracts';
 import {
+  initialTourHotelRateIds,
   tourDraftChanged,
   tourPublicationBlockers,
 } from '../model/tour-publication';
@@ -45,7 +46,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Link from '@/i18n/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import {
@@ -140,6 +141,7 @@ export function TourPricingWorkspace() {
   const [tourId, setTourId] = useState('');
   const [grid, setGrid] = useState<PackageTourCostGridV1 | null>(null);
   const [batchId, setBatchId] = useState('');
+  const selectionRequest = useRef(0);
   const [adjustments, setAdjustments] = useState<Record<string, Adjustment>>(
     {},
   );
@@ -291,7 +293,10 @@ export function TourPricingWorkspace() {
     };
   }, [convertToRial, session, draft]);
 
-  function applyDraft(value: PackageTourDraftV1 | null) {
+  function applyDraft(
+    value: PackageTourDraftV1 | null,
+    hotelRateIds: readonly string[] = value?.selectedHotelRateIds ?? [],
+  ) {
     setDraft(value);
     setConvertToRial(value?.convertToRial ?? false);
     setRialRates(value?.rialConversion ?? { IRR: '1' });
@@ -299,7 +304,7 @@ export function TourPricingWorkspace() {
     setSelectedRoomKeys([...(value?.selectedRoomKeys ?? [])]);
     setRoomSaleOverrides([...(value?.roomSaleOverrides ?? [])]);
     setHotelCombinations([...(value?.hotelCombinations ?? [])]);
-    setSelectedHotelRateIds([...(value?.selectedHotelRateIds ?? [])]);
+    setSelectedHotelRateIds([...hotelRateIds]);
     setShowGenerator(false);
     setAdjustments(
       Object.fromEntries(
@@ -315,13 +320,15 @@ export function TourPricingWorkspace() {
   }
 
   async function loadDraft(
-    tourDepartureId: string,
+    costGrid: PackageTourCostGridV1,
     purchaseBatchId: string,
     activeSession = session,
     requestedPublicationId?: string,
-    defaultHotelIds: readonly string[] = [],
   ) {
     if (!activeSession || !purchaseBatchId) return;
+    const request = ++selectionRequest.current;
+    const tourDepartureId = costGrid.tour.id;
+    setLoadingCosts(true);
     try {
       const [saved, versions] = await Promise.all([
         packagePricingApi.tourDraft(
@@ -335,8 +342,11 @@ export function TourPricingWorkspace() {
           activeSession,
         ),
       ]);
-      applyDraft(saved);
-      if (!saved) setSelectedHotelRateIds([...defaultHotelIds]);
+      if (request !== selectionRequest.current) return;
+      applyDraft(
+        saved,
+        initialTourHotelRateIds(costGrid, purchaseBatchId, saved),
+      );
       setPublications(versions);
       setPublicationId(
         versions.some((item) => item.id === requestedPublicationId)
@@ -349,9 +359,12 @@ export function TourPricingWorkspace() {
           : 'برای این بازه هنوز پیش‌نویسی ذخیره نشده است.',
       );
     } catch (cause) {
+      if (request !== selectionRequest.current) return;
       setCostError(
         cause instanceof Error ? cause.message : 'بازیابی پیش‌نویس ناموفق بود.',
       );
+    } finally {
+      if (request === selectionRequest.current) setLoadingCosts(false);
     }
   }
 
@@ -366,6 +379,7 @@ export function TourPricingWorkspace() {
     requestedBatchId?: string,
     requestedPublicationId?: string,
   ) {
+    const request = ++selectionRequest.current;
     applyDraft(null);
     setTourId(id);
     setExcelTourKey('');
@@ -379,10 +393,11 @@ export function TourPricingWorkspace() {
     setPublicationId('');
     setNotice('');
     setActionFeedback(null);
+    setLoadingCosts(!!id && !!activeSession);
     if (!id || !activeSession) return;
-    setLoadingCosts(true);
     try {
       const result = await packagePricingApi.tourCosts(id, activeSession);
+      if (request !== selectionRequest.current) return;
       setGrid(result);
       const preferredBatch =
         requestedBatchId ??
@@ -395,22 +410,20 @@ export function TourPricingWorkspace() {
       setBatchId(selectedBatchId);
       if (selectedBatchId)
         await loadDraft(
-          id,
+          result,
           selectedBatchId,
           activeSession,
           requestedPublicationId,
-          result.purchaseBatches
-            .find((item) => item.id === selectedBatchId && item.sharedPeriod)
-            ?.rows.map((row) => row.id),
         );
     } catch (cause) {
+      if (request !== selectionRequest.current) return;
       setCostError(
         cause instanceof Error
           ? cause.message
           : 'دریافت قیمت خرید هتل‌های تور ناموفق بود.',
       );
     } finally {
-      setLoadingCosts(false);
+      if (request === selectionRequest.current) setLoadingCosts(false);
     }
   }
 
@@ -1092,7 +1105,7 @@ export function TourPricingWorkspace() {
                   setDraft(null);
                   setPublications([]);
                   setPublicationId('');
-                  void loadDraft(grid.tour.id, id);
+                  void loadDraft(grid, id);
                 }}
               >
                 {grid.purchaseBatches.map((item) => (
@@ -1197,15 +1210,7 @@ export function TourPricingWorkspace() {
                   setPublicationId('');
                   setNotice('');
                   setActionFeedback(null);
-                  void loadDraft(
-                    tourId,
-                    id,
-                    session,
-                    undefined,
-                    grid.purchaseBatches
-                      .find((item) => item.id === id && item.sharedPeriod)
-                      ?.rows.map((row) => row.id),
-                  );
+                  void loadDraft(grid, id);
                 }}
                 value={batchId}
               >
@@ -1231,6 +1236,7 @@ export function TourPricingWorkspace() {
                 >
                   <input
                     type="checkbox"
+                    disabled={loadingCosts}
                     checked={selectedHotelRateIds.includes(row.id)}
                     onChange={(event) =>
                       setSelectedHotelRateIds((current) =>

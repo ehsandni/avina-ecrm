@@ -1,8 +1,22 @@
 import {
+  packageTourSelectionBatch,
   tourPriceFields,
+  type PackageTourCostGridV1,
   type PackageTourDraftV1,
   type PackageTourDraftSaveV1,
 } from '@nora/contracts';
+
+export function initialTourHotelRateIds(
+  grid: PackageTourCostGridV1,
+  batchId: string,
+  draft: PackageTourDraftV1 | null,
+): readonly string[] {
+  if (draft?.selectedHotelRateIds) return draft.selectedHotelRateIds;
+  if (grid.tour.package.details?.destinations?.length) return [];
+  return (
+    packageTourSelectionBatch(grid, batchId)?.rows.map((row) => row.id) ?? []
+  );
+}
 
 function stable(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stable);

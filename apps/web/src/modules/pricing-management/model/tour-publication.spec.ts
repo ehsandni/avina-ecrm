@@ -1,6 +1,14 @@
 import { expect, it } from 'vitest';
-import { tourPriceFields, type PackageTourDraftV1 } from '@nora/contracts';
-import { tourDraftChanged, tourPublicationBlockers } from './tour-publication';
+import {
+  tourPriceFields,
+  type PackageTourCostGridV1,
+  type PackageTourDraftV1,
+} from '@nora/contracts';
+import {
+  initialTourHotelRateIds,
+  tourDraftChanged,
+  tourPublicationBlockers,
+} from './tour-publication';
 const draft = {
   version: 1,
   expectedVersion: 1,
@@ -112,4 +120,44 @@ it('enables saved valid publication for section users without requiring a second
   expect(tourPublicationBlockers({ ...input, saving: true }).disabled).toBe(
     true,
   );
+});
+
+const hotelGrid = {
+  tour: { package: {} },
+  purchaseBatches: [
+    { id: 'batch', branchId: 'one', rows: [{ id: 'first' }] },
+    {
+      id: 'shared',
+      branchId: 'one',
+      sharedPeriod: true,
+      rows: [{ id: 'second' }],
+    },
+    { id: 'other', branchId: 'two', rows: [{ id: 'third' }] },
+  ],
+} as unknown as PackageTourCostGridV1;
+
+it('preselects every hotel shown for the active purchase batch on entry or switching', () => {
+  for (const id of ['batch', 'shared'])
+    expect(initialTourHotelRateIds(hotelGrid, id, null)).toEqual([
+      'first',
+      'second',
+    ]);
+  expect(initialTourHotelRateIds(hotelGrid, 'other', null)).toEqual(['third']);
+  expect(initialTourHotelRateIds(hotelGrid, 'missing', null)).toEqual([]);
+});
+
+it('restores explicit hotel choices, including none, and defaults legacy drafts', () => {
+  for (const ids of [[], ['second']])
+    expect(
+      initialTourHotelRateIds(hotelGrid, 'batch', {
+        ...draft,
+        selectedHotelRateIds: ids,
+      }),
+    ).toEqual(ids);
+  const legacy = { ...draft };
+  delete legacy.selectedHotelRateIds;
+  expect(initialTourHotelRateIds(hotelGrid, 'batch', legacy)).toEqual([
+    'first',
+    'second',
+  ]);
 });
