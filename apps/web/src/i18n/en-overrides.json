@@ -1,4 +1,8 @@
 {
+  "تاریخ حرکت نوبت‌ها ملاک است و هر دو روز ابتدا و انتهای بازه محاسبه می‌شوند. پیش‌نویس‌های عادی برای انتشار آماده می‌شوند و قیمت اکسل چارتر در همان بخش ثبت می‌شود. تغییر مبلغی فقط روی قیمت‌های هم‌ارز اعمال می‌شود.": "Departure dates determine the range, including both endpoints. Standard drafts are prepared for publication and charter Excel prices are saved in their section. Fixed-amount adjustments apply only to prices in the selected currency.",
+  "فیلد قیمت": "Price field",
+  "قیمت جدید": "New price",
+  "قیمت فعلی": "Current price",
   "این نوبت تور با همین تاریخ و بلیت‌ها قبلاً ثبت شده است.": "This tour departure with the same dates and flights already exists.",
   "ارز هتل یا خدمات یک نوع اتاق در همین ستون یکسان نیست.": "A hotel must use one currency and each room type must use one board within a column.",
   "حجم ستون از سقف ثبت یک بسته بیشتر است.": "The column exceeds the size limit for one package.",
