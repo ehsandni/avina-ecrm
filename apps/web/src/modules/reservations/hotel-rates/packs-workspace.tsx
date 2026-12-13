@@ -229,9 +229,11 @@ export function HotelRatePackTable({
 
 export function HotelRatePacksWorkspace({
   initialMode = 'manual',
+  newPackTotalMode = false,
   onBusyChange,
 }: {
   initialMode?: 'manual' | 'excel' | 'existing';
+  newPackTotalMode?: boolean;
   onBusyChange?: (busy: boolean) => void;
 } = {}) {
   const [session, setSession] = useState<LoginResponse | null>(null);
@@ -273,6 +275,7 @@ export function HotelRatePacksWorkspace({
   const [browserLocked, setBrowserLocked] = useState(false);
   const [message, setMessage] = useState('');
   const [importDirty, setImportDirty] = useState(false);
+  const [editTotalMode, setEditTotalMode] = useState<boolean | null>(null);
   const pending = useRef<{ route: string; body: string; key: string } | null>(
     null,
   );
@@ -478,6 +481,7 @@ export function HotelRatePacksWorkspace({
 
   const nights = dayCount(checkIn, checkOut);
   const selected = rows.filter((row) => row.selected);
+  const totalMode = editorMode === 'edit' ? editTotalMode : newPackTotalMode;
   const canWrite =
     session?.user.permissions.includes('reservations.hotel_purchase.write') ??
     false;
@@ -689,6 +693,18 @@ export function HotelRatePacksWorkspace({
       setCheckOut(item.checkOut);
       setStayNights(String(dayCount(item.checkIn, item.checkOut)));
       setCurrency(item.currency);
+      const storedRates = item.rows.flatMap((row) =>
+        row.roomRates.flatMap((room) => room.occupancyRates ?? []),
+      );
+      const hasTotals = storedRates.some(
+        (rate) => rate.amountBasis === 'PERSON_STAY',
+      );
+      setEditTotalMode(
+        hasTotals &&
+          storedRates.some((rate) => rate.amountBasis !== 'PERSON_STAY')
+          ? null
+          : hasTotals,
+      );
       setManualHotelId(
         item.rows.find((row) => row.hotelId === hotelId)?.hotelId ??
           item.rows[0]?.hotelId ??
@@ -756,6 +772,17 @@ export function HotelRatePacksWorkspace({
       !selected.length ||
       selected.length > 500 ||
       selected.some((row) => manualValidity[row.hotel.id] === false) ||
+      (totalMode !== null &&
+        selected.some(
+          (row) =>
+            (totalMode &&
+              !row.roomRates.some((room) => room.occupancyRates?.length)) ||
+            row.roomRates.some((room) =>
+              room.occupancyRates?.some(
+                (rate) => (rate.amountBasis === 'PERSON_STAY') !== totalMode,
+              ),
+            ),
+        )) ||
       selected.some(
         (row) =>
           !row.base ||
@@ -1067,6 +1094,18 @@ export function HotelRatePacksWorkspace({
                 >
                   <section className={styles.staySetup}>
                     <h2>بازهٔ نرخ</h2>
+                    {editorMode === 'edit' && (
+                      <label className="mb-3 inline-flex items-center gap-2 font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={editTotalMode === true}
+                          onChange={(event) =>
+                            setEditTotalMode(event.target.checked)
+                          }
+                        />
+                        بسته توتال
+                      </label>
+                    )}
                     <div className={styles.stayFields}>
                       <label className={styles.destinationField}>
                         ورود به هتل
@@ -1118,6 +1157,7 @@ export function HotelRatePacksWorkspace({
                     hideSelector
                     key={`${editing?.id ?? 'new'}:${cityId}:${draftGeneration}`}
                     rows={rows}
+                    totalMode={totalMode}
                     hotelId={manualHotelId}
                     checkIn={checkIn}
                     checkOut={checkOut}
