@@ -46,6 +46,10 @@ Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR temp
 
 Per-row child pricing from one adult double share, percentage adjustment and fixed addition on codex/pc-a-child-double-formula. Final amounts use existing versioned package overrides and publication.
 
+## HOTEL-ENGLISH-NAMES-1213 / PC-A
+
+Reserve the reservation hotel pack selector and coefficient headings on `codex/pc-a-hotel-english-names-1213`. Prefer registered English hotel names while keeping bilingual search and the recorded fallback when English is missing. No data writes, API, schema or dependency changes. User authorizes develop merge after validation.
+
 ## PACKAGE-PUBLISH-FEEDBACK-1209 / PC-A / READY FOR CI
 
 Reserve the tour pricing workspace feedback on `codex/pc-a-publish-feedback-1209`. Show save/publication success and failure below their action buttons, clear stale results on retry or period change, and preserve purchase-loading errors. No schema, API or dependency changes. User authorizes develop merge after checks. Six focused tests, scoped lint and workflow/atlas checks passed; Web typecheck/build and PR gates must pass before merge.
