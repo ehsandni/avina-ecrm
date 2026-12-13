@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -79,6 +80,9 @@ export function tabAccessDecision(
 ) {
   return screenId ? canView(screenId) : true;
 }
+const initialRetryDelays = [1_000, 2_000, 4_000];
+const accessPollDelay = 30_000;
+
 export function AccessProvider({ children }: { children: ReactNode }) {
   const [permissions, setPermissions] = useState<readonly string[] | null>(
     null,
@@ -86,18 +90,26 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const [actor, setActor] = useState<AuthenticatedActor | null>(null);
   const [error, setError] = useState(false);
   const [expired, setExpired] = useState(false);
+  const retryAccess = useRef<(() => void) | null>(null);
   useEffect(() => {
     let active = true;
     let loading = false;
+    let resolved = false;
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const load = async () => {
-      if (loading) return;
+      if (!active || loading) return;
+      clearTimeout(timer);
       loading = true;
       try {
         const base = getPublicApiBaseUrl();
         if (!base) throw Error();
         const result = await loadAccessSession(base);
+        failures = 0;
+        resolved = true;
         if (result.status === 'expired') {
           if (active) setExpired(true);
+          active = false;
           return;
         }
         if (result.status === 'forbidden') {
@@ -116,6 +128,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
           setError(false);
         }
       } catch {
+        failures += 1;
         if (active) {
           // Keep the authenticated subtree mounted during temporary outages;
           // API authorization still runs on every operation.
@@ -123,17 +136,27 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         }
       } finally {
         loading = false;
+        if (active) {
+          // Recover quickly during sign-in, then return to normal polling.
+          const delay = resolved
+            ? accessPollDelay
+            : (initialRetryDelays[failures - 1] ?? accessPollDelay);
+          timer = setTimeout(refresh, delay);
+        }
       }
     };
-    void load();
     const refresh = () => void load();
-    const timer = setInterval(refresh, 30000);
+    retryAccess.current = refresh;
+    refresh();
     window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
     window.addEventListener(AUTH_SESSION_RECOVERED_EVENT, refresh);
     return () => {
       active = false;
-      clearInterval(timer);
+      retryAccess.current = null;
+      clearTimeout(timer);
       window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
       window.removeEventListener(AUTH_SESSION_RECOVERED_EVENT, refresh);
     };
   }, []);
@@ -146,6 +169,15 @@ export function AccessProvider({ children }: { children: ReactNode }) {
             {error
               ? 'ارتباط با سامانه برقرار نشد؛ تلاش مجدد به‌صورت خودکار انجام می‌شود.'
               : 'در حال بررسی دسترسی…'}
+            {error && (
+              <button
+                type="button"
+                className="mx-auto mt-3 block rounded-lg border px-4 py-2"
+                onClick={() => retryAccess.current?.()}
+              >
+                تلاش دوباره
+              </button>
+            )}
           </div>
         ) : (
           children
