@@ -20,6 +20,12 @@ import { formatSalesMoney, MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
 
+const compositionDisplayOrder = new Map([
+  ['دو تخته', 0],
+  ['یک تخته', 1],
+  ['کودک با تخت', 2],
+]);
+
 function combinationGroup(price: PackageSaleRow['prices'][number]) {
   if (price.roomCode === 'doubleChild') return 'کودک با تخت';
   const identity = packageRoomIdentity(price.roomCode);
@@ -272,7 +278,13 @@ export function PackageCompositionSales({
           return [...groups].map(([roomKey, prices]) => ({
             ...row,
             roomKey,
-            prices,
+            prices: [...prices].sort(
+              (left, right) =>
+                (compositionDisplayOrder.get(combinationGroup(left)) ??
+                  compositionDisplayOrder.size) -
+                (compositionDisplayOrder.get(combinationGroup(right)) ??
+                  compositionDisplayOrder.size),
+            ),
           }));
         })
         .map((row) => (

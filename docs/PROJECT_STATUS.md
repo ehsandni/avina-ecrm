@@ -14,6 +14,10 @@ Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve t
 
 Apply separate increase, decrease or fixed-price rules to selected fields. The date-range preview distinguishes departures sharing dates and shows each affected price before and after the change.
 
+## Package composition display order (PC-A, 2026-12-13)
+
+Each package pricing table lists double, single and child with bed first, in that order. Other room combinations follow in their existing relative order.
+
 ## Two-destination combined hotel rate layout (PC-A, 2026-12-13)
 
 Desktop rows show both hotels, purchase currency and total for two guests together. Smaller screens wrap the controls.
