@@ -215,7 +215,7 @@ export function TourWorkspace({
             page,
             pageSize: 100,
           },
-          'ticket-catalog',
+          mode === 'definition' ? 'tour-definition' : 'ticket-catalog',
         );
         rows.push(...result.data);
         if (!result.data.length || rows.length >= result.meta.total)
@@ -227,33 +227,40 @@ export function TourWorkspace({
       if (!base) throw new Error('نشانی سرور تنظیم نشده است.');
       const session = await refreshAuthenticatedSession(base);
       if (!session) throw new Error('برای مدیریت تور وارد حساب شوید.');
-      const [p, d, cities, insurance, airlines, airports, countries] =
-        await Promise.all([
-          toursApi.packages(),
-          toursApi.departures(
-            canManagePeriods,
-            undefined,
-            mode === 'definition',
-          ),
-          loadRefs('cities'),
-          loadRefs('insurance-plans'),
-          loadRefs('airlines'),
-          loadRefs('airports'),
-          loadRefs('countries'),
-        ]);
       if (cancelled) return;
-      setPackages(p.data);
-      setDepartures(d.data);
-      setReferences({
-        countries,
-        cities,
-        insurance,
-        airlines,
-        airports,
-      });
       setBranches(session.user.branches);
       if (session.user.branches.length === 1)
         setBranch(session.user.branches[0]!.id);
+      const results = await Promise.allSettled([
+        toursApi.packages(),
+        toursApi.departures(canManagePeriods, undefined, mode === 'definition'),
+        loadRefs('cities'),
+        loadRefs('insurance-plans'),
+        loadRefs('airlines'),
+        loadRefs('airports'),
+        loadRefs('countries'),
+      ]);
+      if (cancelled) return;
+      const [p, d, cities, insurance, airlines, airports, countries] = results;
+      if (p.status === 'fulfilled') setPackages(p.value.data);
+      if (d.status === 'fulfilled') setDepartures(d.value.data);
+      setReferences((previous) => ({
+        countries:
+          countries.status === 'fulfilled'
+            ? countries.value
+            : previous.countries,
+        cities: cities.status === 'fulfilled' ? cities.value : previous.cities,
+        insurance:
+          insurance.status === 'fulfilled'
+            ? insurance.value
+            : previous.insurance,
+        airlines:
+          airlines.status === 'fulfilled' ? airlines.value : previous.airlines,
+        airports:
+          airports.status === 'fulfilled' ? airports.value : previous.airports,
+      }));
+      const failure = results.find((result) => result.status === 'rejected');
+      if (failure) throw failure.reason;
     })()
       .catch((error: unknown) => {
         if (!cancelled)

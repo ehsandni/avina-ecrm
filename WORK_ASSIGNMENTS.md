@@ -1,3 +1,7 @@
+## TOUR-DEFINITION-ACCESS-1213 / PC-A
+
+Scope: Tour Definition read-only lookups, branch references, ticket search and focused regressions. Reserve the shared workflow policy and selection directory for the additive consumer context. User authorizes develop merge and Avina deployment.
+
 ## PACKAGE-DEFAULT-HOTELS-1213 / PC-A
 
 Reserve initial hotel selection and focused regression coverage in Sales package pricing. Scope is the ordinary hotel purchase list for a departure.

@@ -1,3 +1,7 @@
+## Tour Definition access (PC-A, 2026-12-13)
+
+Tour Definition resolves its form references using its own consuming screen and ticket-tour authority. Available branches load from the authenticated session. Flight selection remains within assigned branches.
+
 ## PACKAGE-DEFAULT-HOTELS-1213 / PC-A
 
 Sales package pricing initializes individual hotel selection from all visible purchase rates on entry and batch changes. Explicit saved selections, including an empty selection, are restored. Older asynchronous loads cannot overwrite a newer selection.

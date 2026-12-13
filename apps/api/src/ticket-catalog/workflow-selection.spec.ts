@@ -76,6 +76,35 @@ describe('flight and tour selection without catalogue administration', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
     expect(findMany).not.toHaveBeenCalled();
   });
+  it('lets Tour Definition search flights only in assigned branches', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const service = new TicketPublicService(
+      { client: { ticketPublishedOffer: { findMany } } } as never,
+      {} as never,
+    );
+    const tourManager: AuthenticatedActor = {
+      ...actor,
+      permissions: [
+        MANUAL_ACCESS_VERSION,
+        'ui.screen.ticket-catalog.tab.tours',
+        'ticket_catalog.tours.manage',
+      ],
+    };
+    await expect(service.search(search, tourManager)).resolves.toMatchObject({
+      data: [],
+    });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ branchId: { in: ['branch-1'] } }),
+      }),
+    );
+    await expect(service.managed(tourManager)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(
+      service.search(search, { ...tourManager, branchIds: [] }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
   it('rejects a return offer outside the permitted branch even for an authorized Sales user', async () => {
     const findMany = vi.fn();
     const findFirst = vi.fn().mockResolvedValue(null);
