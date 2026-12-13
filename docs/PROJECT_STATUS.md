@@ -1,3 +1,7 @@
+## PACKAGE-DEFAULT-HOTELS-1213 / PC-A
+
+Sales package pricing initializes individual hotel selection from all visible purchase rates on entry and batch changes. Explicit saved selections, including an empty selection, are restored. Older asynchronous loads cannot overwrite a newer selection.
+
 ## TOUR-DEPARTURE-DEDUP-1213 / PC-A
 
 Reserve Ticket Catalog departure creation and Sales pricing departure options with focused regressions. Duplicate identity is branch, package, dates and outbound/return offers, independent of user/request key. Package row locking serializes creation; existing operation-key retries remain idempotent. Pricing hides exact legacy duplicate options while retaining the selected record and all saved data; distinct flights are labeled explicitly. No migration, dependency or production data changes. User authorizes develop merge after CI.
@@ -13,6 +17,10 @@ Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve t
 ## Bulk departure price fields (PC-A, 2026-12-13)
 
 Apply separate increase, decrease or fixed-price rules to selected fields. The date-range preview distinguishes departures sharing dates and shows each affected price before and after the change.
+
+## Package composition display order (PC-A, 2026-12-13)
+
+Each package pricing table lists double, single and child with bed first, in that order. Other room combinations follow in their existing relative order.
 
 ## Two-destination combined hotel rate layout (PC-A, 2026-12-13)
 
