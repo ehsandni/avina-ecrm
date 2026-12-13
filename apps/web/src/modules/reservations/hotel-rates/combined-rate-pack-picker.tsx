@@ -80,7 +80,7 @@ export function CombinedRatePackPicker({
         </DialogTitle>
         <DialogDescription>
           {copying
-            ? 'جفت هتل‌ها از بستهٔ همین مسیر به جدول اضافه می‌شوند. مبلغ هر ردیف را برای بازهٔ جدید وارد کنید.'
+            ? 'ترکیب هتل‌ها از بستهٔ همین مسیر به جدول اضافه می‌شوند. مبلغ هر ردیف را برای بازهٔ جدید وارد کنید.'
             : 'برای مشاهده و ویرایش نرخ کل، بسته را انتخاب کنید.'}
         </DialogDescription>
         {result?.page !== page ? (
@@ -115,7 +115,8 @@ export function CombinedRatePackPicker({
               }}
             >
               <span>
-                {pack.title} · {pack.firstCityName} + {pack.secondCityName}
+                {pack.destinations?.map(({ name }) => name).join(' / ') ??
+                  pack.firstCityName + ' / ' + pack.secondCityName}
               </span>
               <bdi>
                 {pack.checkIn} — {pack.checkOut}

@@ -341,6 +341,7 @@ export interface PackageTourHotelPurchaseRowV1 {
 }
 
 export interface PackageTourHotelPurchaseBatchV1 {
+  registeredHotelRates?: import('./combined-hotels').RegisteredCombinedHotelRatesV1;
   cityId?: string | undefined;
   sharedPeriod?: boolean;
   tourDepartureId?: string | null;

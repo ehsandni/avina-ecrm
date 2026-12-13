@@ -1,3 +1,7 @@
+## Combined hotel purchase and tour pricing (PC-A, 2026-12-13)
+
+Register two to ten destinations, their nights and an individual currency per hotel combination. The purchase window ends automatically. Package pricing uses the registered combination when the flight enters a matching destination during that window and the stay length matches the departure. The combined price covers a double room for the whole itinerary and can be adjusted with ordinary fixed or percentage pricing. Tour definitions record destinations; Excel pricing and purchase rates supply their own stay lengths. The database migration adds a versioned draft purchase source alongside existing hotel batches.
+
 ## Kuala Lumpur–Penang posters (PC-A, 2026-12-12)
 
 The published combined package exports both agency designs using the recorded hotel pairs, prices and schedule.

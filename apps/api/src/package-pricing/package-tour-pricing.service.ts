@@ -391,14 +391,18 @@ export class PackageTourPricingService {
     const data: PackagePublishedSaleV1[] = [];
     const passengerRates: PassengerRate[] = [];
     for (const draft of drafts) {
-      const batch = packageTourSelectionBatch(grid, draft.batchId);
+      const batch = packageTourSelectionBatch(
+        grid,
+        draft.combinedPackId ?? draft.batchId ?? '',
+      );
       const publication = draft.publications[0];
-      if (!batch || !publication) continue;
+      if ((!batch && !draft.combinedPackId) || !publication) continue;
       const combinedQuotes = (Array.isArray(publication.hotelCombinations)
         ? publication.hotelCombinations
         : []) as unknown as CombinedHotelQuoteV1[];
       const combinedPrices = combinedQuotes.map((q) => ({
-        hotelRateId: q.definition.rooms[0]!.rateId,
+        hotelRateId:
+          q.definition.registeredRate?.rateId ?? q.definition.rooms[0]!.rateId,
         roomCode: q.roomCode,
         roomTypeName: q.stays.map((s) => s.roomTypeName).join(' / '),
         currencyAmounts: q.prices.map((p) => ({
@@ -494,7 +498,7 @@ export class PackageTourPricingService {
               hotelId: combination.stays[0]!.hotelId,
               hotelName: combination.stays.map((s) => s.hotelName).join(' / '),
             }
-          : batch.rows.find((r) => r.id === price.hotelRateId);
+          : batch?.rows.find((r) => r.id === price.hotelRateId);
         const identity = packageRoomIdentity(price.roomCode);
         if (!row || !identity) continue;
         const amounts =
@@ -525,7 +529,7 @@ export class PackageTourPricingService {
           )
             hotelOnlyDoubles.add(group);
           const values = tourPriceFieldValues(fields);
-          const hotel = batch.rows.find((r) => r.id === price.hotelRateId);
+          const hotel = batch?.rows.find((r) => r.id === price.hotelRateId);
           const childFare =
             amounts[0]?.childFare ??
             (hotel && !combination
@@ -534,7 +538,9 @@ export class PackageTourPricingService {
                   hotel.roomRates?.find(
                     (room) => room.roomTypeId === identity.roomTypeId,
                   )?.occupancyRates ?? [],
-                  hotel.currencyCode ?? batch.currencyCode,
+                  hotel.currencyCode ??
+                    batch?.currencyCode ??
+                    publication.currencyCode,
                   grid.tour.startsOn,
                   grid.tour.endsOn,
                 )
@@ -855,7 +861,11 @@ export class PackageTourPricingService {
   ): Promise<PackageTourDraftV1 | null> {
     const grid = await this.pricing.tourCostGrid(tourId, actor);
     const draft = await this.database.client.packagePricingTourDraft.findFirst({
-      where: { tourDepartureId: tourId, batchId, branchId: grid.tour.branchId },
+      where: {
+        tourDepartureId: tourId,
+        branchId: grid.tour.branchId,
+        OR: [{ batchId }, { combinedPackId: batchId }],
+      },
       include: { adjustments: { orderBy: { hotelRateId: 'asc' } } },
     });
     return draft ? this.toDraft(draft) : null;
@@ -930,6 +940,16 @@ export class PackageTourPricingService {
     );
     if (!batch || input.currencyCode !== batch.currencyCode)
       throw new BadRequestException('بازه خرید و ارز همان نوبت تور لازم است.');
+    if (
+      combined?.some(({ definition }) =>
+        batch.registeredHotelRates
+          ? definition.registeredRate?.packId !== batch.id
+          : Boolean(definition.registeredRate),
+      )
+    )
+      throw new BadRequestException(
+        'بستهٔ نرخ ترکیبی برای این نوبت معتبر نیست.',
+      );
     if (
       input.selectedHotelRateIds !== undefined &&
       (!Array.isArray(input.selectedHotelRateIds) ||
@@ -1073,10 +1093,19 @@ export class PackageTourPricingService {
       );
       const existing = await tx.packagePricingTourDraft.findUnique({
         where: {
-          tourDepartureId_batchId: {
-            tourDepartureId: input.tourDepartureId,
-            batchId: input.batchId,
-          },
+          ...(batch.registeredHotelRates
+            ? {
+                tourDepartureId_combinedPackId: {
+                  tourDepartureId: input.tourDepartureId,
+                  combinedPackId: batch.id,
+                },
+              }
+            : {
+                tourDepartureId_batchId: {
+                  tourDepartureId: input.tourDepartureId,
+                  batchId: batch.id,
+                },
+              }),
         },
       });
       if ((existing?.version ?? 0) !== input.expectedVersion)
@@ -1173,7 +1202,9 @@ export class PackageTourPricingService {
             data: {
               id: randomUUID(),
               tourDepartureId: input.tourDepartureId,
-              batchId: input.batchId,
+              ...(batch.registeredHotelRates
+                ? { combinedPackId: batch.id }
+                : { batchId: batch.id }),
               branchId: grid.tour.branchId,
               currencyCode: input.currencyCode,
               adultFlightSale: adult,
@@ -1198,7 +1229,7 @@ export class PackageTourPricingService {
               updatedAt: now,
             },
           });
-      if (combined) {
+      if (combined && !batch.registeredHotelRates) {
         await tx.packagePricingTourCombinationSource.deleteMany({
           where: { draftId: draft.id, publicationId: null },
         });
@@ -1273,7 +1304,7 @@ export class PackageTourPricingService {
     }
     const batch = packageTourSelectionBatch(
       grid,
-      draft.batchId,
+      draft.combinedPackId ?? draft.batchId ?? '',
       Array.isArray(draft.selectedRoomKeys),
     );
     if (
@@ -1291,7 +1322,7 @@ export class PackageTourPricingService {
       );
 
     const rateIds = new Set(batch.rows.map((row) => row.id));
-    if (!rateIds.size)
+    if (!rateIds.size && !batch.registeredHotelRates)
       throw new UnprocessableEntityException(
         'حداقل یک هتل منتخب با قیمت خرید لازم است.',
       );
@@ -1776,7 +1807,11 @@ export class PackageTourPricingService {
   ): Promise<readonly PackageTourPublicationV1[]> {
     const grid = await this.pricing.tourCostGrid(tourId, actor);
     const draft = await this.database.client.packagePricingTourDraft.findFirst({
-      where: { tourDepartureId: tourId, batchId, branchId: grid.tour.branchId },
+      where: {
+        tourDepartureId: tourId,
+        branchId: grid.tour.branchId,
+        OR: [{ batchId }, { combinedPackId: batchId }],
+      },
     });
     if (!draft) return [];
     const rows =
@@ -1815,7 +1850,7 @@ export class PackageTourPricingService {
       ...(Array.isArray(row.roomSaleOverrides)
         ? { roomSaleOverrides: validatePackageRoomSales(row.roomSaleOverrides) }
         : {}),
-      batchId: row.batchId,
+      batchId: (row.combinedPackId ?? row.batchId)!,
       ...(Array.isArray(row.priceFields)
         ? { priceFields: validateTourPriceFields(row.priceFields) }
         : {}),

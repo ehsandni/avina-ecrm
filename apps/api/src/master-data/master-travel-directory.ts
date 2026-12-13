@@ -328,6 +328,7 @@ export class MasterTravelDirectory {
       );
     return {
       ...reference,
+      availableRoomTypes: assignedRooms,
       roomTypes: roomTypeIds.map((id) => ({ id, name: names.get(id)! })),
     };
   }

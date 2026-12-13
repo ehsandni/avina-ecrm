@@ -3,6 +3,7 @@ import {
   changePackageSale,
   packageRoomToRial,
   quoteCombinedHotels,
+  registeredCombinedHotelDefinitions,
   tourPriceFields,
   tourPriceFieldValues,
   validatePackageRoomSales,
@@ -96,7 +97,8 @@ export function adjustHotelPackageDraft(
       published?.hotelCombinations?.map((quote) => ({
         ...quote.definition,
         sales: quote.prices,
-      }));
+      })) ??
+      registeredCombinedHotelDefinitions(batch);
     if (!definitions?.length) return null;
     let changed = false;
     const hotelCombinations = quoteCombinedHotels(grid, definitions).map(

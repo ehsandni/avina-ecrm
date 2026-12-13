@@ -17,11 +17,14 @@ import {
   Inject,
 } from '@nestjs/common';
 import {
+  combinedRateEndDate,
   validHotelStay,
   type AuthenticatedActor,
   type CombinedHotelRatePackInputV1,
   type CombinedHotelRatePackV1,
   type CombinedHotelRatePackSummaryV1,
+  type CombinedRateItineraryInputV1,
+  type CombinedRateItineraryV1,
 } from '@nora/contracts';
 import { createHash } from 'node:crypto';
 import Joi from 'joi';
@@ -31,6 +34,37 @@ import type { AuthenticatedRequest } from '../iam/iam.types';
 import { MasterTravelDirectory } from '../master-data/master-travel-directory';
 
 const uuid = Joi.string().guid().lowercase();
+const currency = Joi.string().pattern(/^[A-Z]{3}$/);
+const total = Joi.string().pattern(/^\d{1,15}(?:\.\d{1,2})?$/);
+const itineraryInput = Joi.object<CombinedRateItineraryInputV1>({
+  id: uuid.required(),
+  branchId: uuid.required(),
+  expectedVersion: Joi.number().integer().min(0).max(2147483646).required(),
+  checkIn: Joi.string().required(),
+  currencyCode: currency.required(),
+  destinations: Joi.array()
+    .items(
+      Joi.object({
+        cityId: uuid.required(),
+        nights: Joi.number().integer().min(1).max(365).required(),
+      }),
+    )
+    .min(2)
+    .max(10)
+    .unique('cityId')
+    .required(),
+  rates: Joi.array()
+    .items(
+      Joi.object({
+        hotelIds: Joi.array().items(uuid).min(2).max(10).unique().required(),
+        currencyCode: currency.required(),
+        total: total.required(),
+      }),
+    )
+    .min(1)
+    .max(100)
+    .required(),
+}).required();
 const packInput = Joi.object<CombinedHotelRatePackInputV1>({
   id: uuid.required(),
   expectedVersion: Joi.number().integer().min(0).max(2147483646).required(),
@@ -84,9 +118,17 @@ type PackRecord = Omit<
   checkOut: Date;
   firstCity: { name: string };
   secondCity: { name: string };
+  pairs: unknown;
 };
 
+function storedItinerary(pairs: unknown) {
+  return pairs && typeof pairs === 'object' && 'destinations' in pairs
+    ? (pairs as CombinedRateItineraryV1)
+    : undefined;
+}
+
 function summary(row: PackRecord): CombinedHotelRatePackSummaryV1 {
+  const itinerary = storedItinerary(row.pairs);
   return {
     id: row.id,
     version: row.version,
@@ -99,6 +141,7 @@ function summary(row: PackRecord): CombinedHotelRatePackSummaryV1 {
     checkIn: row.checkIn.toISOString().slice(0, 10),
     checkOut: row.checkOut.toISOString().slice(0, 10),
     currencyCode: row.currencyCode,
+    ...(itinerary ? { destinations: itinerary.destinations } : {}),
   };
 }
 
@@ -165,46 +208,88 @@ export class CombinedHotelRatePacksService {
     );
     if (!row) throw new NotFoundException();
     this.authorize(actor, row.branchId);
+    const itinerary = storedItinerary(row.pairs);
     return {
       ...summary(row),
-      pairs: row.pairs as unknown as CombinedHotelRatePackV1['pairs'],
+      pairs: itinerary
+        ? []
+        : (row.pairs as unknown as CombinedHotelRatePackV1['pairs']),
+      ...(itinerary ? { itinerary } : {}),
     };
   }
 
+  /** Purchase sources are scoped by the authorized pricing departure's branch. */
+  async forPricing(branchId: string, departureDay: string) {
+    const date = new Date(departureDay);
+    const rows = await this.db.client.reservationCombinedHotelRatePack.findMany(
+      {
+        where: { branchId, checkIn: { lte: date }, checkOut: { gte: date } },
+        include: cities,
+        orderBy: [{ checkIn: 'desc' }, { id: 'asc' }],
+      },
+    );
+    return rows.flatMap((row) => {
+      const itinerary = storedItinerary(row.pairs);
+      return itinerary ? [{ ...summary(row), itinerary }] : [];
+    });
+  }
+
   async save(actor: AuthenticatedActor, raw: unknown) {
-    const input = validateCombinedHotelRatePack(raw);
-    const {
-      id,
-      branchId,
-      expectedVersion,
-      pairs,
-      checkIn,
-      checkOut,
-      firstCityId,
-      secondCityId,
-      currencyCode,
-      title,
-    } = input;
+    const modern = raw && typeof raw === 'object' && 'destinations' in raw;
+    const itinerary = modern
+      ? itineraryInput.validate(raw, { convert: false })
+      : undefined;
+    if (itinerary?.error)
+      throw new BadRequestException(
+        'مقصدها، تعداد شب و نرخ هر ترکیب را بررسی کنید.',
+      );
+    const input = itinerary?.value ?? validateCombinedHotelRatePack(raw);
+    const route = itinerary?.value.destinations;
+    const end = route ? combinedRateEndDate(input.checkIn, route) : '';
+    if (
+      itinerary &&
+      (!route ||
+        !end ||
+        itinerary.value.rates.some(
+          ({ hotelIds }) => hotelIds.length !== route.length,
+        ) ||
+        new Set(itinerary.value.rates.map(({ hotelIds }) => hotelIds.join(':')))
+          .size !== itinerary.value.rates.length)
+    )
+      throw new BadRequestException(
+        'مقصدها، تعداد شب و نرخ هر ترکیب را بررسی کنید.',
+      );
+    const { id, branchId, expectedVersion, checkIn, currencyCode } = input;
     this.authorize(actor, branchId, true);
     const pack = this.db.client.reservationCombinedHotelRatePack;
+    const legacy = itinerary
+      ? undefined
+      : (input as CombinedHotelRatePackInputV1);
+    const firstCityId = route?.[0]?.cityId ?? legacy!.firstCityId;
+    const secondCityId = route?.[1]?.cityId ?? legacy!.secondCityId;
+    const checkOut = end || legacy!.checkOut;
     const fingerprint = createHash('sha256')
       .update(
-        JSON.stringify([
-          id,
-          branchId,
-          expectedVersion,
-          firstCityId,
-          secondCityId,
-          title,
-          checkIn,
-          checkOut,
-          currencyCode,
-          pairs.map(({ firstHotelId, secondHotelId, total }) => [
-            firstHotelId,
-            secondHotelId,
-            total,
-          ]),
-        ]),
+        JSON.stringify(
+          itinerary
+            ? itinerary.value
+            : [
+                id,
+                branchId,
+                expectedVersion,
+                firstCityId,
+                secondCityId,
+                legacy!.title,
+                checkIn,
+                checkOut,
+                currencyCode,
+                legacy!.pairs.map(({ firstHotelId, secondHotelId, total }) => [
+                  firstHotelId,
+                  secondHotelId,
+                  total,
+                ]),
+              ],
+        ),
       )
       .digest('hex');
     const scope = { id, branchId };
@@ -214,51 +299,93 @@ export class CombinedHotelRatePacksService {
       throw new ConflictException(
         'نسخهٔ بسته تغییر کرده است. بسته را دوباره باز کنید.',
       );
-    await Promise.all([
-      this.directory.cityReference(firstCityId),
-      this.directory.cityReference(secondCityId),
-      this.directory.currencyReference(currencyCode),
-    ]);
-    const names = async (cityId: string, ids: string[]) =>
+    const routeIds = route?.map(({ cityId }) => cityId) ?? [
+      firstCityId,
+      secondCityId,
+    ];
+    const rates =
+      itinerary?.value.rates ??
+      legacy!.pairs.map((pair) => ({
+        hotelIds: [pair.firstHotelId, pair.secondHotelId],
+        currencyCode,
+        total: pair.total,
+      }));
+    const lookupHotels = async (cityId: string, ids: string[]) =>
       new Map(
         await Promise.all(
           [...new Set(ids)].map(
             async (hotelId) =>
               [
                 hotelId,
-                (
-                  await this.directory.hotelRatePackReference(
-                    cityId,
-                    hotelId,
-                    null,
-                  )
-                ).hotelName,
+                await this.directory.hotelRatePackReference(
+                  cityId,
+                  hotelId,
+                  null,
+                ),
               ] as const,
           ),
         ),
       );
-    const [firstNames, secondNames] = await Promise.all([
-      names(
-        firstCityId,
-        pairs.map((pair) => pair.firstHotelId),
+    const [cityRefs, hotelsByDestination] = await Promise.all([
+      Promise.all(routeIds.map((id) => this.directory.cityReference(id))),
+      Promise.all(
+        routeIds.map((cityId, index) =>
+          lookupHotels(
+            cityId,
+            rates.map((rate) => rate.hotelIds[index]!),
+          ),
+        ),
       ),
-      names(
-        secondCityId,
-        pairs.map((pair) => pair.secondHotelId),
+      Promise.all(
+        [
+          ...new Set([currencyCode, ...rates.map((rate) => rate.currencyCode)]),
+        ].map((code) => this.directory.currencyReference(code)),
       ),
     ]);
+    const stored = route
+      ? ({
+          destinations: route.map((stay, index) => ({
+            ...stay,
+            name: cityRefs[index]!.name,
+          })),
+          rates: rates.map((rate) => ({
+            ...rate,
+            hotels: rate.hotelIds.map((hotelId, index) => {
+              const hotel = hotelsByDestination[index]!.get(hotelId)!;
+              const room = hotel.availableRoomTypes[0];
+              if (!room)
+                throw new BadRequestException(
+                  'برای هر هتل ترکیب، نوع اتاق فعال تعریف کنید.',
+                );
+              return {
+                name: hotel.hotelName,
+                roomTypeId: room.id,
+                roomTypeName: room.name,
+              };
+            }),
+          })),
+        } satisfies CombinedRateItineraryV1)
+      : undefined;
     const data = {
       firstCityId,
       secondCityId,
       currencyCode,
-      title,
+      title:
+        stored?.destinations
+          .map(({ name }) => name)
+          .join(' / ')
+          .slice(0, 150) ?? legacy!.title,
       checkIn: new Date(checkIn),
       checkOut: new Date(checkOut),
-      pairs: pairs.map((pair) => ({
-        ...pair,
-        firstHotelName: firstNames.get(pair.firstHotelId)!,
-        secondHotelName: secondNames.get(pair.secondHotelId)!,
-      })),
+      pairs:
+        stored ??
+        legacy!.pairs.map((pair) => ({
+          ...pair,
+          firstHotelName: hotelsByDestination[0]!.get(pair.firstHotelId)!
+            .hotelName,
+          secondHotelName: hotelsByDestination[1]!.get(pair.secondHotelId)!
+            .hotelName,
+        })),
       fingerprint,
       version: expectedVersion + 1,
     };
@@ -287,7 +414,7 @@ export class CombinedHotelRatePacksService {
             entityType: 'ReservationCombinedHotelRatePack',
             entityId: id,
             outcome: 'SUCCESS',
-            metadata: { branchId, version: data.version, pairs: pairs.length },
+            metadata: { branchId, version: data.version, pairs: rates.length },
           },
         });
       });

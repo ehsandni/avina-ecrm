@@ -1,3 +1,7 @@
+## COMBINED-HOTEL-ITINERARY-1213 / PC-A
+
+Reserve combined hotel purchase registration, its versioned pricing source, combined tour flight matching, Excel stay input and focused tests. Reservations owns the purchase source and Package Pricing consumes its branch-scoped quotation through the existing cost grid. Reserve the additive draft source relation and matching migration. Retain legacy two-city packs and existing pricing snapshots. Owner authorizes develop merge after checks.
+
 ## KUALA-PENANG-POSTERS / PC-A
 
 Reserve the paired Kuala Lumpur–Penang artwork and pricing export mappings on `codex/pc-a-kuala-penang-posters`. Owner authorizes develop merge.
