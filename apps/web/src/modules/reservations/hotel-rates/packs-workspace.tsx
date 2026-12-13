@@ -3,7 +3,11 @@ import { currencySymbol } from '@/lib/currency-symbol';
 import Link from '@/i18n/link';
 
 import { useEffect, useRef, useState } from 'react';
-import { ManualHotelPanel, ManualHotelSelector } from './manual-hotel-panel';
+import {
+  hotelRateDisplayName,
+  ManualHotelPanel,
+  ManualHotelSelector,
+} from './manual-hotel-panel';
 import type { LoginResponse } from '@nora/contracts';
 import { getPublicApiBaseUrl } from '@/lib/environment';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
@@ -1153,7 +1157,8 @@ export function HotelRatePacksWorkspace({
                       .map((room) => (
                         <section key={`${row.hotel.id}:${room.roomTypeId}`}>
                           <h3>
-                            {row.hotel.name} / {room.roomTypeName}
+                            <bdi>{hotelRateDisplayName(row.hotel)}</bdi> /{' '}
+                            {room.roomTypeName}
                           </h3>
                           <OccupancyRateEditor
                             disabled={!canWrite || busy}

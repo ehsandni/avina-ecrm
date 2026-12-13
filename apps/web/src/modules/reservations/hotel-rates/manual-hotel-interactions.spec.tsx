@@ -248,7 +248,7 @@ it('searches hotels without losing selected rows and supports checkbox removal',
     tree.filter((n) => n.type === 'input' && n.props.type === 'checkbox'),
   ).toHaveLength(1);
   expect(
-    tree.some((n) => n.type === 'td' && n.props.children === 'Synthetic'),
+    tree.some((n) => n.type === 'bdi' && n.props.children === 'Synthetic'),
   ).toBe(true);
 });
 it('marks duplicate composition or invalid child range unsavable instead of keeping stale prices', () => {
