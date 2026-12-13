@@ -207,17 +207,27 @@ it('groups fixed adjustments and hotel prices while applying the exact amounts',
   }
 });
 
-it('labels exact occupancies and explains the extra-bed sale amount', () => {
+it('shows double, single and child with bed before other occupancies', () => {
   const row = rows[0]!;
+  const price = row.prices[0]!;
   const tree = nodes(
     PackageCompositionSales({
       rows: [
         {
           ...row,
-          prices: [1, 2, 3].map((adults) => ({
-            ...row.prices[0]!,
-            roomCode: JSON.stringify([2, 'room', adults, [], 'BB']),
-          })),
+          prices: [
+            {
+              ...price,
+              roomCode: JSON.stringify([2, 'room', 0, [[6, 12]], 'BB']),
+              currencyAmounts: [
+                { ...price.currencyAmounts[0]!, childFare: 'WITH_BED' },
+              ],
+            },
+            ...[3, 1, 2].map((adults) => ({
+              ...price,
+              roomCode: JSON.stringify([2, 'room', adults, [], 'BB']),
+            })),
+          ],
         },
       ],
       overrides: [],
@@ -231,8 +241,9 @@ it('labels exact occupancies and explains the extra-bed sale amount', () => {
       .filter((node) => typeof node.props.onValueChange === 'function')
       .map((node) => node.props['aria-label']),
   ).toEqual([
-    'قیمت فروش a Standard یک تخته EUR',
     'قیمت فروش a Standard دو تخته EUR',
+    'قیمت فروش a Standard یک تخته EUR',
+    'قیمت فروش a Standard کودک 6 تا کمتر از 12 EUR',
     'قیمت فروش a Standard تخت اضافه EUR',
   ]);
   expect(
