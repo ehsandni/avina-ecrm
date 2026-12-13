@@ -65,7 +65,7 @@ function CharterExcelPricingForm({
     ...(tour.package.details?.isCombined
       ? {
           destinationNights: tour.package.details.destinations?.map(
-            (stay) => stay.nights,
+            (stay) => stay.nights ?? 0,
           ) ?? [0, 0],
         }
       : {}),

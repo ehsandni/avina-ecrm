@@ -118,4 +118,24 @@ it.each([
     child: '770.00',
     small: '540.00',
   });
+  const registered = {
+    ...publication.hotelCombinations![0]!,
+    definition: {
+      id: 'registered',
+      rooms: [],
+      registeredRate: { packId: 'pack', rateId: 'registered', version: 1 },
+    },
+    stays: publication.hotelCombinations![0]!.stays.map((stay, index) => ({
+      ...stay,
+      cityName: index === 0 ? city : 'Kuala Lumpur',
+      checkIn: index === 0 ? '2027-01-02' : '2027-01-05',
+      checkOut: index === 0 ? '2027-01-05' : '2027-01-09',
+    })),
+  };
+  const poster = kualaPairGeneratorData(grid, {
+    ...publication,
+    hotelCombinations: [registered],
+  });
+  expect(poster?.duration).toBe(result.duration);
+  expect(poster?.groups[0]?.prices.double?.parts[0]?.amount).toBe('760.00');
 });

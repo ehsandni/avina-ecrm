@@ -9,7 +9,7 @@ export function packageTourSelectionBatch(
   allMatching = true,
 ): PackageTourHotelPurchaseBatchV1 | undefined {
   const anchor = grid.purchaseBatches.find((b) => b.id === batchId);
-  if (!anchor || !allMatching) return anchor;
+  if (!anchor || !allMatching || anchor.registeredHotelRates) return anchor;
   const rows = new Map(
     grid.purchaseBatches
       .filter((b) => b.branchId === anchor.branchId)

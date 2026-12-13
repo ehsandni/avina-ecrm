@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import {
-  validHotelStay,
-  type CombinedHotelRatePackInputV1,
+  combinedRateEndDate,
+  type CombinedRateItineraryInputV1,
+  type CombinedRateRowV1,
   type CombinedHotelRatePackV1,
-  type CombinedHotelRatePairV1,
   type LoginResponse,
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
@@ -28,21 +28,12 @@ import {
   useCombinedRateHotels,
 } from './combined-rate-destination';
 import { CombinedRatePackPicker } from './combined-rate-pack-picker';
-import {
-  combinedRatePairKey,
-  copyCombinedRatePairs,
-} from './combined-rate-pair-model';
-
-const blankDestination = { countryId: '', cityId: '' };
-type PairRow = CombinedHotelRatePairV1 & { key: string };
-const withKey = (pair: CombinedHotelRatePairV1): PairRow => ({
-  firstHotelId: pair.firstHotelId,
-  secondHotelId: pair.secondHotelId,
-  total: pair.total,
+const blankDestination = { countryId: '', cityId: '', nights: 1 };
+type RateRow = CombinedRateRowV1 & { key: string };
+const withKey = (rate: CombinedRateRowV1): RateRow => ({
+  ...rate,
   key: browserRandomUuid(),
 });
-const blankRate = () =>
-  withKey({ firstHotelId: '', secondHotelId: '', total: '' });
 type Currency = Awaited<
   ReturnType<typeof listActiveCurrencyReferences>
 >[number];
@@ -56,30 +47,39 @@ export function CombinedHotelRateEditor({
   const [branchId, setBranchId] = useState('');
   const [countries, setCountries] = useState<DestinationChoice[]>([]);
   const [currencies, setCurrencies] = useState<readonly Currency[]>([]);
-  const [first, setFirst] = useState(blankDestination);
-  const [second, setSecond] = useState(blankDestination);
-  const [title, setTitle] = useState('');
+  const [destinations, setDestinations] = useState([
+    blankDestination,
+    blankDestination,
+  ]);
   const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
   const [currencyCode, setCurrencyCode] = useState('');
-  const [rows, setRows] = useState<PairRow[]>([]);
+  const [rows, setRows] = useState<RateRow[]>([]);
   const [saved, setSaved] = useState<{ id: string; version: number }>();
   const [draftId, setDraftId] = useState('');
   const [picker, setPicker] = useState<'copy' | 'open'>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const firstHotels = useCombinedRateHotels(first.cityId);
-  const secondHotels = useCombinedRateHotels(second.cityId);
+  const routeKey = destinations.map(({ cityId }) => cityId).join(':');
+  const {
+    hotels,
+    loading: loadingHotels,
+    error: hotelError,
+  } = useCombinedRateHotels(routeKey);
   const canWrite =
     session?.user.permissions.includes('reservations.hotel_purchase.write') ===
     true;
   const hasRoute =
-    !!first.cityId && !!second.cityId && first.cityId !== second.cityId;
-  const loadingHotels = firstHotels.loading || secondHotels.loading;
-  const firstIds = new Set(firstHotels.hotels.map((hotel) => hotel.id));
-  const secondIds = new Set(secondHotels.hotels.map((hotel) => hotel.id));
-
+    destinations.every(({ cityId }) => cityId) &&
+    new Set(destinations.map(({ cityId }) => cityId)).size ===
+      destinations.length;
+  const checkOut = combinedRateEndDate(checkIn, destinations);
+  const canAdd =
+    hasRoute &&
+    !loadingHotels &&
+    hotels.length === destinations.length &&
+    hotels.every((choices) => choices.length > 0) &&
+    rows.length < 100;
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -127,41 +127,11 @@ export function CombinedHotelRateEditor({
   function reset() {
     setSaved(undefined);
     setDraftId('');
-    setFirst(blankDestination);
-    setSecond(blankDestination);
-    setTitle('');
+    setDestinations([blankDestination, blankDestination]);
     setCheckIn('');
-    setCheckOut('');
     setRows([]);
     setNotice('');
     setError('');
-  }
-
-  function changeCity(
-    side: 'first' | 'second',
-    selection: typeof blankDestination,
-  ) {
-    const current = side === 'first' ? first : second;
-    if (selection.cityId && selection.cityId === current.cityId) return;
-    if (side === 'first') setFirst(selection);
-    else setSecond(selection);
-    const otherCity = side === 'first' ? second.cityId : first.cityId;
-    if (
-      !rows.length &&
-      selection.cityId &&
-      otherCity &&
-      selection.cityId !== otherCity
-    ) {
-      setRows([blankRate()]);
-      return;
-    }
-    setRows((currentRows) =>
-      currentRows.map((row) =>
-        side === 'first'
-          ? { ...row, firstHotelId: '', total: '' }
-          : { ...row, secondHotelId: '', total: '' },
-      ),
-    );
   }
 
   async function pickPack(id: string) {
@@ -170,51 +140,77 @@ export function CombinedHotelRateEditor({
     );
     if (pack.branchId !== branchId)
       throw Error('دسترسی این بخش برای حساب شما فعال نیست.');
+    const route = pack.itinerary?.destinations ?? [
+      { cityId: pack.firstCityId, nights: 0 },
+      { cityId: pack.secondCityId, nights: 0 },
+    ];
+    const rates =
+      pack.itinerary?.rates ??
+      pack.pairs.map((pair) => ({
+        hotelIds: [pair.firstHotelId, pair.secondHotelId],
+        total: pair.total,
+        currencyCode: pack.currencyCode,
+      }));
     if (picker === 'copy') {
-      if (
-        pack.firstCityId !== first.cityId ||
-        pack.secondCityId !== second.cityId
-      )
+      if (route.map(({ cityId }) => cityId).join(':') !== routeKey)
         throw Error('ترتیب مقصدهای تور مبدأ و مقصد باید یکسان باشد.');
-      const existing = rows.filter(
-        (row) => row.firstHotelId || row.secondHotelId || row.total,
+      const keys = new Set(rows.map(({ hotelIds }) => hotelIds.join(':')));
+      const available = rates.filter(({ hotelIds }) =>
+        hotelIds.every((id, index) =>
+          hotels[index]?.some((hotel) => hotel.id === id),
+        ),
       );
-      const result = copyCombinedRatePairs(pack, existing, firstIds, secondIds);
-      if (existing.length + result.added.length > 100)
+      const added = available.filter(
+        ({ hotelIds }) => !keys.has(hotelIds.join(':')),
+      );
+      const existing = rows.filter(
+        (row) => row.hotelIds.some(Boolean) || row.total,
+      );
+      if (existing.length + added.length > 100)
         throw Error('حداکثر ۱۰۰ ترکیب در یک بسته قابل ثبت است.');
-      if (result.added.length)
-        setRows([...existing, ...result.added.map(withKey)]);
+      if (added.length)
+        setRows([
+          ...existing,
+          ...added.map(({ hotelIds }) =>
+            withKey({ hotelIds, currencyCode, total: '' }),
+          ),
+        ]);
       setNotice(
-        result.added.length
+        added.length
           ? 'ترکیب‌ها اضافه شدند. مبلغ کل ردیف‌های جدید را وارد کنید.'
           : 'ترکیب تازه‌ای برای افزودن پیدا نشد.',
       );
-      if (result.unavailable)
-        setError(
-          'بعضی از هتل‌های بستهٔ مبدأ در فهرست مقصد قابل انتخاب نیستند.',
-        );
-      else setError('');
+      setError(
+        available.length < rates.length
+          ? 'بعضی از هتل‌های بستهٔ مبدأ در فهرست مقصد قابل انتخاب نیستند.'
+          : '',
+      );
       return;
     }
     const choices = await Promise.all(
-      [pack.firstCityId, pack.secondCityId].map(async (cityId) => {
+      route.map(async ({ cityId, nights }) => {
         const result = await rateRequest<{ data: DestinationChoice[] }>(
           '/pack-options?kind=cities&cityId=' + encodeURIComponent(cityId),
         );
         if (!result.data[0]?.countryId)
           throw Error('دریافت اطلاعات ناموفق بود.');
-        return { countryId: result.data[0].countryId, cityId };
+        return { countryId: result.data[0].countryId, cityId, nights };
       }),
     );
-    setFirst(choices[0]!);
-    setSecond(choices[1]!);
-    setTitle(pack.title);
+    setDestinations(choices);
     setCheckIn(pack.checkIn);
-    setCheckOut(pack.checkOut);
     setCurrencyCode(pack.currencyCode);
-    setRows(pack.pairs.map(withKey));
+    setRows(
+      rates.map(({ hotelIds, currencyCode, total }) =>
+        withKey({ hotelIds, currencyCode, total }),
+      ),
+    );
     setSaved({ id: pack.id, version: pack.version });
-    setNotice('');
+    setNotice(
+      pack.itinerary
+        ? ''
+        : 'برای تکمیل بستهٔ قبلی، تعداد شب هر مقصد را وارد کنید.',
+    );
     setError('');
   }
 
@@ -223,46 +219,48 @@ export function CombinedHotelRateEditor({
     if (!canWrite || busy || !branchId) return;
     setError('');
     setNotice('');
-    const pairs = rows.map(({ firstHotelId, secondHotelId, total }) => ({
-      firstHotelId,
-      secondHotelId,
+    const rates = rows.map(({ hotelIds, currencyCode, total }) => ({
+      hotelIds,
+      currencyCode,
       total,
     }));
     if (
       !hasRoute ||
-      !validHotelStay(checkIn, checkOut) ||
-      !title.trim() ||
+      !checkOut ||
       !currencyCode ||
-      !pairs.length ||
-      pairs.some(
-        (pair) =>
-          !firstIds.has(pair.firstHotelId) ||
-          !secondIds.has(pair.secondHotelId) ||
-          !/^\d{1,15}(?:\.\d{1,2})?$/.test(pair.total),
+      !rates.length ||
+      rates.some(
+        (rate) =>
+          !rate.currencyCode ||
+          !/^\d{1,15}(?:\.\d{1,2})?$/.test(rate.total) ||
+          rate.hotelIds.some(
+            (id, index) => !hotels[index]?.some((hotel) => hotel.id === id),
+          ),
       )
     ) {
-      setError(
-        'دو شهر متفاوت، بازهٔ معتبر و هتل‌ها و مبلغ هر ترکیب را بررسی کنید.',
-      );
+      setError('مقصدها، تعداد شب و نرخ هر ترکیب را بررسی کنید.');
       return;
     }
-    if (new Set(pairs.map(combinedRatePairKey)).size !== pairs.length) {
-      setError('هر جفت هتل فقط یک‌بار در این بسته ثبت می‌شود.');
+    if (
+      new Set(rates.map(({ hotelIds }) => hotelIds.join(':'))).size !==
+      rates.length
+    ) {
+      setError('هر ترکیب هتل فقط یک‌بار در این بسته ثبت می‌شود.');
       return;
     }
     const id = saved?.id ?? (draftId || browserRandomUuid());
     setDraftId(id);
-    const input: CombinedHotelRatePackInputV1 = {
+    const input: CombinedRateItineraryInputV1 = {
       id,
       expectedVersion: saved?.version ?? 0,
       branchId,
-      firstCityId: first.cityId,
-      secondCityId: second.cityId,
-      title: title.trim(),
       checkIn,
-      checkOut,
       currencyCode,
-      pairs,
+      destinations: destinations.map(({ cityId, nights }) => ({
+        cityId,
+        nights,
+      })),
+      rates,
     };
     setBusy(true);
     try {
@@ -331,60 +329,11 @@ export function CombinedHotelRateEditor({
             </NativeSearchSelect>
           </label>
           <label className="grid gap-2">
-            نام بسته
-            <Input
-              required
-              maxLength={150}
-              value={title}
-              disabled={disabled}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </label>
-          <CombinedRateDestination
-            name="مقصد اول"
-            countries={countries}
-            value={first}
-            disabled={disabled}
-            onChange={(value) => changeCity('first', value)}
-          />
-          <CombinedRateDestination
-            name="مقصد دوم"
-            countries={countries}
-            value={second}
-            disabled={disabled}
-            onChange={(value) => changeCity('second', value)}
-          />
-        </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          <label className="grid gap-2">
-            از تاریخ
-            <DatePicker
-              value={checkIn}
-              disabled={disabled}
-              onChange={setCheckIn}
-            />
-          </label>
-          <label className="grid gap-2">
-            تا تاریخ
-            <DatePicker
-              value={checkOut}
-              disabled={disabled}
-              onChange={setCheckOut}
-              minimumDate={checkIn}
-            />
-          </label>
-          <label className="grid gap-2">
-            ارز خرید
+            ارز پیش‌فرض
             <NativeSearchSelect
-              disabled={disabled}
               value={currencyCode}
-              onChange={(event) => {
-                if (event.target.value === currencyCode) return;
-                setCurrencyCode(event.target.value);
-                setRows((current) =>
-                  current.map((row) => ({ ...row, total: '' })),
-                );
-              }}
+              disabled={disabled}
+              onChange={(event) => setCurrencyCode(event.target.value)}
             >
               {currencies.map(({ code, name }) => (
                 <option key={code} value={code}>
@@ -394,148 +343,220 @@ export function CombinedHotelRateEditor({
             </NativeSearchSelect>
           </label>
         </div>
-        {first.cityId && first.cityId === second.cityId && (
-          <p role="alert">برای تور ترکیبی دو شهر متفاوت انتخاب کنید.</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          {destinations.map((destination, index) => (
+            <div key={index} className="grid gap-2">
+              <CombinedRateDestination
+                name={'مقصد ' + (index + 1)}
+                countries={countries}
+                value={destination}
+                disabled={disabled}
+                onChange={(selection) => {
+                  setDestinations((current) =>
+                    current.map((item, i) =>
+                      i === index ? { ...item, ...selection } : item,
+                    ),
+                  );
+                  if (selection.cityId !== destination.cityId)
+                    setRows((current) =>
+                      current.map((row) => ({
+                        ...row,
+                        total: '',
+                        hotelIds: row.hotelIds.map((id, i) =>
+                          i === index ? '' : id,
+                        ),
+                      })),
+                    );
+                }}
+              />
+              <div className="flex items-end gap-2">
+                <label className="grid flex-1 gap-1">
+                  تعداد شب مقصد {index + 1}
+                  <Input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={destination.nights || ''}
+                    disabled={disabled}
+                    onChange={(event) => {
+                      const nights = Number(event.target.value);
+                      setDestinations((current) =>
+                        current.map((item, i) =>
+                          i === index ? { ...item, nights } : item,
+                        ),
+                      );
+                    }}
+                  />
+                </label>
+                {destinations.length > 2 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={disabled}
+                    onClick={() => {
+                      setDestinations((current) =>
+                        current.filter((_, i) => index !== i),
+                      );
+                      setRows((current) =>
+                        current.map((row) => ({
+                          ...row,
+                          total: '',
+                          hotelIds: row.hotelIds.filter((_, i) => index !== i),
+                        })),
+                      );
+                    }}
+                  >
+                    حذف مقصد
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || destinations.length >= 10}
+            onClick={() => {
+              setDestinations((current) => [...current, blankDestination]);
+              setRows((current) =>
+                current.map((row) => ({
+                  ...row,
+                  total: '',
+                  hotelIds: [...row.hotelIds, ''],
+                })),
+              );
+            }}
+          >
+            افزودن مقصد
+          </Button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="grid gap-2">
+            از تاریخ
+            <DatePicker
+              value={checkIn}
+              disabled={disabled}
+              onChange={setCheckIn}
+            />
+          </label>
+          <label className="grid gap-2">
+            پایان بازه
+            <Input readOnly value={checkOut} dir="ltr" />
+          </label>
+        </div>
+        {loadingHotels && hasRoute && (
+          <p role="status">در حال دریافت هتل‌های شهر…</p>
         )}
-        {loadingHotels && <p role="status">در حال دریافت هتل‌های شهر…</p>}
-        {(firstHotels.error || secondHotels.error) && (
-          <p role="alert">{firstHotels.error || secondHotels.error}</p>
-        )}
+        {hotelError && <p role="alert">{hotelError}</p>}
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             variant="outline"
-            disabled={
-              disabled ||
-              !hasRoute ||
-              loadingHotels ||
-              !firstIds.size ||
-              !secondIds.size ||
-              rows.length >= 100
+            disabled={disabled || !canAdd || !currencyCode}
+            onClick={() =>
+              setRows((previous) => [
+                ...previous,
+                withKey({
+                  hotelIds: destinations.map(() => ''),
+                  currencyCode,
+                  total: '',
+                }),
+              ])
             }
-            onClick={() => setRows((previous) => [...previous, blankRate()])}
           >
-            افزودن جفت هتل
+            افزودن ترکیب هتل
           </Button>
           <Button
             type="button"
             variant="outline"
-            disabled={
-              disabled ||
-              !hasRoute ||
-              loadingHotels ||
-              !firstIds.size ||
-              !secondIds.size ||
-              rows.length >= 100
-            }
+            disabled={disabled || !canAdd}
             onClick={() => setPicker('copy')}
           >
             انتخاب از بستهٔ دیگر
           </Button>
         </div>
-        {rows.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[42rem] text-sm">
-              <thead className="bg-muted/80">
-                <tr>
-                  <th scope="col" className="p-3 text-start">
-                    هتل مقصد اول
-                  </th>
-                  <th scope="col" className="p-3 text-start">
-                    هتل مقصد دوم
-                  </th>
-                  <th scope="col" className="p-3 text-start">
-                    قیمت کل دو هتل <bdi>{currencyCode}</bdi>
-                  </th>
-                  <th scope="col" className="p-3">
-                    <span className="sr-only">عملیات</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const update = (patch: Partial<CombinedHotelRatePairV1>) =>
-                    setRows((previous) =>
-                      previous.map((item) =>
-                        row.key === item.key ? { ...item, ...patch } : item,
-                      ),
-                    );
-                  return (
-                    <tr key={row.key} className="border-t">
-                      <td className="min-w-44 p-3">
-                        <NativeSearchSelect
-                          aria-label="هتل مقصد اول"
-                          disabled={disabled || loadingHotels || !hasRoute}
-                          value={row.firstHotelId}
-                          onChange={(event) =>
-                            update({
-                              firstHotelId: event.target.value,
-                              total: '',
-                            })
-                          }
-                        >
-                          <option value="">انتخاب هتل</option>
-                          {firstHotels.hotels.map(
-                            ({ id, name, englishName }) => (
-                              <option key={id} value={id}>
-                                {englishName || name}
-                              </option>
-                            ),
-                          )}
-                        </NativeSearchSelect>
-                      </td>
-                      <td className="min-w-44 p-3">
-                        <NativeSearchSelect
-                          aria-label="هتل مقصد دوم"
-                          disabled={disabled || loadingHotels || !hasRoute}
-                          value={row.secondHotelId}
-                          onChange={(event) =>
-                            update({
-                              secondHotelId: event.target.value,
-                              total: '',
-                            })
-                          }
-                        >
-                          <option value="">انتخاب هتل</option>
-                          {secondHotels.hotels.map(
-                            ({ id, name, englishName }) => (
-                              <option key={id} value={id}>
-                                {englishName || name}
-                              </option>
-                            ),
-                          )}
-                        </NativeSearchSelect>
-                      </td>
-                      <td className="min-w-36 p-3">
-                        <MoneyInput
-                          aria-label="قیمت کل دو هتل"
-                          maxWholeDigits={15}
-                          disabled={disabled}
-                          value={row.total}
-                          onValueChange={(total) => update({ total })}
-                        />
-                      </td>
-                      <td className="p-3">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={disabled}
-                          onClick={() =>
-                            setRows((previous) =>
-                              previous.filter((item) => item.key !== row.key),
-                            )
-                          }
-                        >
-                          حذف ترکیب
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {rows.map((row, rowIndex) => {
+          const update = (patch: Partial<CombinedRateRowV1>) =>
+            setRows((current) =>
+              current.map((item) =>
+                item.key === row.key ? { ...item, ...patch } : item,
+              ),
+            );
+          return (
+            <fieldset
+              key={row.key}
+              className="grid gap-3 rounded-xl border p-3"
+              disabled={disabled || loadingHotels || !hasRoute}
+            >
+              <legend className="px-1 text-sm font-bold">
+                ترکیب هتل {rowIndex + 1}
+              </legend>
+              <div className="grid gap-2 md:grid-cols-3">
+                {row.hotelIds.map((hotelId, index) => (
+                  <label key={index} className="grid gap-1 text-sm">
+                    هتل مقصد {index + 1}
+                    <NativeSearchSelect
+                      value={hotelId}
+                      onChange={(event) =>
+                        update({
+                          hotelIds: row.hotelIds.map((id, i) =>
+                            i === index ? event.target.value : id,
+                          ),
+                          total: '',
+                        })
+                      }
+                    >
+                      <option value="">انتخاب هتل</option>
+                      {hotels[index]?.map(({ id, name, englishName }) => (
+                        <option key={id} value={id}>
+                          {englishName || name}
+                        </option>
+                      ))}
+                    </NativeSearchSelect>
+                  </label>
+                ))}
+                <label className="grid gap-1 text-sm">
+                  ارز خرید
+                  <NativeSearchSelect
+                    value={row.currencyCode}
+                    onChange={(event) =>
+                      update({ currencyCode: event.target.value, total: '' })
+                    }
+                  >
+                    {currencies.map(({ code, name }) => (
+                      <option key={code} value={code}>
+                        {name} · {code}
+                      </option>
+                    ))}
+                  </NativeSearchSelect>
+                </label>
+                <label className="grid gap-1 text-sm">
+                  قیمت کل اقامت برای دو نفر
+                  <MoneyInput
+                    maxWholeDigits={15}
+                    value={row.total}
+                    onValueChange={(total) => update({ total })}
+                  />
+                </label>
+              </div>
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    setRows((current) =>
+                      current.filter((item) => item.key !== row.key),
+                    )
+                  }
+                >
+                  حذف ترکیب
+                </Button>
+              </div>
+            </fieldset>
+          );
+        })}
         {error && (
           <p role="alert" className="text-destructive">
             {error}
@@ -545,7 +566,7 @@ export function CombinedHotelRateEditor({
         <div>
           <Button
             type="submit"
-            disabled={disabled || loadingHotels || !rows.length}
+            disabled={disabled || loadingHotels || !rows.length || !checkOut}
           >
             ذخیرهٔ نرخ بستهٔ ترکیبی
           </Button>
@@ -555,7 +576,10 @@ export function CombinedHotelRateEditor({
         <CombinedRatePackPicker
           branchId={branchId}
           {...(picker === 'copy'
-            ? { firstCityId: first.cityId, secondCityId: second.cityId }
+            ? {
+                firstCityId: destinations[0]!.cityId,
+                secondCityId: destinations[1]!.cityId,
+              }
             : {})}
           onClose={() => setPicker(undefined)}
           onSelect={pickPack}

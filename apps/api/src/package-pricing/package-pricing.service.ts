@@ -1,4 +1,6 @@
-import { tourStayPeriods } from '@nora/contracts';
+import { registeredCombinedHotelBatch } from './registered-combined-hotel-rates';
+import { CombinedHotelRatePacksService } from '../reservations/combined-hotel-rate-packs';
+import { ticketCalendarDate, tourStayPeriods } from '@nora/contracts';
 import { Optional } from '@nestjs/common';
 import { MasterTravelDirectory } from '../master-data/master-travel-directory';
 import { isOptionalOperationReason } from '@nora/contracts';
@@ -174,6 +176,9 @@ export class PackagePricingService {
     @Optional()
     @Inject(MasterTravelDirectory)
     private readonly directory?: MasterTravelDirectory,
+    @Optional()
+    @Inject(CombinedHotelRatePacksService)
+    private readonly combinedRates?: CombinedHotelRatePacksService,
   ) {}
 
   async hotelRegisteredPeriods(
@@ -224,11 +229,17 @@ export class PackagePricingService {
     const offerIds = [tour.outboundOfferId, tour.returnOfferId].filter(
       (id): id is string => !!id,
     );
-    const [purchaseBatches, flightPurchaseCosts] = await Promise.all([
-      tour.package.details?.destinations?.length
-        ? Promise.all(
-            tourStayPeriods(tour.package, tour.startsOn, tour.endsOn).map(
-              (stay) =>
+    const scheduledStays = tourStayPeriods(
+      tour.package,
+      tour.startsOn,
+      tour.endsOn,
+      tour.outbound?.destinationId,
+    );
+    const [regularBatches, flightPurchaseCosts, registeredPacks] =
+      await Promise.all([
+        tour.package.details?.destinations?.length
+          ? Promise.all(
+              scheduledStays.map((stay) =>
                 this.hotelPurchases
                   .forTour(
                     tour.branchId,
@@ -242,20 +253,33 @@ export class PackagePricingService {
                   .then((batches) =>
                     batches.map((b) => ({ ...b, cityId: stay.cityId })),
                   ),
+              ),
+            ).then((groups) => groups.flat())
+          : this.hotelPurchases.forTour(
+              tour.branchId,
+              tour.package.hotelIds,
+              tour.startsOn,
+              tour.endsOn,
+              tour.id,
+              tour.package.destinationId,
+              true,
             ),
-          ).then((groups) => groups.flat())
-        : this.hotelPurchases.forTour(
-            tour.branchId,
-            tour.package.hotelIds,
-            tour.startsOn,
-            tour.endsOn,
-            tour.id,
-            tour.package.destinationId,
-            true,
-          ),
-      this.flightCosts.paidCostsForOffers(offerIds, tour.branchId),
-    ]);
-    const stays = tourStayPeriods(tour.package, tour.startsOn, tour.endsOn);
+        this.flightCosts.paidCostsForOffers(offerIds, tour.branchId),
+        tour.package.details?.isCombined && this.combinedRates
+          ? this.combinedRates?.forPricing(
+              tour.branchId,
+              ticketCalendarDate(tour.outbound.departureAt),
+            )
+          : undefined,
+      ]);
+    const purchaseBatches = [
+      ...(registeredPacks ?? []).flatMap((pack) => {
+        const batch = registeredCombinedHotelBatch(tour, pack);
+        return batch ? [batch] : [];
+      }),
+      ...regularBatches,
+    ];
+    const stays = scheduledStays;
     const cityNames = this.directory
       ? await this.directory.hotelRatePeriodCityNames(
           stays.map((s) => s.cityId),

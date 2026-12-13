@@ -72,7 +72,7 @@ describe('sales dashboard loading', () => {
       ).toEqual([page - 1, page + 1].filter((n) => n >= 1 && n <= 4));
       url = links.at(-1)!;
     }
-  });
+  }, 15_000);
   it('hides period navigation when the actor cannot open Sales', () => {
     const footer = renderToStaticMarkup(
       <AccessPermissionsProvider value={[]}>

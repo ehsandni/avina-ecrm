@@ -2,6 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { PackageTourPricingService } from './package-tour-pricing.service';
 import {
   packageRoomCode,
+  changePackageSale,
+  registeredCombinedHotelDefinitions,
   tourPriceFields,
   type PackageTourCostGridV1,
   type AuthenticatedActor,
@@ -9,12 +11,131 @@ import {
 } from '@nora/contracts';
 import type { DatabaseService } from '../database/database.service';
 import { PackagePricingService } from './package-pricing.service';
+import { registeredCombinedHotelBatch } from './registered-combined-hotel-rates';
 
 const actor = {
   userId: 'user',
   branchIds: ['branch'],
   permissions: ['sales.contracts.create'],
 } as AuthenticatedActor;
+
+it('uses a saved three-city rate for a flight to the third city and sells the adjusted totals in their own currencies', async () => {
+  const { service, grid, input, tx } = setup();
+  const destinations = [1, 2, 1].map((nights, index) => ({
+    cityId: 'city-' + index,
+    name: 'City ' + index,
+    nights,
+  }));
+  grid.tour.package.details!.destinations = destinations.map(({ cityId }) => ({
+    cityId,
+  }));
+  grid.tour.outbound.destinationId = 'city-2';
+  grid.tour.outbound.departureAt = '2026-11-01T10:00:00Z';
+  const pack = {
+    id: 'pack',
+    branchId: 'branch',
+    version: 3,
+    title: '',
+    firstCityId: 'city-0',
+    secondCityId: 'city-1',
+    firstCityName: 'City 0',
+    secondCityName: 'City 1',
+    checkIn: '2026-10-29',
+    checkOut: '2026-11-02',
+    currencyCode: 'EUR',
+    itinerary: {
+      destinations,
+      rates: ['EUR', 'USD'].map((currencyCode, index) => ({
+        hotelIds: destinations.map((_, city) => `hotel-${index}-${city}`),
+        currencyCode,
+        total: '600.00',
+        hotels: destinations.map((_, city) => ({
+          name: 'Hotel ' + city,
+          roomTypeId: 'room-' + city,
+          roomTypeName: 'Standard',
+        })),
+      })),
+    },
+  };
+  expect(
+    registeredCombinedHotelBatch(grid.tour, { ...pack, branchId: 'other' }),
+  ).toBeUndefined();
+  expect(
+    registeredCombinedHotelBatch(grid.tour, {
+      ...pack,
+      checkOut: '2026-10-31',
+    }),
+  ).toBeUndefined();
+  expect(
+    registeredCombinedHotelBatch(grid.tour, {
+      ...pack,
+      checkOut: '2026-11-01',
+    }),
+  ).toBeDefined();
+  const batch = registeredCombinedHotelBatch(grid.tour, pack)!;
+  expect(
+    batch.registeredHotelRates!.rates[0]!.stays.map((stay) => [
+      stay.cityId,
+      stay.checkIn,
+      stay.checkOut,
+    ]),
+  ).toEqual([
+    ['city-2', '2026-11-01', '2026-11-02'],
+    ['city-0', '2026-11-02', '2026-11-03'],
+    ['city-1', '2026-11-03', '2026-11-05'],
+  ]);
+  grid.purchaseBatches = [batch];
+  const hotelCombinations = registeredCombinedHotelDefinitions(batch).map(
+    (definition, index) => {
+      const rate = batch.registeredHotelRates!.rates[index]!;
+      return {
+        ...definition,
+        sales: [
+          {
+            currencyCode: rate.currencyCode,
+            amount: changePackageSale(
+              rate.total,
+              rate.currencyCode,
+              'PERCENT',
+              '10',
+              'increase',
+            ),
+          },
+        ],
+      };
+    },
+  );
+  const saved = await service.save(
+    { ...input, batchId: pack.id, hotelCombinations },
+    actor,
+  );
+  expect(
+    tx.packagePricingTourDraft.create.mock.calls[0]?.[0].data,
+  ).toMatchObject({ combinedPackId: pack.id });
+  expect(
+    tx.packagePricingTourCombinationSource.createMany,
+  ).not.toHaveBeenCalled();
+  const pub = await service.publish(
+    saved.id,
+    { version: 1, expectedDraftVersion: 1, reason: '' },
+    actor,
+  );
+  expect(pub.hotelCombinations?.map((q) => q.prices[0])).toEqual([
+    { currencyCode: 'EUR', amount: '660.00' },
+    { currencyCode: 'USD', amount: '660.00' },
+  ]);
+  grid.purchaseBatches = [];
+  const catalog = await service.saleCatalog('tour', actor);
+  expect(catalog.data).toHaveLength(2);
+  expect(catalog.data[0]?.prices).toEqual([
+    { currencyCode: 'EUR', amount: '680.00' },
+  ]);
+  expect(catalog.data[0]?.stays?.map((stay) => stay.hotelId)).toEqual([
+    'hotel-0-2',
+    'hotel-0-0',
+    'hotel-0-1',
+  ]);
+});
 function setup() {
   const rooms = [0, 1].map((i) => ({
     rateId: `rate-${i}`,

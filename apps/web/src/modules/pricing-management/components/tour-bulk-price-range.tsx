@@ -68,7 +68,7 @@ async function planDeparture(
   let candidate: Parameters<typeof adjustHotelPackageDraft> | undefined;
   for (const anchor of grid.purchaseBatches) {
     const batch = packageTourSelectionBatch(grid, anchor.id);
-    if (!batch?.rows.length) continue;
+    if (!batch || (!batch.rows.length && !batch.registeredHotelRates)) continue;
     const [draft, publications] = await Promise.all([
       packagePricingApi.tourDraft(tour.id, batch.id, session),
       packagePricingApi.tourPublications(tour.id, batch.id, session),

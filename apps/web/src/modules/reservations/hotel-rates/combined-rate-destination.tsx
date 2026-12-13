@@ -8,57 +8,57 @@ import {
   type DestinationChoice,
 } from './pack-destinations';
 
-export function useCombinedRateHotels(cityId: string) {
-  const [result, setResult] = useState<{
-    cityId: string;
-    hotels: DestinationChoice[];
+async function loadCombinedRateHotels(cityId: string) {
+  const hotels: DestinationChoice[] = [];
+  if (!cityId) return hotels;
+  for (let page = 1; page <= 50; page++) {
+    const query = new URLSearchParams({
+      kind: 'hotels',
+      cityId,
+      page: String(page),
+    });
+    const response = await rateRequest<{
+      data: DestinationChoice[];
+      meta: { total: number };
+    }>('/pack-options?' + query);
+    hotels.push(...response.data);
+    if (hotels.length === response.meta.total) return hotels;
+    if (!response.data.length || hotels.length > response.meta.total) break;
+  }
+  throw Error('فهرست هتل‌های شهر کامل دریافت نشد.');
+}
+
+export function useCombinedRateHotels(routeKey: string) {
+  const [results, setResults] = useState<{
+    routeKey: string;
+    hotels: DestinationChoice[][];
     error: string;
   }>();
   useEffect(() => {
-    if (!cityId) return;
     let active = true;
-    async function load() {
-      const hotels: DestinationChoice[] = [];
-      for (let page = 1; page <= 50; page++) {
-        const query = new URLSearchParams({
-          kind: 'hotels',
-          cityId,
-          page: String(page),
-        });
-        const response = await rateRequest<{
-          data: DestinationChoice[];
-          meta: { total: number };
-        }>('/pack-options?' + query);
-        if (!active) return;
-        hotels.push(...response.data);
-        if (hotels.length === response.meta.total) {
-          setResult({ cityId, hotels, error: '' });
-          return;
-        }
-        if (!response.data.length || hotels.length > response.meta.total) break;
-      }
-      throw Error('فهرست هتل‌های شهر کامل دریافت نشد.');
-    }
-    void load().catch((reason: unknown) => {
-      if (active)
-        setResult({
-          cityId,
-          hotels: [],
-          error:
-            reason instanceof Error
-              ? reason.message
-              : 'فهرست هتل‌های شهر کامل دریافت نشد.',
-        });
-    });
+    void Promise.all(routeKey.split(':').map(loadCombinedRateHotels)).then(
+      (hotels) => {
+        if (active) setResults({ routeKey, hotels, error: '' });
+      },
+      (reason: unknown) => {
+        if (active)
+          setResults({
+            routeKey,
+            hotels: [],
+            error:
+              reason instanceof Error
+                ? reason.message
+                : 'فهرست هتل‌های شهر کامل دریافت نشد.',
+          });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [cityId]);
-  return {
-    hotels: result?.cityId === cityId ? result.hotels : [],
-    error: result?.cityId === cityId ? result.error : '',
-    loading: !!cityId && result?.cityId !== cityId,
-  };
+  }, [routeKey]);
+  return results?.routeKey === routeKey
+    ? { ...results, loading: false }
+    : { hotels: [], error: '', loading: true };
 }
 
 export function CombinedRateDestination({

@@ -328,6 +328,7 @@ export class MasterTravelDirectory {
       );
     return {
       ...reference,
+      availableRoomTypes: assignedRooms,
       roomTypes: roomTypeIds.map((id) => ({ id, name: names.get(id)! })),
     };
   }
@@ -582,7 +583,7 @@ export class MasterTravelDirectory {
       originAirportCode?: string;
       destinationAirportCode?: string;
       isCombined?: boolean;
-      destinations?: { cityId: string; nights: number }[] | undefined;
+      destinations?: { cityId: string; nights?: number }[] | undefined;
     };
   }) {
     const destinations = [
