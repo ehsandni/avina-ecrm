@@ -2,6 +2,7 @@ import type {
   CombinedHotelPackageV1,
   CombinedHotelQuoteV1,
   CombinedHotelStayV1,
+  RegisteredCombinedHotelRatesV1,
 } from './combined-hotels';
 import type { PackageRoomSaleOverrideV1 } from './room-sale-overrides';
 export * from './room-sale-overrides';
@@ -341,7 +342,7 @@ export interface PackageTourHotelPurchaseRowV1 {
 }
 
 export interface PackageTourHotelPurchaseBatchV1 {
-  registeredHotelRates?: import('./combined-hotels').RegisteredCombinedHotelRatesV1;
+  registeredHotelRates?: RegisteredCombinedHotelRatesV1;
   cityId?: string | undefined;
   sharedPeriod?: boolean;
   tourDepartureId?: string | null;
