@@ -1,14 +1,12 @@
 'use client';
-import {
-  tourDepartureOptions,
-  tourDepartureOptionLabel,
-} from '../model/tour-departure-options';
+import { tourDepartureOptions } from '../model/tour-departure-options';
 import { CombinedHotelPackages } from './combined-hotel-packages';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
 import { CopyCombinedHotelPackages } from './copy-combined-hotel-packages';
 import { charterExcelPriceGroups } from './floating-price-rows';
 import { CharterExcelPricing } from './charter-excel-pricing';
 import { TourBulkPriceRange } from './tour-bulk-price-range';
+import { describeDeparture } from './tour-bulk-price-model';
 import {
   quoteCombinedHotels,
   type CombinedHotelPackageV1,
@@ -955,7 +953,8 @@ export function TourPricingWorkspace() {
                 </option>
                 {departuresForPackage.map((tour) => (
                   <option key={tour.id} value={tour.id}>
-                    {tourDepartureOptionLabel(tour, departuresForPackage)}
+                    {tour.startsOn} تا {tour.endsOn} · {describeDeparture(tour)}{' '}
+                    · ظرفیت {tour.remainingCapacity}
                   </option>
                 ))}
               </NativeSearchSelect>

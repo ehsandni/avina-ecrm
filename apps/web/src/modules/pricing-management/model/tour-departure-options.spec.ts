@@ -1,9 +1,6 @@
 import { expect, it } from 'vitest';
 import type { TourDepartureV1 } from '@nora/contracts';
-import {
-  tourDepartureOptions,
-  tourDepartureOptionLabel,
-} from './tour-departure-options';
+import { tourDepartureOptions } from './tour-departure-options';
 const row = {
   id: 'one',
   branchId: 'branch',
@@ -35,7 +32,4 @@ it('retains different dates, branches, tours, outbound and return flight options
     { ...row, id: 'back', returnOfferId: 'other' },
   ];
   expect(tourDepartureOptions(rows)).toHaveLength(rows.length);
-  expect(tourDepartureOptionLabel(row, rows)).toContain('Airline 100');
-  expect(tourDepartureOptionLabel(row, rows)).toContain('11:30');
-  expect(tourDepartureOptionLabel(row, [row])).not.toContain('Airline');
 });

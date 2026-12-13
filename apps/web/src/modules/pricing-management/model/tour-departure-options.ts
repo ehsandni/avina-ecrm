@@ -19,23 +19,3 @@ export function tourDepartureOptions(
   }
   return [...unique.values()];
 }
-
-/** Distinct flight pairs on the same dates must not look like duplicate periods. */
-export function tourDepartureOptionLabel(
-  row: TourDepartureV1,
-  rows: readonly TourDepartureV1[],
-) {
-  const base = `${row.startsOn} تا ${row.endsOn} · ظرفیت ${row.remainingCapacity}`;
-  if (
-    !rows.some(
-      (other) =>
-        other.id !== row.id &&
-        other.startsOn === row.startsOn &&
-        other.endsOn === row.endsOn,
-    )
-  )
-    return base;
-  const flight = (offer: TourDepartureV1['outbound']) =>
-    `${offer.carrierName} ${offer.serviceNumber} · ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit' }).format(new Date(offer.departureAt))}`;
-  return `${base} · ${flight(row.outbound)}${row.returning ? ' / ' + flight(row.returning) : ''}`;
-}
