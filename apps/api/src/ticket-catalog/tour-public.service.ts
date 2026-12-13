@@ -815,7 +815,10 @@ export class TourPublicService {
             outboundOfferId: input.outboundOfferId,
             returnOfferId: input.returnOfferId ?? null,
             isDeleted: false,
-            NOT: { createdByUserId: actor.userId, createKey: key! },
+            OR: [
+              { createdByUserId: { not: actor.userId } },
+              { createKey: { not: key! } },
+            ],
           },
           select: { id: true },
         });

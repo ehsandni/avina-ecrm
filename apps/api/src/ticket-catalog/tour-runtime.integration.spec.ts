@@ -232,6 +232,9 @@ describe.skipIf(!process.env.TRAVEL_TEST_DATABASE_URL)(
       expect(replays.every((result) => result.status === 'rejected')).toBe(
         true,
       );
+      await expect(
+        service.createDeparture(input, salesActor, branchId, randomUUID()),
+      ).rejects.toThrow('قبلاً ثبت شده');
       expect(
         await client.tourDeparture.count({
           where: {

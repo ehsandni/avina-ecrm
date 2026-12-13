@@ -123,7 +123,10 @@ it('checks business identity under the package lock and rejects another request 
       outboundOfferId: offerId,
       returnOfferId: null,
       isDeleted: false,
-      NOT: { createdByUserId: id, createKey: 'another-key' },
+      OR: [
+        { createdByUserId: { not: id } },
+        { createKey: { not: 'another-key' } },
+      ],
     },
     select: { id: true },
   });
