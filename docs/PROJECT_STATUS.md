@@ -54,6 +54,10 @@ Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR temp
 
 Per-row child pricing from one adult double share, percentage adjustment and fixed addition on codex/pc-a-child-double-formula. Final amounts use existing versioned package overrides and publication.
 
+## COMBINED-RATE-GREGORIAN-1213 / PC-A
+
+Set the combined hotel purchase start-date picker to Gregorian by default on `codex/pc-a-combined-rate-gregorian-1213`. Keep the calendar switch and ISO storage/end-date calculation. One scoped Web prop change; no schema, API or dependency changes. User authorizes develop merge after checks.
+
 ## HOTEL-ENGLISH-NAMES-1213 / PC-A
 
 Reserve the reservation hotel pack selector and coefficient headings on `codex/pc-a-hotel-english-names-1213`. Prefer registered English hotel names while keeping bilingual search and the recorded fallback when English is missing. No data writes, API, schema or dependency changes. User authorizes develop merge after validation.
