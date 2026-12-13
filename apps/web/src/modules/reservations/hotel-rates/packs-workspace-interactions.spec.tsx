@@ -345,7 +345,7 @@ it.each([false, true])(
         (row: { roomRates: { occupancyRates: { amount: string }[] }[] }) =>
           row.roomRates[0]!.occupancyRates[0]!.amount,
       ),
-    ).toEqual(['100.00', '200.00']);
+    ).toEqual(['200.00', '400.00']);
     expect(
       nodes(render()).some((n) =>
         String(n.props.href ?? '').includes('batch=saved-batch'),

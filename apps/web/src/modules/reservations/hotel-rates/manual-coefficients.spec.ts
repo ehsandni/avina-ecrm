@@ -1,3 +1,5 @@
+import { quoteHotelOccupancy, packageRoomCode } from '@nora/contracts';
+import { compositionPersonAmount } from '../../pricing-management/components/composition-person-prices';
 import { describe, expect, it } from 'vitest';
 import {
   buildManualRates,
@@ -22,10 +24,10 @@ describe('manual hotel combinations', () => {
       'کودک با تخت',
       'تخت اضافه',
     ]);
-    expect(build()?.map((r) => r.amount)).toEqual(['100.00', '150.00', '0.00']);
+    expect(build()?.map((r) => r.amount)).toEqual(['200.00', '150.00', '0.00']);
     expect(build()?.[0]?.manualPricing?.baseAmount).toBe('100');
-    expect(build()?.[0]?.amountBasis).toBe('PERSON_NIGHT');
-    expect(defaultCombinations()[0]?.coefficient).toBe('1');
+    expect(build()?.[0]?.amountBasis).toBeUndefined();
+    expect(defaultCombinations()[0]?.coefficient).toBe('2');
   });
   it('defaults a missing child row to zero on reopen and preserves an explicitly saved child factor', () => {
     const adultRates = buildManualRates(
@@ -189,7 +191,7 @@ it('does not reclassify historical manual room totals or coefficients on reopen'
 
 it('keeps the matrix importer double room representation from being multiplied a second time', () => {
   const rates = buildManualRates(
-    [{ ...defaultCombinations()[0]!, perPersonDouble: true }],
+    [{ ...defaultCombinations()[0]!, coefficient: '1', perPersonDouble: true }],
     '100',
     'EUR',
     '2026-10-01',
@@ -199,4 +201,62 @@ it('keeps the matrix importer double room representation from being multiplied a
   expect(rates[0]!.amountBasis).toBeUndefined();
   expect(rates[0]!.manualPricing!.perPersonDouble).toBe(true);
   expect(combinationsFromRates(rates)[0]!.perPersonDouble).toBe(true);
+});
+
+it('quotes coefficient combinations as whole room nights and divides double only in the package editor', () => {
+  const combinations = defaultCombinations().map((c) =>
+    c.id === 'extra-bed' ? { ...c, coefficient: '2.7' } : c,
+  );
+  combinations.push({
+    id: 'family',
+    label: 'Family',
+    adults: 4,
+    childAges: [],
+    coefficient: '3.4',
+  });
+  const rates = buildManualRates(
+    combinations,
+    '50',
+    'EUR',
+    '2026-12-01',
+    '2026-12-04',
+  )!;
+  const quote = (adults: number) =>
+    quoteHotelOccupancy(rates, {
+      adults,
+      childAges: [],
+      rooms: 1,
+      checkIn: '2026-12-01',
+      checkOut: '2026-12-04',
+      currencyCode: 'EUR',
+      board: '',
+      priceBasis: 'PURCHASE',
+    })!.amount;
+  expect(rates.map((r) => r.amount)).toEqual([
+    '100.00',
+    '75.00',
+    '0.00',
+    '135.00',
+    '170.00',
+  ]);
+  expect(quote(2)).toBe('300');
+  expect(quote(3)).toBe('405');
+  expect(quote(4)).toBe('510');
+  const price = {
+    roomCode: packageRoomCode({
+      roomTypeId: 'room',
+      adults: 2,
+      childAges: [],
+      board: '',
+    }),
+  };
+  expect(
+    compositionPersonAmount(
+      { prices: [price] } as never,
+      price as never,
+      quote(2),
+      'EUR',
+      () => '0',
+    ),
+  ).toBe('150.00');
 });
