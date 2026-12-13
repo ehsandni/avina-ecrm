@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { packageGeneratorData } from './package-generator-data';
+import {
+  packageGeneratorData,
+  sortPosterHotels,
+} from './package-generator-data';
 import type {
   PackageTourCostGridV1,
   PackageTourHotelPurchaseBatchV1,
@@ -388,4 +391,32 @@ it('recovers missing service metadata from the matching room tariff without chan
     packageGeneratorData(grid, rates, publication).groups[0]?.hotels[0]
       ?.service,
   ).toBe('BB');
+});
+
+it('sorts double fares by their rial equivalent and puts missing double fares last', () => {
+  const hotel = (
+    name: string,
+    parts: { amount: string; currencyCode: string }[],
+  ) => ({
+    hotels: [{ hotel: name }],
+    prices: { double: { parts } },
+  });
+  const result = sortPosterHotels(
+    [
+      hotel('No double rate', []),
+      hotel('Euro hotel', [{ amount: '220', currencyCode: 'EUR' }]),
+      hotel('Mixed amount', [
+        { amount: '200', currencyCode: 'USD' },
+        { amount: '10000', currencyCode: 'IRR' },
+      ]),
+      hotel('Rial hotel', [{ amount: '20000', currencyCode: 'IRR' }]),
+    ],
+    { EUR: '140', USD: '100' },
+  );
+  expect(result.map((group) => group.hotels[0]!.hotel)).toEqual([
+    'Rial hotel',
+    'Mixed amount',
+    'Euro hotel',
+    'No double rate',
+  ]);
 });

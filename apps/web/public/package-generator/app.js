@@ -167,7 +167,7 @@ function makePage(ids,num,total){
  let html=staticArt().map(layer=>{
   const [x,y,w,h]=layer.box;
   if(layer.paper)return place('poster-paper '+layer.paper,layer.box,'');
-  if(layer.crop)return place('poster-art-crop',layer.box,'<img alt="" src="'+layer.src+'" style="left:'+(-x)+'px;top:'+(-y)+'px;width:'+p.width+'px;height:'+p.height+'px">');
+  if(layer.crop)return place('poster-art-crop',layer.box,'<img alt="" src="'+layer.src+'" style="left:'+(-x)+'px;top:'+(-y)+'px;width:'+p.width+'px;height:'+(p.artworkHeight||p.height)+'px">');
   return '<img class="template-art" data-layer="'+layer.key+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px" src="'+layer.src+'" alt="'+layer.label+'">';
  }).join('');
  const airlineBox=LAYER_GEOMETRY[p.style]?.airline;
@@ -389,9 +389,3 @@ $('png').addEventListener('click',()=>exportPackage('png'));$('pdf').addEventLis
 
 window.PackageDailyPublisher?.register('png',()=>exportPackage('pdf',true));
 window.PackagePricingBridge?.connect(d=>{applyData(d);window.BannerEditor?.importPricing(d);if(d.saleTableOnly&&!d.tableOutput)void window.PackageGeneratorModeLoader?.showBanner();},error=>{state.data=null;state.cards={};state.reference=false;render();message(error.message||'فایل قابل خواندن نیست.',true);});
-
-window.addEventListener('package-airline-logo', event => {
- if (!state.data?.airline || state.data.airlineLogo === event.detail) return;
- state.data.airlineLogo = event.detail;
- render();
-});

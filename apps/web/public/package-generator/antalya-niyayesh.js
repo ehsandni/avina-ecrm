@@ -49,7 +49,7 @@
     style: 'antalya-jahan',
     currencyPrefix: true,
     image: 'assets/antalya-jahan-paired-reference.png',
-    width: 1072, height: 1467, rows: 32, minRows: 31, maxRows: 32,
+    width: 1072, height: 1402, artworkHeight: 1467, rows: 32, minRows: 31, maxRows: 32,
     color: '#071c45', font: 18,
     body: [151, 248, 895, 669],
     headerBox: [151, 215, 895, 33],
@@ -88,7 +88,7 @@
   const jOut = [224, 1157, 254, 31], jBack = [224, 1232, 254, 31];
   const jInfant = [151, 1278, 384, 44];
   jahan.captureServices = captureServices;
-  jahan.artworkLayers = ({ data, title, edits, header, airlineBox }) => crops(jahan, [
+  jahan.artworkLayers = ({ title, edits, header, airlineBox }) => crops(jahan, [
     jahan.body, [212, 165, 112, 37],
     [162, 976, 199, 48], ...Object.values(jMoney),
     jBand, [249, 1154, 231, 35], [249, 1230, 231, 36],

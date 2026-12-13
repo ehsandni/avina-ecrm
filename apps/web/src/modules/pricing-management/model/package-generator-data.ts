@@ -297,3 +297,62 @@ export function isPairedPackageTemplate(value: string) {
     value === 'kuala-penang-niyayesh'
   );
 }
+
+/** Compare published per-person double fares on the same currency basis. */
+export function sortPosterHotels<
+  T extends {
+    hotels: readonly { hotel: string }[];
+    prices: Record<
+      string,
+      { parts: readonly { amount: string; currencyCode: string }[] }
+    >;
+  },
+>(groups: readonly T[], rates: Readonly<Record<string, string>>) {
+  const scale = 10n ** 8n;
+  const units = (amount: string) => {
+    const [whole, fraction = ''] = amount.split('.');
+    return BigInt(whole!) * scale + BigInt(fraction.padEnd(8, '0').slice(0, 8));
+  };
+  const sortKey = (group: T) => {
+    const parts = group.prices.double?.parts ?? [];
+    if (!parts.length) return { bucket: '2', total: 0n };
+    const amounts = parts.filter((part) => /[1-9]/.test(part.amount));
+    const rate = (code: string) => (code === 'IRR' ? '1' : rates[code]);
+    if (
+      amounts.every((part) => {
+        const value = rate(part.currencyCode);
+        return value && /^\d+(?:\.\d+)?$/.test(value) && /[1-9]/.test(value);
+      })
+    ) {
+      return {
+        bucket: '0',
+        total: amounts.reduce(
+          (sum, part) =>
+            sum + units(part.amount) * units(rate(part.currencyCode)!),
+          0n,
+        ),
+      };
+    }
+    const foreign = amounts.filter((part) => part.currencyCode !== 'IRR');
+    return {
+      bucket:
+        '1' +
+        foreign
+          .map((part) => part.currencyCode)
+          .sort()
+          .join(','),
+      total: foreign.reduce((sum, part) => sum + units(part.amount), 0n),
+    };
+  };
+  return groups
+    .map((group) => ({ group, ...sortKey(group) }))
+    .sort(
+      (a, b) =>
+        a.bucket.localeCompare(b.bucket) ||
+        (a.total < b.total ? -1 : a.total > b.total ? 1 : 0) ||
+        (a.group.hotels[0]?.hotel ?? '').localeCompare(
+          b.group.hotels[0]?.hotel ?? '',
+        ),
+    )
+    .map(({ group }) => group);
+}

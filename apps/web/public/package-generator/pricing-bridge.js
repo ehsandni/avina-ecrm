@@ -91,10 +91,7 @@ window.PackagePricingBridge = {
       if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== 'rubi-package-pricing') return;
       try {
         const data = this.normalize(event.data.data);
-        if (data.sourceId === sourceId) {
-          if (data.airlineLogo) window.dispatchEvent(new CustomEvent('package-airline-logo', { detail: data.airlineLogo }));
-          return;
-        }
+        if (data.sourceId === sourceId) return;
         apply(data);
         sourceId = data.sourceId;
       } catch (error) { sourceId = ''; console.error('Package pricing import failed', error); reject?.(error); }
