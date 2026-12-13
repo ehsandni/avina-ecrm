@@ -1,3 +1,7 @@
+## HOTEL-ROOM-NIGHT-1213 / PC-A / ACTIVE
+
+Reserve manual coefficient room/night defaults, copied-default normalization, labels, purchase/package regressions and hotel removal button. Default double coefficient2; coefficient prices are whole-room/night and quote normalization divides only in the package per-person editor. Preserve explicitly stored historical PERSON_NIGHT rates and Excel/person-stay imports; no automatic repricing or migration. User authorizes develop merge and safe server deployment after tests.
+
 ## HOTEL-COEFFICIENT-COPY-1213 / PC-A / READY FOR CI
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, new branch/hotel/room default service and controller, shared additive coefficient contract, focused tests and status notes. Reserve schema.prisma, DATA_MODEL and one additive migration for ReservationHotelCoefficientDefault, with foreign keys to branch/hotel/room/user; no dependency lock. Producer: Reservations authenticated API; consumer: manual hotel pack editor. Explicit Copy saves only composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested.

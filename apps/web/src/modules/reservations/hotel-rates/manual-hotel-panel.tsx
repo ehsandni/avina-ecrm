@@ -34,6 +34,7 @@ import {
   type TotalPrices,
 } from './stay-total-rates';
 import styles from './manual-tables.module.css';
+import { Trash2 } from 'lucide-react';
 
 export type ManualRoom = {
   roomTypeId: string;
@@ -61,11 +62,20 @@ export function savedCombinations(
 ): Combination[] {
   const saved = defaults.find((entry) => entry.roomTypeId === roomId);
   return saved
-    ? saved.combinations.map((row, index) => ({
-        ...row,
-        id: `default-${index}`,
-        childAges: row.childAges.map((age) => ({ ...age })),
-      }))
+    ? saved.combinations.map(
+        ({ amountBasis, perPersonDouble, ...row }, index) => ({
+          ...row,
+          coefficient:
+            row.adults === 2 &&
+            !row.childAges.length &&
+            row.coefficient === '1' &&
+            (amountBasis || perPersonDouble)
+              ? '2'
+              : row.coefficient,
+          id: `default-${index}`,
+          childAges: row.childAges.map((age) => ({ ...age })),
+        }),
+      )
     : combinationsFromRates([]);
 }
 
@@ -623,7 +633,7 @@ export function HotelCoefficients({
               onChange({ selected: false });
             }}
           >
-            کنارگذاشتن هتل از این بسته
+            <Trash2 aria-hidden="true" className="inline size-4" /> حذف هتل
           </button>
         </div>
       </div>
@@ -766,7 +776,7 @@ export function HotelCoefficients({
                               (c) => c.amountBasis === 'PERSON_NIGHT',
                             )
                               ? 'قیمت خرید هر نفر / هر شب'
-                              : 'قیمت خرید'}
+                              : 'قیمت خرید کل اتاق / هر شب'}
                           </th>
                         </tr>
                       </thead>
