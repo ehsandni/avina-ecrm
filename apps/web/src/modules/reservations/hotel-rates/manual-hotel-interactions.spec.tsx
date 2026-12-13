@@ -3,13 +3,22 @@ import type { ReactElement, ReactNode } from 'react';
 import type * as ReactModule from 'react';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { Input } from '@/components/ui/form-controls';
-import { Choice } from './controls';
+import type { HotelCoefficientDefaultV1 } from '@nora/contracts';
+import type { Combination } from './manual-coefficients';
+import type * as Controls from './controls';
+import { Choice, rateRequest } from './controls';
 import {
   HotelCoefficients,
+  ScopedCoefficientEditor,
   ManualHotelSelector,
   ManualHotelPanel,
   type ManualHotelRow,
 } from './manual-hotel-panel';
+
+vi.mock('./controls', async (original) => ({
+  ...(await original<typeof Controls>()),
+  rateRequest: vi.fn(),
+}));
 
 const hooks = vi.hoisted(() => ({
   states: [] as unknown[],
@@ -50,9 +59,14 @@ let row: ManualHotelRow;
 let packageTotalMode: boolean | null;
 let checkIn: string, checkOut: string;
 const valid = vi.fn();
+let defaults: HotelCoefficientDefaultV1[] = [];
+let onCopy:
+  ((roomTypeId: string, rows: Combination[]) => Promise<void>) | undefined;
 function render() {
   hooks.stateIndex = hooks.eventIndex = hooks.effectIndex = 0;
   const tree = HotelCoefficients({
+    defaults,
+    ...(onCopy ? { onCopy } : {}),
     row,
     totalMode: packageTotalMode,
     checkIn,
@@ -98,7 +112,130 @@ function selectRoom(name: string, checked = true) {
   )!;
   (node.props.onChange as (event: unknown) => void)({ target: { checked } });
 }
+it('copies coefficients including zero, reloads in a new package and permits independent edits', async () => {
+  const saved = vi.fn().mockResolvedValue(undefined);
+  onCopy = saved;
+  input('ضریب ترکیب اتاق', '1.2');
+  const button = nodes(render()).find(
+    (n) =>
+      n.type === 'button' &&
+      n.props.title === 'ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی',
+  )!;
+  (button.props.onClick as () => void)();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(saved).toHaveBeenCalledOnce();
+  const [roomTypeId, combinations] = saved.mock.calls[0]!;
+  expect(roomTypeId).toBe('land');
+  expect(combinations[0].coefficient).toBe('1.2');
+  expect(
+    combinations.find((c: { label: string }) => c.label === 'کودک با تخت')
+      .coefficient,
+  ).toBe('0');
+  expect(combinations[0]).not.toHaveProperty('base');
+  expect(nodes(render()).some((n) => n.props.role === 'status')).toBe(true);
+  defaults = [{ roomTypeId, version: 1, combinations }];
+  hooks.states = [];
+  hooks.effects = [];
+  row.roomRates = [];
+  expect(
+    nodes(render()).find(
+      (n) => n.type === 'input' && n.props['aria-label'] === 'ضریب ترکیب اتاق',
+    )?.props.value,
+  ).toBe('1.2');
+  input('ضریب ترکیب اتاق', '1.4');
+  expect(defaults[0]!.combinations[0]!.coefficient).toBe('1.2');
+  selectRoom('Sea');
+  expect(
+    nodes(render()).filter(
+      (n) => n.type === 'input' && n.props['aria-label'] === 'ضریب ترکیب اتاق',
+    )[3]?.props.value,
+  ).toBe('1');
+});
+
+it('loads scoped defaults before editing and posts only coefficients with their current version', async () => {
+  const saved = [
+    {
+      roomTypeId: 'land',
+      version: 3,
+      combinations: [
+        { label: 'دو تخته', adults: 2, childAges: [], coefficient: '1.2' },
+      ],
+    },
+  ];
+  vi.mocked(rateRequest)
+    .mockResolvedValueOnce({ data: saved })
+    .mockResolvedValueOnce({ ...saved[0], version: 4 });
+  function scoped() {
+    hooks.stateIndex = hooks.eventIndex = hooks.effectIndex = 0;
+    const tree = ScopedCoefficientEditor({
+      branchId: 'branch',
+      row,
+      checkIn,
+      checkOut,
+      onChange: vi.fn(),
+      onValidityChange: valid,
+    });
+    hooks.queued.splice(0).forEach((effect) => effect());
+    return tree;
+  }
+  expect(nodes(scoped()).some((n) => n.props.role === 'status')).toBe(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  const editor = scoped();
+  expect(editor.type).toBe(HotelCoefficients);
+  expect(editor.props.defaults).toEqual(saved);
+  await editor.props.onCopy!('land', [
+    { ...saved[0]!.combinations[0]!, id: 'local' },
+  ]);
+  expect(rateRequest).toHaveBeenLastCalledWith(
+    '/coefficient-defaults',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        branchId: 'branch',
+        hotelId: 'hotel',
+        roomTypeId: 'land',
+        expectedVersion: 3,
+        combinations: saved[0]!.combinations,
+      }),
+    }),
+  );
+  expect(scoped().props.defaults?.[0]?.version).toBe(4);
+});
+
+it('shows copy failure and permits a retry', async () => {
+  const saved = vi
+    .fn()
+    .mockRejectedValueOnce(Error('ذخیره نشد'))
+    .mockResolvedValue(undefined);
+  onCopy = saved;
+  const click = () =>
+    (
+      nodes(render()).find(
+        (n) =>
+          n.type === 'button' &&
+          n.props.title ===
+            'ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی',
+      )!.props.onClick as () => void
+    )();
+  click();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(
+    nodes(render()).some(
+      (n) => n.props.role === 'alert' && n.props.children === 'ذخیره نشد',
+    ),
+  ).toBe(true);
+  click();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(saved).toHaveBeenCalledTimes(2);
+});
+
 beforeEach(() => {
+  defaults = [];
+  onCopy = undefined;
   hooks.states = [];
   hooks.events = [];
   hooks.effects = [];

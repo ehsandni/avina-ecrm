@@ -1,3 +1,7 @@
+## Hotel coefficient defaults — 2026-12-13
+
+Reservations owns ReservationHotelCoefficientDefault, keyed by branch, hotel and room type with real foreign keys, actor attribution, timestamps and optimistic version checks. Explicit Copy stores only composition definitions, coefficients and their existing amount basis; zero and blank remain distinct. The manual editor applies defaults only to new room tariffs and leaves previously saved package prices unchanged. MasterTravelDirectory validates active saleable hotel and assigned room membership. The additive authenticated GET/POST coefficient-defaults API uses native Reservations permissions and branch scope; existing rate-pack contracts are unchanged.
+
 ## Website publication presentation — 2026-11-16
 
 WebsitePublication gains nullable presentation JSON (title, description, commissionPercent), CAS-versioned with destination selection. Canonical package prices and descriptions remain unchanged. Prior automatic publication triggers are removed; existing selections and operational data are preserved. Disconnected destinations store intent only; catalog consumption retains authenticated site binding.

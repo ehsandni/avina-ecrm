@@ -44,6 +44,7 @@ import { HotelPurchaseRatesPublicService } from './hotel-purchase-rates.public';
 import { HotelRatePacksService } from './hotel-rate-packs.service';
 import { TicketRuntimeModule } from '../ticket-catalog/ticket-runtime.module';
 import { TourPublicService } from '../ticket-catalog/tour-public.service';
+import { HotelCoefficientDefaultsService } from './hotel-coefficient-defaults.service';
 
 @Injectable()
 export class HotelRatesService {
@@ -198,12 +199,33 @@ export class HotelRatesService {
 @UseGuards(AuthGuard)
 export class HotelRatesController {
   constructor(
+    @Inject(HotelCoefficientDefaultsService)
+    private readonly coefficientDefaults: HotelCoefficientDefaultsService,
     @Inject(HotelRatesService) private readonly rates: HotelRatesService,
     @Inject(HotelRatePacksService)
     private readonly packs: HotelRatePacksService,
     @Inject(MasterTravelDirectory)
     private readonly directory: MasterTravelDirectory,
   ) {}
+  @Get('coefficient-defaults')
+  @Header('Cache-Control', 'private, no-store')
+  listCoefficientDefaults(
+    @Req() req: AuthenticatedRequest,
+    @Query('branchId') branchId: string,
+    @Query('hotelId') hotelId: string,
+  ) {
+    return this.coefficientDefaults.list(req.actor, { branchId, hotelId });
+  }
+
+  @Post('coefficient-defaults')
+  @Header('Cache-Control', 'private, no-store')
+  saveCoefficientDefaults(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: unknown,
+  ) {
+    return this.coefficientDefaults.save(req.actor, body);
+  }
+
   @Get('tour-departures')
   @Header('Cache-Control', 'private, no-store')
   tourDepartures(@Req() req: AuthenticatedRequest) {
@@ -368,6 +390,7 @@ export class HotelRatesController {
   imports: [IamModule, MasterDataModule, TicketRuntimeModule],
   controllers: [HotelRatesController, CombinedHotelRatePacksController],
   providers: [
+    HotelCoefficientDefaultsService,
     CombinedHotelRatePacksService,
     AuthGuard,
     HotelRatesService,

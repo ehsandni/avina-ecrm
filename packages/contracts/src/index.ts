@@ -17,6 +17,7 @@ export * from './travel';
 export * from './travel/tours';
 export * from './notifications';
 export * from './package-pricing';
+export * from './package-pricing/hotel-coefficient-defaults';
 export * from './workbench-feedback';
 export * from './workbench';
 export * from './customer-affairs';

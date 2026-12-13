@@ -60,6 +60,9 @@
 .roomTypeForm > button {
   justify-self: start;
 }
+.roomCoefficientTable tfoot td > button + button {
+  margin-inline-start: 6px;
+}
 .roomTypeForm [role='alert'] {
   color: var(--destructive);
   font-size: 13px;
