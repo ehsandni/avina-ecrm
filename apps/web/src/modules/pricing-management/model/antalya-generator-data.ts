@@ -264,8 +264,9 @@ export function antalyaGeneratorData(
       ],
       prices: {},
     };
-    if (group.prices[kind]) {
-      if (JSON.stringify(group.prices[kind].parts) === JSON.stringify(amounts))
+    const previousPrice = group.prices[kind];
+    if (previousPrice) {
+      if (JSON.stringify(previousPrice.parts) === JSON.stringify(amounts))
         continue;
       const age = room.childAges[0];
       if (!age)
