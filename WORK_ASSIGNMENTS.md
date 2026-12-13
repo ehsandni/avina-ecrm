@@ -14224,3 +14224,7 @@ Reserve the package management creation and pricing headers, corresponding Web t
 ## HOTEL-RATE-RANGES-1213 - PC-A
 
 Reserve manual hotel package date ranges, additive atomic hotel rate pack creation route, regressions and scoped workflow/status notes. Existing single-pack clients and Sales readers retain their contracts. No schema or dependency changes. Owner authorizes develop merge.
+
+## HOTEL-ROOM-DIALOG-CLOSE-1213 - PC-A
+
+Reserve the manual hotel room-type dialog header and its scoped styles, test and generated metadata if affected. Owner authorizes develop merge. No shared dialog, API, schema or dependency changes.

@@ -22,7 +22,6 @@ import {
 } from './manual-coefficients';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -1117,14 +1116,7 @@ export function HotelCoefficients({
         }}
       >
         <DialogContent dir="rtl">
-          <div className={styles.roomTypeDialogHeader}>
-            <DialogTitle>افزودن نوع اتاق به هتل</DialogTitle>
-            <DialogClose asChild>
-              <button type="button" disabled={addingRoomType}>
-                بستن
-              </button>
-            </DialogClose>
-          </div>
+          <DialogTitle className="pe-10">افزودن نوع اتاق به هتل</DialogTitle>
           <DialogDescription>
             نوع اتاق جدید در اطلاعات پایه تعریف و به این هتل وصل می‌شود. بعد
             می‌توانید ظرفیت و نرخ آن را در همین بسته ثبت کنید.

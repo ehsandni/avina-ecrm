@@ -11343,3 +11343,7 @@ The package management page distinguishes departure creation from selling price 
 ## HOTEL-RATE-RANGES-1213 - PC-A
 
 New standalone hotel purchases can share one rate form across up to 12 stays. Each stay is saved as its own pack in one idempotent transaction. Nightly and total amounts keep their original price basis, while exact occupancy rates receive the dates of each stay.
+
+## HOTEL-ROOM-DIALOG-CLOSE-1213 - PC-A
+
+The manual room-type dialog uses the shared accessible close icon and removes the separate text close button.
