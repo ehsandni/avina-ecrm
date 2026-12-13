@@ -31,9 +31,10 @@ import {
 } from './combined-rate-destination';
 import { CombinedRatePackPicker } from './combined-rate-pack-picker';
 const blankDestination = { countryId: '', cityId: '', nights: 1 };
-type RateRow = CombinedRateRowV1 & { key: string };
+type RateRow = CombinedRateRowV1 & { key: string; total: string };
 const withKey = (rate: CombinedRateRowV1): RateRow => ({
   ...rate,
+  total: rate.total ?? '',
   key: browserRandomUuid(),
 });
 type Currency = Awaited<
@@ -177,7 +178,7 @@ export function CombinedHotelRateEditor({
             withKey({
               hotelIds,
               currencyCode,
-              total: undefined,
+              total: '',
               personPrices: {},
             }),
           ),
@@ -226,7 +227,7 @@ export function CombinedHotelRateEditor({
     if (!canWrite || busy || !branchId) return;
     setError('');
     setNotice('');
-    const rates = rows.map(
+    const rates = rows.map<CombinedRateRowV1>(
       ({ hotelIds, currencyCode, total, personPrices }) => ({
         hotelIds,
         currencyCode,
@@ -380,7 +381,7 @@ export function CombinedHotelRateEditor({
                     setRows((current) =>
                       current.map((row) => ({
                         ...row,
-                        total: undefined,
+                        total: '',
                         personPrices: {},
                         hotelIds: row.hotelIds.map((id, i) =>
                           i === index ? '' : id,
@@ -420,7 +421,7 @@ export function CombinedHotelRateEditor({
                       setRows((current) =>
                         current.map((row) => ({
                           ...row,
-                          total: undefined,
+                          total: '',
                           personPrices: {},
                           hotelIds: row.hotelIds.filter((_, i) => index !== i),
                         })),
@@ -444,7 +445,7 @@ export function CombinedHotelRateEditor({
               setRows((current) =>
                 current.map((row) => ({
                   ...row,
-                  total: undefined,
+                  total: '',
                   personPrices: {},
                   hotelIds: [...row.hotelIds, ''],
                 })),
@@ -484,7 +485,7 @@ export function CombinedHotelRateEditor({
                 withKey({
                   hotelIds: destinations.map(() => ''),
                   currencyCode,
-                  total: undefined,
+                  total: '',
                   personPrices: {},
                 }),
               ])
@@ -534,7 +535,7 @@ export function CombinedHotelRateEditor({
                           hotelIds: row.hotelIds.map((id, i) =>
                             i === index ? event.target.value : id,
                           ),
-                          total: undefined,
+                          total: '',
                           personPrices: {},
                         })
                       }
@@ -555,7 +556,7 @@ export function CombinedHotelRateEditor({
                     onChange={(event) =>
                       update({
                         currencyCode: event.target.value,
-                        total: undefined,
+                        total: '',
                         personPrices: {},
                       })
                     }
@@ -568,7 +569,7 @@ export function CombinedHotelRateEditor({
                   </NativeSearchSelect>
                 </label>
               </div>
-              {row.total !== undefined && !row.personPrices ? (
+              {!row.personPrices ? (
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="grid gap-1 text-sm">
                     قیمت کل اقامت برای دو نفر
@@ -581,9 +582,7 @@ export function CombinedHotelRateEditor({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() =>
-                      update({ total: undefined, personPrices: {} })
-                    }
+                    onClick={() => update({ total: '', personPrices: {} })}
                   >
                     ورود نرخ هر نفر
                   </Button>
