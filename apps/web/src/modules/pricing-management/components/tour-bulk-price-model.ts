@@ -2,11 +2,13 @@ import {
   buildHotelOnlyPackageCompositions,
   changePackageSale,
   packageRoomToRial,
+  packageRoomTitle,
   quoteCombinedHotels,
   registeredCombinedHotelDefinitions,
   tourPriceFields,
   tourPriceFieldValues,
   validatePackageRoomSales,
+  validateTourPriceFields,
   type FloatingTourGroup,
   type FloatingTourSaleRow,
   type PackageRoomSaleOverrideV1,
@@ -26,10 +28,49 @@ import type { PackageSaleRow } from './package-room-sales';
 
 export type DeparturePriceAdjustment = {
   direction: 'increase' | 'decrease';
-  mode: 'PERCENT' | 'AMOUNT';
+  mode: 'PERCENT' | 'AMOUNT' | 'SET';
   amount: string;
   currency: string;
 };
+
+export const bulkPriceFieldLabels = {
+  hotel: 'فروش اقامت هتل',
+  adultFlight: 'پرواز بزرگسال',
+  childFlight: 'پرواز کودک',
+  infantFlight: 'نوزاد',
+  childNoBed: 'کودک بدون تخت',
+  business: 'افزایش نرخ بیزینس',
+  'charter:double': 'اکسل چارتر · دوتخته',
+  'charter:single': 'اکسل چارتر · یک‌تخته',
+  'charter:extra': 'اکسل چارتر · تخت اضافه',
+  'charter:childBed': 'اکسل چارتر · کودک با تخت',
+  'charter:childNoBed': 'اکسل چارتر · کودک بدون تخت',
+  'charter:infant': 'اکسل چارتر · نوزاد',
+} as const;
+
+export type BulkPriceField = keyof typeof bulkPriceFieldLabels;
+export type DeparturePriceRule = DeparturePriceAdjustment & {
+  field: BulkPriceField;
+};
+export type DeparturePriceChange = {
+  field: BulkPriceField;
+  detail?: string;
+  currency: string;
+  before: string;
+  after: string;
+};
+
+export function describeDeparture(tour: TourDepartureV1) {
+  return [
+    `رفت ${tour.outbound.serviceNumber}`,
+    tour.returning?.serviceNumber
+      ? `برگشت ${tour.returning.serviceNumber}`
+      : '',
+    tour.id.slice(-6),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 export function departuresInPriceRange<
   T extends Pick<TourDepartureV1, 'startsOn' | 'isDeleted' | 'isActive'>,
@@ -51,16 +92,17 @@ function adjustedAmount(
   currency: string,
   adjustment: DeparturePriceAdjustment,
 ) {
-  if (adjustment.mode === 'AMOUNT' && adjustment.currency !== currency)
+  if (adjustment.mode !== 'PERCENT' && adjustment.currency !== currency)
     return null;
   const next = changePackageSale(
-    amount,
+    amount || '0',
     currency,
     adjustment.mode,
     adjustment.amount,
     adjustment.direction,
   );
-  return changePackageSale(amount, currency, 'AMOUNT', '0', 'increase') === next
+  return amount &&
+    changePackageSale(amount, currency, 'AMOUNT', '0', 'increase') === next
     ? null
     : next;
 }
@@ -70,27 +112,127 @@ const roomKey = (room: { hotelRateId: string; roomCode: string }) =>
 const saleKey = (sale: PackageRoomSaleOverrideV1) =>
   JSON.stringify([sale.hotelRateId, sale.roomCode, sale.currencyCode]);
 
-export function adjustHotelPackageDraft(
+export function planHotelPackageDraft(
   grid: PackageTourCostGridV1,
   batch: PackageTourHotelPurchaseBatchV1,
   draft: PackageTourDraftV1 | null,
   published: PackageTourPublicationV1 | undefined,
-  adjustment: DeparturePriceAdjustment,
-): PackageTourDraftSaveV1 | null {
-  const priceFields = tourPriceFields(
+  rules: readonly DeparturePriceRule[],
+): { input: PackageTourDraftSaveV1; changes: DeparturePriceChange[] } | null {
+  const currentFields = tourPriceFields(
     draft ?? published ?? { currencyCode: batch.currencyCode },
   );
+  const changes: DeparturePriceChange[] = [];
+  const defaultFields = tourPriceFields({ currencyCode: batch.currencyCode });
+  const previousValues = tourPriceFieldValues(currentFields);
+  const fieldInputs = [
+    ...currentFields,
+    ...defaultFields
+      .filter(
+        (field) =>
+          !currentFields.some((current) => current.kind === field.kind) &&
+          rules.some(
+            (rule) => rule.field === field.kind && rule.mode === 'SET',
+          ),
+      )
+      .map((field) => ({ ...field, amount: '' })),
+  ];
+  const priceFields = fieldInputs.flatMap((field) => {
+    const rule = rules.find((item) => item.field === field.kind);
+    if (!rule) return field;
+    const before =
+      field.kind === 'childFlight' && !field.amount
+        ? previousValues.childFlightSale
+        : field.amount;
+    const currency =
+      field.kind === 'childFlight' && !field.amount
+        ? previousValues.childFlightSaleCurrencyCode
+        : !before && rule.mode === 'SET'
+          ? rule.currency
+          : field.currencyCode;
+    if (!before && rule.mode !== 'SET') return field;
+    const after = adjustedAmount(
+      rule.mode === 'SET' && !field.amount ? '' : before,
+      currency,
+      rule,
+    );
+    if (after === null) return currentFields.includes(field) ? [field] : [];
+    changes.push({ field: rule.field, currency, before, after });
+    return { ...field, currencyCode: currency, amount: after };
+  });
+  const nextValues = tourPriceFieldValues(priceFields);
+  if (
+    !priceFields.find((field) => field.kind === 'childFlight')?.amount &&
+    previousValues.childFlightSale !== nextValues.childFlightSale
+  ) {
+    changes.push({
+      field: 'childFlight',
+      currency: nextValues.childFlightSaleCurrencyCode,
+      before: previousValues.childFlightSale,
+      after: nextValues.childFlightSale,
+    });
+  }
   const input: PackageTourDraftSaveV1 = {
     ...draft,
-    ...tourPriceFieldValues(priceFields),
+    ...(!draft && published
+      ? {
+          convertToRial: Boolean(published.rialConversion),
+          ...(published.selectedHotelRateIds
+            ? {
+                selectedHotelRateIds: published.selectedHotelRateIds,
+                selectedRoomKeys: published.roomPrices.map(roomKey),
+                roomSaleOverrides: published.roomPrices.flatMap((room) => {
+                  const stayPrices = room.currencyAmounts?.filter(
+                    (part) => part.priceBasis === 'HOTEL_ONLY',
+                  );
+                  return (
+                    stayPrices?.length
+                      ? stayPrices.map((part) => ({
+                          currencyCode: part.currencyCode,
+                          amount: part.sale,
+                        }))
+                      : [
+                          {
+                            currencyCode: room.currencyCode,
+                            amount: room.hotelSale,
+                          },
+                        ]
+                  ).map((part) => ({
+                    ...part,
+                    hotelRateId: room.hotelRateId,
+                    roomCode: room.roomCode,
+                  }));
+                }),
+              }
+            : {}),
+          ...(published.hotelCombinations?.length
+            ? {
+                hotelCombinations: published.hotelCombinations.map((quote) => ({
+                  ...quote.definition,
+                  sales: quote.prices,
+                })),
+              }
+            : {}),
+          ...(published.familyAdults === undefined
+            ? {}
+            : { familyAdults: published.familyAdults }),
+          ...(published.familyChildren === undefined
+            ? {}
+            : { familyChildren: published.familyChildren }),
+        }
+      : {}),
+    ...nextValues,
     version: 1,
     tourDepartureId: grid.tour.id,
     batchId: batch.id,
     expectedVersion: draft?.draftVersion ?? 0,
     currencyCode: batch.currencyCode,
-    priceFields,
+    priceFields: validateTourPriceFields(priceFields),
     adjustments: draft?.adjustments ?? [],
   };
+  const unchangedHotel = () => (changes.length ? { input, changes } : null);
+  const adjustment = rules.find((rule) => rule.field === 'hotel');
+  if (!adjustment) return unchangedHotel();
   if (grid.tour.package.details?.destinations?.length) {
     const definitions =
       draft?.hotelCombinations ??
@@ -99,8 +241,8 @@ export function adjustHotelPackageDraft(
         sales: quote.prices,
       })) ??
       registeredCombinedHotelDefinitions(batch);
-    if (!definitions?.length) return null;
-    let changed = false;
+    if (!definitions?.length) return unchangedHotel();
+    const beforeChanges = changes.length;
     const hotelCombinations = quoteCombinedHotels(grid, definitions).map(
       (quote) => ({
         ...quote.definition,
@@ -111,12 +253,20 @@ export function adjustHotelPackageDraft(
             adjustment,
           );
           if (amount === null) return part;
-          changed = true;
+          changes.push({
+            field: 'hotel',
+            detail: quote.stays.map((stay) => stay.hotelName).join(' / '),
+            currency: part.currencyCode,
+            before: part.amount,
+            after: amount,
+          });
           return { ...part, amount };
         }),
       }),
     );
-    return changed ? { ...input, hotelCombinations } : null;
+    return changes.length > beforeChanges
+      ? { input: { ...input, hotelCombinations }, changes }
+      : unchangedHotel();
   }
 
   const selection = new Set(draft?.selectedRoomKeys);
@@ -132,7 +282,7 @@ export function adjustHotelPackageDraft(
   const selectedHotelRateIds = new Set<string>();
   const selectedRoomKeys = new Set<string>();
   const baseline: PackageRoomSaleOverrideV1[] = [];
-  const changes: PackageRoomSaleOverrideV1[] = [];
+  const roomChanges: PackageRoomSaleOverrideV1[] = [];
   const saleRows: PackageSaleRow[] = [];
   for (const row of batch.rows) {
     if (hotels.size && !hotels.has(row.id)) continue;
@@ -195,42 +345,80 @@ export function adjustHotelPackageDraft(
       selectedHotelRateIds.add(row.id);
       selectedRoomKeys.add(key);
       if (
-        adjustment.mode === 'AMOUNT' &&
+        adjustment.mode !== 'PERCENT' &&
         adjustment.currency !== cell.currencyCode
       )
         continue;
       const current = compositionPersonSale(saleRow, room, cell, baseline);
       const amount = adjustedAmount(current, cell.currencyCode, adjustment);
-      if (amount !== null) changes.push({ ...cell, amount });
+      if (amount === null) continue;
+      roomChanges.push({ ...cell, amount });
+      changes.push({
+        field: 'hotel',
+        detail: [
+          saleRow.hotelName,
+          room.roomTypeName,
+          packageRoomTitle(room.roomCode),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        currency: cell.currencyCode,
+        before: current,
+        after: amount,
+      });
     }
   }
-  if (!changes.length) return null;
-  const overrides = updateCompositionPersonSales(saleRows, baseline, changes);
+  if (!roomChanges.length) return unchangedHotel();
+  const overrides = updateCompositionPersonSales(
+    saleRows,
+    baseline,
+    roomChanges,
+  );
   return {
-    ...input,
-    selectedHotelRateIds: [...selectedHotelRateIds],
-    selectedRoomKeys: [...selectedRoomKeys],
-    roomSaleOverrides: validatePackageRoomSales(
-      overrides.filter((sale) => selectedRoomKeys.has(roomKey(sale))),
-    ),
+    changes,
+    input: {
+      ...input,
+      selectedHotelRateIds: [...selectedHotelRateIds],
+      selectedRoomKeys: [...selectedRoomKeys],
+      roomSaleOverrides: validatePackageRoomSales(
+        overrides.filter((sale) => selectedRoomKeys.has(roomKey(sale))),
+      ),
+    },
   };
 }
 
-export function charterSalePriceEdits(
+export function planCharterSalePrices(
   rows: readonly FloatingTourSaleRow[],
-  adjustment: DeparturePriceAdjustment,
+  rules: readonly DeparturePriceRule[],
 ) {
-  return rows.flatMap((row, rowIndex) =>
+  const changes: DeparturePriceChange[] = [];
+  const edits = rows.flatMap((row, rowIndex) =>
     (
       Object.entries(row.prices) as [
         FloatingTourGroup,
         NonNullable<FloatingTourSaleRow['prices'][FloatingTourGroup]>,
       ][]
-    ).flatMap(([group, prices]) =>
-      prices.flatMap((price, index) => {
-        const amount = adjustedAmount(price.amount, price.currency, adjustment);
-        return amount === null ? [] : [{ row: rowIndex, group, index, amount }];
-      }),
-    ),
+    ).flatMap(([group, prices]) => {
+      const field = `charter:${group}` as const;
+      const rule = rules.find((item) => item.field === field);
+      if (!rule) return [];
+      return prices.flatMap((price, index) => {
+        const amount = adjustedAmount(price.amount, price.currency, rule);
+        if (amount === null) return [];
+        changes.push({
+          field,
+          detail: row.stays
+            .map((stay) =>
+              [stay.hotelName, stay.room].filter(Boolean).join(' · '),
+            )
+            .join(' / '),
+          currency: price.currency,
+          before: price.amount,
+          after: amount,
+        });
+        return [{ row: rowIndex, group, index, amount }];
+      });
+    }),
   );
+  return { changes, edits };
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   packageTourSelectionBatch,
   type LoginResponse,
@@ -8,7 +8,7 @@ import {
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/form-controls';
+import { MoneyInput, formatSalesMoney } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import {
   Dialog,
@@ -18,23 +18,50 @@ import {
 } from '@/components/ui/overlays';
 import { packagePricingApi } from '../api/client';
 import {
-  adjustHotelPackageDraft,
-  charterSalePriceEdits,
+  bulkPriceFieldLabels,
+  describeDeparture,
+  planHotelPackageDraft,
+  planCharterSalePrices,
   departuresInPriceRange,
-  type DeparturePriceAdjustment,
+  type BulkPriceField,
+  type DeparturePriceChange,
+  type DeparturePriceRule,
 } from './tour-bulk-price-model';
 
 type PlannedDeparture = {
   tour: TourDepartureV1;
   save: (() => Promise<unknown>) | undefined;
-  charter?: boolean;
+  changes: readonly DeparturePriceChange[];
+  error?: string;
 };
 
 const label = (tour: TourDepartureV1) => tour.startsOn + ' تا ' + tour.endsOn;
 
+type RuleForm = DeparturePriceRule & { id: number };
+const fields = Object.keys(bulkPriceFieldLabels) as BulkPriceField[];
+const blankRule = (id: number, field: BulkPriceField): RuleForm => ({
+  id,
+  field,
+  direction: 'increase',
+  mode: 'PERCENT',
+  amount: '',
+  currency: 'IRR',
+});
+
+function validRule(rule: DeparturePriceRule) {
+  return (
+    /^\d{1,20}(?:\.\d{1,2})?$/.test(rule.amount) &&
+    (rule.mode === 'SET' || Number(rule.amount) > 0) &&
+    (rule.mode !== 'PERCENT' || Number(rule.amount) <= 100) &&
+    (rule.mode === 'PERCENT' ||
+      rule.currency !== 'IRR' ||
+      !rule.amount.includes('.'))
+  );
+}
+
 async function planDeparture(
   tour: TourDepartureV1,
-  adjustment: DeparturePriceAdjustment,
+  rules: readonly DeparturePriceRule[],
   session: LoginResponse,
 ): Promise<PlannedDeparture> {
   const charter =
@@ -47,10 +74,10 @@ async function planDeparture(
       session,
     );
     if (current.rows.length) {
-      const edits = charterSalePriceEdits(current.rows, adjustment);
+      const { edits, changes } = planCharterSalePrices(current.rows, rules);
       return {
         tour,
-        charter: true,
+        changes,
         save: edits.length
           ? () =>
               packagePricingApi.charterExcelEdit(
@@ -64,8 +91,10 @@ async function planDeparture(
     }
   }
 
+  if (rules.every((rule) => rule.field.startsWith('charter:')))
+    return { tour, save: undefined, changes: [] };
   const grid = await packagePricingApi.tourCosts(tour.id, session);
-  let candidate: Parameters<typeof adjustHotelPackageDraft> | undefined;
+  let candidate: Parameters<typeof planHotelPackageDraft> | undefined;
   for (const anchor of grid.purchaseBatches) {
     const batch = packageTourSelectionBatch(grid, anchor.id);
     if (!batch || (!batch.rows.length && !batch.registeredHotelRates)) continue;
@@ -73,12 +102,12 @@ async function planDeparture(
       packagePricingApi.tourDraft(tour.id, batch.id, session),
       packagePricingApi.tourPublications(tour.id, batch.id, session),
     ]);
-    const args: Parameters<typeof adjustHotelPackageDraft> = [
+    const args: Parameters<typeof planHotelPackageDraft> = [
       grid,
       batch,
       draft,
       publications[0],
-      adjustment,
+      rules,
     ];
     if (draft || publications.length) {
       candidate = args;
@@ -86,11 +115,12 @@ async function planDeparture(
     }
     candidate ??= args;
   }
-  const input = candidate ? adjustHotelPackageDraft(...candidate) : null;
+  const quoted = candidate ? planHotelPackageDraft(...candidate) : null;
   return {
     tour,
-    save: input
-      ? () => packagePricingApi.saveTourDraft(input, session)
+    changes: quoted?.changes ?? [],
+    save: quoted
+      ? () => packagePricingApi.saveTourDraft(quoted.input, session)
       : undefined,
   };
 }
@@ -109,22 +139,18 @@ export function TourBulkPriceRange({
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [direction, setDirection] =
-    useState<DeparturePriceAdjustment['direction']>('increase');
-  const [mode, setMode] = useState<DeparturePriceAdjustment['mode']>('PERCENT');
-  const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('IRR');
+  const nextRuleId = useRef(1);
+  const [rules, setRules] = useState<RuleForm[]>([blankRule(0, 'hotel')]);
   const [plan, setPlan] = useState<readonly PlannedDeparture[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<readonly string[] | null>(null);
   const matched = departuresInPriceRange(departures, from, to);
-  const saveable = plan?.filter((item) => item.save) ?? [];
-  const validAmount =
-    /^\d{1,20}(?:\.\d{1,2})?$/.test(amount) &&
-    Number(amount) > 0 &&
-    (mode !== 'PERCENT' || Number(amount) <= 100) &&
-    (mode !== 'AMOUNT' || currency !== 'IRR' || !amount.includes('.'));
+  const saveable = result ? [] : (plan?.filter((item) => item.save) ?? []);
+  const validRules = rules.every(validRule);
+  const usedFields = new Set(rules.map((rule) => rule.field));
+  const nextField = fields.find((field) => !usedFields.has(field));
+  const prepared = new Map(plan?.map((item) => [item.tour.id, item]));
 
   function resetPreview() {
     setPlan(null);
@@ -132,31 +158,35 @@ export function TourBulkPriceRange({
     setResult(null);
   }
 
+  function updateRule(id: number, patch: Partial<DeparturePriceRule>) {
+    setRules((current) =>
+      current.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)),
+    );
+    resetPreview();
+  }
+
   async function prepare() {
-    if (busy || !matched.length || !validAmount) return;
+    if (busy || !matched.length || !validRules) return;
     resetPreview();
     setBusy(true);
-    const prepared: PlannedDeparture[] = [];
-    let current: TourDepartureV1 | undefined;
+    const preview: PlannedDeparture[] = [];
     try {
       for (const tour of matched) {
-        current = tour;
-        prepared.push(
-          await planDeparture(
+        try {
+          preview.push(await planDeparture(tour, rules, session));
+        } catch (reason) {
+          preview.push({
             tour,
-            { direction, mode, amount, currency },
-            session,
-          ),
-        );
+            save: undefined,
+            changes: [],
+            error:
+              reason instanceof Error
+                ? reason.message
+                : 'آماده‌سازی قیمت نوبت ناموفق بود.',
+          });
+        }
       }
-      setPlan(prepared);
-    } catch (reason) {
-      setError(
-        (current ? label(current) + ' · ' : '') +
-          (reason instanceof Error
-            ? reason.message
-            : 'آماده‌سازی قیمت نوبت ناموفق بود.'),
-      );
+      setPlan(preview);
     } finally {
       setBusy(false);
     }
@@ -165,7 +195,6 @@ export function TourBulkPriceRange({
   async function apply() {
     if (busy || !saveable.length) return;
     setBusy(true);
-    setPlan(null);
     setError('');
     const changed: string[] = [];
     let current: TourDepartureV1 | undefined;
@@ -205,13 +234,14 @@ export function TourBulkPriceRange({
       >
         <DialogContent
           dir="rtl"
-          className="max-h-[90dvh] max-w-2xl overflow-y-auto"
+          className="max-h-[90dvh] max-w-5xl overflow-y-auto"
         >
           <DialogTitle>تعدیل گروهی قیمت فروش نوبت‌ها</DialogTitle>
           <DialogDescription>
             تاریخ حرکت نوبت‌ها ملاک است و هر دو روز ابتدا و انتهای بازه محاسبه
             می‌شوند. پیش‌نویس‌های عادی برای انتشار آماده می‌شوند و قیمت اکسل
-            چارتر در همان بخش ثبت می‌شود.
+            چارتر در همان بخش ثبت می‌شود. تغییر مبلغی فقط روی قیمت‌های هم‌ارز
+            اعمال می‌شود.
           </DialogDescription>
           <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-2 text-sm">
@@ -241,75 +271,144 @@ export function TourBulkPriceRange({
                 }}
               />
             </label>
-            <label className="grid gap-2 text-sm">
-              جهت تعدیل
-              <NativeSearchSelect
-                value={direction}
-                onChange={(event) => {
-                  setDirection(
-                    event.target.value === 'decrease' ? 'decrease' : 'increase',
-                  );
-                  resetPreview();
-                }}
+          </fieldset>
+          <fieldset disabled={busy} className="grid gap-3">
+            <legend className="font-bold">فیلدهای قابل تعدیل</legend>
+            {rules.map((rule, index) => (
+              <div
+                key={rule.id}
+                className="grid items-end gap-2 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))_auto]"
               >
-                <option value="increase">افزایش</option>
-                <option value="decrease">کاهش</option>
-              </NativeSearchSelect>
-            </label>
-            <label className="grid gap-2 text-sm">
-              نوع تعدیل
-              <NativeSearchSelect
-                value={mode}
-                onChange={(event) => {
-                  setMode(
-                    event.target.value === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
-                  );
-                  resetPreview();
-                }}
-              >
-                <option value="PERCENT">درصدی</option>
-                <option value="AMOUNT">مبلغ ثابت</option>
-              </NativeSearchSelect>
-            </label>
-            <label className="grid gap-2 text-sm">
-              مقدار تعدیل
-              <Input
-                value={amount}
-                inputMode="decimal"
-                onChange={(event) => {
-                  setAmount(
-                    event.target.value
-                      .trim()
-                      .replace(/[۰-۹٠-٩]/g, (digit) =>
-                        String(digit.charCodeAt(0) % 16),
-                      )
-                      .replace('٫', '.'),
-                  );
-                  resetPreview();
-                }}
-              />
-            </label>
-            {mode === 'AMOUNT' && (
-              <label className="grid gap-2 text-sm">
-                ارز مبلغ ثابت
-                <NativeSearchSelect
-                  value={currency}
-                  onChange={(event) => {
-                    setCurrency(event.target.value);
-                    resetPreview();
-                  }}
-                >
-                  <option value="IRR">ریال</option>
-                  {currencies
-                    .filter((item) => item.code && item.code !== 'IRR')
-                    .map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.name} ({item.code})
+                <label className="grid gap-2 text-sm">
+                  فیلد قیمت
+                  <NativeSearchSelect
+                    value={rule.field}
+                    disabled={busy}
+                    onChange={(event) => {
+                      updateRule(rule.id, {
+                        field: event.target.value as BulkPriceField,
+                      });
+                    }}
+                  >
+                    {fields.map((field) => (
+                      <option
+                        key={field}
+                        value={field}
+                        disabled={field !== rule.field && usedFields.has(field)}
+                      >
+                        {bulkPriceFieldLabels[field]}
                       </option>
                     ))}
-                </NativeSearchSelect>
-              </label>
-            )}
+                  </NativeSearchSelect>
+                </label>
+                <label className="grid gap-2 text-sm">
+                  عملیات
+                  <NativeSearchSelect
+                    value={rule.mode === 'SET' ? 'set' : rule.direction}
+                    disabled={busy}
+                    onChange={(event) => {
+                      if (event.target.value === 'set')
+                        updateRule(rule.id, { mode: 'SET' });
+                      else
+                        updateRule(rule.id, {
+                          direction:
+                            event.target.value === 'decrease'
+                              ? 'decrease'
+                              : 'increase',
+                          mode: rule.mode === 'SET' ? 'AMOUNT' : rule.mode,
+                        });
+                    }}
+                  >
+                    <option value="increase">افزایش</option>
+                    <option value="decrease">کاهش</option>
+                    <option value="set">تعیین قیمت ثابت</option>
+                  </NativeSearchSelect>
+                </label>
+                {rule.mode !== 'SET' && (
+                  <label className="grid gap-2 text-sm">
+                    نوع تعدیل
+                    <NativeSearchSelect
+                      value={rule.mode}
+                      disabled={busy}
+                      onChange={(event) =>
+                        updateRule(rule.id, {
+                          mode:
+                            event.target.value === 'AMOUNT'
+                              ? 'AMOUNT'
+                              : 'PERCENT',
+                        })
+                      }
+                    >
+                      <option value="PERCENT">درصدی</option>
+                      <option value="AMOUNT">مبلغ</option>
+                    </NativeSearchSelect>
+                  </label>
+                )}
+                <label className="grid gap-2 text-sm">
+                  {rule.mode === 'SET'
+                    ? 'قیمت جدید'
+                    : rule.mode === 'PERCENT'
+                      ? 'درصد تعدیل'
+                      : 'مبلغ تعدیل'}
+                  <MoneyInput
+                    value={rule.amount}
+                    maxWholeDigits={20}
+                    onValueChange={(amount) => updateRule(rule.id, { amount })}
+                  />
+                </label>
+                {rule.mode !== 'PERCENT' && (
+                  <label className="grid gap-2 text-sm">
+                    ارز
+                    <NativeSearchSelect
+                      value={rule.currency}
+                      disabled={busy}
+                      onChange={(event) =>
+                        updateRule(rule.id, { currency: event.target.value })
+                      }
+                    >
+                      <option value="IRR">ریال</option>
+                      {currencies
+                        .filter((item) => item.code && item.code !== 'IRR')
+                        .map((item) => (
+                          <option key={item.code} value={item.code}>
+                            {item.name} ({item.code})
+                          </option>
+                        ))}
+                    </NativeSearchSelect>
+                  </label>
+                )}
+                {rules.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label={`حذف فیلد ${index + 1}`}
+                    onClick={() => {
+                      setRules((current) =>
+                        current.filter((entry) => entry.id !== rule.id),
+                      );
+                      resetPreview();
+                    }}
+                  >
+                    حذف
+                  </Button>
+                )}
+              </div>
+            ))}
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !nextField}
+                onClick={() => {
+                  if (!nextField) return;
+                  const rule = blankRule(nextRuleId.current++, nextField);
+                  setRules((current) => [...current, rule]);
+                  resetPreview();
+                }}
+              >
+                افزودن فیلد تعدیل
+              </Button>
+            </div>
           </fieldset>
           {from && to && (
             <p className="text-sm" role="status">
@@ -317,23 +416,124 @@ export function TourBulkPriceRange({
             </p>
           )}
           {matched.length > 0 && (
-            <ul className="max-h-44 overflow-y-auto text-sm">
-              {matched.map((tour) => {
-                const item = plan?.find((entry) => entry.tour.id === tour.id);
-                return (
-                  <li key={tour.id}>
-                    {label(tour)}
-                    {result?.includes(tour.id) && ' · ذخیره شد'}
-                    {item &&
-                      (item.save
-                        ? item.charter
-                          ? ' · قیمت اکسل چارتر'
-                          : ' · پیش‌نویس قیمت'
-                        : ' · قیمت قابل تعدیل ندارد')}
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="max-h-72 overflow-auto rounded-xl border">
+              <table className="w-full min-w-[35rem] text-sm">
+                <thead className="sticky top-0 bg-muted">
+                  <tr>
+                    <th scope="col" className="p-2 text-start">
+                      نوبت تور
+                    </th>
+                    <th scope="col" className="p-2 text-start">
+                      فیلد قیمت
+                    </th>
+                    <th scope="col" className="p-2 text-start">
+                      قیمت فعلی
+                    </th>
+                    <th scope="col" className="p-2 text-start">
+                      قیمت پس از تعدیل
+                    </th>
+                  </tr>
+                </thead>
+                {matched.map((tour) => {
+                  const item = prepared.get(tour.id);
+                  const unchanged =
+                    item && !item.error
+                      ? rules.filter(
+                          (rule) =>
+                            !item.changes.some(
+                              (change) => change.field === rule.field,
+                            ),
+                        )
+                      : [];
+                  const entries: {
+                    field: BulkPriceField | null;
+                    change: DeparturePriceChange | null;
+                  }[] = [
+                    ...(item?.changes ?? []).map((change) => ({
+                      field: change.field,
+                      change,
+                    })),
+                    ...unchanged.map((rule) => ({
+                      field: rule.field,
+                      change: null,
+                    })),
+                  ];
+                  if (!entries.length)
+                    entries.push({ field: null, change: null });
+                  return (
+                    <tbody key={tour.id} className="border-t">
+                      {entries.map(({ field, change }, index) => (
+                        <tr key={index}>
+                          {index === 0 && (
+                            <th
+                              scope="rowgroup"
+                              rowSpan={entries.length}
+                              className="p-2 text-start align-top font-medium"
+                            >
+                              <bdi>{tour.startsOn}</bdi> تا{' '}
+                              <bdi>{tour.endsOn}</bdi>
+                              <div className="text-xs text-muted-foreground">
+                                {describeDeparture(tour)}
+                              </div>
+                              {result?.includes(tour.id) && (
+                                <span className="text-xs text-primary">
+                                  ذخیره شد
+                                </span>
+                              )}
+                            </th>
+                          )}
+                          {change ? (
+                            <>
+                              <td className="p-2">
+                                {bulkPriceFieldLabels[change.field]}
+                                {change.detail && (
+                                  <div className="text-xs text-muted-foreground">
+                                    {change.detail}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="whitespace-nowrap p-2 tabular-nums">
+                                {change.before ? (
+                                  <>
+                                    <bdi>{formatSalesMoney(change.before)}</bdi>{' '}
+                                    {change.currency}
+                                  </>
+                                ) : (
+                                  '—'
+                                )}
+                              </td>
+                              <td className="whitespace-nowrap p-2 font-semibold tabular-nums">
+                                <bdi>{formatSalesMoney(change.after)}</bdi>{' '}
+                                {change.currency}
+                              </td>
+                            </>
+                          ) : field ? (
+                            <>
+                              <td className="p-2">
+                                {bulkPriceFieldLabels[field]}
+                              </td>
+                              <td
+                                colSpan={2}
+                                className="p-2 text-muted-foreground"
+                              >
+                                بدون تغییر
+                              </td>
+                            </>
+                          ) : (
+                            <td
+                              colSpan={3}
+                              className="p-2 text-muted-foreground"
+                            >
+                              {item?.error ?? 'در انتظار پیش‌نمایش'}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  );
+                })}
+              </table>
+            </div>
           )}
           {result && (
             <p role="status">{result.length} نوبت با موفقیت ذخیره شد.</p>
@@ -347,7 +547,7 @@ export function TourBulkPriceRange({
             <Button
               type="button"
               variant="outline"
-              disabled={busy || !matched.length || !validAmount || !!result}
+              disabled={busy || !matched.length || !validRules || !!result}
               onClick={() => void prepare()}
             >
               پیش‌نمایش تغییر گروهی

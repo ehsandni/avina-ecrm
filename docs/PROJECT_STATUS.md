@@ -2,6 +2,10 @@
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, new branch/hotel/room default service and controller, shared additive coefficient contract, focused tests and status notes. Reserve schema.prisma, DATA_MODEL and one additive migration for ReservationHotelCoefficientDefault, with foreign keys to branch/hotel/room/user; no dependency lock. Producer: Reservations authenticated API; consumer: manual hotel pack editor. Explicit Copy saves only composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested.
 
+## Bulk departure price fields (PC-A, 2026-12-13)
+
+Apply separate increase, decrease or fixed-price rules to selected fields. The date-range preview distinguishes departures sharing dates and shows each affected price before and after the change.
+
 ## Two-destination combined hotel rate layout (PC-A, 2026-12-13)
 
 Desktop rows show both hotels, purchase currency and total for two guests together. Smaller screens wrap the controls.
@@ -53,6 +57,10 @@ Bulk hotel rates accept the HOTEL NAME / LOC / STAR / ROOM TYPE / SGL / CUR temp
 ## Child rate from double (PC-A, 2026-12-09)
 
 Per-row child pricing from one adult double share, percentage adjustment and fixed addition on codex/pc-a-child-double-formula. Final amounts use existing versioned package overrides and publication.
+
+## COMBINED-RATE-GREGORIAN-1213 / PC-A
+
+Set the combined hotel purchase start-date picker to Gregorian by default on `codex/pc-a-combined-rate-gregorian-1213`. Keep the calendar switch and ISO storage/end-date calculation. One scoped Web prop change; no schema, API or dependency changes. User authorizes develop merge after checks.
 
 ## HOTEL-ENGLISH-NAMES-1213 / PC-A
 
