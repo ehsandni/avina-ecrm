@@ -7494,5 +7494,11 @@
   "ردیف؛ صفحه": "rows; page",
   "قیمت پایهٔ هر نفر/شب": "Base prices per person/night",
   "بسته ·": "packages ·",
-  "بسته در شعبه": "packages in this branch"
+  "بسته در شعبه": "packages in this branch",
+  "در حال کپی…": "Copying…",
+  "ضرایب برای بسته‌های بعدی ذخیره شد.": "Coefficients saved for future packages.",
+  "ذخیرهٔ ضرایب انجام نشد؛ دوباره تلاش کنید.": "Could not save coefficients. Try again.",
+  "دریافت ضرایب پیش‌فرض انجام نشد.": "Could not load default coefficients.",
+  "در حال دریافت ضرایب پیش‌فرض هتل…": "Loading hotel coefficient defaults…",
+  "ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی": "Save coefficients for this hotel and room type for future packages"
 }

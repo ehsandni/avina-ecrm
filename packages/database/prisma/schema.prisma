@@ -107,6 +107,8 @@ enum AuditOutcome {
 }
 
 model User {
+  coefficientDefaults ReservationHotelCoefficientDefault[]
+
   dailyPostingPolicies      AccountingPostingPolicy[]
   dailyPostingRules         AccountingPostingRule[]
   journalApprovalEvidence   AccountingSelfApproval[]
@@ -369,6 +371,8 @@ model RolePermission {
 }
 
 model Branch {
+  coefficientDefaults ReservationHotelCoefficientDefault[]
+
   financeChecks           FinanceCheck[]
   seoControls             SeoControl[]
   seoJobs                 SeoJob[]
@@ -2384,6 +2388,8 @@ model MasterBusTypeFacility {
 }
 
 model MasterHotel {
+  coefficientDefaults ReservationHotelCoefficientDefault[]
+
   currencyId           String?                      @db.Uuid
   currency             MasterCurrency?              @relation(fields: [currencyId], references: [id], onDelete: Restrict)
   salesHotelStays      SalesContractHotelStay[]
@@ -2546,6 +2552,8 @@ model MasterMealService {
 }
 
 model MasterRoomType {
+  coefficientDefaults ReservationHotelCoefficientDefault[]
+
   salesHotelStayRooms       SalesContractHotelStayRoom[]
   salesHotelRooms           SalesContractHotelRoom[]
   id                        String                       @id @default(uuid()) @db.Uuid
@@ -9809,4 +9817,24 @@ model FinanceGatewaySettlementAllocation {
   @@index([paymentId])
   @@index([websiteReceiptId])
   @@map("finance_gateway_settlement_allocations")
+}
+
+/// Explicitly copied coefficient templates, isolated from versioned package prices.
+model ReservationHotelCoefficientDefault {
+  branchId        String         @db.Uuid
+  hotelId         String         @db.Uuid
+  roomTypeId      String         @db.Uuid
+  combinations    Json
+  version         Int            @default(1)
+  updatedByUserId String         @db.Uuid
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+  branch          Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  hotel           MasterHotel    @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  roomType        MasterRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  updatedBy       User           @relation(fields: [updatedByUserId], references: [id], onDelete: Restrict)
+
+  @@id([branchId, hotelId, roomTypeId])
+  @@index([hotelId, roomTypeId])
+  @@index([updatedByUserId])
+  @@map("reservation_hotel_coefficient_defaults")
 }

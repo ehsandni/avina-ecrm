@@ -1115,6 +1115,7 @@ export function HotelRatePacksWorkspace({
                     </div>
                   </section>
                   <ManualHotelPanel
+                    branchId={branch}
                     hideSelector
                     key={`${editing?.id ?? 'new'}:${cityId}:${draftGeneration}`}
                     rows={rows}

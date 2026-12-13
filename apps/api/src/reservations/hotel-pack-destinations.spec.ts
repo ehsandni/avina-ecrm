@@ -90,6 +90,7 @@ it('requires Reservations permission before exposing countries, and validates co
   const choices = vi.fn().mockResolvedValue({ data: [] });
   const controller = new HotelRatesController(
     {} as never,
+    {} as never,
     { require: requirePermission } as never,
     { hotelRatePackChoices: choices } as never,
   );

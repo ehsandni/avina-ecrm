@@ -348,6 +348,20 @@ export class MasterTravelDirectory {
     };
   }
 
+  async hotelCoefficientReference(hotelId: string, roomTypeId: string) {
+    const { data: hotel } = await this.master.detail('hotels', hotelId);
+    if (
+      hotel.status !== 'active' ||
+      hotel.attributes.isSaleableReference !== true ||
+      !this.hotelRoomTypes(hotel.attributes).some(
+        (room) => room.id === roomTypeId,
+      )
+    )
+      throw new BadRequestException(
+        'نوع اتاق انتخاب‌شده باید فعال و به همین هتل متصل باشد.',
+      );
+  }
+
   /** Public non-sensitive validation for a broker selected on a service purchase. */
   async brokerReference(brokerId: string) {
     try {

@@ -1,11 +1,18 @@
 'use client';
-import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  type FormEvent,
+  type ComponentProps,
+} from 'react';
 import { calculateManualHotelPrices, hotelChildBed } from '@nora/contracts';
 import type {
   HotelOccupancyRateV1,
   HotelSaleAdjustmentV1,
+  HotelCoefficientDefaultV1,
 } from '@nora/contracts';
-import { Choice, Lookup, type Option } from './controls';
+import { Choice, Lookup, rateRequest, type Option } from './controls';
 import {
   buildManualRates,
   combinationKey,
@@ -48,7 +55,127 @@ export type ManualHotelRow = {
   inCityList: boolean;
 };
 
+export function savedCombinations(
+  roomId: string,
+  defaults: readonly HotelCoefficientDefaultV1[],
+): Combination[] {
+  const saved = defaults.find((entry) => entry.roomTypeId === roomId);
+  return saved
+    ? saved.combinations.map((row, index) => ({
+        ...row,
+        id: `default-${index}`,
+        childAges: row.childAges.map((age) => ({ ...age })),
+      }))
+    : combinationsFromRates([]);
+}
+
+function HotelCoefficientEditor({
+  branchId,
+  ...props
+}: ComponentProps<typeof HotelCoefficients> & {
+  branchId?: string | undefined;
+}) {
+  return branchId ? (
+    <ScopedCoefficientEditor
+      key={`${branchId}:${props.row.hotel.id}`}
+      branchId={branchId}
+      {...props}
+    />
+  ) : (
+    <HotelCoefficients {...props} />
+  );
+}
+
+export function ScopedCoefficientEditor({
+  branchId,
+  ...props
+}: ComponentProps<typeof HotelCoefficients> & { branchId: string }) {
+  const [defaults, setDefaults] = useState<HotelCoefficientDefaultV1[] | null>(
+    null,
+  );
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const invalidate = useEffectEvent(() => props.onValidityChange(false));
+  const hotelId = props.row.hotel.id;
+  useEffect(() => {
+    let active = true;
+    invalidate();
+    void rateRequest<{ data: HotelCoefficientDefaultV1[] }>(
+      `/coefficient-defaults?${new URLSearchParams({ branchId, hotelId })}`,
+    )
+      .then((result) => {
+        if (active) {
+          setDefaults(result.data);
+          setError('');
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : 'دریافت ضرایب پیش‌فرض انجام نشد.',
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [branchId, hotelId, attempt]);
+  if (!defaults)
+    return (
+      <div>
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setAttempt((n) => n + 1);
+              }}
+            >
+              تلاش دوباره
+            </button>
+          </>
+        ) : (
+          <p role="status">در حال دریافت ضرایب پیش‌فرض هتل…</p>
+        )}
+      </div>
+    );
+  return (
+    <HotelCoefficients
+      {...props}
+      defaults={defaults}
+      onCopy={async (roomTypeId, combinations) => {
+        const saved = await rateRequest<HotelCoefficientDefaultV1>(
+          '/coefficient-defaults',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              branchId,
+              hotelId,
+              roomTypeId,
+              expectedVersion:
+                defaults.find((entry) => entry.roomTypeId === roomTypeId)
+                  ?.version ?? 0,
+              combinations: combinations.map(({ id, ...row }) => {
+                void id;
+                return row;
+              }),
+            }),
+          },
+        );
+        setDefaults((old) => [
+          ...(old ?? []).filter((entry) => entry.roomTypeId !== roomTypeId),
+          saved,
+        ]);
+      }}
+    />
+  );
+}
+
 export function ManualHotelPanel({
+  branchId,
   rows,
   hotelId,
   onChoose,
@@ -61,6 +188,7 @@ export function ManualHotelPanel({
   disabled = false,
   onAddRoomType,
 }: {
+  branchId?: string;
   rows: readonly ManualHotelRow[];
   hotelId: string;
   onChoose: (id: string) => void;
@@ -87,8 +215,9 @@ export function ManualHotelPanel({
         .filter((r) => r.selected)
         .map((selected) => (
           <div key={selected.hotel.id}>
-            <HotelCoefficients
-              key={selected.hotel.id}
+            <HotelCoefficientEditor
+              key={`${branchId ?? ''}:${selected.hotel.id}`}
+              branchId={branchId}
               row={selected}
               onChange={(patch) => onChange(selected.hotel.id, patch)}
               checkIn={checkIn}
@@ -192,6 +321,8 @@ export function ManualHotelSelector({
 }
 
 export function HotelCoefficients({
+  defaults = [],
+  onCopy,
   row,
   onChange,
   checkIn,
@@ -201,6 +332,8 @@ export function HotelCoefficients({
   disabled = false,
   onAddRoomType,
 }: {
+  defaults?: readonly HotelCoefficientDefaultV1[];
+  onCopy?: (roomTypeId: string, combinations: Combination[]) => Promise<void>;
   row: ManualHotelRow;
   onChange: (patch: Partial<ManualHotelRow>) => void;
   checkIn: string;
@@ -228,12 +361,49 @@ export function HotelCoefficients({
     Object.fromEntries(
       allRooms.map((room) => [
         room.roomTypeId,
-        combinationsFromRates(room.occupancyRates ?? []),
+        room.occupancyRates?.length
+          ? combinationsFromRates(room.occupancyRates)
+          : savedCombinations(room.roomTypeId, defaults),
       ]),
     ),
   );
   const combinationsFor = (roomId: string, values = roomCombinations) =>
-    values[roomId] ?? combinationsFromRates([]);
+    values[roomId] ?? savedCombinations(roomId, defaults);
+  const [copying, setCopying] = useState('');
+  const [copyFeedback, setCopyFeedback] = useState<
+    Record<string, { error: boolean; message: string }>
+  >({});
+  async function copy(roomId: string) {
+    if (!onCopy || copying || disabled) return;
+    setCopying(roomId);
+    setCopyFeedback((old) => ({
+      ...old,
+      [roomId]: { error: false, message: '' },
+    }));
+    try {
+      await onCopy(roomId, combinationsFor(roomId));
+      setCopyFeedback((old) => ({
+        ...old,
+        [roomId]: {
+          error: false,
+          message: 'ضرایب برای بسته‌های بعدی ذخیره شد.',
+        },
+      }));
+    } catch (error) {
+      setCopyFeedback((old) => ({
+        ...old,
+        [roomId]: {
+          error: true,
+          message:
+            error instanceof Error
+              ? error.message
+              : 'ذخیرهٔ ضرایب انجام نشد؛ دوباره تلاش کنید.',
+        },
+      }));
+    } finally {
+      setCopying('');
+    }
+  }
   const [bases, setBases] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       row.roomRates.map((r) => [
@@ -301,6 +471,7 @@ export function HotelCoefficients({
     useTotals = totalMode,
     prices = totalPrices,
   ) {
+    setCopyFeedback({});
     const rooms: ManualRoom[] = [];
     let valid = true;
     for (const room of allRooms) {
@@ -905,6 +1076,29 @@ export function HotelCoefficients({
                             >
                               افزودن ردیف
                             </button>
+                            {onCopy && (
+                              <button
+                                type="button"
+                                disabled={disabled || !!copying}
+                                title="ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی"
+                                onClick={() => void copy(room.roomTypeId)}
+                              >
+                                {copying === room.roomTypeId
+                                  ? 'در حال کپی…'
+                                  : 'کپی'}
+                              </button>
+                            )}
+                            {copyFeedback[room.roomTypeId]?.message && (
+                              <p
+                                role={
+                                  copyFeedback[room.roomTypeId]!.error
+                                    ? 'alert'
+                                    : 'status'
+                                }
+                              >
+                                {copyFeedback[room.roomTypeId]!.message}
+                              </p>
+                            )}
                           </td>
                         </tr>
                       </tfoot>
