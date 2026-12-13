@@ -243,7 +243,7 @@ export function antalyaGeneratorData(
         room.adults === 2 ? base!.parts : [],
       );
     } else continue;
-    const group = groups.get(key) ?? {
+    const group: PriceGroup = groups.get(key) ?? {
       hotels: [
         {
           hotel: row.hotelName,
