@@ -25,6 +25,25 @@ const row: ManualHotelRow = {
   roomRates: [],
 };
 describe('manual hotel coefficient tables', () => {
+  it('uses the registered English hotel name throughout the selector and coefficient panel', () => {
+    const html = renderToStaticMarkup(
+      <ManualHotelPanel
+        rows={[
+          { ...row, hotel: { ...row.hotel, englishName: '  ROYAL WINGS  ' } },
+        ]}
+        hotelId="h1"
+        checkIn="2026-10-01"
+        checkOut="2026-11-01"
+        onChoose={vi.fn()}
+        onChange={vi.fn()}
+        onValidityChange={vi.fn()}
+      />,
+    );
+    expect(html).toContain('<bdi>ROYAL WINGS</bdi>');
+    expect(html).toContain('نوع اتاق‌های ROYAL WINGS');
+    expect(html).not.toContain('رویال وینگز');
+  });
+
   it('shows all selected hotel panels stacked without hiding inactive hotels', () => {
     const html = renderToStaticMarkup(
       <ManualHotelPanel
