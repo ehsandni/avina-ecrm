@@ -14208,3 +14208,7 @@ Reserve the IAM access bootstrap retry UI and its tests, plus scoped project sta
 ## PACKAGE-PRICING-PANELS / PC-A
 
 Reserve the package management creation and pricing headers, corresponding Web translation entries and the existing workspace rendering check. Owner authorizes develop merge.
+
+## HOTEL-RATE-RANGES-1213 - PC-A
+
+Reserve manual hotel package date ranges, additive atomic hotel rate pack creation route, regressions and scoped workflow/status notes. Existing single-pack clients and Sales readers retain their contracts. No schema or dependency changes. Owner authorizes develop merge.

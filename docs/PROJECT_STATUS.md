@@ -11327,3 +11327,7 @@ Retry transient initial access failures after 1, 2 and 4 seconds, on reconnect, 
 ## Package management panel labels (PC-A, 2026-12-13)
 
 The package management page distinguishes departure creation from selling price setup with separate headers, descriptions and icons.
+
+## HOTEL-RATE-RANGES-1213 - PC-A
+
+New standalone hotel purchases can share one rate form across up to 12 stays. Each stay is saved as its own pack in one idempotent transaction. Nightly and total amounts keep their original price basis, while exact occupancy rates receive the dates of each stay.

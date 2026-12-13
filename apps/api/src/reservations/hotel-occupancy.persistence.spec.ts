@@ -70,6 +70,68 @@ const setup = (selectedTariff = tariff) => {
   return { raw, actor, directory, roomTypeId };
 };
 describe('versioned occupancy persistence and consumer compatibility', () => {
+  it.each([
+    manualTariff,
+    { ...tariff, exactStay: true, amountBasis: 'PERSON_STAY' },
+  ])(
+    'creates several stays atomically with unchanged prices and new dates',
+    async (rate) => {
+      const { raw, actor, directory } = setup(rate);
+      const findUnique = vi.fn().mockResolvedValue(null);
+      const batch = vi
+        .fn()
+        .mockResolvedValueOnce({ id: randomUUID() })
+        .mockResolvedValueOnce({ id: randomUUID() });
+      const tx = {
+        reservationHotelRatePack: { create: vi.fn() },
+        reservationHotelRateBatch: { create: batch },
+        auditEvent: { create: vi.fn() },
+      };
+      const transaction = vi.fn(async (run) => run(tx));
+      const service = new HotelRatePacksService(
+        {
+          client: {
+            reservationHotelRateBatch: { findUnique },
+            $transaction: transaction,
+          },
+        } as unknown as DatabaseService,
+        directory as unknown as MasterTravelDirectory,
+      );
+      const key = randomUUID();
+      const second = { checkIn: '2026-12-01', checkOut: '2026-12-06' };
+      const body = { pack: raw, additionalRanges: [second] };
+      await expect(
+        service.createRanges(
+          {
+            pack: raw,
+            additionalRanges: [
+              { checkIn: raw.checkIn, checkOut: raw.checkOut },
+            ],
+          },
+          key,
+          actor,
+        ),
+      ).rejects.toThrow('غیرتکراری');
+      expect(transaction).not.toHaveBeenCalled();
+      const result = await service.createRanges(body, key, actor);
+      const [first, next] = batch.mock.calls.map(([args]) => args.data);
+      expect(next.requestKey).not.toBe(first.requestKey);
+      expect(next.rows.create[0].roomRates.create[0].occupancyRates).toEqual([
+        { ...rate, startsOn: second.checkIn, endsOnExclusive: second.checkOut },
+      ]);
+      expect(tx.auditEvent.create).toHaveBeenCalledTimes(2);
+      findUnique.mockResolvedValue({
+        id: result.batchId,
+        packId: result.id,
+        version: 1,
+        fingerprint: first.fingerprint,
+      });
+      expect(
+        (await service.createRanges(body, key, actor)).idempotentReplay,
+      ).toBe(true);
+      expect(transaction).toHaveBeenCalledTimes(1);
+    },
+  );
   it.each([tariff, manualTariff])(
     'persists exact tariffs and manual metadata in audited atomic create and replay',
     async (selectedTariff) => {
