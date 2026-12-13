@@ -40,7 +40,7 @@ export function registeredCombinedHotelBatch(
   if (stays.at(-1)?.checkOut !== tour.endsOn) return;
   return {
     id: pack.id,
-    version: pack.version,
+    version: 1,
     branchId: pack.branchId,
     cityId: entryCity,
     checkIn: pack.checkIn,
