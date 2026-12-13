@@ -8,13 +8,14 @@ import {
   type PackageTourPublicationV1,
 } from '@nora/contracts';
 import {
-  adjustHotelPackageDraft,
-  charterSalePriceEdits,
+  planHotelPackageDraft,
+  planCharterSalePrices,
   departuresInPriceRange,
-  type DeparturePriceAdjustment,
+  type DeparturePriceRule,
 } from './tour-bulk-price-model';
 
-const increase: DeparturePriceAdjustment = {
+const increase: DeparturePriceRule = {
+  field: 'hotel',
   direction: 'increase',
   mode: 'AMOUNT',
   amount: '15',
@@ -102,14 +103,10 @@ it('selects active departures by inclusive departure day, including duplicate da
 });
 
 it('adds a fixed amount per traveler to the reservation purchase rate without mutating it', () => {
-  const result = adjustHotelPackageDraft(
-    grid,
-    batch,
-    null,
-    undefined,
+  const result = planHotelPackageDraft(grid, batch, null, undefined, [
     increase,
-  );
-  expect(result).toMatchObject({
+  ]);
+  expect(result?.input).toMatchObject({
     batchId: 'batch',
     tourDepartureId: 'departure',
     expectedVersion: 0,
@@ -123,17 +120,21 @@ it('adds a fixed amount per traveler to the reservation purchase rate without mu
       },
     ],
   });
+  expect(result?.changes).toEqual([
+    expect.objectContaining({
+      field: 'hotel',
+      before: '500.00',
+      after: '515.00',
+      currency: 'EUR',
+    }),
+  ]);
   expect(batch.rows[0]?.roomRates[0]?.occupancyRates?.[0]?.amount).toBe('200');
 });
 
 it('adjusts a saved sale instead of its purchase and preserves the version guard', () => {
-  const initial = adjustHotelPackageDraft(
-    grid,
-    batch,
-    null,
-    undefined,
+  const initial = planHotelPackageDraft(grid, batch, null, undefined, [
     increase,
-  )!;
+  ])!.input;
   const draft: PackageTourDraftV1 = {
     ...initial,
     id: 'draft',
@@ -150,21 +151,25 @@ it('adjusts a saved sale instead of its purchase and preserves the version guard
     ],
   };
   expect(
-    adjustHotelPackageDraft(grid, batch, draft, undefined, {
-      ...increase,
-      direction: 'decrease',
-      mode: 'PERCENT',
-      amount: '10',
-    }),
+    planHotelPackageDraft(grid, batch, draft, undefined, [
+      {
+        ...increase,
+        direction: 'decrease',
+        mode: 'PERCENT',
+        amount: '10',
+      },
+    ])?.input,
   ).toMatchObject({
     expectedVersion: 6,
     roomSaleOverrides: [{ amount: '1260.00' }],
   });
   expect(
-    adjustHotelPackageDraft(grid, batch, draft, undefined, {
-      ...increase,
-      currency: 'IRR',
-    }),
+    planHotelPackageDraft(grid, batch, draft, undefined, [
+      {
+        ...increase,
+        currency: 'IRR',
+      },
+    ]),
   ).toBeNull();
   expect(draft.roomSaleOverrides?.[0]?.amount).toBe('1400.00');
 });
@@ -200,7 +205,7 @@ it('uses the previously published hotel sale when there is no draft override', (
     ],
   };
   expect(
-    adjustHotelPackageDraft(grid, batch, null, publication, increase),
+    planHotelPackageDraft(grid, batch, null, publication, [increase])?.input,
   ).toMatchObject({ roomSaleOverrides: [{ amount: '1230.00' }] });
 });
 
@@ -221,14 +226,104 @@ it('edits saved charter sale cells in the selected currency and leaves commissio
       commission: [{ currency: 'EUR', amount: '10' }],
     },
   ];
-  expect(charterSalePriceEdits(rows, increase)).toEqual([
+  const charter = { ...increase, field: 'charter:double' } as const;
+  const planned = planCharterSalePrices(rows, [charter]);
+  expect(planned.changes).toEqual([
+    expect.objectContaining({
+      field: 'charter:double',
+      before: '400',
+      after: '415.00',
+    }),
+  ]);
+  expect(
+    planCharterSalePrices(rows, [{ ...increase, field: 'adultFlight' }]).edits,
+  ).toEqual([]);
+  expect(planned.edits).toEqual([
     { row: 0, group: 'double', index: 0, amount: '415.00' },
   ]);
   expect(() =>
-    charterSalePriceEdits(rows, {
-      ...increase,
-      direction: 'decrease',
-      amount: '401',
-    }),
+    planCharterSalePrices(rows, [
+      {
+        ...charter,
+        direction: 'decrease',
+        amount: '401',
+      },
+    ]),
   ).toThrow();
+});
+
+it('previews independent field rules and preserves the previously saved hotel selection and overrides', () => {
+  const prior = planHotelPackageDraft(grid, batch, null, undefined, [
+    increase,
+  ])!.input;
+  const draft: PackageTourDraftV1 = {
+    ...prior,
+    id: 'draft',
+    draftVersion: 4,
+    lastEditorUserId: 'editor',
+    updatedAt: '2029-12-01',
+    priceFields: prior.priceFields!.map((field) => ({
+      ...field,
+      amount:
+        field.kind === 'adultFlight'
+          ? '100'
+          : field.kind === 'childFlight'
+            ? ''
+            : field.kind === 'infantFlight'
+              ? '10'
+              : field.amount,
+    })),
+  };
+  const planned = planHotelPackageDraft(grid, batch, draft, undefined, [
+    { ...increase, field: 'adultFlight', mode: 'PERCENT', amount: '10' },
+    { ...increase, field: 'childFlight', mode: 'SET', amount: '100' },
+    { ...increase, field: 'infantFlight', direction: 'decrease', amount: '2' },
+    { ...increase, field: 'childNoBed', mode: 'SET', amount: '0' },
+  ])!;
+  expect(planned.input).toMatchObject({
+    expectedVersion: 4,
+    selectedRoomKeys: draft.selectedRoomKeys,
+    roomSaleOverrides: draft.roomSaleOverrides,
+    adultFlightSale: '110.00',
+    childFlightSale: '100.00',
+  });
+  expect(planned.changes).toEqual([
+    { field: 'adultFlight', currency: 'EUR', before: '100', after: '110.00' },
+    { field: 'childFlight', currency: 'EUR', before: '100', after: '100.00' },
+    { field: 'infantFlight', currency: 'EUR', before: '10', after: '8.00' },
+    { field: 'childNoBed', currency: 'EUR', before: '', after: '0.00' },
+  ]);
+  expect(
+    draft.priceFields?.find((field) => field.kind === 'childFlight')?.amount,
+  ).toBe('');
+});
+
+it('shows the inherited child fare when only the adult field is changed', () => {
+  const planned = planHotelPackageDraft(grid, batch, null, undefined, [
+    { ...increase, field: 'adultFlight', mode: 'SET', amount: '50' },
+  ])!;
+  // An explicit child zero is an independent amount.
+  expect(planned.changes.map((change) => change.field)).toEqual([
+    'adultFlight',
+  ]);
+  const draft: PackageTourDraftV1 = {
+    ...planned.input,
+    id: 'draft',
+    draftVersion: 2,
+    lastEditorUserId: 'editor',
+    updatedAt: '2029-12-01',
+    priceFields: planned.input.priceFields!.filter(
+      (field) => field.kind !== 'childFlight',
+    ),
+  };
+  expect(
+    planHotelPackageDraft(grid, batch, draft, undefined, [
+      { ...increase, field: 'adultFlight', mode: 'SET', amount: '60' },
+    ])?.changes,
+  ).toContainEqual({
+    field: 'childFlight',
+    currency: 'EUR',
+    before: '50.00',
+    after: '60.00',
+  });
 });
