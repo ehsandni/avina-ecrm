@@ -436,6 +436,7 @@ export function CombinedHotelRateEditor({
           <label className="grid gap-2">
             از تاریخ
             <DatePicker
+              defaultCalendarSystem="gregorian"
               value={checkIn}
               disabled={disabled}
               onChange={setCheckIn}
