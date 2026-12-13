@@ -102,7 +102,7 @@ it.each([
   },
   {
     key: 'antalya-jahan',
-    size: [1072, 1467],
+    size: [1072, 1402],
     columns: ['hotel', 'city', 'service', 'double', 'single', 'child'],
     retained: [
       [37, 500],

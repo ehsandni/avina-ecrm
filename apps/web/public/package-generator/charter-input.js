@@ -240,6 +240,7 @@
     };
     const common = new Map();
     for (const key of keys) {
+      if (key === 'small' && data.showNoBedInTable) continue;
       const prices = data.groups
         .filter((g) => g.prices[key]?.parts?.length)
         .map((g) => g.prices[key].parts);
@@ -279,7 +280,7 @@
           {
             ...group.prices[key],
             parts: (group.prices[key]?.parts || []).filter(
-              (p) => p.currencyCode !== 'IRR',
+              (p) => p.currencyCode !== 'IRR' || (key === 'small' && data.showNoBedInTable),
             ),
           },
         ]),

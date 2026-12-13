@@ -182,7 +182,13 @@ export class HotelPurchaseRatesPublicService {
           rows: {
             include: {
               roomRates: { orderBy: { roomTypeName: 'asc' } },
-              hotel: { select: { sourceDestination: true, starRating: true } },
+              hotel: {
+                select: {
+                  sourceDestination: true,
+                  starRating: true,
+                  address: true,
+                },
+              },
             },
             ...(cityId || tourDepartureId
               ? {}
@@ -243,6 +249,7 @@ export class HotelPurchaseRatesPublicService {
             ...(row.hotel?.sourceDestination
               ? { sourceDestination: row.hotel.sourceDestination }
               : {}),
+            ...(row.hotel?.address ? { hotelAddress: row.hotel.address } : {}),
             ...(row.hotel?.starRating
               ? { starRating: row.hotel.starRating }
               : {}),

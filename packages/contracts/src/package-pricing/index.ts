@@ -330,6 +330,7 @@ export interface PackageTourHotelPurchaseRowV1 {
   hotelId: string;
   hotelName: string;
   sourceDestination?: string;
+  hotelAddress?: string;
   starRating?: number;
   brokerId: string | null;
   brokerName: string;

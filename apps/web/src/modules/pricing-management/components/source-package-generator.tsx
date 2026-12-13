@@ -3,13 +3,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDisplayLanguage } from '@/i18n/locale-context';
 
+import { packagePricingApi } from '../api/client';
+import { getPublicApiBaseUrl } from '@/lib/environment';
+import { readTicketAirlineMarks } from '@/modules/ticket-catalog/public/airline-marks';
 import { Skeleton } from '@/components/ui/surfaces';
-import type { PackageGeneratorData } from '../model/package-generator-data';
+import {
+  sortPosterHotels,
+  type PackageGeneratorData,
+} from '../model/package-generator-data';
 import type { ExcelPackageGeneratorData } from '../model/excel-package-generator-data';
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-brand-png-1212';
+  '/package-generator/index.html?v=rubi-poster-fares-1213';
 
 export function SourcePackageGenerator({
   importData,
@@ -17,11 +23,62 @@ export function SourcePackageGenerator({
   const [loaded, setLoaded] = useState(false);
   const language = useDisplayLanguage();
   const frame = useRef<HTMLIFrameElement>(null);
+  const airline = importData?.airline;
+  const sourceId = importData?.sourceId;
+  const [posterReferences, setPosterReferences] = useState<{
+    sourceId: string;
+    airline: string | undefined;
+    logo: string | undefined;
+    rates: Record<string, string>;
+  }>();
+  useEffect(() => {
+    if (!sourceId) return;
+    let active = true;
+    const base = getPublicApiBaseUrl();
+    const logo =
+      airline && base
+        ? readTicketAirlineMarks([airline], (path) =>
+            fetch(
+              base +
+                path.replace('/master-data/', '/master-data/selections/sales/'),
+              {
+                credentials: 'include',
+                cache: 'no-store',
+              },
+            ),
+          ).then((marks) => marks[airline]?.logoDataUrl)
+        : Promise.resolve(undefined);
+    const rates = packagePricingApi
+      .session()
+      .then(packagePricingApi.tourBuyRates)
+      .catch(() => ({}));
+    void Promise.all([logo, rates]).then(([logo, rates]) => {
+      if (active) setPosterReferences({ sourceId, airline, logo, rates });
+    });
+    return () => {
+      active = false;
+    };
+  }, [airline, sourceId]);
   useEffect(() => {
     const send = () => {
-      if (importData)
+      if (
+        importData &&
+        posterReferences &&
+        posterReferences.sourceId === sourceId &&
+        posterReferences.airline === airline
+      )
         frame.current?.contentWindow?.postMessage(
-          { type: 'rubi-package-pricing', data: importData },
+          {
+            type: 'rubi-package-pricing',
+            data: {
+              ...importData,
+              groups: sortPosterHotels(
+                importData.groups,
+                posterReferences.rates,
+              ),
+              airlineLogo: posterReferences.logo,
+            },
+          },
           window.location.origin,
         );
     };
@@ -36,7 +93,7 @@ export function SourcePackageGenerator({
     window.addEventListener('message', ready);
     if (loaded) send();
     return () => window.removeEventListener('message', ready);
-  }, [importData, loaded]);
+  }, [importData, loaded, airline, sourceId, posterReferences]);
   useEffect(() => {
     if (loaded)
       frame.current?.contentWindow?.postMessage(

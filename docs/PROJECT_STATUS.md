@@ -30,6 +30,10 @@ Desktop rows show both hotels, purchase currency and total for two guests togeth
 
 Register two to ten destinations, their nights and an individual currency per hotel combination. The purchase window ends automatically. Package pricing uses the registered combination when the flight enters a matching destination during that window and the stay length matches the departure. The combined price covers a double room for the whole itinerary and can be adjusted with ordinary fixed or percentage pricing. Tour definitions record destinations; Excel pricing and purchase rates supply their own stay lengths. The database migration adds a versioned draft purchase source alongside existing hotel batches.
 
+## POSTER-PRICE-COMPLETENESS / PC-A
+
+Publish all available rates for selected hotels independently of bulk edit selection. Update poster pricing, services, airline branding and Antalya region display on codex/pc-a-poster-price-completeness. Additive hotel address in the internal purchase quote; no migration or dependency changes. User authorizes develop merge.
+
 ## Package-wide total hotel rates (PC-A, 2026-12-13)
 
 The new hotel package shows Total below Combined. All selected hotels use the same pricing mode. Saved total rates continue to reopen using their existing PERSON_STAY metadata.

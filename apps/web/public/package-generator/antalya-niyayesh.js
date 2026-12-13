@@ -1,11 +1,11 @@
 /* Two Antalya layouts from the supplied agency artworks. The crop boxes exclude variable content entirely. */
 (function () {
   'use strict';
-  const { dateSlot, nightsAndDays, cardMoney, crops, money, legs, captureServices } = window.PackagePosterArtwork;
+  const { dateSlot, nightsAndDays, cardMoney, roundedCardMoney, crops, money, legs, captureServices } = window.PackagePosterArtwork;
   const pairedTemplates = ['antalya-niyayesh', 'antalya-jahan'];
   function fareText(card, label) {
     if (unavailable(card?.value)) return '';
-    const { value, unit } = cardMoney(card);
+    const { value, unit } = roundedCardMoney(card);
     return esc(label) + ' <b><bdi dir="ltr">' + esc(value) + '</bdi></b> ' + esc(unit);
   }
 
@@ -49,7 +49,7 @@
     style: 'antalya-jahan',
     currencyPrefix: true,
     image: 'assets/antalya-jahan-paired-reference.png',
-    width: 1072, height: 1467, rows: 32, minRows: 31, maxRows: 32,
+    width: 1072, height: 1402, artworkHeight: 1467, rows: 32, minRows: 31, maxRows: 32,
     color: '#071c45', font: 18,
     body: [151, 248, 895, 669],
     headerBox: [151, 215, 895, 33],
@@ -64,11 +64,14 @@
 
   const nMoney = { commission: [112, 1363, 104, 39], adult: [315, 1358, 138, 45], small: [808, 1351, 139, 53] };
   const nSchedule = [480, 1337, 222, 58];
-  niyayesh.artworkLayers = ({ title, edits }) => crops(niyayesh, [
+  niyayesh.artworkLayers = ({ data, title, edits, header, airlineBox }) => crops(niyayesh, [
     niyayesh.body, niyayesh.date, niyayesh.durationBox,
     [111, 1361, 105, 43], [319, 1358, 125, 44], nMoney.small, nSchedule,
+    ...(header ? [niyayesh.headerBox] : []), ...(airlineBox ? [airlineBox] : []),
+    ...(data ? [niyayesh.servicesBox] : []),
     ...(title ? [niyayesh.titleBox] : []), ...edits.filter(Array.isArray),
   ]);
+  niyayesh.captureServices = captureServices;
   niyayesh.footer = (cards, date, schedule) => {
     const [out, back] = legs(date, schedule);
     const lines = [
@@ -85,20 +88,21 @@
   const jOut = [224, 1157, 254, 31], jBack = [224, 1232, 254, 31];
   const jInfant = [151, 1278, 384, 44];
   jahan.captureServices = captureServices;
-  jahan.artworkLayers = ({ title, edits }) => crops(jahan, [
+  jahan.artworkLayers = ({ title, edits, header, airlineBox }) => crops(jahan, [
     jahan.body, [212, 165, 112, 37],
     [162, 976, 199, 48], ...Object.values(jMoney),
     jBand, [249, 1154, 231, 35], [249, 1230, 231, 36],
     [550, 1162, 423, 32], [550, 1194, 493, 57],
+    ...(header ? [jahan.headerBox] : []), ...(airlineBox ? [airlineBox] : []),
     ...(title ? [jahan.titleBox] : []), ...edits.filter(Array.isArray),
   ]);
-  jahan.footer = (cards, date, schedule) => {
+  jahan.footer = (cards, date, schedule, data) => {
     const [out, back] = legs(date, schedule);
     const flight = (leg, box) => place('poster-flight', box, '<bdi>' + esc(leg.day) + '</bdi> <bdi dir="ltr">' + esc(leg.clock || '—') + '</bdi>');
     const infant = fareText(cards.infant, 'هزینه نوزاد');
     const childFlight = fareText(cards.childFlight, cards.childFlight?.label);
     return place('poster-date-fill', [212, 165, 112, 37], '') + Object.entries(jMoney).map(([key, box]) => money(cards, key, box)).join('') +
-      place('poster-band', jBand, esc($('title').value + ' ' + dateSlot(date) + ' - ایران ایرتور')) +
+      place('poster-band', jBand, esc($('title').value + ' ' + dateSlot(date) + (data?.airline ? ' - ' + data.airline : ''))) +
       flight(out, jOut) + flight(back, jBack) +
       (infant ? place('poster-infant-fare', jInfant, '<span>' + infant + '</span>') : '') +
       (childFlight ? place('poster-supplements', [562, 1250, 472, 19], childFlight) : '');
