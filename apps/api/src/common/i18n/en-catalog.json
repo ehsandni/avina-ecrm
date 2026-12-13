@@ -1,4 +1,8 @@
 {
+  "بازه‌های اقامت باید معتبر و غیرتکراری باشند.": "Stay periods must be valid and distinct.",
+  "بازه‌های اقامت را کامل و معتبر وارد کنید.": "Enter complete and valid stay periods.",
+  "ثبت چند بازه برای بستهٔ مستقل جدید است.": "Multiple periods can be saved for a new standalone package.",
+  "نرخ‌های تاریخ‌دار هر شب را جداگانه ثبت کنید.": "Save date-specific nightly rates separately.",
   "صدور سند دستی": "Issue manual journal",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",
   "فیلتر شرح معتبر نیست.": "The description filter is invalid.",

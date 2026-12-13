@@ -325,6 +325,16 @@ export class HotelRatesController {
     return this.packs.create(body, key, req.actor);
   }
 
+  @Post('packs/ranges')
+  @Header('Cache-Control', 'private, no-store')
+  createPackRanges(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: unknown,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.packs.createRanges(body, key, req.actor);
+  }
+
   @Post('packs/:id/archive')
   archivePack(
     @Req() req: AuthenticatedRequest,

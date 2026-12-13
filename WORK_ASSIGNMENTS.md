@@ -14184,3 +14184,7 @@ Reserved. Fix incompatible exact-stay hotel purchase rows in pricing grid. User 
 ## WORKBENCH-SESSION-RECOVERY-1213 - PC-A
 
 Reserve the IAM access bootstrap retry UI and its tests, plus scoped project status and generated workflow inventory. Owner authorizes develop merge. No API, permission, schema or dependency changes.
+
+## HOTEL-RATE-RANGES-1213 - PC-A
+
+Reserve manual hotel package date ranges, additive atomic hotel rate pack creation route, regressions and scoped workflow/status notes. Existing single-pack clients and Sales readers retain their contracts. No schema or dependency changes. Owner authorizes develop merge.
