@@ -1,3 +1,7 @@
+## PACKAGE-DEFAULT-HOTELS-1213 / PC-A
+
+Reserve initial hotel selection and focused regression coverage in Sales package pricing. Scope is the ordinary hotel purchase list for a departure.
+
 ## TOUR-DEPARTURE-DEDUP-1213 / PC-A
 
 Reserve Ticket Catalog departure creation and Sales pricing departure options with focused regressions. Duplicate identity is branch, package, dates and outbound/return offers, independent of user/request key. Package row locking serializes creation; existing operation-key retries remain idempotent. Pricing hides exact legacy duplicate options while retaining the selected record and all saved data; distinct flights are labeled explicitly. No migration, dependency or production data changes. User authorizes develop merge after CI.
