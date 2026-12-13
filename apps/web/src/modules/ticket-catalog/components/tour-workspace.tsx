@@ -2,6 +2,7 @@
 import { TourDestinations } from './tour-destinations';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { useEffect, useRef, useState } from 'react';
+import { CalendarPlus } from 'lucide-react';
 import type { CalendarDateRange } from '@/components/ui/date-picker';
 import { useRouter } from 'next/navigation';
 import { browserRandomUuid } from '@/lib/browser-random-uuid';
@@ -920,8 +921,28 @@ export function TourWorkspace({
       )}
       {mode === 'departures' && (
         <div ref={departureRef} className="scroll-mt-6">
-          <Card className="space-y-4 p-5">
-            <h3 className="font-bold">نوبت برگزاری و بلیط‌ها</h3>
+          <Card
+            className={
+              compact
+                ? 'space-y-4 border-s-4 border-s-primary p-5'
+                : 'space-y-4 p-5'
+            }
+          >
+            {compact ? (
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <CalendarPlus aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <h2 className="text-lg font-black">ساخت پکیج</h2>
+                  <p className="text-sm text-muted-foreground">
+                    بلیت‌ها را انتخاب کنید و نوبت جدید تور را ثبت کنید.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <h3 className="font-bold">نوبت برگزاری و بلیط‌ها</h3>
+            )}
             <fieldset disabled={busy} className="space-y-4">
               <Choice
                 label="تور"
