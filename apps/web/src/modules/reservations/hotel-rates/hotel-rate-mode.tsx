@@ -5,10 +5,12 @@ import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
 
 export function HotelRateMode({
   children,
+  totalControl,
   disabled = false,
   onBusyChange,
 }: {
   children: ReactNode;
+  totalControl?: ReactNode;
   disabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -27,8 +29,9 @@ export function HotelRateMode({
             if (event.target.checked) setOpened(true);
           }}
         />
-        تور ترکیبی
+        {totalControl ? 'بسته ترکیبی' : 'تور ترکیبی'}
       </label>
+      {!combined && totalControl}
       <div hidden={combined}>{children}</div>
       {opened && (
         <div hidden={!combined}>

@@ -1,3 +1,7 @@
+## Package-wide total hotel rates (PC-A, 2026-12-13)
+
+The new hotel package shows Total below Combined. All selected hotels use the same pricing mode. Saved total rates continue to reopen using their existing PERSON_STAY metadata.
+
 ## Kuala Lumpur–Penang posters (PC-A, 2026-12-12)
 
 The published combined package exports both agency designs using the recorded hotel pairs, prices and schedule.

@@ -7494,5 +7494,7 @@
   "ردیف؛ صفحه": "rows; page",
   "قیمت پایهٔ هر نفر/شب": "Base prices per person/night",
   "بسته ·": "packages ·",
-  "بسته در شعبه": "packages in this branch"
+  "بسته در شعبه": "packages in this branch",
+  "بسته توتال": "Total-price package",
+  "بسته ترکیبی": "Combined package"
 }

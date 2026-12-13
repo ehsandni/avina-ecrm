@@ -1,3 +1,7 @@
+## PACKAGE-TOTAL-TOGGLE-1213 / PC-A
+
+Reserve the manual hotel package mode, form validation, and existing interaction regression. Scope is Web and existing rate metadata. Owner authorizes develop merge.
+
 ## KUALA-PENANG-POSTERS / PC-A
 
 Reserve the paired Kuala Lumpur–Penang artwork and pricing export mappings on `codex/pc-a-kuala-penang-posters`. Owner authorizes develop merge.
