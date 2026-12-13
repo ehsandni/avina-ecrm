@@ -217,16 +217,30 @@ describe.skipIf(!process.env.TRAVEL_TEST_DATABASE_URL)(
         returnOfferId,
       };
       const key = randomUUID();
-      const tour = (
-        await service.createDeparture(input, salesActor, branchId, key)
-      ).data;
+      const retries = await Promise.all([
+        service.createDeparture(input, salesActor, branchId, key),
+        service.createDeparture(input, salesActor, branchId, key),
+      ]);
+      const tour = retries[0].data;
+      expect(retries[1].data.id).toBe(tour.id);
       expect(tour.remainingCapacity).toBe(2);
       const concurrentKey = randomUUID();
-      const replays = await Promise.all([
+      const replays = await Promise.allSettled([
         service.createDeparture(input, actor, branchId, concurrentKey),
         service.createDeparture(input, actor, branchId, concurrentKey),
       ]);
-      expect(replays[0].data.id).toBe(replays[1].data.id);
+      expect(replays.every((result) => result.status === 'rejected')).toBe(
+        true,
+      );
+      expect(
+        await client.tourDeparture.count({
+          where: {
+            packageId: pack.id,
+            startsOn: new Date(input.startsOn),
+            endsOn: new Date(input.endsOn),
+          },
+        }),
+      ).toBe(1);
       const salesInput: SalesContractCreateRequest = {
         customerId: randomUUID(),
         tripType: 'ROUND_TRIP',

@@ -1,4 +1,5 @@
 {
+  "این نوبت تور با همین تاریخ و بلیت‌ها قبلاً ثبت شده است.": "This tour departure with the same dates and flights already exists.",
   "ارز هتل یا خدمات یک نوع اتاق در همین ستون یکسان نیست.": "A hotel must use one currency and each room type must use one board within a column.",
   "حجم ستون از سقف ثبت یک بسته بیشتر است.": "The column exceeds the size limit for one package.",
   "برای این ستون چند بستهٔ قبلی وجود دارد؛ ابتدا بسته‌های همان ستون را یکپارچه کنید.": "Several existing packages match this column. Consolidate them before updating.",

@@ -1,4 +1,8 @@
 'use client';
+import {
+  tourDepartureOptions,
+  tourDepartureOptionLabel,
+} from '../model/tour-departure-options';
 import { CombinedHotelPackages } from './combined-hotel-packages';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
 import { CopyCombinedHotelPackages } from './copy-combined-hotel-packages';
@@ -418,8 +422,9 @@ export function TourPricingWorkspace() {
       ),
     [tours],
   );
-  const departuresForPackage = tours.filter(
-    (item) => item.package.id === tourPackageId,
+  const departuresForPackage = tourDepartureOptions(
+    tours.filter((item) => item.package.id === tourPackageId),
+    tourId,
   );
 
   const batch: PackageTourHotelPurchaseBatchV1 | undefined = useMemo(
@@ -950,8 +955,7 @@ export function TourPricingWorkspace() {
                 </option>
                 {departuresForPackage.map((tour) => (
                   <option key={tour.id} value={tour.id}>
-                    {tour.startsOn} تا {tour.endsOn} · ظرفیت{' '}
-                    {tour.remainingCapacity}
+                    {tourDepartureOptionLabel(tour, departuresForPackage)}
                   </option>
                 ))}
               </NativeSearchSelect>

@@ -1,3 +1,7 @@
+## TOUR-DEPARTURE-DEDUP-1213 / PC-A
+
+Reserve Ticket Catalog departure creation and Sales pricing departure options with focused regressions. Duplicate identity is branch, package, dates and outbound/return offers, independent of user/request key. Package row locking serializes creation; existing operation-key retries remain idempotent. Pricing hides exact legacy duplicate options while retaining the selected record and all saved data; distinct flights are labeled explicitly. No migration, dependency or production data changes. User authorizes develop merge after CI.
+
 ## HOTEL-COEFFICIENT-COPY-1213 / PC-A / READY FOR CI
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, new branch/hotel/room default service and controller, shared additive coefficient contract, focused tests and status notes. Reserve schema.prisma, DATA_MODEL and one additive migration for ReservationHotelCoefficientDefault, with foreign keys to branch/hotel/room/user; no dependency lock. Producer: Reservations authenticated API; consumer: manual hotel pack editor. Explicit Copy saves only composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested.
