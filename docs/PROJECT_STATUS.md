@@ -11291,3 +11291,7 @@ Hotel-rate packs list uses ascending arrival date, then departure date and id, b
 
 ## HOTEL-EXACT-STAY-1211
 Purchase grid excludes exact-stay tariffs with different arrival/departure dates, preserving nightly tariffs. Empty state explains matching dates and nights. Regression covers Dec 24-29 against Dec 23-29 rates.
+
+## WORKBENCH-SESSION-RECOVERY-1213 - PC-A
+
+Retry transient initial access failures after 1, 2 and 4 seconds, on reconnect, or on demand. Preserve protected content and established-session polling behavior while access is being validated.

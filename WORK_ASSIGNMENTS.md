@@ -14172,3 +14172,7 @@ Completed. Hotel pack listing ordered by arrival, departure and stable id. User 
 ## PC-A HOTEL-EXACT-STAY-1211
 
 Reserved. Fix incompatible exact-stay hotel purchase rows in pricing grid. User authorizes develop merge and Avina deployment.
+
+## WORKBENCH-SESSION-RECOVERY-1213 - PC-A
+
+Reserve the IAM access bootstrap retry UI and its tests, plus scoped project status and generated workflow inventory. Owner authorizes develop merge. No API, permission, schema or dependency changes.
