@@ -639,6 +639,8 @@ export function parseFloatingRows(
     const a = rows[i]!,
       b = rows[i + 1];
     const definitions = tour.details?.destinations;
+    const firstNights = definitions?.[0]?.nights;
+    const secondNights = definitions?.[1]?.nights;
     if (
       !b ||
       a.startsOn !== b.startsOn ||
@@ -646,7 +648,9 @@ export function parseFloatingRows(
       JSON.stringify(a.prices) !== JSON.stringify(b.prices) ||
       JSON.stringify(a.commission) !== JSON.stringify(b.commission) ||
       definitions?.length !== 2 ||
-      definitions[0]!.nights + definitions[1]!.nights !== options.nights ||
+      !firstNights ||
+      !secondNights ||
+      firstNights + secondNights !== options.nights ||
       definitions[0]!.cityId !== a.stays[0]!.cityId ||
       definitions[1]!.cityId !== b.stays[0]!.cityId
     )
@@ -657,8 +661,8 @@ export function parseFloatingRows(
       ...a,
       sourceRows: [...a.sourceRows, ...b.sourceRows],
       stays: [
-        { ...a.stays[0]!, nights: definitions[0]!.nights },
-        { ...b.stays[0]!, nights: definitions[1]!.nights },
+        { ...a.stays[0]!, nights: firstNights },
+        { ...b.stays[0]!, nights: secondNights },
       ],
     });
   }
@@ -729,11 +733,15 @@ function parseGroupedFloatingRows(
   priceColumns: number[],
   hasMergedPrices: boolean,
 ): FloatingTourSaleRow[] {
-  const definitions = tour.details?.destinations ?? [];
+  const definitions = (tour.details?.destinations ?? []).map((stop) => ({
+    ...stop,
+    nights: stop.nights ?? 0,
+  }));
   if (
     !options.destinationNights &&
     (!tour.details?.isCombined ||
       definitions.length < 2 ||
+      definitions.some((stop) => !stop.nights) ||
       definitions.reduce((sum, stop) => sum + stop.nights, 0) !==
         options.nights)
   )

@@ -583,7 +583,7 @@ export class MasterTravelDirectory {
       originAirportCode?: string;
       destinationAirportCode?: string;
       isCombined?: boolean;
-      destinations?: { cityId: string; nights: number }[] | undefined;
+      destinations?: { cityId: string; nights?: number }[] | undefined;
     };
   }) {
     const destinations = [
