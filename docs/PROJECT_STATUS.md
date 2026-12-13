@@ -11311,3 +11311,7 @@ Purchase grid excludes exact-stay tariffs with different arrival/departure dates
 ## WORKBENCH-SESSION-RECOVERY-1213 - PC-A
 
 Retry transient initial access failures after 1, 2 and 4 seconds, on reconnect, or on demand. Preserve protected content and established-session polling behavior while access is being validated.
+
+## Package management panel labels (PC-A, 2026-12-13)
+
+The package management page distinguishes departure creation from selling price setup with separate headers, descriptions and icons.

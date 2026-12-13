@@ -38,6 +38,7 @@ import type {
 import {
   ArrowRight,
   Banknote,
+  Calculator,
   ClipboardCheck,
   Hotel,
   Plane,
@@ -892,10 +893,18 @@ export function TourPricingWorkspace() {
       {notice ? <Alert title="وضعیت قیمت‌گذاری" description={notice} /> : null}
       <TourWorkspace mode="departures" compact />
 
-      <Card className="grid gap-4 p-5">
+      <Card className="grid gap-4 border-s-4 border-s-emerald-500 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-black">۱ · انتخاب تور و نوبت</h2>
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+              <Calculator aria-hidden="true" className="size-5" />
+            </span>
+            <div>
+              <h2 className="text-lg font-black">بستن قیمت پکیج</h2>
+              <p className="text-sm text-muted-foreground">
+                نوبت ثبت‌شده را انتخاب کنید و قیمت فروش آن را تنظیم کنید.
+              </p>
+            </div>
           </div>
           <Button
             aria-label="به‌روزرسانی نوبت‌های تور"
