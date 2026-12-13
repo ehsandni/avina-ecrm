@@ -157,6 +157,10 @@ export function ScopedCoefficientEditor({
   );
 }
 
+export function hotelRateDisplayName(hotel: ManualHotelRow['hotel']) {
+  return hotel.englishName?.trim() || hotel.name;
+}
+
 export function ManualHotelPanel({
   branchId,
   rows,
@@ -270,7 +274,9 @@ export function ManualHotelSelector({
                   : onRemove?.(row.hotel.id)
               }
             />
-            <span>{row.hotel.name}</span>
+            <span>
+              <bdi>{hotelRateDisplayName(row.hotel)}</bdi>
+            </span>
           </label>
         ))}
         {!matches.length && <p>هتلی با این جست‌وجو پیدا نشد.</p>}
@@ -290,7 +296,9 @@ export function ManualHotelSelector({
           <tbody>
             {selected.map((row) => (
               <tr key={row.hotel.id}>
-                <td>{row.hotel.name}</td>
+                <td>
+                  <bdi>{hotelRateDisplayName(row.hotel)}</bdi>
+                </td>
                 <td>{row.hotel.roomTypes?.[0]?.name ?? 'نوع اتاق ثبت نشده'}</td>
                 <td>
                   <button
@@ -298,7 +306,7 @@ export function ManualHotelSelector({
                     disabled={disabled}
                     onClick={() => onRemove?.(row.hotel.id)}
                   >
-                    حذف هتل {row.hotel.name}
+                    حذف هتل <bdi>{hotelRateDisplayName(row.hotel)}</bdi>
                   </button>
                 </td>
               </tr>
@@ -590,7 +598,9 @@ export function HotelCoefficients({
   return (
     <article className={styles.panel}>
       <div className={styles.hotelHeader}>
-        <h2>{row.hotel.name}</h2>
+        <h2>
+          <bdi>{hotelRateDisplayName(row.hotel)}</bdi>
+        </h2>
         <div className={styles.hotelActions}>
           {canAddRoomType && onAddRoomType ? (
             <button
@@ -643,7 +653,7 @@ export function HotelCoefficients({
       <div className={totalMode ? styles.totalRooms : styles.roomPairs}>
         <div
           className={styles.hotelChoices}
-          aria-label={`نوع اتاق‌های ${row.hotel.name}`}
+          aria-label={`نوع اتاق‌های ${hotelRateDisplayName(row.hotel)}`}
         >
           {allRooms.map((room) => (
             <label key={room.roomTypeId}>
