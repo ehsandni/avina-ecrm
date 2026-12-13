@@ -117,9 +117,8 @@ export function kualaPairGeneratorData(
     } else continue;
     const group = groups.get(rowKey) ?? {
       hotels: stays.map((stay, index) => {
-        const rating = rates.get(
-          quote.definition.rooms[order[index]!]!.rateId,
-        )?.starRating;
+        const rateId = quote.definition.rooms[order[index]!]?.rateId;
+        const rating = rateId ? rates.get(rateId)?.starRating : undefined;
         return {
           hotel: stay.hotelName,
           room: stay.roomTypeName,

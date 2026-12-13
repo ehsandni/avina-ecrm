@@ -406,19 +406,6 @@
   padding: 4px 7px;
 }
 
-.totalToggle {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.totalToggle input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  min-height: 18px;
-  padding: 0;
-  accent-color: var(--primary);
-}
 .totalRooms,
 .totalPrices {
   display: grid;

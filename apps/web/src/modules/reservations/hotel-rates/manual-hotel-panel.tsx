@@ -56,6 +56,7 @@ export function ManualHotelPanel({
   checkIn,
   checkOut,
   onValidityChange,
+  totalMode = null,
   hideSelector = false,
   canAddRoomType = false,
   disabled = false,
@@ -68,6 +69,7 @@ export function ManualHotelPanel({
   checkIn: string;
   checkOut: string;
   onValidityChange: (id: string, valid: boolean) => void;
+  totalMode?: boolean | null;
   hideSelector?: boolean;
   canAddRoomType?: boolean;
   disabled?: boolean;
@@ -90,6 +92,7 @@ export function ManualHotelPanel({
             <HotelCoefficients
               key={selected.hotel.id}
               row={selected}
+              totalMode={totalMode}
               onChange={(patch) => onChange(selected.hotel.id, patch)}
               checkIn={checkIn}
               checkOut={checkOut}
@@ -191,8 +194,15 @@ export function ManualHotelSelector({
   );
 }
 
+function hotelHasStayTotals(row: Pick<ManualHotelRow, 'roomRates'>) {
+  return row.roomRates.some((room) =>
+    room.occupancyRates?.some((rate) => rate.amountBasis === 'PERSON_STAY'),
+  );
+}
+
 export function HotelCoefficients({
   row,
+  totalMode: packageTotalMode = null,
   onChange,
   checkIn,
   checkOut,
@@ -202,6 +212,7 @@ export function HotelCoefficients({
   onAddRoomType,
 }: {
   row: ManualHotelRow;
+  totalMode?: boolean | null;
   onChange: (patch: Partial<ManualHotelRow>) => void;
   checkIn: string;
   checkOut: string;
@@ -270,11 +281,8 @@ export function HotelCoefficients({
   const [roomTypeName, setRoomTypeName] = useState('');
   const [addingRoomType, setAddingRoomType] = useState(false);
   const [roomTypeError, setRoomTypeError] = useState('');
-  const [totalMode, setTotalMode] = useState(() =>
-    row.roomRates.some((room) =>
-      room.occupancyRates?.some((rate) => rate.amountBasis === 'PERSON_STAY'),
-    ),
-  );
+  const [savedTotalMode] = useState(() => hotelHasStayTotals(row));
+  const totalMode = packageTotalMode ?? savedTotalMode;
   const [totalPrices, setTotalPrices] = useState<Record<string, TotalPrices>>(
     () =>
       Object.fromEntries(
@@ -358,7 +366,7 @@ export function HotelCoefficients({
     onChange({ selected: true, base: '1', roomRates: rooms });
   }
   const synchronize = useEffectEvent(() => {
-    if (!imported) update();
+    if (!imported || totalMode) update();
   });
   useEffect(() => {
     let active = true;
@@ -368,7 +376,7 @@ export function HotelCoefficients({
     return () => {
       active = false;
     };
-  }, [checkIn, checkOut, row.currency]);
+  }, [checkIn, checkOut, row.currency, totalMode]);
   function changeCombination(
     roomId: string,
     index: number,
@@ -474,26 +482,6 @@ export function HotelCoefficients({
           ]}
         />
       </div>
-      <label className={styles.totalToggle}>
-        <input
-          type="checkbox"
-          aria-label="توتال"
-          checked={totalMode}
-          disabled={disabled}
-          onChange={(event) => {
-            const checked = event.target.checked;
-            setTotalMode(checked);
-            update(
-              roomCombinations,
-              bases,
-              adjustments,
-              selectedRooms,
-              checked,
-            );
-          }}
-        />{' '}
-        توتال
-      </label>
       <div className={totalMode ? styles.totalRooms : styles.roomPairs}>
         <div
           className={styles.hotelChoices}
