@@ -75,6 +75,7 @@ const resources: Record<string, readonly MasterDataResource[]> = {
     'organizations',
     'cities',
   ],
+  'tour-definition': [...geography, 'airports', 'airlines', 'insurance-plans'],
   'ticket-catalog': [
     ...geography,
     'airports',

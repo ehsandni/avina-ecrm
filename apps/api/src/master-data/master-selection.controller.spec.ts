@@ -243,6 +243,32 @@ describe('consumer-scoped reference selection', () => {
       await get(`/master-data/selections/${workflow}/${resource}`).expect(403);
     },
   );
+  it('loads every Tour Definition lookup with only tour access', async () => {
+    actor.permissions = [
+      MANUAL_ACCESS_VERSION,
+      'ui.screen.ticket-catalog.tab.tours',
+      'ticket_catalog.tours.manage',
+      'ui.deny.ticket-catalog.home',
+    ];
+    list.mockResolvedValue({
+      data: [],
+      meta: { total: 0, page: 1, pageSize: 100 },
+    });
+    for (const resource of [
+      'cities',
+      'countries',
+      'airports',
+      'airlines',
+      'insurance-plans',
+    ])
+      await get('/master-data/selections/tour-definition/' + resource).expect(
+        200,
+      );
+    await get('/master-data/selections/tour-definition/hotels').expect(400);
+    await get('/master-data/selections/ticket-catalog/airlines').expect(403);
+    actor.permissions = [MANUAL_ACCESS_VERSION, 'ticket_catalog.tours.manage'];
+    await get('/master-data/selections/tour-definition/cities').expect(403);
+  });
   it('requires authentication, native authority, branch and an allowed consumer screen', async () => {
     await request(app.getHttpServer())
       .get('/master-data/selections/sales/cities')

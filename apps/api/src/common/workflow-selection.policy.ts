@@ -68,6 +68,14 @@ const workflows = {
       'procurement.quote.manage',
     ],
   },
+  'tour-definition': {
+    routes: ['/sales/tours'],
+    permissions: [
+      'ticket_catalog.tours.manage',
+      'ticket_catalog.manage',
+      'ticket_catalog.read',
+    ],
+  },
   'ticket-catalog': {
     routes: ['/ticket-management'],
     permissions: ['ticket_catalog.read', 'ticket_catalog.manage'],
