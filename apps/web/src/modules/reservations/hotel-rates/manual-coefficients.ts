@@ -21,8 +21,7 @@ export const defaultCombinations = (): Combination[] => [
     label: 'دو تخته',
     adults: 2,
     childAges: [],
-    coefficient: '1',
-    amountBasis: 'PERSON_NIGHT',
+    coefficient: '2',
   },
   {
     id: 'single',
@@ -30,7 +29,6 @@ export const defaultCombinations = (): Combination[] => [
     adults: 1,
     childAges: [],
     coefficient: '1.5',
-    amountBasis: 'PERSON_NIGHT',
   },
   {
     id: 'child-bed',
@@ -38,7 +36,6 @@ export const defaultCombinations = (): Combination[] => [
     adults: 0,
     childAges: [{ min: 6, maxExclusive: 12 }],
     coefficient: '0',
-    amountBasis: 'PERSON_NIGHT',
   },
   {
     id: 'extra-bed',
@@ -46,7 +43,6 @@ export const defaultCombinations = (): Combination[] => [
     adults: 3,
     childAges: [],
     coefficient: '',
-    amountBasis: 'PERSON_NIGHT',
   },
 ];
 
