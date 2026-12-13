@@ -18,6 +18,8 @@ import {
 } from '@nestjs/common';
 import {
   combinedRateEndDate,
+  hotelStayPriceKinds,
+  validCombinedPersonPrices,
   validHotelStay,
   type AuthenticatedActor,
   type CombinedHotelRatePackInputV1,
@@ -58,8 +60,18 @@ const itineraryInput = Joi.object<CombinedRateItineraryInputV1>({
       Joi.object({
         hotelIds: Joi.array().items(uuid).min(2).max(10).unique().required(),
         currencyCode: currency.required(),
-        total: total.required(),
-      }),
+        total,
+        personPrices: Joi.object(
+          Object.fromEntries(hotelStayPriceKinds.map((kind) => [kind, total])),
+        ),
+      })
+        .xor('total', 'personPrices')
+        .custom((rate, helpers) =>
+          !rate.personPrices ||
+          validCombinedPersonPrices(rate.personPrices, rate.currencyCode)
+            ? rate
+            : helpers.error('any.invalid'),
+        ),
     )
     .min(1)
     .max(100)

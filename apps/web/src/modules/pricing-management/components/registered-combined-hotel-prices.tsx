@@ -39,6 +39,34 @@ export function RegisteredCombinedHotelPrices({
       item.registeredRate?.version === batch.registeredHotelRates!.version,
   );
 
+  function toggle(index: number, checked: boolean) {
+    const rate = rates[index]!;
+    if (checked) {
+      const doubleIndex =
+        rate.kind && rate.kind !== 'DBL' && rate.kind !== 'SNG'
+          ? rates.findIndex(
+              (item) =>
+                item.hotelGroupId === rate.hotelGroupId && item.kind === 'DBL',
+            )
+          : -1;
+      const double = definitions[doubleIndex];
+      onChange([
+        ...value,
+        ...(double && !selected.has(double.id) ? [double] : []),
+        definitions[index]!,
+      ]);
+      return;
+    }
+    const removed = new Set([rate.id]);
+    if (rate.kind === 'DBL') {
+      for (const item of rates) {
+        if (item.hotelGroupId === rate.hotelGroupId && item.kind !== 'SNG')
+          removed.add(item.id);
+      }
+    }
+    onChange(value.filter((item) => !removed.has(item.id)));
+  }
+
   function adjust() {
     try {
       const next = value.map((definition) => {
@@ -161,24 +189,26 @@ export function RegisteredCombinedHotelPrices({
               const hotelNames = rate.stays
                 .map((stay) => stay.hotelName)
                 .join(' / ');
+              const label = rate.kind
+                ? hotelNames + ' · ' + rate.kind
+                : hotelNames;
               return (
                 <tr key={rate.id} className="border-t">
                   <td className="p-3">
                     <input
                       type="checkbox"
                       checked={Boolean(definition)}
-                      aria-label={hotelNames}
+                      aria-label={label}
                       disabled={!currentVersion}
-                      onChange={(event) =>
-                        onChange(
-                          event.target.checked
-                            ? [...value, definitions[index]!]
-                            : value.filter((item) => item.id !== rate.id),
-                        )
-                      }
+                      onChange={(event) => toggle(index, event.target.checked)}
                     />
                   </td>
                   <td className="p-3">
+                    {rate.kind && (
+                      <strong>
+                        <bdi>{rate.kind}</bdi> · مبلغ هر نفر برای کل اقامت
+                      </strong>
+                    )}
                     {rate.stays.map((stay) => (
                       <div key={stay.cityId}>
                         {stay.hotelName} ·{' '}
@@ -195,7 +225,7 @@ export function RegisteredCombinedHotelPrices({
                   </td>
                   <td className="min-w-40 p-3">
                     <MoneyInput
-                      aria-label={'فروش ' + hotelNames}
+                      aria-label={'فروش ' + label}
                       maxWholeDigits={15}
                       value={definition?.sales?.[0]?.amount ?? rate.total}
                       disabled={!definition || !currentVersion}

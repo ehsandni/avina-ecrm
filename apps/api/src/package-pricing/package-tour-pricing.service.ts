@@ -42,6 +42,7 @@ import {
   packageRoomCode,
   packageChildFare,
   childTariffBaseBoard,
+  hotelChildBed,
   packageTourSelectionBatch,
   matchingPublishedRooms,
   publishedSaleTotals,
@@ -402,13 +403,16 @@ export class PackageTourPricingService {
         : []) as unknown as CombinedHotelQuoteV1[];
       const combinedPrices = combinedQuotes.map((q) => ({
         hotelRateId:
-          q.definition.registeredRate?.rateId ?? q.definition.rooms[0]!.rateId,
+          (q.kind ? q.definition.hotelGroupId : undefined) ??
+          q.definition.registeredRate?.rateId ??
+          q.definition.rooms[0]!.rateId,
         roomCode: q.roomCode,
         roomTypeName: q.stays.map((s) => s.roomTypeName).join(' / '),
         currencyAmounts: q.prices.map((p) => ({
           currencyCode: p.currencyCode,
           sale: p.amount,
           priceBasis: 'HOTEL_ONLY',
+          ...(q.kind ? { childFare: hotelChildBed(q.kind) } : {}),
         })),
       }));
       const hotelOnlyDoubles = new Set<string>();
@@ -626,11 +630,29 @@ export class PackageTourPricingService {
           prices,
         };
         if (identity.adults === 0) {
+          const roomCode = packageRoomCode({ ...identity, adults: 2 });
           supplements.push({
             group,
             sale: {
               ...sale,
-              roomCode: packageRoomCode({ ...identity, adults: 2 }),
+              roomCode: combination
+                ? JSON.stringify({
+                    ...JSON.parse(sale.roomCode),
+                    identity: roomCode,
+                  })
+                : roomCode,
+              ...(combination
+                ? {
+                    stays: combination.stays.map((stay) => ({
+                      ...stay,
+                      roomCode: packageRoomCode({
+                        ...identity,
+                        roomTypeId: stay.roomTypeId,
+                        adults: 2,
+                      }),
+                    })),
+                  }
+                : {}),
             },
           });
         } else {

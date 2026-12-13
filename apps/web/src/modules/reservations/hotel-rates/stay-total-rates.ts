@@ -1,15 +1,13 @@
-import type { HotelOccupancyRateV1 } from '@nora/contracts';
+import {
+  hotelStayPriceAdults,
+  hotelStayPriceChildAges,
+  hotelStayPriceKinds,
+  type HotelOccupancyRateV1,
+  type HotelStayPersonPrices,
+} from '@nora/contracts';
 
-export const totalColumns = [
-  'DBL',
-  'SNG',
-  'EXT ADL',
-  'CHD WB',
-  'CHD NB',
-] as const;
-export type TotalPrices = Partial<
-  Record<(typeof totalColumns)[number], string>
->;
+export const totalColumns = hotelStayPriceKinds;
+export type TotalPrices = HotelStayPersonPrices;
 
 export function buildStayTotals(
   prices: TotalPrices,
@@ -27,19 +25,10 @@ export function buildStayTotals(
       (currencyCode === 'IRR' && !Number.isInteger(Number(amount)))
     )
       return null;
-    const adults = { DBL: 2, SNG: 1, 'EXT ADL': 3, 'CHD WB': 0, 'CHD NB': 0 }[
-      composition
-    ];
-    const childAges =
-      composition === 'CHD WB'
-        ? [{ min: 6, maxExclusive: 12 }]
-        : composition === 'CHD NB'
-          ? [{ min: 2, maxExclusive: 6 }]
-          : [];
     rates.push({
       composition,
-      adults,
-      childAges,
+      adults: hotelStayPriceAdults[composition],
+      childAges: hotelStayPriceChildAges(composition),
       amount,
       board: '',
       currencyCode,

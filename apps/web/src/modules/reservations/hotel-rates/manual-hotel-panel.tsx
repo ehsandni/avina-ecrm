@@ -690,6 +690,9 @@ export function HotelCoefficients({
               return (
                 <section key={room.roomTypeId} className={styles.roomCard}>
                   <h3>{room.roomTypeName}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    مبلغ هر نفر برای کل اقامت
+                  </p>
                   <div className={styles.totalPrices} dir="ltr">
                     {totalColumns.map((column) => (
                       <label key={column}>

@@ -1,3 +1,7 @@
+## COMBINED-HOTEL-PERSON-STAY-1213 / PC-A
+
+Reserve combined hotel purchase rates, registered package pricing and publication, Total form labels and focused regressions. Use the existing versioned purchase JSON and retain historical two-person totals. User authorizes develop merge and production deployment after checks.
+
 ## TOUR-DEFINITION-ACCESS-1213 / PC-A
 
 Scope: Tour Definition read-only lookups, branch references, ticket search and focused regressions. Reserve the shared workflow policy and selection directory for the additive consumer context. User authorizes develop merge and Avina deployment.

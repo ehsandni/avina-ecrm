@@ -117,7 +117,17 @@ it('stores the total per pair, validates hotels against the correct city and rep
     })),
     rates: [
       { hotelIds: [id(5), id(6), id(9)], currencyCode: 'USD', total: '780.25' },
-      { hotelIds: [id(5), id(7), id(9)], currencyCode: 'EUR', total: '865.00' },
+      {
+        hotelIds: [id(5), id(7), id(9)],
+        currencyCode: 'EUR',
+        personPrices: {
+          DBL: '100',
+          SNG: '130',
+          'EXT ADL': '55',
+          'CHD WB': '40',
+          'CHD NB': '0',
+        },
+      },
     ],
   };
   await expect(
@@ -128,6 +138,9 @@ it('stores the total per pair, validates hotels against the correct city and rep
   ).rejects.toMatchObject({ status: 400 });
   saved = undefined;
   const updated = await service.save(actor, modern);
+  expect(updated.itinerary?.rates[1]?.personPrices).toEqual(
+    modern.rates[1]?.personPrices,
+  );
   expect(updated.checkOut).toBe('2032-03-04');
   expect(updated.itinerary?.destinations.map(({ nights }) => nights)).toEqual([
     1, 2, 3,

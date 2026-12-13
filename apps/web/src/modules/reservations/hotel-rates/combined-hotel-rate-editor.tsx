@@ -5,6 +5,8 @@ import {
   combinedRateEndDate,
   type CombinedRateItineraryInputV1,
   type CombinedRateRowV1,
+  hotelStayPriceKinds,
+  validCombinedPersonPrices,
   type CombinedHotelRatePackV1,
   type LoginResponse,
 } from '@nora/contracts';
@@ -29,9 +31,10 @@ import {
 } from './combined-rate-destination';
 import { CombinedRatePackPicker } from './combined-rate-pack-picker';
 const blankDestination = { countryId: '', cityId: '', nights: 1 };
-type RateRow = CombinedRateRowV1 & { key: string };
+type RateRow = CombinedRateRowV1 & { key: string; total: string };
 const withKey = (rate: CombinedRateRowV1): RateRow => ({
   ...rate,
+  total: rate.total ?? '',
   key: browserRandomUuid(),
 });
 type Currency = Awaited<
@@ -172,7 +175,12 @@ export function CombinedHotelRateEditor({
         setRows([
           ...existing,
           ...added.map(({ hotelIds }) =>
-            withKey({ hotelIds, currencyCode, total: '' }),
+            withKey({
+              hotelIds,
+              currencyCode,
+              total: '',
+              personPrices: {},
+            }),
           ),
         ]);
       setNotice(
@@ -201,8 +209,8 @@ export function CombinedHotelRateEditor({
     setCheckIn(pack.checkIn);
     setCurrencyCode(pack.currencyCode);
     setRows(
-      rates.map(({ hotelIds, currencyCode, total }) =>
-        withKey({ hotelIds, currencyCode, total }),
+      rates.map(({ hotelIds, currencyCode, ...rate }) =>
+        withKey({ hotelIds, currencyCode, ...rate }),
       ),
     );
     setSaved({ id: pack.id, version: pack.version });
@@ -219,11 +227,21 @@ export function CombinedHotelRateEditor({
     if (!canWrite || busy || !branchId) return;
     setError('');
     setNotice('');
-    const rates = rows.map(({ hotelIds, currencyCode, total }) => ({
-      hotelIds,
-      currencyCode,
-      total,
-    }));
+    const rates = rows.map<CombinedRateRowV1>(
+      ({ hotelIds, currencyCode, total, personPrices }) => ({
+        hotelIds,
+        currencyCode,
+        ...(personPrices
+          ? {
+              personPrices: Object.fromEntries(
+                Object.entries(personPrices).filter(
+                  ([, value]) => value !== '',
+                ),
+              ),
+            }
+          : { total }),
+      }),
+    );
     if (
       !hasRoute ||
       !checkOut ||
@@ -232,7 +250,9 @@ export function CombinedHotelRateEditor({
       rates.some(
         (rate) =>
           !rate.currencyCode ||
-          !/^\d{1,15}(?:\.\d{1,2})?$/.test(rate.total) ||
+          (rate.personPrices
+            ? !validCombinedPersonPrices(rate.personPrices, rate.currencyCode)
+            : !/^\d{1,15}(?:\.\d{1,2})?$/.test(rate.total ?? '')) ||
           rate.hotelIds.some(
             (id, index) => !hotels[index]?.some((hotel) => hotel.id === id),
           ),
@@ -362,6 +382,7 @@ export function CombinedHotelRateEditor({
                       current.map((row) => ({
                         ...row,
                         total: '',
+                        personPrices: {},
                         hotelIds: row.hotelIds.map((id, i) =>
                           i === index ? '' : id,
                         ),
@@ -401,6 +422,7 @@ export function CombinedHotelRateEditor({
                         current.map((row) => ({
                           ...row,
                           total: '',
+                          personPrices: {},
                           hotelIds: row.hotelIds.filter((_, i) => index !== i),
                         })),
                       );
@@ -424,6 +446,7 @@ export function CombinedHotelRateEditor({
                 current.map((row) => ({
                   ...row,
                   total: '',
+                  personPrices: {},
                   hotelIds: [...row.hotelIds, ''],
                 })),
               );
@@ -463,6 +486,7 @@ export function CombinedHotelRateEditor({
                   hotelIds: destinations.map(() => ''),
                   currencyCode,
                   total: '',
+                  personPrices: {},
                 }),
               ])
             }
@@ -512,6 +536,7 @@ export function CombinedHotelRateEditor({
                             i === index ? event.target.value : id,
                           ),
                           total: '',
+                          personPrices: {},
                         })
                       }
                     >
@@ -529,7 +554,11 @@ export function CombinedHotelRateEditor({
                   <NativeSearchSelect
                     value={row.currencyCode}
                     onChange={(event) =>
-                      update({ currencyCode: event.target.value, total: '' })
+                      update({
+                        currencyCode: event.target.value,
+                        total: '',
+                        personPrices: {},
+                      })
                     }
                   >
                     {currencies.map(({ code, name }) => (
@@ -539,15 +568,54 @@ export function CombinedHotelRateEditor({
                     ))}
                   </NativeSearchSelect>
                 </label>
-                <label className="grid gap-1 text-sm">
-                  قیمت کل اقامت برای دو نفر
-                  <MoneyInput
-                    maxWholeDigits={15}
-                    value={row.total}
-                    onValueChange={(total) => update({ total })}
-                  />
-                </label>
               </div>
+              {!row.personPrices ? (
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="grid gap-1 text-sm">
+                    قیمت کل اقامت برای دو نفر
+                    <MoneyInput
+                      maxWholeDigits={15}
+                      value={row.total}
+                      onValueChange={(total) => update({ total })}
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => update({ total: '', personPrices: {} })}
+                  >
+                    ورود نرخ هر نفر
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    مبلغ هر نفر برای کل اقامت
+                  </p>
+                  <div
+                    dir="ltr"
+                    className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+                  >
+                    {hotelStayPriceKinds.map((kind) => (
+                      <label key={kind} className="grid gap-1 text-sm">
+                        {kind}
+                        <MoneyInput
+                          maxWholeDigits={15}
+                          value={row.personPrices?.[kind] ?? ''}
+                          onValueChange={(value) =>
+                            update({
+                              personPrices: {
+                                ...row.personPrices,
+                                [kind]: value,
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div>
                 <Button
                   type="button"
