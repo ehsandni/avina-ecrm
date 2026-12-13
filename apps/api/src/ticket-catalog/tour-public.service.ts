@@ -804,6 +804,28 @@ export class TourPublicService {
           throw new BadRequestException(
             'بلیت برگشت باید از مقصد و در روز پایان تور باشد.',
           );
+        // The package row lock also serializes distinct request keys/users.
+        // A request key prevents retries; it is not the identity of a departure.
+        const duplicate = await tx.tourDeparture.findFirst({
+          where: {
+            branchId,
+            packageId: input.packageId,
+            startsOn: new Date(input.startsOn),
+            endsOn: new Date(input.endsOn),
+            outboundOfferId: input.outboundOfferId,
+            returnOfferId: input.returnOfferId ?? null,
+            isDeleted: false,
+            OR: [
+              { createdByUserId: { not: actor.userId } },
+              { createKey: { not: key! } },
+            ],
+          },
+          select: { id: true },
+        });
+        if (duplicate)
+          throw new ConflictException(
+            'این نوبت تور با همین تاریخ و بلیت‌ها قبلاً ثبت شده است.',
+          );
         return tx.tourDeparture.upsert({
           where,
           update: {},

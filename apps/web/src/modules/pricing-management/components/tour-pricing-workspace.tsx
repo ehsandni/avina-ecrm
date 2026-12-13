@@ -1,4 +1,5 @@
 'use client';
+import { tourDepartureOptions } from '../model/tour-departure-options';
 import { CombinedHotelPackages } from './combined-hotel-packages';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
 import { CopyCombinedHotelPackages } from './copy-combined-hotel-packages';
@@ -420,8 +421,9 @@ export function TourPricingWorkspace() {
       ),
     [tours],
   );
-  const departuresForPackage = tours.filter(
-    (item) => item.package.id === tourPackageId,
+  const departuresForPackage = tourDepartureOptions(
+    tours.filter((item) => item.package.id === tourPackageId),
+    tourId,
   );
 
   const batch: PackageTourHotelPurchaseBatchV1 | undefined = useMemo(
