@@ -492,16 +492,7 @@ export function TourPricingWorkspace() {
       });
       const adjustedPrices = withOverrides
         ? rawPrices.map((price) =>
-            applyPackageRoomSales(
-              price,
-              roomSaleOverrides.filter((s) =>
-                selectedRoomKeys.includes(
-                  compositionSelectionKey(s.hotelRateId, s.roomCode),
-                ),
-              ),
-              'percent',
-              '0',
-            ),
+            applyPackageRoomSales(price, roomSaleOverrides, 'percent', '0'),
           )
         : rawPrices;
       const prices = convertToRial
@@ -509,16 +500,7 @@ export function TourPricingWorkspace() {
         : adjustedPrices;
       return withOverrides
         ? prices.map((price) =>
-            applyPackageRoomSales(
-              price,
-              roomSaleOverrides.filter((sale) =>
-                selectedRoomKeys.includes(
-                  compositionSelectionKey(sale.hotelRateId, sale.roomCode),
-                ),
-              ),
-              'percent',
-              '0',
-            ),
+            applyPackageRoomSales(price, roomSaleOverrides, 'percent', '0'),
           )
         : prices;
     } catch {
@@ -569,7 +551,7 @@ export function TourPricingWorkspace() {
     ? !!combinationError || invalidFields
     : !!conversionError ||
       invalidFields ||
-      !selectedRoomKeys.length ||
+      !selectedHotelRateIds.length ||
       selectedHotelRateIds.some(
         (id) => !batch?.rows.some((row) => row.id === id),
       ) ||
@@ -670,10 +652,19 @@ export function TourPricingWorkspace() {
       publicationId: publication.id,
     });
   })();
+  const publicationRoomKeys = combined
+    ? []
+    : (batch?.rows ?? [])
+        .filter((row) => selectedHotelRateIds.includes(row.id))
+        .flatMap((row) =>
+          tablePrices(row, false).map((price) =>
+            compositionSelectionKey(row.id, price.roomCode),
+          ),
+        );
   const unsaved = tourDraftChanged(draft, {
     hotelCombinations,
     convertToRial,
-    selectedRoomKeys,
+    selectedRoomKeys: publicationRoomKeys,
     roomSaleOverrides,
     selectedHotelRateIds,
     priceFields,
@@ -727,26 +718,12 @@ export function TourPricingWorkspace() {
           priceFields,
           ...(combined ? { hotelCombinations } : {}),
           selectedHotelRateIds: combined ? [] : selectedHotelRateIds,
-          selectedRoomKeys: combined
-            ? []
-            : selectedRoomKeys.filter((key) =>
-                batch.rows.some(
-                  (row) =>
-                    selectedHotelRateIds.includes(row.id) &&
-                    tablePrices(row, false).some(
-                      (price) =>
-                        compositionSelectionKey(row.id, price.roomCode) === key,
-                    ),
-                ),
-              ),
+          selectedRoomKeys: publicationRoomKeys,
           roomSaleOverrides: combined
             ? []
             : roomSaleOverrides.filter(
                 (item) =>
                   selectedHotelRateIds.includes(item.hotelRateId) &&
-                  selectedRoomKeys.includes(
-                    compositionSelectionKey(item.hotelRateId, item.roomCode),
-                  ) &&
                   batch.rows.some(
                     (row) =>
                       row.id === item.hotelRateId &&

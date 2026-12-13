@@ -44,7 +44,6 @@ export function packageGeneratorData(
     grid.destinationName ?? grid.tour.package.name,
   );
   if (
-    (template === 'antalya-niyayesh' || template === 'kuala-niyayesh') &&
     !publication.hotelCombinations?.length &&
     publication.roomPrices.some((price) => packageRoomIdentity(price.roomCode))
   )
@@ -91,8 +90,6 @@ export function packageGeneratorData(
   }
   if (!publication.selectedHotelRateIds?.length)
     throw Error('هتلی برای خروجی انتخاب نشده است.');
-  if (publication.roomPrices.some((p) => packageRoomIdentity(p.roomCode)))
-    return compositionGeneratorData(grid, batch, publication);
   return {
     ...(template === 'kuala-niyayesh'
       ? {
@@ -104,13 +101,13 @@ export function packageGeneratorData(
             grid.tour.outbound,
             grid.tour.returning,
           ),
-          airline:
-            grid.tour.outbound.carrierName ||
-            grid.tour.package.details?.airlineName ||
-            '',
         }
       : {}),
     priceFields: tourPriceFields(publication),
+    airline:
+      grid.tour.outbound?.carrierName ||
+      grid.tour.package.details?.airlineName ||
+      '',
     sourceId: publication.id,
     title:
       template === 'kuala-niyayesh'
@@ -264,6 +261,10 @@ function compositionGeneratorData(
     ]
       .filter(Boolean)
       .join('\n'),
+    airline:
+      grid.tour.outbound?.carrierName ||
+      grid.tour.package.details?.airlineName ||
+      '',
     sourceId: publication.id,
     title: grid.destinationName ?? grid.tour.package.name,
     date: grid.tour.startsOn + ' — ' + grid.tour.endsOn,

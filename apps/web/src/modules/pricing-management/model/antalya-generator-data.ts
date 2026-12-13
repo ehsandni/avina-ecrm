@@ -11,6 +11,26 @@ import {
   type PackageTourPublicationV1,
 } from '@nora/contracts';
 
+function antalyaArea(row: PackageTourHotelPurchaseBatchV1['rows'][number]) {
+  const regions = [
+    ['Kemer', /\bkemer\b|کمر|کِمِر/iu],
+    ['Lara', /\blara\b|لارا/iu],
+    ['Belek', /\bbelek\b|بلک/iu],
+    ['Kundu', /\bkundu\b|کوندو/iu],
+    ['Side', /\bside\b|سیده/iu],
+    ['Alanya', /\balanya\b|آلانیا/iu],
+    ['Beldibi', /\bbeldibi\b|بلدیبی/iu],
+    ['Göynük', /\bg[öo]yn[üu]k\b|گوینوک/iu],
+    ['Tekirova', /\btekirova\b|تکیرووا/iu],
+  ] as const;
+  const source = row.sourceDestination?.trim() ?? '';
+  for (const text of [source, row.hotelAddress ?? '', row.hotelName]) {
+    const region = regions.find(([, pattern]) => pattern.test(text));
+    if (region) return region[0];
+  }
+  return /^(?:antalya|[اآ]نتالیا)$/iu.test(source) ? '' : source;
+}
+
 type Parts = { currencyCode: string; amount: string }[];
 export function posterNoBedRate(fields: ReturnType<typeof tourPriceFields>) {
   const field = fields.find((item) => item.kind === 'childNoBed');
@@ -81,9 +101,10 @@ export function antalyaGeneratorData(
   grid: PackageTourCostGridV1,
   batch: PackageTourHotelPurchaseBatchV1,
   publication: PackageTourPublicationV1,
-  template: 'antalya-niyayesh' | 'kuala-niyayesh' = 'antalya-niyayesh',
+  template = 'antalya-niyayesh',
 ) {
   const kuala = template === 'kuala-niyayesh';
+  const antalya = template === 'antalya-niyayesh';
   const fields = tourPriceFields(publication),
     values = tourPriceFieldValues(fields);
   const groups = new Map<
@@ -129,7 +150,7 @@ export function antalyaGeneratorData(
       amount: part.sale,
     }));
     if (
-      !kuala &&
+      antalya &&
       price.currencyAmounts.every((part) => part.priceBasis === 'HOTEL_ONLY')
     ) {
       const airfare = calculateTourRoom({
@@ -159,7 +180,7 @@ export function antalyaGeneratorData(
           currencyCode: values.businessUpliftCurrencyCode,
         },
         businessCabin:
-          grid.tour.outbound.cabinClassCode === 'BUSINESS' ||
+          grid.tour.outbound?.cabinClassCode === 'BUSINESS' ||
           grid.tour.returning?.cabinClassCode === 'BUSINESS',
         commissionPercent: '0',
         adjustment: { mode: 'percent', direction: 'increase', value: '0' },
@@ -185,6 +206,13 @@ export function antalyaGeneratorData(
       .filter((e) => e.room.adults === 2 && !e.room.childAges.length)
       .map((e) => [e.key, e]),
   );
+  type PriceGroup = NonNullable<ReturnType<typeof groups.get>>;
+  const alternateChildRates: {
+    key: string;
+    kind: string;
+    hotel: PriceGroup['hotels'][number];
+    amounts: Parts;
+  }[] = [];
   for (const entry of entries) {
     const { price, room, row, key, fare, parts } = entry;
     const base = doubles.get(key);
@@ -219,7 +247,7 @@ export function antalyaGeneratorData(
       hotels: [
         {
           hotel: row.hotelName,
-          city: row.sourceDestination ?? '',
+          city: antalya ? antalyaArea(row) : (row.sourceDestination ?? ''),
           stars:
             (kuala
               ? (price.board || room.board)
@@ -236,15 +264,38 @@ export function antalyaGeneratorData(
       ],
       prices: {},
     };
-    if (group.prices[kind])
-      throw Error('برای خروجی، یک ردهٔ سنی کودک برای هر نوع تخت انتخاب کنید.');
+    if (group.prices[kind]) {
+      if (JSON.stringify(group.prices[kind].parts) === JSON.stringify(amounts))
+        continue;
+      const age = room.childAges[0];
+      if (!age)
+        throw Error('برای این هتل بیش از یک نرخ با ترکیب یکسان ثبت شده است.');
+      const hotel = group.hotels[0]!;
+      const range = `${age.min}–<${age.maxExclusive}`;
+      alternateChildRates.push({
+        key,
+        kind,
+        amounts,
+        hotel: { ...hotel, hotel: `${hotel.hotel} (${range})` },
+      });
+      continue;
+    }
     group.prices[kind] = { parts: amounts };
     groups.set(key, group);
   }
+  const outputGroups = [...groups].flatMap(([key, group]) => [
+    group,
+    ...alternateChildRates
+      .filter((rate) => rate.key === key)
+      .map((rate) => ({
+        hotels: [rate.hotel],
+        prices: { ...group.prices, [rate.kind]: { parts: rate.amounts } },
+      })),
+  ]);
   if (!groups.size)
     throw Error('قیمت فروش معتبر و منتشرشده برای بنر وجود ندارد.');
   const noBed = kuala ? posterNoBedRate(fields) : undefined;
-  if (noBed) for (const group of groups.values()) group.prices.small ??= noBed;
+  if (noBed) for (const group of outputGroups) group.prices.small ??= noBed;
   const priceKeys = [
     'double',
     'single',
@@ -252,30 +303,42 @@ export function antalyaGeneratorData(
     'child',
     'small',
     'infant',
-  ].filter((key) => [...groups.values()].some((group) => group.prices[key]));
+  ].filter((key) => outputGroups.some((group) => group.prices[key]));
   return {
     version: 3 as const,
     template,
-    tableOutput: true,
+    tableOutput: antalya || kuala,
+    showNoBedInTable: antalya,
     priceKeys,
     bannerPriceKey: priceKeys[0]!,
     sourceId: publication.id,
-    title: kuala ? 'کوالالامپور' : 'آنتالیا',
+    title: antalya
+      ? 'آنتالیا'
+      : kuala
+        ? 'کوالالامپور'
+        : (grid.destinationName ?? grid.tour.package.name),
     date: grid.tour.startsOn + ' — ' + grid.tour.endsOn,
     duration: grid.nights + ' شب',
     services: grid.tour.package.details?.services ?? '',
-    notes: '',
+    notes:
+      antalya || kuala
+        ? ''
+        : [
+            grid.tour.package.details?.description,
+            grid.tour.package.details?.requiredDocuments,
+            grid.tour.package.details?.refundRules,
+            grid.tour.package.details?.installmentTerms,
+          ]
+            .filter(Boolean)
+            .join('\n'),
     adjustments: antalyaFlightSchedule(grid.tour.outbound, grid.tour.returning),
-    ...(kuala
-      ? {
-          airline:
-            grid.tour.outbound.carrierName ||
-            grid.tour.package.details?.airlineName ||
-            '',
-        }
-      : {}),
+    airline:
+      grid.tour.outbound?.carrierName ||
+      grid.tour.package.details?.airlineName ||
+      '',
     priceFields: fields.filter(
       (field) =>
+        (!antalya && !kuala) ||
         field.kind === 'commission' ||
         (kuala && ['adultFlight', 'childFlight'].includes(field.kind)) ||
         (field.kind === 'infantFlight' &&
@@ -284,6 +347,6 @@ export function antalyaGeneratorData(
           field.currencyCode === 'IRR' &&
           /[1-9]/.test(field.amount)),
     ),
-    groups: [...groups.values()],
+    groups: outputGroups,
   };
 }

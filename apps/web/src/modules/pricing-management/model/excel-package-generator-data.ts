@@ -100,15 +100,11 @@ export function excelPackageGeneratorData(
           ),
         }
       : {}),
-    ...(kuala
-      ? {
-          airline:
-            first.flightSchedule?.outbound.carrierName ||
-            departure?.outbound.carrierName ||
-            tour.details?.airlineName ||
-            '',
-        }
-      : {}),
+    airline:
+      first.flightSchedule?.outbound.carrierName ||
+      departure?.outbound.carrierName ||
+      tour.details?.airlineName ||
+      '',
     notes: [
       tour.details?.description,
       tour.details?.requiredDocuments,

@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDisplayLanguage } from '@/i18n/locale-context';
 
+import { getPublicApiBaseUrl } from '@/lib/environment';
+import { readTicketAirlineMarks } from '@/modules/ticket-catalog/public/airline-marks';
 import { Skeleton } from '@/components/ui/surfaces';
 import type { PackageGeneratorData } from '../model/package-generator-data';
 import type { ExcelPackageGeneratorData } from '../model/excel-package-generator-data';
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-brand-png-1212';
+  '/package-generator/index.html?v=rubi-poster-fares-1213';
 
 export function SourcePackageGenerator({
   importData,
@@ -17,11 +19,44 @@ export function SourcePackageGenerator({
   const [loaded, setLoaded] = useState(false);
   const language = useDisplayLanguage();
   const frame = useRef<HTMLIFrameElement>(null);
+  const airline = importData?.airline;
+  const [airlineMark, setAirlineMark] = useState<{
+    name: string;
+    logo?: string | undefined;
+  }>();
+  useEffect(() => {
+    const base = getPublicApiBaseUrl();
+    if (!airline || !base) return;
+    let active = true;
+    void readTicketAirlineMarks([airline], (path) =>
+      fetch(
+        base + path.replace('/master-data/', '/master-data/selections/sales/'),
+        {
+          credentials: 'include',
+          cache: 'no-store',
+        },
+      ),
+    ).then((marks) => {
+      if (active)
+        setAirlineMark({ name: airline, logo: marks[airline]?.logoDataUrl });
+    });
+    return () => {
+      active = false;
+    };
+  }, [airline]);
   useEffect(() => {
     const send = () => {
       if (importData)
         frame.current?.contentWindow?.postMessage(
-          { type: 'rubi-package-pricing', data: importData },
+          {
+            type: 'rubi-package-pricing',
+            data: {
+              ...importData,
+              ...(airlineMark?.name === airline && airlineMark?.logo
+                ? { airlineLogo: airlineMark.logo }
+                : {}),
+            },
+          },
           window.location.origin,
         );
     };
@@ -36,7 +71,7 @@ export function SourcePackageGenerator({
     window.addEventListener('message', ready);
     if (loaded) send();
     return () => window.removeEventListener('message', ready);
-  }, [importData, loaded]);
+  }, [importData, loaded, airline, airlineMark]);
   useEffect(() => {
     if (loaded)
       frame.current?.contentWindow?.postMessage(

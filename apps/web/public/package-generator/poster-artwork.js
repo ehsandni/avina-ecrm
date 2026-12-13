@@ -25,6 +25,14 @@
   };
   const digits = (amount) => amount.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
+  const roundedCardMoney = (card) => {
+    const { value, unit } = cardMoney(card);
+    const [whole, fraction] = value.split('٫');
+    return { value: fraction && /[1-9]/.test(fraction) && unit !== '٪'
+      ? digits(String(BigInt(whole.replaceAll('.', '')) + 1n))
+      : value, unit };
+  };
+
   function crops(profile, holes) {
     const stops = [...new Set([0, profile.height, ...holes.flatMap(([, y, , h]) => [y, y + h])])].sort((a, b) => a - b);
     const layers = [];
@@ -41,7 +49,7 @@
   }
 
   const money = (cards, key, box, separator = '.', format = (value) => value) => {
-    const {value, unit} = cardMoney(cards[key]);
+    const {value, unit} = roundedCardMoney(cards[key]);
     return place('poster-money poster-' + key + ' value-' + key, box, '<b>' + esc(format(value.replaceAll('.', separator))) + '</b><small>' + esc(unit) + '</small>');
   };
   function legs(date, schedule) {
@@ -89,5 +97,5 @@
       context.restore();
     };
   };
-  window.PackagePosterArtwork = { dateSlot, nightsAndDays, cardMoney, crops, money, legs, captureServices };
+  window.PackagePosterArtwork = { dateSlot, nightsAndDays, cardMoney, roundedCardMoney, crops, money, legs, captureServices };
 })();

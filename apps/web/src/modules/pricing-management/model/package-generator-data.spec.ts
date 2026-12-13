@@ -165,8 +165,18 @@ describe('published package generator transfer', () => {
     const context: { priceText?: (value: unknown) => string } = {};
     runInNewContext(fn, context);
     expect(context.priceText!(normalized.groups[0]!.prices.double)).toBe(
-      '9,007,199,254,740,993 ﷼ + 123.45 $',
+      '9,007,199,254,740,993 ﷼ + 124 $',
     );
+    data.groups[0]!.prices.double!.parts.push({
+      amount: '0.00',
+      currencyCode: 'EUR',
+    });
+    expect(
+      context.priceText!(bridge.normalize(data).groups[0]!.prices.double),
+    ).toBe('9,007,199,254,740,993 ﷼ + 124 $');
+    data.groups[0]!.prices.double!.parts.at(-1)!.amount = '20.00';
+    expect(() => bridge.normalize(data)).toThrow('فقط یک ارز خارجی');
+    data.groups[0]!.prices.double!.parts.pop();
     data.groups[0]!.prices.double!.parts[0]!.amount = '-1';
     expect(() => window.PackagePricingBridge!.normalize(data)).toThrow();
   });

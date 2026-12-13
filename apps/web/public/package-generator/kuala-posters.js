@@ -77,18 +77,18 @@
   const jOut = [232, 1197, 263, 35];
   const jBack = [232, 1272, 263, 35];
 
-  niyayesh.artworkLayers = ({ title, edits }) => withPaper(niyayesh, [
+  niyayesh.artworkLayers = ({ title, edits, airlineBox }) => withPaper(niyayesh, [
     niyayesh.body,
-    ...(title ? [niyayesh.titleBox] : []), ...edits.filter(Array.isArray),
+    ...(title ? [niyayesh.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ], {
     'kuala-top-paper': [niyayesh.date, [185, 353, 106, 5], niyayesh.durationBox, nAirline],
     'kuala-money-paper': Object.values(nMoney),
     'kuala-services-paper': [niyayesh.servicesBox],
   });
-  jahan.artworkLayers = ({ title, edits }) => crops(jahan, [
+  jahan.artworkLayers = ({ title, edits, airlineBox }) => crops(jahan, [
     jahan.body, jDate, jBand, jOut, jBack, ...Object.values(jMoney),
     [555, 1203, 428, 32], [555, 1235, 499, 67],
-    ...(title ? [jahan.titleBox] : []), ...edits.filter(Array.isArray),
+    ...(title ? [jahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ]);
 
   const withServiceLabel = (value) => value ? 'خدمات: ' + value : '';
@@ -154,18 +154,18 @@
   const cjMoney = { infant: [157, 1032, 198, 59], adult: [383, 1032, 198, 59], childFlight: [613, 1032, 198, 59], commission: [840, 1032, 200, 59] };
   const cjBand = [228, 1124, 606, 60];
 
-  combinedNiayesh.artworkLayers = ({ title, edits }) => withPaper(combinedNiayesh, [
+  combinedNiayesh.artworkLayers = ({ title, edits, airlineBox }) => withPaper(combinedNiayesh, [
     combinedNiayesh.body,
-    ...(title ? [combinedNiayesh.titleBox] : []), ...edits.filter(Array.isArray),
+    ...(title ? [combinedNiayesh.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ], {
     'kuala-top-paper': [combinedNiayesh.date, [649, 317, 322, 46], cnAirline],
     'kuala-money-paper': Object.values(cnMoney),
     'kuala-services-paper': [combinedNiayesh.servicesBox],
   });
-  combinedJahan.artworkLayers = ({ title, edits }) => crops(combinedJahan, [
+  combinedJahan.artworkLayers = ({ title, edits, airlineBox }) => crops(combinedJahan, [
     combinedJahan.body, combinedJahan.date, cjBand, ...Object.values(cjMoney),
     combinedJahan.servicesBox,
-    ...(title ? [combinedJahan.titleBox] : []), ...edits.filter(Array.isArray),
+    ...(title ? [combinedJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ]);
   combinedNiayesh.footer = (values, _date, _schedule, data) =>
     place('kuala-airline', cnAirline, esc(data.airline || '—')) +
@@ -199,8 +199,8 @@
   const pjDays = [[411, 1316, 65, 33], [195, 1316, 95, 33]];
   const pnMoney = { commission: [32, 1176, 212, 62], infant: [284, 1176, 201, 62], childFlight: [526, 1176, 213, 62], adult: [772, 1176, 224, 62] };
   const pjMoney = { adult: [157, 1003, 221, 59], infant: [402, 1003, 180, 59], childFlight: [610, 1003, 211, 59], commission: [849, 1003, 202, 59] };
-  penangNiayesh.artworkLayers = ({ title, edits }) => withPaper(penangNiayesh, [
-    penangNiayesh.body, ...(title ? [penangNiayesh.titleBox] : []), ...edits.filter(Array.isArray),
+  penangNiayesh.artworkLayers = ({ title, edits, airlineBox }) => withPaper(penangNiayesh, [
+    penangNiayesh.body, ...(title ? [penangNiayesh.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ], {
     'kuala-top-paper': [penangNiayesh.date, [648, 319, 324, 42], pnAirline],
     'kuala-money-paper': Object.values(pnMoney),
@@ -209,10 +209,10 @@
   penangNiayesh.footer = (values, _date, _schedule, data) =>
     place('kuala-airline', pnAirline, esc(data.airline || '—')) +
     Object.entries(pnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
-  penangJahan.artworkLayers = ({ title, edits }) => crops(penangJahan, [
+  penangJahan.artworkLayers = ({ title, edits, airlineBox }) => crops(penangJahan, [
     penangJahan.body, penangJahan.date, pjAirline, pjNights, pjStays, pjBand,
     ...pjTimes, ...pjDays, ...Object.values(pjMoney), penangJahan.servicesBox,
-    ...(title ? [penangJahan.titleBox] : []), ...edits.filter(Array.isArray),
+    ...(title ? [penangJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ]);
   penangJahan.footer = (values, date, schedule, data) => {
     const duration = $('duration').value;

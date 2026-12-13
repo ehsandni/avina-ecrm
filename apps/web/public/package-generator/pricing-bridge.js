@@ -34,7 +34,10 @@ window.PackagePricingBridge = {
       bannerPriceKey: excelMode && priceKeys.includes(input.bannerPriceKey) ? input.bannerPriceKey : priceKeys[0],
       priceLabels: excelMode ? {small:'کودک بدون تخت',infant:'نوزاد'} : {},
       template: excelMode && input.template === 'combined' ? 'combined' : typeof input.template === 'string' && /^(?:antalya-niyayesh|kuala-niyayesh|kuala-singapore-niyayesh|kuala-penang-niyayesh|antalya|kus|bodrum|istanbul-4|malaysia-(?:kuala|penang|langkawi|singapore)|thailand-(?:pattaya|phuket|bangkok-phuket))$/.test(input.template) ? input.template : '',
+      showNoBedInTable: input.showNoBedInTable === true,
       airline: text(input.airline || '', 120),
+      airlineLogo: typeof input.airlineLogo === 'string' && input.airlineLogo.length <= 6700000 &&
+        /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(input.airlineLogo) ? input.airlineLogo : '',
       cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: text(input.adjustments || '',240), services: text(input.services || '',2000), warnings: [],
       groups: input.groups.map(group => {
         if (!Array.isArray(group.hotels) || (excelMode ? !group.hotels.length || group.hotels.length > 10 : group.hotels.length !== 1)) throw Error('Invalid hotel');
@@ -45,10 +48,14 @@ window.PackagePricingBridge = {
             if(excelMode && (parts === undefined || Array.isArray(parts) && !parts.length)) return [key,{value:'',currency:'',parts:[]}];
             if(compositionMode && parts === undefined) return [key,{value:'',currency:'',parts:[]}];
             if (!Array.isArray(parts) || !parts.length || parts.length > 50) throw Error('Invalid sale price');
-            return [key,{value:'published',currency:'ISO',parts:parts.map(part => {
+            const validated = parts.map(part => {
               if (!(excelMode ? /^(0|[1-9]\d{0,23})(\.\d{1,4})?$/ : /^(0|[1-9]\d{0,23})(\.\d{1,2})?$/).test(part.amount) || !/^[A-Z]{3}$/.test(part.currencyCode) || (!excelMode && part.currencyCode === 'IRR' && /\./.test(part.amount))) throw Error('Invalid sale currency');
               return {amount:part.amount,currencyCode:part.currencyCode};
-            })}];
+            });
+            const nonZero = validated.filter(part => /[1-9]/.test(part.amount));
+            if (new Set(nonZero.filter(part => part.currencyCode !== 'IRR').map(part => part.currencyCode)).size > 1)
+              throw Error('برای هر نرخ بنر فقط یک ارز خارجی مجاز است.');
+            return [key,{value:'published',currency:'ISO',parts:nonZero.length ? nonZero : validated.slice(0,1)}];
           })),
         };
       }),
@@ -84,7 +91,10 @@ window.PackagePricingBridge = {
       if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== 'rubi-package-pricing') return;
       try {
         const data = this.normalize(event.data.data);
-        if (data.sourceId === sourceId) return;
+        if (data.sourceId === sourceId) {
+          if (data.airlineLogo) window.dispatchEvent(new CustomEvent('package-airline-logo', { detail: data.airlineLogo }));
+          return;
+        }
         apply(data);
         sourceId = data.sourceId;
       } catch (error) { sourceId = ''; console.error('Package pricing import failed', error); reject?.(error); }
