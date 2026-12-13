@@ -493,7 +493,13 @@ export function CombinedHotelRateEditor({
               <legend className="px-1 text-sm font-bold">
                 ترکیب هتل {rowIndex + 1}
               </legend>
-              <div className="grid gap-2 md:grid-cols-3">
+              <div
+                className={`grid items-end gap-2 ${
+                  row.hotelIds.length === 2
+                    ? 'sm:grid-cols-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)]'
+                    : 'md:grid-cols-3'
+                }`}
+              >
                 {row.hotelIds.map((hotelId, index) => (
                   <label key={index} className="grid gap-1 text-sm">
                     هتل مقصد {index + 1}

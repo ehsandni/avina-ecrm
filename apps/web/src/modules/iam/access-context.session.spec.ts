@@ -25,6 +25,11 @@ vi.mock('react', async (original) => ({
   useEffect: (effect: () => (() => void) | void) => {
     hooks.effect ??= effect;
   },
+  useRef: (initial: unknown) => {
+    const index = hooks.cursor++;
+    hooks.values[index] ??= { current: initial };
+    return hooks.values[index];
+  },
 }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
@@ -109,6 +114,25 @@ describe('access polling preserves the open form', () => {
     expect(tree.props.value).toBeNull();
     expect(tree.props.children.props.value).toBeNull();
     expect(tree.props.children.props.children).not.toBe(draft);
+  });
+  it('quickly recovers the first access check without a reload', async () => {
+    vi.mocked(loadAccessSession).mockRejectedValueOnce(
+      new TypeError('timeout'),
+    );
+    await mount();
+    expect(render().props.children.props.value).toBeNull();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(render().props.children.props.children).toBe(draft);
+  });
+  it('checks access immediately on reconnect without leaving a retry scheduled', async () => {
+    vi.mocked(loadAccessSession).mockRejectedValueOnce(
+      new TypeError('offline'),
+    );
+    await mount();
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(render().props.children.props.children).toBe(draft);
+    expect(loadAccessSession).toHaveBeenCalledTimes(2);
   });
   it('clears actor access on a confirmed forbidden response', async () => {
     await mount();

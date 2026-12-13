@@ -6,6 +6,10 @@ Reserve manual coefficient room/night defaults, copied-default normalization, la
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, new branch/hotel/room default service and controller, shared additive coefficient contract, focused tests and status notes. Reserve schema.prisma, DATA_MODEL and one additive migration for ReservationHotelCoefficientDefault, with foreign keys to branch/hotel/room/user; no dependency lock. Producer: Reservations authenticated API; consumer: manual hotel pack editor. Explicit Copy saves only composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested.
 
+## Two-destination combined hotel rate layout (PC-A, 2026-12-13)
+
+Desktop rows show both hotels, purchase currency and total for two guests together. Smaller screens wrap the controls.
+
 ## Combined hotel purchase and tour pricing (PC-A, 2026-12-13)
 
 Register two to ten destinations, their nights and an individual currency per hotel combination. The purchase window ends automatically. Package pricing uses the registered combination when the flight enters a matching destination during that window and the stay length matches the departure. The combined price covers a double room for the whole itinerary and can be adjusted with ordinary fixed or percentage pricing. Tour definitions record destinations; Excel pricing and purchase rates supply their own stay lengths. The database migration adds a versioned draft purchase source alongside existing hotel batches.
@@ -11295,3 +11299,7 @@ Hotel-rate packs list uses ascending arrival date, then departure date and id, b
 
 ## HOTEL-EXACT-STAY-1211
 Purchase grid excludes exact-stay tariffs with different arrival/departure dates, preserving nightly tariffs. Empty state explains matching dates and nights. Regression covers Dec 24-29 against Dec 23-29 rates.
+
+## WORKBENCH-SESSION-RECOVERY-1213 - PC-A
+
+Retry transient initial access failures after 1, 2 and 4 seconds, on reconnect, or on demand. Preserve protected content and established-session polling behavior while access is being validated.
