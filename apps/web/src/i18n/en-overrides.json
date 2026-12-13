@@ -1,4 +1,8 @@
 {
+  "ساخت پکیج": "Create package",
+  "بستن قیمت پکیج": "Set package pricing",
+  "بلیت‌ها را انتخاب کنید و نوبت جدید تور را ثبت کنید.": "Select tickets and create a tour departure.",
+  "نوبت ثبت‌شده را انتخاب کنید و قیمت فروش آن را تنظیم کنید.": "Choose an existing departure and set its selling price.",
   "ارز هتل یا خدمات یک نوع اتاق در همین ستون یکسان نیست.": "A hotel must use one currency and each room type must use one board within a column.",
   "حجم ستون از سقف ثبت یک بسته بیشتر است.": "The column exceeds the size limit for one package.",
   "برای این ستون چند بستهٔ قبلی وجود دارد؛ ابتدا بسته‌های همان ستون را یکپارچه کنید.": "Several existing packages match this column. Consolidate them before updating.",
