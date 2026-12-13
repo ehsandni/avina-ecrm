@@ -306,13 +306,16 @@ it('shows the inherited child fare when only the adult field is changed', () => 
   expect(planned.changes.map((change) => change.field)).toEqual([
     'adultFlight',
   ]);
-  const draft = {
+  const draft: PackageTourDraftV1 = {
     ...planned.input,
+    id: 'draft',
     draftVersion: 2,
+    lastEditorUserId: 'editor',
+    updatedAt: '2029-12-01',
     priceFields: planned.input.priceFields!.filter(
       (field) => field.kind !== 'childFlight',
     ),
-  } as PackageTourDraftV1;
+  };
   expect(
     planHotelPackageDraft(grid, batch, draft, undefined, [
       { ...increase, field: 'adultFlight', mode: 'SET', amount: '60' },
