@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { MasterDataRecord, TourPackageInputV1 } from '@nora/contracts';
-import { Button, Input } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { SearchableReference } from '@/modules/sales/components/searchable-reference';
 
 export function TourDestinations({
@@ -26,8 +26,8 @@ export function TourDestinations({
     selectedCountries[index] ?? cityCountry(cityId);
   if (!value.details?.isCombined) return null;
   const stays = value.details.destinations ?? [
-    { cityId: value.destinationId, nights: 1 },
-    { cityId: '', nights: 1 },
+    { cityId: value.destinationId },
+    { cityId: '' },
   ];
   const save = (next: typeof stays) =>
     onChange({
@@ -42,20 +42,16 @@ export function TourDestinations({
       aria-label="مقصدهای تور ترکیبی"
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-bold">مقصدها و اقامت‌ها</h3>
+        <h3 className="font-bold">مقصدهای تور</h3>
         <Button
           type="button"
           variant="outline"
           disabled={stays.length >= 10}
-          onClick={() => save([...stays, { cityId: '', nights: 1 }])}
+          onClick={() => save([...stays, { cityId: '' }])}
         >
           افزودن مقصد
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        اقامت‌ها از شروع تور، به ترتیب و پشت‌سرهم هستند. نرخ هر مقصد برای شب‌های
-        همان اقامت خوانده می‌شود.
-      </p>
       <div className="grid items-end gap-3 rounded-xl border bg-surface p-3 md:grid-cols-[auto_1fr_1fr]">
         <strong>مبدأ</strong>
         <SearchableReference
@@ -84,7 +80,7 @@ export function TourDestinations({
       {stays.map((stay, index) => (
         <div
           key={index}
-          className="grid items-end gap-3 rounded-xl border bg-surface p-3 md:grid-cols-[auto_1fr_1fr_120px_auto]"
+          className="grid items-end gap-3 rounded-xl border bg-surface p-3 md:grid-cols-[auto_1fr_1fr_auto]"
         >
           <strong>مقصد {index + 1}</strong>
           <SearchableReference
@@ -114,22 +110,6 @@ export function TourDestinations({
               save(stays.map((s, i) => (i === index ? { ...s, cityId } : s)))
             }
           />
-          <label className="grid gap-1 text-sm">
-            تعداد شب
-            <Input
-              type="number"
-              min={1}
-              max={365}
-              value={stay.nights || ''}
-              onChange={(e) =>
-                save(
-                  stays.map((s, i) =>
-                    i === index ? { ...s, nights: Number(e.target.value) } : s,
-                  ),
-                )
-              }
-            />
-          </label>
           <Button
             type="button"
             variant="outline"
@@ -152,9 +132,6 @@ export function TourDestinations({
           </Button>
         </div>
       ))}
-      <strong className="text-sm">
-        جمع اقامت: {stays.reduce((n, s) => n + s.nights, 0)} شب
-      </strong>
     </section>
   );
 }

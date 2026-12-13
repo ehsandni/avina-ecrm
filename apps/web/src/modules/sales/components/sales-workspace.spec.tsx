@@ -72,9 +72,7 @@ describe('sales dashboard loading', () => {
       ).toEqual([page - 1, page + 1].filter((n) => n >= 1 && n <= 4));
       url = links.at(-1)!;
     }
-    // Four full SSR/remount passes share this navigation sequence. Cold rendering
-    // exceeds the default five-second harness deadline; all assertions stay intact.
-  }, 20_000);
+  }, 15_000);
   it('hides period navigation when the actor cannot open Sales', () => {
     const footer = renderToStaticMarkup(
       <AccessPermissionsProvider value={[]}>

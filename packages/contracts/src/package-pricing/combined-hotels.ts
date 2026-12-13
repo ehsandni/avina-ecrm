@@ -11,6 +11,7 @@ export interface CombinedHotelPackageV1 {
   id: string;
   hotelGroupId?: string;
   rooms: { rateId: string; roomCode: string }[];
+  registeredRate?: { packId: string; version: number; rateId: string };
   /** Optional explicit whole-combination hotel sale, one amount per currency. */
   sales?: undefined | { currencyCode: string; amount: string }[];
 }
@@ -18,6 +19,7 @@ export interface CombinedHotelStayV1 {
   hotelId: string;
   hotelName: string;
   cityId: string;
+  cityName?: string;
   checkIn: string;
   checkOut: string;
   roomTypeId: string;
@@ -31,6 +33,80 @@ export interface CombinedHotelQuoteV1 {
   purchase: { currencyCode: string; amount: string }[];
   prices: { currencyCode: string; amount: string }[];
 }
+export interface RegisteredCombinedHotelRatesV1 {
+  version: number;
+  rates: {
+    id: string;
+    stays: CombinedHotelStayV1[];
+    currencyCode: string;
+    total: string;
+  }[];
+}
+
+export function registeredCombinedHotelDefinitions(
+  batch: PackageTourCostGridV1['purchaseBatches'][number],
+): CombinedHotelPackageV1[] {
+  const source = batch.registeredHotelRates;
+  return (
+    source?.rates.map(({ id }) => ({
+      id,
+      rooms: [],
+      registeredRate: { packId: batch.id, version: source.version, rateId: id },
+    })) ?? []
+  );
+}
+
+function quoteRegisteredHotelRates(
+  grid: PackageTourCostGridV1,
+  input: readonly CombinedHotelPackageV1[],
+): CombinedHotelQuoteV1[] {
+  const packId = input[0]?.registeredRate?.packId;
+  const source = grid.purchaseBatches.find(
+    (batch) => batch.id === packId,
+  )?.registeredHotelRates;
+  if (!source) throw Error('بستهٔ نرخ ترکیبی برای این نوبت معتبر نیست.');
+  const byId = new Map(source.rates.map((rate) => [rate.id, rate]));
+  const used = new Set<string>();
+  return input.map((definition) => {
+    const ref = definition?.registeredRate;
+    const rate = ref && byId.get(ref.rateId);
+    if (
+      !ref ||
+      ref.packId !== packId ||
+      ref.version !== source.version ||
+      !rate ||
+      definition.id !== rate.id ||
+      used.has(rate.id) ||
+      !Array.isArray(definition.rooms) ||
+      definition.rooms.length
+    )
+      throw Error('بستهٔ نرخ ترکیبی تغییر کرده است. آن را دوباره انتخاب کنید.');
+    used.add(rate.id);
+    const purchase = [{ currencyCode: rate.currencyCode, amount: rate.total }];
+    const sales = definition.sales;
+    if (
+      sales !== undefined &&
+      (!Array.isArray(sales) ||
+        sales.length !== 1 ||
+        sales[0]?.currencyCode !== rate.currencyCode ||
+        typeof sales[0].amount !== 'string' ||
+        !/^\d{1,15}(?:\.\d{1,2})?$/.test(sales[0].amount))
+    )
+      throw Error('قیمت مشترک و ارز ترکیب را بررسی کنید.');
+    return {
+      definition,
+      roomCode: JSON.stringify({
+        combined: 1,
+        id: rate.id,
+        identity: rate.stays[0]!.roomCode,
+      }),
+      stays: rate.stays,
+      purchase,
+      prices: sales ?? purchase,
+    };
+  });
+}
+
 export function combinedHotelOptions(
   grid: PackageTourCostGridV1,
   index: number,
@@ -39,6 +115,7 @@ export function combinedHotelOptions(
     grid.tour.package,
     grid.tour.startsOn,
     grid.tour.endsOn,
+    grid.tour.outbound?.destinationId,
   )[index];
   if (!stay) return [];
   return grid.purchaseBatches
@@ -77,10 +154,16 @@ export function quoteCombinedHotels(
   grid: PackageTourCostGridV1,
   input: readonly CombinedHotelPackageV1[],
 ): CombinedHotelQuoteV1[] {
+  if (Array.isArray(input) && input.some((item) => item?.registeredRate)) {
+    if (!grid.tour.package.details?.isCombined || input.length > 100)
+      throw Error('ترکیب‌های هتل معتبر نیستند.');
+    return quoteRegisteredHotelRates(grid, input);
+  }
   const periods = tourStayPeriods(
     grid.tour.package,
     grid.tour.startsOn,
     grid.tour.endsOn,
+    grid.tour.outbound?.destinationId,
   );
   if (
     !grid.tour.package.details?.isCombined ||

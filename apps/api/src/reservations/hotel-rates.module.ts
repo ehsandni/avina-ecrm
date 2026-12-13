@@ -397,6 +397,6 @@ export class HotelRatesController {
     HotelRatePacksService,
     HotelPurchaseRatesPublicService,
   ],
-  exports: [HotelPurchaseRatesPublicService],
+  exports: [HotelPurchaseRatesPublicService, CombinedHotelRatePacksService],
 })
 export class HotelRatesModule {}

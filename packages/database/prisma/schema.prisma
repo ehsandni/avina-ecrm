@@ -5826,22 +5826,23 @@ model FinanceCustomerDocumentDeliveryRevision {
 }
 
 model ReservationCombinedHotelRatePack {
-  id           String     @id @db.Uuid
-  branchId     String     @db.Uuid
-  firstCityId  String     @db.Uuid
-  secondCityId String     @db.Uuid
-  title        String     @db.VarChar(150)
-  checkIn      DateTime   @db.Date
-  checkOut     DateTime   @db.Date
-  currencyCode String     @db.VarChar(3)
-  pairs        Json
-  version      Int        @default(1)
-  fingerprint  String     @db.VarChar(64)
-  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
-  branch       Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  firstCity    MasterCity @relation("CombinedHotelFirstCity", fields: [firstCityId], references: [id], onDelete: Restrict)
-  secondCity   MasterCity @relation("CombinedHotelSecondCity", fields: [secondCityId], references: [id], onDelete: Restrict)
+  pricingDrafts PackagePricingTourDraft[]
+  id            String                    @id @db.Uuid
+  branchId      String                    @db.Uuid
+  firstCityId   String                    @db.Uuid
+  secondCityId  String                    @db.Uuid
+  title         String                    @db.VarChar(150)
+  checkIn       DateTime                  @db.Date
+  checkOut      DateTime                  @db.Date
+  currencyCode  String                    @db.VarChar(3)
+  pairs         Json
+  version       Int                       @default(1)
+  fingerprint   String                    @db.VarChar(64)
+  createdAt     DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime                  @updatedAt @db.Timestamptz(3)
+  branch        Branch                    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  firstCity     MasterCity                @relation("CombinedHotelFirstCity", fields: [firstCityId], references: [id], onDelete: Restrict)
+  secondCity    MasterCity                @relation("CombinedHotelSecondCity", fields: [secondCityId], references: [id], onDelete: Restrict)
 
   @@index([branchId, checkIn])
   @@map("reservation_combined_hotel_rate_packs")
@@ -5973,7 +5974,8 @@ model PackagePricingTourDraft {
   familyChildren              Int?
   id                          String                                @id @default(uuid()) @db.Uuid
   tourDepartureId             String                                @db.Uuid
-  batchId                     String                                @db.Uuid
+  batchId                     String?                               @db.Uuid
+  combinedPackId              String?                               @db.Uuid
   branchId                    String                                @db.Uuid
   version                     Int                                   @default(1)
   currencyCode                String                                @db.VarChar(3)
@@ -5992,7 +5994,8 @@ model PackagePricingTourDraft {
   createdAt                   DateTime                              @default(now()) @db.Timestamptz(3)
   updatedAt                   DateTime                              @updatedAt @db.Timestamptz(3)
   tour                        TourDeparture                         @relation(fields: [tourDepartureId], references: [id], onDelete: Restrict)
-  batch                       ReservationHotelRateBatch             @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  batch                       ReservationHotelRateBatch?            @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  combinedPack                ReservationCombinedHotelRatePack?     @relation(fields: [combinedPackId], references: [id], onDelete: Restrict)
   branch                      Branch                                @relation(fields: [branchId], references: [id], onDelete: Restrict)
   creator                     User                                  @relation("TourPricingDraftCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   updater                     User                                  @relation("TourPricingDraftUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict)
@@ -6000,6 +6003,7 @@ model PackagePricingTourDraft {
   publications                PackagePricingTourPublishedVersion[]
 
   @@unique([tourDepartureId, batchId])
+  @@unique([tourDepartureId, combinedPackId], map: "PackagePricingTourDraft_departure_combined_pack_key")
   @@index([branchId, updatedAt])
 }
 

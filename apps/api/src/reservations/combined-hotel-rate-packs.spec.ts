@@ -64,10 +64,11 @@ it('stores the total per pair, validates hotels against the correct city and rep
     },
   } as unknown as DatabaseService;
   const directory = {
-    cityReference: vi.fn(),
+    cityReference: vi.fn(async (id) => ({ name: id })),
     currencyReference: vi.fn(),
     hotelRatePackReference: vi.fn(async (_city, hotelId) => ({
       hotelName: hotelId,
+      availableRoomTypes: [{ id: 'room', name: 'Standard' }],
     })),
   };
   const service = new CombinedHotelRatePacksService(
@@ -103,4 +104,35 @@ it('stores the total per pair, validates hotels against the correct city and rep
     service.save(actor, { ...input, expectedVersion: 1 }),
   ).rejects.toThrow('wrong city');
   expect(transaction.auditEvent.create).toHaveBeenCalledTimes(1);
+
+  const modern = {
+    id: id(20),
+    branchId: input.branchId,
+    expectedVersion: 0,
+    checkIn: '2032-02-27',
+    currencyCode: 'EUR',
+    destinations: [3, 4, 8].map((city, i) => ({
+      cityId: id(city),
+      nights: i + 1,
+    })),
+    rates: [
+      { hotelIds: [id(5), id(6), id(9)], currencyCode: 'USD', total: '780.25' },
+      { hotelIds: [id(5), id(7), id(9)], currencyCode: 'EUR', total: '865.00' },
+    ],
+  };
+  await expect(
+    service.save(actor, {
+      ...modern,
+      rates: [modern.rates[0], modern.rates[0]],
+    }),
+  ).rejects.toMatchObject({ status: 400 });
+  saved = undefined;
+  const updated = await service.save(actor, modern);
+  expect(updated.checkOut).toBe('2032-03-04');
+  expect(updated.itinerary?.destinations.map(({ nights }) => nights)).toEqual([
+    1, 2, 3,
+  ]);
+  expect(
+    updated.itinerary?.rates.map(({ currencyCode }) => currencyCode),
+  ).toEqual(['USD', 'EUR']);
 });

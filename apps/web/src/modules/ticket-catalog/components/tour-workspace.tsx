@@ -735,8 +735,8 @@ export function TourWorkspace({
                           ...(event.target.checked
                             ? {
                                 destinations: draft.details?.destinations ?? [
-                                  { cityId: draft.destinationId, nights: 1 },
-                                  { cityId: '', nights: 1 },
+                                  { cityId: draft.destinationId },
+                                  { cityId: '' },
                                 ],
                               }
                             : { destinations: undefined }),

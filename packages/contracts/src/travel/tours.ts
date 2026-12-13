@@ -30,7 +30,7 @@ export interface TourPackageInputV1 {
     isFloating?: boolean;
     isCombined?: boolean;
     /** Ordered destinations, including the primary destination, with consecutive hotel nights. */
-    destinations?: { cityId: string; nights: number }[] | undefined;
+    destinations?: { cityId: string; nights?: number }[] | undefined;
     durationDays?: number;
     rating?: number;
     transport?: 'FLIGHT' | 'TRAIN';
@@ -54,7 +54,9 @@ export interface TourPackageInputV1 {
   };
 }
 
-export function tourDestinationIds(tour: TourPackageInputV1): string[] {
+export function tourDestinationIds(
+  tour: Pick<TourPackageInputV1, 'details' | 'destinationId'>,
+): string[] {
   return [
     ...new Set(
       [
@@ -71,6 +73,7 @@ export function tourStayPeriods(
   tour: TourPackageInputV1,
   startsOn: string,
   endsOn: string,
+  entryCityId = tour.destinationId,
 ) {
   const definitions =
     tour.details?.isCombined && tour.details.destinations?.length
@@ -81,15 +84,20 @@ export function tourStayPeriods(
             nights: (Date.parse(endsOn) - Date.parse(startsOn)) / 86400000,
           },
         ];
+  if (definitions.some(({ nights }) => nights === undefined)) return [];
+  const entry = definitions.findIndex(({ cityId }) => cityId === entryCityId);
+  const ordered =
+    entry > 0
+      ? [...definitions.slice(entry), ...definitions.slice(0, entry)]
+      : definitions;
   let cursor = startsOn;
-  return definitions.map((stay) => {
+  return ordered.map((stay) => {
+    const nights = stay.nights!;
     const checkIn = cursor;
-    cursor = new Date(
-      Date.parse(cursor + 'T00:00:00Z') + stay.nights * 86400000,
-    )
+    cursor = new Date(Date.parse(cursor + 'T00:00:00Z') + nights * 86400000)
       .toISOString()
       .slice(0, 10);
-    return { ...stay, checkIn, checkOut: cursor };
+    return { ...stay, nights, checkIn, checkOut: cursor };
   });
 }
 

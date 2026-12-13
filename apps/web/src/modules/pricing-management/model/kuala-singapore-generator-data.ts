@@ -42,7 +42,14 @@ export function kualaPairGeneratorData(
   grid: PackageTourCostGridV1,
   publication: PackageTourPublicationV1,
 ) {
-  const route = grid.destinationStays;
+  const first = publication.hotelCombinations?.[0];
+  const route = first?.definition.registeredRate
+    ? first.stays.map((stay) => ({
+        name: stay.cityName ?? stay.cityId,
+        nights:
+          (Date.parse(stay.checkOut) - Date.parse(stay.checkIn)) / 86_400_000,
+      }))
+    : grid.destinationStays;
   if (route && route.length !== 2) return null;
   const pair = kualaPairRoute(
     route?.map((stay) => stay.name).join(' / ') ?? grid.tour.package.name,
@@ -110,9 +117,8 @@ export function kualaPairGeneratorData(
     } else continue;
     const group = groups.get(rowKey) ?? {
       hotels: stays.map((stay, index) => {
-        const rating = rates.get(
-          quote.definition.rooms[order[index]!]!.rateId,
-        )?.starRating;
+        const rateId = quote.definition.rooms[order[index]!]?.rateId;
+        const rating = rateId ? rates.get(rateId)?.starRating : undefined;
         return {
           hotel: stay.hotelName,
           room: stay.roomTypeName,
@@ -143,8 +149,8 @@ export function kualaPairGeneratorData(
     title: pair.title,
     date: `${grid.tour.startsOn} — ${grid.tour.endsOn}`,
     duration: kualaPairDuration(
-      nights[order[0]]!.nights,
-      nights[order[1]]!.nights,
+      nights[order[0]]!.nights ?? 0,
+      nights[order[1]]!.nights ?? 0,
       pair.second,
     ),
     services: grid.tour.package.details?.services ?? '',

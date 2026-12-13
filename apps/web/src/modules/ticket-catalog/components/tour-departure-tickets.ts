@@ -1,8 +1,12 @@
+import { tourDestinationIds } from '@nora/contracts';
 import type { TicketOfferV1, TourPackageV1 } from '@nora/contracts';
 import type { CalendarDateRange } from '@/components/ui/date-picker';
 
 export async function tourCalendarTicketDays(
-  pack: Pick<TourPackageV1, 'originId' | 'destinationId' | 'branchId'>,
+  pack: Pick<
+    TourPackageV1,
+    'originId' | 'destinationId' | 'branchId' | 'details'
+  >,
   direction: 'out' | 'back',
   range: CalendarDateRange,
   search: (
@@ -12,16 +16,22 @@ export async function tourCalendarTicketDays(
     end: string,
   ) => Promise<readonly TicketOfferV1[]>,
 ) {
-  const { originId, destinationId, branchId } = pack;
-  const [origin, destination] =
-    direction === 'out' ? [originId, destinationId] : [destinationId, originId];
-  const offers = await search(origin, destination, range.start, range.end);
-  return tourTicketDays(activeTourTickets(offers, branchId));
+  const offers = await Promise.all(
+    tourDestinationIds(pack).map((cityId) =>
+      direction === 'out'
+        ? search(pack.originId, cityId, range.start, range.end)
+        : search(cityId, pack.originId, range.start, range.end),
+    ),
+  );
+  return tourTicketDays(activeTourTickets(offers.flat(), pack.branchId));
 }
 
 /** Fetch only explicitly selected travel days; the native search requires a date. */
 export async function loadTourDepartureTickets(
-  pack: Pick<TourPackageV1, 'originId' | 'destinationId' | 'branchId'>,
+  pack: Pick<
+    TourPackageV1,
+    'originId' | 'destinationId' | 'branchId' | 'details'
+  >,
   dates: { start: string; end: string },
   roundtrip: boolean,
   search: (
@@ -30,18 +40,28 @@ export async function loadTourDepartureTickets(
     day: string,
   ) => Promise<readonly TicketOfferV1[]>,
 ) {
+  const cities = tourDestinationIds(pack);
   const [out, back] = await Promise.all([
     dates.start
-      ? search(pack.originId, pack.destinationId, dates.start)
+      ? Promise.all(
+          cities.map((cityId) => search(pack.originId, cityId, dates.start)),
+        )
       : Promise.resolve([]),
     roundtrip && dates.end
-      ? search(pack.destinationId, pack.originId, dates.end)
+      ? Promise.all(
+          cities.map((cityId) => search(cityId, pack.originId, dates.end)),
+        )
       : Promise.resolve([]),
   ]);
-  return {
-    out: activeTourTickets(out, pack.branchId),
-    back: activeTourTickets(back, pack.branchId),
-  };
+  const scoped = (groups: readonly (readonly TicketOfferV1[])[]) => [
+    ...new Map(
+      activeTourTickets(groups.flat(), pack.branchId).map((offer) => [
+        offer.id,
+        offer,
+      ]),
+    ).values(),
+  ];
+  return { out: scoped(out), back: scoped(back) };
 }
 export const tourTicketDay = (value: string) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tehran' }).format(

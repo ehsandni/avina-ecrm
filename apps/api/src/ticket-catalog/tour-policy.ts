@@ -53,7 +53,7 @@ const detailsSchema = Joi.object({
     .items(
       Joi.object({
         cityId: id.required(),
-        nights: Joi.number().integer().min(1).max(365).required(),
+        nights: Joi.number().integer().min(1).max(365),
       }),
     ),
   rating: Joi.number().min(0).max(5),
@@ -199,7 +199,7 @@ export function validateTourPackage(input: unknown): TourPackageInputV1 {
     (!value.details?.isCombined ||
       stays[0]?.cityId !== value.destinationId ||
       new Set(stays.map((s) => s.cityId)).size !== stays.length ||
-      stays.reduce((n, s) => n + s.nights, 0) > 365)
+      stays.reduce((n, s) => n + (s.nights ?? 0), 0) > 365)
   )
     throw new BadRequestException(
       'مقصد اول، مقصدهای متفاوت و تعداد شب اقامت تور ترکیبی را بررسی کنید.',

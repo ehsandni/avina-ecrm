@@ -1,5 +1,6 @@
 'use client';
 import { CombinedHotelPackages } from './combined-hotel-packages';
+import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
 import { CopyCombinedHotelPackages } from './copy-combined-hotel-packages';
 import { charterExcelPriceGroups } from './floating-price-rows';
 import { CharterExcelPricing } from './charter-excel-pricing';
@@ -1048,7 +1049,7 @@ export function TourPricingWorkspace() {
               <Hotel className="size-5 text-primary" />
               <h2 className="text-lg font-black">ترکیب‌های هتل تور</h2>
             </div>
-            {session && (
+            {session && !batch?.registeredHotelRates && (
               <CopyCombinedHotelPackages
                 key={tourKey}
                 tours={tours}
@@ -1066,19 +1067,64 @@ export function TourPricingWorkspace() {
               />
             )}
           </div>
-          <CombinedHotelPackages
-            key={tourKey}
-            grid={grid}
-            value={hotelCombinations}
-            onChange={setHotelCombinations}
-            disabled={
-              loadingCosts ||
-              saving ||
-              !session?.user.permissions.includes(
-                'package_pricing.period.manage',
-              )
-            }
-          />
+          {grid.purchaseBatches.length > 1 && (
+            <label className="grid gap-1">
+              منبع نرخ ترکیبی
+              <NativeSearchSelect
+                value={batchId}
+                disabled={loadingCosts || saving}
+                onChange={(event) => {
+                  const id = event.target.value;
+                  setBatchId(id);
+                  setHotelCombinations([]);
+                  setDraft(null);
+                  setPublications([]);
+                  setPublicationId('');
+                  void loadDraft(grid.tour.id, id);
+                }}
+              >
+                {grid.purchaseBatches.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.registeredHotelRates
+                      ? item.registeredHotelRates.rates[0]?.stays
+                          .map((stay) => stay.hotelName)
+                          .join(' / ')
+                      : 'نرخ جداگانهٔ هتل‌ها'}{' '}
+                    · {item.checkIn} — {item.checkOut}
+                  </option>
+                ))}
+              </NativeSearchSelect>
+            </label>
+          )}
+          {batch?.registeredHotelRates ? (
+            <RegisteredCombinedHotelPrices
+              key={batch.id}
+              batch={batch}
+              value={hotelCombinations}
+              onChange={setHotelCombinations}
+              disabled={
+                loadingCosts ||
+                saving ||
+                !session?.user.permissions.includes(
+                  'package_pricing.period.manage',
+                )
+              }
+            />
+          ) : (
+            <CombinedHotelPackages
+              key={tourKey}
+              grid={grid}
+              value={hotelCombinations}
+              onChange={setHotelCombinations}
+              disabled={
+                loadingCosts ||
+                saving ||
+                !session?.user.permissions.includes(
+                  'package_pricing.period.manage',
+                )
+              }
+            />
+          )}
         </Card>
       )}
 
