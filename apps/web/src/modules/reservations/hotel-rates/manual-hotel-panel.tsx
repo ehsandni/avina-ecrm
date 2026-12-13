@@ -155,7 +155,9 @@ export function ManualHotelSelector({
                   : onRemove?.(row.hotel.id)
               }
             />
-            <bdi>{hotelRateDisplayName(row.hotel)}</bdi>
+            <span>
+              <bdi>{hotelRateDisplayName(row.hotel)}</bdi>
+            </span>
           </label>
         ))}
         {!matches.length && <p>هتلی با این جست‌وجو پیدا نشد.</p>}
