@@ -7502,5 +7502,7 @@
   "در حال دریافت ضرایب پیش‌فرض هتل…": "Loading hotel coefficient defaults…",
   "ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی": "Save coefficients for this hotel and room type for future packages",
   "ترکیب‌ها و ضرایب هتل را کامل و معتبر وارد کنید.": "Enter complete, valid hotel compositions and coefficients.",
-  "ضرایب پیش‌فرض تغییر کرده‌اند؛ صفحه را دوباره باز کنید.": "Default coefficients have changed. Reopen this page."
+  "ضرایب پیش‌فرض تغییر کرده‌اند؛ صفحه را دوباره باز کنید.": "Default coefficients have changed. Reopen this page.",
+  "بسته توتال": "Total-price package",
+  "بسته ترکیبی": "Combined package"
 }

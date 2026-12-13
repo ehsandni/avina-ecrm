@@ -2,6 +2,10 @@
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, branch/hotel/room default service and controller, additive coefficient contract, MasterTravelDirectory active-room validation and focused tests. Reserve schema.prisma, DATA_MODEL and additive migration 20261213070000; no dependency lock. Refresh only dependent generated workflow/atlas fingerprints. Explicit Copy saves composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested. Schema lock releases after merge.
 
+## PACKAGE-TOTAL-TOGGLE-1213 / PC-A
+
+Reserve the manual hotel package mode, form validation, and existing interaction regression. Scope is Web and existing rate metadata. Owner authorizes develop merge.
+
 ## KUALA-PENANG-POSTERS / PC-A
 
 Reserve the paired Kuala Lumpur–Penang artwork and pricing export mappings on `codex/pc-a-kuala-penang-posters`. Owner authorizes develop merge.

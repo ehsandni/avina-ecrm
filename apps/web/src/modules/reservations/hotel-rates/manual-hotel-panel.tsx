@@ -69,23 +69,6 @@ export function savedCombinations(
     : combinationsFromRates([]);
 }
 
-function HotelCoefficientEditor({
-  branchId,
-  ...props
-}: ComponentProps<typeof HotelCoefficients> & {
-  branchId?: string | undefined;
-}) {
-  return branchId ? (
-    <ScopedCoefficientEditor
-      key={`${branchId}:${props.row.hotel.id}`}
-      branchId={branchId}
-      {...props}
-    />
-  ) : (
-    <HotelCoefficients {...props} />
-  );
-}
-
 export function ScopedCoefficientEditor({
   branchId,
   ...props
@@ -183,6 +166,7 @@ export function ManualHotelPanel({
   checkIn,
   checkOut,
   onValidityChange,
+  totalMode = null,
   hideSelector = false,
   canAddRoomType = false,
   disabled = false,
@@ -196,6 +180,7 @@ export function ManualHotelPanel({
   checkIn: string;
   checkOut: string;
   onValidityChange: (id: string, valid: boolean) => void;
+  totalMode?: boolean | null;
   hideSelector?: boolean;
   canAddRoomType?: boolean;
   disabled?: boolean;
@@ -213,24 +198,29 @@ export function ManualHotelPanel({
       )}
       {rows
         .filter((r) => r.selected)
-        .map((selected) => (
-          <div key={selected.hotel.id}>
-            <HotelCoefficientEditor
-              key={`${branchId ?? ''}:${selected.hotel.id}`}
-              branchId={branchId}
-              row={selected}
-              onChange={(patch) => onChange(selected.hotel.id, patch)}
-              checkIn={checkIn}
-              checkOut={checkOut}
-              onValidityChange={(valid) =>
-                onValidityChange(selected.hotel.id, valid)
-              }
-              canAddRoomType={canAddRoomType}
-              disabled={disabled}
-              {...(onAddRoomType ? { onAddRoomType } : {})}
-            />
-          </div>
-        ))}
+        .map((selected) => {
+          const editorProps: ComponentProps<typeof HotelCoefficients> = {
+            row: selected,
+            totalMode,
+            checkIn,
+            checkOut,
+            canAddRoomType,
+            disabled,
+            onChange: (patch) => onChange(selected.hotel.id, patch),
+            onValidityChange: (valid) =>
+              onValidityChange(selected.hotel.id, valid),
+            ...(onAddRoomType ? { onAddRoomType } : {}),
+          };
+          return (
+            <div key={`${branchId ?? ''}:${selected.hotel.id}`}>
+              {branchId ? (
+                <ScopedCoefficientEditor branchId={branchId} {...editorProps} />
+              ) : (
+                <HotelCoefficients {...editorProps} />
+              )}
+            </div>
+          );
+        })}
     </div>
   );
 }
@@ -320,10 +310,17 @@ export function ManualHotelSelector({
   );
 }
 
+function hotelHasStayTotals(row: Pick<ManualHotelRow, 'roomRates'>) {
+  return row.roomRates.some((room) =>
+    room.occupancyRates?.some((rate) => rate.amountBasis === 'PERSON_STAY'),
+  );
+}
+
 export function HotelCoefficients({
   defaults = [],
   onCopy,
   row,
+  totalMode: packageTotalMode = null,
   onChange,
   checkIn,
   checkOut,
@@ -335,6 +332,7 @@ export function HotelCoefficients({
   defaults?: readonly HotelCoefficientDefaultV1[];
   onCopy?: (roomTypeId: string, combinations: Combination[]) => Promise<void>;
   row: ManualHotelRow;
+  totalMode?: boolean | null;
   onChange: (patch: Partial<ManualHotelRow>) => void;
   checkIn: string;
   checkOut: string;
@@ -440,11 +438,8 @@ export function HotelCoefficients({
   const [roomTypeName, setRoomTypeName] = useState('');
   const [addingRoomType, setAddingRoomType] = useState(false);
   const [roomTypeError, setRoomTypeError] = useState('');
-  const [totalMode, setTotalMode] = useState(() =>
-    row.roomRates.some((room) =>
-      room.occupancyRates?.some((rate) => rate.amountBasis === 'PERSON_STAY'),
-    ),
-  );
+  const [savedTotalMode] = useState(() => hotelHasStayTotals(row));
+  const totalMode = packageTotalMode ?? savedTotalMode;
   const [totalPrices, setTotalPrices] = useState<Record<string, TotalPrices>>(
     () =>
       Object.fromEntries(
@@ -529,7 +524,7 @@ export function HotelCoefficients({
     onChange({ selected: true, base: '1', roomRates: rooms });
   }
   const synchronize = useEffectEvent(() => {
-    if (!imported) update();
+    if (!imported || totalMode) update();
   });
   useEffect(() => {
     let active = true;
@@ -539,7 +534,7 @@ export function HotelCoefficients({
     return () => {
       active = false;
     };
-  }, [checkIn, checkOut, row.currency]);
+  }, [checkIn, checkOut, row.currency, totalMode]);
   function changeCombination(
     roomId: string,
     index: number,
@@ -645,26 +640,6 @@ export function HotelCoefficients({
           ]}
         />
       </div>
-      <label className={styles.totalToggle}>
-        <input
-          type="checkbox"
-          aria-label="توتال"
-          checked={totalMode}
-          disabled={disabled}
-          onChange={(event) => {
-            const checked = event.target.checked;
-            setTotalMode(checked);
-            update(
-              roomCombinations,
-              bases,
-              adjustments,
-              selectedRooms,
-              checked,
-            );
-          }}
-        />{' '}
-        توتال
-      </label>
       <div className={totalMode ? styles.totalRooms : styles.roomPairs}>
         <div
           className={styles.hotelChoices}

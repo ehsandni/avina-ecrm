@@ -11,6 +11,7 @@ import {
   HotelCoefficients,
   ScopedCoefficientEditor,
   ManualHotelSelector,
+  ManualHotelPanel,
   type ManualHotelRow,
 } from './manual-hotel-panel';
 
@@ -55,6 +56,7 @@ vi.mock('react', async (original) => ({
   },
 }));
 let row: ManualHotelRow;
+let packageTotalMode: boolean | null;
 let checkIn: string, checkOut: string;
 const valid = vi.fn();
 let defaults: HotelCoefficientDefaultV1[] = [];
@@ -66,6 +68,7 @@ function render() {
     defaults,
     ...(onCopy ? { onCopy } : {}),
     row,
+    totalMode: packageTotalMode,
     checkIn,
     checkOut,
     onValidityChange: valid,
@@ -238,6 +241,7 @@ beforeEach(() => {
   hooks.effects = [];
   hooks.queued = [];
   valid.mockClear();
+  packageTotalMode = false;
   checkIn = '2026-10-01';
   checkOut = '2026-11-01';
   row = {
@@ -258,12 +262,10 @@ beforeEach(() => {
   };
 });
 it('saves direct total prices per room and restores the total editor on reopening', () => {
-  const toggle = nodes(render()).find(
-    (n) => n.props['aria-label'] === 'توتال',
-  )!;
-  (toggle.props.onChange as (e: unknown) => void)({
-    target: { checked: true },
-  });
+  packageTotalMode = true;
+  expect(nodes(render()).some((n) => n.props['aria-label'] === 'توتال')).toBe(
+    false,
+  );
   input('DBL Land', '100');
   input('SNG Land', '150');
   input('EXT ADL Land', '70');
@@ -285,6 +287,7 @@ it('saves direct total prices per room and restores the total editor on reopenin
     ),
   ).toBe(true);
   hooks.states = [];
+  packageTotalMode = null;
   const reopened = nodes(render());
   expect(
     reopened.find((n) => n.props['aria-label'] === 'DBL Sea')?.props.value,
@@ -582,4 +585,24 @@ it('adds and removes compositions only in the associated room, including newly l
     row.roomRates.find((r) => r.roomTypeId === 'sea')!.occupancyRates![0]!
       .amount,
   ).toBe('200.00');
+});
+
+it('sends one package pricing mode to all selected hotels, including newly selected hotels', () => {
+  const panel = ManualHotelPanel({
+    rows: [
+      row,
+      { ...row, hotel: { ...row.hotel, id: 'second', name: 'Second' } },
+    ],
+    hotelId: row.hotel.id,
+    totalMode: true,
+    checkIn,
+    checkOut,
+    onChoose: vi.fn(),
+    onChange: vi.fn(),
+    onValidityChange: vi.fn(),
+  });
+  const editors = nodes(panel).filter((node) =>
+    Object.is(node.type, HotelCoefficients),
+  );
+  expect(editors.map((editor) => editor.props.totalMode)).toEqual([true, true]);
 });

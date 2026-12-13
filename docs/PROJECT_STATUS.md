@@ -2,6 +2,10 @@
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, new branch/hotel/room default service and controller, shared additive coefficient contract, focused tests and status notes. Reserve schema.prisma, DATA_MODEL and one additive migration for ReservationHotelCoefficientDefault, with foreign keys to branch/hotel/room/user; no dependency lock. Producer: Reservations authenticated API; consumer: manual hotel pack editor. Explicit Copy saves only composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested.
 
+## Package-wide total hotel rates (PC-A, 2026-12-13)
+
+The new hotel package shows Total below Combined. All selected hotels use the same pricing mode. Saved total rates continue to reopen using their existing PERSON_STAY metadata.
+
 ## Kuala Lumpur–Penang posters (PC-A, 2026-12-12)
 
 The published combined package exports both agency designs using the recorded hotel pairs, prices and schedule.

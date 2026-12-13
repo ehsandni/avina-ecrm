@@ -37,6 +37,7 @@ export function HotelRateHub() {
   const busy = regularBusy || combinedBusy;
   const [confirmExit, setConfirmExit] = useState(false);
   const [exitPage, setExitPage] = useState(false);
+  const [newPackTotalMode, setNewPackTotalMode] = useState(false);
   const goBack = () => {
     if (window.history.length > 1) router.back();
     else router.push('/reservations');
@@ -103,9 +104,26 @@ export function HotelRateHub() {
             </div>
           )}
           {section === 'manual' ? (
-            <HotelRateMode disabled={busy} onBusyChange={setCombinedBusy}>
+            <HotelRateMode
+              disabled={busy}
+              onBusyChange={setCombinedBusy}
+              totalControl={
+                <label className="flex items-center gap-2 rounded-xl border bg-surface px-4 py-3 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={newPackTotalMode}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setNewPackTotalMode(event.target.checked)
+                    }
+                  />
+                  بسته توتال
+                </label>
+              }
+            >
               <HotelRatePacksWorkspace
                 initialMode="manual"
+                newPackTotalMode={newPackTotalMode}
                 onBusyChange={setBusy}
               />
             </HotelRateMode>
@@ -130,7 +148,10 @@ export function HotelRateHub() {
                 type="button"
                 className={styles.card}
                 data-section={id}
-                onClick={() => setSection(id)}
+                onClick={() => {
+                  setNewPackTotalMode(false);
+                  setSection(id);
+                }}
               >
                 <div className={styles.cardHeading}>
                   <span className={styles.icon}>
