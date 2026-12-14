@@ -816,6 +816,16 @@ export class TourPublicService {
               where: { id: input.returnOfferId, branchId, status: 'ACTIVE' },
             })
           : null;
+        if (
+          [outbound, returning].some(
+            (offer) =>
+              offer?.supplyType != null && offer.supplyType !== 'COMPANY',
+          )
+        )
+          throw new BadRequestException(
+            'برای ثبت نوبت پکیج، بلیت چارتر انتخاب کنید.',
+          );
+
         const day = (date: Date) =>
           new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Asia/Tehran',
