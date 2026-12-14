@@ -320,6 +320,52 @@
   }
 }
 
+/* Filters and secondary navigation can compete with the main sidebar on tablets. */
+@media screen and (width < 96rem) {
+  #main-content .grid:has(#customer-created-from) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  #main-content .directory-filters > .flex {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  }
+  #main-content .directory-filters label {
+    min-width: 0;
+  }
+}
+
+@media screen and (64rem <= width < 80rem) {
+  #main-content .flex:has(> [data-accounting-navigation]) {
+    flex-direction: column;
+  }
+  #main-content [data-accounting-navigation] {
+    position: static;
+    width: 100%;
+    min-height: 0;
+  }
+  #main-content [data-accounting-navigation] nav {
+    max-height: 16rem;
+  }
+}
+
+@media screen and (width < 80rem) {
+  #main-content
+    [data-dashboard-workspace]
+    .grid:has(> [data-dashboard-sidebar]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #main-content [data-dashboard-sidebar] {
+    position: static;
+    width: 100%;
+    max-height: min(22rem, 55dvh);
+    overflow-y: auto;
+  }
+  #main-content [data-dashboard-sidebar] + div {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
 @media print {
   [data-mobile-tools] {
     display: none;

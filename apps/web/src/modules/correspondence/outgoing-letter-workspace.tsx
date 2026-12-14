@@ -565,7 +565,7 @@ export function OutgoingLetterWorkspace({
         <div className="min-w-0 rounded-2xl border bg-muted/30 p-5">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold">پیش‌نمایش نامه</h2>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
