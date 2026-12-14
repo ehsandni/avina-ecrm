@@ -245,6 +245,12 @@ export function SalesContractForm() {
     actor && draftScope?.userId === actor.userId ? draftScope.storageKey : null;
   const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [step]);
   const [flightRange, setFlightRange] = useState<FlightDateRange>({
     from: '',
     to: '',
