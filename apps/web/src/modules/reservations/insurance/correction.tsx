@@ -1,7 +1,12 @@
 'use client';
 
-import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type {
+  InsurancePassengerInputV1,
+  InsurancePolicyRowV1,
+} from '@nora/contracts';
+import { insuranceRequest } from './client';
+import { InsuranceDraft } from './policies';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,10 +24,6 @@ export const correctableInsuranceStatuses = [
 
 export function canCorrectInsurance(status: string) {
   return correctableInsuranceStatuses.some((value) => value === status);
-}
-
-export function insuranceCorrectionHref(customerId: string) {
-  return '/customers?' + new URLSearchParams({ customerId });
 }
 
 export function InsuranceRequirements({
@@ -71,13 +72,15 @@ export function InsuranceRequirements({
 }
 
 export function InsuranceCorrection({
-  customerId,
+  policyId,
   passengerName,
   disabled = false,
+  saved,
 }: {
-  customerId: string;
+  policyId: string;
   passengerName: string;
   disabled?: boolean;
+  saved: () => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -90,22 +93,61 @@ export function InsuranceCorrection({
       <DialogContent dir="rtl" className="max-h-[85vh] overflow-y-auto">
         <DialogTitle>اصلاح اطلاعات بیمه‌شده</DialogTitle>
         <DialogDescription>{passengerName}</DialogDescription>
-        <InsuranceRequirements expanded />
-        <Button asChild variant="outline">
-          <Link
-            href={insuranceCorrectionHref(customerId)}
-            target="_blank"
-            rel="noopener noreferrer"
-            prefetch={false}
-          >
-            باز کردن پرونده مسافر برای اصلاح
-          </Link>
-        </Button>
-        <p>
-          پرونده در صفحه جدید باز می‌شود؛ اطلاعات هویتی، گذرنامه و تماس را اصلاح
-          و ذخیره کنید، سپس برای مشاهده وضعیت بیمه به این صفحه برگردید.
-        </p>
+        {open && (
+          <InsuranceCorrectionForm
+            key={policyId}
+            policyId={policyId}
+            saved={() => {
+              setOpen(false);
+              saved();
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function InsuranceCorrectionForm({
+  policyId,
+  saved,
+}: {
+  policyId: string;
+  saved: () => void;
+}) {
+  const [result, setResult] = useState<{
+    data: InsurancePassengerInputV1;
+    policy: InsurancePolicyRowV1;
+  }>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    void insuranceRequest<{
+      data: InsurancePassengerInputV1;
+      policy: InsurancePolicyRowV1;
+    }>('policies/' + encodeURIComponent(policyId) + '/passenger')
+      .then((value) => {
+        if (active) setResult(value);
+      })
+      .catch((reason: unknown) => {
+        if (active)
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : 'اطلاعات بیمه دریافت نشد.',
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [policyId]);
+  if (error) return <p role="alert">{error}</p>;
+  if (!result) return <p role="status">در حال دریافت اطلاعات بیمه‌شده…</p>;
+  return (
+    <InsuranceDraft
+      target={result.policy}
+      initialPassenger={result.data}
+      saved={saved}
+    />
   );
 }
