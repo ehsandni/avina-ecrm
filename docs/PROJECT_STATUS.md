@@ -6,6 +6,10 @@ Each hotel's room type is selected beside the hotel in combined hotel rates. The
 
 Purchase rates can be registered before every hotel has an active room type. Pricing uses each combination after its room references are available through Master Data. Reservations shows the real API validation message and names hotels pending room assignment after a successful save.
 
+## Combined hotel rate periods (PC-A, 2026-12-14)
+
+A new combined hotel rate can share the same route, stay lengths, hotel combinations and purchase prices across up to 12 departure dates. The API saves independent stay periods atomically using the existing package storage. Saved periods remain available for individual editing.
+
 ## Combined hotel totals per person (PC-A, 2026-12-13)
 
 Combined hotel rates accept double, single, extra adult and both child rates for one person across the full stay. The existing Total editor labels the same price basis. Pricing adjustments use those amounts directly. Existing combined room totals retain their original meaning.
@@ -11355,3 +11359,7 @@ New standalone hotel purchases can share one rate form across up to 12 stays. Ea
 ## HOTEL-ROOM-DIALOG-CLOSE-1213 - PC-A
 
 The manual room-type dialog uses the shared accessible close icon and removes the separate text close button.
+
+## GREGORIAN-MONTHS-1214 - PC-A
+
+Shared calendar formatting uses English Gregorian month names in headers, month lists and selected-date labels across both interface languages. Persian calendar names and the stored dates are preserved.

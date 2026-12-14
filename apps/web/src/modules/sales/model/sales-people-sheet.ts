@@ -350,6 +350,10 @@ export function setSalesPeopleAcquaintanceMethod(
   ) as Record<string, PeopleRow>;
   return { ...draft, acquaintanceMethodId, rows };
 }
+function peopleRowLabel(key: string) {
+  return key === 'primary' ? 'مشتری اصلی' : `مسافر ${Number(key.slice(1)) + 1}`;
+}
+
 function validatePassport(row: PeopleRow) {
   const expiry = row.values.passportExpiryDate;
   if (
@@ -493,8 +497,7 @@ export function validateSalesPeopleDraft(
     ...keys,
   ]) {
     const row = peopleRow(draft, key);
-    const label =
-      key === 'primary' ? 'مشتری اصلی' : `مسافر ${Number(key.slice(1)) + 1}`;
+    const label = peopleRowLabel(key);
     if (row.reviewRequired)
       throw new Error(
         `${label}: نتیجه ثبت قبلی نیازمند بررسی است؛ پرونده موجود را انتخاب کنید.`,
@@ -712,6 +715,9 @@ export async function saveSalesPeopleDraft(
         key === 'primary' || (draft.mode === 'first-passenger' && key === 'p0');
       const profile = row.profile;
       const baseline = existingPeopleBaseline(row);
+      const { values } = row;
+      const changed = (field: keyof PeopleValues) =>
+        values[field] !== baseline[field];
       const identityChanged =
         profile &&
         (
@@ -727,7 +733,7 @@ export async function saveSalesPeopleDraft(
             'passportIssuingCountryCode',
             'birthCountryCode',
           ] as const
-        ).some((field) => row.values[field] !== baseline[field]);
+        ).some(changed);
       const passportChanged =
         profile &&
         (row.values.passportExpiryDate !== (profile.passportExpiryDate ?? '') ||
@@ -777,20 +783,49 @@ export async function saveSalesPeopleDraft(
               ...(row.values.nationalId !== baseline.nationalId
                 ? { nationalId: normalizeNationalId(row.values.nationalId) }
                 : {}),
-              ...(row.values.birthDate
-                ? { birthDate: row.values.birthDate }
+              ...(changed('birthDate') && values.birthDate
+                ? { birthDate: values.birthDate }
                 : {}),
-              passportFirstName: row.values.passportFirstName || null,
-              passportLastName: row.values.passportLastName || null,
-              gender: (row.values.gender || null) as 'M' | 'F' | null,
-              nationalityCode: row.values.nationalityCode || null,
-              passportIssuingCountryCode:
-                row.values.passportIssuingCountryCode || null,
-              birthCountryCode: row.values.birthCountryCode || null,
-              ...(passportChanged
+              ...(changed('passportFirstName')
+                ? {
+                    passportFirstName:
+                      values.passportFirstName.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(changed('passportLastName')
+                ? {
+                    passportLastName:
+                      values.passportLastName.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(changed('gender')
+                ? { gender: (values.gender || null) as 'M' | 'F' | null }
+                : {}),
+              ...(changed('nationalityCode')
+                ? {
+                    nationalityCode:
+                      values.nationalityCode.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(changed('passportIssuingCountryCode')
+                ? {
+                    passportIssuingCountryCode:
+                      values.passportIssuingCountryCode.trim().toUpperCase() ||
+                      null,
+                  }
+                : {}),
+              ...(changed('birthCountryCode')
+                ? {
+                    birthCountryCode:
+                      values.birthCountryCode.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(values.passportExpiryDate !==
+              (profile.passportExpiryDate ?? '')
                 ? { passportExpiryDate: row.values.passportExpiryDate || null }
                 : {}),
-              ...(number &&
+              ...(passportChanged &&
+              number &&
               number !== profile.maskedPassportNumber &&
               number !== profile.passportNumber
                 ? { passportNumber: number }
@@ -803,6 +838,10 @@ export async function saveSalesPeopleDraft(
             reviewRequired: mutationNeedsReview(error),
           });
           onProgress(current);
+          if (error instanceof CustomersApiError && error.status === 400)
+            throw new Error(peopleRowLabel(key) + ': ' + error.message, {
+              cause: error,
+            });
           throw error;
         }
         current = editPeopleRow(current, key, {
@@ -917,9 +956,11 @@ export async function saveSalesPeopleDraft(
         }
       }
       throw new Error(
-        (uncertain
-          ? 'ثبت شخص قطعی نشد؛ با تأیید دوباره، پرونده قبلی خودکار بررسی می‌شود. '
-          : 'ثبت شخص انجام نشد؛ مورد زیر را اصلاح و دوباره تأیید کنید. ') +
+        peopleRowLabel(key) +
+          ': ' +
+          (uncertain
+            ? 'ثبت شخص قطعی نشد؛ با تأیید دوباره، پرونده قبلی خودکار بررسی می‌شود. '
+            : 'ثبت شخص انجام نشد؛ مورد زیر را اصلاح و دوباره تأیید کنید. ') +
           (error instanceof Error ? error.message : ''),
       );
     }

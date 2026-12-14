@@ -66,6 +66,8 @@ export interface CombinedRateItineraryV1 {
   })[];
 }
 
+export const maxCombinedRateStays = 12;
+
 export interface CombinedRateItineraryInputV1 {
   id: string;
   branchId: string;
@@ -76,6 +78,8 @@ export interface CombinedRateItineraryInputV1 {
   rates: (CombinedRateRowV1 & {
     roomTypeIdsByHotel?: Record<string, string>;
   })[];
+  /** Additional independent periods sharing the submitted route and prices on creation. */
+  additionalStays?: { id: string; checkIn: string }[];
 }
 
 export function combinedRateEndDate(

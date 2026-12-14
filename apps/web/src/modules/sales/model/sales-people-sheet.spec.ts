@@ -861,11 +861,14 @@ describe('fixed Sales people-entry slots', () => {
       roles: ['customer', 'passenger'],
       version: 7,
       contacts: [],
+      birthCountryCode: 'IR',
     });
     const draft = initialSalesPeopleDraft(one);
     draft.rows.p0 = selectedPeopleRow(profile);
     draft.rows.p0.values.firstName = 'Edited';
     draft.rows.p0.values.phone = '00000000000';
+    draft.rows.p0.values.passportFirstName = '  Edited';
+    draft.rows.p0.values.passportLastName = 'Person  ';
     const api = {
       create: vi.fn(),
       update: vi.fn(async (_id: string, input: CustomerMutationRequest) => ({
@@ -891,10 +894,13 @@ describe('fixed Sales people-entry slots', () => {
       firstName: 'Edited',
       displayName: 'Edited Person',
       version: 7,
+      passportFirstName: 'EDITED',
+      passportLastName: 'PERSON',
       roles: ['customer', 'passenger'],
     });
     expect(input).not.toHaveProperty('nationalId');
     expect(input).not.toHaveProperty('passportNumber');
+    expect(input).not.toHaveProperty('birthCountryCode');
     expect(api.addContact).toHaveBeenCalledWith(
       'existing',
       expect.objectContaining({ version: 8, value: '00000000000' }),

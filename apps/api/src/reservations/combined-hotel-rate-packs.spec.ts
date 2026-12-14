@@ -187,3 +187,114 @@ it('stores the total per pair, validates hotels against the correct city and rep
     updated.itinerary?.rates.map(({ currencyCode }) => currencyCode),
   ).toEqual(['USD', 'EUR']);
 });
+
+it('creates separate, atomic combined rate periods with the same prices and replays the batch', async () => {
+  const request = {
+    id: input.id,
+    expectedVersion: 0,
+    branchId: input.branchId,
+    checkIn: input.checkIn,
+    currencyCode: input.currencyCode,
+    destinations: [
+      { cityId: input.firstCityId, nights: 3 },
+      { cityId: input.secondCityId, nights: 2 },
+    ],
+    rates: [
+      {
+        hotelIds: [id(5), id(6)],
+        roomTypeIdsByHotel: { [id(5)]: id(52) },
+        currencyCode: 'USD',
+        personPrices: { DBL: '300' },
+      },
+    ],
+    additionalStays: [{ id: id(12), checkIn: '2030-01-20' }],
+  };
+  const makeRecord = (data: { id: string }) => ({
+    ...data,
+    firstCity: { name: 'Kuala Lumpur' },
+    secondCity: { name: 'Singapore' },
+  });
+  const persisted = new Map<string, ReturnType<typeof makeRecord>>();
+  const create = vi.fn();
+  const audit = vi.fn();
+  const table = {
+    findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
+      persisted.get(where.id),
+    ),
+  };
+  const transaction = vi.fn(async (work) => {
+    const staged: ReturnType<typeof makeRecord>[] = [];
+    await work({
+      reservationCombinedHotelRatePack: {
+        create: async ({ data }: { data: { id: string } }) => {
+          await create(data);
+          staged.push(makeRecord(data));
+        },
+      },
+      auditEvent: { create: audit },
+    });
+    for (const record of staged) persisted.set(record.id, record);
+  });
+  const service = new CombinedHotelRatePacksService(
+    {
+      client: {
+        reservationCombinedHotelRatePack: table,
+        $transaction: transaction,
+      },
+    } as unknown as DatabaseService,
+    {
+      cityReference: vi.fn(async (cityId) => ({ name: cityId })),
+      currencyReference: vi.fn(),
+      hotelRatePackReference: vi.fn(async (_city, hotelId) => ({
+        hotelName: hotelId,
+        availableRoomTypes: [
+          { id: id(51), name: 'Standard' },
+          { id: id(52), name: 'Suite' },
+        ],
+      })),
+    } as unknown as MasterTravelDirectory,
+  );
+  for (const invalid of [
+    { ...request, expectedVersion: 1 },
+    { ...request, additionalStays: [{ id: id(12), checkIn: '2030-02-31' }] },
+    { ...request, additionalStays: [{ id: id(12), checkIn: request.checkIn }] },
+    {
+      ...request,
+      additionalStays: [{ id: request.id, checkIn: '2030-01-20' }],
+    },
+  ])
+    await expect(service.save(actor, invalid)).rejects.toMatchObject({
+      status: 400,
+    });
+  expect(transaction).not.toHaveBeenCalled();
+
+  create
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('write failed'));
+  await expect(service.save(actor, request)).rejects.toThrow('write failed');
+  expect(persisted.size).toBe(0);
+  expect(audit).not.toHaveBeenCalled();
+  create.mockClear();
+
+  const first = await service.save(actor, request);
+  const second = await service.detail(actor, id(12));
+  expect(first).toMatchObject({
+    checkIn: '2030-01-03',
+    checkOut: '2030-01-08',
+  });
+  expect(second).toMatchObject({
+    checkIn: '2030-01-20',
+    checkOut: '2030-01-25',
+  });
+  expect(second.itinerary).toEqual(first.itinerary);
+  expect(second.itinerary?.rates[0]?.personPrices).toEqual({ DBL: '300' });
+  expect(
+    second.itinerary?.rates[0]?.hotels.map((hotel) => hotel.roomTypeId),
+  ).toEqual([id(52), id(51)]);
+  expect(create).toHaveBeenCalledTimes(2);
+  expect(audit).toHaveBeenCalledTimes(2);
+
+  expect(await service.save(actor, request)).toEqual(first);
+  expect(create).toHaveBeenCalledTimes(2);
+  expect(audit).toHaveBeenCalledTimes(2);
+});

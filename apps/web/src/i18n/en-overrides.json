@@ -1,4 +1,5 @@
 {
+  "(روز خروج)": "(Check-out day)",
   "· مبلغ هر نفر برای کل اقامت": "· Per-person price for the full stay",
   "برای نرخ بزرگسال اضافه یا کودک، نرخ دو تختهٔ همین ترکیب را هم انتخاب کنید.": "Select the double-room rate for this hotel combination to add an extra adult or a child.",
   "مبلغ هر نفر برای کل اقامت": "Per-person price for the full stay",
@@ -3257,7 +3258,7 @@
   "نام نوع اتاق": "Room type name",
   "افزودن نوع اتاق به هتل": "Add a room type to the hotel",
   "نوع اتاق مقصد {number}": "Room type at destination {number}",
-  "نرخ‌های بستهٔ ترکیبی ذخیره شدند. برای قیمت‌گذاری تور، نوع اتاق را برای {hotels} اضافه کنید.": "Combined rates saved. Add a room type for {hotels} to price the tour.",
+  "برای قیمت‌گذاری تور، نوع اتاق را برای {hotels} اضافه کنید.": "Add a room type for {hotels} to price the tour.",
   "نوع اتاق جدید در اطلاعات پایه تعریف و به این هتل وصل می‌شود. بعد می‌توانید ظرفیت و نرخ آن را در همین بسته ثبت کنید.": "The new room type will be created in Master Data and linked to this hotel. Then you can enter its capacity and rate in this pack.",
   "ثبت و اتصال به هتل": "Create and link to hotel",
   "در حال افزودن…": "Adding…",

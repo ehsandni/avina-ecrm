@@ -5,6 +5,7 @@ import {
   combinedRateEndDate,
   type CombinedRateItineraryInputV1,
   hotelStayPriceKinds,
+  maxCombinedRateStays,
   validCombinedPersonPrices,
   type CombinedHotelRatePackV1,
   type LoginResponse,
@@ -61,6 +62,9 @@ export function CombinedHotelRateEditor({
     blankDestination,
   ]);
   const [checkIn, setCheckIn] = useState('');
+  const [additionalStays, setAdditionalStays] = useState<
+    NonNullable<CombinedRateItineraryInputV1['additionalStays']>
+  >([]);
   const [currencyCode, setCurrencyCode] = useState('');
   const [rows, setRows] = useState<RateRow[]>([]);
   const [saved, setSaved] = useState<{ id: string; version: number }>();
@@ -158,6 +162,7 @@ export function CombinedHotelRateEditor({
     setDraftId('');
     setDestinations([blankDestination, blankDestination]);
     setCheckIn('');
+    setAdditionalStays([]);
     setRows([]);
     setNotice('');
     setError('');
@@ -243,6 +248,7 @@ export function CombinedHotelRateEditor({
     );
     setDestinations(choices);
     setCheckIn(pack.checkIn);
+    setAdditionalStays([]);
     setCurrencyCode(pack.currencyCode);
     setRows(
       rates.map(({ hotelIds, currencyCode, ...rate }) =>
@@ -317,6 +323,16 @@ export function CombinedHotelRateEditor({
       setError('هر ترکیب هتل فقط یک‌بار در این بسته ثبت می‌شود.');
       return;
     }
+    const checkIns = [checkIn, ...additionalStays.map((stay) => stay.checkIn)];
+    if (
+      additionalStays.some(
+        (stay) => !combinedRateEndDate(stay.checkIn, destinations),
+      ) ||
+      new Set(checkIns).size !== checkIns.length
+    ) {
+      setError('بازه‌های اقامت باید معتبر و غیرتکراری باشند.');
+      return;
+    }
     const id = saved?.id ?? (draftId || browserRandomUuid());
     setDraftId(id);
     const input: CombinedRateItineraryInputV1 = {
@@ -324,6 +340,7 @@ export function CombinedHotelRateEditor({
       expectedVersion: saved?.version ?? 0,
       branchId,
       checkIn,
+      ...(additionalStays.length ? { additionalStays } : {}),
       currencyCode,
       destinations: destinations.map(({ cityId, nights }) => ({
         cityId,
@@ -341,6 +358,7 @@ export function CombinedHotelRateEditor({
         },
       );
       setSaved({ id: pack.id, version: pack.version });
+      setAdditionalStays([]);
       const pendingHotels = [
         ...new Set(
           pack.itinerary?.rates.flatMap(({ hotels }) =>
@@ -350,13 +368,15 @@ export function CombinedHotelRateEditor({
           ),
         ),
       ];
-      setNotice(
-        pendingHotels.length
-          ? t(
-              'نرخ‌های بستهٔ ترکیبی ذخیره شدند. برای قیمت‌گذاری تور، نوع اتاق را برای {hotels} اضافه کنید.',
-            ).replace('{hotels}', pendingHotels.join('، '))
-          : 'نرخ‌های بستهٔ ترکیبی ذخیره شدند.',
-      );
+      const savedNotice = additionalStays.length
+        ? t('نرخ هتل‌ها برای همهٔ بازه‌ها ثبت شد.')
+        : t('نرخ‌های بستهٔ ترکیبی ذخیره شدند.');
+      const roomNotice = pendingHotels.length
+        ? t(
+            'برای قیمت‌گذاری تور، نوع اتاق را برای {hotels} اضافه کنید.',
+          ).replace('{hotels}', pendingHotels.join('، '))
+        : '';
+      setNotice([savedNotice, roomNotice].filter(Boolean).join(' '));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'عملیات کامل نشد');
     } finally {
@@ -534,6 +554,68 @@ export function CombinedHotelRateEditor({
             <Input readOnly value={checkOut} dir="ltr" />
           </label>
         </div>
+        {!saved && (
+          <>
+            {additionalStays.map((stay) => (
+              <div key={stay.id} className="grid gap-3 md:grid-cols-2">
+                <label className="grid gap-2">
+                  از تاریخ
+                  <DatePicker
+                    id={`combined-stay-${stay.id}`}
+                    defaultCalendarSystem="gregorian"
+                    value={stay.checkIn}
+                    disabled={disabled}
+                    onChange={(date) =>
+                      setAdditionalStays((current) =>
+                        current.map((item) =>
+                          item.id === stay.id
+                            ? { ...item, checkIn: date }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <label className="grid gap-2">
+                  پایان بازه
+                  <Input
+                    readOnly
+                    value={combinedRateEndDate(stay.checkIn, destinations)}
+                    dir="ltr"
+                  />
+                </label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="justify-self-start"
+                  disabled={disabled}
+                  onClick={() =>
+                    setAdditionalStays((current) =>
+                      current.filter((item) => item.id !== stay.id),
+                    )
+                  }
+                >
+                  حذف بازهٔ اقامت
+                </Button>
+              </div>
+            ))}
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  disabled || additionalStays.length >= maxCombinedRateStays - 1
+                }
+                onClick={() => {
+                  const stay = { id: browserRandomUuid(), checkIn: '' };
+                  setAdditionalStays((current) => [...current, stay]);
+                }}
+              >
+                افزودن بازهٔ اقامت
+              </Button>
+            </div>
+          </>
+        )}
         {loadingHotels && hasRoute && (
           <p role="status">در حال دریافت هتل‌های شهر…</p>
         )}

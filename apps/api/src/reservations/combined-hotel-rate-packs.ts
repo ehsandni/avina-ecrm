@@ -19,6 +19,7 @@ import {
 import {
   combinedRateEndDate,
   hotelStayPriceKinds,
+  maxCombinedRateStays,
   validCombinedPersonPrices,
   validHotelStay,
   type AuthenticatedActor,
@@ -44,6 +45,12 @@ const itineraryInput = Joi.object<CombinedRateItineraryInputV1>({
   expectedVersion: Joi.number().integer().min(0).max(2147483646).required(),
   checkIn: Joi.string().required(),
   currencyCode: currency.required(),
+  additionalStays: Joi.array()
+    .items(
+      Joi.object({ id: uuid.required(), checkIn: Joi.string().required() }),
+    )
+    .min(1)
+    .max(maxCombinedRateStays - 1),
   destinations: Joi.array()
     .items(
       Joi.object({
@@ -322,13 +329,30 @@ export class CombinedHotelRatePacksService {
       );
     const { id, branchId, expectedVersion, checkIn, currencyCode } = input;
     this.authorize(actor, branchId, true);
-    const pack = this.db.client.reservationCombinedHotelRatePack;
     const legacy = itinerary
       ? undefined
       : (input as CombinedHotelRatePackInputV1);
+    const checkOut = end || legacy!.checkOut;
+    const additionalStays = (itinerary?.value.additionalStays ?? []).map(
+      (stay) => ({
+        ...stay,
+        checkOut: combinedRateEndDate(stay.checkIn, route ?? []),
+      }),
+    );
+    const stays = [{ id, checkIn, checkOut }, ...additionalStays];
+    if (
+      additionalStays.length &&
+      (expectedVersion !== 0 ||
+        additionalStays.some((stay) => !stay.checkOut) ||
+        new Set(stays.map((stay) => stay.checkIn)).size !== stays.length ||
+        new Set(stays.map((stay) => stay.id)).size !== stays.length)
+    )
+      throw new BadRequestException(
+        'بازه‌های اقامت باید معتبر و غیرتکراری باشند.',
+      );
+    const pack = this.db.client.reservationCombinedHotelRatePack;
     const firstCityId = route?.[0]?.cityId ?? legacy!.firstCityId;
     const secondCityId = route?.[1]?.cityId ?? legacy!.secondCityId;
-    const checkOut = end || legacy!.checkOut;
     const fingerprint = createHash('sha256')
       .update(
         JSON.stringify(
@@ -460,11 +484,19 @@ export class CombinedHotelRatePacksService {
     };
     try {
       await this.db.client.$transaction(async (tx) => {
-        if (expectedVersion === 0)
-          await tx.reservationCombinedHotelRatePack.create({
-            data: { id, branchId, ...data },
-          });
-        else {
+        if (expectedVersion === 0) {
+          for (const stay of stays) {
+            await tx.reservationCombinedHotelRatePack.create({
+              data: {
+                ...data,
+                id: stay.id,
+                branchId,
+                checkIn: new Date(stay.checkIn),
+                checkOut: new Date(stay.checkOut),
+              },
+            });
+          }
+        } else {
           const updated = await tx.reservationCombinedHotelRatePack.updateMany({
             where: { ...scope, version: expectedVersion },
             data,
@@ -474,18 +506,24 @@ export class CombinedHotelRatePacksService {
               'نسخهٔ بسته تغییر کرده است. بسته را دوباره باز کنید.',
             );
         }
-        await tx.auditEvent.create({
-          data: {
-            actorUserId: actor.userId,
-            action: expectedVersion
-              ? 'reservations.combined_hotel_rate_pack.update'
-              : 'reservations.combined_hotel_rate_pack.create',
-            entityType: 'ReservationCombinedHotelRatePack',
-            entityId: id,
-            outcome: 'SUCCESS',
-            metadata: { branchId, version: data.version, pairs: rates.length },
-          },
-        });
+        for (const stay of stays) {
+          await tx.auditEvent.create({
+            data: {
+              actorUserId: actor.userId,
+              action: expectedVersion
+                ? 'reservations.combined_hotel_rate_pack.update'
+                : 'reservations.combined_hotel_rate_pack.create',
+              entityType: 'ReservationCombinedHotelRatePack',
+              entityId: stay.id,
+              outcome: 'SUCCESS',
+              metadata: {
+                branchId,
+                version: data.version,
+                pairs: rates.length,
+              },
+            },
+          });
+        }
       });
     } catch (reason) {
       const current = await pack.findFirst({ where: scope });

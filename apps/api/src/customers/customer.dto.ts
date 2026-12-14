@@ -108,10 +108,12 @@ export class CustomerMutationDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   passportExpiryDate?: string | null;
   @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Matches(/^[A-Za-z][A-Za-z '-]{0,119}$/)
   passportFirstName?: string | null;
   @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Matches(/^[A-Za-z][A-Za-z '-]{0,119}$/)
   passportLastName?: string | null;
