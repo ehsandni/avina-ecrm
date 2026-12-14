@@ -7,6 +7,10 @@ import { accountingTaxForms, type AccountingSnapshotV1 } from '@nora/contracts';
 import { taxpayerPages } from '../accounting-taxpayer-catalog';
 import { accountingTaxRoute } from '../accounting-tax-model';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  AccountingJournalLines,
+  emptyJournalLine,
+} from './accounting-journal-lines';
 import { AccountingWorkspace } from './accounting-workspace';
 import { accountingCompletionRoute } from '../accounting-completion-routes';
 import { accountingParityDefinitions } from './accounting-parity-definitions';
@@ -117,6 +121,66 @@ function render(route: string, failed = false) {
 }
 
 describe('prepared accounting screen integration', () => {
+  it('shows the dated reporting quote and independent EUR amount on a USD row', () => {
+    const client = new QueryClient();
+    const quote = {
+      id: 'eur-rate',
+      currency: 'EUR',
+      rate: '960000',
+      status: 'APPROVED',
+      validFrom: '2026-01-04',
+      validTo: '2026-01-04',
+      currencyPolicy: { foreignDigits: 2 },
+    };
+    const book = {
+      book: { id: 'book', baseCurrency: 'IRR' },
+      accounts: [
+        {
+          id: 'cash',
+          code: '111006',
+          level: 'SUBSIDIARY',
+          title: 'FX',
+          active: true,
+          attributes: { multiCurrency: true },
+        },
+      ],
+      details: [],
+      periods: [],
+      configurations: [],
+      fxRates: [quote],
+      detailTypes: [],
+      journals: [],
+    } as unknown as AccountingSnapshotV1;
+    const row = {
+      ...emptyJournalLine(),
+      accountId: 'cash',
+      currency: 'USD',
+      rate: '840000',
+      foreignAmount: '2.5',
+      debit: '2100000',
+      credit: '0',
+      reportingFxSnapshotId: 'eur-rate',
+    };
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <AccountingJournalLines
+            book={book}
+            rows={[row]}
+            readonly={false}
+            onChange={() => undefined}
+            documentDate="2026-01-04"
+            currencyFields={{ visible: true, onToggle: () => undefined }}
+          />
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+    expect(html).toMatch(
+      /aria-label="ارز مبنای ردیف 1"[^>]*value="EUR · 960000 IRR · 2026-01-04"/,
+    );
+    expect(html).toContain('<bdi>2.19</bdi>');
+    client.clear();
+  });
   it('opens the annotated destination as a regular manual journal', () => {
     const route = 'general-ledger/documents/opening-deployment';
     const html = render(route);

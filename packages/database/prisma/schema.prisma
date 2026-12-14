@@ -8214,7 +8214,12 @@ model AccountingJournalLine {
   postingGroupLine AccountingPostingLine?
   bankStatementRow FinanceBankStatementRow?
   fxSnapshotId     String?                  @db.Uuid
-  fxSnapshot       AccountingFxSnapshot?    @relation(fields: [fxSnapshotId], references: [id], onDelete: Restrict)
+  reportingFxSnapshotId String? @db.Uuid
+  reportingFxSnapshot AccountingFxSnapshot? @relation("JournalReportingRate", fields: [reportingFxSnapshotId], references: [id], onDelete: Restrict)
+  reportingCurrency String? @db.VarChar(3)
+  reportingRate Decimal? @db.Decimal(38, 18)
+  reportingAmount Decimal? @db.Decimal(38, 18)
+  fxSnapshot       AccountingFxSnapshot?    @relation("JournalTransactionRate", fields: [fxSnapshotId], references: [id], onDelete: Restrict)
   id               String                   @id @default(uuid()) @db.Uuid
   journalId        String                   @db.Uuid
   journal          AccountingJournal        @relation(fields: [journalId], references: [id], onDelete: Restrict)
@@ -8453,7 +8458,8 @@ model AccountingFxSnapshot {
   currencyPolicy  Json?
   referenceRateId String?                  @db.Uuid
   referenceRate   MasterDraftExchangeRate? @relation(fields: [referenceRateId], references: [id], onDelete: Restrict)
-  lines           AccountingJournalLine[]
+  lines           AccountingJournalLine[] @relation("JournalTransactionRate")
+  reportingLines AccountingJournalLine[] @relation("JournalReportingRate")
 
   @@index([bookId, currency, status])
   @@map("accounting_fx_snapshots")

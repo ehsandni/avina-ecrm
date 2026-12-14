@@ -98,6 +98,10 @@ export async function readAccountingJournal(
       currency: line.currency,
       foreignAmount: line.foreignAmount?.toString() ?? null,
       rate: line.rate?.toString() ?? null,
+      reportingFxSnapshotId: line.reportingFxSnapshotId,
+      reportingCurrency: line.reportingCurrency,
+      reportingRate: line.reportingRate?.toFixed() ?? null,
+      reportingAmount: line.reportingAmount?.toFixed() ?? null,
     })),
   };
 }

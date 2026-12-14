@@ -2,6 +2,7 @@
 
 import { formatReportMoney } from '@/modules/reports/model/report-money-format';
 import {
+  accountingReportingAmount,
   accountingDetailLevelLimit,
   accountingDetailLevels,
   accountingDetailTypeIds,
@@ -320,6 +321,10 @@ export function AccountingJournalLines({
       currency: previous.currency,
       rate: previous.rate,
       fxSnapshotId: previous.fxSnapshotId ?? null,
+      reportingFxSnapshotId: previous.reportingFxSnapshotId ?? null,
+      reportingCurrency: previous.reportingCurrency ?? null,
+      reportingRate: previous.reportingRate ?? null,
+      reportingAmount: previous.reportingAmount ?? null,
       foreignAmount: previous.foreignAmount,
       description: previous.description,
       debit: previous.debit,
@@ -404,6 +409,14 @@ export function AccountingJournalLines({
             rate.validTo.slice(0, 10) >= documentDate) ||
           (!compact && !documentDate)),
     );
+  const reportingQuotes = (book.fxRates ?? []).filter(
+    (rate) =>
+      rate.status === 'APPROVED' &&
+      rate.currency !== book.book.baseCurrency &&
+      documentDate &&
+      rate.validFrom.slice(0, 10) <= documentDate &&
+      rate.validTo.slice(0, 10) >= documentDate,
+  );
   const totals = journalDisplayTotals(rows);
   const td = 'border border-border p-1 align-top';
   const query = search.trim().toLocaleLowerCase();
@@ -778,6 +791,9 @@ export function AccountingJournalLines({
                 'ارز',
                 'مبلغ ارزی',
                 'نرخ',
+                'ارز مبنای ردیف',
+                'نرخ ارز مبنا',
+                'مبلغ به ارز مبنا',
               ],
               ...j.lines.map((l) => [
                 String(l.position),
@@ -794,6 +810,9 @@ export function AccountingJournalLines({
                 l.currency ?? '',
                 l.foreignAmount ?? '',
                 l.rate ?? '',
+                l.reportingCurrency ?? j.baseCurrency,
+                l.reportingRate ?? '1',
+                l.reportingAmount ?? (l.debit === '0' ? l.credit : l.debit),
               ]),
               ['جمع کل سند', j.debit, j.credit, j.baseCurrency],
             ];
@@ -934,7 +953,7 @@ export function AccountingJournalLines({
                       'ارز مبنا',
                       'نرخ ارز',
                       'مبلغ ارز',
-                      'نرخ تبدیل ارز',
+                      'نرخ تبدیل ارز (' + book.book.baseCurrency + ')',
                       'مبلغ به ارز مبنا',
                     ]
                   : []),
@@ -958,6 +977,24 @@ export function AccountingJournalLines({
           <tbody>
             {matches.slice(page * 50, (page + 1) * 50).map(({ row, index }) => {
               const conversion = baseFigures(row, book.book);
+              const reportingQuote = book.fxRates.find(
+                (rate) => rate.id === row.reportingFxSnapshotId,
+              );
+              const reportingCurrency =
+                reportingQuote?.currency ??
+                row.reportingCurrency ??
+                book.book.baseCurrency;
+              const reportingRate = reportingQuote?.rate ?? row.reportingRate;
+              const reportingAmount = row.reportingFxSnapshotId
+                ? readonly || !reportingQuote
+                  ? row.reportingAmount
+                  : accountingReportingAmount(
+                      conversion.amount,
+                      reportingQuote.rate,
+                      reportingQuote.currencyPolicy?.foreignDigits ?? 18,
+                      reportingQuote.currencyPolicy?.foreignRounding,
+                    )
+                : conversion.amount;
               const chosen = accountsById.get(row.accountId ?? '');
               const allowsFx = chosen?.attributes.multiCurrency === true;
               const selectedRate = book.fxRates.find(
@@ -1070,11 +1107,11 @@ export function AccountingJournalLines({
                         ...(currencyVisible
                           ? [
                               row.currency,
-                              book.book.baseCurrency,
+                              reportingCurrency,
                               row.rate,
                               row.foreignAmount,
-                              conversion.rate,
-                              conversion.amount,
+                              reportingRate ?? '1',
+                              reportingAmount,
                             ]
                           : []),
                         row.attributes.trackingNumber,
@@ -1122,6 +1159,10 @@ export function AccountingJournalLines({
                                 ? {}
                                 : {
                                     currency: null,
+                                    reportingFxSnapshotId: null,
+                                    reportingCurrency: null,
+                                    reportingRate: null,
+                                    reportingAmount: null,
                                     foreignAmount: null,
                                     rate: null,
                                     fxSnapshotId: null,
@@ -1307,9 +1348,51 @@ export function AccountingJournalLines({
                             />
                           </td>
                           <td className={td}>
-                            {allowsFx || row.currency
-                              ? book.book.baseCurrency
-                              : ''}
+                            <SearchCombobox
+                              label={`ارز مبنای ردیف ${index + 1}`}
+                              disabled={readonly || !allowsFx}
+                              value={
+                                row.reportingFxSnapshotId ||
+                                book.book.baseCurrency
+                              }
+                              options={[
+                                {
+                                  value: book.book.baseCurrency,
+                                  label: book.book.baseCurrency,
+                                },
+                                ...reportingQuotes.map((rate) => ({
+                                  value: rate.id,
+                                  label: `${rate.currency} · ${rate.rate} ${book.book.baseCurrency} · ${rate.validFrom.slice(0, 10)}`,
+                                })),
+                                ...(row.reportingFxSnapshotId &&
+                                !reportingQuotes.some(
+                                  (rate) =>
+                                    rate.id === row.reportingFxSnapshotId,
+                                )
+                                  ? [
+                                      {
+                                        value: row.reportingFxSnapshotId,
+                                        label:
+                                          reportingCurrency +
+                                          ' · ' +
+                                          (reportingRate ?? '') +
+                                          ' (نرخ قبلی)',
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                              onValueChange={(value) => {
+                                const quote = reportingQuotes.find(
+                                  (rate) => rate.id === value,
+                                );
+                                update(index, {
+                                  reportingFxSnapshotId: quote?.id ?? null,
+                                  reportingCurrency: quote?.currency ?? null,
+                                  reportingRate: quote?.rate ?? null,
+                                  reportingAmount: null,
+                                });
+                              }}
+                            />
                             {currencyDirectory.isError && (
                               <p role="alert">دریافت فهرست ارز ناموفق بود.</p>
                             )}
@@ -1411,14 +1494,14 @@ export function AccountingJournalLines({
                             )}
                             <bdi>
                               {allowsFx || row.currency
-                                ? (conversion.rate ?? '—')
+                                ? (reportingRate ?? '1')
                                 : '—'}
                             </bdi>
                           </td>
                           <td className={td}>
                             <bdi>
                               {allowsFx || row.currency
-                                ? conversion.amount
+                                ? (reportingAmount ?? '—')
                                 : '—'}
                             </bdi>
                           </td>

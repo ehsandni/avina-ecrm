@@ -95,6 +95,10 @@ export function copiedVoucherLines(
       rate: line.rate,
       foreignAmount: line.foreignAmount,
       fxSnapshotId: line.fxSnapshotId ?? null,
+      reportingFxSnapshotId: line.reportingFxSnapshotId ?? null,
+      reportingCurrency: line.reportingCurrency ?? null,
+      reportingRate: line.reportingRate ?? null,
+      reportingAmount: line.reportingAmount ?? null,
       attributes: Object.fromEntries(
         Object.entries(line.attributes).filter(([key]) =>
           ['descriptionEn', 'trackingDate', 'trackingNumber'].includes(key),
@@ -134,6 +138,9 @@ export function voucherPrintRows(
       'بستانکار',
       'ارز',
       'مبلغ ارز',
+      'ارز مبنای ردیف',
+      'نرخ ارز مبنا',
+      'مبلغ به ارز مبنا',
     ],
     ...journal.lines.map((line, index) => {
       const account = accounts.get(line.accountId ?? '');
@@ -151,6 +158,9 @@ export function voucherPrintRows(
         line.credit,
         line.currency ?? '',
         line.foreignAmount ?? '',
+        line.reportingCurrency ?? book.book.baseCurrency,
+        line.reportingRate ?? '1',
+        line.reportingAmount ?? (line.debit === '0' ? line.credit : line.debit),
       ];
     }),
     [
