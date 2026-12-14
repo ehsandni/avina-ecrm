@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { AccessPermissionsProvider } from '@/modules/iam/access-context';
 import type {
   FinanceContractReadV1,
   FinanceJournalReadV1,
@@ -121,6 +122,13 @@ describe('Readable Finance references', () => {
     ])
       expect(html).toContain(value);
     expect(html).not.toContain('<input');
+    expect(html).not.toContain('هزینه خرید و سود قرارداد');
+    const withProfit = renderToStaticMarkup(
+      <AccessPermissionsProvider value={['finance.read']}>
+        <FinanceContractReadView id="contract-id" />
+      </AccessPermissionsProvider>,
+    );
+    expect(withProfit).toContain('هزینه خرید و سود قرارداد');
     result.data = {
       ...(result.data as FinanceContractReadV1),
       salesOriginDetail: null,

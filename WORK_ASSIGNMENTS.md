@@ -1,3 +1,7 @@
+## FINANCE-CONTRACT-PROFIT-1214 / PC-A
+
+Reserve the Finance document delivery and read-only contract views and their focused tests. Complete the missing accounting translations and regenerate the inventories required by CI. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.
+
 ## PACKAGE-CHARTER-LOAD-ONLY-1214 / PC-A
 
 Scope covers charter-only ticket dates and selection in package creation and validation of new tour departures. User authorizes develop merge.

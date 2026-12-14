@@ -1,3 +1,7 @@
+## Contract margin in Finance (PC-A, 2026-12-14)
+
+Finance readers can see registered costs and per-currency contract margin when opening a contract or reviewing document delivery. The same calculation lists missing service purchases and withholds the margin until the costs are complete.
+
 ## Package creation uses charter load (PC-A, 2026-12-14)
 
 Package creation highlights and selects active future company inventory, including legacy flight-load entries. New departures reject floating and API-supplied tickets.

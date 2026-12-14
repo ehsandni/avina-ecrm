@@ -31,7 +31,9 @@ import {
   DialogTitle,
 } from '@/components/ui/overlays';
 import { Badge, EmptyState } from '@/components/ui/surfaces';
+import { useAccessPermissions } from '@/modules/iam/access-context';
 import { financeInboxApi } from '../api/finance-inbox-api';
+import { ContractProfit } from './contract-profit';
 
 const basisLabels: Record<FinanceCustomerDocumentDeliveryBasisV1, string> = {
   AFTER_RECEIPT: 'پس از تأیید این دریافت مشتری',
@@ -51,6 +53,7 @@ const settlementLabels: Record<
 };
 
 export function FinanceDeliveryPanel() {
+  const canReadProfit = useAccessPermissions()?.includes('finance.read');
   const [rows, setRows] = useState<
     readonly FinanceCustomerDocumentDeliveryCandidateV1[]
   >([]);
@@ -353,6 +356,12 @@ export function FinanceDeliveryPanel() {
           <DialogDescription>
             {selected?.contractNumber} · {selected?.customerNameSnapshot}
           </DialogDescription>
+          {selected && canReadProfit && (
+            <ContractProfit
+              key={selected.contractId}
+              id={selected.contractId}
+            />
+          )}
           <form
             className="mt-4 grid gap-3"
             onSubmit={(event) => {
