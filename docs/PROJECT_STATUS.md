@@ -11367,3 +11367,7 @@ The manual room-type dialog uses the shared accessible close icon and removes th
 ## GREGORIAN-MONTHS-1214 - PC-A
 
 Shared calendar formatting uses English Gregorian month names in headers, month lists and selected-date labels across both interface languages. Persian calendar names and the stored dates are preserved.
+
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Successful single and multi-range hotel rate saves show their confirmation below the save action.
