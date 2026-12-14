@@ -2395,18 +2395,22 @@ export class SalesService {
       version + 1,
       new Date().toISOString(),
     );
+    const needsReservation = snapshot.serviceSelections.length > 0;
     let changed = false;
     try {
       changed = await this.repository.transition(
         id,
         version,
         ['DRAFT', 'PENDING_CONFIRMATION'],
-        'SENT_TO_RESERVATIONS',
-        reason?.trim() || 'تأیید و ارسال خودکار درخواست رزرو',
+        needsReservation ? 'SENT_TO_RESERVATIONS' : 'CONFIRMED',
+        reason?.trim() ||
+          (needsReservation
+            ? 'تأیید و ارسال خودکار درخواست رزرو'
+            : 'تأیید قرارداد'),
         this.context(actor, row.branchId, traceId),
         idempotencyKey,
         fingerprint,
-        snapshot.serviceSelections.length
+        needsReservation
           ? (snapshot as unknown as Prisma.InputJsonValue)
           : undefined,
         requestId,
@@ -2432,7 +2436,10 @@ export class SalesService {
               permissions: [...actor.permissions, 'sales.contracts.read.own'],
             },
       )),
-      meta: { reservationRequest: snapshot, idempotentReplay: false },
+      meta: {
+        ...(needsReservation ? { reservationRequest: snapshot } : {}),
+        idempotentReplay: false,
+      },
     };
   }
 
