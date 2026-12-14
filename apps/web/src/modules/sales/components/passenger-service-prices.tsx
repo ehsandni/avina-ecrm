@@ -94,15 +94,9 @@ export function PassengerServicePrices({
             ]
           : [];
       }
-      if (
-        kind === 'VISA' &&
-        state.visaComposition &&
-        !state.visaApplicantIds?.includes(id)
-      )
-        return [];
+      if (kind === 'VISA') return [];
       return [
         {
-          VISA: 'ویزا',
           TRANSFER: 'ترانسفر',
           INSURANCE: 'بیمه',
           TOUR: 'تور',

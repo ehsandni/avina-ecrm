@@ -38,20 +38,6 @@ export function salesPassengerBlockers(
     if (!guests.length) reasons.push('حداقل یک مهمان برای هتل انتخاب کنید.');
     if (hotelCapacityError) reasons.push(hotelCapacityError);
   }
-  if (state.serviceKinds.includes('VISA')) {
-    const selected = new Set(state.visaApplicantIds ?? []);
-    const applicants = state.passengers.filter((p) =>
-      selected.has(p.customerId),
-    );
-    if (
-      !state.visaComposition ||
-      applicants.length !==
-        state.visaComposition.adults + state.visaComposition.children
-    )
-      reasons.push(
-        'افراد متقاضی ویزا را مطابق تعداد بزرگسال و کودک انتخاب کنید.',
-      );
-  }
   const hasSharedService = state.serviceKinds.some(
     (kind) => kind !== 'HOTEL' && kind !== 'VISA' && kind !== 'FLIGHT',
   );
@@ -61,8 +47,7 @@ export function salesPassengerBlockers(
         hasSharedService ||
         salesPassengerFlightDirections(state, customerId).length > 0 ||
         (state.serviceKinds.includes('HOTEL') && guests.includes(customerId)) ||
-        (state.serviceKinds.includes('VISA') &&
-          state.visaApplicantIds?.includes(customerId))
+        (state.serviceKinds.length === 1 && state.serviceKinds[0] === 'VISA')
       ),
   );
   if (unassigned.length)

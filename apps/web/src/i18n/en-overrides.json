@@ -1,4 +1,6 @@
 {
+  "تعداد متقاضیان ویزا": "Number of visa applicants",
+  "تعداد متقاضیان ویزا معتبر نیست.": "Enter a valid number of visa applicants.",
   "ثبت پیش‌نویس": "Save draft",
   "پیش‌نویس قرارداد ثبت شد": "Contract draft saved",
   "لغو پیش‌نویس": "Cancel draft",
@@ -178,6 +180,7 @@
   "تعداد اقامت‌های بدون واچر": "Stays awaiting vouchers",
   "دسترسی مجاز نیست.": "Access denied.",
   "پرداخت‌های آنلاین سایت نیایش": "Niyayesh website payments",
+  "صفحه‌بندی پرداخت‌های سایت": "Website payment pages",
   "پرداختی پیدا نشد.": "No payments found.",
   "دریافت پرداخت‌های سایت ناموفق بود. دوباره تلاش کنید.": "Website payments could not be loaded. Try again.",
   "زمان پرداخت": "Payment date",

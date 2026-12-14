@@ -78,9 +78,6 @@ const state: SalesFormState = {
   passengerComposition: { adults: 4, children: 2, infants: 0 },
   serviceKinds: ['FLIGHT', 'HOTEL', 'VISA'],
   childAges: [5, 7],
-  visaComposition: { adults: 2, children: 1 },
-  visaChildAges: [6],
-  visaApplicantIds: ['old'],
   hotel: {
     ...emptySalesForm.hotel,
     hotelId: 'h',
@@ -109,15 +106,13 @@ const props: ComponentProps<typeof ServiceParties> = {
   roomTypes: [],
   rates: [],
 };
-it('shows independent room cards, visa child ages and compact responsive columns', () => {
+it('shows independent room cards, the visa count and compact responsive columns', () => {
   const html = renderToStaticMarkup(<ServiceParties {...props} />);
   expect(html).toContain('تعداد کل مسافران انتخاب‌شده: ۶');
   expect(html).toContain('اتاق 1');
   expect(html).toContain('اتاق 2');
   expect(html).toContain('lg:grid-cols-2');
-  expect(fixture.inputs.map((p) => p.value)).toEqual([
-    2, 1, 6, 2, 2, 1, 0, 1, 0, 0,
-  ]);
+  expect(fixture.inputs.map((p) => p.value)).toEqual([6, 2, 2, 1, 0, 1, 0, 0]);
 });
 it('updates the selected passenger total including infants without summing room or visa assignments', () => {
   const html = renderToStaticMarkup(
@@ -136,7 +131,7 @@ it('updates the selected passenger total including infants without summing room 
 it('changing a room affects that room without changing the flight party', () => {
   const patch = vi.fn();
   renderToStaticMarkup(<ServiceParties {...props} patch={patch} />);
-  fixture.inputs[7]!.onChange({ target: { value: '2' } });
+  fixture.inputs[5]!.onChange({ target: { value: '2' } });
   const next = patch.mock.calls[0]![0];
   expect(next.passengerComposition).toBeUndefined();
   expect(next.hotel.rooms[0]).toMatchObject(state.hotel.rooms![0]!);
@@ -149,17 +144,11 @@ it('changing a room affects that room without changing the flight party', () => 
     occupancy: 5,
   });
 });
-it('changing visa quantities clears stale applicants and creates each child age field', () => {
+it('stores the count without changing the passenger composition', () => {
   const patch = vi.fn();
   renderToStaticMarkup(<ServiceParties {...props} patch={patch} />);
-  fixture.inputs[1]!.onChange({ target: { value: '2' } });
-  expect(patch).toHaveBeenCalledWith(
-    expect.objectContaining({
-      visaComposition: { adults: 2, children: 2 },
-      visaApplicantIds: [],
-      visaChildAges: [6, null],
-    }),
-  );
+  fixture.inputs[0]!.onChange({ target: { value: '2' } });
+  expect(patch).toHaveBeenCalledWith({ visaApplicantCount: 2 });
 });
 it('changing hotel removes the previous room products', () => {
   const patch = vi.fn();
@@ -172,7 +161,6 @@ it('caps each room at the remaining adults and children in the flight party', ()
   const patch = vi.fn();
   const next = {
     ...state,
-    visaComposition: { adults: 6, children: 2 },
     passengerComposition: { adults: 6, children: 2, infants: 0 },
     hotel: {
       ...state.hotel,
@@ -185,9 +173,9 @@ it('caps each room at the remaining adults and children in the flight party', ()
   renderToStaticMarkup(
     <ServiceParties {...props} state={next} patch={patch} />,
   );
-  fixture.inputs[7]!.onChange({ target: { value: '9' } });
+  fixture.inputs[5]!.onChange({ target: { value: '9' } });
   expect(patch.mock.calls[0]![0].hotel.rooms[1].adults).toBe(2);
-  fixture.inputs[8]!.onChange({ target: { value: '9' } });
+  fixture.inputs[6]!.onChange({ target: { value: '9' } });
   expect(patch.mock.calls[1]![0].hotel.rooms[1].childAges).toEqual([7]);
 });
 
@@ -259,7 +247,7 @@ it('adding a room infant creates the flight infant composition without an extra 
   expect(html).toContain('تعداد بزرگسال اتاق');
   expect(html).toContain('تعداد کودک اتاق');
   expect(html).toContain('تعداد نوزاد اتاق');
-  fixture.inputs[6]!.onChange({ target: { value: '1' } });
+  fixture.inputs[4]!.onChange({ target: { value: '1' } });
   const next = patch.mock.calls[0]![0];
   expect(next.hotel.rooms[0].childAges).toEqual([5, 0]);
   expect(next.passengerComposition).toEqual({
@@ -285,7 +273,7 @@ it('assigns a declared infant to a legacy room without losing the child link', (
   renderToStaticMarkup(
     <ServiceParties {...props} state={legacy} patch={patch} />,
   );
-  fixture.inputs[6]!.onChange({ target: { value: '1' } });
+  fixture.inputs[4]!.onChange({ target: { value: '1' } });
   expect(patch.mock.calls[0]![0].hotel.rooms[0].childAges).toEqual([5, 1]);
   expect(patch.mock.calls[0]![0].hotelChildAssignments['1']).toEqual([
     'child:0',

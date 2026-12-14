@@ -77,34 +77,15 @@ it('still rejects missing hotel guests and genuinely unassigned passengers', () 
     salesPassengerStepError({ ...base(), serviceKinds: [] }, false, null),
   ).toBe('هر مسافر باید حداقل یک خدمت انتخاب‌شده داشته باشد.');
 });
-it('reports missing visa applicants and rejects stale or duplicate identities', () => {
-  const state: SalesFormState = {
-    ...base(),
-    serviceKinds: ['FLIGHT', 'VISA'],
-    visaComposition: { adults: 1, children: 0 },
-    visaApplicantIds: ['removed'],
-  };
-  expect(salesPassengerStepError(state, false, null)).toBe(
-    'افراد متقاضی ویزا را مطابق تعداد بزرگسال و کودک انتخاب کنید.',
-  );
-  expect(
-    salesPassengerStepError(
-      { ...state, visaApplicantIds: ['person'] },
-      false,
-      null,
-    ),
-  ).toBeNull();
-  expect(
-    salesPassengerStepError(
-      {
-        ...state,
-        visaComposition: { adults: 2, children: 0 },
-        visaApplicantIds: ['person', 'person'],
-      },
-      false,
-      null,
-    ),
-  ).toBe('افراد متقاضی ویزا را مطابق تعداد بزرگسال و کودک انتخاب کنید.');
+it('does not require named visa applicants for mixed or visa-only contracts', () => {
+  for (const serviceKinds of [['FLIGHT', 'VISA'], ['VISA']] as const)
+    expect(
+      salesPassengerStepError(
+        { ...base(), serviceKinds: [...serviceKinds] },
+        false,
+        null,
+      ),
+    ).toBeNull();
 });
 it('preserves identity confirmation, customer and service-date age-composition checks', () => {
   expect(salesPassengerStepError(base(), true, null)).toContain(

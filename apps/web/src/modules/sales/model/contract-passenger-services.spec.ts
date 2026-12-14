@@ -72,8 +72,9 @@ it('prints selected tour services and the published fare for each guest', () => 
     const cells = [...row[1]!.matchAll(/<td[^>]*>(.*?)<\/td>/g)];
     expect(cells[7]![1]).toContain('service-selected');
     expect(cells[8]![1]).toContain('service-selected');
-    for (const label of ['گشت شهری', 'راهنما', 'ویزا', 'بیمه'])
+    for (const label of ['گشت شهری', 'راهنما', 'بیمه'])
       expect(cells[9]![1]).toContain(label);
+    expect(cells[9]![1]).not.toContain('ویزا');
   }
   const table = html.split('PASSENGERS & PRICING')[1]!.split('</table>')[0]!;
   const fareRows = [
