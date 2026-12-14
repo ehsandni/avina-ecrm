@@ -195,7 +195,8 @@ export class WebsiteContractPayments {
           : {}),
       },
       orderBy: [{ verifiedAt: 'desc' }, { id: 'desc' }],
-      ...(page === undefined ? { take: 100 } : { skip, take: pageSize + 1 }),
+      skip,
+      take: page === undefined ? 100 : pageSize + 1,
       select: {
         id: true,
         receiptNumber: true,
