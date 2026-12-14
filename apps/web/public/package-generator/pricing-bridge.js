@@ -44,7 +44,8 @@ window.PackagePricingBridge = {
         return {
           hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel), room:text(hotel.room,1000), service:text(hotel.service), city:excelMode ? text(hotel.city || '') : '', stars:excelMode ? text(hotel.stars || '',16) : ''})),
           prices: Object.fromEntries(priceKeys.map(key => {
-            const parts = group.prices?.[key]?.parts;
+            const price = group.prices?.[key];
+            const parts = price?.parts;
             if(excelMode && (parts === undefined || Array.isArray(parts) && !parts.length)) return [key,{value:'',currency:'',parts:[]}];
             if(compositionMode && parts === undefined) return [key,{value:'',currency:'',parts:[]}];
             if (!Array.isArray(parts) || !parts.length || parts.length > 50) throw Error('Invalid sale price');
@@ -55,7 +56,13 @@ window.PackagePricingBridge = {
             const nonZero = validated.filter(part => /[1-9]/.test(part.amount));
             if (new Set(nonZero.filter(part => part.currencyCode !== 'IRR').map(part => part.currencyCode)).size > 1)
               throw Error('برای هر نرخ بنر فقط یک ارز خارجی مجاز است.');
-            return [key,{value:'published',currency:'ISO',parts:nonZero.length ? nonZero : validated.slice(0,1)}];
+            const includedChildFlightIrr = price?.includedChildFlightIrr;
+            const separateChildFlight = key === 'small' &&
+              typeof includedChildFlightIrr === 'string' && /^[1-9]\d{0,19}$/.test(includedChildFlightIrr);
+            return [key, {
+              value:'published', currency:'ISO', parts:nonZero.length ? nonZero : validated.slice(0,1),
+              ...(separateChildFlight ? { includedChildFlightIrr } : {}),
+            }];
           })),
         };
       }),

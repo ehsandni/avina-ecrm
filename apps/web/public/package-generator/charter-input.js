@@ -268,7 +268,21 @@
     }
     if (common.get('childFlight') === '0' && common.get('adult') !== '0')
       cards.childFlight = { label: 'پرواز کودک با تخت', value: '0', unit: '﷼' };
-    if (cards.childFlight?.value === cards.adult?.value)
+    const separatedNoBed = new Set();
+    if (data.showNoBedInTable && keys.includes('small')) {
+      for (const group of data.groups) {
+        const price = group.prices.small;
+        const fare = price?.includedChildFlightIrr;
+        if (!fare || !price.parts.some((part) => part.currencyCode !== 'IRR') ||
+          !price.parts.some((part) => part.currencyCode === 'IRR' && part.amount === fare)) continue;
+        cards.childFlight ??= { label: 'هزینه پرواز کودک', value: fare, unit: '﷼' };
+        if (cards.childFlight.value === fare && ['﷼', 'ریال'].includes(cards.childFlight.unit)) {
+          cards.childFlight = { ...cards.childFlight, label: 'هزینه پرواز کودک' };
+          separatedNoBed.add(price);
+        }
+      }
+    }
+    if (!separatedNoBed.size && cards.childFlight?.value === cards.adult?.value)
       delete cards.childFlight;
     for (const card of Object.values(cards))
       if (card.unit === 'ریال') card.unit = '﷼';
@@ -280,7 +294,7 @@
           {
             ...group.prices[key],
             parts: (group.prices[key]?.parts || []).filter(
-              (p) => p.currencyCode !== 'IRR' || (key === 'small' && data.showNoBedInTable),
+              (p) => p.currencyCode !== 'IRR' || (key === 'small' && data.showNoBedInTable && !separatedNoBed.has(group.prices[key])),
             ),
           },
         ]),

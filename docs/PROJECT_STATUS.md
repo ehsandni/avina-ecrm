@@ -1,3 +1,7 @@
+## Antalya banner child airfare (PC-A, 2026-12-14)
+
+Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
+
 ## Combined hotel totals per person (PC-A, 2026-12-13)
 
 Combined hotel rates accept double, single, extra adult and both child rates for one person across the full stay. The existing Total editor labels the same price basis. Pricing adjustments use those amounts directly. Existing combined room totals retain their original meaning.

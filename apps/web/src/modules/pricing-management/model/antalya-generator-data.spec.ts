@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import {
   antalyaGeneratorData,
@@ -104,3 +106,87 @@ it('uses the Tehran departure day and clock for each flight on the poster', () =
     ),
   ).toBe('2026-12-11 00:05\n2026-12-16 04:20');
 });
+
+it.each(['WITHOUT_BED', 'WITHOUT_BED_FLIGHT_INCLUDED'] as const)(
+  'separates child airfare once and preserves bundled amounts for %s',
+  (childFare) => {
+    const childFlight = '1600000';
+    const publication = {
+      id: 'published',
+      currencyCode: 'EUR',
+      selectedHotelRateIds: ['hotel'],
+      priceFields: [
+        {
+          id: 'child',
+          kind: 'childFlight',
+          title: 'Child flight',
+          mode: 'fixed',
+          amount: childFlight,
+          currencyCode: 'IRR',
+        },
+      ],
+      roomPrices: [
+        {
+          hotelRateId: 'hotel',
+          roomTypeName: 'Standard',
+          currencyCode: 'EUR',
+          roomCode: JSON.stringify([
+            2,
+            'room',
+            0,
+            [[2, 6]],
+            'BB · کودک بدون تخت',
+          ]),
+          currencyAmounts: [
+            {
+              sale: '10.00',
+              currencyCode: 'EUR',
+              priceBasis: 'HOTEL_ONLY',
+              childFare,
+            },
+            ...(childFare === 'WITHOUT_BED_FLIGHT_INCLUDED'
+              ? [
+                  {
+                    sale: childFlight,
+                    currencyCode: 'IRR',
+                    priceBasis: 'HOTEL_ONLY',
+                    childFare,
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    } as unknown as PackageTourPublicationV1;
+    const context: {
+      window?: unknown;
+      PackagePricingBridge?: {
+        normalize: (data: unknown) => {
+          cards: Record<string, { value: string }>;
+          groups: { prices: { small: { parts: unknown[] } } }[];
+        };
+      };
+    } = {};
+    context.window = context;
+    for (const script of ['charter-input.js', 'pricing-bridge.js'])
+      runInNewContext(
+        readFileSync('public/package-generator/' + script, 'utf8'),
+        context,
+      );
+    const poster = context.PackagePricingBridge!.normalize(
+      antalyaGeneratorData(grid, batch, publication),
+    );
+    expect(poster.groups[0]!.prices.small.parts).toEqual([
+      { currencyCode: 'EUR', amount: '10.00' },
+      ...(childFare === 'WITHOUT_BED_FLIGHT_INCLUDED'
+        ? [{ currencyCode: 'IRR', amount: childFlight }]
+        : []),
+    ]);
+    if (childFare === 'WITHOUT_BED')
+      expect(poster.cards.childFlight).toMatchObject({
+        label: 'هزینه پرواز کودک',
+        value: childFlight,
+      });
+    else expect(poster.cards.childFlight).toBeUndefined();
+  },
+);

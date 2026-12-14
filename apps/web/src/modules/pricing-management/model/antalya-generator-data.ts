@@ -32,6 +32,7 @@ function antalyaArea(row: PackageTourHotelPurchaseBatchV1['rows'][number]) {
 }
 
 type Parts = { currencyCode: string; amount: string }[];
+type PosterPrice = { parts: Parts; includedChildFlightIrr?: string };
 export function posterNoBedRate(fields: ReturnType<typeof tourPriceFields>) {
   const field = fields.find((item) => item.kind === 'childNoBed');
   return field?.amount
@@ -117,7 +118,7 @@ export function antalyaGeneratorData(
         city: string;
         stars: string;
       }[];
-      prices: Record<string, { parts: Parts }>;
+      prices: Record<string, PosterPrice>;
     }
   >();
   const entries = publication.roomPrices.flatMap((price) => {
@@ -211,7 +212,7 @@ export function antalyaGeneratorData(
     key: string;
     kind: string;
     hotel: PriceGroup['hotels'][number];
-    amounts: Parts;
+    price: PosterPrice;
   }[] = [];
   for (const entry of entries) {
     const { price, room, row, key, fare, parts } = entry;
@@ -264,9 +265,19 @@ export function antalyaGeneratorData(
       ],
       prices: {},
     };
+    const posterPrice: PosterPrice = { parts: amounts };
+    if (
+      antalya &&
+      kind === 'small' &&
+      fare === 'WITHOUT_BED' &&
+      values.childFlightSaleCurrencyCode === 'IRR' &&
+      /^[1-9]\d*$/.test(values.childFlightSale) &&
+      price.currencyAmounts.every((part) => part.priceBasis === 'HOTEL_ONLY')
+    )
+      posterPrice.includedChildFlightIrr = values.childFlightSale;
     const previousPrice = group.prices[kind];
     if (previousPrice) {
-      if (JSON.stringify(previousPrice.parts) === JSON.stringify(amounts))
+      if (JSON.stringify(previousPrice) === JSON.stringify(posterPrice))
         continue;
       const age = room.childAges[0];
       if (!age)
@@ -276,12 +287,12 @@ export function antalyaGeneratorData(
       alternateChildRates.push({
         key,
         kind,
-        amounts,
+        price: posterPrice,
         hotel: { ...hotel, hotel: `${hotel.hotel} (${range})` },
       });
       continue;
     }
-    group.prices[kind] = { parts: amounts };
+    group.prices[kind] = posterPrice;
     groups.set(key, group);
   }
   const outputGroups = [...groups].flatMap(([key, group]) => [
@@ -290,7 +301,7 @@ export function antalyaGeneratorData(
       .filter((rate) => rate.key === key)
       .map((rate) => ({
         hotels: [rate.hotel],
-        prices: { ...group.prices, [rate.kind]: { parts: rate.amounts } },
+        prices: { ...group.prices, [rate.kind]: rate.price },
       })),
   ]);
   if (!groups.size)

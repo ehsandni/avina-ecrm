@@ -1,3 +1,7 @@
+## ANTALYA-CHILD-POSTER-1214 / PC-A
+
+Reserve Antalya banner child airfare display, the existing handoff and focused regressions. User authorizes develop merge.
+
 ## COMBINED-HOTEL-PERSON-STAY-1213 / PC-A
 
 Reserve combined hotel purchase rates, registered package pricing and publication, Total form labels and focused regressions. Use the existing versioned purchase JSON and retain historical two-person totals. User authorizes develop merge and production deployment after checks.
