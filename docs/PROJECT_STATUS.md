@@ -1,3 +1,7 @@
+## Room selection on combined hotel rates (PC-A, 2026-12-14)
+
+Each hotel's room type is selected beside the hotel in combined hotel rates. The first active room is the default. The save operation resolves and validates the room against its hotel, then records it in the existing snapshot used for package pricing. Authorized users can add and select a room type from the same dropdown via Master Data.
+
 ## Combined hotel rate registration (PC-A, 2026-12-14)
 
 Purchase rates can be registered before every hotel has an active room type. Pricing uses each combination after its room references are available through Master Data. Reservations shows the real API validation message and names hotels pending room assignment after a successful save.

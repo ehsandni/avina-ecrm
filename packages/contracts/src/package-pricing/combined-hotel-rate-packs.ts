@@ -73,7 +73,9 @@ export interface CombinedRateItineraryInputV1 {
   checkIn: string;
   currencyCode: string;
   destinations: CombinedRateDestinationV1[];
-  rates: CombinedRateRowV1[];
+  rates: (CombinedRateRowV1 & {
+    roomTypeIdsByHotel?: Record<string, string>;
+  })[];
 }
 
 export function combinedRateEndDate(

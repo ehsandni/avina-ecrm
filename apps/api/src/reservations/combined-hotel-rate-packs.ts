@@ -59,6 +59,7 @@ const itineraryInput = Joi.object<CombinedRateItineraryInputV1>({
     .items(
       Joi.object({
         hotelIds: Joi.array().items(uuid).min(2).max(10).unique().required(),
+        roomTypeIdsByHotel: Joi.object().pattern(uuid, uuid).max(10),
         currencyCode: currency.required(),
         total,
         personPrices: Joi.object(
@@ -307,7 +308,11 @@ export class CombinedHotelRatePacksService {
       (!route ||
         !end ||
         itinerary.value.rates.some(
-          ({ hotelIds }) => hotelIds.length !== route.length,
+          ({ hotelIds, roomTypeIdsByHotel }) =>
+            hotelIds.length !== route.length ||
+            Object.keys(roomTypeIdsByHotel ?? {}).some(
+              (hotelId) => !hotelIds.includes(hotelId),
+            ),
         ) ||
         new Set(itinerary.value.rates.map(({ hotelIds }) => hotelIds.join(':')))
           .size !== itinerary.value.rates.length)
@@ -361,11 +366,13 @@ export class CombinedHotelRatePacksService {
     ];
     const rates =
       itinerary?.value.rates ??
-      legacy!.pairs.map((pair) => ({
-        hotelIds: [pair.firstHotelId, pair.secondHotelId],
-        currencyCode,
-        total: pair.total,
-      }));
+      legacy!.pairs.map<CombinedRateItineraryInputV1['rates'][number]>(
+        (pair) => ({
+          hotelIds: [pair.firstHotelId, pair.secondHotelId],
+          currencyCode,
+          total: pair.total,
+        }),
+      );
     const lookupHotels = async (cityId: string, ids: string[]) =>
       new Map(
         await Promise.all(
@@ -404,11 +411,20 @@ export class CombinedHotelRatePacksService {
             ...stay,
             name: cityRefs[index]!.name,
           })),
-          rates: rates.map((rate) => ({
+          rates: rates.map(({ roomTypeIdsByHotel, ...rate }) => ({
             ...rate,
             hotels: rate.hotelIds.map((hotelId, index) => {
               const hotel = hotelsByDestination[index]!.get(hotelId)!;
-              const room = hotel.availableRoomTypes[0];
+              const selectedRoomId = roomTypeIdsByHotel?.[hotelId];
+              const room = selectedRoomId
+                ? hotel.availableRoomTypes.find(
+                    ({ id }) => id === selectedRoomId,
+                  )
+                : hotel.availableRoomTypes[0];
+              if (selectedRoomId && !room)
+                throw new BadRequestException(
+                  'نوع اتاق انتخاب‌شده باید فعال و به همین هتل متصل باشد.',
+                );
               return {
                 name: hotel.hotelName,
                 ...(room
