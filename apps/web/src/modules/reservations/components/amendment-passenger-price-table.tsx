@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import records from '@/components/travel/responsive-records.module.css';
 import {
   type SalesContractAmendmentV1,
   type SalesMoney,
@@ -16,6 +17,15 @@ import {
   amendmentPricingDeductions,
   applyAmendmentPassengerPrices,
 } from './amendment-passenger-prices';
+
+const priceColumns = {
+  passenger: 'مسافر',
+  age: 'رده سنی',
+  rial: 'قیمت ریالی',
+  foreign: 'قیمت ارزی',
+  discount: 'تخفیف',
+  commission: 'کمیسیون',
+} as const;
 
 export function AmendmentPassengerPriceTable({
   draft,
@@ -60,18 +70,11 @@ export function AmendmentPassengerPriceTable({
       deductions,
     );
   return (
-    <div className="overflow-x-auto rounded-xl border">
+    <div className={`${records.records} overflow-x-auto rounded-xl border`}>
       <table className="w-full text-sm">
         <thead className="bg-muted">
           <tr>
-            {[
-              'مسافر',
-              'رده سنی',
-              'قیمت ریالی',
-              'قیمت ارزی',
-              'تخفیف',
-              'کمیسیون',
-            ].map((t) => (
+            {Object.values(priceColumns).map((t) => (
               <th key={t} className="p-2 text-start">
                 {t}
               </th>
@@ -91,22 +94,34 @@ export function AmendmentPassengerPriceTable({
               '';
             return (
               <tr key={p.customerId} className="border-t">
-                <th className="p-2 text-start">{p.displayNameSnapshot}</th>
-                <td className="p-2">
+                <th
+                  data-column-label={priceColumns.passenger}
+                  scope="row"
+                  className="p-2 text-start"
+                >
+                  {p.displayNameSnapshot}
+                </th>
+                <td data-column-label={priceColumns.age} className="p-2">
                   {p.ageCategory
                     ? ({ ADT: 'بزرگسال', CHD: 'کودک', INF: 'نوزاد' } as const)[
                         p.ageCategory
                       ]
                     : '—'}
                 </td>
-                <td className="min-w-32 p-2">
+                <td
+                  data-column-label={priceColumns.rial}
+                  className={`${records.field} min-w-32 p-2`}
+                >
                   <MoneyInput
                     aria-label={'قیمت ریالی ' + p.displayNameSnapshot}
                     value={rial?.amount ?? ''}
                     onValueChange={(v) => updatePrice(p.customerId, 'IRR', v)}
                   />
                 </td>
-                <td className="min-w-36 space-y-1 p-2">
+                <td
+                  data-column-label={priceColumns.foreign}
+                  className={`${records.field} min-w-36 space-y-1 p-2`}
+                >
                   <SalesCurrencySelect
                     hideLabel
                     label={'ارز ' + p.displayNameSnapshot}
@@ -138,7 +153,7 @@ export function AmendmentPassengerPriceTable({
                 </td>
                 {(['discount', 'commission'] as const).map((kind) => {
                   const price = deductions[p.customerId]?.[kind],
-                    label = kind === 'discount' ? 'تخفیف' : 'کمیسیون';
+                    label = priceColumns[kind];
                   const update = (part: Partial<SalesMoney>) =>
                     change(gross, {
                       ...deductions,
@@ -152,7 +167,11 @@ export function AmendmentPassengerPriceTable({
                       },
                     });
                   return (
-                    <td key={kind} className="min-w-32 space-y-1 p-2">
+                    <td
+                      key={kind}
+                      data-column-label={label}
+                      className={`${records.field} min-w-32 space-y-1 p-2`}
+                    >
                       <SalesCurrencySelect
                         hideLabel
                         label={label + ' ' + p.displayNameSnapshot}

@@ -146,19 +146,23 @@
       )
     );
   }
-  :where(#main-content, [data-erp-dialog])
-    :where(
-      .grid,
-      .flex,
-      fieldset,
-      label,
-      section,
-      article,
-      form,
-      main,
-      header
-    ) {
-    min-inline-size: 0;
+  /* A default for shrinking layout wrappers must not erase a component's
+     explicit minimum width, especially inside a horizontal scroller. */
+  @layer base {
+    :where(#main-content, [data-erp-dialog])
+      :where(
+        .grid,
+        .flex,
+        fieldset,
+        label,
+        section,
+        article,
+        form,
+        main,
+        header
+      ):not(:where(table *)) {
+      min-inline-size: 0;
+    }
   }
   :where(#main-content, [data-erp-dialog])
     :where(h1, h2, h3, p, label, [role='alert']) {
@@ -219,6 +223,15 @@
   input[type='file'] {
     max-inline-size: 100%;
     text-overflow: ellipsis;
+  }
+  :is(#main-content, [data-erp-dialog], [data-erp-drawer])
+    input[data-search-select] {
+    padding-inline-end: 2.25rem;
+    text-overflow: ellipsis;
+  }
+  [data-erp-picker] [role='option'] {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   :where([data-erp-dialog], [data-erp-drawer], #main-content)
     :is(input[type='radio'], input[type='checkbox']) {

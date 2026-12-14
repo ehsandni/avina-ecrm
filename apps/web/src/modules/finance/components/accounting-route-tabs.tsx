@@ -100,7 +100,7 @@ export function AccountingRouteTabs({
           <Link
             href={tab.href}
             aria-current={pathname === tab.path ? 'page' : undefined}
-            className="flex items-center gap-2 py-2 text-sm"
+            className="flex items-center gap-2 py-2 text-sm max-lg:min-h-11"
             title={tab.title}
           >
             <FileText className="size-4" aria-hidden="true" />
@@ -111,7 +111,7 @@ export function AccountingRouteTabs({
             onClick={() => close(tab)}
             aria-label={`بستن تب ${tab.title}`}
             title={`بستن تب ${tab.title}`}
-            className="rounded-lg p-1 hover:bg-cyan-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+            className="grid shrink-0 place-items-center rounded-lg p-1 hover:bg-cyan-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 max-lg:size-11"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>
@@ -121,7 +121,7 @@ export function AccountingRouteTabs({
         href="/finance"
         aria-label="بازکردن بخش دیگر حسابداری"
         title="بازکردن بخش دیگر حسابداری"
-        className="shrink-0 rounded-xl border border-dashed border-white/15 p-2 text-cyan-200 hover:bg-white/10"
+        className="grid shrink-0 place-items-center rounded-xl border border-dashed border-white/15 p-2 text-cyan-200 hover:bg-white/10 max-lg:size-11"
       >
         <Plus className="size-4" aria-hidden="true" />
       </Link>

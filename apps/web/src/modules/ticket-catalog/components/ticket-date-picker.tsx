@@ -233,15 +233,15 @@ export function TicketDatePicker({
   };
 
   return (
-    <div className={cn('relative w-full', className)} ref={rootRef}>
+    <div className={cn('relative w-full min-w-0', className)} ref={rootRef}>
       <input name={name} type="hidden" value={currentValue} />
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <button
           {...ariaProps}
           aria-expanded={open}
           aria-haspopup="dialog"
           className={cn(
-            'flex h-11 min-w-0 flex-1 items-center justify-between rounded-xl border border-primary/30 bg-primary/[0.03] px-3 text-sm outline-none transition hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50',
+            'flex h-11 min-w-0 flex-[1_1_11rem] items-center justify-between rounded-xl border border-primary/30 bg-primary/[0.03] px-3 text-sm outline-none transition hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50',
             !currentValue && 'text-muted-foreground',
           )}
           data-calendar-theme="dashboard-blue"
@@ -273,7 +273,7 @@ export function TicketDatePicker({
         </button>
         <div
           aria-label="نوع تقویم"
-          className="inline-flex shrink-0 justify-self-start rounded-lg border border-primary/25 bg-primary/5 p-0.5"
+          className="inline-flex max-w-full flex-wrap rounded-lg border border-primary/25 bg-primary/5 p-0.5"
           role="group"
         >
           <Button

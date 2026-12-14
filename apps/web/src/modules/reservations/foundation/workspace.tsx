@@ -14,7 +14,7 @@ import {
   reservationExportRows,
 } from './reservation-table';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { ContractCorrectionDeepLink } from '../components/contract-correction-history';
 import { ContractActionPanel } from './action-panel';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -155,6 +155,17 @@ export interface ReservationWorkspaceProps {
   refreshError?: string;
   refreshRevision?: number;
 }
+const summaryFields: Partial<
+  Record<(typeof reservationColumns)[number], string>
+> = {
+  'شماره قرارداد': 'identity',
+  مقصد: 'destination',
+  Hotel: 'hotel',
+  'طرف قرارداد': 'customer',
+  'تاریخ رفت': 'date',
+  'تاریخ برگشت': 'date',
+};
+
 /** Mount after the Sales route handoff. No API calls, credentials, local storage or mock records. */
 export function ReservationOperationsWorkspace({
   state = 'NOT_CONFIGURED',
@@ -175,6 +186,8 @@ export function ReservationOperationsWorkspace({
   const [query, setQuery] = useState<Query>(defaultQuery);
   const [searchText, setSearchText] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const operationsPanel = useRef<HTMLElement>(null);
   const effectiveState = preview
     ? 'NOT_CONFIGURED'
     : state === 'LOADING' || state === 'NOT_CONFIGURED'
@@ -744,6 +757,7 @@ export function ReservationOperationsWorkspace({
                             row.status === 'CANCELLED' || undefined
                           }
                           data-selected={selected?.id === row.id}
+                          data-details-open={expandedId === row.id}
                           aria-selected={selected?.id === row.id}
                           aria-label={`${row.contractNumber} · ${statusLabels[row.status]}`}
                           tabIndex={0}
@@ -761,6 +775,10 @@ export function ReservationOperationsWorkspace({
                           {reservationCells(row).map((value, index) => (
                             <td
                               key={reservationColumns[index]}
+                              data-summary-field={
+                                summaryFields[reservationColumns[index]!]
+                              }
+                              data-column-label={reservationColumns[index]}
                               data-room-category={
                                 ['SGL', 'DBL', 'EXT', 'FAM/TPL'].includes(
                                   reservationColumns[index]!,
@@ -774,36 +792,69 @@ export function ReservationOperationsWorkspace({
                               }
                             >
                               {index === 0 ? (
-                                <button
-                                  type="button"
-                                  aria-pressed={selected?.id === row.id}
-                                  title={
-                                    row.customerName !== '—'
-                                      ? row.customerName
-                                      : row.passengerNames.join('، ')
-                                  }
-                                  onClick={() => setSelectedId(row.id)}
-                                >
-                                  {value}
-                                  {row.status === 'CANCELLED' &&
-                                    selected?.id === row.id && (
-                                      <small
-                                        style={{
-                                          display: 'block',
-                                          color: '#000000',
-                                        }}
-                                      >
-                                        این قرارداد باطل شده است
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-pressed={selected?.id === row.id}
+                                    title={
+                                      row.customerName !== '—'
+                                        ? row.customerName
+                                        : row.passengerNames.join('، ')
+                                    }
+                                    onClick={() => setSelectedId(row.id)}
+                                  >
+                                    {value}
+                                    {row.status === 'CANCELLED' &&
+                                      selected?.id === row.id && (
+                                        <small
+                                          style={{
+                                            display: 'block',
+                                            color: '#000000',
+                                          }}
+                                        >
+                                          این قرارداد باطل شده است
+                                        </small>
+                                      )}
+                                    {row.amendedAt ||
+                                    (row.correctedAt &&
+                                      row.salesCorrectionPending !== false) ? (
+                                      <small className={styles.correctedLabel}>
+                                        اصلاح‌شده
                                       </small>
-                                    )}
-                                  {row.amendedAt ||
-                                  (row.correctedAt &&
-                                    row.salesCorrectionPending !== false) ? (
-                                    <small className={styles.correctedLabel}>
-                                      اصلاح‌شده
-                                    </small>
-                                  ) : null}
-                                </button>
+                                    ) : null}
+                                  </button>
+                                  <span className={styles.rowTools}>
+                                    <button
+                                      type="button"
+                                      aria-expanded={expandedId === row.id}
+                                      onClick={() =>
+                                        setExpandedId(
+                                          expandedId === row.id ? null : row.id,
+                                        )
+                                      }
+                                    >
+                                      {expandedId === row.id
+                                        ? 'بستن'
+                                        : 'جزئیات'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedId(row.id);
+                                        requestAnimationFrame(() => {
+                                          operationsPanel.current?.focus({
+                                            preventScroll: true,
+                                          });
+                                          operationsPanel.current?.scrollIntoView(
+                                            { block: 'start' },
+                                          );
+                                        });
+                                      }}
+                                    >
+                                      عملیات
+                                    </button>
+                                  </span>
+                                </>
                               ) : reservationColumns[index] === 'خدمات' ? (
                                 <ReservationServices row={row} />
                               ) : reservationColumns[index] === 'اقدام هتل' ||
@@ -926,6 +977,7 @@ export function ReservationOperationsWorkspace({
         </div>
         {section === 'inbox' && (
           <ContractActionPanel
+            panelRef={operationsPanel}
             key={JSON.stringify([
               effectiveState === 'SUCCESS',
               [...access.branchIds].sort(),

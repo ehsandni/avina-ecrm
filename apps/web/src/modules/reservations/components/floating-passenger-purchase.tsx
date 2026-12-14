@@ -19,6 +19,8 @@ import {
   ReservationCurrencySelect,
 } from './reservation-currencies';
 import type { Option } from '../hotel-rates/controls';
+import records from '@/components/travel/responsive-records.module.css';
+
 type Row = NonNullable<
   ReservationServicePurchaseInputV1['totalPassengerPrices']
 >[number];
@@ -196,7 +198,7 @@ export function FloatingPassengerPurchase({
           وارد کنید.
         </p>
       )}
-      <div className="overflow-x-auto">
+      <div className={`${records.records} overflow-x-auto`}>
         <table className="w-full min-w-[650px] text-sm">
           <thead>
             <tr className="bg-primary/5">
@@ -212,8 +214,10 @@ export function FloatingPassengerPurchase({
               const p = passengers[index]!;
               return (
                 <tr key={row.customerId} className="border-b">
-                  <td>{p.displayNameSnapshot || `مسافر ${index + 1}`}</td>
-                  <td>
+                  <td data-column-label="مسافر">
+                    {p.displayNameSnapshot || `مسافر ${index + 1}`}
+                  </td>
+                  <td data-column-label="رده سنی">
                     {p.ageCategory === 'INF'
                       ? 'نوزاد'
                       : p.ageCategory === 'CHD'
@@ -224,14 +228,14 @@ export function FloatingPassengerPurchase({
                             : 'کودک — سن ثبت نشده'
                         : 'بزرگسال'}
                   </td>
-                  <td>
+                  <td className={records.field} data-column-label="خرید ریالی">
                     <MoneyInput
                       aria-label={`خرید ریالی مسافر ${index + 1}`}
                       value={row.rialAmount}
                       onValueChange={(v) => update(index, { rialAmount: v })}
                     />
                   </td>
-                  <td>
+                  <td className={records.field} data-column-label="ارز خرید">
                     <ReservationCurrencySelect
                       label={`ارز خرید مسافر ${index + 1}`}
                       currencies={currencies.currencies.filter(
@@ -244,7 +248,7 @@ export function FloatingPassengerPurchase({
                       }
                     />
                   </td>
-                  <td>
+                  <td className={records.field} data-column-label="خرید ارزی">
                     <MoneyInput
                       aria-label={`خرید ارزی مسافر ${index + 1}`}
                       value={row.foreignAmount}

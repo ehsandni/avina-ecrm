@@ -42,73 +42,75 @@
 }
 
 /* Reserve room for every stacked age selector and its neighboring gender field. */
-.ageColumn {
-  min-width: 190px;
-  width: 190px;
-}
+@media print, screen and (width >= 64rem) {
+  .ageColumn {
+    min-width: 190px;
+    width: 190px;
+  }
 
-.genderColumn {
-  min-width: 160px;
-  width: 160px;
-}
+  .genderColumn {
+    min-width: 160px;
+    width: 160px;
+  }
 
-.compact {
-  max-height: 65dvh;
-  border-radius: 8px;
-}
+  .compact {
+    max-height: 65dvh;
+    border-radius: 8px;
+  }
 
-.compact .table {
-  font-size: 11px;
-}
+  .compact .table {
+    font-size: 11px;
+  }
 
-.compact .table th,
-.compact .table td {
-  padding: 5px;
-}
+  .compact .table th,
+  .compact .table td {
+    padding: 5px;
+  }
 
-.compact .table th {
-  white-space: normal;
-  min-width: 80px;
-  max-width: 150px;
-}
+  .compact .table th {
+    white-space: normal;
+    min-width: 80px;
+    max-width: 150px;
+  }
 
-.compact .table input:not([type='checkbox']):not([type='radio']) {
-  min-width: 95px;
-  height: 32px;
-  padding-inline: 7px;
-  font-size: 12px;
-}
+  .compact .table input:not([type='checkbox']):not([type='radio']) {
+    min-width: 95px;
+    height: 32px;
+    padding-inline: 7px;
+    font-size: 12px;
+  }
 
-.compact .ageColumn {
-  min-width: 140px;
-  width: 140px;
-}
+  .compact .ageColumn {
+    min-width: 140px;
+    width: 140px;
+  }
 
-.compact .genderColumn {
-  min-width: 105px;
-  width: 105px;
-}
+  .compact .genderColumn {
+    min-width: 105px;
+    width: 105px;
+  }
 
-.compact .table tbody tr:nth-child(even) {
-  background: var(--secondary);
-}
+  .compact .table tbody tr:nth-child(even) {
+    background: var(--secondary);
+  }
 
-.compact .table tbody tr:focus-within {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
-}
+  .compact .table tbody tr:focus-within {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
 
-.table[data-passenger-editor] {
-  table-layout: auto;
-  min-inline-size: 2600px;
-}
+  .table[data-passenger-editor] {
+    table-layout: auto;
+    min-inline-size: 2600px;
+  }
 
-.table[data-passenger-editor] td {
-  min-inline-size: 150px;
-}
+  .table[data-passenger-editor] td {
+    min-inline-size: 150px;
+  }
 
-.table[data-passenger-editor] td:last-child {
-  min-inline-size: 280px;
+  .table[data-passenger-editor] td:last-child {
+    min-inline-size: 280px;
+  }
 }
 
 .table input[type='checkbox'],

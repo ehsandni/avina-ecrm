@@ -360,7 +360,7 @@ export function ReservationFiles({ id }: { id: string }) {
           </Button>
         </div>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold">مدارک پروندهٔ انتخاب‌شده</h3>
         <Button
           variant="outline"
@@ -381,7 +381,9 @@ export function ReservationFiles({ id }: { id: string }) {
           <ul className="space-y-2">
             {items.map((item) => (
               <li key={item.id} className="space-y-2 rounded-xl border p-3">
-                <strong>{item.title}</strong>
+                <strong dir="auto" className="block [overflow-wrap:anywhere]">
+                  {item.title}
+                </strong>
                 <p className="text-xs text-muted-foreground">
                   {item.type.name} · {item.category?.name ?? 'بدون دسته‌بندی'} ·{' '}
                   {statusLabels[item.currentVersion.scanStatus] ??
@@ -402,7 +404,7 @@ export function ReservationFiles({ id }: { id: string }) {
                   </Button>
                   <Link
                     href={`/documents?document=${encodeURIComponent(item.id)}`}
-                    className="text-sm underline"
+                    className="inline-flex items-center text-sm underline max-lg:min-h-11"
                   >
                     مشاهده در اسناد
                   </Link>
@@ -413,7 +415,7 @@ export function ReservationFiles({ id }: { id: string }) {
           {!items.length && (
             <p>برای مسافر و دسته‌بندی انتخاب‌شده مدرکی ثبت نشده است.</p>
           )}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="outline"
               disabled={busy || page <= 1}

@@ -202,7 +202,7 @@ export function WorkbenchFeedback({
           </ul>
         </div>
         <div className="space-y-2 rounded-xl border border-border p-3">
-          <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
+          <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold max-lg:min-h-11">
             <Checkbox
               checked={anonymous}
               onCheckedChange={(checked) => setAnonymous(checked === true)}

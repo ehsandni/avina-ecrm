@@ -19,6 +19,19 @@ function render(language: 'en' | 'fa', child: ReturnType<typeof jsx>) {
 }
 
 describe('application English rendering', () => {
+  it('localizes a mobile field label and keeps its value intact', () => {
+    const field = jsx('td', {
+      'data-column-label': 'نام کاربری',
+      children: 'Example A',
+    });
+    expect(render('en', field)).toContain(
+      'data-column-label="Username">Example A</td>',
+    );
+    expect(render('fa', field)).toContain(
+      'data-column-label="نام کاربری">Example A</td>',
+    );
+  });
+
   it('localizes visible text, accessibility labels and placeholders together', () => {
     const tree = (
       <section>

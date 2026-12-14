@@ -170,8 +170,8 @@ export function WorkbenchNotes({
         />
       ) : null}
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-border p-5">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
+          <h2 className="flex items-center gap-2 text-lg font-bold max-sm:basis-full">
             <StickyNote className="size-5" />
             دفتر یادداشت من
           </h2>

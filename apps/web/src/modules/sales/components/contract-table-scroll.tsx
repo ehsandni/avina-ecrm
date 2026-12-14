@@ -1,6 +1,43 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import styles from './contract-table-scroll.module.css';
+
+export const contractHeadings = {
+  number: 'شماره',
+  customer: 'مشتری',
+  seller: 'فروشنده',
+  phone: 'شماره تلفن مشتری',
+  route: 'مسیر',
+  created: 'تاریخ بستن قرارداد',
+  outbound: 'تاریخ رفت',
+  returning: 'تاریخ برگشت',
+  services: 'مسافران و خدمات',
+  status: 'وضعیت',
+  settlement: 'تسویه',
+  amount: 'مبلغ کل',
+  outstanding: 'مانده',
+  updated: 'آخرین تغییر',
+  actions: 'عملیات',
+} as const;
+
+export function ContractCell({
+  column,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<'td'> & {
+  column: keyof typeof contractHeadings;
+}) {
+  return (
+    <td {...props} data-contract-column={column}>
+      <span className={styles.label} aria-hidden="true">
+        {contractHeadings[column]}
+      </span>
+      {children}
+    </td>
+  );
+}
+
 export function ContractTableScroll({ children }: { children: ReactNode }) {
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
@@ -43,7 +80,7 @@ export function ContractTableScroll({ children }: { children: ReactNode }) {
       <div
         ref={top}
         dir="rtl"
-        className="h-5 overflow-x-auto overflow-y-hidden border-b border-border"
+        className={`${styles.topScroll} h-5 overflow-x-auto overflow-y-hidden border-b border-border`}
         role="region"
         aria-label="اسکرول افقی بالای جدول قراردادها"
         tabIndex={0}
@@ -53,7 +90,7 @@ export function ContractTableScroll({ children }: { children: ReactNode }) {
       <div
         ref={bottom}
         dir="rtl"
-        className="overflow-x-auto"
+        className={styles.list}
         role="region"
         aria-label="جدول قراردادها و اسکرول افقی پایین"
         tabIndex={0}

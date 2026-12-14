@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { useAccessPermissions } from '@/modules/iam/access-context';
 import { createPortal, flushSync } from 'react-dom';
 import { useTravelLogo } from './travel-document';
+import { DocumentPreview } from './document-preview';
 import type { ReservationIntakeV1, TravelBrandingV1 } from '@nora/contracts';
 import { salesContractFlights } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
@@ -424,140 +425,146 @@ export function ReservationTickets({
         }}
       >
         <DialogContent
-          className="flex max-h-[90vh] max-w-5xl flex-col gap-3 overflow-hidden"
+          className="grid max-h-[90dvh] max-w-5xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-2 overflow-hidden [&>[data-erp-close]]:grid [&>[data-erp-close]]:size-11 [&>[data-erp-close]]:place-items-center"
           dir="rtl"
         >
-          <DialogTitle>
-            بلیط صادرشدهٔ قرارداد {request.snapshot.contractNumber}
+          <DialogTitle className="pe-10 text-base sm:text-lg">
+            بلیط صادرشدهٔ قرارداد{' '}
+            <bdi dir="ltr" className="inline-block max-w-full">
+              {request.snapshot.contractNumber}
+            </bdi>
           </DialogTitle>
-          <DialogDescription>
-            مسافر را انتخاب و فایل PDF را دریافت کنید.
-          </DialogDescription>
-          {tickets.length ? (
-            <>
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="انتخاب مسافر بلیط"
-              >
-                {tickets.map((item) => (
+          <div className="min-h-0 min-w-0 space-y-3 overflow-y-auto overscroll-contain px-1 pb-1">
+            <DialogDescription className="mt-0">
+              مسافر را انتخاب و فایل PDF را دریافت کنید.
+            </DialogDescription>
+            {tickets.length ? (
+              <>
+                <div
+                  className="grid max-h-[min(14rem,32dvh)] grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 overflow-y-auto rounded-xl border border-border bg-muted/40 p-1.5"
+                  role="group"
+                  aria-label="انتخاب مسافر بلیط"
+                >
+                  {tickets.map((item) => (
+                    <Button
+                      key={item.passengerId}
+                      type="button"
+                      className="min-h-11 min-w-0 px-2 py-2 leading-5 whitespace-normal [overflow-wrap:anywhere]"
+                      variant={
+                        selected === item.passengerId ? 'primary' : 'outline'
+                      }
+                      aria-pressed={selected === item.passengerId}
+                      onClick={() => setSelected(item.passengerId)}
+                    >
+                      {item.passengerName}
+                    </Button>
+                  ))}
+                </div>
+                {ticket && (
+                  <div className="grid items-center gap-3 rounded-lg border border-border p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+                    <span className="text-sm">E-Ticket No</span>
+                    <input
+                      aria-label="E-Ticket No"
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="خودکار"
+                      disabled={!canEdit || issuing}
+                      className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2"
+                      value={
+                        manualNumbers[ticket.passengerId] ??
+                        documents.find(
+                          (doc) => doc.customerId === ticket.passengerId,
+                        )?.number ??
+                        ''
+                      }
+                      onChange={(event) =>
+                        setManualNumbers({
+                          ...manualNumbers,
+                          [ticket.passengerId]: event.target.value
+                            .replace(/[۰-۹]/g, (digit) =>
+                              String(digit.charCodeAt(0) - 1776),
+                            )
+                            .replace(/[٠-٩]/g, (digit) =>
+                              String(digit.charCodeAt(0) - 1632),
+                            )
+                            .replace(/[^0-9]/g, ''),
+                        })
+                      }
+                    />
+                    <Button
+                      disabled={!canEdit || issuing || !numberChoices.length}
+                      onClick={() => void registerNumber()}
+                    >
+                      {issuing ? 'در حال ثبت…' : 'ثبت شماره و تاریخ صدور'}
+                    </Button>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Button
-                    key={item.passengerId}
-                    type="button"
-                    variant={
-                      selected === item.passengerId ? 'primary' : 'outline'
+                    disabled={
+                      !ready ||
+                      flightNumbersReady !== flightContextKey ||
+                      issuing ||
+                      factsReady !== request ||
+                      passengersReady !== request.id ||
+                      downloading ||
+                      !ticket
                     }
-                    aria-pressed={selected === item.passengerId}
-                    onClick={() => setSelected(item.passengerId)}
+                    onClick={() => void download(false)}
                   >
-                    {item.passengerName}
+                    {downloading ? 'در حال ساخت PDF…' : 'دانلود PDF این مسافر'}
                   </Button>
-                ))}
-              </div>
-              {ticket && (
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
-                  <span className="text-sm">E-Ticket No</span>
-                  <input
-                    aria-label="E-Ticket No"
-                    dir="ltr"
-                    inputMode="numeric"
-                    maxLength={6}
-                    placeholder="خودکار"
-                    disabled={!canEdit || issuing}
-                    className="rounded-lg border border-border bg-surface px-3 py-2"
-                    value={
-                      manualNumbers[ticket.passengerId] ??
-                      documents.find(
-                        (doc) => doc.customerId === ticket.passengerId,
-                      )?.number ??
-                      ''
-                    }
-                    onChange={(event) =>
-                      setManualNumbers({
-                        ...manualNumbers,
-                        [ticket.passengerId]: event.target.value
-                          .replace(/[۰-۹]/g, (digit) =>
-                            String(digit.charCodeAt(0) - 1776),
-                          )
-                          .replace(/[٠-٩]/g, (digit) =>
-                            String(digit.charCodeAt(0) - 1632),
-                          )
-                          .replace(/[^0-9]/g, ''),
-                      })
-                    }
-                  />
                   <Button
-                    disabled={!canEdit || issuing || !numberChoices.length}
-                    onClick={() => void registerNumber()}
+                    disabled={
+                      !ready ||
+                      flightNumbersReady !== flightContextKey ||
+                      issuing ||
+                      factsReady !== request ||
+                      passengersReady !== request.id ||
+                      downloading
+                    }
+                    onClick={() => void download(true)}
                   >
-                    {issuing ? 'در حال ثبت…' : 'ثبت شماره و تاریخ صدور'}
+                    دانلود PDF همهٔ مسافران
                   </Button>
                 </div>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  disabled={
-                    !ready ||
-                    flightNumbersReady !== flightContextKey ||
-                    issuing ||
-                    factsReady !== request ||
-                    passengersReady !== request.id ||
-                    downloading ||
-                    !ticket
-                  }
-                  onClick={() => void download(false)}
-                >
-                  {downloading ? 'در حال ساخت PDF…' : 'دانلود PDF این مسافر'}
-                </Button>
-                <Button
-                  disabled={
-                    !ready ||
-                    flightNumbersReady !== flightContextKey ||
-                    issuing ||
-                    factsReady !== request ||
-                    passengersReady !== request.id ||
-                    downloading
-                  }
-                  onClick={() => void download(true)}
-                >
-                  دانلود PDF همهٔ مسافران
-                </Button>
-              </div>
-              {warning ? (
-                <p role="status" className="text-sm text-amber-700">
-                  {warning}
-                </p>
-              ) : null}
-              <div className="min-h-0 overflow-auto rounded-xl bg-slate-100 p-3">
-                {ticket ? (
-                  <FlightTicketSheet
-                    data={{
-                      ...ticket,
-                      unbranded,
-                      publicDocumentUrl: documentUrl(ticket.passengerId),
-                      gender: passengerGender[ticket.passengerId] ?? null,
-                      airlines: airlineMarks,
-                      ...(branding
-                        ? {
-                            branding: {
-                              name: branding.name,
-                              logo,
-                              companyCode: branding.companyCode ?? '',
-                            },
-                          }
-                        : {}),
-                    }}
-                    cityName={name}
-                  />
+                {warning ? (
+                  <p role="status" className="text-sm text-amber-700">
+                    {warning}
+                  </p>
                 ) : null}
-              </div>
-            </>
-          ) : (
-            <p className="py-6">
-              اطلاعات ذخیره‌شدهٔ پرواز و تخصیص آن به مسافر برای این درخواست
-              موجود نیست. بلیط ساختگی تولید نمی‌شود.
-            </p>
-          )}
+                {ticket && (
+                  <DocumentPreview>
+                    <FlightTicketSheet
+                      data={{
+                        ...ticket,
+                        unbranded,
+                        publicDocumentUrl: documentUrl(ticket.passengerId),
+                        gender: passengerGender[ticket.passengerId] ?? null,
+                        airlines: airlineMarks,
+                        ...(branding
+                          ? {
+                              branding: {
+                                name: branding.name,
+                                logo,
+                                companyCode: branding.companyCode ?? '',
+                              },
+                            }
+                          : {}),
+                      }}
+                      cityName={name}
+                    />
+                  </DocumentPreview>
+                )}
+              </>
+            ) : (
+              <p className="py-6">
+                اطلاعات ذخیره‌شدهٔ پرواز و تخصیص آن به مسافر برای این درخواست
+                موجود نیست. بلیط ساختگی تولید نمی‌شود.
+              </p>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
       {createPortal(

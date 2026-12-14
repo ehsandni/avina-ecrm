@@ -1,3 +1,17 @@
+## Mobile contract and reservation operations (PC-A, 2026-12-14)
+
+Reservation attachments wrap long file names. The shared travel record layout shows passenger correction history with labelled before and after values. The same view is used in Sales and Reservations. Protected values remain masked.
+
+Sales shows labelled contract cards with separate action buttons on phones. Reservations shows a compact summary with all fields available on expansion and a direct link to the selected contract's operations. Passenger edits, room assignments, receipt history and purchase prices use labelled fields. The shared document preview fits the available width and supports zoom. The original HTML, PDF output and permission checks are unchanged.
+
+Responsive checks use populated fixtures in WebKit and Chrome, including narrow windows, landscape layouts and desktop widths. The update also covers compact filters, date pickers, customer entry, accounting tabs and workbench controls.
+
+Long room names wrap inside reservation operations. Search fields reserve space for the arrow and keep one accessible value and one submitted field. The review covers typing, search, last-option selection, dismissal and focus on mobile and desktop.
+
+The shared ticket dialog keeps its close control visible while the passenger list, ticket controls and fitted A4 preview can scroll. The ticket preview in the sales form uses the same fit and zoom controls. Group tests exercise eight passengers and both PDF actions at narrow and landscape sizes.
+
+Mobile reservation dialogs initially focus the dialog so the passenger list stays closed until selected. A synthetic attachment test covers passenger, category, document type, file selection and return focus. Currency actions and fields fit at 320px. Internal mail and assistant guide navigation links have larger touch targets.
+
 ## Manual journal reporting currency — 2026-12-14
 
 Manual vouchers can store an independent reporting currency per eligible line. The selected quote belongs to the voucher book and covers its date. The book amount divided by that quote produces the reporting equivalent; debit, credit and period balances remain denominated in the ledger currency.

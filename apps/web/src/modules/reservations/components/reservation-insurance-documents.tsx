@@ -181,13 +181,22 @@ export function ReservationInsuranceDocuments({
             </label>
           )}
           <p>
-            {data.policies.filter((p) => p.status === 'ISSUED').length} /{' '}
-            {data.total}
+            <bdi dir="ltr" className="tabular-nums">
+              {data.policies.filter((p) => p.status === 'ISSUED').length} /{' '}
+              {data.total}
+            </bdi>
           </p>
           {data.policies.map((p, index) => (
-            <div key={p.customerId} className="rounded border p-3">
-              <strong>{p.passengerName || <>مسافر {index + 1}</>}</strong> ·{' '}
-              <bdi>{p.policyNumber ?? 'در انتظار صدور'}</bdi>
+            <div
+              key={p.customerId}
+              className="grid min-w-0 gap-3 rounded-xl border p-3 [overflow-wrap:anywhere]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <strong>{p.passengerName || <>مسافر {index + 1}</>}</strong>
+                <bdi className="text-sm text-muted-foreground">
+                  {p.policyNumber ?? 'در انتظار صدور'}
+                </bdi>
+              </div>
               {p.error && <p role="status">{p.error}</p>}
               {!sales &&
                 data.canPrepare &&
@@ -201,6 +210,7 @@ export function ReservationInsuranceDocuments({
                 )}
               <Button
                 variant="outline"
+                className="w-full sm:w-fit"
                 disabled={!p.ready || busy}
                 onClick={() => p.id && void download(p.id)}
               >

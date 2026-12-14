@@ -15,6 +15,7 @@ const textAttributes = [
   'aria-label',
   'aria-description',
   'aria-valuetext',
+  'data-column-label',
 ] as const;
 
 export function LocalizedElement({

@@ -245,7 +245,7 @@ export function OutgoingLetterWorkspace({
         </div>
         <Link
           href={internal ? '/correspondence/internal' : '/correspondence'}
-          className="ms-auto text-sm text-primary underline"
+          className="ms-auto text-sm text-primary underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
         >
           {internal ? 'بازگشت به مکاتبات داخلی' : 'بازگشت به مکاتبات'}
         </Link>

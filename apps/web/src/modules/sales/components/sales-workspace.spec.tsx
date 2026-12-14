@@ -115,6 +115,8 @@ describe('sales dashboard loading', () => {
       </table>,
     );
     expect(html.match(/<td\b/g)).toHaveLength(2);
+    expect(html).toMatch(/data-contract-column="outbound"[^>]*>.*تاریخ رفت/);
+    expect(html).toMatch(/data-contract-column="returning"[^>]*>.*تاریخ برگشت/);
     expect(html).toContain('25/10/2026');
     expect(html).toContain(
       new Date('2026-11-01T00:00:00Z').toLocaleDateString('en-GB', {
@@ -259,6 +261,10 @@ describe('sales dashboard loading', () => {
     );
     const cells = html.match(/<td\b[^>]*>[\s\S]*?<\/td>/g)!;
     expect(cells).toHaveLength(2);
+    expect(cells[0]).toContain('data-contract-column="amount"');
+    expect(cells[0]).toContain('مبلغ کل');
+    expect(cells[1]).toContain('data-contract-column="outstanding"');
+    expect(cells[1]).toContain('مانده');
     expect(cells[0]).toContain(formatMoney(balances[0]!.amount, 'IRR'));
     expect(cells[0]).toContain(formatMoney('25.50', 'USD'));
     expect(cells[1]).toContain(formatMoney('1234.50', 'IRR'));

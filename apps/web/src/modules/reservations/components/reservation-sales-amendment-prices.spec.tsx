@@ -73,6 +73,9 @@ it('edits the contract total rather than just the insurance surcharge for aggreg
   expect(html).not.toContain('value="45"');
   expect(html).toContain('بزرگسال 1');
   expect(html).toContain('کودک 1');
+  for (const label of ['قیمت ریالی', 'قیمت ارزی', 'تخفیف', 'کمیسیون']) {
+    expect(html).toContain(`data-column-label="${label}"`);
+  }
   expect(html).toContain('رده سنی');
   expect(html).not.toContain('قیمت اتاق');
   expect(html).not.toContain('ارز اتاق');

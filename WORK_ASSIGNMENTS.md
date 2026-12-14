@@ -1,3 +1,23 @@
+## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
+
+PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.
+
+PC-A releases the reservation operation dialog focus and regression test, general-base-currency mobile controls, internal correspondence and assistant guide links for integration with #2174. No financial or document processing changes.
+
+Ready for integration. The Sales contract list, selected reservation operations and narrow action layouts now support populated records. No permission, transaction or data changes. The user requests a develop merge and rollout of the mobile corrections.
+
+The responsive review includes reservation passenger details, room assignments and prices, translated mobile column labels and compact sizing in customer entry, ticket dates, dashboard widgets, notes, feedback, accounting tabs and master data filters. Scope is limited to presentation, keyboard navigation and regression checks.
+
+Also cover the shared Sales and Reservations contract preview frame, receipt history and per-passenger purchase forms. The printed document, sandbox, data requests and download permissions stay unchanged.
+
+The populated review extends to zoom controls for the reservation form and voucher and phone touch sizing for navigation in Insurance, Ticket Purchases, Documents, HR and Correspondence.
+
+The long room names found during review now wrap in reservation operations. PC-A's reservation for the shared search-combobox selected value markup, styles and tests is released for integration in PR #2174. No picker behavior changes.
+
+The insurance status, RTL count and PDF action in reservation-insurance-documents.tsx and its opt-in test are also ready for integration. Layout verified with populated records across five widths. No issuance behavior changed.
+
+The shared Web Sales and Reservations ticket dialog and A4 preview passed checks with two and eight passengers. PC-A releases this scope for integration with #2174. Printing, numbering, downloads and permissions retain their original logic.
+
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
 Delivered per-line reporting currency with a dated book rate, additive schema and independent valuation. Verified by 75 PostgreSQL accounting tests and 15 web tests. Schema reservation released.

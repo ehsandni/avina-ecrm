@@ -394,7 +394,7 @@ export function CustomerEntrySheet({
                                 aria-checked={selected}
                                 disabled={genderDisabled}
                                 className={cn(
-                                  'h-8 rounded-md px-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+                                  'h-8 rounded-md px-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 max-lg:min-h-11',
                                   selected
                                     ? 'bg-primary text-primary-foreground shadow-sm'
                                     : 'bg-surface text-muted-foreground hover:text-foreground',

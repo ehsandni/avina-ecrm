@@ -10,6 +10,7 @@ import { ReservationPurchaseBrokerLookup } from './reservation-purchase-broker-l
 import { MoneyInput } from '@/components/ui/money-input';
 import { Input } from '@/components/ui/form-controls';
 import { ReservationCurrencySelect } from './reservation-currencies';
+import styles from './hotel-room-quotation-editor.module.css';
 export function HotelRoomQuotationEditor({
   draft,
   requestId,
@@ -124,7 +125,7 @@ export function HotelRoomQuotationEditor({
           })
         }
       />
-      <div className="overflow-x-auto">
+      <div className={styles.quotation}>
         <table className="w-full text-sm">
           <thead>
             <tr>
@@ -161,9 +162,18 @@ export function HotelRoomQuotationEditor({
                 });
               return (
                 <tr key={room.ordinal}>
-                  <td>{room.ordinal}</td>
-                  <td>{room.roomTypeNameSnapshot}</td>
                   <td>
+                    <span aria-hidden="true">اتاق</span>
+                    {room.ordinal}
+                  </td>
+                  <td>
+                    <span aria-hidden="true">نوع اتاق</span>
+                    <bdi>{room.roomTypeNameSnapshot}</bdi>
+                  </td>
+                  <td>
+                    <span aria-hidden="true" dir="ltr">
+                      Hotel P.P
+                    </span>
                     <MoneyInput
                       aria-label={'Hotel P.P اتاق ' + room.ordinal}
                       value={price.baseAmount}
@@ -172,6 +182,9 @@ export function HotelRoomQuotationEditor({
                     />
                   </td>
                   <td>
+                    <span aria-hidden="true" dir="ltr">
+                      Ratio
+                    </span>
                     <MoneyInput
                       aria-label={'Ratio اتاق ' + room.ordinal}
                       value={price.factor}
@@ -179,8 +192,14 @@ export function HotelRoomQuotationEditor({
                       onValueChange={(factor) => change({ factor })}
                     />
                   </td>
-                  <td>{nights}</td>
+                  <td>
+                    <span aria-hidden="true">تعداد شب</span>
+                    {nights}
+                  </td>
                   <td dir="ltr">
+                    <span aria-hidden="true" dir="rtl">
+                      قیمت پیشنهادی خرید
+                    </span>
                     {total(price.baseAmount, price.factor)} {currencyCode}
                   </td>
                 </tr>
@@ -316,7 +335,7 @@ export function HotelRoomQuotationEditor({
           />
         )}
 
-        <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+        <label className="grid items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
           <span>قیمت ترانسفر</span>
           <MoneyInput
             className="rounded-md"
@@ -423,7 +442,7 @@ export function HotelRoomQuotationEditor({
                 update({ ...draft, hotelTransferReturn: next });
               }}
             />
-            <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+            <label className="grid items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
               <span>قیمت ترانسفر برگشت</span>
               <MoneyInput
                 className="rounded-md"

@@ -16,7 +16,42 @@ import {
   type PassengerName,
   type PassengersResponse,
 } from './client';
+import records from '@/components/travel/responsive-records.module.css';
 import styles from './passengers.module.css';
+
+const columns = {
+  firstName: 'نام',
+  lastName: 'نام خانوادگی',
+  passportFirstName: 'نام لاتین پاسپورت',
+  passportLastName: 'نام خانوادگی لاتین پاسپورت',
+  age: 'رده سنی',
+  gender: 'جنسیت',
+  birthDate: 'تاریخ تولد',
+  nationalId: 'شماره ملی',
+  passportNumber: 'شماره پاسپورت',
+  passportExpiryDate: 'انقضای پاسپورت',
+  passportIssuePlace: 'محل صدور پاسپورت',
+  nationality: 'ملیت',
+  birthCountry: 'کشور محل تولد',
+  policy: 'شماره بیمه‌نامه',
+  actions: 'عملیات',
+  services: 'خدمات مسافر',
+} as const;
+const readOnlyColumns = [
+  columns.firstName,
+  columns.lastName,
+  columns.passportFirstName,
+  columns.passportLastName,
+  columns.age,
+  columns.gender,
+  columns.birthDate,
+  columns.nationalId,
+  columns.passportNumber,
+  columns.passportExpiryDate,
+  columns.nationality,
+  columns.passportIssuePlace,
+  'کشور تولد',
+];
 
 type EditableField =
   | 'firstName'
@@ -204,28 +239,14 @@ export function ReservationPassengers({
             {error}
           </p>
         )}
-        <div className={styles.tableWrap}>
+        <div className={`${styles.tableWrap} ${records.records}`}>
           <table className={styles.table}>
             <thead>
               <tr>
-                {[
-                  'نام',
-                  'نام خانوادگی',
-                  'نام لاتین پاسپورت',
-                  'نام خانوادگی لاتین پاسپورت',
-                  'رده سنی',
-                  'جنسیت',
-                  'تاریخ تولد',
-                  'شماره ملی',
-                  'شماره پاسپورت',
-                  'انقضای پاسپورت',
-                  'ملیت',
-                  'محل صدور پاسپورت',
-                  'کشور تولد',
-                ].map((label) => (
+                {readOnlyColumns.map((label) => (
                   <th key={label}>{label}</th>
                 ))}
-                <th>شماره بیمه‌نامه</th>
+                <th>{columns.policy}</th>
               </tr>
             </thead>
             <tbody>
@@ -246,9 +267,13 @@ export function ReservationPassengers({
                     row.passportIssuePlace,
                     row.birthCountryCode,
                   ].map((value, i) => (
-                    <td key={i}>{value || '—'}</td>
+                    <td key={i} data-column-label={readOnlyColumns[i]}>
+                      {value || '—'}
+                    </td>
                   ))}
-                  <td dir="ltr">{row.insurancePolicyNumber ?? ''}</td>
+                  <td dir="ltr" data-column-label={columns.policy}>
+                    {row.insurancePolicyNumber ?? ''}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -273,26 +298,28 @@ export function ReservationPassengers({
         </p>
       )}
       {message && <p role="status">{message}</p>}
-      <div className={`${styles.tableWrap} ${compact ? styles.compact : ''}`}>
+      <div
+        className={`${styles.tableWrap} ${records.records} ${compact ? styles.compact : ''}`}
+      >
         <table className={styles.table} data-passenger-editor>
           <thead>
             <tr>
-              <th>نام</th>
-              <th>نام خانوادگی</th>
-              <th>نام لاتین پاسپورت</th>
-              <th>نام خانوادگی لاتین پاسپورت</th>
-              <th className={styles.ageColumn}>رده سنی</th>
-              <th className={styles.genderColumn}>جنسیت</th>
-              <th>تاریخ تولد</th>
-              <th>شماره ملی</th>
-              <th>شماره پاسپورت</th>
-              <th>انقضای پاسپورت</th>
-              <th>محل صدور پاسپورت</th>
-              <th>ملیت</th>
-              <th>کشور محل تولد</th>
-              <th>شماره بیمه‌نامه</th>
-              <th>عملیات</th>
-              {serviceEditor && <th>خدمات مسافر</th>}
+              <th>{columns.firstName}</th>
+              <th>{columns.lastName}</th>
+              <th>{columns.passportFirstName}</th>
+              <th>{columns.passportLastName}</th>
+              <th className={styles.ageColumn}>{columns.age}</th>
+              <th className={styles.genderColumn}>{columns.gender}</th>
+              <th>{columns.birthDate}</th>
+              <th>{columns.nationalId}</th>
+              <th>{columns.passportNumber}</th>
+              <th>{columns.passportExpiryDate}</th>
+              <th>{columns.passportIssuePlace}</th>
+              <th>{columns.nationality}</th>
+              <th>{columns.birthCountry}</th>
+              <th>{columns.policy}</th>
+              <th>{columns.actions}</th>
+              {serviceEditor && <th>{columns.services}</th>}
             </tr>
           </thead>
           <tbody>
@@ -303,7 +330,10 @@ export function ReservationPassengers({
                 pending || !canEditIdentity || Boolean(busy);
               return (
                 <tr key={row.id}>
-                  <td>
+                  <td
+                    data-column-label={columns.firstName}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`نام مسافر ${index + 1}`}
                       value={row.firstName}
@@ -316,7 +346,10 @@ export function ReservationPassengers({
                       form={`passenger-${row.id}`}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.lastName}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`نام خانوادگی مسافر ${index + 1}`}
                       value={row.lastName}
@@ -329,7 +362,10 @@ export function ReservationPassengers({
                       form={`passenger-${row.id}`}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.passportFirstName}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`نام لاتین پاسپورت مسافر ${index + 1}`}
                       value={nullable(row.passportFirstName)}
@@ -341,7 +377,10 @@ export function ReservationPassengers({
                       form={`passenger-${row.id}`}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.passportLastName}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`نام خانوادگی لاتین پاسپورت مسافر ${index + 1}`}
                       value={nullable(row.passportLastName)}
@@ -353,12 +392,18 @@ export function ReservationPassengers({
                       form={`passenger-${row.id}`}
                     />
                   </td>
-                  <td className={styles.ageColumn}>
+                  <td
+                    data-column-label={columns.age}
+                    className={`${records.field} ${styles.ageColumn}`}
+                  >
                     {ageEditor
                       ? ageEditor(row.id)
                       : (row.ageCategory ?? 'ثبت نشده')}
                   </td>
-                  <td className={styles.genderColumn}>
+                  <td
+                    data-column-label={columns.gender}
+                    className={`${records.field} ${styles.genderColumn}`}
+                  >
                     <NativeSearchSelect
                       aria-label={`جنسیت مسافر ${index + 1}`}
                       value={row.gender ?? ''}
@@ -372,7 +417,10 @@ export function ReservationPassengers({
                       <option value="F">زن</option>
                     </NativeSearchSelect>
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.birthDate}
+                    className={records.field}
+                  >
                     <DatePicker
                       aria-label={`تاریخ تولد مسافر ${index + 1}`}
                       defaultCalendarSystem="gregorian"
@@ -382,7 +430,10 @@ export function ReservationPassengers({
                       disabled={identityDisabled}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.nationalId}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`شماره ملی مسافر ${index + 1}`}
                       value={nullable(row.nationalId)}
@@ -394,7 +445,10 @@ export function ReservationPassengers({
                       disabled={identityDisabled}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.passportNumber}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`شماره پاسپورت مسافر ${index + 1}`}
                       value={nullable(row.passportNumber)}
@@ -405,7 +459,10 @@ export function ReservationPassengers({
                       disabled={identityDisabled}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.passportExpiryDate}
+                    className={records.field}
+                  >
                     <DatePicker
                       aria-label={`انقضای پاسپورت مسافر ${index + 1}`}
                       defaultCalendarSystem="gregorian"
@@ -417,7 +474,10 @@ export function ReservationPassengers({
                       disabled={identityDisabled}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.passportIssuePlace}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`محل صدور پاسپورت مسافر ${index + 1}`}
                       value={nullable(row.passportIssuePlace)}
@@ -428,7 +488,10 @@ export function ReservationPassengers({
                       disabled={identityDisabled}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.nationality}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`ملیت مسافر ${index + 1}`}
                       value={nullable(row.nationalityCode)}
@@ -439,7 +502,10 @@ export function ReservationPassengers({
                       disabled={identityDisabled}
                     />
                   </td>
-                  <td>
+                  <td
+                    data-column-label={columns.birthCountry}
+                    className={records.field}
+                  >
                     <Input
                       aria-label={`کشور محل تولد مسافر ${index + 1}`}
                       value={nullable(row.birthCountryCode)}
@@ -450,8 +516,13 @@ export function ReservationPassengers({
                       disabled={identityDisabled}
                     />
                   </td>
-                  <td dir="ltr">{row.insurancePolicyNumber ?? ''}</td>
-                  <td>
+                  <td data-column-label={columns.policy} dir="ltr">
+                    {row.insurancePolicyNumber ?? ''}
+                  </td>
+                  <td
+                    data-column-label={columns.actions}
+                    className={records.field}
+                  >
                     <form
                       id={`passenger-${row.id}`}
                       onSubmit={(event) => {
@@ -469,7 +540,14 @@ export function ReservationPassengers({
                     </form>
                     {rowActions?.(row.id)}
                   </td>
-                  {serviceEditor && <td>{serviceEditor(row.id)}</td>}
+                  {serviceEditor && (
+                    <td
+                      data-column-label={columns.services}
+                      className={records.field}
+                    >
+                      {serviceEditor(row.id)}
+                    </td>
+                  )}
                 </tr>
               );
             })}

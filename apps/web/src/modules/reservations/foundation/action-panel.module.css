@@ -4,7 +4,6 @@
   width: 100%;
   container-type: inline-size;
   max-height: none;
-  min-width: 0;
   max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -15,6 +14,7 @@
 }
 .selection {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 42px;
@@ -177,24 +177,27 @@
   min-width: 0;
 }
 .responsibility {
-  display: flex;
-  align-items: stretch;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 0 1 32rem;
+  min-width: 0;
   gap: 12px;
   margin-inline-start: auto;
   font-size: 11px;
 }
 .responsibilityItem {
   display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding-inline-start: 12px;
   border-inline-start: 1px solid
     color-mix(in srgb, var(--primary) 20%, transparent);
-  min-width: 180px;
+  min-width: 0;
 }
 .responsibilityItem strong {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 5px;
   font-size: 11px;
   font-weight: 700;
@@ -207,7 +210,11 @@
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
-.responsibilityItem input {
+.responsibilityItem input[type='checkbox'] {
+  flex: none;
+  align-self: flex-start;
+  margin: 0.125em 0 0;
+  padding: 0;
   width: 14px;
   height: 14px;
   accent-color: var(--primary);
@@ -218,31 +225,66 @@
   font-size: 11px;
   color: var(--muted-foreground);
 }
-@media (max-width: 950px) {
+@container (max-width: 900px) {
   .selection {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
   }
   .responsibility {
-    width: 100%;
-    margin-inline-start: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 8px;
+    margin: 0;
   }
   .responsibilityItem {
-    flex: 1;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    line-height: 1.6;
   }
-}
-
-@container (max-width: 900px) {
+  .responsibilityItem strong {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .responsibilityItem span,
+  .responsibilityItem time,
+  .summaryLoading {
+    font-size: 13px;
+  }
+  .responsibilityItem input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+  }
+  .panel .action {
+    min-height: 44px;
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 8px;
+    border-radius: 9px;
+  }
+  .group {
+    padding: 10px;
+  }
+  .group h2 {
+    font-size: 14px !important;
+    margin-bottom: 8px !important;
+  }
+  .buttons {
+    gap: 8px;
+  }
   .groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 10px;
   }
 
   .group0 {
     grid-column: 1 / -1;
   }
 
-  .group0 .buttons,
-  .buttons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .group0 .buttons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -253,6 +295,70 @@
 
   .group0 {
     grid-column: auto;
+  }
+
+  .group0 .buttons,
+  .group2 .buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .group0 .action:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media screen and (width < 64rem) {
+  .operationDialog input[data-search-select] {
+    min-height: 44px;
+  }
+
+  /* The real input keeps focus, validation and the accessible value. Its
+     caption sizes the field to the wrapped room name, even during a search. */
+  .operationDialog [data-wrapped-value] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operationDialog [data-wrapped-value] > input {
+    grid-area: 1 / 1;
+    min-block-size: max(44px, 100%);
+    min-inline-size: 0;
+  }
+  .operationDialog [data-field-caption] {
+    display: block;
+    grid-area: 1 / 1;
+    align-self: center;
+    position: relative;
+    pointer-events: none;
+    padding: 10px 13px;
+    min-height: 44px;
+    color: var(--foreground);
+    font-size: 1rem;
+    font-weight: normal;
+    line-height: 1.5;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .operationDialog [data-field-caption]::before {
+    content: attr(data-field-caption);
+    unicode-bidi: plaintext;
+  }
+  .operationDialog input[data-search-select] ~ [data-field-caption] {
+    padding-inline-end: 36px;
+  }
+  .operationDialog input:disabled ~ [data-field-caption] {
+    opacity: 0.6;
+  }
+  .operationDialog
+    [data-wrapped-value]
+    > input:is([aria-expanded='false'], :not([aria-expanded], :focus)) {
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    caret-color: transparent;
+  }
+  .operationDialog
+    input:is([aria-expanded='true'], :focus:not([aria-expanded]))
+    ~ [data-field-caption] {
+    visibility: hidden;
   }
 }
 

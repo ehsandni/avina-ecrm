@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { MasterDataRecord, TicketOfferV1 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
+import { DocumentPreview } from '@/components/travel/document-preview';
 import type { SalesFormState } from '../model/sales-form';
 import { salesDirections, salesFlightSelection } from '../model/sales-form';
 import {
@@ -192,13 +193,13 @@ export function FlightTicketPreview({
         ) : null}
       </div>
       {open ? (
-        <div className={styles.viewport}>
+        <DocumentPreview>
           <FlightTicketDocument
             state={state}
             cities={cities}
             passengerName={state.passengers[passengerIndex]?.displayName ?? ''}
           />
-        </div>
+        </DocumentPreview>
       ) : null}
       {open
         ? createPortal(

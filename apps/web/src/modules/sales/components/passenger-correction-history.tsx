@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { SalesPassengerCorrectionHistoryV1 } from '@nora/contracts';
+import records from '@/components/travel/responsive-records.module.css';
 import { Button } from '@/components/ui/button';
 import { salesApi } from '../api/client';
 
@@ -9,6 +10,44 @@ export const correctionFieldLabels = {
   passportNumber: 'شماره پاسپورت',
   passportExpiryDate: 'انقضای پاسپورت',
 } as const;
+export function PassengerCorrectionChanges({
+  changes,
+}: Pick<SalesPassengerCorrectionHistoryV1, 'changes'>) {
+  return (
+    <div className={`${records.records} overflow-x-auto`}>
+      <table className="w-full text-sm">
+        <thead>
+          <tr>
+            <th scope="col">مسافر</th>
+            <th scope="col">فیلد اصلاح‌شده</th>
+            <th scope="col">قبل</th>
+            <th scope="col">بعد</th>
+          </tr>
+        </thead>
+        <tbody>
+          {changes.map((change) => (
+            <tr
+              className={records.comparison}
+              key={change.customerId + change.field}
+            >
+              <td data-column-label="مسافر">{change.name}</td>
+              <td data-column-label="فیلد اصلاح‌شده">
+                {correctionFieldLabels[change.field]}
+              </td>
+              <td data-column-label="قبل" dir="ltr">
+                {change.masked ? 'محافظت‌شده' : change.before || '—'}
+              </td>
+              <td data-column-label="بعد" dir="ltr">
+                {change.masked ? 'محافظت‌شده' : change.after || '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function PassengerCorrectionHistory({
   contractId,
   eventId,
@@ -107,32 +146,7 @@ export function PassengerCorrectionHistory({
             </p>
           ) : null}
           {item.changes.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr>
-                    <th>مسافر</th>
-                    <th>فیلد اصلاح‌شده</th>
-                    <th>قبل</th>
-                    <th>بعد</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {item.changes.map((change) => (
-                    <tr key={change.customerId + change.field}>
-                      <td>{change.name}</td>
-                      <td>{correctionFieldLabels[change.field]}</td>
-                      <td dir="ltr">
-                        {change.masked ? 'محافظت‌شده' : change.before || '—'}
-                      </td>
-                      <td dir="ltr">
-                        {change.masked ? 'محافظت‌شده' : change.after || '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <PassengerCorrectionChanges changes={item.changes} />
           ) : null}
         </article>
       ))}

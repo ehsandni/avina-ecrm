@@ -3,6 +3,7 @@ import {
   sharedHotelDrafts,
   saveHotelQuotationSequence,
 } from '../model/shared-hotel-supplier-editor';
+import records from '@/components/travel/responsive-records.module.css';
 import { HotelRoomQuotationEditor } from './hotel-room-quotation-editor';
 import { hotelFormScope } from '../model/hotel-form-scope';
 import { reservationHasTransfer, reservationHotelStays } from '@nora/contracts';
@@ -15,7 +16,7 @@ import {
   ReservationCurrencySelect,
   useReservationCurrencies,
 } from './reservation-currencies';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import {
   voucherTextKeys,
   voucherFlagKeys,
@@ -141,7 +142,42 @@ export async function loadReservationEditReferences(
   }
 }
 
+const roomColumns = {
+  selected: 'انتخاب',
+  passenger: 'مسافر',
+  roomType: 'نوع اتاق',
+  room: 'اتاق',
+  outboundFlight: 'بلیط رفت',
+  returnFlight: 'بلیط برگشت',
+  outboundTransfer: 'ترانسفر رفت',
+  returnTransfer: 'ترانسفر برگشت',
+  hotel: 'هتل',
+  age: 'رده بلیط',
+  childBand: 'رده کودک هتل',
+  gender: 'جنسیت',
+  birthDate: 'تولد',
+  documentNumber: 'شماره مدرک',
+} as const;
+
 type ReservationSelectOption = { value: string; label: string };
+
+function RoomNameInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <span
+      className="block min-w-0"
+      data-wrapped-value={props.value ? '' : undefined}
+    >
+      <Input dir="auto" {...props} />
+      {props.value ? (
+        <span
+          aria-hidden="true"
+          className="hidden"
+          data-field-caption={props.value}
+        />
+      ) : null}
+    </span>
+  );
+}
 
 function ReservationSelect({
   ariaLabel,
@@ -1013,7 +1049,7 @@ export function ReservationSettingsForm({
               <div key={room.ordinal} className="grid gap-2 sm:grid-cols-3">
                 <label>
                   نوع اتاق {room.ordinal}
-                  <Input
+                  <RoomNameInput
                     value={room.roomTypeNameSnapshot}
                     onChange={(e) =>
                       update({
@@ -1166,24 +1202,15 @@ export function ReservationSettingsForm({
             ردهٔ بلیط از نوع ADL / CHD / INF جداست. برای هر CHD، ردهٔ هتل را ۲
             تا ۶ یا ۶ تا ۱۲ سال تعیین کنید؛ پروندهٔ اصلی و بلیط تغییر نمی‌کنند.
           </p>
-          <div className={styles.tableWrap}>
+          <div className={`${styles.tableWrap} ${records.records}`}>
             <table className={styles.passengerTable}>
               <thead>
                 <tr>
-                  <th>انتخاب</th>
-                  <th>مسافر</th>
-                  <th>نوع اتاق</th>
-                  <th>اتاق</th>
-                  <th>بلیط رفت</th>
-                  <th>بلیط برگشت</th>
-                  <th>ترانسفر رفت</th>
-                  <th>ترانسفر برگشت</th>
-                  <th>هتل</th>
-                  <th>رده بلیط</th>
-                  <th>رده کودک هتل</th>
-                  <th>جنسیت</th>
-                  <th>تولد</th>
-                  <th>شماره مدرک</th>
+                  {Object.values(roomColumns).map((title) => (
+                    <th key={title} scope="col">
+                      {title}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -1203,29 +1230,35 @@ export function ReservationSettingsForm({
                 {draft.passengers.map((p, i) => (
                   <tr key={p.id}>
                     <td>
-                      <input
-                        aria-label={`انتخاب مسافر ${i + 1}`}
-                        type="checkbox"
-                        checked={p.selected}
-                        onChange={(e) =>
-                          update({
-                            ...draft,
-                            passengers: draft.passengers.map((v, j) =>
-                              j === i
-                                ? { ...v, selected: e.target.checked }
-                                : v,
-                            ),
-                          })
-                        }
-                      />
+                      <label className={records.check}>
+                        <input
+                          aria-label={`انتخاب مسافر ${i + 1}`}
+                          type="checkbox"
+                          checked={p.selected}
+                          onChange={(e) =>
+                            update({
+                              ...draft,
+                              passengers: draft.passengers.map((v, j) =>
+                                j === i
+                                  ? { ...v, selected: e.target.checked }
+                                  : v,
+                              ),
+                            })
+                          }
+                        />
+                        <span>{roomColumns.selected}</span>
+                      </label>
                     </td>
-                    <td>
+                    <td data-column-label={roomColumns.passenger}>
                       {intake.snapshot.passengerAssignments?.find(
                         (a) => a.customerId === p.id,
                       )?.displayNameSnapshot ?? 'نام دریافت نشده'}
                     </td>
-                    <td>
-                      <Input
+                    <td
+                      data-column-label={roomColumns.roomType}
+                      className={records.field}
+                    >
+                      <RoomNameInput
                         aria-label={`نوع اتاق مسافر ${i + 1}`}
                         value={p.roomType}
                         maxLength={100}
@@ -1239,7 +1272,10 @@ export function ReservationSettingsForm({
                         }
                       />
                     </td>
-                    <td>
+                    <td
+                      data-column-label={roomColumns.room}
+                      className={records.field}
+                    >
                       <ReservationSelect
                         ariaLabel={`اتاق مسافر ${i + 1}`}
                         value={p.roomOrdinal?.toString() ?? ''}
@@ -1277,36 +1313,42 @@ export function ReservationSettingsForm({
                       ] as const
                     ).map((key) => (
                       <td key={key}>
-                        <input
-                          type="checkbox"
-                          aria-label={`${key} ${i + 1}`}
-                          checked={p.services?.[key] ?? false}
-                          onChange={(event) =>
-                            update({
-                              ...draft,
-                              passengers: draft.passengers.map(
-                                (person, index) =>
-                                  index === i
-                                    ? {
-                                        ...person,
-                                        services: {
-                                          outboundFlight: false,
-                                          returnFlight: false,
-                                          outboundTransfer: false,
-                                          returnTransfer: false,
-                                          hotel: false,
-                                          ...person.services,
-                                          [key]: event.target.checked,
-                                        },
-                                      }
-                                    : person,
-                              ),
-                            })
-                          }
-                        />
+                        <label className={records.check}>
+                          <input
+                            type="checkbox"
+                            aria-label={`${roomColumns[key]} ${i + 1}`}
+                            checked={p.services?.[key] ?? false}
+                            onChange={(event) =>
+                              update({
+                                ...draft,
+                                passengers: draft.passengers.map(
+                                  (person, index) =>
+                                    index === i
+                                      ? {
+                                          ...person,
+                                          services: {
+                                            outboundFlight: false,
+                                            returnFlight: false,
+                                            outboundTransfer: false,
+                                            returnTransfer: false,
+                                            hotel: false,
+                                            ...person.services,
+                                            [key]: event.target.checked,
+                                          },
+                                        }
+                                      : person,
+                                ),
+                              })
+                            }
+                          />
+                          <span>{roomColumns[key]}</span>
+                        </label>
                       </td>
                     ))}
-                    <td>
+                    <td
+                      data-column-label={roomColumns.age}
+                      className={records.field}
+                    >
                       <ReservationSelect
                         ariaLabel={`رده سنی مسافر ${i + 1}`}
                         value={p.age}
@@ -1331,7 +1373,10 @@ export function ReservationSettingsForm({
                         }
                       />
                     </td>
-                    <td>
+                    <td
+                      data-column-label={roomColumns.childBand}
+                      className={records.field}
+                    >
                       {p.age === 'CHD' ? (
                         <ReservationSelect
                           ariaLabel={`رده کودک هتل مسافر ${i + 1}`}
@@ -1370,7 +1415,10 @@ export function ReservationSettingsForm({
                         <span>—</span>
                       )}
                     </td>
-                    <td>
+                    <td
+                      data-column-label={roomColumns.gender}
+                      className={records.field}
+                    >
                       <ReservationSelect
                         ariaLabel={`جنسیت مسافر ${i + 1}`}
                         value={p.sex || emptySelectValue}
@@ -1397,8 +1445,12 @@ export function ReservationSettingsForm({
                         }
                       />
                     </td>
-                    <td>{p.birthDate || '—'}</td>
-                    <td>{p.documentNumber || '—'}</td>
+                    <td data-column-label={roomColumns.birthDate}>
+                      {p.birthDate || '—'}
+                    </td>
+                    <td data-column-label={roomColumns.documentNumber}>
+                      {p.documentNumber || '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>

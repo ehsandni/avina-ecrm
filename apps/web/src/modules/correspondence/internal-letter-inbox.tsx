@@ -108,7 +108,7 @@ export function InternalLetterInbox() {
         </div>
         <Link
           href="/correspondence/internal"
-          className="text-sm text-primary underline"
+          className="inline-flex items-center text-sm text-primary underline max-lg:min-h-11"
         >
           بازگشت به مکاتبات داخلی
         </Link>
