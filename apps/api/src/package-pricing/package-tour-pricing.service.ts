@@ -59,6 +59,7 @@ import {
   type PassengerRate,
 } from './passenger-rates';
 import { charterPassengerRates } from './charter-passenger-rates';
+import { contractPassengerFares } from './contract-passenger-fares';
 import { PackagePricingService } from './package-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
@@ -124,6 +125,9 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
     branchId: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
+    onPassengerFares?: (
+      fares: ReturnType<typeof contractPassengerFares>,
+    ) => void,
   ) {
     if (input.services.some((s) => s.metadata?.packagePublishedSale))
       return this.validateContractSale(
@@ -131,6 +135,7 @@ export class PackageTourPricingService {
         actor,
         branchId,
         frozenPackageSales,
+        onPassengerFares,
       );
     const tourId = input.services.find(
       (s) => typeof s.metadata?.tourDepartureId === 'string',
@@ -148,6 +153,9 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
     branchId?: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
+    onPassengerFares?: (
+      fares: ReturnType<typeof contractPassengerFares>,
+    ) => void,
   ) {
     const values = input.services
       .map((s) => s.metadata?.packagePublishedSale)
@@ -251,6 +259,13 @@ export class PackageTourPricingService {
       });
     }
     this.validateContractAmounts(input, quote.prices);
+    onPassengerFares?.(
+      contractPassengerFares(
+        input,
+        selected as PackagePublishedSaleV1[],
+        catalog.data,
+      ),
+    );
     return hotel.hotelId;
   }
 
