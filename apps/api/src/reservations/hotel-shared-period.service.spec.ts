@@ -74,6 +74,7 @@ function fixture() {
     auditEvent: { create: vi.fn() },
   };
   const client = {
+    $queryRaw: vi.fn().mockResolvedValue([{ id: 'latest' }]),
     reservationHotelRateBatch: { findUnique: vi.fn().mockResolvedValue(null) },
     reservationHotelRatePack: { findMany: vi.fn() },
     $transaction: vi.fn(async (run, options?: unknown) => {
@@ -226,6 +227,7 @@ describe('shared hotel period persistence', () => {
       cityId: f.input.cityId,
       tourDepartureId: null,
       sourcePeriods: { none: {} },
+      id: { in: ['latest'] },
     });
   });
 });

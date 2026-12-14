@@ -1,3 +1,7 @@
+## Current hotel rate periods (PC-A, 2026-12-14)
+
+The active directory shows the most recently saved independent pack for each matching stay period. Repeating a save advances the current purchase rate version and preserves earlier batches and unaffected hotels.
+
 ## Existing combined hotel packages (PC-A, 2026-12-14)
 
 Show registered combined hotel packages in the existing packages workspace for the selected branch. A package opens in the existing combined editor.

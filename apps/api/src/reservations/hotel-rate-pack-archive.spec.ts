@@ -15,8 +15,16 @@ function fixture(archivedAt: Date | null = null) {
     branchId: 'branch',
     currentVersion: 3,
     archivedAt,
+    cityId: 'city',
+    checkIn: new Date('2026-10-13'),
+    checkOut: new Date('2026-10-16'),
+    currency: 'EUR',
+    method: 'STAY',
+    tourDepartureId: null,
+    sourcePeriods: [],
   };
   const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([{ id: 'pack' }]),
     reservationHotelRatePack: {
       findFirst: vi.fn().mockResolvedValue(pack),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -42,6 +50,7 @@ describe('hotel rate pack archive', () => {
     const result = await service.archive('pack', 3, actor);
     expect(tx.reservationHotelRatePack.findFirst).toHaveBeenCalledWith({
       where: { id: 'pack', branchId: { in: ['branch'] } },
+      include: { sourcePeriods: { select: { sourceBatchId: true } } },
     });
     expect(tx.reservationHotelRatePack.updateMany).toHaveBeenCalledWith({
       where: { id: 'pack', currentVersion: 3, archivedAt: null },
@@ -94,10 +103,25 @@ describe('hotel rate pack archive', () => {
   });
   it('excludes archived packs by default but retains a branch-scoped history directory', async () => {
     const { service, tx } = fixture();
-    await service.list(actor, 'branch');
+    tx.$queryRaw.mockResolvedValueOnce([{ total: 62, ids: ['latest'] }]);
+    expect(await service.list(actor, 'branch', 2)).toEqual({
+      data: [],
+      total: 62,
+      page: 2,
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.any(Object),
+      expect.any(Object),
+      50,
+    );
     expect(tx.reservationHotelRatePack.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { branchId: { in: ['branch'] }, archivedAt: null },
+        where: {
+          branchId: { in: ['branch'] },
+          archivedAt: null,
+          id: { in: ['latest'] },
+        },
       }),
     );
     await service.list(actor, 'branch', 1, true);
@@ -105,5 +129,22 @@ describe('hotel rate pack archive', () => {
       expect.objectContaining({ where: { branchId: { in: ['branch'] } } }),
     );
     await expect(service.list(actor, 'other', 1, true)).rejects.toThrow();
+  });
+});
+
+it('does not make the older copy active when the latest period is archived', async () => {
+  const { service, tx } = fixture();
+  tx.$queryRaw
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([{ id: 'pack' }, { id: 'superseded-pack' }]);
+  const result = await service.archive('pack', 3, actor);
+  expect(tx.reservationHotelRatePack.updateMany).toHaveBeenNthCalledWith(2, {
+    where: expect.objectContaining({
+      id: { in: ['superseded-pack'] },
+      branchId: 'branch',
+      cityId: 'city',
+      currency: 'EUR',
+    }),
+    data: { archivedAt: new Date(result.archivedAt) },
   });
 });
