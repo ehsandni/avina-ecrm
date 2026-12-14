@@ -201,8 +201,11 @@ describe('ticket form usability', () => {
       new URL('../../../components/ui/overlays.tsx', import.meta.url),
       'utf8',
     );
-    expect(overlays).toContain('onPointerDownOutside={(event) =>');
-    expect(overlays).toContain('onInteractOutside={(event) =>');
-    expect(overlays.match(/event\.preventDefault\(\)/g)).toHaveLength(2);
+    expect(overlays).toMatch(
+      /onPointerDownOutside=\{\(event\) => \{\s*event\.preventDefault\(\)/,
+    );
+    expect(overlays).toMatch(
+      /onInteractOutside=\{\(event\) => \{\s*event\.preventDefault\(\)/,
+    );
   });
 });
