@@ -2,6 +2,10 @@
 
 Reserve the new Sales contract passenger step and its Ticket Catalog search integration. Add an exact offer filter under the existing actor and branch checks. User authorizes develop merge after validation.
 
+## PACKAGE-MANAGEMENT-ACCESS-1214 / PC-A
+
+Scope covers package pricing operations, departure creation, and package lookup permissions. User authorizes develop merge.
+
 ## CONTRACT-STEP-SCROLL-1214 / PC-A
 
 Scope covers scroll positioning when navigating the new sales contract. User authorizes develop merge.

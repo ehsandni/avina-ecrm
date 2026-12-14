@@ -88,6 +88,7 @@ export type WorkflowSelectionContext =
   | 'marketing'
   | 'procurement'
   | 'ticket-catalog'
+  | 'package-management'
   | 'tour-definition';
 
 const UNSAVED_SOURCE_ID = /^(?:draft|temp|preview)(?:-|$)/i;

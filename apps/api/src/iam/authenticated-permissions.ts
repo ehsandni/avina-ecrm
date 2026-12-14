@@ -2,6 +2,8 @@ import type { IamPermissionCode } from '@nora/contracts';
 import {
   LEGAL_ENTITY_AUTHENTICATED_BASELINE_PERMISSION_CODES,
   USER_ACCESS_ADMIN_PERMISSION,
+  PACKAGE_PRICING_PERMISSION_CODES,
+  canViewRoute,
   MANUAL_ACCESS_ROLE_PREFIX,
   MANUAL_ACCESS_VERSION,
 } from '@nora/contracts';
@@ -32,10 +34,15 @@ export function salesManagerRolePermissions(
   return manager ? ['sales.contracts.read.all', 'sales.contracts.create'] : [];
 }
 
-function salesRolePolicy(
+function authenticatedRolePolicy(
   codes: IamPermissionCode[],
   roles: readonly PermissionBearingRole[],
 ) {
+  if (
+    codes.includes('package_pricing.read') &&
+    canViewRoute(codes, '/sales/pricing/management')
+  )
+    codes = [...new Set([...codes, ...PACKAGE_PRICING_PERMISSION_CODES])];
   const managerCodes = salesManagerRolePermissions(roles);
   if (managerCodes.length) return [...new Set([...codes, ...managerCodes])];
   const expert = roles.some(
@@ -74,7 +81,7 @@ export function authenticatedPermissionCodes(
       )
     )
       return [];
-    return salesRolePolicy(
+    return authenticatedRolePolicy(
       [
         ...new Set<IamPermissionCode>([
           ...LEGAL_ENTITY_AUTHENTICATED_BASELINE_PERMISSION_CODES,
@@ -108,5 +115,5 @@ export function authenticatedPermissionCodes(
       ...(administrator ? [USER_ACCESS_ADMIN_PERMISSION] : []),
     ]),
   ];
-  return salesRolePolicy(codes, roles);
+  return authenticatedRolePolicy(codes, roles);
 }
