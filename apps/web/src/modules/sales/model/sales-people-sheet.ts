@@ -715,6 +715,9 @@ export async function saveSalesPeopleDraft(
         key === 'primary' || (draft.mode === 'first-passenger' && key === 'p0');
       const profile = row.profile;
       const baseline = existingPeopleBaseline(row);
+      const { values } = row;
+      const changed = (field: keyof PeopleValues) =>
+        values[field] !== baseline[field];
       const identityChanged =
         profile &&
         (
@@ -730,7 +733,7 @@ export async function saveSalesPeopleDraft(
             'passportIssuingCountryCode',
             'birthCountryCode',
           ] as const
-        ).some((field) => row.values[field] !== baseline[field]);
+        ).some(changed);
       const passportChanged =
         profile &&
         (row.values.passportExpiryDate !== (profile.passportExpiryDate ?? '') ||
@@ -780,22 +783,49 @@ export async function saveSalesPeopleDraft(
               ...(row.values.nationalId !== baseline.nationalId
                 ? { nationalId: normalizeNationalId(row.values.nationalId) }
                 : {}),
-              ...(row.values.birthDate
-                ? { birthDate: row.values.birthDate }
+              ...(changed('birthDate') && values.birthDate
+                ? { birthDate: values.birthDate }
                 : {}),
-              passportFirstName:
-                row.values.passportFirstName.trim().toUpperCase() || null,
-              passportLastName:
-                row.values.passportLastName.trim().toUpperCase() || null,
-              gender: (row.values.gender || null) as 'M' | 'F' | null,
-              nationalityCode: row.values.nationalityCode || null,
-              passportIssuingCountryCode:
-                row.values.passportIssuingCountryCode || null,
-              birthCountryCode: row.values.birthCountryCode || null,
-              ...(passportChanged
+              ...(changed('passportFirstName')
+                ? {
+                    passportFirstName:
+                      values.passportFirstName.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(changed('passportLastName')
+                ? {
+                    passportLastName:
+                      values.passportLastName.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(changed('gender')
+                ? { gender: (values.gender || null) as 'M' | 'F' | null }
+                : {}),
+              ...(changed('nationalityCode')
+                ? {
+                    nationalityCode:
+                      values.nationalityCode.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(changed('passportIssuingCountryCode')
+                ? {
+                    passportIssuingCountryCode:
+                      values.passportIssuingCountryCode.trim().toUpperCase() ||
+                      null,
+                  }
+                : {}),
+              ...(changed('birthCountryCode')
+                ? {
+                    birthCountryCode:
+                      values.birthCountryCode.trim().toUpperCase() || null,
+                  }
+                : {}),
+              ...(values.passportExpiryDate !==
+              (profile.passportExpiryDate ?? '')
                 ? { passportExpiryDate: row.values.passportExpiryDate || null }
                 : {}),
-              ...(number &&
+              ...(passportChanged &&
+              number &&
               number !== profile.maskedPassportNumber &&
               number !== profile.passportNumber
                 ? { passportNumber: number }
