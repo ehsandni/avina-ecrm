@@ -861,6 +861,7 @@ describe('fixed Sales people-entry slots', () => {
       roles: ['customer', 'passenger'],
       version: 7,
       contacts: [],
+      birthCountryCode: 'IR',
     });
     const draft = initialSalesPeopleDraft(one);
     draft.rows.p0 = selectedPeopleRow(profile);
@@ -899,6 +900,7 @@ describe('fixed Sales people-entry slots', () => {
     });
     expect(input).not.toHaveProperty('nationalId');
     expect(input).not.toHaveProperty('passportNumber');
+    expect(input).not.toHaveProperty('birthCountryCode');
     expect(api.addContact).toHaveBeenCalledWith(
       'existing',
       expect.objectContaining({ version: 8, value: '00000000000' }),
