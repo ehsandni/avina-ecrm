@@ -2,6 +2,10 @@
 
 Scope: Move successful hotel rate package save feedback below the form actions.
 
+## COMBINED-HOTEL-DATE-RANGES-1214 / PC-A
+
+Reserve the Reservations combined hotel-rate editor, additive input contract, and atomic multi-range create with focused coverage. User authorizes develop merge.
+
 ## COMBINED-HOTEL-PERSON-STAY-1213 / PC-A
 
 Reserve combined hotel purchase rates, registered package pricing and publication, Total form labels and focused regressions. Use the existing versioned purchase JSON and retain historical two-person totals. User authorizes develop merge and production deployment after checks.
