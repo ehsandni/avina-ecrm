@@ -22,6 +22,7 @@ import {
 } from './sales-financial-settlement';
 import { financialDate } from '../finance/accounting/financial-event.public';
 import { PackageTourPricingService } from '../package-pricing/package-tour-pricing.service';
+import type { contractPassengerFares } from '../package-pricing/contract-passenger-fares';
 import { canViewRoute, isOptionalOperationReason } from '@nora/contracts';
 import { salesHotelRoomSummary, salesRoomCategories } from '@nora/contracts';
 import type { DisplayLanguage } from '../common/i18n/language';
@@ -97,6 +98,29 @@ import {
 
 function has(actor: AuthenticatedActor, permission: string): boolean {
   return actor.permissions.includes(permission as never);
+}
+
+const publishedPassengerFaresKey = 'publishedPassengerFaresV1';
+
+function withPublishedPassengerFares<T extends SalesContractCreateRequest>(
+  input: T,
+  storedFares?: string,
+): T {
+  return {
+    ...input,
+    services: input.services.map((service) => {
+      if (
+        !service.metadata?.packagePublishedSale &&
+        !Object.hasOwn(service.metadata ?? {}, publishedPassengerFaresKey)
+      )
+        return service;
+      const metadata = { ...service.metadata };
+      delete metadata[publishedPassengerFaresKey];
+      if (metadata.packagePublishedSale && storedFares)
+        metadata[publishedPassengerFaresKey] = storedFares;
+      return { ...service, metadata };
+    }),
+  };
 }
 
 function assertCreateKey(key: string | undefined): asserts key is string {
@@ -1472,6 +1496,7 @@ export class SalesService {
     )
       throw new BadRequestException('قیمت فروش معتبر نیست.');
     let validatedPublishedHotelId: string | undefined;
+    let publishedFares: ReturnType<typeof contractPassengerFares> | undefined;
     if (
       this.packageQuotes &&
       input.services.some((s) => s.metadata?.tourDepartureId)
@@ -1481,9 +1506,16 @@ export class SalesService {
         actor,
         branchId,
         frozenPackageSales,
+        (fares) => {
+          publishedFares = fares;
+        },
       );
     } else if (input.services.some((s) => s.metadata?.packagePublishedSale))
       throw new BadRequestException('قیمت فروش معتبر نیست.');
+    input = withPublishedPassengerFares(
+      input,
+      publishedFares && JSON.stringify(publishedFares),
+    );
     await this.assertTour(input, branchId, validatedPublishedHotelId);
     await this.assertAdditionalHotelStays(input);
     await this.assertHotelRoomCapacity(input, branchId);
@@ -1784,6 +1816,7 @@ export class SalesService {
       destinationId: previousJourneyContract.destinationId,
     });
     let validatedPublishedHotelId: string | undefined;
+    let storedFares: string | undefined;
     if (input.services.some((s) => s.metadata?.packagePublishedSale)) {
       if (!this.packageQuotes)
         throw new BadRequestException('قیمت فروش معتبر نیست.');
@@ -1826,14 +1859,35 @@ export class SalesService {
           input,
           JSON.parse(nextQuote).prices,
         );
+      if (
+        unchanged &&
+        typeof savedQuote?.[publishedPassengerFaresKey] === 'string' &&
+        row.passengers.length === input.passengers.length &&
+        row.passengers.every((person, i) => {
+          const next = input.passengers[i]!;
+          return (
+            person.customerId === next.customerId &&
+            (person.birthDate?.toISOString().slice(0, 10) ?? '') ===
+              next.birthDate &&
+            person.allocations.some((a) => a.service.kind === 'HOTEL') ===
+              next.serviceClientKeys.includes(nextHotel.serviceClientKey)
+          );
+        })
+      )
+        storedFares = savedQuote[publishedPassengerFaresKey];
       validatedPublishedHotelId = unchanged
         ? oldHotel.hotelId
         : await this.packageQuotes.validateContractSale(
             input,
             actor,
             row.branchId,
+            undefined,
+            (fares) => {
+              storedFares = JSON.stringify(fares);
+            },
           );
     }
+    input = withPublishedPassengerFares(input, storedFares);
     await this.assertTour(input, row.branchId, validatedPublishedHotelId);
     await this.assertAdditionalHotelStays(
       input,
@@ -1971,6 +2025,7 @@ export class SalesService {
                   'passengerTotalPricesV1',
                   'passengerDeductionsV1',
                   'passengerFlightPricesV1',
+                  publishedPassengerFaresKey,
                 ].includes(key),
             ),
           ),
