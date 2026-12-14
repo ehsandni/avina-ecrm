@@ -66,6 +66,20 @@ it('enforces twelve completed years on the travel date for each adult slot', () 
   expect(() => validateSalesPeopleDraft(state, draft)).toThrow('۱۲ سال');
 });
 
+it('identifies both passengers with future birth dates before saving anyone', async () => {
+  const draft = filled();
+  draft.rows.p2!.values.birthDate = '2099-07-16';
+  draft.rows.p3!.values.birthDate = '2099-08-24';
+  const api = { create: vi.fn(), update: vi.fn(), addContact: vi.fn() };
+  await expect(
+    saveSalesPeopleDraft(state, draft, vi.fn(), api),
+  ).rejects.toThrow(
+    'مسافر 3 (2099-07-16): تاریخ تولد نباید در آینده باشد. مسافر 4 (2099-08-24): تاریخ تولد نباید در آینده باشد.',
+  );
+  expect(api.create).not.toHaveBeenCalled();
+  expect(api.update).not.toHaveBeenCalled();
+});
+
 const detail = (id: string, input: Partial<CustomerDetail> = {}) =>
   ({
     id,
