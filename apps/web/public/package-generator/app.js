@@ -269,7 +269,7 @@ function render(){return ScrollPosition.keep(()=>renderContents());}
  function renderContents(){
  syncPosterDownloadButtons();
  if(profile().gallery){window.PackageGallery?.render();return;}window.PackageGallery?.leave();
- $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();const scale=Math.min(1,Math.max(280,host.clientWidth-4)/p.width);
+ $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();const scale=Math.min(1,Math.max(1,host.clientWidth-4)/p.width);
  $('reference').disabled=!!p.azarPoster;if(!p.azarPoster&&(state.reference||(!state.data&&!window.PackageEditor))){const img=document.createElement('img');img.src=p.image;img.className='reference-image';img.alt='مرجع '+p.label;img.style.maxWidth=p.width+'px';host.append(img);if(!state.data)$('summary').textContent='نمایش مرجع؛ برای جایگزینی قیمت‌ها اکسل یا Word را وارد کن.';updateWarnings();return;}
  if(!state.data){const page=makePage([],1,1),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=p.height*scale+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);host.append(wrap);fitText(page);$('summary').textContent='پیش‌نمایش قالب؛ برای ساخت خروجی، اکسل یا Word را وارد کن.';window.PackageEditor?.sync();updateWarnings();return;}
  const chunks=[];let chunk=[],rows=0;const limit=hotelLimit();for(let i=0;i<state.data.groups.length;i++){const count=p.pairRows?1:state.data.groups[i].hotels.length;if(chunk.length&&rows+count>limit){chunks.push(chunk);chunk=[];rows=0;}chunk.push(i);rows+=count;}if(chunk.length)chunks.push(chunk);
@@ -316,7 +316,7 @@ $('cards').addEventListener('input',e=>{
 $('excel').addEventListener('change',e=>importFile(e.target.files[0]));$('sheet').addEventListener('change',()=>{if(/\.docx$/i.test(state.fileName))return;try{applyData(PKJ.parse(state.bytes,{sheetName:$('sheet').value,fileName:state.fileName}));}catch(e){state.data=null;message(e.message,true);render();}});$('templateCountry').addEventListener('change',()=>{state.templatePinned=true;selectTemplate(syncTemplateOptions($('templateCountry').value));});$('template').addEventListener('change',()=>{state.templatePinned=true;selectTemplate($('template').value);});
 for(const t of ['dragover','dragenter'])$('dropzone').addEventListener(t,e=>{e.preventDefault();$('dropzone').classList.add('drag');});for(const t of ['dragleave','drop'])$('dropzone').addEventListener(t,e=>{e.preventDefault();$('dropzone').classList.remove('drag');if(t==='drop')importFile(e.dataTransfer.files[0]);});
 for(const key of ['title','date','duration','stays','infantLabel','infantValue','infantUnit','unit','perPage','notes','adjustments','services','fontSize','tableColor'])$(key).addEventListener('input',render);$('showLayers').addEventListener('change',render);$('resetStyle').addEventListener('click',()=>selectTemplate($('template').value));$('reference').addEventListener('click',()=>{state.reference=!state.reference;$('reference').textContent=state.reference?'بازگشت به پکیج':'نمایش مرجع';render();});let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,150);});
-function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function download(blob,name){if(window.RubiMobileOutput?.open([{blob,name}]))return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function capturePackage(type, stage, name, scale, publish) {
  const p=profile(), pages=[...$('pages').querySelectorAll('.package-page')];
  const pdf=type==='pdf'?new jspdf.jsPDF({unit:'pt',format:[p.width*.75,p.height*.75],orientation:'portrait',compress:true}):null;
@@ -370,6 +370,9 @@ async function exportPackage(type,publish=false,brand){
   Object.assign(files,await capturePackage(type,stage,template||name,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
+   const gallery=type==='png' && entries.length>1 && window.RubiMobileOutput?.available() &&
+    window.RubiMobileOutput.open(entries.map(([name,bytes])=>({name,blob:new Blob([bytes],{type:'image/png'})})));
+   if(gallery) { message('خروجی آماده شد.'); return; }
    if(template){
     for(const [filename,bytes] of entries)download(new Blob([bytes],{type:'image/png'}),filename);
    }else if(entries.length===1){
@@ -377,7 +380,7 @@ async function exportPackage(type,publish=false,brand){
     download(new Blob([bytes],{type:type==='png'?'image/png':'application/pdf'}),filename);
    }else download(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),name+'-'+type.toUpperCase()+'.zip');
   }
-  message(publish?'پکیج به پکیج‌های روز ارسال شد.':'خروجی آماده شد؛ فایل در پوشهٔ دانلود مرورگر قرار می‌گیرد.');
+  message(publish?'پکیج به پکیج‌های روز ارسال شد.':'خروجی آماده شد.');
  }catch(e){message('خروجی ساخته نشد: '+e.message,true);}
  finally{
   stage.remove();

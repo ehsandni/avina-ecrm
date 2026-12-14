@@ -1093,6 +1093,7 @@ export function MarketingWorkspace({
       {notice ? (
         <div
           aria-live="polite"
+          data-erp-toast
           className="fixed bottom-6 left-6 z-[80] flex max-w-md items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground shadow-lg"
           role="status"
         >

@@ -58,9 +58,11 @@
  for(const [id,p] of Object.entries(layouts)){
   if(id==='antalya_13')p.slots.find(s=>s.key==='rateCaption').color=white;
   if(p.single)p.slots.find(s=>s.key==='terms').value='نمونه قالب | '+(id==='hotel_h15'?'H15':'H13');
-  p.collectionLayout=true;p.category='tourism';p.width=1122;p.height=1402;p.capacity=p.single?1:4;p.image=TOURISM_COLLECTION_ASSETS[id].image;
+  p.collectionLayout=true;p.category='tourism';p.width=1122;p.height=1402;p.capacity=p.single?1:4;p.image=window.TOURISM_COLLECTION_ASSETS?.[id]?.image||'assets/collection-'+id+'-reference.png';
+  window.TOURISM_COLLECTION_CLEAN??={};
+  window.TOURISM_COLLECTION_CLEAN[id]??='assets/collection-'+id+'-clean.png';
   p.fields=Object.fromEntries(p.slots.map(s=>[s.key,s.value]));if(p.cards.some(c=>c.caption))p.fields.rateCaption='نرخ هر نفر در اتاق دو تخته';p.labels=labels;
-  p.hotels=(p.single?['TITANIC DELUXE GOLF BELEK']:['MIRACLE RESORT','LIBERTY LARA','SWANDOR TOPKAPI PALACE','TITANIC DELUXE BELEK']).map((name,i)=>({name,price:p.single?'':String([89900000,99900000,109900000,129900000][i]),unit:'تومان',stars:'',service:'',photo:TOURISM_COLLECTION_ASSETS[id].photos?.[i]||'',photoX:50,photoY:50,gallery:p.single?(TOURISM_COLLECTION_ASSETS[id].gallery||[]):[],description:p.single?'هتلی در بلک آنتالیا، میان فضای سبز و کنار رودخانه بش‌گوز.':'',roomType:p.single?'…':''}));
+  p.hotels=(p.single?['TITANIC DELUXE GOLF BELEK']:['MIRACLE RESORT','LIBERTY LARA','SWANDOR TOPKAPI PALACE','TITANIC DELUXE BELEK']).map((name,i)=>({name,price:p.single?'':String([89900000,99900000,109900000,129900000][i]),unit:'تومان',stars:'',service:'',get photo(){return window.TOURISM_COLLECTION_ASSETS?.[id]?.photos?.[i]||'';},photoX:50,photoY:50,get gallery(){return p.single?(window.TOURISM_COLLECTION_ASSETS?.[id]?.gallery||[]):[];},description:p.single?'هتلی در بلک آنتالیا، میان فضای سبز و کنار رودخانه بش‌گوز.':'',roomType:p.single?'…':''}));
   BANNER_TEMPLATES[id]=p;
  }
 })();

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, House, LogOut } from 'lucide-react';
+import { ChevronDown, House, LogOut, UserRound } from 'lucide-react';
 import Link from '@/components/access-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -171,6 +171,7 @@ function SessionUserMenu({ userId }: { userId: string | undefined }) {
             data-user-avatar-placeholder={!photoUrl || undefined}
             className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-xs font-black text-primary-foreground"
           >
+            {!photoUrl && <UserRound className="size-5 lg:hidden" />}
             {photoUrl && (
               // Authenticated object URLs cannot be rendered through next/image.
               // eslint-disable-next-line @next/next/no-img-element

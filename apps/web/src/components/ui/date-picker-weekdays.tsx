@@ -37,6 +37,8 @@ export function DatePickerWeekdays({
         <span
           className="py-1 text-[11px] font-bold text-primary"
           lang={persian ? 'fa' : undefined}
+          data-short-weekday={persian ? label[0] : undefined}
+          title={persian ? label : undefined}
           key={index}
         >
           {label}

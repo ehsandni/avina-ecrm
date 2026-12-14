@@ -6,7 +6,7 @@ window.PackageGeneratorModeLoader = (() => {
     'banner-backgrounds.js',
     'banner-reference-images.js',
     'banner-reference-crops.js',
-    'banner-reference-layouts.js',
+    'banner-reference-layouts.js?v=mobile-1214',
     'istanbul-banner.js?v=20260928b',
     'banner-reference-backgrounds.js',
     'banner-reference.js?v=20260928b',
@@ -15,14 +15,22 @@ window.PackageGeneratorModeLoader = (() => {
     'visa.js',
     'tourism-collection-assets.js',
     'tourism-collection-clean.js',
-    'tourism-collection-layouts.js',
+    'tourism-collection-layouts.js?v=mobile-1214',
     'tourism-collection.js',
     'installment-assets.js',
-    'installment-layouts.js',
+    'installment-layouts.js?v=mobile-1214',
     'installment.js',
-    'banner.js?v=20261130',
+    'banner.js?v=mobile-1214',
   ];
-  const stickerSources = ['sticker-assets.js', 'sticker.js'];
+  // The hosted editor already has byte-identical PNGs in assets/. Keep
+  // embedded copies for file:// so the standalone editor still works offline.
+  const compact = /^https?:$/.test(location.protocol) &&
+    window.matchMedia?.('(max-width: 1023px), (pointer: coarse)')?.matches;
+  const embeddedArt = new Set([
+    'installment-assets.js', 'tourism-collection-assets.js',
+    'tourism-collection-clean.js', 'banner-reference-backgrounds.js',
+  ]);
+  const stickerSources = ['sticker-assets.js', 'sticker.js?v=mobile-1214'];
   const header = document.querySelector('.app-header');
   const tabs = document.createElement('nav');
   const status = document.createElement('span');
@@ -102,7 +110,8 @@ window.PackageGeneratorModeLoader = (() => {
     pressed('banner');
     if (window.BannerEditor) return finish('banner');
     announce('در حال بارگذاری ابزار بنر…');
-    bannerLoad ||= loadSequence(bannerSources).then(() =>
+    const sources = compact ? bannerSources.filter(source => !embeddedArt.has(source)) : bannerSources;
+    bannerLoad ||= loadSequence(sources).then(() =>
       loadScript('editor-ui.js?v=visual-polish&mode=banner'),
     );
     try {
@@ -130,5 +139,15 @@ window.PackageGeneratorModeLoader = (() => {
   button('banner').addEventListener('click', () => void showBanner());
   button('sticker').addEventListener('click', () => void showSticker());
 
-  return { showPackage, showBanner, showSticker };
+  let collectionLoad;
+  function loadCollectionPhotos() {
+    // The sample hotel photos are embedded separately from the artwork.
+    collectionLoad ||= loadScript('tourism-collection-assets.js').catch(error => {
+      collectionLoad = undefined;
+      throw error;
+    });
+    return collectionLoad;
+  }
+
+  return { showPackage, showBanner, showSticker, loadCollectionPhotos };
 })();

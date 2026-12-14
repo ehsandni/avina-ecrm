@@ -29,6 +29,8 @@
    cards:[770,847,923,999].map(y=>({frame:[359,y,723,72],photo:[447,y+7,188,59],name:[644,y+7,188,36],service:[644,y+43,188,22],price:[843,y+7,224,59],nameFill:'#f8f6ef',priceFill:white,emptyFill:white}))}
  };
  for(const [id,p] of Object.entries(layouts)){
+  window.BANNER_REFERENCE_CLEAN_IMAGES??={};
+  window.BANNER_REFERENCE_CLEAN_IMAGES[id]??='assets/reference-'+id+'-clean.png';
   p.referenceLayout=true;p.width=1122;p.height=1402;p.capacity=4;p.image=BANNER_REFERENCE_IMAGES[id];p.fields={...fields,...p.fields};
   p.hotels=p.cards.map((c,i)=>({name:'هتل '+'۰۱۲۳۴۵۶۷۸۹'[i+1],price:'',unit:'تومان',stars:c.stars||(id==='kusadasi_sun'?'5':''),service:'',photo:BANNER_REFERENCE_CROPS[id].photos[i],photoX:50,photoY:50}));
   p.logos=BANNER_REFERENCE_CROPS[id].logos;

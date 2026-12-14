@@ -1,0 +1,373 @@
+[data-mobile-tools] {
+  display: contents;
+}
+
+@media screen and (width < 64rem) {
+  :root {
+    --erp-tools-height: 3.875rem;
+    --erp-bottom: calc(
+      var(--erp-tools-height) + env(safe-area-inset-bottom, 0px)
+    );
+    --erp-visible-height: var(--erp-viewport-height, 100dvh);
+    --erp-safe-top: env(safe-area-inset-top, 0px);
+    scroll-padding-block: calc(var(--erp-header-height, 4rem) + 0.75rem)
+      calc(var(--erp-bottom) + 0.75rem);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  [data-erp-header] {
+    padding-top: var(--erp-safe-top);
+    padding-inline: env(safe-area-inset-right) env(safe-area-inset-left);
+  }
+
+  [data-erp-header] [data-legal-entity-header-controls] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  [data-erp-header] [data-legal-entity-selector] {
+    width: 100%;
+    max-width: 16rem;
+    min-width: 0;
+  }
+  [data-header-utility-group] [data-header-role-label] {
+    display: none;
+  }
+  [data-erp-header] [data-finance-fiscal-year] {
+    order: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  [data-finance-fiscal-year] select {
+    flex: 1;
+    min-height: 2.75rem;
+    max-width: 100%;
+  }
+  [data-erp-header] [data-finance-fiscal-year] button {
+    color: inherit;
+    min-height: 2.5rem;
+  }
+
+  [data-mobile-tools] {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: stretch;
+    height: var(--erp-bottom);
+    padding: 0.25rem max(0.5rem, env(safe-area-inset-right))
+      calc(0.25rem + env(safe-area-inset-bottom))
+      max(0.5rem, env(safe-area-inset-left));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 20px rgb(15 40 85 / 8%);
+  }
+  [data-mobile-tools] [data-assistant-widget] {
+    position: static;
+    flex: 1;
+  }
+  [data-mobile-tools] :is(.erp-tool, [data-mobile-assistant]) {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.25rem;
+    border-radius: 0.875rem;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    touch-action: manipulation;
+    box-shadow: none;
+  }
+  [data-mobile-tools] [data-assistant-label] {
+    display: block;
+  }
+  [data-mobile-tools] :is(.erp-tool, [data-mobile-assistant]) svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  [data-mobile-tools]
+    :is(.erp-tool, [data-mobile-assistant]):is(
+      [aria-current='page'],
+      [aria-expanded='true'],
+      :active
+    ) {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  [data-mobile-tools] :focus-visible {
+    outline: 2px solid var(--ring);
+  }
+  [data-mobile-menu] nav :is(a, button) {
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+  }
+  [data-mobile-menu] nav section {
+    border-bottom: 1px solid var(--border);
+  }
+  [data-mobile-menu] [data-header-role-label] {
+    max-width: 100%;
+  }
+  [data-erp-crumbs],
+  #main-content {
+    padding-left: max(0.875rem, env(safe-area-inset-left));
+    padding-right: max(0.875rem, env(safe-area-inset-right));
+  }
+  [data-erp-crumbs] {
+    padding-top: 0.375rem;
+  }
+  [data-erp-crumbs] :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+  }
+  #main-content {
+    min-width: 0;
+    padding-block: 0.5rem calc(var(--erp-bottom) + 1.5rem);
+  }
+  #main-content :is(.sticky.bottom-0, .sticky.bottom-3):not([role='dialog'] *) {
+    bottom: calc(var(--erp-bottom) + 0.375rem);
+  }
+  #main-content iframe[data-package-generator] {
+    height: max(
+      14rem,
+      calc(
+        100dvh - var(--erp-header-height, 4rem) - var(--erp-bottom) - 0.75rem
+      )
+    );
+  }
+  :where(#main-content, [data-erp-dialog])
+    :where(
+      .grid,
+      .flex,
+      fieldset,
+      label,
+      section,
+      article,
+      form,
+      main,
+      header
+    ) {
+    min-inline-size: 0;
+  }
+  :where(#main-content, [data-erp-dialog])
+    :where(h1, h2, h3, p, label, [role='alert']) {
+    overflow-wrap: anywhere;
+  }
+  /* Keep the native table and each column intact. Only its immediate container scrolls. */
+  :where(#main-content, [data-erp-dialog], [data-erp-drawer])
+    :is(div, section, fieldset):has(> table):not(
+      .overflow-x-auto,
+      .overflow-auto,
+      .overflow-x-scroll,
+      [data-reservation-form-page] *,
+      [data-voucher] *
+    ) {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  :is(#main-content, [data-erp-dialog])
+    :is(.overflow-x-auto, .overflow-auto, :has(> table)) {
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 0.75rem;
+  }
+  :where(
+      #main-content,
+      [data-erp-dialog],
+      [data-erp-header],
+      [data-mobile-menu]
+    )
+    [data-erp-button] {
+    min-height: 2.75rem;
+    max-width: 100%;
+    touch-action: manipulation;
+  }
+  :where(
+      #main-content,
+      [data-erp-dialog],
+      [data-erp-header],
+      [data-mobile-menu]
+    )
+    [data-erp-button='icon'] {
+    min-width: 2.75rem;
+  }
+  :is([role='menuitem'], [role='option'], [role='tab']) {
+    min-height: 2.75rem;
+  }
+  :is(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='color']
+    ),
+    select,
+    textarea
+  ) {
+    font-size: max(1rem, 16px);
+  }
+  input[type='file'] {
+    max-inline-size: 100%;
+    text-overflow: ellipsis;
+  }
+  :where([data-erp-dialog], [data-erp-drawer], #main-content)
+    :is(input[type='radio'], input[type='checkbox']) {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+  }
+  [data-erp-dialog][role='dialog'] {
+    top: calc(
+      var(--erp-viewport-top, 0px) +
+        (
+          var(--erp-visible-height) + var(--erp-safe-top) -
+            env(safe-area-inset-bottom)
+        ) /
+        2
+    );
+    max-height: calc(
+      var(--erp-visible-height) - var(--erp-safe-top) -
+        env(safe-area-inset-bottom) - 1rem
+    );
+    max-width: calc(
+      100vw - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
+  }
+  [data-erp-dialog]:has(> [data-erp-close]) > :is(h1, h2, h3):first-child {
+    padding-inline-end: 2.5rem;
+    min-height: 2rem;
+  }
+  [data-erp-dialog] [data-erp-close] {
+    top: 0.5rem;
+    inset-inline-end: 0.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+  }
+  [data-erp-drawer][role='dialog'] {
+    top: var(--erp-viewport-top, 0px);
+    max-height: var(--erp-visible-height);
+    padding: calc(1rem + var(--erp-safe-top))
+      max(1rem, env(safe-area-inset-right))
+      calc(1rem + env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  [data-erp-toast][role='status'] {
+    bottom: calc(var(--erp-bottom) + 0.75rem);
+    max-width: min(100% - 3rem, 24rem);
+    overflow-wrap: anywhere;
+  }
+  [data-erp-search] input {
+    flex-shrink: 0;
+  }
+  [data-erp-search] [role='status'] {
+    overflow-wrap: anywhere;
+  }
+  [data-erp-search] a > span:first-child {
+    flex-shrink: 0;
+  }
+
+  [data-short-weekday] {
+    font-size: 0;
+  }
+  [data-short-weekday]::before {
+    content: attr(data-short-weekday);
+    font-size: 0.875rem;
+  }
+  :root[data-erp-keyboard] {
+    --erp-bottom: 0px;
+  }
+  :root[data-erp-keyboard] [data-erp-search] > p {
+    display: none;
+  }
+  :root[data-erp-keyboard] [data-mobile-tools] {
+    padding: 0;
+    border: 0;
+  }
+  :root[data-erp-keyboard]
+    [data-mobile-tools]
+    :is(nav, [data-mobile-assistant]) {
+    display: none;
+  }
+}
+
+@media screen and (width < 64rem) and (height < 30rem) {
+  :root {
+    --erp-tools-height: 3.25rem;
+  }
+  [data-mobile-tools] :is(.erp-tool, [data-mobile-assistant]) {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+  [data-erp-header] {
+    position: relative;
+  }
+  [data-erp-search] > p {
+    display: none;
+  }
+}
+
+/* Filters and secondary navigation can compete with the main sidebar on tablets. */
+@media screen and (width < 96rem) {
+  #main-content .grid:has(#customer-created-from) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  #main-content .directory-filters > .flex {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  }
+  #main-content .directory-filters label {
+    min-width: 0;
+  }
+}
+
+@media screen and (64rem <= width < 80rem) {
+  #main-content .flex:has(> [data-accounting-navigation]) {
+    flex-direction: column;
+  }
+  #main-content [data-accounting-navigation] {
+    position: static;
+    width: 100%;
+    min-height: 0;
+  }
+  #main-content [data-accounting-navigation] nav {
+    max-height: 16rem;
+  }
+}
+
+@media screen and (width < 80rem) {
+  #main-content
+    [data-dashboard-workspace]
+    .grid:has(> [data-dashboard-sidebar]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #main-content [data-dashboard-sidebar] {
+    position: static;
+    width: 100%;
+    max-height: min(22rem, 55dvh);
+    overflow-y: auto;
+  }
+  #main-content [data-dashboard-sidebar] + div {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media print {
+  [data-mobile-tools] {
+    display: none;
+  }
+}

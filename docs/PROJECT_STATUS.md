@@ -18,6 +18,12 @@ Moving between new sales contract steps resets the viewport to the top of the fo
 
 Finance readers can see registered costs and per-currency contract margin when opening a contract or reviewing document delivery. The same calculation lists missing service purchases and withholds the margin until the costs are complete.
 
+## Mobile ERP and file exports (PC-A, 2026-12-14)
+
+The mobile shell keeps the active company, notifications and profile in a compact header. The bottom bar provides the authorized menu, workbench, route search and assistant. The drawer includes appearance settings and system status. Forms and pickers follow the visible viewport. The contract steps, flight schedule and letter actions adapt to phone widths. Customer filters, the organization directory and secondary navigation reflow to avoid clipping on tablets.
+
+On phones, the package editor separates editing from preview and export. Hosted mobile templates use existing artwork on demand. A local file dialog supports downloads, image previews, multiple pages and an explicit share action when the device supports the file type. Existing access checks and desktop downloads remain in place. Playwright WebKit with iPhone viewports and touch input covered portrait and landscape layouts, generated PNGs, PDF downloads and simulated file sharing. Physical iOS hardware and the native share sheet remain unverified. This is a Web-only release with no migration.
+
 ## Package creation uses charter load (PC-A, 2026-12-14)
 
 Package creation highlights and selects active future company inventory, including legacy flight-load entries. New departures reject floating and API-supplied tickets.

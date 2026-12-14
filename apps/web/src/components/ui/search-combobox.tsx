@@ -13,6 +13,11 @@ import { cn } from '@/lib/utils';
 import { useDisplayLanguage, useUiTranslation } from '@/i18n/locale-context';
 import { translateUiText } from '@/i18n/translate';
 import type { DisplayLanguage } from '@/i18n/language';
+import {
+  observeVisualViewport,
+  suggestionBounds,
+  visibleViewport,
+} from './visible-viewport';
 export type SearchOption = {
   value: string;
   label: ReactNode;
@@ -54,15 +59,7 @@ export function searchOptions(
     )
     .slice(0, limit);
 }
-export function dropdownBelowPosition(
-  triggerBottom: number,
-  viewportHeight: number,
-) {
-  return {
-    top: triggerBottom + 4,
-    maxHeight: Math.max(40, viewportHeight - triggerBottom - 12),
-  };
-}
+export { dropdownBelowPosition } from './visible-viewport';
 export function SearchCombobox({
   id: suppliedId,
   value,
@@ -164,40 +161,54 @@ export function SearchCombobox({
     panel.style.pointerEvents = 'auto';
     const position = () => {
       const rect = input.current!.getBoundingClientRect();
-      const placement = dropdownBelowPosition(rect.bottom, window.innerHeight);
-      const viewportWidth = document.documentElement.clientWidth;
-      const width = Math.min(
-        Math.max(rect.width, minDropdownWidth ?? 0),
-        viewportWidth - 16,
-      );
       const rtl = getComputedStyle(input.current!).direction === 'rtl';
-      const edge = rtl ? rect.right - width : rect.left;
-      const left = Math.max(8, Math.min(edge, viewportWidth - width - 8));
+      const placement = suggestionBounds(
+        rect,
+        visibleViewport(),
+        rtl,
+        minDropdownWidth,
+      );
       Object.assign(panel.style, {
         position: 'fixed',
         inset: 'auto',
         margin: '0',
-        left: (minDropdownWidth ? left : rect.left) + 'px',
-        width: (minDropdownWidth ? width : rect.width) + 'px',
+        left: placement.left + 'px',
+        width: placement.width + 'px',
+        transform: placement.upward ? 'translateY(-100%)' : 'none',
         top: placement.top + 'px',
-        maxHeight: placement.maxHeight + 'px',
+        maxHeight: Math.min(placement.maxHeight, 330) + 'px',
         overflowY: 'auto',
       });
     };
     if (
-      window.innerHeight - input.current.getBoundingClientRect().bottom <
-      96
+      window.innerWidth >= 1024 &&
+      window.innerHeight - input.current.getBoundingClientRect().bottom < 96
     ) {
       input.current.scrollIntoView({ block: 'center' });
     }
     position();
     window.addEventListener('resize', position);
     window.addEventListener('scroll', position, true);
+    const stop = observeVisualViewport(position);
     return () => {
+      stop();
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', position, true);
     };
   }, [open, matches.length, loading, error, minDropdownWidth]);
+  useLayoutEffect(() => {
+    if (!open || !menu.current) return;
+    const panel = menu.current;
+    const option = document.getElementById(id + '-option-' + active);
+    if (!option) return;
+    if (option.offsetTop < panel.scrollTop) panel.scrollTop = option.offsetTop;
+    else if (
+      option.offsetTop + option.offsetHeight >
+      panel.scrollTop + panel.clientHeight
+    )
+      panel.scrollTop =
+        option.offsetTop + option.offsetHeight - panel.clientHeight;
+  }, [active, id, open, query]);
   function choose(option: SearchOption) {
     if (option.disabled) return;
     onValueChange(option.value);
@@ -296,15 +307,11 @@ export function SearchCombobox({
       {open && !disabled ? (
         <div
           ref={menu}
+          data-erp-picker
           popover="manual"
-          className="absolute top-full z-50 mt-1 w-full rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl"
+          className="absolute top-full z-50 mt-1 max-h-80 w-full overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl"
         >
-          <div
-            role="listbox"
-            id={id + '-list'}
-            aria-label={label}
-            className="max-h-64 overflow-y-auto overscroll-contain"
-          >
+          <div role="listbox" id={id + '-list'} aria-label={label}>
             {loading ? (
               <p role="status" className="p-3 text-sm">
                 در حال دریافت…

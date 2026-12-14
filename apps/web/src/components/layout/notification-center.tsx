@@ -551,6 +551,7 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
           <aside
             role="status"
             dir="rtl"
+            data-erp-toast
             className="fixed bottom-5 right-4 z-[60] w-[calc(100vw-2rem)] max-w-80 rounded-2xl border border-primary/20 bg-background p-4 shadow-2xl"
           >
             <button
@@ -632,7 +633,7 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
         <DropdownMenuContent
           align="end"
           aria-label="مرکز اعلان تغییرات"
-          className="w-[min(92vw,25rem)] overflow-hidden p-0"
+          className="w-[min(92vw,25rem)] overflow-y-auto overscroll-contain p-0 lg:overflow-hidden"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border bg-gradient-to-l from-blue-50 to-cyan-50 px-4 py-3 dark:from-blue-950/50 dark:to-cyan-950/30">
             <div>

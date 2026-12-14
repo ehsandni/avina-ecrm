@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getPublicApiBaseUrl } from '@/lib/environment';
+import { saveOutputFiles, type OutputFile } from '@/lib/mobile-output';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import {
   canCorrectInsurance,
@@ -117,16 +118,15 @@ export function ReservationInsuranceDocuments({
           (p): p is typeof p & { id: string } =>
             p.ready && p.id !== null && (!policyId || p.id === policyId),
         ) ?? [];
-      await downloadInsurancePolicies(path, selected, (blob, filename) => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      });
+      const files: OutputFile[] = [];
+      try {
+        await downloadInsurancePolicies(path, selected, (blob, name) => {
+          files.push({ blob, name });
+        });
+      } finally {
+        // Keep completed PDFs accessible even when a later policy fails.
+        saveOutputFiles(files);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.');
     } finally {

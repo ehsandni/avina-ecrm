@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { presentMobileOutput } from '@/lib/mobile-output';
 import { requestManifestDownload } from './manifest-download';
 import type {
   MasterDataRecord,
@@ -347,12 +348,14 @@ export function ManifestExport({
         fileExtension;
       const url = URL.createObjectURL(file);
       setDownloadLink({ offerId: ticket.offerId, url, fileName });
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+      if (!presentMobileOutput(() => [{ name: fileName, blob: file }])) {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      }
       setResult(
         contracts +
           ' قرارداد و ' +
