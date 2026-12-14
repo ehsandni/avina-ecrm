@@ -456,7 +456,7 @@ function setup() {
   return { service, input, create, grid, tx };
 }
 it('saves independent sources, freezes one shared sale and adds airfare once across two hotels', async () => {
-  const { service, input, create } = setup();
+  const { service, input, create, grid } = setup();
   const saved = await service.save(input, actor);
   expect(saved.hotelCombinations).toEqual(input.hotelCombinations);
   const pub = await service.publish(
@@ -471,6 +471,7 @@ it('saves independent sources, freezes one shared sale and adds airfare once acr
   expect(pub.hotelCombinations?.[0]?.prices).toEqual([
     { currencyCode: 'EUR', amount: '750.00' },
   ]);
+  grid.purchaseBatches = [];
   const catalog = await service.saleCatalog('tour', actor);
   expect(catalog.data).toHaveLength(1);
   const p = catalog.data[0]!;

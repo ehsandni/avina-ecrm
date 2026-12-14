@@ -14,6 +14,7 @@ import { withSalesHotelDates, type SalesFormState } from '../model/sales-form';
 export function tourContractServices(
   tour: TourDepartureV1,
   hasInsurance: boolean,
+  legacyContract = false,
 ): Pick<
   SalesFormState,
   | 'serviceKinds'
@@ -24,7 +25,10 @@ export function tourContractServices(
   return {
     serviceKinds: [
       'FLIGHT',
-      ...(tour.package.hotelIds.length ? ['HOTEL' as const] : []),
+      ...(tour.package.hotelIds.length ||
+      (!legacyContract && tour.package.details?.isCombined)
+        ? ['HOTEL' as const]
+        : []),
       ...(hasInsurance ? ['INSURANCE' as const] : []),
       ...(tour.package.visa ? ['VISA' as const] : []),
       ...(tour.package.transferOutbound || tour.package.transferReturn
@@ -168,7 +172,11 @@ export function SalesTourPicker({
             countries.find((country) => country.id === destinationCountryId)
               ?.attributes.iso2Code ?? '',
           ),
-          ...tourContractServices(tour, Boolean(insurance)),
+          ...tourContractServices(
+            tour,
+            Boolean(insurance),
+            state.legacyContract,
+          ),
           tripType: tour.returning ? 'ROUND_TRIP' : 'ONE_WAY',
           departureDate: tour.startsOn,
           returnDate: tour.endsOn,

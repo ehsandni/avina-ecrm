@@ -26,6 +26,10 @@ Each hotel's room type is selected beside the hotel in combined hotel rates. The
 
 Purchase rates can be registered before every hotel has an active room type. Pricing uses each combination after its room references are available through Master Data. Reservations shows the real API validation message and names hotels pending room assignment after a successful save.
 
+## Combined hotel selection in contract sales (PC-A, 2026-12-14)
+
+New contracts show published combined hotel alternatives with the hotels, room types, stay dates and sale amounts. Choosing an alternative fills every stay and enables the published occupancy controls and total. A departure without a published package sale shows its publication status. Combined sale snapshots remain available when their original purchase source leaves the live pricing grid.
+
 ## Combined hotel totals per person (PC-A, 2026-12-13)
 
 Combined hotel rates accept double, single, extra adult and both child rates for one person across the full stay. The existing Total editor labels the same price basis. Pricing adjustments use those amounts directly. Existing combined room totals retain their original meaning.

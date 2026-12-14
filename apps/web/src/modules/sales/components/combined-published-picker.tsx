@@ -1,22 +1,70 @@
 'use client';
 import {
   packageRoomIdentity,
+  packageRoomTitle,
+  salesHotelRoomSummary,
   type PackagePublishedSaleV1,
 } from '@nora/contracts';
 import type { Dispatch, SetStateAction } from 'react';
 import type { SalesFormState } from '../model/sales-form';
-import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { formatSalesMoney } from '@/components/ui/money-input';
+import { currencySymbol } from '@/lib/currency-symbol';
+import { Check } from 'lucide-react';
+import { withRoomDrivenGuests } from '../model/contract-guest-stays';
+
+export function usesPublishedCombinedHotels(state: SalesFormState) {
+  return (
+    !state.legacyContract && state.tour?.package?.details?.isCombined === true
+  );
+}
+
+export function combinedHotelSaleOptions(
+  catalog: readonly PackagePublishedSaleV1[],
+) {
+  const groups = new Map<string, PackagePublishedSaleV1[]>();
+  for (const price of catalog) {
+    if (
+      !price.stays ||
+      price.stays.length < 2 ||
+      !packageRoomIdentity(price.roomCode)
+    )
+      continue;
+    const key = JSON.stringify(
+      price.stays.map((stay) => [
+        stay.hotelId,
+        stay.roomTypeId,
+        stay.checkIn,
+        stay.checkOut,
+      ]),
+    );
+    const group = groups.get(key);
+    if (group) group.push(price);
+    else groups.set(key, [price]);
+  }
+  return groups;
+}
+
+export function defaultCombinedSale(rates: readonly PackagePublishedSaleV1[]) {
+  const standard = (adults: number) =>
+    rates.find((price) => {
+      const room = packageRoomIdentity(price.roomCode);
+      return room?.adults === adults && !room.childAges.length;
+    });
+  return standard(1) ?? standard(2) ?? rates[0];
+}
 
 export function combinedSaleMatchesState(
   price: PackagePublishedSaleV1,
   state: SalesFormState,
+  roomIndex = 0,
 ) {
-  if (!price.stays) return true;
+  if (!price.stays) return !state.hotel.additionalStays?.length;
   const stays = [
     {
       hotelId: state.hotel.hotelId,
       checkInDate: state.hotel.checkIn,
       checkOutDate: state.hotel.checkOut,
+      rooms: state.hotel.rooms,
     },
     ...(state.hotel.additionalStays ?? []),
   ];
@@ -26,7 +74,8 @@ export function combinedSaleMatchesState(
       (s, i) =>
         s.hotelId === stays[i]?.hotelId &&
         s.checkIn === stays[i]?.checkInDate &&
-        s.checkOut === stays[i]?.checkOutDate,
+        s.checkOut === stays[i]?.checkOutDate &&
+        s.roomTypeId === stays[i]?.rooms?.[roomIndex]?.roomTypeId,
     )
   );
 }
@@ -34,86 +83,111 @@ export function CombinedPublishedPicker({
   catalog,
   state,
   onChange,
+  onSelect,
 }: {
   catalog: readonly PackagePublishedSaleV1[];
   state: SalesFormState;
   onChange: Dispatch<SetStateAction<SalesFormState>>;
+  onSelect?: () => void;
 }) {
-  const rows = [
-    ...new Map(
-      catalog
-        .filter((p) => p.stays?.length)
-        .slice()
-        .reverse()
-        .map((p) => [
-          JSON.stringify(
-            p.stays!.map((s) => [s.hotelId, s.checkIn, s.checkOut]),
-          ),
-          p,
-        ]),
-    ).values(),
-  ];
-  if (!rows.length) return null;
+  const groups = combinedHotelSaleOptions(catalog);
+  if (!groups.size) return null;
   return (
-    <div className="grid gap-3 rounded-xl border bg-secondary/20 p-3">
+    <div className="grid gap-3">
       <strong>انتخاب هتل‌های تور ترکیبی</strong>
-      <NativeSearchSelect
+      <div
+        role="group"
         aria-label="پکیج هتل‌های تور ترکیبی"
-        value={
-          rows.find((p) => combinedSaleMatchesState(p, state))?.roomCode ?? ''
-        }
-        onChange={(e) => {
-          const price = rows.find((p) => p.roomCode === e.target.value);
-          if (!price?.stays) return;
-          onChange((current) => applyCombinedPublishedSale(current, price));
-        }}
+        className="grid max-h-80 gap-3 overflow-y-auto p-1 sm:grid-cols-2"
       >
-        <option value="">انتخاب ترکیب کامل هتل‌ها</option>
-        {rows.map((p) => (
-          <option key={p.publicationId + p.roomCode} value={p.roomCode}>
-            {p.stays!.map((s) => s.hotelName).join(' + ')}
-          </option>
-        ))}
-      </NativeSearchSelect>
-      {rows
-        .find((p) => combinedSaleMatchesState(p, state))
-        ?.stays?.map((s, i) => (
-          <p key={i} className="text-sm">
-            اقامت {i + 1} · {s.hotelName} ·{' '}
-            <bdi>
-              {s.checkIn} — {s.checkOut}
-            </bdi>
-          </p>
-        ))}
+        {[...groups].map(([key, rates]) => {
+          const price = defaultCombinedSale(rates)!;
+          const selected = combinedSaleMatchesState(price, state);
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => {
+                if (selected) return;
+                onSelect?.();
+                onChange((current) =>
+                  applyCombinedPublishedSale(current, price),
+                );
+              }}
+              className={`grid h-full gap-3 rounded-xl border p-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary bg-primary/10' : 'bg-surface hover:border-primary/50 hover:bg-secondary/30'}`}
+            >
+              <span className="grid gap-2">
+                {price.stays!.map((stay, index) => (
+                  <span key={index} className="flex items-start gap-2">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                      {index + 1}
+                    </span>
+                    <span className="grid min-w-0 gap-0.5">
+                      <strong className="break-words text-sm">
+                        <bdi>{stay.hotelName}</bdi>
+                      </strong>
+                      <bdi className="text-xs text-muted-foreground">
+                        {stay.roomTypeName.split(' · ')[0]}
+                      </bdi>
+                      <bdi className="text-xs text-muted-foreground">
+                        {stay.checkIn} — {stay.checkOut}
+                      </bdi>
+                    </span>
+                    {selected && index === 0 && (
+                      <Check
+                        aria-hidden
+                        className="ms-auto size-4 shrink-0 text-primary"
+                      />
+                    )}
+                  </span>
+                ))}
+              </span>
+              <span className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
+                <span>{packageRoomTitle(price.roomCode)}</span>
+                <bdi className="font-bold text-primary">
+                  {price.prices
+                    .map(
+                      (part) =>
+                        `${formatSalesMoney(part.amount)} ${currencySymbol(part.currencyCode)}`,
+                    )
+                    .join(' + ')}
+                </bdi>
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 export function applyCombinedPublishedSale(
   current: SalesFormState,
   price: PackagePublishedSaleV1,
+  count?: number,
 ): SalesFormState {
   const identity = packageRoomIdentity(price.roomCode),
     first = price.stays?.[0];
   if (!identity || !first || !price.stays) return current;
-  const source = current.hotel.rooms?.length
-    ? current.hotel.rooms
-    : [
-        {
-          ordinal: 1,
-          roomTypeId: first.roomTypeId,
-          roomTypeNameSnapshot: first.roomTypeName,
-          adults: identity.adults,
-          childAges: identity.childAges.map(() => null),
-        },
-      ];
-  const rooms = source.map((r) => ({
-    ...r,
-    roomTypeId: first.roomTypeId,
-    roomTypeNameSnapshot: first.roomTypeName,
-  }));
-  return {
+  const source = current.hotel.rooms ?? [];
+  const sameCombination = combinedSaleMatchesState(price, current);
+  const rooms = Array.from(
+    { length: count ?? Math.max(1, source.length) },
+    (_, index) =>
+      (sameCombination ? source[index] : undefined) ?? {
+        ordinal: index + 1,
+        roomTypeId: first.roomTypeId,
+        roomTypeNameSnapshot: first.roomTypeName,
+        adults: identity.adults,
+        childAges: identity.childAges.map((band) =>
+          band.maxExclusive <= 2 ? band.min : null,
+        ),
+      },
+  );
+  return withRoomDrivenGuests({
     ...current,
     packageSaleQuote: undefined,
+    ...(sameCombination ? {} : { hotelChildAssignments: {} }),
     hotel: {
       ...current.hotel,
       hotelId: first.hotelId,
@@ -125,8 +199,9 @@ export function applyCombinedPublishedSale(
       checkInManual: true,
       checkOutManual: true,
       multiHotel: true,
-      roomCount: rooms.length,
+      ...salesHotelRoomSummary(rooms),
       rooms,
+      ...(sameCombination ? {} : { journeys: [] }),
       additionalStays: price.stays.slice(1).map((s) => ({
         hotelId: s.hotelId,
         hotelNameSnapshot: s.hotelName,
@@ -140,5 +215,5 @@ export function applyCombinedPublishedSale(
         })),
       })),
     },
-  };
+  });
 }

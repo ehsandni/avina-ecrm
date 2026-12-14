@@ -6,6 +6,8 @@ import { PassengerAgeField } from './passenger-age-field';
 import { packageRoomCode } from '@nora/contracts';
 import { emptySalesForm, type SalesFormState } from '../model/sales-form';
 import { PublishedPackageSale } from './published-package-sale';
+import { CombinedPublishedPicker } from './combined-published-picker';
+import { Input } from '@/components/ui/form-controls';
 const hooks = vi.hoisted(() => ({
   states: [] as unknown[],
   index: 0,
@@ -365,6 +367,12 @@ it('synchronizes combined-stay room types and occupants for the selected room on
   hooks.fetch.mockResolvedValue({ data: [combined] });
   state = {
     ...state,
+    tour: {
+      id: 'tour',
+      package: { details: { isCombined: true } },
+    } as SalesFormState['tour'],
+    serviceKinds: ['FLIGHT', 'HOTEL'],
+    roomDrivenGuests: true,
     hotel: {
       ...state.hotel,
       additionalStays: [
@@ -381,13 +389,39 @@ it('synchronizes combined-stay room types and occupants for the selected room on
   };
   render();
   await Promise.resolve();
-  const picker = allElements(render()).find(
-    (n) => n.type === PublishedRoomFares,
+  const tree = canonicalTestTree(
+    CombinedPublishedPicker({
+      catalog: [combined],
+      state,
+      onChange,
+    }),
+  );
+  const choice = allElements(tree).find(
+    (node) => node.props['aria-pressed'] === false,
   )!;
-  (picker.props.onPick as (rate: typeof combined) => void)(combined);
+  (choice.props.onClick as () => void)();
+  render();
+  expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('pub');
+  expect(state.contractPrices).toEqual(combined.prices);
+  expect(
+    allElements(render()).some((node) => node.type === PublishedRoomFares),
+  ).toBe(true);
   expect(state.hotel.additionalStays?.[0]?.rooms?.[0]).toMatchObject({
     roomTypeId: 'second-suite',
     adults: 2,
     childAges: [],
   });
+  const count = allElements(render()).find(
+    (node) => node.type === Input && node.props.type === 'number',
+  )!;
+  (count.props.onChange as (event: { target: { value: string } }) => void)({
+    target: { value: '2' },
+  });
+  render();
+  expect(state.passengerComposition.adults).toBe(4);
+  expect(state.hotel.additionalStays?.[0]?.rooms).toHaveLength(2);
+  expect(state.contractPrices).toEqual([
+    { currencyCode: 'EUR', amount: '400.00' },
+    { currencyCode: 'IRR', amount: '2000' },
+  ]);
 });

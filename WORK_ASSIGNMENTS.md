@@ -34,6 +34,10 @@ Reserve the registered combined hotel rate matching rule, focused cost-grid and 
 
 Reserve combined hotel purchase rates, registered package pricing and publication, Total form labels and focused regressions. Use the existing versioned purchase JSON and retain historical two-person totals. User authorizes develop merge and production deployment after checks.
 
+## COMBINED-SALES-PICKER-1214 / PC-A
+
+Reserve the Sales combined-tour picker, published quote matching and display, and the Package Pricing read of immutable combined publications. Keep the existing contracts and database schema. User authorizes develop merge.
+
 ## TOUR-DEFINITION-ACCESS-1213 / PC-A
 
 Scope: Tour Definition read-only lookups, branch references, ticket search and focused regressions. Reserve the shared workflow policy and selection directory for the additive consumer context. User authorizes develop merge and Avina deployment.
