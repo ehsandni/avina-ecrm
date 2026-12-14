@@ -208,3 +208,5 @@
 .package-page :is(.services-slot,.notes-slot,.adjustments-slot,.duration-slot,.value-slot,.poster-money,.poster-schedule,.poster-flight,.poster-infant-fare,.poster-band,.poster-supplements,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays,.kuala-penang-day){font-family:PosterNazanin,Tahoma,sans-serif!important}
 .poster-airline-mark{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-family:PosterNazanin,Tahoma,sans-serif;font-weight:bold;color:#10294d;overflow:hidden}
 .poster-airline-mark img{width:100%;height:100%;object-fit:contain}
+
+.package-page:is(.antalya-niyayesh,.antalya-jahan) :is([data-price="child"],[data-price="small"]){white-space:pre-line}

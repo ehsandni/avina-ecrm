@@ -1,6 +1,6 @@
-## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+## Antalya banner child airfare (PC-A, 2026-12-14)
 
-Successful single and multi-range hotel rate saves show their confirmation below the save action.
+Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
 
 ## Combined hotel rate periods (PC-A, 2026-12-14)
 
@@ -11355,3 +11355,11 @@ New standalone hotel purchases can share one rate form across up to 12 stays. Ea
 ## HOTEL-ROOM-DIALOG-CLOSE-1213 - PC-A
 
 The manual room-type dialog uses the shared accessible close icon and removes the separate text close button.
+
+## GREGORIAN-MONTHS-1214 - PC-A
+
+Shared calendar formatting uses English Gregorian month names in headers, month lists and selected-date labels across both interface languages. Persian calendar names and the stored dates are preserved.
+
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Successful single and multi-range hotel rate saves show their confirmation below the save action.

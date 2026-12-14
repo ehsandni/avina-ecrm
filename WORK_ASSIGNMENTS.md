@@ -1,6 +1,6 @@
-## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+## ANTALYA-CHILD-POSTER-1214 / PC-A
 
-Scope: Move successful hotel rate package save feedback below the form actions.
+Reserve Antalya banner child airfare display, the existing handoff and focused regressions. User authorizes develop merge.
 
 ## COMBINED-HOTEL-DATE-RANGES-1214 / PC-A
 
@@ -14236,3 +14236,11 @@ Reserve manual hotel package date ranges, additive atomic hotel rate pack creati
 ## HOTEL-ROOM-DIALOG-CLOSE-1213 - PC-A
 
 Reserve the manual hotel room-type dialog header and its scoped styles, test and generated metadata if affected. Owner authorizes develop merge. No shared dialog, API, schema or dependency changes.
+
+## GREGORIAN-MONTHS-1214 - PC-A
+
+Reserve the shared Web Gregorian date labels, redundant per-picker month overrides, focused calendar checks and generated source inventory if affected. Owner authorizes develop merge. No API, schema or dependency changes.
+
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Scope: Move successful hotel rate package save feedback below the form actions.
