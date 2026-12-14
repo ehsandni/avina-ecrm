@@ -1,3 +1,7 @@
+## PACKAGE-CHARTER-LOAD-ONLY-1214 / PC-A
+
+Scope covers charter-only ticket dates and selection in package creation and validation of new tour departures. User authorizes develop merge.
+
 ## CURRENCY-REGISTER-1214 / PC-D
 
 Delivered the currency register and symbol picker, optional Persian display abbreviations, and regression coverage for journal selection. The migration adds one nullable master-data column.

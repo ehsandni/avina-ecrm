@@ -16,7 +16,7 @@ const input = {
   endsOn: '2099-10-08',
   outboundOfferId: offerId,
 };
-function fixture(duplicate: boolean) {
+function fixture(duplicate: boolean, supplyType?: 'API' | 'FLOATING') {
   const pack = {
     id,
     branchId: id,
@@ -44,6 +44,7 @@ function fixture(duplicate: boolean) {
     serviceNumber: '100',
     cabinClassCode: 'ECONOMY',
     status: 'ACTIVE',
+    supplyType,
     totalCapacity: 4,
     capacityAllocations: [],
   };
@@ -149,3 +150,14 @@ it('allows a new period and retains existing request-key idempotency', async () 
     }),
   );
 });
+
+it.each(['API', 'FLOATING'] as const)(
+  'rejects %s tickets for package departures',
+  async (supplyType) => {
+    const f = fixture(false, supplyType);
+    await expect(
+      f.service.createDeparture(input, actor as never, id, 'non-charter'),
+    ).rejects.toThrow('بلیت چارتر انتخاب کنید');
+    expect(f.departure.upsert).not.toHaveBeenCalled();
+  },
+);

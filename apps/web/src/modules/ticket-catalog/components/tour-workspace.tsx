@@ -1168,7 +1168,7 @@ export function TourWorkspace({
                           }
                         />
                         <p className="text-xs text-muted-foreground">
-                          روزهای دارای بلیت فعال با نقطهٔ قرمز مشخص‌اند.
+                          روزهای دارای بلیت چارتر فعال با نقطهٔ قرمز مشخص‌اند.
                         </p>
                       </div>
                     ))}

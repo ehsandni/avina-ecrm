@@ -1,3 +1,7 @@
+## Package creation uses charter load (PC-A, 2026-12-14)
+
+Package creation highlights and selects active future company inventory, including legacy flight-load entries. New departures reject floating and API-supplied tickets.
+
 ## Currency definition and register (PC-D, 2026-12-14)
 
 The General currency form includes all 56 observed reference signs with names and supports custom signs. Its list displays seven accounting fields with column filters, grouping, and paged results. Each coin denomination can have its own currency master and journal code. The optional display abbreviation accepts Persian text; legacy currencies fall back to their existing code. Deploy the nullable-column migration before the new application version. No backfill is required.
