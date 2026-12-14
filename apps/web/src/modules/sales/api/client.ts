@@ -131,12 +131,10 @@ export type WebsiteContractPayment = {
 
 export const salesApi = {
   cancellationPolicy: () =>
-    request<{ data: SalesCancellationPolicy | null }>(
-      '/cancellation-policy',
-    ),
-  websiteContractPayments(contractNumber: string) {
-    const query = new URLSearchParams({ contractNumber });
-    return request<{ data: WebsiteContractPayment[] }>(
+    request<{ data: SalesCancellationPolicy | null }>('/cancellation-policy'),
+  websiteContractPayments(contractNumber: string, page = 1) {
+    const query = new URLSearchParams({ contractNumber, page: String(page) });
+    return request<{ data: WebsiteContractPayment[]; hasNext: boolean }>(
       `/website-contract-payments?${query}`,
     );
   },
