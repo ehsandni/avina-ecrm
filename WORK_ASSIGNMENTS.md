@@ -22,6 +22,10 @@ Scope covers scroll positioning when navigating the new sales contract. User aut
 
 Reserve the Finance document delivery and read-only contract views and their focused tests. Complete the missing accounting translations and regenerate the inventories required by CI. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.
 
+## ERP-MOBILE-IPHONE-1214 / PC-A / READY FOR REVIEW
+
+The mobile Web shell, navigation, overlays, shared form controls, narrow contract and flight layouts, package editor, file outputs, tests and workflow inventory are ready on `codex/pc-a-erp-mobile-iphone-1214`. The user authorized a develop merge and ERP Web release. No dependency, schema, API or data changes. The shared UI reservation is released.
+
 ## PACKAGE-CHARTER-LOAD-ONLY-1214 / PC-A
 
 Scope covers charter-only ticket dates and selection in package creation and validation of new tour departures. User authorizes develop merge.

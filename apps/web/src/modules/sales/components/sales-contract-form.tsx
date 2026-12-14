@@ -1461,13 +1461,15 @@ export function SalesContractForm() {
 
   return (
     <form
-      className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-[minmax(0,1fr)] gap-5 pb-6"
+      className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-[minmax(0,1fr)] gap-3 pb-6 sm:gap-5"
       onSubmit={(event) => event.preventDefault()}
     >
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/10 bg-gradient-to-l from-primary/10 via-surface to-surface p-5 sm:p-6">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/10 bg-gradient-to-l from-primary/10 via-surface to-surface p-3 sm:gap-4 sm:p-6">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-black tracking-tight">قرارداد جدید</h1>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h1 className="text-xl font-black tracking-tight sm:text-2xl">
+              قرارداد جدید
+            </h1>
             <Button
               type="button"
               variant="outline"
@@ -1584,13 +1586,13 @@ export function SalesContractForm() {
         </Link>
       </header>
       <ol
-        className="grid grid-cols-1 gap-2 rounded-2xl border border-border bg-surface p-2 shadow-sm sm:grid-cols-3"
+        className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1 shadow-sm sm:gap-2 sm:p-2"
         aria-label="مراحل ثبت قرارداد"
       >
         {salesSteps.map((label, index) => (
           <li
             aria-current={index === step ? 'step' : undefined}
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-center text-sm font-bold transition-colors ${index === step ? 'border-primary bg-primary text-primary-foreground shadow-sm' : index < step ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-transparent bg-muted/40 text-muted-foreground'}`}
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-1 py-2 text-center text-xs font-bold leading-5 transition-colors sm:px-4 sm:py-3 sm:text-sm ${index === step ? 'border-primary bg-primary text-primary-foreground shadow-sm' : index < step ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-transparent bg-muted/40 text-muted-foreground'}`}
             key={label}
           >
             {index + 1}. {label}
@@ -2992,7 +2994,7 @@ export function SalesContractForm() {
           {hotelStepError}
         </p>
       ) : null}
-      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/95 p-3 shadow-lg backdrop-blur sm:p-4">
+      <div className="sticky bottom-3 z-20 flex items-center justify-between gap-2 rounded-2xl border border-primary/15 bg-surface p-2 shadow-lg backdrop-blur max-sm:[&>button]:px-2 sm:flex-wrap sm:gap-3 sm:bg-surface/95 sm:p-4">
         <Button
           type="button"
           variant="outline"

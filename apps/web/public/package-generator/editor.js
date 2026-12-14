@@ -169,6 +169,7 @@ window.PackageEditor=(()=>{
   if(d.kind==='extra'){const p=profile();for(const [id,n,dim] of [['extraX',0,p.width],['extraY',1,p.height],['extraWidth',2,p.width],['extraHeight',3,p.height]])$(id).value=d.box[n]/dim*100;}
  }
  function sync(){
+  prepareSelectedPaper();
   window.PackageCards?.syncTitles();
   $('globalAlign').value=model().align||'';
   const defs=definitions(),sig=$('template').value+defs.map(d=>d.id+':'+d.label).join('|');
@@ -246,12 +247,21 @@ window.PackageEditor=(()=>{
   customFonts.push({name:file.name.replace(/\.[^.]+$/,''),family});fontOptions();
   const d=def();model().styles[d.id]||={};model().styles[d.id].font=family;$('sectionFont').value=family;$('assetStatus').textContent='فونت به فهرست اضافه و برای بخش انتخاب‌شده فعال شد.';refresh();panel();
  }catch(e){$('assetStatus').textContent='فونت بارگذاری نشد: '+e.message;}}
- async function preparePaper(){
-  await Promise.all(Object.values(TEMPLATES).map(async p=>{
-   if(p.azarPoster||!p.image)return;
+ // Prepare only the current artwork (and its paired brand, if any). Loading
+ // every country's full size template on startup exhausts mobile canvas memory.
+ const preparedPaper=new Set();
+ function prepareSelectedPaper(){
+  const current=profile();
+  for(const p of [current,...(current.pairedTemplates||[]).map(id=>TEMPLATES[id])]){
+   if(!p||p.azarPoster||!p.image||!geometry[p.style]?.phone||preparedPaper.has(p.style))continue;
+   preparedPaper.add(p.style);
+   track(preparePaper(p)).catch(()=>preparedPaper.delete(p.style));
+  }
+ }
+ async function preparePaper(p){
    const image=new Image();image.src=p.image;await image.decode();
    for(const key of ['phone','address']){const [x,,w,h]=geometry[p.style][key],canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(image,x,LAYER_GEOMETRY[p.style].footer[1]+4,w,1,0,0,w,h);paper.set(p.style+'_'+key,canvas.toDataURL('image/png'));}
-  }));refresh();
+   if(profile().style===p.style&&!state.reference&&!state.busy)render();
  }
  fontOptions();$('globalFont').value='RubiVazirmatn';$('textSection').addEventListener('change',()=>{selected=$('textSection').value;if(document.getElementById('packageAlignAll'))document.getElementById('packageAlignAll').checked=false;panel();});
  $('globalAlign').addEventListener('input',()=>{model().align=$('globalAlign').value;refresh();});
@@ -284,7 +294,7 @@ window.PackageEditor=(()=>{
  $('pages').addEventListener('focusout',e=>{const el=e.target.closest('[data-section][contenteditable="true"]');if(!el||!def(el.dataset.section))return;e.stopImmediatePropagation();commitInline(el);},true);
  // Custom free-position text keeps drag behavior and opens in the side field on double-click.
  $('pages').addEventListener('dblclick',e=>{const el=e.target.closest('.extra-text');if(!el||!def(el.dataset.section))return;selected=el.dataset.section;$('textSection').value=selected;panel();$('sectionText').focus({preventScroll:true});});
- setTimeout(()=>{sync();track(preparePaper()).catch(()=>{});},0);
+ setTimeout(sync,0);
  return {alignmentDefinitions:definitions,getAlignment:key=>model().styles[key]?.align||'',setAlignment:(keys,value)=>{
   if(state.busy||!['','left','center','right'].includes(value))return;
   for(const key of Array.isArray(keys)?keys:[keys])if(def(key)){model().styles[key]||={};model().styles[key].align=value;}

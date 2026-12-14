@@ -120,6 +120,7 @@ export function useFloatingDrag({
   };
 
   const pointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (window.matchMedia('(width < 64rem)').matches) return;
     if (!event.isPrimary || event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     suppressClick.current = false;
@@ -156,6 +157,7 @@ export function useFloatingDrag({
   };
 
   const keyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (window.matchMedia('(width < 64rem)').matches) return;
     if (!event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Home') {
       event.preventDefault();

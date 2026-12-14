@@ -16,6 +16,41 @@ it('renders the selected template at exact export dimensions regardless of viewp
   expect(() => bannerExportDimensions(1080, 1920, 0)).toThrow();
   expect(() => bannerExportDimensions(100000, 100000, 360)).toThrow();
 });
+it.each(['PNG', 'PDF'] as const)(
+  'presents a finished %s file on touch devices without also starting a download',
+  async (format) => {
+    const png = new Blob(['image'], { type: 'image/png' });
+    const pdf = new Blob(['document'], { type: 'application/pdf' });
+    const save = vi.fn();
+    const open = vi.fn().mockReturnValue(true);
+    const output = vi.fn().mockReturnValue(pdf);
+    vi.stubGlobal('window', {
+      html2canvas: async () => ({
+        toBlob: (done: (blob: Blob) => void) => done(png),
+        toDataURL: () => 'data:image/png;base64,cGl4ZWxz',
+      }),
+      jspdf: {
+        jsPDF: vi.fn(function () {
+          return { addImage: vi.fn(), output, save };
+        }),
+      },
+      RubiMobileOutput: { available: () => true, open },
+    });
+    vi.stubGlobal('document', { fonts: { ready: Promise.resolve() } });
+    await downloadPackageBanner(
+      { getBoundingClientRect: () => ({ width: 320 }) } as HTMLElement,
+      { width: 1080, height: 1920, format, filename: 'tour 15' },
+    );
+    expect(open).toHaveBeenCalledExactlyOnceWith([
+      {
+        name: 'tour-15.' + format.toLowerCase(),
+        blob: format === 'PNG' ? png : pdf,
+      },
+    ]);
+    expect(output).toHaveBeenCalledTimes(format === 'PDF' ? 1 : 0);
+    expect(save).not.toHaveBeenCalled();
+  },
+);
 it('downloads actual PNG pixels and releases the temporary object URL', async () => {
   vi.useFakeTimers();
   const canvas = {

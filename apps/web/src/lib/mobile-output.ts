@@ -1,0 +1,34 @@
+import '../../public/package-generator/mobile-output.js';
+
+export type OutputFile = { name: string; blob: Blob };
+
+type MobileOutput = {
+  available: () => boolean;
+  open: (files: readonly OutputFile[]) => boolean;
+};
+
+/** Use the same on-device file picker as the standalone package generator. */
+export function presentMobileOutput(getFiles: () => readonly OutputFile[]) {
+  if (typeof window === 'undefined') return false;
+  const output = (window as Window & { RubiMobileOutput?: MobileOutput })
+    .RubiMobileOutput;
+  return output?.available() && output.open(getFiles());
+}
+
+/** Present already authorized files. On desktop keep the normal download behavior. */
+export function saveOutputFiles(files: readonly OutputFile[]) {
+  if (!files.length || presentMobileOutput(() => files)) return;
+  for (const { name, blob } of files) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    try {
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
+  }
+}

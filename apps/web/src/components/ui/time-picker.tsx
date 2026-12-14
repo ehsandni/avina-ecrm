@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { observeVisualViewport, visibleViewport } from './visible-viewport';
 import { Clock3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDisplayLanguage } from '@/i18n/locale-context';
@@ -121,22 +122,25 @@ export const TimePicker = React.forwardRef<
       if (!element.matches(':popover-open')) element.showPopover();
       const position = () => {
         const rect = input.current!.getBoundingClientRect();
-        const width = Math.min(300, window.innerWidth - 24);
-        const height = Math.min(330, window.innerHeight - 24);
+        const view = visibleViewport();
+        const width = Math.min(300, view.width - 24);
+        const height = Math.min(330, view.height - 24);
         Object.assign(element.style, {
           position: 'fixed',
           inset: 'auto',
           margin: '0',
           width: `${width}px`,
-          left: `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`,
-          top: `${Math.max(12, Math.min(rect.bottom + 4, window.innerHeight - height - 12))}px`,
+          left: `${Math.max(view.left + 12, Math.min(rect.left, view.left + view.width - width - 12))}px`,
+          top: `${Math.max(view.top + 12, Math.min(rect.bottom + 4, view.top + view.height - height - 12))}px`,
           maxHeight: `${height}px`,
         });
       };
       position();
       window.addEventListener('resize', position);
       window.addEventListener('scroll', position, true);
+      const stop = observeVisualViewport(position);
       return () => {
+        stop();
         window.removeEventListener('resize', position);
         window.removeEventListener('scroll', position, true);
       };
@@ -200,8 +204,7 @@ export const TimePicker = React.forwardRef<
           }}
           onKeyDown={(event) => {
             onKeyDown?.(event);
-            if (!event.defaultPrevented && event.key === 'Escape')
-              setOpen(false);
+            if (event.key === 'Escape' && open) setOpen(false);
             if (
               !event.defaultPrevented &&
               !disabled &&
@@ -218,6 +221,9 @@ export const TimePicker = React.forwardRef<
           disabled={disabled || readOnly}
           aria-label={english ? 'Choose time' : 'انتخاب ساعت'}
           aria-expanded={open}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setOpen(false);
+          }}
           className="absolute inset-y-0 end-1 flex w-8 items-center justify-center rounded-lg text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           onClick={() => {
             setPart('hour');
@@ -229,6 +235,7 @@ export const TimePicker = React.forwardRef<
         {open ? (
           <div
             ref={panel}
+            data-erp-picker
             popover="manual"
             id={`${fieldId}-time-options`}
             role="dialog"

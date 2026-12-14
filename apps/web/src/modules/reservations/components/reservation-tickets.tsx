@@ -1,4 +1,5 @@
 'use client';
+import { saveOutputFiles } from '@/lib/mobile-output';
 import { usePublicDocumentLink } from '@/modules/travel-documents/public/use-public-document-link';
 import { travelRequest } from './travel-workflow-form';
 import type {
@@ -399,14 +400,12 @@ export function ReservationTickets({
       }
       if (!response.headers.get('content-type')?.includes('application/pdf'))
         throw new Error('پاسخ سرور فایل PDF نیست؛ دوباره وارد حساب شوید.');
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `tickets-${request.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}-${all ? 'all' : 'passenger'}.pdf`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      saveOutputFiles([
+        {
+          name: `tickets-${request.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}-${all ? 'all' : 'passenger'}.pdf`,
+          blob: await response.blob(),
+        },
+      ]);
     } catch (error) {
       setWarning(
         error instanceof Error ? error.message : 'دریافت PDF بلیط انجام نشد.',

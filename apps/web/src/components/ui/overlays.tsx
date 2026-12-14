@@ -16,6 +16,18 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+// Radix observes Escape in the capture phase, before the open picker's
+// key handler. Let the first press dismiss just the topmost control.
+function dismissInnerControl(event: KeyboardEvent) {
+  const file = document.querySelector<HTMLDialogElement>(
+    'dialog[data-file-output][open]',
+  );
+  if (!file && !document.querySelector('[data-erp-picker]')) return false;
+  event.preventDefault();
+  file?.close();
+  return true;
+}
+
 export const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
@@ -26,6 +38,7 @@ export const DialogContent = React.forwardRef<
     {
       children,
       className,
+      onEscapeKeyDown,
       onInteractOutside,
       onPointerDownOutside,
       showCloseButton = true,
@@ -36,11 +49,15 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm" />
       <DialogPrimitive.Content
+        data-erp-dialog
         className={cn(
           'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-surface p-4 sm:p-6 shadow-2xl outline-none',
           className,
         )}
         ref={ref}
+        onEscapeKeyDown={(event) => {
+          if (!dismissInnerControl(event)) onEscapeKeyDown?.(event);
+        }}
         onPointerDownOutside={(event) => {
           event.preventDefault();
           onPointerDownOutside?.(event);
@@ -54,6 +71,7 @@ export const DialogContent = React.forwardRef<
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
+            data-erp-close
             className="absolute end-4 top-4 rounded-lg p-2 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={faMessages.common.close}
           >
@@ -97,10 +115,14 @@ export const DrawerClose = DialogPrimitive.Close;
 export const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ children, className, ...props }, ref) => (
+>(({ children, className, onEscapeKeyDown, ...props }, ref) => (
   <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/45" />
     <DialogPrimitive.Content
+      data-erp-drawer
+      onEscapeKeyDown={(event) => {
+        if (!dismissInnerControl(event)) onEscapeKeyDown?.(event);
+      }}
       className={cn(
         'fixed inset-y-0 end-0 z-50 w-[min(88vw,22rem)] overflow-y-auto border-s border-border bg-surface p-4 shadow-2xl outline-none',
         className,

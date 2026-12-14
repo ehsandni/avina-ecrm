@@ -210,12 +210,100 @@
   gap: 0.5rem;
   margin-top: 1rem;
 }
+.mobileLabel {
+  display: none;
+}
+
+@media screen and (width < 64rem) {
+  .tableScroll {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+  }
+  .table {
+    display: block;
+    min-width: 0;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .table tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    padding: 0.75rem;
+  }
+  .table tbody :is(th, td) {
+    padding: 0;
+    min-width: 0;
+    border: 0;
+    text-align: start;
+  }
+  .table tbody th:first-child {
+    width: auto;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .table td:nth-child(8),
+  .table td:nth-child(7) {
+    grid-column: 1 / -1;
+  }
+  .mobileLabel {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.375rem;
+  }
+  .route :is(button, input:not([type='checkbox'])),
+  .form select,
+  .table input,
+  .mode label,
+  .weekday label {
+    min-height: 2.75rem;
+  }
+}
+
 @media (max-width: 48rem) {
   .top {
     grid-template-columns: minmax(0, 1fr);
   }
   .options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (width < 36rem) {
+  .body {
+    padding: 0.625rem;
+  }
+  .options,
+  .route > div:not(.extraDestinations),
+  .extraDestination > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table td:nth-child(3),
+  .table td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  .actions > button {
+    width: 100%;
+  }
+}
+
+@media screen and (width < 25rem) {
+  .table td:nth-child(5),
+  .table td:nth-child(6) {
+    grid-column: 1 / -1;
   }
 }
 

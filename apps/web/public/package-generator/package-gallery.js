@@ -298,7 +298,8 @@ window.PackageGallery = (() => {
       const name = p.label.replace(/[<>:"/\\|?*]/g, '-');
       if (type === 'pdf') {
         const pdf = new jspdf.jsPDF({ unit: 'pt', format: [p.width * .75, p.height * .75], orientation: p.width > p.height ? 'landscape' : 'portrait', compress: true });
-        pdf.addImage(canvas.toDataURL('image/jpeg', .98), 'JPEG', 0, 0, p.width * .75, p.height * .75); pdf.save(name + '.pdf');
+        pdf.addImage(canvas.toDataURL('image/jpeg', .98), 'JPEG', 0, 0, p.width * .75, p.height * .75); 
+        if (!window.RubiMobileOutput?.available() || !window.RubiMobileOutput.open([{name:name+'.pdf',blob:pdf.output('blob')}])) pdf.save(name + '.pdf');
       } else {
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         if (!blob) throw Error('ساخت تصویر ناموفق بود.'); download(blob, name + '.png');

@@ -3,7 +3,7 @@ import type { NavigationHref } from './fa';
 export const enMessages = {
   common: {
     search: 'Global search',
-    searchHint: 'Search for a customer, order, or section',
+    searchHint: 'Search for a section or tool',
     close: 'Close',
     unavailable: 'Unavailable',
   },
@@ -114,5 +114,14 @@ export function englishNavigationTitle(href: string, fallback: string) {
   if (href === '/reservations/insurance') return 'Travel insurance';
   if (href === '/sales/ticket-prices') return 'Flight pricing';
   if (href === '/sales/pricing') return 'Package management';
+  if (href === '/sales/pricing/floating') return 'Floating packages';
+  if (href === '/sales/tours') return 'Tours and services';
+  if (href === '/sales/contracts/new') return 'New contract';
+  if (href === '/correspondence/incoming') return 'Incoming letters';
+  if (href === '/correspondence/outgoing') return 'Outgoing letters';
+  if (href === '/correspondence/internal') return 'Internal letters';
+  if (href === '/correspondence/internal/send') return 'Send internal letter';
+  if (href === '/correspondence/internal/received') return 'Received letters';
+  if (href === '/users') return 'Users, roles and permissions';
   return englishNavigation[href as NavigationHref]?.title ?? fallback;
 }
