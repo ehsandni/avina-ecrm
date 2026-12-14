@@ -1,3 +1,7 @@
+## Combined hotel rate periods (PC-A, 2026-12-14)
+
+A new combined hotel rate can share the same route, stay lengths, hotel combinations and purchase prices across up to 12 departure dates. The API saves independent stay periods atomically using the existing package storage. Saved periods remain available for individual editing.
+
 ## Combined hotel totals per person (PC-A, 2026-12-13)
 
 Combined hotel rates accept double, single, extra adult and both child rates for one person across the full stay. The existing Total editor labels the same price basis. Pricing adjustments use those amounts directly. Existing combined room totals retain their original meaning.
