@@ -3,6 +3,7 @@ import {
   LEGAL_ENTITY_AUTHENTICATED_BASELINE_PERMISSION_CODES,
   USER_ACCESS_ADMIN_PERMISSION,
   PACKAGE_PRICING_PERMISSION_CODES,
+  canViewRoute,
   MANUAL_ACCESS_ROLE_PREFIX,
   MANUAL_ACCESS_VERSION,
 } from '@nora/contracts';
@@ -37,7 +38,10 @@ function authenticatedRolePolicy(
   codes: IamPermissionCode[],
   roles: readonly PermissionBearingRole[],
 ) {
-  if (codes.includes('package_pricing.read'))
+  if (
+    codes.includes('package_pricing.read') &&
+    canViewRoute(codes, '/sales/pricing/management')
+  )
     codes = [...new Set([...codes, ...PACKAGE_PRICING_PERMISSION_CODES])];
   const managerCodes = salesManagerRolePermissions(roles);
   if (managerCodes.length) return [...new Set([...codes, ...managerCodes])];

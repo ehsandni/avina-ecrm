@@ -37,7 +37,6 @@ describe('administrator screen authority', () => {
     };
     expect(authenticatedPermissionCodes([namedRole])).not.toContain(
       USER_ACCESS_ADMIN_PERMISSION,
-      PACKAGE_PRICING_PERMISSION_CODES,
     );
   });
 });
