@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { journalDisplayTotals } from './accounting-money';
+import type { AccountingFxSnapshotV1, AccountingLineV1 } from '@nora/contracts';
+import { journalDisplayTotals, manualFxAmounts } from './accounting-money';
 describe('accounting display totals', () => {
   it('retains exact large amounts and Persian grouping', () =>
     expect(
@@ -15,5 +16,59 @@ describe('accounting display totals', () => {
     expect(journalDisplayTotals([{ debit: '1,2', credit: '0' }]).valid).toBe(
       false,
     );
+  });
+});
+
+describe('manual journal currency calculation', () => {
+  const base = {
+    debit: '0',
+    credit: '0',
+    foreignAmount: '2',
+  } as AccountingLineV1;
+  const fx = {
+    rate: '840000',
+    currencyPolicy: { baseDigits: 0, foreignDigits: 0, rounding: 'AUTO' },
+  } as AccountingFxSnapshotV1;
+  it('converts amount to the current posting side and keeps both sides distinct', () => {
+    expect(manualFxAmounts(base, fx, 'IRR', 'foreignAmount')).toEqual({
+      debit: '1680000',
+    });
+    expect(
+      manualFxAmounts(
+        { ...base, credit: '1', foreignAmount: '1200' },
+        fx,
+        'IRR',
+        'foreignAmount',
+      ),
+    ).toEqual({ credit: '1008000000' });
+    expect(
+      manualFxAmounts({ ...base, credit: '1000000' }, fx, 'IRR', 'credit'),
+    ).toEqual({ foreignAmount: '1' });
+  });
+  it('applies base precision and snapshot rounding without floating point loss', () => {
+    const row = { ...base, foreignAmount: '9007199254740993.5' };
+    expect(
+      manualFxAmounts(row, { ...fx, rate: '1' }, 'IRR', 'foreignAmount'),
+    ).toEqual({ debit: '9007199254740994' });
+    expect(
+      manualFxAmounts(
+        { ...base, foreignAmount: '0.005' },
+        {
+          ...fx,
+          rate: '1',
+          currencyPolicy: { baseDigits: 2, foreignDigits: 3, rounding: 'AUTO' },
+        },
+        'EUR',
+        'foreignAmount',
+      ),
+    ).toEqual({ debit: '0' });
+    expect(
+      manualFxAmounts(
+        { ...base, foreignAmount: '12.50' },
+        { ...fx, rate: '134400' },
+        'IRR',
+        'foreignAmount',
+      ),
+    ).toEqual({ debit: '1680000' });
   });
 });

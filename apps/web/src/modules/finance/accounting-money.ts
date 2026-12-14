@@ -1,3 +1,4 @@
+import type { AccountingFxSnapshotV1, AccountingLineV1 } from '@nora/contracts';
 // Display-only exact totals. Posting amounts and currency rounding remain server validated.
 function scaled(value: string): bigint | null {
   const n = value
@@ -47,5 +48,54 @@ export function journalDisplayTotals(
     credit: formatted(credit),
     difference: formatted(debit - credit),
     balanced: debit === credit && debit > 0n,
+  };
+}
+
+// Both operands have 18 decimal places. Round the exact ratio only once.
+function roundedAmount(n: bigint, d: bigint, digits: number, mode: string) {
+  const scale = 10n ** BigInt(digits);
+  const quotient = (n * scale) / d,
+    remainder = (n * scale) % d;
+  const up =
+    mode === 'UP'
+      ? remainder > 0n
+      : mode !== 'DOWN' &&
+        (2n * remainder > d ||
+          (2n * remainder === d &&
+            (mode === 'HALF_UP' || quotient % 2n === 1n)));
+  return formatted((quotient + (up ? 1n : 0n)) * (10n ** 18n / scale));
+}
+
+export function manualFxAmounts(
+  line: AccountingLineV1,
+  fx: AccountingFxSnapshotV1,
+  baseCurrency: string,
+  from: 'foreignAmount' | 'debit' | 'credit',
+): Partial<AccountingLineV1> {
+  const rate = scaled(fx.rate),
+    amount = scaled(line[from] ?? '');
+  if (!rate || amount === null) return {};
+  const precision = fx.currencyPolicy;
+  const mode =
+    precision?.rounding === 'UP' || precision?.rounding === 'DOWN'
+      ? precision.rounding
+      : baseCurrency === 'IRR'
+        ? 'HALF_UP'
+        : 'HALF_EVEN';
+  if (from === 'foreignAmount') {
+    const side = (scaled(line.credit) ?? 0n) > 0n ? 'credit' : 'debit';
+    return {
+      [side]: roundedAmount(
+        amount * rate,
+        10n ** 36n,
+        precision?.baseDigits ?? (baseCurrency === 'IRR' ? 0 : 2),
+        mode,
+      ),
+    };
+  }
+  return {
+    foreignAmount: amount
+      ? roundedAmount(amount, rate, precision?.foreignDigits ?? 18, 'HALF_UP')
+      : null,
   };
 }
