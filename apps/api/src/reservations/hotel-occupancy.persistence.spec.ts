@@ -83,6 +83,7 @@ describe('versioned occupancy persistence and consumer compatibility', () => {
         .mockResolvedValueOnce({ id: randomUUID() })
         .mockResolvedValueOnce({ id: randomUUID() });
       const tx = {
+        $queryRaw: vi.fn().mockResolvedValue([]),
         reservationHotelRatePack: { create: vi.fn() },
         reservationHotelRateBatch: { create: batch },
         auditEvent: { create: vi.fn() },
@@ -139,6 +140,7 @@ describe('versioned occupancy persistence and consumer compatibility', () => {
       const findUnique = vi.fn().mockResolvedValue(null),
         batch = vi.fn().mockResolvedValue({ id: randomUUID() });
       const tx = {
+        $queryRaw: vi.fn().mockResolvedValue([]),
         reservationHotelRatePack: { create: vi.fn() },
         reservationHotelRateBatch: { create: batch },
         auditEvent: { create: vi.fn() },
