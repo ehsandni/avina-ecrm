@@ -123,6 +123,12 @@ window.PackageGallery = (() => {
         align:col === (combined ? 1 : 0) ? 'left' : 'center', ltr:true,
       }));
     });
+    const airline = fields.find(f => f.id === (combined ? 'logo-0' : 'airline'));
+    if (airline && data.sourceId) {
+      airline.imported = true;
+      airline.airlineName = data.airline || '';
+      airline.src = data.airlineLogo || '';
+    }
     workbookTemplates.set(id,{...source,fields,workbook:data});
     models.delete(id);
     activate();
@@ -161,7 +167,19 @@ window.PackageGallery = (() => {
     if (reference) return page;
     for (const f of p.fields) {
       const current = value(f), changed = model().fields[f.id];
-      if (changed || f.imported) {
+      if (f.airlineName !== undefined) {
+        const node = document.createElement('div');
+        node.className = 'poster-airline-mark gallery-airline-mark';
+        node.dataset.galleryValue = f.id;
+        node.style.cssText = position(f.box);
+        if (current.src) {
+          const image = document.createElement('img');
+          image.src = current.src;
+          image.alt = f.airlineName;
+          node.append(image);
+        } else node.textContent = f.airlineName;
+        page.append(node);
+      } else if (changed || f.imported) {
         const node = document.createElement(f.kind === 'image' ? 'img' : 'div');
         node.className = f.kind === 'image' ? 'gallery-photo' : 'gallery-text';
         node.dataset.galleryValue = f.id;
