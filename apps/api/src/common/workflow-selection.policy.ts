@@ -68,6 +68,10 @@ const workflows = {
       'procurement.quote.manage',
     ],
   },
+  'package-management': {
+    routes: ['/sales/pricing/management'],
+    permissions: ['package_pricing.read'],
+  },
   'tour-definition': {
     routes: ['/sales/tours'],
     permissions: [

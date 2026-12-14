@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   USER_ACCESS_ADMIN_PERMISSION,
+  PACKAGE_PRICING_PERMISSION_CODES,
   MANUAL_ACCESS_VERSION,
   MANUAL_ACCESS_ROLE_PREFIX,
 } from '@nora/contracts';
@@ -36,6 +37,7 @@ describe('administrator screen authority', () => {
     };
     expect(authenticatedPermissionCodes([namedRole])).not.toContain(
       USER_ACCESS_ADMIN_PERMISSION,
+      PACKAGE_PRICING_PERMISSION_CODES,
     );
   });
 });
@@ -197,3 +199,16 @@ it.each(['disabled', 'malformed', 'multiple'])(
     ).toEqual([]);
   },
 );
+
+it('grants package workspace operations to a package viewer without granting ticket catalog management', () => {
+  const permissions = authenticatedPermissionCodes([
+    role(true, 'package_pricing.read'),
+  ]);
+  expect(permissions).toEqual(
+    expect.arrayContaining([...PACKAGE_PRICING_PERMISSION_CODES]),
+  );
+  expect(permissions).not.toContain('ticket_catalog.manage');
+  expect(
+    authenticatedPermissionCodes([role(false, 'package_pricing.read')]),
+  ).not.toContain('package_pricing.period.manage');
+});

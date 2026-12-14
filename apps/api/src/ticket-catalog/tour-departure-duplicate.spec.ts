@@ -161,3 +161,15 @@ it.each(['API', 'FLOATING'] as const)(
     expect(f.departure.upsert).not.toHaveBeenCalled();
   },
 );
+
+it('lets a package viewer register a departure in their branch only', async () => {
+  const f = fixture(false);
+  const viewer = { ...actor, permissions: ['package_pricing.read'] };
+  await expect(
+    f.service.createDeparture(input, viewer as never, origin, 'out-of-branch'),
+  ).rejects.toThrow('مجوز دسترسی');
+  expect(f.departure.upsert).not.toHaveBeenCalled();
+  await expect(
+    f.service.createDeparture(input, viewer as never, id, 'within-branch'),
+  ).resolves.toMatchObject({ data: { id } });
+});
