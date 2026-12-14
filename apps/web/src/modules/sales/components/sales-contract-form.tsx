@@ -1143,6 +1143,41 @@ export function SalesContractForm() {
     return () => clearTimeout(timer);
   }, [autoVisaId, state.serviceKinds]);
 
+  const showPassengerCounts =
+    step === 0 &&
+    !state.serviceKinds.includes('TOUR') &&
+    !usesRoomDrivenGuests(state) &&
+    state.serviceKinds.some((kind) => kind !== 'HOTEL' && kind !== 'VISA');
+  const ticketCapacityNotice = (
+    <>
+      {step === 0 && capacityError && (
+        <div
+          role="alert"
+          className="grid gap-1 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          <p className="font-semibold">{insufficientTicketCapacity}</p>
+          {capacityShortages.map(({ direction, remaining }) => (
+            <p key={direction}>
+              {direction === 'OUTBOUND' ? 'بلیط رفت' : 'بلیط برگشت'}
+              {' · '}
+              <bdi>{remaining.toLocaleString('fa-IR')}</bdi> صندلی
+            </p>
+          ))}
+        </div>
+      )}
+      {checkingTicketCapacity && !capacityError && (
+        <p role="status" className="text-sm text-muted-foreground">
+          در حال بررسی ظرفیت بلیط…
+        </p>
+      )}
+      {step === 0 && currentCapacityRead?.failed && (
+        <p role="alert" className="text-sm text-destructive">
+          دریافت بلیط‌ها ناموفق بود؛ دسترسی و اتصال را بررسی کنید.
+        </p>
+      )}
+    </>
+  );
+
   const flightDetails = (
     <section className="grid gap-4 rounded-xl border p-4">
       <h3 className="font-bold">انتخاب بلیط پرواز</h3>
@@ -1943,12 +1978,7 @@ export function SalesContractForm() {
                       }}
                     />
                   )}
-                {step === 0 &&
-                !state.serviceKinds.includes('TOUR') &&
-                !usesRoomDrivenGuests(state) &&
-                state.serviceKinds.some(
-                  (k) => k !== 'HOTEL' && k !== 'VISA',
-                ) ? (
+                {showPassengerCounts ? (
                   <section className="mt-5 grid gap-3 border-t border-border pt-4">
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <div>
@@ -1985,6 +2015,7 @@ export function SalesContractForm() {
                         }
                       />
                     </div>
+                    {ticketCapacityNotice}
                     <div className="space-y-3 rounded-xl bg-sky-50 p-4 dark:bg-sky-950/40">
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {Array.from(
@@ -2056,33 +2087,7 @@ export function SalesContractForm() {
                   />
                 )}
                 <PublishedPackageSale state={state} onChange={setState} />
-                {step === 0 && capacityError && (
-                  <div
-                    role="alert"
-                    className="grid gap-1 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-                  >
-                    <p className="font-semibold">
-                      {insufficientTicketCapacity}
-                    </p>
-                    {capacityShortages.map(({ direction, remaining }) => (
-                      <p key={direction}>
-                        {direction === 'OUTBOUND' ? 'بلیط رفت' : 'بلیط برگشت'}
-                        {' · '}
-                        <bdi>{remaining.toLocaleString('fa-IR')}</bdi> صندلی
-                      </p>
-                    ))}
-                  </div>
-                )}
-                {checkingTicketCapacity && !capacityError && (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    در حال بررسی ظرفیت بلیط…
-                  </p>
-                )}
-                {step === 0 && currentCapacityRead?.failed && (
-                  <p role="alert" className="text-sm text-destructive">
-                    دریافت بلیط‌ها ناموفق بود؛ دسترسی و اتصال را بررسی کنید.
-                  </p>
-                )}
+                {!showPassengerCounts && ticketCapacityNotice}
                 {step === 0 &&
                 !state.tour &&
                 state.serviceKinds.includes('FLIGHT') ? (
