@@ -2,6 +2,14 @@
 
 Reserve the Finance document delivery and read-only contract views and their focused tests. Complete the missing accounting translations and regenerate the inventories required by CI. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.
 
+## PACKAGE-CHARTER-LOAD-ONLY-1214 / PC-A
+
+Scope covers charter-only ticket dates and selection in package creation and validation of new tour departures. User authorizes develop merge.
+
+## CURRENCY-REGISTER-1214 / PC-D
+
+Delivered the currency register and symbol picker, optional Persian display abbreviations, and regression coverage for journal selection. The migration adds one nullable master-data column.
+
 ## SINGLE-HOTEL-CHILD-ADJUSTMENTS-1214 / PC-A
 
 Scope covers the single-hotel composition selector and its focused regression tests. User requests merge into develop.

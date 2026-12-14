@@ -30,7 +30,12 @@ describe('tour departure ticket selection', () => {
   });
   it('shows only active tickets of the selected branch regardless of their calendar day', () => {
     const rows = [
-      { id: 'a', status: 'ACTIVE', branchId: 'b' },
+      {
+        id: 'a',
+        status: 'ACTIVE',
+        branchId: 'b',
+        departureAt: '2099-01-01T10:00:00Z',
+      },
       { id: 'x', status: 'PAUSED', branchId: 'b' },
       { id: 'c', status: 'ACTIVE', branchId: 'other' },
     ] as TicketOfferV1[];
@@ -41,53 +46,53 @@ describe('tour departure ticket selection', () => {
     const rows = [
       {
         id: 'before',
-        departureAt: '2026-11-09T20:29:59Z',
+        departureAt: '2099-11-09T20:29:59Z',
         status: 'ACTIVE',
         branchId: 'b',
       },
       {
         id: 'first',
-        departureAt: '2026-11-09T20:30:00Z',
+        departureAt: '2099-11-09T20:30:00Z',
         status: 'ACTIVE',
         branchId: 'b',
       },
       {
         id: 'last',
-        departureAt: '2026-11-10T20:29:59Z',
+        departureAt: '2099-11-10T20:29:59Z',
         status: 'ACTIVE',
         branchId: 'b',
       },
       {
         id: 'after',
-        departureAt: '2026-11-10T20:30:00Z',
+        departureAt: '2099-11-10T20:30:00Z',
         status: 'ACTIVE',
         branchId: 'b',
       },
       {
         id: 'paused',
-        departureAt: '2026-11-12T09:00:00Z',
+        departureAt: '2099-11-12T09:00:00Z',
         status: 'PAUSED',
         branchId: 'b',
       },
       {
         id: 'other',
-        departureAt: '2026-11-13T09:00:00Z',
+        departureAt: '2099-11-13T09:00:00Z',
         status: 'ACTIVE',
         branchId: 'other',
       },
     ] as TicketOfferV1[];
     const active = activeTourTickets(rows, 'b');
     expect(tourTicketDays(active)).toEqual([
-      '2026-11-09',
-      '2026-11-10',
-      '2026-11-11',
+      '2099-11-09',
+      '2099-11-10',
+      '2099-11-11',
     ]);
-    expect(tourTicketsForDate(active, '2026-11-10').map((o) => o.id)).toEqual([
+    expect(tourTicketsForDate(active, '2099-11-10').map((o) => o.id)).toEqual([
       'first',
       'last',
     ]);
     expect(tourTicketsForDate(active, '')).toEqual(active);
-    expect(tourTicketsForDate(active, '2026-11-15')).toEqual([]);
+    expect(tourTicketsForDate(active, '2099-11-15')).toEqual([]);
   });
 
   it('preserves the requested return date when selecting or publishing an outbound ticket', () => {

@@ -2,6 +2,14 @@
 
 Finance readers can see registered costs and per-currency contract margin when opening a contract or reviewing document delivery. The same calculation lists missing service purchases and withholds the margin until the costs are complete.
 
+## Package creation uses charter load (PC-A, 2026-12-14)
+
+Package creation highlights and selects active future company inventory, including legacy flight-load entries. New departures reject floating and API-supplied tickets.
+
+## Currency definition and register (PC-D, 2026-12-14)
+
+The General currency form includes all 56 observed reference signs with names and supports custom signs. Its list displays seven accounting fields with column filters, grouping, and paged results. Each coin denomination can have its own currency master and journal code. The optional display abbreviation accepts Persian text; legacy currencies fall back to their existing code. Deploy the nullable-column migration before the new application version. No backfill is required.
+
 ## Single-hotel child sale prices (PC-A, 2026-12-14)
 
 For selected child-with-bed prices, package pricing supports a share of the adult double price, direct sale prices, and fixed or percentage adjustments.

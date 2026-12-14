@@ -1,6 +1,7 @@
 import { tourDestinationIds } from '@nora/contracts';
 import type { TicketOfferV1, TourPackageV1 } from '@nora/contracts';
 import type { CalendarDateRange } from '@/components/ui/date-picker';
+import { currentCompanyLoadOffers } from '../model/flight-load';
 
 export async function tourCalendarTicketDays(
   pack: Pick<
@@ -80,7 +81,7 @@ export function activeTourTickets(
   offers: readonly TicketOfferV1[],
   branchId: string,
 ) {
-  return offers.filter(
+  return currentCompanyLoadOffers(offers).filter(
     (offer) => offer.status === 'ACTIVE' && offer.branchId === branchId,
   );
 }
