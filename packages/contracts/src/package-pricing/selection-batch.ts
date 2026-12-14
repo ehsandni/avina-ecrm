@@ -17,3 +17,18 @@ export function packageTourSelectionBatch(
   );
   return { ...anchor, rows: [...rows.values()] };
 }
+
+export function packageHotelStay(grid: PackageTourCostGridV1, batchId: string) {
+  const { startsOn, endsOn } = grid.tour;
+  const source = grid.purchaseBatches.find((batch) => batch.id === batchId);
+  if (
+    !source ||
+    source.method !== 'STAY' ||
+    grid.tour.package?.details?.destinations?.length
+  )
+    return { checkIn: startsOn, checkOut: endsOn };
+  return {
+    checkIn: source.checkIn > startsOn ? source.checkIn : startsOn,
+    checkOut: source.checkOut < endsOn ? source.checkOut : endsOn,
+  };
+}

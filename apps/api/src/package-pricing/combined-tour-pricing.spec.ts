@@ -138,14 +138,20 @@ it('uses a saved three-city rate for a flight to the third city and sells the ad
     'hotel-0-1',
   ]);
 });
-it('publishes combined per-person totals across four nights and adds airfare by passenger', async () => {
+it('prices a registered five-night stay within a six-night ticket range using the purchased dates', async () => {
   const { service, grid, input } = setup();
   const destinations = [
-    { cityId: 'city-0', name: 'City 0', nights: 2 },
+    { cityId: 'city-0', name: 'City 0', nights: 3 },
     { cityId: 'city-1', name: 'City 1', nights: 2 },
   ];
   grid.tour.outbound.destinationId = 'city-0';
-  grid.tour.outbound.departureAt = '2026-11-01T10:00:00Z';
+  grid.tour.outbound.departureAt = '2029-12-31T22:30:00Z';
+  grid.tour.startsOn = '2030-01-01';
+  grid.tour.endsOn = '2030-01-07';
+  grid.tour.package.details!.destinations = destinations.map(({ cityId }) => ({
+    cityId,
+  }));
+  grid.nights = 6;
   const pack = {
     id: 'pack',
     branchId: 'branch',
@@ -155,8 +161,8 @@ it('publishes combined per-person totals across four nights and adds airfare by 
     secondCityId: 'city-1',
     firstCityName: 'City 0',
     secondCityName: 'City 1',
-    checkIn: '2026-11-01',
-    checkOut: '2026-11-05',
+    checkIn: '2030-01-01',
+    checkOut: '2030-01-06',
     currencyCode: 'EUR',
     itinerary: {
       destinations,
@@ -195,12 +201,46 @@ it('publishes combined per-person totals across four nights and adds airfare by 
       itinerary: { destinations, rates: [pending] },
     }),
   ).toBeUndefined();
-  const batch = registeredCombinedHotelBatch(grid.tour, {
+  const overlong = {
     ...pack,
-    itinerary: { destinations, rates: [...pack.itinerary.rates, pending] },
-  })!;
+    id: 'overlong',
+    itinerary: {
+      ...pack.itinerary,
+      destinations: [destinations[0]!, { ...destinations[1]!, nights: 4 }],
+    },
+  };
+  const forPricing = vi.fn(async () => [
+    {
+      ...pack,
+      itinerary: { destinations, rates: [...pack.itinerary.rates, pending] },
+    },
+    overlong,
+  ]);
+  const pricing = new PackagePricingService(
+    {} as never,
+    {} as never,
+    {} as never,
+    { pricingDeparture: vi.fn(async () => grid.tour) } as never,
+    { forTour: vi.fn(async () => []) } as never,
+    { paidCostsForOffers: vi.fn(async () => []) } as never,
+    undefined,
+    { forPricing } as never,
+  );
+  const loaded = await pricing.tourCostGrid(grid.tour.id, actor);
+  expect(forPricing).toHaveBeenCalledWith('branch', '2030-01-01');
+  expect(loaded.purchaseBatches.map(({ id }) => id)).toEqual([pack.id]);
+  grid.purchaseBatches = loaded.purchaseBatches;
+  const batch = grid.purchaseBatches[0]!;
   expect(batch.registeredHotelRates?.rates).toHaveLength(5);
-  grid.purchaseBatches = [batch];
+  expect(
+    batch.registeredHotelRates!.rates[0]!.stays.map(({ checkIn, checkOut }) => [
+      checkIn,
+      checkOut,
+    ]),
+  ).toEqual([
+    ['2030-01-01', '2030-01-04'],
+    ['2030-01-04', '2030-01-06'],
+  ]);
   const hotelCombinations = registeredCombinedHotelDefinitions(batch).map(
     (definition, index) => ({
       ...definition,
@@ -260,6 +300,7 @@ it('publishes combined per-person totals across four nights and adds airfare by 
     [2, 'WITHOUT_BED', '255.00'],
   ]);
   expect(new Set(data.map((row) => row.roomCode)).size).toBe(5);
+  expect(data[0]?.stays?.at(-1)?.checkOut).toBe('2030-01-06');
   for (const row of data.slice(-2))
     expect(
       row.stays?.map((stay) => packageRoomIdentity(stay.roomCode)?.adults),

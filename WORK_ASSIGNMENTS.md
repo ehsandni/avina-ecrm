@@ -22,6 +22,10 @@ Reserve combined hotel purchase room selection, its additive save input and inli
 
 Reserve combined hotel purchase save and its pricing projection, the additive shared hotel snapshot and the existing hotel-rate client error handling. A hotel-level rate may be saved while its room is pending; pricing resolves the active room through Master Data before it can quote. No schema or deployment changes. Owner authorizes develop merge.
 
+## COMBINED-HOTEL-SHORTER-STAY-1214 / PC-A
+
+Reserve the registered combined hotel rate matching rule, focused cost-grid and publication coverage. User authorizes develop merge.
+
 ## COMBINED-HOTEL-PERSON-STAY-1213 / PC-A
 
 Reserve combined hotel purchase rates, registered package pricing and publication, Total form labels and focused regressions. Use the existing versioned purchase JSON and retain historical two-person totals. User authorizes develop merge and production deployment after checks.
@@ -14268,3 +14272,7 @@ Scope: Move successful hotel rate package save feedback below the form actions.
 ## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
 
 Reserve Sales contract published rate projection, package pricing validation handoff and output checks for selected tour services. Preserve existing pricing rules and snapshots, no schema or dependency changes. Owner authorizes develop merge.
+
+## PACKAGE-STAY-COVERAGE-1214 / PC-A
+
+Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.

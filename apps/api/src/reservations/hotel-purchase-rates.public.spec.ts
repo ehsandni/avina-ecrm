@@ -283,6 +283,18 @@ it('excludes exact-stay purchases from a shorter tour while keeping nightly and 
     service.forTour('branch', [], start, '2026-12-29', 'tour', 'city', true);
   expect(await read('2026-12-24')).toEqual([]);
   expect((await read('2026-12-23'))[0]?.rows).toHaveLength(1);
+  const coveringTour = await service.forTour(
+    'branch',
+    [],
+    '2026-12-22',
+    '2026-12-29',
+    'tour',
+    'city',
+    true,
+    true,
+    true,
+  );
+  expect(coveringTour[0]?.rows).toHaveLength(1);
   batch.rows[0]!.roomRates[0]!.occupancyRates = [{ ...rate, exactStay: false }];
   expect((await read('2026-12-24'))[0]?.rows).toHaveLength(1);
 });

@@ -41,7 +41,9 @@ export function registeredCombinedHotelBatch(
     tour.endsOn,
     entryCity,
   );
-  if (stays.at(-1)?.checkOut !== tour.endsOn) return;
+  // Hotel nights come from the purchase package and can end before the return flight.
+  const finalStay = stays.at(-1);
+  if (!finalStay || finalStay.checkOut > tour.endsOn) return;
   const eligibleRates = rates.flatMap((rate) => {
     const hotelStays = stays.flatMap((stay) => {
       const index = destinations.findIndex(

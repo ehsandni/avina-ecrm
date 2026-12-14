@@ -64,7 +64,7 @@ Desktop rows show both hotels, purchase currency and total for two guests togeth
 
 ## Combined hotel purchase and tour pricing (PC-A, 2026-12-13)
 
-Register two to ten destinations, their nights and an individual currency per hotel combination. The purchase window ends automatically. Package pricing uses the registered combination when the flight enters a matching destination during that window and the stay length matches the departure. The combined price covers a double room for the whole itinerary and can be adjusted with ordinary fixed or percentage pricing. Tour definitions record destinations; Excel pricing and purchase rates supply their own stay lengths. The database migration adds a versioned draft purchase source alongside existing hotel batches.
+Register two to ten destinations, their nights and an individual currency per hotel combination. The purchase window ends automatically. Package pricing uses the registered combination when the flight enters a matching destination during that window and the purchased hotel nights fit within the flight dates. A shorter hotel stay retains its purchased checkout and sale pricing can proceed for that combination. The combined price covers a double room for the whole itinerary and can be adjusted with ordinary fixed or percentage pricing. Tour definitions record destinations; Excel pricing and purchase rates supply their own stay lengths. The database migration adds a versioned draft purchase source alongside existing hotel batches.
 
 ## POSTER-PRICE-COMPLETENESS / PC-A
 
@@ -11387,3 +11387,7 @@ Successful single and multi-range hotel rate saves show their confirmation below
 ## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
 
 Sales snapshots verified published package fares by passenger and currency, keeping the final agreement total separately. Unknown old splits are not displayed as first-passenger prices. Tour selection resets stale transfer assignments, and output regressions cover selected transfers, city tour, guide, visa and insurance.
+
+## PACKAGE-STAY-COVERAGE-1214 / PC-A
+
+Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.

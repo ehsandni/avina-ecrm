@@ -3,13 +3,25 @@
 import { useState } from 'react';
 import {
   changePackageSale,
+  hotelStayPriceChildAges,
+  hotelStayPriceKinds,
   registeredCombinedHotelDefinitions,
   type CombinedHotelPackageV1,
+  type HotelStayPriceKind,
   type PackageTourHotelPurchaseBatchV1,
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { currencySymbol } from '@/lib/currency-symbol';
+
+const compositionLabels: Record<HotelStayPriceKind, string> = {
+  DBL: 'دو تخته',
+  SNG: 'یک تخته',
+  'EXT ADL': 'بزرگسال اضافه',
+  'CHD WB': 'کودک با تخت',
+  'CHD NB': 'کودک بدون تخت',
+};
 
 export function RegisteredCombinedHotelPrices({
   batch,
@@ -25,54 +37,88 @@ export function RegisteredCombinedHotelPrices({
   const [direction, setDirection] = useState<'increase' | 'decrease'>(
     'increase',
   );
-  const [mode, setMode] = useState<'PERCENT' | 'AMOUNT'>('PERCENT');
+  const [mode, setMode] = useState<'PERCENT' | 'AMOUNT' | 'SET'>('PERCENT');
+  const [composition, setComposition] = useState<HotelStayPriceKind | ''>('');
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState(batch.currencyCode);
   const [error, setError] = useState('');
+  const [unselected, setUnselected] = useState<CombinedHotelPackageV1[]>([]);
   const rates = batch.registeredHotelRates!.rates;
   const definitions = registeredCombinedHotelDefinitions(batch);
   const currencies = [...new Set(rates.map((rate) => rate.currencyCode))];
+  const adjustmentCurrency = currencies.length === 1 ? currencies[0] : currency;
   const selected = new Map(value.map((item) => [item.id, item]));
   const ratesById = new Map(rates.map((rate) => [rate.id, rate]));
+  const rateGroups = new Map<string, typeof rates>();
+  const availableKinds = hotelStayPriceKinds.filter((kind) =>
+    rates.some((rate) => rate.kind === kind),
+  );
+  for (const rate of rates) {
+    const key = rate.hotelGroupId ?? rate.id;
+    const group = rateGroups.get(key) ?? [];
+    group.push(rate);
+    rateGroups.set(key, group);
+  }
   const currentVersion = value.every(
     (item) =>
       item.registeredRate?.version === batch.registeredHotelRates!.version,
   );
 
-  function toggle(index: number, checked: boolean) {
-    const rate = rates[index]!;
-    if (checked) {
-      const doubleIndex =
-        rate.kind && rate.kind !== 'DBL' && rate.kind !== 'SNG'
-          ? rates.findIndex(
-              (item) =>
-                item.hotelGroupId === rate.hotelGroupId && item.kind === 'DBL',
-            )
-          : -1;
-      const double = definitions[doubleIndex];
-      onChange([
-        ...value,
-        ...(double && !selected.has(double.id) ? [double] : []),
-        definitions[index]!,
-      ]);
-      return;
+  function select(ids: Set<string>) {
+    for (const rate of rates) {
+      if (
+        !ids.has(rate.id) ||
+        !rate.kind ||
+        rate.kind === 'DBL' ||
+        rate.kind === 'SNG'
+      )
+        continue;
+      const double = rateGroups
+        .get(rate.hotelGroupId ?? rate.id)
+        ?.find((item) => item.kind === 'DBL');
+      if (double) ids.add(double.id);
     }
-    const removed = new Set([rate.id]);
-    if (rate.kind === 'DBL') {
-      for (const item of rates) {
-        if (item.hotelGroupId === rate.hotelGroupId && item.kind !== 'SNG')
-          removed.add(item.id);
+    const saved = new Map(
+      [...unselected, ...value]
+        .filter(
+          (item) =>
+            item.registeredRate?.version ===
+            batch.registeredHotelRates!.version,
+        )
+        .map((item) => [item.id, item]),
+    );
+    setUnselected([...saved.values()].filter((item) => !ids.has(item.id)));
+    setError('');
+    onChange(
+      definitions
+        .filter((item) => ids.has(item.id))
+        .map((item) => saved.get(item.id) ?? item),
+    );
+  }
+
+  function toggle(rate: (typeof rates)[number], checked: boolean) {
+    setComposition('');
+    const ids = new Set(selected.keys());
+    if (checked) ids.add(rate.id);
+    else {
+      ids.delete(rate.id);
+      if (rate.kind === 'DBL') {
+        for (const item of rateGroups.get(rate.hotelGroupId ?? rate.id) ?? [])
+          if (item.kind !== 'SNG') ids.delete(item.id);
       }
     }
-    onChange(value.filter((item) => !removed.has(item.id)));
+    select(ids);
   }
+
+  const eligible = (rate: (typeof rates)[number]) =>
+    (!composition || rate.kind === composition) &&
+    (mode === 'PERCENT' || rate.currencyCode === adjustmentCurrency);
 
   function adjust() {
     try {
       const next = value.map((definition) => {
         const rate = ratesById.get(definition.id);
-        if (!rate || (mode === 'AMOUNT' && rate.currencyCode !== currency))
-          return definition;
+        if (!rate || !eligible(rate)) return definition;
         const sale = definition.sales?.[0]?.amount ?? rate.total;
         return {
           ...definition,
@@ -101,45 +147,82 @@ export function RegisteredCombinedHotelPrices({
 
   return (
     <fieldset className="grid min-w-0 gap-3" disabled={disabled}>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
         <Button
           type="button"
           variant="outline"
-          onClick={() =>
-            onChange(
-              definitions.map((item) =>
-                currentVersion ? (selected.get(item.id) ?? item) : item,
-              ),
-            )
-          }
+          onClick={() => {
+            setComposition('');
+            select(new Set(rates.map((rate) => rate.id)));
+          }}
         >
-          استفاده از همهٔ نرخ‌های بسته
+          انتخاب همه
         </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setComposition('');
+            select(new Set());
+          }}
+        >
+          لغو انتخاب‌ها
+        </Button>
+        {availableKinds.length > 0 && (
+          <NativeSearchSelect
+            aria-label="انتخاب بر اساس ترکیب"
+            value={composition}
+            className="w-full sm:w-44"
+            onChange={(event) => {
+              const kind = event.target.value as typeof composition;
+              setComposition(kind);
+              if (kind)
+                select(
+                  new Set(
+                    rates
+                      .filter((rate) => rate.kind === kind)
+                      .map((rate) => rate.id),
+                  ),
+                );
+            }}
+          >
+            <option value="">انتخاب بر اساس ترکیب</option>
+            {availableKinds.map((kind) => (
+              <option key={kind} value={kind}>
+                {compositionLabels[kind]}
+              </option>
+            ))}
+          </NativeSearchSelect>
+        )}
         <NativeSearchSelect
           aria-label="نوع تغییر قیمت"
+          className="w-full sm:w-44"
           value={mode}
-          onChange={(event) =>
-            setMode(event.target.value === 'AMOUNT' ? 'AMOUNT' : 'PERCENT')
-          }
+          onChange={(event) => setMode(event.target.value as typeof mode)}
         >
           <option value="PERCENT">درصدی</option>
           <option value="AMOUNT">مبلغ ثابت</option>
+          <option value="SET">تعیین قیمت فروش</option>
         </NativeSearchSelect>
-        <NativeSearchSelect
-          aria-label="جهت تغییر قیمت"
-          value={direction}
-          onChange={(event) =>
-            setDirection(
-              event.target.value === 'decrease' ? 'decrease' : 'increase',
-            )
-          }
-        >
-          <option value="increase">افزایش</option>
-          <option value="decrease">کاهش</option>
-        </NativeSearchSelect>
-        {mode === 'AMOUNT' && (
+        {mode !== 'SET' && (
+          <NativeSearchSelect
+            aria-label="جهت تغییر قیمت"
+            className="w-full sm:w-36"
+            value={direction}
+            onChange={(event) =>
+              setDirection(
+                event.target.value === 'decrease' ? 'decrease' : 'increase',
+              )
+            }
+          >
+            <option value="increase">افزایش</option>
+            <option value="decrease">کاهش</option>
+          </NativeSearchSelect>
+        )}
+        {mode !== 'PERCENT' && currencies.length > 1 && (
           <NativeSearchSelect
             aria-label="ارز تغییر قیمت"
+            className="w-full sm:w-32"
             value={currency}
             onChange={(event) => setCurrency(event.target.value)}
           >
@@ -153,6 +236,7 @@ export function RegisteredCombinedHotelPrices({
         )}
         <MoneyInput
           aria-label="مقدار تغییر قیمت"
+          className="w-full sm:w-32"
           value={amount}
           onValueChange={setAmount}
         />
@@ -163,97 +247,140 @@ export function RegisteredCombinedHotelPrices({
             !value.length ||
             !currentVersion ||
             !amount ||
-            (mode === 'AMOUNT' &&
-              !value.some(
-                (item) => ratesById.get(item.id)?.currencyCode === currency,
-              ))
+            !rates.some((rate) => selected.has(rate.id) && eligible(rate))
           }
         >
           اعمال روی ترکیب‌های منتخب
         </Button>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="overflow-x-auto rounded-xl border">
-        <table className="w-full min-w-[36rem] text-sm">
-          <thead className="bg-muted/80 text-start">
-            <tr>
-              <th className="p-3 text-start">انتخاب</th>
-              <th className="p-3 text-start">هتل‌ها و تاریخ اقامت</th>
-              <th className="p-3 text-start">خرید</th>
-              <th className="p-3 text-start">فروش مشترک</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rates.map((rate, index) => {
-              const definition = selected.get(rate.id);
-              const hotelNames = rate.stays
-                .map((stay) => stay.hotelName)
-                .join(' / ');
-              const label = rate.kind
-                ? hotelNames + ' · ' + rate.kind
-                : hotelNames;
-              return (
-                <tr key={rate.id} className="border-t">
-                  <td className="p-3">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(definition)}
-                      aria-label={label}
-                      disabled={!currentVersion}
-                      onChange={(event) => toggle(index, event.target.checked)}
-                    />
-                  </td>
-                  <td className="p-3">
-                    {rate.kind && (
-                      <strong>
-                        <bdi>{rate.kind}</bdi> · مبلغ هر نفر برای کل اقامت
-                      </strong>
-                    )}
-                    {rate.stays.map((stay) => (
-                      <div key={stay.cityId}>
-                        {stay.hotelName} ·{' '}
-                        <bdi>
-                          {stay.checkIn} — {stay.checkOut}
-                        </bdi>
-                      </div>
-                    ))}
-                  </td>
-                  <td className="whitespace-nowrap p-3">
-                    <bdi>
-                      {rate.total} {rate.currencyCode}
+      {[...rateGroups].map(([key, group]) => {
+        const first = group[0]!;
+        const hotelNames = first.stays
+          .map((stay) => stay.hotelName)
+          .join(' + ');
+        return (
+          <div key={key} className="overflow-x-auto rounded-xl border">
+            <div className="grid gap-1 border-b bg-muted/80 px-3 py-2.5">
+              <h3 className="font-bold">
+                <bdi>{hotelNames}</bdi>
+              </h3>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {first.stays.map((stay) => (
+                  <span key={stay.cityId}>
+                    <bdi>{stay.roomTypeName}</bdi> ·{' '}
+                    <bdi dir="ltr">
+                      {stay.checkIn} — {stay.checkOut}
                     </bdi>
-                  </td>
-                  <td className="min-w-40 p-3">
-                    <MoneyInput
-                      aria-label={'فروش ' + label}
-                      maxWholeDigits={15}
-                      value={definition?.sales?.[0]?.amount ?? rate.total}
-                      disabled={!definition || !currentVersion}
-                      onValueChange={(sale) =>
-                        onChange(
-                          value.map((item) =>
-                            item.id === rate.id
-                              ? {
-                                  ...item,
-                                  sales: [
-                                    {
-                                      currencyCode: rate.currencyCode,
-                                      amount: sale,
-                                    },
-                                  ],
-                                }
-                              : item,
-                          ),
-                        )
-                      }
-                    />
-                  </td>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <table className="w-full min-w-[36rem] text-sm">
+              <thead className="bg-muted/40 text-start">
+                <tr>
+                  <th scope="col" className="w-16 px-3 py-2 text-start">
+                    انتخاب
+                  </th>
+                  <th scope="col" className="px-3 py-2 text-start">
+                    ترکیب اتاق
+                  </th>
+                  <th scope="col" className="w-1/4 px-3 py-2 text-start">
+                    {first.kind ? 'قیمت خرید هتل · هر نفر' : 'خرید'}
+                  </th>
+                  <th scope="col" className="w-1/4 px-3 py-2 text-start">
+                    {first.kind ? 'قیمت فروش · هر نفر' : 'فروش مشترک'}
+                  </th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {group.map((rate) => {
+                  const definition = selected.get(rate.id);
+                  const title = rate.kind
+                    ? compositionLabels[rate.kind]
+                    : 'جمع این ترکیب';
+                  const label = hotelNames + ' · ' + title;
+                  return (
+                    <tr key={rate.id} className="border-t hover:bg-muted/30">
+                      <td className="px-3 py-2">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(definition)}
+                          aria-label={label}
+                          disabled={!currentVersion}
+                          onChange={(event) =>
+                            toggle(rate, event.target.checked)
+                          }
+                        />
+                      </td>
+                      <th
+                        scope="row"
+                        className="px-3 py-2 text-start font-medium"
+                      >
+                        {title}
+                        {rate.kind &&
+                          hotelStayPriceChildAges(rate.kind).map(
+                            ({ min, maxExclusive }) => (
+                              <span
+                                key={min}
+                                className="text-xs text-muted-foreground"
+                              >
+                                {' '}
+                                · {min} تا کمتر از {maxExclusive}
+                              </span>
+                            ),
+                          )}
+                      </th>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        <bdi dir="ltr">
+                          {currencySymbol(rate.currencyCode)} {rate.total}
+                        </bdi>
+                      </td>
+                      <td className="min-w-40 px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <MoneyInput
+                            aria-label={'فروش ' + label}
+                            maxWholeDigits={15}
+                            value={
+                              definition?.sales?.[0]?.amount ??
+                              unselected.find(
+                                (item) =>
+                                  item.id === rate.id &&
+                                  item.registeredRate?.version ===
+                                    batch.registeredHotelRates!.version,
+                              )?.sales?.[0]?.amount ??
+                              rate.total
+                            }
+                            disabled={!definition || !currentVersion}
+                            onValueChange={(sale) =>
+                              onChange(
+                                value.map((item) =>
+                                  item.id === rate.id
+                                    ? {
+                                        ...item,
+                                        sales: [
+                                          {
+                                            currencyCode: rate.currencyCode,
+                                            amount: sale,
+                                          },
+                                        ],
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                          />
+                          <bdi>{currencySymbol(rate.currencyCode)}</bdi>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
     </fieldset>
   );
 }
