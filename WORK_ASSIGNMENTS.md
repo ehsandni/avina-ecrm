@@ -1,6 +1,6 @@
-## ERP-MOBILE-IPHONE-1214 / PC-A
+## ERP-MOBILE-IPHONE-1214 / PC-A / READY FOR REVIEW
 
-Reserve the ERP Web shell, root viewport and responsive styles, shared navigation, overlays and form controls, mobile route layouts and image export actions, related tests and generated Web inventories on `codex/pc-a-erp-mobile-iphone-1214` from `origin/develop` at `c49c71692`. User authorizes develop merge and ERP publication. Preserve role and branch restrictions, business data, desktop layouts and print outputs. No dependency, schema or API changes.
+The mobile Web shell, navigation, overlays, shared form controls, narrow contract and flight layouts, package editor, file outputs, tests and workflow inventory are ready on `codex/pc-a-erp-mobile-iphone-1214`. The user authorized a develop merge and ERP Web release. No dependency, schema, API or data changes. The shared UI reservation is released.
 
 ## FINANCE-CONTRACT-PROFIT-1214 / PC-A
 
