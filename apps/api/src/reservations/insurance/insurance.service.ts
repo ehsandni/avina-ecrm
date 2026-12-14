@@ -429,12 +429,22 @@ export class ReservationInsuranceService {
       where: { id, intake: { branchId: { in: [...actor.branchIds] } } },
     });
     if (!row?.intakeId || !row.customerId) throw new NotFoundException();
-    await this.workflow.detail(row.intakeId, actor.branchIds, true);
+    const intake = await this.workflow.detail(
+      row.intakeId,
+      actor.branchIds,
+      true,
+    );
     if (!['DRAFT', 'INPUT_ERROR', 'PROVIDER_ERROR'].includes(row.status))
       throw new ConflictException(
         'اصلاح بیمه‌نامه صادرشده به تأیید بیمه‌گر نیاز دارد.',
       );
     return {
+      policy: {
+        ...this.present(row),
+        branchId: intake.branchId,
+        contractNumber: intake.snapshot.contractNumber,
+        passengerName: '',
+      } satisfies InsurancePolicyRowV1,
       data: await this.identities.correction(
         row.intakeId,
         row.customerId,

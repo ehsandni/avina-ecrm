@@ -2,21 +2,9 @@ import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   canCorrectInsurance,
-  insuranceCorrectionHref,
   InsuranceCorrection,
   InsuranceRequirements,
 } from './correction';
-
-it('targets precisely the selected passenger without allowing query injection', () => {
-  const url = new URL(
-    insuranceCorrectionHref('passenger&customerId=another'),
-    'https://example.invalid',
-  );
-  expect(url.pathname).toBe('/customers');
-  expect([...url.searchParams]).toEqual([
-    ['customerId', 'passenger&customerId=another'],
-  ]);
-});
 
 it.each(['DRAFT', 'INPUT_ERROR', 'PROVIDER_ERROR'])(
   'allows correction of %s',
@@ -53,7 +41,8 @@ it('renders the identity, passport, contact and journey requirements without cla
 
 it('offers an enabled correction trigger and respects the caller permission/status guard', () => {
   const props = {
-    customerId: '10000000-0000-4000-8000-000000000001',
+    policyId: '10000000-0000-4000-8000-000000000001',
+    saved: () => undefined,
     passengerName: 'SYNTHETIC TEST',
   };
   const enabled = renderToStaticMarkup(<InsuranceCorrection {...props} />);
