@@ -338,8 +338,9 @@ const passenger = {
 it('opens correction for an authorized scoped policy and denies unauthorized or issued records', async () => {
   const f = fixture();
   f.identities.correction.mockResolvedValue(passenger);
-  await expect(f.service.correction(f.row.id, f.actor)).resolves.toEqual({
+  await expect(f.service.correction(f.row.id, f.actor)).resolves.toMatchObject({
     data: passenger,
+    policy: { id: f.row.id, version: f.row.version },
   });
   expect(f.policies.findFirst).toHaveBeenCalledWith({
     where: { id: f.row.id, intake: { branchId: { in: [f.branchId] } } },

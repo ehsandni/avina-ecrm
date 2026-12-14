@@ -679,9 +679,11 @@ export function InsurancePolicies({
 export function InsuranceDraft({
   target,
   saved,
+  initialPassenger,
 }: {
   target: InsuranceCandidate | InsurancePolicyRowV1;
   saved: () => void;
+  initialPassenger?: InsurancePassengerInputV1;
 }) {
   const previous = 'version' in target ? target : null;
   const previousId = previous?.id;
@@ -690,7 +692,9 @@ export function InsuranceDraft({
   );
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [personLoading, setPersonLoading] = useState(Boolean(previous));
+  const [personLoading, setPersonLoading] = useState(
+    Boolean(previous && !initialPassenger),
+  );
   const [draft, setDraft] = useState<InsuranceDraftInputV1>({
     intakeId: target.intakeId ?? '',
     customerId: target.customerId ?? '',
@@ -700,6 +704,7 @@ export function InsuranceDraft({
     durationDays: target.durationDays ?? 7,
     notes: previous?.notes ?? '',
     expectedVersion: previous?.version ?? 0,
+    ...(initialPassenger ? { passenger: initialPassenger } : {}),
   });
   const [catalog, setCatalog] = useState<InsuranceProviderCatalog | null>(null);
   useEffect(() => {
@@ -727,7 +732,7 @@ export function InsuranceDraft({
     };
   }, [target.branchId]);
   useEffect(() => {
-    if (!previousId) return;
+    if (!previousId || initialPassenger) return;
     let active = true;
     insuranceRequest<{ data: InsurancePassengerInputV1 }>(
       'policies/' + previousId + '/passenger',
@@ -744,7 +749,7 @@ export function InsuranceDraft({
     return () => {
       active = false;
     };
-  }, [previousId]);
+  }, [previousId, initialPassenger]);
   const country = settings?.config.countries.find(
     (c) => c.providerCountryCode === draft.destinationCode,
   );

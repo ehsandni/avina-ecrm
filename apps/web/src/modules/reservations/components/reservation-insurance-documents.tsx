@@ -80,6 +80,7 @@ export function ReservationInsuranceDocuments({
   const [data, setData] = useState<Summary>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
   const path = sales
     ? `sales/contracts/${encodeURIComponent(id)}/insurance`
     : `reservations/requests/${encodeURIComponent(id)}/insurance`;
@@ -106,7 +107,7 @@ export function ReservationInsuranceDocuments({
       live = false;
       clearInterval(timer);
     };
-  }, [path]);
+  }, [path, revision]);
   async function download(policyId?: string) {
     setBusy(true);
     setError('');
@@ -188,12 +189,16 @@ export function ReservationInsuranceDocuments({
               <strong>{p.passengerName || <>مسافر {index + 1}</>}</strong> ·{' '}
               <bdi>{p.policyNumber ?? 'در انتظار صدور'}</bdi>
               {p.error && <p role="status">{p.error}</p>}
-              {canCorrectInsurance(p.status) && (
-                <InsuranceCorrection
-                  customerId={p.customerId}
-                  passengerName={p.passengerName}
-                />
-              )}
+              {!sales &&
+                data.canPrepare &&
+                p.id &&
+                canCorrectInsurance(p.status) && (
+                  <InsuranceCorrection
+                    policyId={p.id}
+                    passengerName={p.passengerName}
+                    saved={() => setRevision((value) => value + 1)}
+                  />
+                )}
               <Button
                 variant="outline"
                 disabled={!p.ready || busy}
