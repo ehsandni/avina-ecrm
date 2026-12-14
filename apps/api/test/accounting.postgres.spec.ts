@@ -50,6 +50,7 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
   };
   const checker: AuthenticatedActor = { ...maker, userId: checkerId };
   const documentFixtureTests = new Set([
+    'persists a dated EUR reporting equivalent for a USD journal line in an IRR book',
     'issues statements from selected saved articles with immutable snapshots and version guards',
     'imports journal batches atomically with regular validation and command replay',
     'filters document lines before pagination and guards source numbering preview versions',
@@ -212,6 +213,158 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
     await db?.$disconnect();
   });
 
+  it('persists a dated EUR reporting equivalent for a USD journal line in an IRR book', async () => {
+    const parent = await db.accountingAccount.findUniqueOrThrow({
+      where: { id: debitId },
+    });
+    const account = await command('save-account', {
+      code: '1176',
+      title: 'Synthetic dual currency',
+      parentId: parent.parentId,
+      level: 'SUBSIDIARY',
+      nature: 'DEBIT',
+      attributes: { multiCurrency: true },
+    });
+    const data = {
+      bookId,
+      makerId,
+      source: 'Synthetic historical quote',
+      validFrom: new Date('2026-01-04T08:00:00Z'),
+      validTo: new Date('2026-01-04T23:59:59Z'),
+      currencyPolicy: { baseDigits: 0, foreignDigits: 2, rounding: 'AUTO' },
+    };
+    const quote = (currency: string, rate: string, approved: boolean) =>
+      db.accountingFxSnapshot.create({
+        data: {
+          ...data,
+          currency,
+          rate,
+          status: approved ? 'APPROVED' : 'DRAFT',
+          approverId: approved ? checkerId : null,
+        },
+      });
+    const usd = await quote('USD', '840000', true);
+    const eur = await quote('EUR', '960000', true);
+    const pending = await quote('EUR', '990000', false);
+    const otherBook = await service.createBook(
+      {
+        id: randomUUID(),
+        branchId,
+        code: 'FX98',
+        title: 'Synthetic reporting rate isolation',
+        baseCurrency: 'IRR',
+        approvalPolicy: 'DUAL_CONTROL',
+      },
+      maker,
+    );
+    const otherRate = await db.accountingFxSnapshot.create({
+      data: {
+        ...data,
+        bookId: otherBook.id,
+        currency: 'EUR',
+        rate: '960000',
+        status: 'APPROVED',
+        approverId: checkerId,
+      },
+    });
+    const line = {
+      accountId: account.id,
+      description: 'USD purchase',
+      debit: '2100000',
+      credit: '0',
+      currency: 'USD',
+      rate: '840000',
+      fxSnapshotId: usd.id,
+      foreignAmount: '2.5',
+      reportingFxSnapshotId: eur.id,
+      reportingAmount: '99999',
+      reportingRate: '1',
+      reportingCurrency: 'GBP',
+    };
+    const offset = {
+      accountId: creditId,
+      description: 'IRR offset',
+      credit: '2100000',
+      debit: '0',
+    };
+    const doc = {
+      periodId,
+      typeId,
+      documentDate: '2026-01-04',
+      description: 'Reporting equivalent',
+      lines: [line, offset],
+    };
+    const save = (payload: Record<string, unknown>, version?: number) =>
+      command<AccountingJournalV1>('journal-document-save', payload, version);
+    const j = await save(doc);
+    const read = await service.readJournal(bookId, j.id, maker);
+    expect(read).toMatchObject({
+      baseCurrency: 'IRR',
+      debit: '2100000',
+      credit: '2100000',
+    });
+    expect(read.lines[0]).toMatchObject({
+      currency: 'USD',
+      foreignAmount: '2.5',
+      debit: '2100000',
+      reportingFxSnapshotId: eur.id,
+      reportingCurrency: 'EUR',
+      reportingRate: '960000',
+      reportingAmount: '2.19',
+    });
+    expect(read.lines[1]?.reportingAmount).toBeNull();
+    for (const bad of [
+      { ...doc, documentDate: '2026-01-05' },
+      {
+        ...doc,
+        lines: [{ ...line, reportingFxSnapshotId: otherRate.id }, offset],
+      },
+      {
+        ...doc,
+        lines: [{ ...line, reportingFxSnapshotId: pending.id }, offset],
+      },
+      {
+        ...doc,
+        lines: [{ ...line, reportingFxSnapshotId: randomUUID() }, offset],
+      },
+      { ...doc, lines: [line, { ...offset, reportingFxSnapshotId: eur.id }] },
+    ])
+      await expect(save({ ...bad, id: j.id }, j.version)).rejects.toThrow();
+    expect(
+      (await service.readJournal(bookId, j.id, maker)).lines[0]
+        ?.reportingAmount,
+    ).toBe('2.19');
+    const changed = await save(
+      {
+        ...doc,
+        id: j.id,
+        lines: [
+          { ...line, debit: '0', credit: '840000', foreignAmount: '1' },
+          { ...offset, debit: '840000', credit: '0' },
+        ],
+      },
+      j.version,
+    );
+    expect(changed.lines[0]).toMatchObject({
+      credit: '840000',
+      debit: '0',
+      reportingAmount: '0.88',
+    });
+    const cleared = await save(
+      {
+        ...doc,
+        id: j.id,
+        lines: [{ ...line, reportingFxSnapshotId: null }, offset],
+      },
+      changed.version,
+    );
+    expect(cleared.lines[0]).toMatchObject({
+      reportingAmount: null,
+      reportingRate: null,
+      reportingCurrency: null,
+      reportingFxSnapshotId: null,
+    });
+  });
   it('persists observed detail setup, fixed classification length and server-authored notes', async () => {
     const noteId = randomUUID();
     const type = await command<{ id: string; version: number }>(

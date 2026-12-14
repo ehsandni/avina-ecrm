@@ -7622,5 +7622,9 @@
   "فایل PNG آماده شد.": "PNG file ready.",
   "محیط پکیج‌ساز": "Package designer",
   "منو": "Menu",
-  "نام بخش یا ابزار موردنظر را جست‌وجو کنید": "Search for a section or tool"
+  "نام بخش یا ابزار موردنظر را جست‌وجو کنید": "Search for a section or tool",
+  "(نرخ قبلی)": "(previous rate)",
+  "ارز مبنای ردیف": "Line base currency",
+  "نرخ ارز مبنا": "Base currency rate",
+  "نرخ تبدیل ارز (": "Exchange rate ("
 }

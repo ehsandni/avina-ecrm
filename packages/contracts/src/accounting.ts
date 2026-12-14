@@ -257,6 +257,10 @@ export interface AccountingLineV1 extends AccountingDetailIds {
   foreignAmount: string | null;
   rate: string | null;
   fxSnapshotId?: string | null;
+  reportingFxSnapshotId?: string | null;
+  reportingCurrency?: string | null;
+  reportingRate?: string | null;
+  reportingAmount?: string | null;
   attributes: AccountingAttributes;
 }
 export type AccountingJournalStatus =
@@ -339,6 +343,7 @@ export interface AccountingFxSnapshotV1 {
   currencyPolicy?: {
     baseDigits: number;
     foreignDigits: number;
+    foreignRounding?: string;
     rounding: string;
   } | null;
   rate: string;

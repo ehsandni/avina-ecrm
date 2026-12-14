@@ -35,6 +35,10 @@ import {
   voidedSalesReceiptIds,
 } from '../../sales/sales-receipt-void.public';
 import { fiscalYearAttributes } from './accounting.fiscal-year';
+import {
+  resolveJournalReportingAmounts,
+  type JournalReportingLine,
+} from './journal-reporting-currency';
 import { readAccountingJournal } from './accounting-journal-read';
 import { FinanceSourceReferences } from '../source-read/finance-source-references.service';
 import { listFilterAttributes } from './accounting-list-filter';
@@ -3327,6 +3331,14 @@ export class AccountingService {
             currency: l.currency,
             foreignAmount: l.foreignAmount?.toString() ?? null,
             fxSnapshotId: l.fxSnapshotId,
+            ...(l.reportingFxSnapshotId
+              ? {
+                  reportingFxSnapshotId: l.reportingFxSnapshotId,
+                  reportingCurrency: l.reportingCurrency,
+                  reportingRate: l.reportingRate?.toFixed(),
+                  reportingAmount: l.reportingAmount?.toFixed(),
+                }
+              : {}),
             rate: l.rate?.toString() ?? null,
           })),
         })),
@@ -3912,7 +3924,12 @@ export class AccountingService {
         v.invalid('بازه اعتبار نرخ باید زمان UTC معتبر باشد.');
       const referenceRateId = v.uuid(p.referenceRateId, true);
       let currencyPolicy:
-        | { baseDigits: number; foreignDigits: number; rounding: string }
+        | {
+            baseDigits: number;
+            foreignDigits: number;
+            rounding: string;
+            foreignRounding: string;
+          }
         | undefined;
       if (referenceRateId) {
         if (!this.master) v.rule('سرویس اطلاعات پایه ارز در دسترس نیست.');
@@ -3960,6 +3977,9 @@ export class AccountingService {
               ? 0
               : Number(base.data.attributes.decimalDigits),
           foreignDigits: Number(foreign.data.attributes.decimalDigits),
+          foreignRounding: String(
+            foreign.data.attributes.roundingMethod ?? 'AUTO',
+          ),
           rounding: String(base.data.attributes.roundingMethod ?? 'AUTO'),
         };
         const sourceValue = new Prisma.Decimal(String(attrs.rate));
@@ -5812,6 +5832,37 @@ export class AccountingService {
             );
         }
       }
+      const oldReporting = new Map(
+        existing?.lines.map((line) => [line.id, line.reportingFxSnapshotId]),
+      );
+      for (const [index, row] of rows.entries()) {
+        const input = v.object((p.lines as unknown[])[index]);
+        const retained =
+          typeof input.id === 'string'
+            ? oldReporting.get(input.id)
+            : existing?.lines[index]?.accountId === row.accountId
+              ? existing.lines[index]?.reportingFxSnapshotId
+              : null;
+        const requested =
+          input.reportingFxSnapshotId === undefined
+            ? retained
+            : v.uuid(input.reportingFxSnapshotId, true);
+        if (
+          existing?.sourceKey &&
+          !internal &&
+          (requested ?? null) !==
+            (existing.lines[index]?.reportingFxSnapshotId ?? null)
+        )
+          v.rule('ارز مبنای سند مبدأ فقط از جریان اصلی اصلاح می‌شود.');
+        if (requested) row.reportingFxSnapshotId = requested;
+      }
+      await resolveJournalReportingAmounts(
+        tx,
+        bookId,
+        book.baseCurrency,
+        documentDate,
+        rows,
+      );
       const moved = Boolean(
         existing &&
         (existing.periodId !== periodId ||
@@ -6048,6 +6099,34 @@ export class AccountingService {
       );
       for (const journal of journals) {
         this.version(journal.version, versions.get(journal.id));
+        if (
+          journal.documentDate !== documentDate &&
+          (await tx.accountingJournalLine.count({
+            where: {
+              journalId: journal.id,
+              reportingFxSnapshotId: { not: null },
+              OR: [
+                {
+                  reportingFxSnapshot: {
+                    validFrom: {
+                      gte: new Date(
+                        new Date(documentDate).getTime() + 86400000,
+                      ),
+                    },
+                  },
+                },
+                {
+                  reportingFxSnapshot: {
+                    validTo: { lt: new Date(documentDate) },
+                  },
+                },
+              ],
+            },
+          }))
+        )
+          v.rule(
+            'برای جابه‌جایی، نرخ ارز مبنای ردیف را برای تاریخ مقصد انتخاب کنید.',
+          );
         const journalAttributes = v.attributes(journal.attributes);
         if (
           journal.status !== 'DRAFT' ||
@@ -6262,6 +6341,10 @@ export class AccountingService {
                 foreignAmount: row.foreignAmount,
                 rate: row.rate,
                 fxSnapshotId: row.fxSnapshotId,
+                reportingFxSnapshotId: row.reportingFxSnapshotId,
+                reportingCurrency: row.reportingCurrency,
+                reportingRate: row.reportingRate,
+                reportingAmount: row.reportingAmount,
                 attributes: json(row.attributes),
               })),
             },
@@ -6703,6 +6786,36 @@ export class AccountingService {
     }));
     if (!v.totals(rows).balanced)
       v.rule('جمع بدهکار و بستانکار باید برابر و غیرصفر باشد.');
+    if (
+      !journal.reversalOfId &&
+      rows.some((row) => row.reportingFxSnapshotId)
+    ) {
+      const reporting: JournalReportingLine[] = rows
+        .filter((row) => row.reportingFxSnapshotId)
+        .map((row) => ({
+          accountId: row.accountId,
+          debit: row.debit,
+          credit: row.credit,
+          reportingFxSnapshotId: row.reportingFxSnapshotId,
+        }));
+      await resolveJournalReportingAmounts(
+        tx,
+        book.id,
+        book.baseCurrency,
+        journal.documentDate,
+        reporting,
+      );
+      const stored = rows.filter((row) => row.reportingFxSnapshotId);
+      for (const [index, calculated] of reporting.entries()) {
+        const original = stored[index]!;
+        if (
+          original.reportingCurrency !== calculated.reportingCurrency ||
+          original.reportingRate?.toFixed() !== calculated.reportingRate ||
+          original.reportingAmount?.toFixed() !== calculated.reportingAmount
+        )
+          v.rule('معادل ارز مبنای ذخیره‌شده با نرخ مصوب ردیف مطابقت ندارد.');
+      }
+    }
     const warnings: string[] = [];
     const checkedNature = new Set<string>();
     for (const row of rows) {
