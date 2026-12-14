@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-airline-logos-1214';
+  '/package-generator/index.html?v=rubi-mobile-1214';
 
 export function SourcePackageGenerator({
   importData,
@@ -116,7 +116,7 @@ export function SourcePackageGenerator({
       <GeneratorDailyPackagePublisher frame={frame} loaded={loaded} />
       <section
         aria-label="پکیج‌ساز کامل"
-        className="relative min-h-[52rem] overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-[#edf3fa] to-amber-50/70 shadow-xl shadow-primary/10"
+        className="relative lg:min-h-[52rem] overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-[#edf3fa] to-amber-50/70 shadow-xl shadow-primary/10"
       >
         {!loaded ? (
           <div className="absolute inset-0 z-10 grid gap-4 bg-background p-5">
@@ -129,7 +129,8 @@ export function SourcePackageGenerator({
         ) : null}
         <iframe
           ref={frame}
-          className="block h-[calc(100vh-7rem)] min-h-[52rem] w-full border-0"
+          data-package-generator=""
+          className="block h-[calc(100vh-7rem)] lg:min-h-[52rem] w-full border-0"
           onLoad={() => setLoaded(true)}
           referrerPolicy="no-referrer"
           src={sourcePackageGeneratorPath}

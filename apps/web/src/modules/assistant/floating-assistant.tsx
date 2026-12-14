@@ -86,6 +86,7 @@ function AssistantSession() {
   };
   return (
     <div
+      data-assistant-widget
       className={styles.widget}
       dir={english ? 'ltr' : 'rtl'}
       style={drag.widgetStyle}
@@ -165,6 +166,7 @@ function AssistantSession() {
       <button
         ref={launcher}
         type="button"
+        data-mobile-assistant
         className={styles.launcher}
         aria-label={t(open ? c.widgetClose : c.widgetOpen)}
         title={`${t(open ? c.widgetClose : c.widgetOpen)} — ${t(c.widgetMoveHint)}`}
@@ -186,6 +188,9 @@ function AssistantSession() {
         ) : (
           <MessageCircle size={28} aria-hidden="true" />
         )}
+        <span className="hidden" data-assistant-label>
+          {english ? 'Assistant' : 'دستیار'}
+        </span>
       </button>
       <span id={id + '-move-hint'} className={styles.moveHint}>
         {t(c.widgetMoveHint)}

@@ -17,6 +17,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Command,
+  House,
   Languages,
   Menu,
   Moon,
@@ -41,14 +42,13 @@ import {
   groupedNavigationItems,
   isNavigationItemActive,
   MARKETING_SECTION_CHANGE_EVENT,
-  navigationItems,
+  type navigationItems,
   salesSubsections,
 } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { faMessages } from '@/messages/fa';
 import {
   enMessages,
-  englishNavigation,
   englishNavigationGroups,
   englishNavigationTitle,
 } from '@/messages/en';
@@ -60,6 +60,8 @@ import {
 } from '@/modules/legal-entities/components/legal-entity-context';
 import { legalEntityBrand } from '@/modules/legal-entities/model/context';
 import { NotificationCenter } from './notification-center';
+import { useMobileViewport } from './use-mobile-viewport';
+import { searchNavigation } from './navigation-search';
 import { sidebarIcons } from './sidebar-icons';
 import { UserMenu } from './user-menu';
 import { HeaderToday } from './header-today';
@@ -143,7 +145,13 @@ function CompanyScopedContent({ children }: { children: ReactNode }) {
   );
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({
+  compact = false,
+  mobile = false,
+}: {
+  compact?: boolean;
+  mobile?: boolean;
+}) {
   const { language } = useSystemPreferences();
   const { context } = useLegalEntityContext();
   const brand = legalEntityBrand(context?.selection);
@@ -155,7 +163,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
         : context?.selection === 'GHESATI_RO'
           ? 'Ghesati Ro CRM'
           : 'Niyayesh Seir Sahar CRM';
-  return (
+  const link = (
     <Link
       className={cn(
         'min-w-0 rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-950/20 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300',
@@ -179,6 +187,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
       ) : null}
     </Link>
   );
+  return mobile ? <DrawerClose asChild>{link}</DrawerClose> : link;
 }
 
 function Navigation({
@@ -198,6 +207,8 @@ function Navigation({
       items: group.items.filter(
         (item) =>
           canNavigate(item.href) ||
+          (item.href === '/sales' &&
+            salesSubsections.some((section) => canNavigate(section.href))) ||
           (item.href === '/dashboard' && canNavigate(assistantDashboardHref())),
       ),
     }))
@@ -408,50 +419,60 @@ function Navigation({
   );
 }
 
-function SearchDialog() {
+function SearchDialog({ mobile = false }: { mobile?: boolean }) {
   const { language } = useSystemPreferences();
   const english = language === 'en';
   const messages = english ? enMessages : faMessages;
   const canSearchRoute = useRouteAccess();
   const [query, setQuery] = useState('');
   const results = useMemo(
-    () =>
-      navigationItems.filter((item) => {
-        if (!canSearchRoute(item.href)) return false;
-        const title = english ? englishNavigation[item.href].title : item.title;
-        return title
-          .toLocaleLowerCase()
-          .includes(query.trim().toLocaleLowerCase());
-      }),
+    () => searchNavigation(query, english, canSearchRoute),
     [english, query, canSearchRoute],
   );
 
   useEffect(() => {
+    if (mobile) return;
     const handleShortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        document.getElementById('global-search-trigger')?.click();
+        document
+          .getElementById(
+            window.matchMedia('(width < 64rem)').matches
+              ? 'mobile-search-trigger'
+              : 'global-search-trigger',
+          )
+          ?.click();
       }
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, []);
+  }, [mobile]);
 
   return (
     <Dialog>
       <DialogTrigger asChild>
         <button
-          className="flex h-11 w-11 sm:h-10 sm:w-full items-center gap-2 rounded-xl border border-input bg-background px-3 text-sm text-muted-foreground outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring lg:max-w-64"
-          id="global-search-trigger"
+          className={
+            mobile
+              ? 'erp-tool lg:hidden'
+              : 'flex h-10 w-full items-center gap-2 rounded-xl border border-input bg-background px-3 text-sm text-muted-foreground outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring lg:max-w-64'
+          }
+          id={mobile ? 'mobile-search-trigger' : 'global-search-trigger'}
           type="button"
         >
-          <Search aria-hidden="true" className="size-4" />
-          <span className="sr-only sm:not-sr-only sm:truncate">
-            {messages.common.search}
-          </span>
+          <Search aria-hidden="true" className={mobile ? 'size-5' : 'size-4'} />
+          {mobile ? (
+            english ? (
+              'Search'
+            ) : (
+              'جست‌وجو'
+            )
+          ) : (
+            <span className="truncate">{messages.common.search}</span>
+          )}
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="flex flex-col" data-erp-search>
         <DialogTitle>{messages.common.search}</DialogTitle>
         <DialogDescription>{messages.common.searchHint}</DialogDescription>
         <Input
@@ -462,7 +483,12 @@ function SearchDialog() {
           placeholder={messages.common.searchHint}
           value={query}
         />
-        <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">
+        <div className="mt-3 min-h-0 max-h-72 space-y-1 overflow-y-auto">
+          {!results.length && (
+            <p role="status" className="p-3 text-sm text-muted-foreground">
+              {english ? 'No results found' : 'موردی پیدا نشد.'}
+            </p>
+          )}
           {results.map(({ description, href, icon: Icon, title }) => (
             <DialogClose asChild key={href}>
               <Link
@@ -473,13 +499,9 @@ function SearchDialog() {
                   <Icon aria-hidden="true" className="size-4" />
                 </span>
                 <span>
-                  <strong className="block text-sm">
-                    {english ? englishNavigation[href].title : title}
-                  </strong>
+                  <strong className="block text-sm">{title}</strong>
                   <span className="text-xs text-muted-foreground">
-                    {english
-                      ? englishNavigation[href].description
-                      : description}
+                    {description}
                   </span>
                 </span>
               </Link>
@@ -491,7 +513,7 @@ function SearchDialog() {
   );
 }
 
-function HeaderActions() {
+function AppearanceActions() {
   const { language, setLanguage } = useSystemPreferences();
   const router = useRouter();
   const chooseLanguage = (next: 'fa' | 'en') => {
@@ -501,7 +523,7 @@ function HeaderActions() {
   const messages = language === 'en' ? enMessages : faMessages;
   const { theme, toggleTheme } = useTheme();
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-1">
+    <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -545,6 +567,16 @@ function HeaderActions() {
           <Sun aria-hidden="true" className="size-5" />
         )}
       </Button>
+    </>
+  );
+}
+
+function HeaderActions() {
+  return (
+    <div className="flex min-w-0 shrink-0 items-center gap-1">
+      <div className="hidden items-center gap-1 lg:flex">
+        <AppearanceActions />
+      </div>
       <NotificationCenter />
       <UserMenu />
     </div>
@@ -658,6 +690,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const english = language === 'en';
   const messages = english ? enMessages : faMessages;
   const [collapsed, setCollapsed] = useState(false);
+  useMobileViewport();
   return (
     <div className="flex min-h-screen bg-background">
       <aside
@@ -720,45 +753,13 @@ function AppShellContent({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-40 border-b border-blue-100/80 bg-surface/90 shadow-sm shadow-blue-900/5 backdrop-blur-xl dark:border-border">
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-3 py-2 sm:flex sm:min-h-14 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-0">
-            <Drawer>
-              <DrawerTrigger asChild>
-                <Button
-                  aria-label={messages.shell.openNavigation}
-                  className="lg:hidden"
-                  size="icon"
-                  variant="ghost"
-                >
-                  <Menu aria-hidden="true" className="size-5" />
-                </Button>
-              </DrawerTrigger>
-              <DrawerContent className="start-0 end-auto border-e border-s-0">
-                <DialogTitle className="sr-only">
-                  {messages.shell.openNavigation}
-                </DialogTitle>
-                <DialogDescription className="sr-only">
-                  {english
-                    ? 'Main application navigation'
-                    : 'منوی ناوبری اصلی سامانه'}
-                </DialogDescription>
-                <div className="mb-6 flex items-center justify-between">
-                  <Brand />
-                  <DrawerClose asChild>
-                    <Button
-                      aria-label={messages.common.close}
-                      size="icon"
-                      variant="ghost"
-                    >
-                      <ChevronsRight aria-hidden="true" className="size-5" />
-                    </Button>
-                  </DrawerClose>
-                </div>
-                <Navigation mobile />
-              </DrawerContent>
-            </Drawer>
+        <header
+          data-erp-header
+          className="sticky top-0 z-40 border-b border-blue-100/80 bg-surface/90 shadow-sm shadow-blue-900/5 backdrop-blur-xl dark:border-border"
+        >
+          <div className="flex min-h-14 flex-wrap items-center gap-2 px-3 py-1.5 sm:px-6 lg:gap-3 lg:py-0">
             <LegalEntityContextSelector />
-            <div className="min-w-0 flex-1 lg:max-w-64">
+            <div className="hidden min-w-0 flex-1 lg:block lg:max-w-64">
               <SearchDialog />
             </div>
             <FinanceFiscalSelector />
@@ -774,7 +775,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <div className="px-4 pt-3 sm:px-6 lg:px-7">
+        <div data-erp-crumbs className="px-4 pt-3 sm:px-6 lg:px-7">
           <Suspense fallback={<div aria-hidden="true" className="h-4" />}>
             <Breadcrumb />
           </Suspense>
@@ -797,6 +798,91 @@ function AppShellContent({ children }: { children: ReactNode }) {
   );
 }
 
+function MobileTools() {
+  const { language } = useSystemPreferences();
+  const english = language === 'en';
+  const messages = english ? enMessages : faMessages;
+  const allowed = useRouteAccess();
+  const pathname = usePathname();
+  return (
+    <div data-mobile-tools>
+      <nav
+        className="contents lg:hidden"
+        aria-label={english ? 'Quick access' : 'دسترسی سریع'}
+      >
+        <Drawer>
+          <DrawerTrigger asChild>
+            <Button
+              aria-label={messages.shell.openNavigation}
+              className="erp-tool lg:hidden"
+              variant="ghost"
+            >
+              <Menu aria-hidden="true" className="size-5" />
+              {english ? 'Menu' : 'منو'}
+            </Button>
+          </DrawerTrigger>
+          <DrawerContent
+            className="start-0 end-auto border-e border-s-0"
+            data-mobile-menu
+          >
+            <DialogTitle className="sr-only">
+              {messages.shell.openNavigation}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {english
+                ? 'Main application navigation'
+                : 'منوی ناوبری اصلی سامانه'}
+            </DialogDescription>
+            <div className="flex items-center justify-between gap-2">
+              <Brand mobile />
+              <DrawerClose asChild>
+                <Button
+                  aria-label={messages.common.close}
+                  size="icon"
+                  variant="ghost"
+                >
+                  <ChevronsRight aria-hidden="true" className="size-5" />
+                </Button>
+              </DrawerClose>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <div className="grid min-w-0 gap-1">
+                <HeaderRoleLabel />
+                <HeaderToday />
+              </div>
+              <div className="flex">
+                <AppearanceActions />
+              </div>
+            </div>
+            <Navigation mobile />
+            <DrawerClose asChild>
+              <Link
+                href="/status"
+                className="flex min-h-11 items-center gap-2 border-t px-2 text-sm text-muted-foreground"
+              >
+                <Command aria-hidden="true" className="size-4" />
+                {english ? 'System status' : 'وضعیت سامانه'}
+              </Link>
+            </DrawerClose>
+          </DrawerContent>
+        </Drawer>
+        {allowed('/workbench') && (
+          <Link
+            className="erp-tool"
+            href="/workbench"
+            aria-current={pathname === '/workbench' ? 'page' : undefined}
+          >
+            <House aria-hidden="true" className="size-5" />
+            {english ? 'Home' : 'میزکار'}
+          </Link>
+        )}
+        <SearchDialog mobile />
+      </nav>
+      <FloatingAssistant />
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AccessProvider>
@@ -805,7 +891,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <PageBreadcrumbProvider>
             <CallFormProvider>
               <AppShellContent>{children}</AppShellContent>
-              <FloatingAssistant />
+              <MobileTools />
               <TelephonyAttention outboundOnly bothDirections />
             </CallFormProvider>
           </PageBreadcrumbProvider>

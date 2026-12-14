@@ -1,4 +1,5 @@
 'use client';
+import { saveOutputFiles } from '@/lib/mobile-output';
 
 import { useEffect, useState } from 'react';
 import { loadContractPrint } from '@/modules/sales/components/contract-output';
@@ -77,14 +78,12 @@ function ContractPrintLoader({
         } | null;
         throw new Error(body?.message || 'دانلود PDF قرارداد انجام نشد.');
       }
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'contract-' + contractId + '.pdf';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      saveOutputFiles([
+        {
+          name: 'contract-' + contractId + '.pdf',
+          blob: await response.blob(),
+        },
+      ]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'دانلود انجام نشد.');
     } finally {

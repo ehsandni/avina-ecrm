@@ -90,6 +90,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       : variant;
     return (
       <Component
+        data-erp-button={operationIconOnly ? 'icon' : (size ?? 'md')}
         className={cn(
           buttonVariants({
             className: cn(

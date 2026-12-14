@@ -23,6 +23,7 @@ import {
   letterTemplates,
   type Letter,
 } from './letter';
+import { presentMobileOutput } from '@/lib/mobile-output';
 import { letterDownloads, renderLetterPages } from './letter-export';
 
 const today = () =>
@@ -205,6 +206,7 @@ export function OutgoingLetterWorkspace({
     setError('');
     try {
       const outputs = await letterDownloads(letter, body, format);
+      presentMobileOutput(() => outputs);
       setFiles(
         outputs.map(({ blob, name }) => ({
           url: URL.createObjectURL(blob),

@@ -1,3 +1,5 @@
+import { presentMobileOutput } from '@/lib/mobile-output';
+
 type BannerExport = {
   format: 'PNG' | 'PDF';
   width: number;
@@ -18,6 +20,7 @@ type Pdf = {
     height: number,
   ) => void;
   save: (name: string) => void;
+  output: (format: 'blob') => Blob;
 };
 type Libraries = {
   html2canvas?: Capture;
@@ -153,7 +156,12 @@ export async function downloadPackageBanner(
       options.width,
       options.height,
     );
-    pdf.save(name + '.pdf');
+    if (
+      !presentMobileOutput(() => [
+        { name: name + '.pdf', blob: pdf.output('blob') },
+      ])
+    )
+      pdf.save(name + '.pdf');
   } else {
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
@@ -161,6 +169,7 @@ export async function downloadPackageBanner(
         'image/png',
       ),
     );
+    if (presentMobileOutput(() => [{ name: name + '.png', blob }])) return;
     const url = URL.createObjectURL(blob);
     try {
       const link = document.createElement('a');

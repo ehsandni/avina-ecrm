@@ -11,6 +11,8 @@ import {
 } from '@/i18n/language';
 import { loadEnglishUiCatalog, translateUiText } from '@/i18n/translate';
 import './globals.css';
+import './mobile.css';
+import '../../public/package-generator/mobile-output.css';
 
 const metadata: Metadata = {
   title: {
@@ -41,6 +43,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
   colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f3f7fd' },

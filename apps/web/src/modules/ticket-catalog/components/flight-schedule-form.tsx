@@ -817,6 +817,9 @@ export function FlightScheduleForm({
                           : code(segment.destinationAirportId)}
                       </td>
                       <td>
+                        <span className={styles.mobileLabel} aria-hidden="true">
+                          شماره پرواز
+                        </span>
                         <Input
                           dir="ltr"
                           aria-label={`شماره پرواز ${back ? 'برگشت' : 'رفت'}`}
@@ -840,6 +843,9 @@ export function FlightScheduleForm({
                         />
                       </td>
                       <td>
+                        <span className={styles.mobileLabel} aria-hidden="true">
+                          نوع هواپیما
+                        </span>
                         {picker(
                           `schedule-aircraft-${direction}`,
                           `هواپیما ${back ? 'برگشت' : 'رفت'}`,
@@ -856,6 +862,9 @@ export function FlightScheduleForm({
                         )}
                       </td>
                       <td>
+                        <span className={styles.mobileLabel} aria-hidden="true">
+                          ساعت حرکت
+                        </span>
                         <Input
                           aria-label={`ساعت حرکت ${back ? 'برگشت' : 'رفت'}`}
                           type="time"
@@ -870,6 +879,9 @@ export function FlightScheduleForm({
                         />
                       </td>
                       <td>
+                        <span className={styles.mobileLabel} aria-hidden="true">
+                          ساعت رسیدن
+                        </span>
                         <Input
                           aria-label={`ساعت رسیدن ${back ? 'برگشت' : 'رفت'}`}
                           type="time"
@@ -884,6 +896,9 @@ export function FlightScheduleForm({
                         />
                       </td>
                       <td>
+                        <span className={styles.mobileLabel} aria-hidden="true">
+                          روز رسیدن
+                        </span>
                         <select
                           aria-label={`روز رسیدن ${back ? 'برگشت' : 'رفت'}`}
                           value={time.arrivalDayOffset}

@@ -1,3 +1,7 @@
+## ERP-MOBILE-IPHONE-1214 / PC-A
+
+Reserve the ERP Web shell, root viewport and responsive styles, shared navigation, overlays and form controls, mobile route layouts and image export actions, related tests and generated Web inventories on `codex/pc-a-erp-mobile-iphone-1214` from `origin/develop` at `c49c71692`. User authorizes develop merge and ERP publication. Preserve role and branch restrictions, business data, desktop layouts and print outputs. No dependency, schema or API changes.
+
 ## FINANCE-CONTRACT-PROFIT-1214 / PC-A
 
 Reserve the Finance document delivery and read-only contract views and their focused tests. Complete the missing accounting translations and regenerate the inventories required by CI. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.

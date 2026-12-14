@@ -7600,5 +7600,21 @@
   "هتل‌ها و تاریخ اقامت": "Hotels and stay dates",
   "استفاده از همهٔ نرخ‌های بسته": "Use all package rates",
   "قیمت خرید کل اتاق / هر شب": "Whole-room purchase price per night",
-  "بازگشت به بسته‌های ترکیبی": "Back to combined packages"
+  "بازگشت به بسته‌های ترکیبی": "Back to combined packages",
+  "اشتراک همه": "Share all",
+  "اشتراک‌گذاری انجام نشد. برای ذخیرهٔ فایل، دانلود را بزنید.": "Could not share. Tap Download to save the file.",
+  "برای ذخیره در عکس‌ها، انگشتتان را روی تصویر نگه دارید.": "Press and hold the image to save it to Photos.",
+  "پکیج‌ساز و خروجی تصویر": "Package designer and image export",
+  "پیش‌نمایش و خروجی": "Preview and export",
+  "خروجی آماده است": "Export ready",
+  "خروجی آماده شد.": "Export ready.",
+  "در حال بارگذاری عکس‌های قالب…": "Loading template photos…",
+  "ذخیره یا اشتراک‌گذاری": "Save or share",
+  "عکس‌ها بارگذاری نشدند. برای تلاش دوباره طرح را انتخاب کنید.": "Photos could not be loaded. Select the design again to retry.",
+  "عملیات رزرواسیون": "Reservation operations",
+  "فایل آماده شد.": "File ready.",
+  "فایل PNG آماده شد.": "PNG file ready.",
+  "محیط پکیج‌ساز": "Package designer",
+  "منو": "Menu",
+  "نام بخش یا ابزار موردنظر را جست‌وجو کنید": "Search for a section or tool"
 }

@@ -2,6 +2,7 @@
 
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
 import * as React from 'react';
+import { observeVisualViewport, visibleViewport } from './visible-viewport';
 import { createPortal } from 'react-dom';
 
 import { useSystemPreferences } from '@/components/system-preferences-provider';
@@ -178,28 +179,36 @@ export function DatePicker({
     const popover = popoverRef.current;
     if (!trigger || !popover) return;
 
+    const visible = visibleViewport();
     const position = resolveCalendarPopoverPosition(
       {
-        bottom: trigger.bottom,
+        bottom: trigger.bottom - visible.top,
         height: trigger.height,
-        left: trigger.left,
-        top: trigger.top,
+        left: trigger.left - visible.left,
+        top: trigger.top - visible.top,
         width: trigger.width,
       },
       { height: popover.scrollHeight, width: popover.offsetWidth },
-      { height: window.innerHeight, width: window.innerWidth },
+      visible,
     );
-    setPopoverPlacement(position.top < trigger.top ? 'above' : 'below');
+    setPopoverPlacement(
+      position.top + visible.top < trigger.top ? 'above' : 'below',
+    );
     setPopoverPosition({
-      left: position.left,
+      left: position.left + visible.left,
       maxHeight: position.maxHeight,
-      top: position.top,
+      top: position.top + visible.top,
     });
   }, []);
 
   React.useLayoutEffect(() => {
     if (!open) return;
-    if (withinDialog && popoverRef.current?.hasAttribute('popover')) {
+    if (
+      withinDialog &&
+      popoverRef.current?.hasAttribute('popover') &&
+      typeof popoverRef.current.showPopover === 'function' &&
+      !popoverRef.current.matches(':popover-open')
+    ) {
       popoverRef.current.showPopover();
     }
     positionPopover();
@@ -210,7 +219,9 @@ export function DatePicker({
     if (popoverRef.current) observer?.observe(popoverRef.current);
     window.addEventListener('resize', positionPopover);
     window.addEventListener('scroll', positionPopover, true);
+    const stop = observeVisualViewport(positionPopover);
     return () => {
+      stop();
       observer?.disconnect();
       window.removeEventListener('resize', positionPopover);
       window.removeEventListener('scroll', positionPopover, true);
@@ -357,6 +368,7 @@ export function DatePicker({
       {open && typeof document !== 'undefined'
         ? createPortal(
             <div
+              data-erp-picker
               popover={modalHost ? 'manual' : undefined}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {

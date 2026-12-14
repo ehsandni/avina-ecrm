@@ -60,7 +60,8 @@
  };
  for(const [id,p] of Object.entries(layouts)){
   p.installmentLayout=true;p.category='installment';p.width=941;p.height=1672;
-  p.image=INSTALLMENT_ASSETS[id].image;p.clean=INSTALLMENT_ASSETS[id].clean;
+  const source=window.INSTALLMENT_ASSETS?.[id],file='assets/'+id.replace('_','-');
+  p.image=source?.image||file+'-reference.png';p.clean=source?.clean||file+'-clean.png';
   p.slots=p.slots||[];p.fields=Object.fromEntries(p.slots.map(s=>[s.key,s.value]));p.labels={...baseLabels,...(p.labels||{})};
   p.hotels=(p.items||[]).map(v=>({...v}));if(p.cards.some(c=>c.stars))for(const hotel of p.hotels)hotel.stars='5';delete p.items;
   BANNER_TEMPLATES[id]=p;

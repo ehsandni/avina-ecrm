@@ -1,0 +1,159 @@
+.editor-views {
+  display: none;
+}
+@media screen and (max-width: 1023px) {
+  .app-header {
+    min-height: 0;
+    height: auto;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+  }
+  .app-header > div {
+    display: none;
+  }
+  .app-header .mode-tabs {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    width: 100%;
+    margin: 0;
+    gap: 3px;
+    padding: 3px;
+  }
+  .app-header .mode-tabs button,
+  .app-header .editor-views button {
+    min-height: 44px;
+    min-width: 0;
+    padding: 4px 2px;
+    line-height: 1.45;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace) .controls {
+    min-width: 0;
+  }
+  :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace)
+    .controls
+    :is(
+      select,
+      textarea,
+      input:not(
+        [type='checkbox'],
+        [type='radio'],
+        [type='color'],
+        [type='range']
+      )
+    ) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  :is(#packageWorkspace, #bannerWorkspace) .editor-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px 0 6px;
+  }
+  :is(#packageWorkspace, #bannerWorkspace) .editor-nav button {
+    min-height: 44px;
+    padding: 4px 1px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .preview-area > .toolbar {
+    position: static;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 10px;
+  }
+  .preview-area .actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preview-area .actions > button {
+    flex: 1 1 auto;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 6px 9px;
+    white-space: normal;
+  }
+  .preview-area .actions > .actions {
+    width: 100%;
+  }
+  .preview-area > .toolbar h1 {
+    font-size: 17px;
+  }
+  .preview-area > .toolbar p,
+  .preview-area > .tip {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .preview-area :is(#pages, #bannerPages) {
+    min-height: 0;
+  }
+}
+@media screen and (max-width: 680px) {
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .app-header .editor-views {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 5px;
+    width: 100%;
+  }
+  .app-header .editor-views button[aria-pressed='true'] {
+    color: #0c4277;
+    border-color: #9dc6ef;
+    background: #e3f0ff;
+  }
+  :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-editor-view='preview']
+    :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace)
+    > .controls {
+    display: none;
+  }
+  [data-editor-view='edit']
+    :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace)
+    > :is(.preview-area, .sticker-preview) {
+    height: 0;
+    padding-block: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  :is(#packageWorkspace, #bannerWorkspace) .controls {
+    padding: 4px 8px 16px;
+  }
+  :is(#packageWorkspace, #bannerWorkspace) .editor-nav {
+    position: static;
+  }
+  :is(#packageWorkspace, #bannerWorkspace) .editor-group {
+    scroll-margin-top: 122px;
+    min-width: 0;
+  }
+  .preview-area {
+    padding: 8px;
+  }
+  #stickerWorkspace {
+    padding: 8px;
+    gap: 0;
+  }
+  #stickerCanvas {
+    max-width: 100%;
+    height: auto;
+  }
+}
+@media screen and (max-height: 400px) {
+  .app-header {
+    position: static;
+  }
+  :is(#packageWorkspace, #bannerWorkspace) .controls {
+    top: 0;
+    max-height: 100dvh;
+  }
+}
