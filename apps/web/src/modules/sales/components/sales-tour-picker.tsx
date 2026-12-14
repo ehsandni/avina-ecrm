@@ -11,6 +11,41 @@ import { salesApi } from '../api/client';
 import { selectSalesInsurance } from '../model/sales-insurance';
 import { withSalesHotelDates, type SalesFormState } from '../model/sales-form';
 
+export function tourContractServices(
+  tour: TourDepartureV1,
+  hasInsurance: boolean,
+): Pick<
+  SalesFormState,
+  | 'serviceKinds'
+  | 'additionalServices'
+  | 'serviceDirections'
+  | 'passengerTransferDirections'
+> {
+  return {
+    serviceKinds: [
+      'FLIGHT',
+      ...(tour.package.hotelIds.length ? ['HOTEL' as const] : []),
+      ...(hasInsurance ? ['INSURANCE' as const] : []),
+      ...(tour.package.visa ? ['VISA' as const] : []),
+      ...(tour.package.transferOutbound || tour.package.transferReturn
+        ? ['TRANSFER' as const]
+        : []),
+    ],
+    additionalServices: [
+      ...(tour.package.cityTour ? ['CITY_TOUR' as const] : []),
+      ...(tour.package.tourGuide ? ['TOUR_GUIDE' as const] : []),
+    ],
+    passengerTransferDirections: {},
+    serviceDirections: {
+      FLIGHT: tour.returning ? ['OUTBOUND', 'RETURN'] : ['OUTBOUND'],
+      TRANSFER: [
+        ...(tour.package.transferOutbound ? ['OUTBOUND' as const] : []),
+        ...(tour.package.transferReturn ? ['RETURN' as const] : []),
+      ],
+    },
+  };
+}
+
 export function SalesTourPicker({
   state,
   refreshRevision = 0,
@@ -133,26 +168,7 @@ export function SalesTourPicker({
             countries.find((country) => country.id === destinationCountryId)
               ?.attributes.iso2Code ?? '',
           ),
-          serviceKinds: [
-            'FLIGHT',
-            ...(tour.package.hotelIds.length ? ['HOTEL' as const] : []),
-            ...(insurance ? ['INSURANCE' as const] : []),
-            ...(tour.package.visa ? ['VISA' as const] : []),
-            ...(tour.package.transferOutbound || tour.package.transferReturn
-              ? ['TRANSFER' as const]
-              : []),
-          ],
-          additionalServices: [
-            ...(tour.package.cityTour ? ['CITY_TOUR' as const] : []),
-            ...(tour.package.tourGuide ? ['TOUR_GUIDE' as const] : []),
-          ],
-          serviceDirections: {
-            FLIGHT: tour.returning ? ['OUTBOUND', 'RETURN'] : ['OUTBOUND'],
-            TRANSFER: [
-              ...(tour.package.transferOutbound ? ['OUTBOUND' as const] : []),
-              ...(tour.package.transferReturn ? ['RETURN' as const] : []),
-            ],
-          },
+          ...tourContractServices(tour, Boolean(insurance)),
           tripType: tour.returning ? 'ROUND_TRIP' : 'ONE_WAY',
           departureDate: tour.startsOn,
           returnDate: tour.endsOn,

@@ -11379,3 +11379,7 @@ Shared calendar formatting uses English Gregorian month names in headers, month 
 ## HOTEL-SAVE-FEEDBACK-1214 / PC-A
 
 Successful single and multi-range hotel rate saves show their confirmation below the save action.
+
+## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
+
+Sales snapshots verified published package fares by passenger and currency, keeping the final agreement total separately. Unknown old splits are not displayed as first-passenger prices. Tour selection resets stale transfer assignments, and output regressions cover selected transfers, city tour, guide, visa and insurance.
