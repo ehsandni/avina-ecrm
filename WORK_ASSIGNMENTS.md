@@ -14316,3 +14316,7 @@ Scope: rank compatible hotel purchase stays for single-destination package prici
 ## RESERVATION-DATE-BASIS-1214 / PC-A
 
 Scope: Limit the Reservations request queue to contract and travel date filters.
+
+## ARCHIVE-FLIGHT-DELETED-TOUR-1214 / PC-A
+
+Scope: Ignore deleted tour departures when archiving flight offers. Keep live capacity holds and all sales records.

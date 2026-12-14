@@ -203,6 +203,20 @@ describe('published ticket revision', () => {
         actor,
       ),
     ).resolves.toEqual({ data: { ids: [id, secondId] } });
+    expect(tx.ticketPublishedOffer.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          tourOutboundDepartures: {
+            where: { isDeleted: false },
+            select: { id: true },
+          },
+          tourReturnDepartures: {
+            where: { isDeleted: false },
+            select: { id: true },
+          },
+        }),
+      }),
+    );
     expect(tx.ticketPublishedOffer.updateMany).toHaveBeenCalledTimes(1);
     expect(tx.ticketOfferAudit.createMany).toHaveBeenCalledWith({
       data: expect.arrayContaining([
