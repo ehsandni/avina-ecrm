@@ -206,7 +206,7 @@ export class CombinedHotelRatePacksService {
       throw new BadRequestException();
     const rows = await this.db.client.reservationCombinedHotelRatePack.findMany(
       {
-        where: { branchId, ...route },
+        where: { branchId, archivedAt: null, ...route },
         include: cities,
         orderBy: [{ checkIn: 'desc' }, { id: 'asc' }],
         skip: (page - 1) * 50,
@@ -222,7 +222,7 @@ export class CombinedHotelRatePacksService {
   ): Promise<CombinedHotelRatePackV1> {
     const row = await this.db.client.reservationCombinedHotelRatePack.findFirst(
       {
-        where: { id, branchId: { in: actor.branchIds } },
+        where: { id, archivedAt: null, branchId: { in: actor.branchIds } },
         include: cities,
       },
     );
@@ -243,7 +243,12 @@ export class CombinedHotelRatePacksService {
     const date = new Date(departureDay);
     const rows = await this.db.client.reservationCombinedHotelRatePack.findMany(
       {
-        where: { branchId, checkIn: { lte: date }, checkOut: { gte: date } },
+        where: {
+          branchId,
+          archivedAt: null,
+          checkIn: { lte: date },
+          checkOut: { gte: date },
+        },
         include: cities,
         orderBy: [{ checkIn: 'desc' }, { id: 'asc' }],
       },
@@ -296,6 +301,51 @@ export class CombinedHotelRatePacksService {
       }),
     );
     return packs.filter((pack) => pack !== null);
+  }
+
+  async archive(actor: AuthenticatedActor, id: string, raw: unknown) {
+    const expectedVersion = (raw as { expectedVersion?: unknown } | null)
+      ?.expectedVersion;
+    if (
+      typeof expectedVersion !== 'number' ||
+      !Number.isSafeInteger(expectedVersion) ||
+      expectedVersion < 1
+    )
+      throw new BadRequestException();
+
+    return this.db.client.$transaction(async (tx) => {
+      const row = await tx.reservationCombinedHotelRatePack.findFirst({
+        where: { id, branchId: { in: actor.branchIds } },
+        select: { branchId: true, archivedAt: true, version: true },
+      });
+      if (!row) throw new NotFoundException();
+      this.authorize(actor, row.branchId, true);
+      if (row.archivedAt && row.version === expectedVersion + 1) return { id };
+      const updated = await tx.reservationCombinedHotelRatePack.updateMany({
+        where: {
+          id,
+          branchId: row.branchId,
+          archivedAt: null,
+          version: expectedVersion,
+        },
+        data: { archivedAt: new Date(), version: { increment: 1 } },
+      });
+      if (updated.count !== 1)
+        throw new ConflictException(
+          'نسخهٔ بسته تغییر کرده است. بسته را دوباره باز کنید.',
+        );
+      await tx.auditEvent.create({
+        data: {
+          actorUserId: actor.userId,
+          action: 'reservations.combined_hotel_rate_pack.archive',
+          entityType: 'ReservationCombinedHotelRatePack',
+          entityId: id,
+          outcome: 'SUCCESS',
+          metadata: { branchId: row.branchId, version: expectedVersion + 1 },
+        },
+      });
+      return { id };
+    });
   }
 
   async save(actor: AuthenticatedActor, raw: unknown) {
@@ -377,7 +427,7 @@ export class CombinedHotelRatePacksService {
         ),
       )
       .digest('hex');
-    const scope = { id, branchId };
+    const scope = { id, branchId, archivedAt: null };
     const prior = await pack.findFirst({ where: scope });
     if (prior?.fingerprint === fingerprint) return this.detail(actor, id);
     if ((prior?.version ?? 0) !== expectedVersion)
@@ -573,6 +623,16 @@ export class CombinedHotelRatePacksController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     return this.packs.detail(req.actor, id);
+  }
+
+  @Post(':id/archive')
+  @Header('Cache-Control', 'private, no-store')
+  archive(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.packs.archive(req.actor, id, body);
   }
 
   @Post()

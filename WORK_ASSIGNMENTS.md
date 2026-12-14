@@ -14316,3 +14316,7 @@ Scope: rank compatible hotel purchase stays for single-destination package prici
 ## RESERVATION-DATE-BASIS-1214 / PC-A
 
 Scope: Limit the Reservations request queue to contract and travel date filters.
+
+## COMBINED-HOTEL-DIRECTORY-1214 / PC-A
+
+Scope: unified saved hotel package directory and versioned combined package archive. Reserve the additive combined archive migration. Existing pricing references are preserved. Owner authorizes develop merge.

@@ -7,6 +7,7 @@ import {
   ExistingPacksBrowser,
   SavedPackHotelPrices,
 } from './existing-packs-browser';
+import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
 import { savedPack } from './existing-packs.fixture';
 
 const harness = vi.hoisted(() => ({
@@ -23,6 +24,7 @@ const harness = vi.hoisted(() => ({
 vi.mock('react', async (original) => ({
   ...(await original<typeof ReactModule>()),
   useId: () => 'existing-packs-test',
+  useCallback: (callback: unknown) => callback,
   useState: (initial: unknown) => {
     const index = harness.stateIndex++;
     if (!(index in harness.states))
@@ -60,6 +62,7 @@ vi.mock('react', async (original) => ({
 }));
 vi.mock('./controls', () => ({ rateRequest: harness.request }));
 
+let includeCombined = false;
 const callbacks = { onSaved: vi.fn(), onLockChange: vi.fn() };
 function render() {
   harness.stateIndex = 0;
@@ -68,6 +71,7 @@ function render() {
   const tree = ExistingPacksBrowser({
     branchId: 'branch-1',
     revision: 0,
+    includeCombined,
     canWrite: true,
     ...callbacks,
   });
@@ -111,6 +115,7 @@ async function open() {
   );
 }
 beforeEach(() => {
+  includeCombined = false;
   harness.cleanups.forEach((cleanup) => cleanup());
   harness.states = [];
   harness.refs = [];
@@ -131,6 +136,73 @@ beforeEach(() => {
         }
       : savedPack(),
   );
+});
+
+it('finds a combined package by its second destination and archives it from the shared selector', async () => {
+  includeCombined = true;
+  const regular = { ...savedPack(), hotelCount: 2 };
+  const combined = {
+    id: 'combined-1',
+    branchId: 'branch-1',
+    firstCityId: 'city-1',
+    firstCityName: 'First',
+    secondCityId: 'city-2',
+    secondCityName: 'Second',
+    checkIn: regular.checkIn,
+    checkOut: regular.checkOut,
+    currencyCode: 'EUR',
+    version: 3,
+  };
+  harness.request.mockImplementation(async (path: string) => {
+    if (path.startsWith('/packs?')) return { data: [regular], total: 1 };
+    if (path.startsWith('/combined-packs?'))
+      return { data: [combined], hasMore: false };
+    if (path === '/combined-packs/combined-1/archive')
+      return { id: combined.id };
+    throw new Error(path);
+  });
+  render();
+  await vi.waitFor(() => {
+    const city = nodes(render()).find(
+      (item) =>
+        item.type === SearchCombobox &&
+        item.props.label === 'شهر بسته‌های موجود',
+    );
+    expect(city?.props.options).toContainEqual({
+      value: 'city-2',
+      label: 'Second',
+    });
+  });
+  choose('شهر بسته‌های موجود', 'city-2');
+  const selector = nodes(render()).find(
+    (item) =>
+      item.type === SearchCombobox && item.props.label === 'تاریخ بسته‌های شهر',
+  );
+  expect(selector?.props.options).toEqual([
+    { value: combined.id, label: expect.stringContaining('ترکیبی') },
+  ]);
+  choose('تاریخ بسته‌های شهر', combined.id);
+  expect(
+    nodes(render()).find((item) => item.type === CombinedHotelRateEditor)?.props
+      .existingPackId,
+  ).toBe(combined.id);
+  const trash = nodes(render()).find(
+    (item) => item.props['aria-label'] === 'حذف بسته',
+  );
+  expect(trash?.props.disabled).toBe(false);
+  (trash?.props.onClick as () => void)();
+  (button('حذف بسته').props.onClick as () => void)();
+  await vi.waitFor(() => expect(callbacks.onSaved).toHaveBeenCalledOnce());
+  expect(harness.request).toHaveBeenCalledWith(
+    '/combined-packs/combined-1/archive',
+    {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion: 3 }),
+    },
+  );
+  expect(
+    nodes(render()).some((item) => item.type === CombinedHotelRateEditor),
+  ).toBe(false);
 });
 
 it('guards unsaved city/date navigation, preserves the draft and supports explicit discard', async () => {
