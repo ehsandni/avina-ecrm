@@ -520,7 +520,7 @@ export function contractSaleComponents(
           ? [
               {
                 type: 'DISCOUNT' as const,
-                title: 'کمیسیون فروشنده',
+                title: 'کمیسیون فروش',
                 currencyCode,
                 amount: moneyDecimal(commission),
               },

@@ -1,3 +1,7 @@
+## Published package sales commission (PC-A, 2026-12-14)
+
+Sales commission appears under its own name on the contract form and is submitted as a same-currency deduction from the amount payable by the buyer.
+
 ## Antalya banner child airfare (PC-A, 2026-12-14)
 
 Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
@@ -11367,6 +11371,10 @@ The manual room-type dialog uses the shared accessible close icon and removes th
 ## GREGORIAN-MONTHS-1214 - PC-A
 
 Shared calendar formatting uses English Gregorian month names in headers, month lists and selected-date labels across both interface languages. Persian calendar names and the stored dates are preserved.
+
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Successful single and multi-range hotel rate saves show their confirmation below the save action.
 
 ## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
 

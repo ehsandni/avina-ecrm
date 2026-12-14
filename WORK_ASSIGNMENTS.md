@@ -1,3 +1,7 @@
+## CONTRACT-SALES-COMMISSION-1214 / PC-A
+
+Reserve the published package sales commission label, submitted price component title and focused buyer-total regression. User authorizes develop merge.
+
 ## ANTALYA-CHILD-POSTER-1214 / PC-A
 
 Reserve Antalya banner child airfare display, the existing handoff and focused regressions. User authorizes develop merge.
@@ -14248,6 +14252,10 @@ Reserve the manual hotel room-type dialog header and its scoped styles, test and
 ## GREGORIAN-MONTHS-1214 - PC-A
 
 Reserve the shared Web Gregorian date labels, redundant per-picker month overrides, focused calendar checks and generated source inventory if affected. Owner authorizes develop merge. No API, schema or dependency changes.
+
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Scope: Move successful hotel rate package save feedback below the form actions.
 
 ## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
 
