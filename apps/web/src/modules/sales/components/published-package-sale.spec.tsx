@@ -6,6 +6,7 @@ import { PassengerAgeField } from './passenger-age-field';
 import { packageRoomCode } from '@nora/contracts';
 import { emptySalesForm, type SalesFormState } from '../model/sales-form';
 import { PublishedPackageSale } from './published-package-sale';
+import { CombinedPublishedPicker } from './combined-published-picker';
 const hooks = vi.hoisted(() => ({
   states: [] as unknown[],
   index: 0,
@@ -381,10 +382,23 @@ it('synchronizes combined-stay room types and occupants for the selected room on
   };
   render();
   await Promise.resolve();
-  const picker = allElements(render()).find(
-    (n) => n.type === PublishedRoomFares,
+  const tree = canonicalTestTree(
+    CombinedPublishedPicker({
+      catalog: [combined],
+      state,
+      onChange,
+    }),
+  );
+  const choice = allElements(tree).find(
+    (node) => node.props['aria-pressed'] === false,
   )!;
-  (picker.props.onPick as (rate: typeof combined) => void)(combined);
+  (choice.props.onClick as () => void)();
+  render();
+  expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('pub');
+  expect(state.contractPrices).toEqual(combined.prices);
+  expect(
+    allElements(render()).some((node) => node.type === PublishedRoomFares),
+  ).toBe(true);
   expect(state.hotel.additionalStays?.[0]?.rooms?.[0]).toMatchObject({
     roomTypeId: 'second-suite',
     adults: 2,

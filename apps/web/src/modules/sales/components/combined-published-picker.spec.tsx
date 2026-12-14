@@ -66,5 +66,6 @@ it('applies all three hotels and exact consecutive dates with each stay room typ
     />,
   );
   expect(html).toContain('Hotel 2');
-  expect(html).not.toContain('750 EUR');
+  expect(html).toContain('750 €');
+  expect(html).toContain('aria-pressed="true"');
 });

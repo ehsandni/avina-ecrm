@@ -29,6 +29,7 @@ import { PaymentDocuments } from './payment-documents';
 import type { SalesContractDetail } from '@nora/contracts';
 import type { TicketOfferV1 } from '@nora/contracts';
 import { PublishedPackageSale } from './published-package-sale';
+import { hasCombinedTour } from './combined-published-picker';
 import { readPassengerHotelPrices } from '@nora/contracts';
 import { syncHotelChildSelections } from '../model/hotel-child-selection';
 
@@ -2139,20 +2140,22 @@ export function SalesContractForm() {
                       ))}
                     </section>
                   )}
-                {step === 0 && state.serviceKinds.includes('HOTEL') && (
-                  <>
-                    <HotelStayDates state={state} patchState={patchState} />
-                    <AdditionalHotelStays
-                      state={state}
-                      patch={patchState}
-                      hotels={references.hotels}
-                      cities={references.cities}
-                      countries={references.countries}
-                      airlines={references.airlines}
-                      roomTypes={references.roomTypes}
-                    />
-                  </>
-                )}
+                {step === 0 &&
+                  state.serviceKinds.includes('HOTEL') &&
+                  !hasCombinedTour(state) && (
+                    <>
+                      <HotelStayDates state={state} patchState={patchState} />
+                      <AdditionalHotelStays
+                        state={state}
+                        patch={patchState}
+                        hotels={references.hotels}
+                        cities={references.cities}
+                        countries={references.countries}
+                        airlines={references.airlines}
+                        roomTypes={references.roomTypes}
+                      />
+                    </>
+                  )}
                 {step === 0
                   ? detailSteps
                       .filter((key) => key !== 'FLIGHT')

@@ -1,7 +1,10 @@
 'use client';
 import {
   CombinedPublishedPicker,
+  applyCombinedPublishedSale,
   combinedSaleMatchesState,
+  defaultCombinedSale,
+  hasCombinedTour,
 } from './combined-published-picker';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
@@ -16,7 +19,8 @@ import {
   salesOutboundHotelCheckIn,
   type SalesFormState,
 } from '../model/sales-form';
-import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { Input } from '@/components/ui/form-controls';
+import { formatSalesMoney } from '@/components/ui/money-input';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { PublishedRoomFares } from './published-room-fares';
 import { PassengerAgeField } from './passenger-age-field';
@@ -38,6 +42,7 @@ export function PublishedPackageSale({
   const [error, setError] = useState('');
   const [choices, setChoices] = useState<Record<number, string>>({});
   const tourId = state.tour?.id ?? '';
+  const combinedTour = hasCombinedTour(state);
   useEffect(() => {
     let alive = true;
     if (!tourId) return;
@@ -93,17 +98,22 @@ export function PublishedPackageSale({
     };
   }, [tourId, onChange]);
   const rooms = state.hotel.rooms ?? [];
-  const singleHotelRates =
+  const availableRates =
     loadedTourId === tourId
-      ? catalog.filter(
-          (rate) =>
-            combinedSaleMatchesState(rate, state) &&
-            rate.hotelId === state.hotel.hotelId &&
-            rate.checkIn === state.hotel.checkIn &&
-            rate.checkOut === state.hotel.checkOut &&
-            packageRoomIdentity(rate.roomCode),
-        )
+      ? catalog.filter((rate) => !combinedTour || (rate.stays?.length ?? 0) > 1)
       : [];
+  const ratesForRoom = (index: number) =>
+    availableRates.filter(
+      (rate) =>
+        combinedSaleMatchesState(rate, state, index) &&
+        rate.hotelId === state.hotel.hotelId &&
+        rate.checkIn === state.hotel.checkIn &&
+        rate.checkOut === state.hotel.checkOut &&
+        packageRoomIdentity(rate.roomCode),
+    );
+  const combinedRate = defaultCombinedSale(
+    ratesForRoom(0).filter((rate) => rate.stays?.length),
+  );
   const updateRoom = (
     index: number,
     patch: Partial<(typeof rooms)[number]>,
@@ -158,21 +168,17 @@ export function PublishedPackageSale({
       });
     });
   };
-  const matches = rooms.map((room) =>
+  const ratesByRoom = rooms.map((_, index) => ratesForRoom(index));
+  const matches = rooms.map((room, index) =>
     room.childAges.some((a) => a === null)
       ? []
-      : matchingPublishedRooms(
-          loadedTourId === tourId
-            ? catalog.filter((p) => combinedSaleMatchesState(p, state))
-            : [],
-          {
-            ...room,
-            childAges: room.childAges as number[],
-            hotelId: state.hotel.hotelId,
-            checkIn: state.hotel.checkIn,
-            checkOut: state.hotel.checkOut,
-          },
-        ),
+      : matchingPublishedRooms(ratesByRoom[index] ?? [], {
+          ...room,
+          childAges: room.childAges as number[],
+          hotelId: state.hotel.hotelId,
+          checkIn: state.hotel.checkIn,
+          checkOut: state.hotel.checkOut,
+        }),
   );
   const selected = matches.map((rows, index) =>
     rows.length === 1
@@ -243,116 +249,134 @@ export function PublishedPackageSale({
     <section className="grid gap-2 rounded-xl border p-3">
       <h3 className="font-bold">قیمت منتشرشده پکیج</h3>
       <CombinedPublishedPicker
-        catalog={loadedTourId === tourId ? catalog : []}
+        catalog={availableRates}
         state={state}
         onChange={onChange}
+        onSelect={() => setChoices({})}
       />
       {error && <p role="alert">{error}</p>}
-      {singleHotelRates.length > 0 &&
-        rooms.map((room, index) => {
-          const rate = singleHotelRates.find(
-            (row) =>
-              tariffKey(row) ===
-              (choices[index] ??
-                (selected[index] && tariffKey(selected[index]))),
-          );
-          const identity = rate && packageRoomIdentity(rate.roomCode);
-          return (
-            <div
-              key={room.ordinal}
-              className="grid gap-3 rounded-lg border p-3"
-            >
-              <PublishedRoomFares
-                rates={singleHotelRates}
-                current={rate ?? selected[index]}
-                onPick={(picked) => {
-                  const composition = packageRoomIdentity(picked.roomCode);
-                  if (!composition) return;
-                  const previousAges = [...room.childAges];
-                  setChoices((current) => ({
-                    ...current,
-                    [index]: tariffKey(picked),
-                  }));
-                  updateRoom(
-                    index,
-                    {
-                      roomTypeId: composition.roomTypeId,
-                      roomTypeNameSnapshot: picked.roomTypeName,
-                      roomCategory: undefined,
-                      adults: composition.adults,
-                      childAges: composition.childAges.map((band) => {
-                        const index = previousAges.findIndex(
-                          (age) =>
-                            age != null &&
-                            age >= band.min &&
-                            age < band.maxExclusive &&
-                            age < 2 === band.maxExclusive <= 2,
-                        );
-                        if (index >= 0)
-                          return previousAges.splice(index, 1)[0]!;
-                        // Use the tariff band for quoting until passenger details are entered.
-                        return band.maxExclusive <= 2 ? band.min : null;
-                      }),
-                    },
-                    picked,
-                  );
-                }}
-              />
-              {identity?.childAges.map((band, childIndex) =>
-                band.maxExclusive <= 2 ? null : (
-                  <PassengerAgeField
-                    key={childIndex}
-                    label={`سن کودک ${childIndex + 1}`}
-                    allowedAges={Array.from(
-                      { length: band.maxExclusive - band.min },
-                      (_, i) => band.min + i,
-                    )}
-                    value={room.childAges[childIndex] ?? null}
-                    onChange={(age) =>
-                      updateRoom(index, {
-                        childAges: room.childAges.map((old, i) =>
-                          i === childIndex ? age : old,
-                        ),
-                      })
-                    }
-                  />
+      {combinedRate && (
+        <label className="grid w-32 gap-1">
+          تعداد اتاق
+          <Input
+            type="number"
+            min={1}
+            max={50}
+            value={rooms.length}
+            onChange={(event) => {
+              const count = Math.max(
+                1,
+                Math.min(50, Math.trunc(Number(event.target.value)) || 1),
+              );
+              setChoices((current) =>
+                Object.fromEntries(
+                  Object.entries(current).filter(
+                    ([index]) => Number(index) < count,
+                  ),
                 ),
-              )}
-            </div>
-          );
-        })}
-      {!singleHotelRates.length &&
-        matches.map((rows, index) =>
-          rows.length > 1 ? (
-            <NativeSearchSelect
-              key={index}
-              aria-label={`قیمت پکیج اتاق ${index + 1}`}
-              value={choices[index] ?? ''}
-              onChange={(e) =>
-                setChoices({ ...choices, [index]: e.target.value })
-              }
-            >
-              <option value="">انتخاب تعرفه پکیج</option>
-              {rows.map((row) => (
-                <option
-                  key={JSON.stringify([row.publicationId, row.roomCode])}
-                  value={JSON.stringify([row.publicationId, row.roomCode])}
-                >
-                  {row.roomTypeName} ·{' '}
-                  {row.prices
-                    .map((p) => p.amount + ' ' + currencySymbol(p.currencyCode))
-                    .join(' + ')}
-                </option>
-              ))}
-            </NativeSearchSelect>
-          ) : null,
-        )}
+              );
+              onChange((current) =>
+                applyCombinedPublishedSale(current, combinedRate, count),
+              );
+            }}
+          />
+        </label>
+      )}
+      {rooms.map((room, index) => {
+        const roomRates = ratesByRoom[index] ?? [];
+        if (!roomRates.length) return null;
+        const rate = roomRates.find(
+          (row) =>
+            tariffKey(row) ===
+            (choices[index] ?? (selected[index] && tariffKey(selected[index]))),
+        );
+        const identity = rate && packageRoomIdentity(rate.roomCode);
+        return (
+          <div key={room.ordinal} className="grid gap-3 rounded-lg border p-3">
+            {combinedRate && rooms.length > 1 && (
+              <strong>اتاق {room.ordinal}</strong>
+            )}
+            <PublishedRoomFares
+              rates={roomRates}
+              current={rate ?? selected[index]}
+              onPick={(picked) => {
+                const composition = packageRoomIdentity(picked.roomCode);
+                if (!composition) return;
+                const previousAges = [...room.childAges];
+                setChoices((current) => ({
+                  ...current,
+                  [index]: tariffKey(picked),
+                }));
+                updateRoom(
+                  index,
+                  {
+                    roomTypeId: composition.roomTypeId,
+                    roomTypeNameSnapshot: picked.roomTypeName,
+                    roomCategory: undefined,
+                    adults: composition.adults,
+                    childAges: composition.childAges.map((band) => {
+                      const index = previousAges.findIndex(
+                        (age) =>
+                          age != null &&
+                          age >= band.min &&
+                          age < band.maxExclusive &&
+                          age < 2 === band.maxExclusive <= 2,
+                      );
+                      if (index >= 0) return previousAges.splice(index, 1)[0]!;
+                      // Use the tariff band for quoting until passenger details are entered.
+                      return band.maxExclusive <= 2 ? band.min : null;
+                    }),
+                  },
+                  picked,
+                );
+              }}
+            />
+            {identity?.childAges.map((band, childIndex) =>
+              band.maxExclusive <= 2 ? null : (
+                <PassengerAgeField
+                  key={childIndex}
+                  label={`سن کودک ${childIndex + 1}`}
+                  allowedAges={Array.from(
+                    { length: band.maxExclusive - band.min },
+                    (_, i) => band.min + i,
+                  )}
+                  value={room.childAges[childIndex] ?? null}
+                  onChange={(age) =>
+                    updateRoom(index, {
+                      childAges: room.childAges.map((old, i) =>
+                        i === childIndex ? age : old,
+                      ),
+                    })
+                  }
+                />
+              ),
+            )}
+          </div>
+        );
+      })}
       {snapshot ? (
-        snapshot.prices.map((p) => (
-          <p key={p.currencyCode}>
-            {p.amount} {currencySymbol(p.currencyCode)}
-          </p>
-        ))
+        <p
+          className="flex flex-wrap justify-between gap-2 rounded-lg bg-primary/10 p-3 font-semibold"
+          aria-live="polite"
+        >
+          <span>مبلغ کل پکیج</span>
+          <bdi>
+            {snapshot.prices
+              .map(
+                (p) =>
+                  `${formatSalesMoney(p.amount)} ${currencySymbol(p.currencyCode)}`,
+              )
+              .join(' + ')}
+          </bdi>
+        </p>
+      ) : !catalogReady ? (
+        !error && <p role="status">در حال دریافت قیمت‌ها…</p>
+      ) : combinedTour && !availableRates.length ? (
+        <p role="status">
+          برای این نوبت هنوز قیمت فروش ترکیب هتل‌ها منتشر نشده است.
+        </p>
+      ) : combinedTour && !combinedRate ? (
+        <p role="status">انتخاب ترکیب کامل هتل‌ها</p>
       ) : (
         <p>برای ترکیب انتخاب‌شده قیمت منتشرشده موجود نیست.</p>
       )}

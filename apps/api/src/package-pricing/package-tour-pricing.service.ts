@@ -397,7 +397,7 @@ export class PackageTourPricingService {
         draft.combinedPackId ?? draft.batchId ?? '',
       );
       const publication = draft.publications[0];
-      if ((!batch && !draft.combinedPackId) || !publication) continue;
+      if (!publication) continue;
       const combinedQuotes = (Array.isArray(publication.hotelCombinations)
         ? publication.hotelCombinations
         : []) as unknown as CombinedHotelQuoteV1[];

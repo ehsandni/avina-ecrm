@@ -3,6 +3,7 @@ import {
   usesRoomDrivenGuests,
   withRoomDrivenGuests,
 } from '../model/contract-guest-stays';
+import { hasCombinedTour } from './combined-published-picker';
 
 import {
   hotelChildChoices,
@@ -292,7 +293,7 @@ export function ServiceParties({
           ))}
         </section>
       )}
-      {state.serviceKinds.includes('HOTEL') && (
+      {state.serviceKinds.includes('HOTEL') && !hasCombinedTour(state) && (
         <section className="grid gap-3 rounded-xl border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold">هتل و ترکیب هر اتاق</h3>
