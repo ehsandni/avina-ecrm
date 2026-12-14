@@ -1,6 +1,12 @@
 'use client';
 import { WebsiteContractPayments } from './website-contract-payments';
 import { FloatingContractPurchaseDialog } from './floating-contract-purchase-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/overlays';
 import { canSelfServeSalesContract } from '@nora/contracts';
 import { useAccessActor, useRouteAccess } from '@/modules/iam/access-context';
 import { currencySymbol } from '@/lib/currency-symbol';
@@ -361,6 +367,13 @@ export function SalesWorkspace({
   const [total, setTotal] = useState(0);
   const requestVersion = useRef(0);
   const [loading, setLoading] = useState(true);
+  const [draftAction, setDraftAction] = useState<{
+    contract: SalesContractSummary;
+    cancel: boolean;
+  } | null>(null);
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [draftError, setDraftError] = useState('');
+  const draftLock = useRef(false);
   const [error, setError] = useState('');
   const [dashboardError, setDashboardError] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -738,13 +751,54 @@ export function SalesWorkspace({
                     </td>
                     <td className="px-4 py-3 last:pl-5">
                       <div className="grid min-w-96 grid-cols-5 gap-1.5">
-                        <PassengerCorrectionButton
-                          contractId={contract.id}
-                          ownerUserId={contract.ownerUserId}
-                          branchId={contract.branchId}
-                          status={contract.status}
-                          onSaved={() => void load()}
-                        />
+                        {contract.status === 'DRAFT' ? (
+                          <div className="col-span-2 flex gap-1">
+                            {actor &&
+                              ((actor.permissions.includes(
+                                'sales.contracts.create',
+                              ) &&
+                                canSelfServeSalesContract(actor, contract)) ||
+                                (actor.permissions.includes(
+                                  'sales.contracts.confirm',
+                                ) &&
+                                  actor.permissions.includes(
+                                    'sales.reservation_request.create',
+                                  ))) && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setDraftError('');
+                                    setDraftAction({ contract, cancel: false });
+                                  }}
+                                >
+                                  ادامه پیش‌نویس قرارداد
+                                </Button>
+                              )}
+                            {actor?.permissions.includes(
+                              'sales.contracts.cancel',
+                            ) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setDraftError('');
+                                  setDraftAction({ contract, cancel: true });
+                                }}
+                              >
+                                لغو پیش‌نویس
+                              </Button>
+                            )}
+                          </div>
+                        ) : (
+                          <PassengerCorrectionButton
+                            contractId={contract.id}
+                            ownerUserId={contract.ownerUserId}
+                            branchId={contract.branchId}
+                            status={contract.status}
+                            onSaved={() => void load()}
+                          />
+                        )}
                         <Button
                           {...(actor &&
                           canSelfServeSalesContract(actor, contract)
@@ -807,6 +861,59 @@ export function SalesWorkspace({
           onPage={(page) => setQuery((current) => ({ ...current, page }))}
         />
       ) : null}
+      {draftAction && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !draftLock.current) setDraftAction(null);
+          }}
+        >
+          <DialogContent dir="rtl">
+            <DialogTitle>
+              {draftAction.cancel ? 'لغو پیش‌نویس' : 'ادامه پیش‌نویس قرارداد'}
+            </DialogTitle>
+            <DialogDescription>
+              شماره قرارداد: <bdi>{draftAction.contract.contractNumber}</bdi>
+            </DialogDescription>
+            {!draftAction.cancel && (
+              <ContractOutputButton
+                contractId={draftAction.contract.id}
+                ownerUserId={draftAction.contract.ownerUserId}
+                branchId={draftAction.contract.branchId}
+              />
+            )}
+            {draftError && <p role="alert">{draftError}</p>}
+            <Button
+              disabled={draftBusy}
+              onClick={async () => {
+                if (draftLock.current) return;
+                draftLock.current = true;
+                setDraftBusy(true);
+                setDraftError('');
+                try {
+                  const { id, version } = draftAction.contract;
+                  if (draftAction.cancel)
+                    await salesApi.cancel(id, version, 'لغو پیش‌نویس');
+                  else await salesApi.confirm(id, version);
+                  setDraftAction(null);
+                  await load();
+                } catch (reason) {
+                  setDraftError(
+                    reason instanceof Error
+                      ? reason.message
+                      : 'عملیات ناموفق بود.',
+                  );
+                } finally {
+                  draftLock.current = false;
+                  setDraftBusy(false);
+                }
+              }}
+            >
+              {draftAction.cancel ? 'لغو پیش‌نویس' : 'ثبت و ارسال به رزرواسیون'}
+            </Button>
+          </DialogContent>
+        </Dialog>
+      )}
       {purchaseContractId ? (
         <FloatingContractPurchaseDialog
           id={purchaseContractId}
