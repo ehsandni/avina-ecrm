@@ -178,6 +178,10 @@ The shared charter and floating tour reader consumes self-closing worksheet cell
 
 گزینهٔ نشان‌گذاری‌شده در منوی اسناد به «صدور سند دستی» تغییر کرد و از گردش ثبت دستی با نوع سند قابل انتخاب استفاده می‌کند. مشخصات، جدول ردیف‌ها و خلاصهٔ سند در چیدمان فشردهٔ راست‌به‌چپ قرار دارند. دکمهٔ بالای فرم ستون‌های ارزی را نمایش می‌دهد و شمارهٔ سند پس از ذخیره در همین مسیر قابل پیگیری است.
 
+## Tour image permissions (PC-A, 2026-12-14)
+
+Tour managers use branch-scoped image options, upload, attachment validation and preview. Users can attach their own verified image or retain the existing tour attachment. Selecting a tour image does not grant archive or account permissions.
+
 ## Instant tour image upload (PC-A, 2026-12-07)
 
 The tour editor attaches an uploaded PNG or JPEG as soon as the server finishes decoding and re-encoding it. Only the reconstructed image is stored. The upload is audited separately from antivirus, and the general document upload continues to use its existing scan queue.

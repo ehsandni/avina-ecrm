@@ -134,7 +134,7 @@ function masterDataLogoMarker(file: UploadedDocumentFile): string {
   return `master-data-logo-v1:${token.slice(0, 8)}-${token.slice(8, 12)}-${token.slice(12, 16)}-${token.slice(16, 20)}-${token.slice(20)}`;
 }
 
-function masterDataLogoActor(
+function brandDocumentActor(
   actor: AuthenticatedActor,
   ...permissions: AuthenticatedActor['permissions'][number][]
 ): AuthenticatedActor {
@@ -1170,7 +1170,7 @@ export class DocumentsService {
         versionNote,
       },
       file,
-      masterDataLogoActor(actor),
+      brandDocumentActor(actor),
       metadata,
       masterDataLogoScanExemption,
     );
@@ -1267,7 +1267,7 @@ export class DocumentsService {
       throw new ForbiddenException();
     return this.previewFile(
       row.id,
-      masterDataLogoActor(actor, 'documents.file.read'),
+      brandDocumentActor(actor, 'documents.file.read'),
       {},
       row,
     );
@@ -1371,7 +1371,7 @@ export class DocumentsService {
     try {
       return await this.previewFile(
         row.id,
-        masterDataLogoActor(actor, 'documents.file.read'),
+        brandDocumentActor(actor, 'documents.file.read'),
         metadata,
         row,
       );
@@ -1403,7 +1403,7 @@ export class DocumentsService {
       throw new ForbiddenException('لوگوی این رکورد قابل مشاهده نیست.');
     return this.previewFile(
       row.id,
-      masterDataLogoActor(actor, 'documents.file.read'),
+      brandDocumentActor(actor, 'documents.file.read'),
       metadata,
       row,
     );
@@ -1433,7 +1433,7 @@ export class DocumentsService {
         reason: 'حذف یا جایگزینی لوگوی مرجع اطلاعات پایه',
         version: row.version,
       },
-      masterDataLogoActor(actor, 'documents.delete'),
+      brandDocumentActor(actor, 'documents.delete'),
       metadata,
     );
   }
@@ -2204,18 +2204,156 @@ export class DocumentsService {
     }
   }
 
+  private authorizeTourImage(actor: AuthenticatedActor, branchId: string) {
+    if (
+      !actor.branchIds.includes(branchId) ||
+      (!actor.permissions.includes('ticket_catalog.manage') &&
+        !actor.permissions.includes('ticket_catalog.tours.manage'))
+    )
+      throw new ForbiddenException();
+  }
+
+  async tourImageOptions(
+    branchId: string,
+    actor: AuthenticatedActor,
+  ): Promise<DocumentOptionsResponseV1> {
+    this.authorizeTourImage(actor, branchId);
+    const [values, policy] = await Promise.all([
+      this.repository.options([branchId], ['BRAND']),
+      this.configuredUploadPolicy(branchId),
+    ]);
+    const branch = values.branches.find((item) => item.id === branchId);
+    const owner = values.owners.find((item) => item.id === actor.userId);
+    const type = values.documentTypes.find(
+      (item) => item.code === 'BRAND_ASSET_TEMPLATE' && !item.requiresExpiry,
+    );
+    const category = values.categories.find(
+      (item) => item.code === 'BRAND_ASSETS',
+    );
+    if (!branch || !owner || !type || !category)
+      throw new BadRequestException(
+        'امکان بارگذاری تصویر در این شعبه وجود ندارد.',
+      );
+    const allowedMimeTypes = documentMimeTypes(type.allowedMimeTypes).filter(
+      (mime) =>
+        previewableImageMimeTypes.has(mime) &&
+        policy.allowedMimeTypes.has(mime),
+    );
+    return {
+      data: {
+        currentUserId: actor.userId,
+        branches: [branch],
+        owners: [owner],
+        documentTypes: [
+          {
+            id: type.id,
+            code: type.code,
+            name: type.name,
+            domain: type.domain,
+            defaultConfidentiality: type.defaultConfidentiality,
+            allowedMimeTypes,
+            maxFileSizeBytes: Number(type.maxFileSizeBytes),
+            requiresExpiry: type.requiresExpiry,
+          },
+        ],
+        categories: [
+          { id: category.id, code: category.code, name: category.name },
+        ],
+        uploadPolicy: {
+          maxFileSizeBytes: Math.min(
+            TOUR_IMAGE_MAX_BYTES,
+            policy.maxFileSizeBytes,
+          ),
+          allowedMimeTypes,
+          antivirusAvailable: this.scanProcessor.available,
+        },
+      },
+    };
+  }
+
+  private async tourImageForEditor(
+    documentId: string,
+    branchId: string,
+    actor: AuthenticatedActor,
+    attached: boolean,
+  ) {
+    this.authorizeTourImage(actor, branchId);
+    const row = await this.repository.findDetail(documentId, [branchId]);
+    if (
+      !row ||
+      row.branchId !== branchId ||
+      row.archiveStatus !== 'ACTIVE' ||
+      row.documentType.domain !== 'BRAND' ||
+      !['PUBLIC', 'INTERNAL'].includes(row.confidentiality) ||
+      row.confidentialAccessCodeHash ||
+      row.requiresStepUpVerification ||
+      !row.currentVersion ||
+      row.currentVersion.scanStatus !== 'CLEAN' ||
+      !previewableImageMimeTypes.has(row.currentVersion.detectedMimeType) ||
+      Number(row.currentVersion.sizeBytes) < 1 ||
+      Number(row.currentVersion.sizeBytes) > TOUR_IMAGE_MAX_BYTES
+    )
+      return null;
+    if (attached) return row;
+    return row.ownerUserId === actor.userId &&
+      row.confidentiality === 'PUBLIC' &&
+      (await this.repository.isOwnedTourImageVersion(
+        documentId,
+        row.currentVersion.id,
+        actor.userId,
+        branchId,
+      ))
+      ? row
+      : null;
+  }
+
+  async canAttachTourImage(
+    documentId: string,
+    branchId: string,
+    actor: AuthenticatedActor,
+    alreadyAttached: boolean,
+  ) {
+    return Boolean(
+      await this.tourImageForEditor(
+        documentId,
+        branchId,
+        actor,
+        alreadyAttached,
+      ),
+    );
+  }
+
+  /** The Ticket Catalog must verify any existing attachment in its own branch. */
+  async previewTourImage(
+    documentId: string,
+    branchId: string,
+    actor: AuthenticatedActor,
+    attached: boolean,
+  ) {
+    const row = await this.tourImageForEditor(
+      documentId,
+      branchId,
+      actor,
+      attached,
+    );
+    if (!row)
+      throw new ForbiddenException('این تصویر قابل استفاده برای تور نیست.');
+    return this.previewFile(
+      row.id,
+      brandDocumentActor(actor, 'documents.file.read'),
+      {},
+      row,
+      'TOUR_IMAGE_EDITOR',
+    );
+  }
+
   uploadTourImage(
     dto: DocumentUploadDto,
     file: UploadedDocumentFile | undefined,
     actor: AuthenticatedActor,
     metadata: DocumentRequestMetadata,
   ) {
-    this.assertPermission(actor.permissions, 'documents.upload');
-    if (
-      !actor.permissions.includes('ticket_catalog.manage') &&
-      !actor.permissions.includes('ticket_catalog.tours.manage')
-    )
-      throw new ForbiddenException();
+    this.authorizeTourImage(actor, dto.branchId);
     if (!file) throw new BadRequestException('انتخاب فایل الزامی است.');
     if (file.size < 1 || file.size > TOUR_IMAGE_MAX_BYTES)
       throw new BadRequestException('حجم تصویر بیشتر از حد مجاز است.');
@@ -2234,7 +2372,7 @@ export class DocumentsService {
         confidentiality: 'PUBLIC',
       },
       file,
-      actor,
+      brandDocumentActor(actor, 'documents.file.read'),
       metadata,
       sanitizedTourImage,
     );

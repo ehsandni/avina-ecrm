@@ -182,6 +182,10 @@ Reserve the shared tour workbook reader and its synthetic regression on `codex/p
 
 Owner-requested manual journal route, navigation, responsive form layout, and focused UI verification. Scope is the journal editor and row presentation in Web.
 
+## TOUR-IMAGE-PERMISSION-1214 / PC-A
+
+Reserve the tour image upload, preview, attachment authorization and focused Documents and Ticket Catalog regressions. Use branch-scoped image access without adding general document permissions.
+
 ## INSTANT-TOUR-IMAGE-1207 / PC-A
 
 Reserve tour image upload, the bounded Documents image intake and upload audit, and their regressions. From `develop@d4afd5fff`, retain current branch and document access rules and decode and re-encode only tour JPEG/PNG uploads before accepting them. General Documents scan policy and schema are outside scope.

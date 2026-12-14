@@ -3976,6 +3976,8 @@
   "+ کودک": "+ child",
   "انتخاب تعرفه پکیج": "Select a published package rate",
   "برای ترکیب انتخاب‌شده قیمت منتشرشده موجود نیست.": "No published price is available for the selected room composition.",
+  "برای این نوبت هنوز قیمت فروش ترکیب هتل‌ها منتشر نشده است.": "Combined hotel sale prices have not yet been published for this departure.",
+  "مبلغ کل پکیج": "Package total",
   "تخفیف فروشنده": "Salesperson discount",
   "دبل با کودک با تخت": "Double with child with bed",
   "قیمت پکیج اتاق": "Room package price",

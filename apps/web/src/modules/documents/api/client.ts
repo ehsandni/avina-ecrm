@@ -213,6 +213,11 @@ export const documentsApi = {
       }),
     );
   },
+  tourImageOptions(branchId: string) {
+    return request<DocumentOptionsResponseV1>(
+      '/tour-image/options?' + new URLSearchParams({ branchId }),
+    );
+  },
   uploadTourImage(form: FormData) {
     return refreshNotificationsAfter(
       request<DocumentDetailResponseV1>('/tour-image', {
