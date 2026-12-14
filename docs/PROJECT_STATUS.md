@@ -11399,3 +11399,7 @@ Sales snapshots verified published package fares by passenger and currency, keep
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.
+
+## RESERVATION-DATE-BASIS-1214 / PC-A
+
+The Reservations request queue offers contract and travel dates. A dashboard receipt-date filter falls back to contract date in the queue.
