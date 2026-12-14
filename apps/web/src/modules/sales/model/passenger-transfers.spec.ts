@@ -87,7 +87,7 @@ describe('per-person transfer assignments', () => {
   });
 });
 
-it('sends selected city tour and guide as actual services alongside the existing visa assignments', () => {
+it('sends selected city tour and guide as actual services alongside a contract-only visa count', () => {
   const input: SalesFormState = {
     ...state,
     serviceKinds: ['VISA'],
@@ -97,16 +97,12 @@ it('sends selected city tour and guide as actual services alongside the existing
   expect(
     payload.services.map((s) => [s.clientKey, s.kind, s.titleSnapshot]),
   ).toEqual([
-    ['visa', 'VISA', 'خدمات ویزا'],
     ['city-tour', 'OTHER', 'گشت شهری'],
     ['tour-guide', 'OTHER', 'راهنما'],
+    ['visa', 'VISA', 'خدمات ویزا'],
   ]);
   for (const person of payload.passengers)
-    expect(person.serviceClientKeys).toEqual([
-      'visa',
-      'city-tour',
-      'tour-guide',
-    ]);
+    expect(person.serviceClientKeys).toEqual(['city-tour', 'tour-guide']);
   expect(
     salesPayload({ ...input, additionalServices: [] }).services.map(
       (s) => s.clientKey,

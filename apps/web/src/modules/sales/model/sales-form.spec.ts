@@ -469,7 +469,6 @@ describe('sales contract form payload', () => {
       destinationId: '10000000-0000-4000-8000-000000000003',
       departureDate: '2026-10-01',
       serviceKinds: ['VISA', 'HOTEL'],
-      visaReferenceId: 'visa-public-reference',
       hotel: {
         ...emptySalesForm.hotel,
         guestCustomerIds: ['10000000-0000-4000-8000-000000000004'],
@@ -503,7 +502,7 @@ describe('sales contract form payload', () => {
       expect.arrayContaining([
         expect.objectContaining({
           kind: 'VISA',
-          referenceId: 'visa-public-reference',
+          metadata: expect.objectContaining({ applicantCount: 1 }),
         }),
       ]),
     );
@@ -511,7 +510,7 @@ describe('sales contract form payload', () => {
       payload.priceComponents.map(({ currencyCode }) => currencyCode),
     ).toEqual(['IRR', 'USD']);
     expect(payload.payments?.[0]?.dueAt).toMatch(/Z$/);
-    expect(payload.passengers[0]?.serviceClientKeys).toEqual(['visa', 'hotel']);
+    expect(payload.passengers[0]?.serviceClientKeys).toEqual(['hotel']);
   });
   it('counts adults and children as seats while keeping infants in the traveller total', () => {
     const state = {
@@ -710,39 +709,30 @@ it('derives each transfer leg count from selected people, excluding infant seats
   ]);
 });
 
-describe('explicit visa applicants', () => {
+describe('contract-only visa count', () => {
   const state = {
     ...emptySalesForm,
     departureDate: '2026-10-01',
     serviceKinds: ['VISA' as const],
-    visaComposition: { adults: 1, children: 1 },
-    visaChildAges: [6],
-    visaApplicantIds: ['a', 'c'],
+    passengerComposition: { adults: 1, children: 1, infants: 1 },
     passengers: [
       { customerId: 'a', displayName: 'A', birthDate: '1990-01-01' },
-      { customerId: 'b', displayName: 'B', birthDate: '1991-01-01' },
-      { customerId: 'c', displayName: 'C', birthDate: '2020-01-01' },
+      { customerId: 'b', displayName: 'B', birthDate: '2020-01-01' },
+      { customerId: 'c', displayName: 'C', birthDate: '2026-05-01' },
     ],
   };
-  it('assigns visas only to selected identities', () => {
-    const payload = salesPayload(state);
-    expect(payload.passengers.map((p) => p.serviceClientKeys)).toEqual([
-      ['visa'],
-      [],
-      ['visa'],
-    ]);
-    expect(payload.services[0]?.metadata).toMatchObject({
-      applicantAdults: 1,
-      applicantChildren: 1,
-      applicantChildAges: '6',
+
+  it('defaults to all travelers and stores a manually selected subset as a count', () => {
+    expect(salesPayload(state).services[0]?.metadata).toMatchObject({
+      applicantCount: 3,
     });
-  });
-  it('rejects wrong counts, ages and infants instead of assigning arbitrary people', () => {
-    expect(() =>
-      salesPayload({ ...state, visaApplicantIds: ['a', 'b'] }),
-    ).toThrow();
-    expect(() => salesPayload({ ...state, visaChildAges: [5] })).toThrow();
-    expect(() => salesPayload({ ...state, visaApplicantIds: [] })).toThrow();
+    const payload = salesPayload({ ...state, visaApplicantCount: 2 });
+    expect(payload.services[0]?.metadata).toMatchObject({ applicantCount: 2 });
+    expect(payload.passengers.map((p) => p.serviceClientKeys)).toEqual([
+      [],
+      [],
+      [],
+    ]);
   });
 });
 

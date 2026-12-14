@@ -440,6 +440,8 @@
   "محدوده اسناد": "Journal scope",
   "مسیر گزارش": "Report path",
   "نمایش مانده در خط": "Show running balance",
+  "تعداد متقاضیان ویزا": "Number of visa applicants",
+  "تعداد متقاضیان ویزا معتبر نیست.": "Enter a valid number of visa applicants.",
   "ثبت پیش‌نویس": "Save draft",
   "پیش‌نویس قرارداد ثبت شد": "Contract draft saved",
   "لغو پیش‌نویس": "Cancel draft",

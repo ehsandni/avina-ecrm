@@ -1471,6 +1471,7 @@ export class SalesRepository {
                 confirmedAt: new Date(),
               }
             : {}),
+          ...(toStatus === 'CONFIRMED' ? { confirmedAt: new Date() } : {}),
           ...(toStatus === 'CANCELLED' ? { cancelledAt: new Date() } : {}),
           ...(idempotencyKey ? { confirmIdempotencyKey: idempotencyKey } : {}),
           ...(fingerprint ? { confirmRequestFingerprint: fingerprint } : {}),

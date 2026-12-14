@@ -1,7 +1,14 @@
 import type {
   SalesContractDetail,
   SalesReservationRequestV1,
+  SalesServiceInput,
 } from '@nora/contracts';
+
+export function isContractVisaCount(service: SalesServiceInput) {
+  return (
+    service.kind === 'VISA' && service.metadata?.applicantCount !== undefined
+  );
+}
 
 export function reservationSnapshot(
   presented: SalesContractDetail,
@@ -29,20 +36,22 @@ export function reservationSnapshot(
     passengerIds: presented.passengersDetail.map(
       ({ customerId }) => customerId,
     ),
-    serviceSelections: presented.servicesDetail.map((service) =>
-      service.kind === 'BUS' || service.kind === 'TRAIN'
-        ? {
-            ...service,
-            metadata: {
-              ...service.metadata,
-              originId: service.metadata?.originId || presented.originId,
-              destinationId:
-                service.metadata?.destinationId || presented.destinationId,
-              date: service.metadata?.date || presented.departureDate,
-            },
-          }
-        : service,
-    ),
+    serviceSelections: presented.servicesDetail
+      .filter((service) => !isContractVisaCount(service))
+      .map((service) =>
+        service.kind === 'BUS' || service.kind === 'TRAIN'
+          ? {
+              ...service,
+              metadata: {
+                ...service.metadata,
+                originId: service.metadata?.originId || presented.originId,
+                destinationId:
+                  service.metadata?.destinationId || presented.destinationId,
+                date: service.metadata?.date || presented.departureDate,
+              },
+            }
+          : service,
+      ),
     selectedTicketOfferIds: presented.ticketSelections.map(
       ({ offerId }) => offerId,
     ),

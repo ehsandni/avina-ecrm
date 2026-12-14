@@ -876,6 +876,26 @@ it('rejects transfer quantity above non-infant passengers or below zero', () => 
   }
 });
 
+it('validates a contract-only visa count without passenger assignments', () => {
+  const visa = {
+    clientKey: 'visa',
+    kind: 'VISA' as const,
+    titleSnapshot: 'Visa',
+    metadata: { applicantCount: 1 },
+  };
+  const input = { ...draft, services: [...draft.services, visa] };
+  expect(() => validateSalesContract(input)).not.toThrow();
+  expect(() =>
+    validateSalesContract({
+      ...input,
+      services: [
+        ...draft.services,
+        { ...visa, metadata: { applicantCount: 2 } },
+      ],
+    }),
+  ).toThrow();
+});
+
 describe('visa party integrity', () => {
   it('validates the assigned subset independently from all contract passengers', () => {
     const input = {
