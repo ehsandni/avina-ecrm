@@ -282,6 +282,26 @@ export class SalesController {
     );
   }
 
+  @Post('contracts/submit')
+  submit(
+    @Body() input: SalesContractCreateRequest,
+    @Req() request: AuthenticatedRequest,
+    @Headers('x-branch-id') branchId?: string,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-request-id') traceId?: string,
+  ) {
+    return this.service.create(
+      input,
+      request.actor,
+      branchId,
+      idempotencyKey,
+      traceId,
+      undefined,
+      undefined,
+      true,
+    );
+  }
+
   @Get('contracts/:id/finance-summary')
   @Header('Cache-Control', 'private, no-store')
   async financeSummary(

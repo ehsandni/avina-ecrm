@@ -1425,9 +1425,19 @@ export class SalesService {
     traceId?: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
     siteIssuerCode?: LegalEntityCode,
+    sendToReservations = false,
   ) {
     if (!has(actor, 'sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
+    if (
+      sendToReservations &&
+      !canViewRoute(actor.permissions, '/sales/contracts/new') &&
+      !(
+        has(actor, 'sales.contracts.confirm') &&
+        has(actor, 'sales.reservation_request.create')
+      )
+    )
+      throw new ForbiddenException('مجوز تأیید و ارسال رزرو وجود ندارد.');
     assertCreateKey(idempotencyKey);
     domainCall(() => validateSalesContract(input));
     const fingerprint = salesFingerprint(input);
@@ -1527,6 +1537,21 @@ export class SalesService {
       actor,
     );
     await this.customers.assertPassengers(input.passengers, actor);
+    const afterCreate = async (
+      tx: Prisma.TransactionClient,
+      created: SalesContractRow,
+    ) => {
+      await this.queueReservation(
+        created,
+        created.version,
+        undefined,
+        actor,
+        `confirm-${created.id}-${created.version}`,
+        salesFingerprint({ id: created.id, version: created.version }),
+        traceId,
+        tx,
+      );
+    };
     let row: SalesContractRow;
     try {
       row = await this.repository.create(
@@ -1541,6 +1566,7 @@ export class SalesService {
           ...this.context(actor, branchId, traceId),
           ...(legalEntityId ? { legalEntityId } : {}),
         },
+        ...(sendToReservations ? ([afterCreate] as const) : []),
       );
     } catch (error) {
       if (
@@ -2295,13 +2321,51 @@ export class SalesService {
     }
     await this.customers.resolveSnapshot(row.customerId, actor);
     await this.customers.assertPassengers(row.passengers, actor);
+    const snapshot = await this.queueReservation(
+      row,
+      version,
+      reason,
+      actor,
+      idempotencyKey,
+      fingerprint,
+      traceId,
+    );
+    return {
+      ...(await this.detail(
+        id,
+        fullConfirmation
+          ? actor
+          : {
+              ...actor,
+              permissions: [...actor.permissions, 'sales.contracts.read.own'],
+            },
+      )),
+      meta: {
+        ...(snapshot ? { reservationRequest: snapshot } : {}),
+        idempotentReplay: false,
+      },
+    };
+  }
+
+  private async queueReservation(
+    row: SalesContractRow,
+    version: number,
+    reason: string | null | undefined,
+    actor: AuthenticatedActor,
+    idempotencyKey: string,
+    fingerprint: string,
+    traceId?: string,
+    transaction?: Prisma.TransactionClient,
+  ) {
+    const { id } = row;
     const presented = presentSalesContract(row, undefined, this.buyerCrypto);
-    if (this.tickets.currentSelections)
+    if (!transaction && this.tickets.currentSelections)
       presented.ticketSelections = await this.tickets.currentSelections(
         presented.ticketSelections,
         row.branchId,
       );
-    await this.assertPresentedHotelRoomCapacity(presented);
+    // New contracts have passed hotel validation before entering the write transaction.
+    if (!transaction) await this.assertPresentedHotelRoomCapacity(presented);
     const legacyParties = readLegacyServiceParties(presented.servicesDetail);
     const legacyFlight = presented.ticketSelections[0]
       ? legacyParties?.[presented.ticketSelections[0].serviceClientKey]
@@ -2380,6 +2444,7 @@ export class SalesService {
                   ).length,
             ]),
           ),
+          ...(transaction ? ([transaction] as const) : []),
         )
       : { available: true, unavailableOfferIds: [], createdAllocationIds: [] };
     if (!ticketCheck.available)
@@ -2414,33 +2479,23 @@ export class SalesService {
           ? (snapshot as unknown as Prisma.InputJsonValue)
           : undefined,
         requestId,
+        undefined,
+        transaction,
       );
     } catch (cause) {
-      await this.tickets.release(ticketCheck.createdAllocationIds);
+      if (!transaction)
+        await this.tickets.release(ticketCheck.createdAllocationIds);
       throw cause;
     }
     if (!changed) {
-      await this.tickets.release(ticketCheck.createdAllocationIds);
+      if (!transaction)
+        await this.tickets.release(ticketCheck.createdAllocationIds);
       throw new ConflictException({
         code: 'CONCURRENT_MODIFICATION',
         message: 'قرارداد هم‌زمان تغییر کرده است.',
       });
     }
-    return {
-      ...(await this.detail(
-        id,
-        fullConfirmation
-          ? actor
-          : {
-              ...actor,
-              permissions: [...actor.permissions, 'sales.contracts.read.own'],
-            },
-      )),
-      meta: {
-        ...(needsReservation ? { reservationRequest: snapshot } : {}),
-        idempotentReplay: false,
-      },
-    };
+    return needsReservation ? snapshot : undefined;
   }
 
   async requestWebsiteCancellation(

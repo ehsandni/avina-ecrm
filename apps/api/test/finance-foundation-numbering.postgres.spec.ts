@@ -4,7 +4,10 @@ import {
   Prisma,
   type DatabaseClient,
 } from '@nora/database';
-import type { AuthenticatedActor } from '@nora/contracts';
+import type {
+  AuthenticatedActor,
+  SalesContractCreateRequest,
+} from '@nora/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   issueCompanyContractNumber,
@@ -19,6 +22,9 @@ import { FinanceFiscalStorage } from '../src/finance/fiscal-context/finance-fisc
 import { salesContractAccountingSource } from '../src/sales/accounting-workflow.public';
 import { bankContractVisible } from '../src/sales/finance-bank-contract.public';
 import { SalesRepository } from '../src/sales/sales.repository';
+import { SalesService } from '../src/sales/sales.service';
+import { SalesTicketsPublicAdapter } from '../src/sales/sales.adapters';
+import { TicketPublicService } from '../src/ticket-catalog/ticket-public.service';
 
 const url = process.env.FIN_FOUNDATION_TEST_DATABASE_URL;
 describe.skipIf(!url)(
@@ -390,6 +396,141 @@ describe.skipIf(!url)(
           where: { contractId: row.id, action: 'sales.contract.created' },
         }),
       ).toBe(1);
+    });
+    it('rolls back a sold-out submission and queues the replacement once', async () => {
+      const companyId = issuers.get('NIYAYESH_SEIR_SAHAR')!;
+      const staff: AuthenticatedActor = {
+        userId: actor,
+        sessionId: actor,
+        branchIds: [branch],
+        permissions: ['sales.contracts.create'],
+      };
+      const database = { client: db } as never;
+      const sales = new SalesService(
+        new SalesRepository(database),
+        {
+          resolveSnapshot: async () => ({ displayName: 'Synthetic' }),
+          assertPassengers: async () => {},
+        } as never,
+        new SalesTicketsPublicAdapter(
+          new TicketPublicService(database, {} as never),
+        ),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { selected: async () => companyId } as never,
+      );
+      const createOffer = (serviceNumber: string) =>
+        db.ticketPublishedOffer.create({
+          data: {
+            branchId: branch,
+            originId: branch,
+            destinationId: destination,
+            departureAt: new Date('2099-01-01T10:00:00Z'),
+            arrivalAt: new Date('2099-01-01T12:00:00Z'),
+            carrierName: 'Synthetic Air',
+            serviceNumber,
+            cabinClassCode: 'ECONOMY',
+            totalCapacity: 1,
+            createdByUserId: actor,
+            createKey: randomUUID(),
+            fingerprint: 'synthetic',
+          },
+        });
+      const full = await createOffer('QA-FULL');
+      const available = await createOffer('QA-AVAILABLE');
+      await db.ticketOfferCapacityAllocation.create({
+        data: {
+          offerId: full.id,
+          contractId: randomUUID(),
+          direction: 'OUTBOUND',
+          quantity: 1,
+        },
+      });
+      const submit = (offer: typeof full, key: string) => {
+        const input: SalesContractCreateRequest = {
+          customerId: actor,
+          originId: branch,
+          destinationId: destination,
+          departureDate: '2099-01-01',
+          tripType: 'ONE_WAY',
+          passengers: [
+            {
+              customerId: actor,
+              displayNameSnapshot: 'Synthetic',
+              birthDate: '1990-01-01',
+              serviceClientKeys: ['flight'],
+            },
+          ],
+          services: [
+            {
+              clientKey: 'flight',
+              kind: 'FLIGHT',
+              titleSnapshot: 'Synthetic flight',
+            },
+          ],
+          priceComponents: [
+            { type: 'BASE', title: 'Fare', currencyCode: 'IRR', amount: '100' },
+          ],
+          ticketSelections: [
+            {
+              serviceClientKey: 'flight',
+              direction: 'OUTBOUND',
+              offerId: offer.id,
+              originId: offer.originId,
+              destinationId: offer.destinationId,
+              departureAt: offer.departureAt.toISOString(),
+              arrivalAt: offer.arrivalAt.toISOString(),
+              carrierNameSnapshot: offer.carrierName,
+              serviceNumberSnapshot: offer.serviceNumber,
+              cabinClassCode: offer.cabinClassCode,
+            },
+          ],
+        };
+        return sales.create(
+          input,
+          staff,
+          branch,
+          key,
+          undefined,
+          undefined,
+          undefined,
+          true,
+        );
+      };
+      const serials = () =>
+        db.systemNumberingSequence.findMany({ orderBy: { id: 'asc' } });
+      const before = await serials();
+      const failedKey = randomUUID();
+      await expect(submit(full, failedKey)).rejects.toMatchObject({
+        response: { code: 'TICKET_CAPACITY_INSUFFICIENT' },
+      });
+      expect(await sales.submissionStatus(failedKey, staff)).toEqual({
+        data: null,
+      });
+      expect(await serials()).toEqual(before);
+
+      const replacementKey = randomUUID();
+      const result = await submit(available, replacementKey);
+      expect(result.data).toMatchObject({
+        status: 'SENT_TO_RESERVATIONS',
+        reservationStatus: 'QUEUED',
+      });
+      const { id } = result.data;
+      expect((await submit(available, replacementKey)).data.id).toBe(id);
+      expect(
+        await db.salesReservationRequest.count({ where: { contractId: id } }),
+      ).toBe(1);
+      expect(
+        await db.ticketOfferCapacityAllocation.findMany({
+          where: { contractId: id },
+        }),
+      ).toMatchObject([
+        { offerId: available.id, quantity: 1, status: 'ACTIVE' },
+      ]);
     });
   },
 );
