@@ -38,7 +38,7 @@ it('archives only the matching version, preserves the row and makes repeat reque
   };
   const table = {
     findFirst: vi.fn(async () => ({ ...row })),
-    findMany: vi.fn(async (_query: unknown) => []),
+    findMany: vi.fn<(query: unknown) => Promise<never[]>>(async () => []),
     updateMany: vi.fn(async ({ where, data }) => {
       if (row.archivedAt || where.version !== row.version) return { count: 0 };
       row.archivedAt = data.archivedAt;

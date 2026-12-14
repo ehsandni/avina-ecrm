@@ -394,7 +394,7 @@ export function ExistingPacksBrowser({
     onLockChange(true);
     setError('');
     try {
-      const route = isCombinedPack(target) ? '/combined-packs' : '/packs';
+      const route = combined ? '/combined-packs' : '/packs';
       await rateRequest(`${route}/${encodeURIComponent(target.id)}/archive`, {
         method: 'POST',
         body: JSON.stringify({ expectedVersion: target.version }),
