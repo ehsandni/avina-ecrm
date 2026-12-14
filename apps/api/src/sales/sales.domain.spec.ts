@@ -1018,6 +1018,63 @@ describe('room agreed sale prices', () => {
     );
     expect(() => validateSalesContract(priced('-10'))).toThrow();
     expect(() => validateSalesContract(priced('10', 'IRR'))).toThrow();
+
+    const discounted = {
+      ...priced('103.40', 'EUR'),
+      priceComponents: [
+        {
+          type: 'BASE',
+          title: 'Published',
+          currencyCode: 'EUR',
+          amount: '103.40',
+        },
+        {
+          type: 'DISCOUNT',
+          title: 'Seller discount',
+          currencyCode: 'EUR',
+          amount: '20',
+        },
+        {
+          type: 'BASE',
+          title: 'Published',
+          currencyCode: 'IRR',
+          amount: '5200000',
+        },
+        {
+          type: 'DISCOUNT',
+          title: 'Seller discount',
+          currencyCode: 'IRR',
+          amount: '200000',
+        },
+      ] as SalesContractCreateRequest['priceComponents'],
+    };
+    expect(() => validateSalesContract(discounted)).toThrow(
+      'جمع مبالغ اتاق‌ها',
+    );
+    const published = {
+      ...discounted,
+      services: [
+        {
+          ...base.services[0]!,
+          metadata: {
+            packagePublishedSale: JSON.stringify({
+              tourDepartureId: 'tour',
+              prices: [
+                { currencyCode: 'EUR', amount: '103.40' },
+                { currencyCode: 'IRR', amount: '5200000' },
+              ],
+            }),
+          },
+        },
+      ],
+    };
+    expect(() => validateSalesContract(published)).not.toThrow();
+    expect(() =>
+      validateSalesContract({
+        ...published,
+        hotelSelection: priced('103.41', 'EUR').hotelSelection,
+      }),
+    ).toThrow('جمع مبالغ اتاق‌ها');
   });
 });
 
