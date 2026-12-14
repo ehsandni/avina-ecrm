@@ -731,9 +731,20 @@ export function validateSalesContract(
             (totals.get(p.currencyCode) ?? 0n) + moneyUnits(p.amount),
           );
         }
+        // Published room amounts are quoted before contract-level discounts.
+        // The sales service verifies the submitted BASE amounts against the publication.
+        const publishedPackage = input.services.some(
+          (service) =>
+            typeof service.metadata?.packagePublishedSale === 'string' &&
+            Boolean(service.metadata.packagePublishedSale),
+        );
         for (const [code, total] of totals) {
           const contract = input.priceComponents
-            .filter((p) => p.currencyCode === code)
+            .filter(
+              (p) =>
+                p.currencyCode === code &&
+                (!publishedPackage || p.type === 'BASE'),
+            )
             .reduce(
               (n, p) =>
                 n + (p.type === 'DISCOUNT' ? -1n : 1n) * moneyUnits(p.amount),
