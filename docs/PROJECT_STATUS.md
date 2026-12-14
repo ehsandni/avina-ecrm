@@ -1,3 +1,7 @@
+## Published package sales commission (PC-A, 2026-12-14)
+
+Sales commission appears under its own name on the contract form and is submitted as a same-currency deduction from the amount payable by the buyer.
+
 ## Antalya banner child airfare (PC-A, 2026-12-14)
 
 Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
