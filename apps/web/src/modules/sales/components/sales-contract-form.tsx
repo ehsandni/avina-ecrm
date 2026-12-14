@@ -128,6 +128,12 @@ import {
 
 import { SalesPeopleSheet } from './sales-people-sheet';
 import {
+  flightCapacityShortages,
+  insufficientTicketCapacity,
+  readSelectedFlightCapacity,
+  salesFlightCapacityTargets,
+} from '../model/sales-flight-capacity';
+import {
   passengerSlotKeys,
   type SalesPeopleDraft,
 } from '../model/sales-people-sheet';
@@ -150,7 +156,6 @@ import {
   salesHotelCapacityError,
   salesHotelOccupancyQuote,
   hotelOccupancySaleDefaults,
-  salesOfferHasCapacity,
   salesDirections,
   salesTravelDate,
   salesStandaloneDateServiceKeys,
@@ -731,6 +736,58 @@ export function SalesContractForm() {
     ? state
     : hotelOccupancySaleDefaults(state, occupancyRoom, hotelRoomRates);
   const passengerCounts = salesPassengerCounts(state);
+  const capacityTargets = salesFlightCapacityTargets(state);
+  const capacityKey = JSON.stringify(capacityTargets);
+  const [capacityRead, setCapacityRead] = useState<{
+    key: string;
+    revision: number;
+    remaining?: Record<string, number>;
+    failed?: boolean;
+  }>();
+  useEffect(() => {
+    const targets = JSON.parse(capacityKey) as ReturnType<
+      typeof salesFlightCapacityTargets
+    >;
+    if (step !== 0 || !targets.length) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void readSelectedFlightCapacity(targets, controller.signal).then(
+        (remaining) => {
+          if (!controller.signal.aborted)
+            setCapacityRead({
+              key: capacityKey,
+              revision: referenceRefresh.revision,
+              remaining,
+            });
+        },
+        () => {
+          if (!controller.signal.aborted)
+            setCapacityRead({
+              key: capacityKey,
+              revision: referenceRefresh.revision,
+              failed: true,
+            });
+        },
+      );
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [capacityKey, referenceRefresh.revision, step]);
+  const currentCapacityRead =
+    capacityRead?.key === capacityKey &&
+    capacityRead.revision === referenceRefresh.revision
+      ? capacityRead
+      : undefined;
+  const liveCapacity = currentCapacityRead?.remaining;
+  const capacityShortages = flightCapacityShortages(
+    capacityTargets,
+    liveCapacity,
+  );
+  const capacityError = capacityShortages.length > 0;
+  const checkingTicketCapacity =
+    step === 0 && capacityTargets.length > 0 && !currentCapacityRead;
   const hotelCapacityError = salesHotelCapacityError(state, hotelRoomRates);
   const hotelStepError = state.serviceKinds.includes('HOTEL')
     ? salesHotelValidationError(state) || hotelCapacityError
@@ -751,14 +808,6 @@ export function SalesContractForm() {
       [kind]: value,
     };
     const nextCounts = salesPassengerCounts({ ...state, passengerComposition });
-    const outboundAvailable = salesOfferHasCapacity(
-      state.outboundOffer,
-      nextCounts.seated,
-    );
-    const returnAvailable = salesOfferHasCapacity(
-      state.returnOffer,
-      nextCounts.seated,
-    );
     patchState({
       passengerComposition,
       ...(kind === 'children'
@@ -787,22 +836,6 @@ export function SalesContractForm() {
               : repriceStandaloneTicketSelections(state, nextCounts.seated),
           }
         : {}),
-      ...(!outboundAvailable && state.outboundOffer
-        ? {
-            outboundOffer: undefined,
-            returnOffer: undefined,
-            ticket: {
-              ...state.ticket,
-              outboundOfferId: '',
-              returnOfferId: '',
-            },
-          }
-        : !returnAvailable && state.returnOffer
-          ? {
-              returnOffer: undefined,
-              ticket: { ...state.ticket, returnOfferId: '' },
-            }
-          : {}),
     });
   };
   const finalBlockers = (() => {
@@ -882,6 +915,9 @@ export function SalesContractForm() {
     if (step === 0)
       return Boolean(
         passengerStepError === null &&
+        !capacityError &&
+        !checkingTicketCapacity &&
+        !currentCapacityRead?.failed &&
         state.originId &&
         state.originCountryId &&
         state.destinationCountryId &&
@@ -917,9 +953,10 @@ export function SalesContractForm() {
             ))) &&
         (!state.serviceKinds.includes('FLIGHT') ||
           (passengerCounts.seated > 0 &&
-            (state.tour || salesSelectedFlightsReady(state)))) &&
+            (state.tour || salesSelectedFlightsReady(state, liveCapacity)))) &&
         (passengerCounts.infants === 0 || passengerCounts.adults > 0) &&
-        (!state.serviceKinds.includes('FLIGHT') || salesFlightsValid(state)) &&
+        (!state.serviceKinds.includes('FLIGHT') ||
+          salesFlightsValid(state, liveCapacity)) &&
         (!state.serviceKinds.includes('HOTEL') || !hotelStepError) &&
         (!state.serviceKinds.includes('VISA') ||
           Boolean(state.visaReferenceId)) &&
@@ -929,8 +966,12 @@ export function SalesContractForm() {
           Boolean(
             state.tour &&
             (state.legacyContract ||
-              (state.tour.startsOn >= salesFlightToday() &&
-                passengerCounts.seated <= state.tour.remainingCapacity)) &&
+              (state.tour.isActive !== false &&
+                !state.tour.isDeleted &&
+                state.tour.startsOn >= salesFlightToday() &&
+                (liveCapacity
+                  ? capacityTargets.length > 0 && !capacityError
+                  : passengerCounts.seated <= state.tour.remainingCapacity))) &&
             (state.legacyContract ||
               (!state.packageSaleAvailable &&
                 !state.serviceKinds.includes('HOTEL')) ||
@@ -1450,6 +1491,7 @@ export function SalesContractForm() {
               step === 0
                 ? [
                     ...passengerBlockers,
+                    capacityError && insufficientTicketCapacity,
                     ...(state.serviceKinds.includes('HOTEL')
                       ? (state.hotel.rooms ?? []).flatMap((room, i) => [
                           !room.roomTypeId && 'اتاق ' + (i + 1) + ' — نوع اتاق',
@@ -2008,6 +2050,33 @@ export function SalesContractForm() {
                   />
                 )}
                 <PublishedPackageSale state={state} onChange={setState} />
+                {step === 0 && capacityError && (
+                  <div
+                    role="alert"
+                    className="grid gap-1 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                  >
+                    <p className="font-semibold">
+                      {insufficientTicketCapacity}
+                    </p>
+                    {capacityShortages.map(({ direction, remaining }) => (
+                      <p key={direction}>
+                        {direction === 'OUTBOUND' ? 'بلیط رفت' : 'بلیط برگشت'}
+                        {' · '}
+                        <bdi>{remaining.toLocaleString('fa-IR')}</bdi> صندلی
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {checkingTicketCapacity && !capacityError && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    در حال بررسی ظرفیت بلیط…
+                  </p>
+                )}
+                {step === 0 && currentCapacityRead?.failed && (
+                  <p role="alert" className="text-sm text-destructive">
+                    دریافت بلیط‌ها ناموفق بود؛ دسترسی و اتصال را بررسی کنید.
+                  </p>
+                )}
                 {step === 0 &&
                 !state.tour &&
                 state.serviceKinds.includes('FLIGHT') ? (

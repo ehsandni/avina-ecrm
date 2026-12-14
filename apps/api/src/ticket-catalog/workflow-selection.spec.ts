@@ -30,12 +30,16 @@ describe('flight and tour selection without catalogue administration', () => {
       { client: { ticketPublishedOffer: { findMany } } } as never,
       {} as never,
     );
-    await expect(service.search(search, actor)).resolves.toMatchObject({
+    const offerId = '10000000-0000-4000-8000-000000000003';
+    await expect(
+      service.search({ ...search, offerId }, actor),
+    ).resolves.toMatchObject({
       data: [],
     });
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
+          id: offerId,
           branchId: { in: ['branch-1'] },
           status: 'ACTIVE',
           totalCapacity: { gt: 0 },

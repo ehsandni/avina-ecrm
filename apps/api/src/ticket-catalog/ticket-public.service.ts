@@ -886,6 +886,7 @@ export class TicketPublicService {
     )
       throw new ForbiddenException('مجوز بلیت وجود ندارد.');
     const result = Joi.object({
+      offerId: uuid.optional(),
       outboundOfferId: uuid.optional(),
       originId: uuid.required(),
       destinationId: uuid.required(),
@@ -934,6 +935,7 @@ export class TicketPublicService {
     }
     const rows = await this.database.client.ticketPublishedOffer.findMany({
       where: {
+        ...(query.offerId ? { id: query.offerId } : {}),
         branchId: outboundBranch ?? { in: actor.branchIds },
         status: 'ACTIVE',
         OR: [
