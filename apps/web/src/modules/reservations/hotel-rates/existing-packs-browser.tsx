@@ -53,139 +53,173 @@ export function SavedPackHotelPrices({
         return (
           <article
             key={row.hotelId}
-            className="space-y-3 rounded-xl border p-4"
+            className="overflow-hidden rounded-xl border bg-surface"
           >
-            <h3 className="font-bold">{row.hotelName}</h3>
-            <p>
-              {row.brokerName ? `کارگزار: ${row.brokerName} · ` : ''}ارز:{' '}
-              {row.currency}
-            </p>
-            {exact && !manual && !total && (
-              <p>
-                قیمت واقعی ترکیبی، کل اتاق در هر شب است؛ پایه و ضرایب قدیمی روی
-                آن اعمال نمی‌شوند.
-              </p>
-            )}
-            {!exact && (
-              <p>
-                جدول و ضرایب دستی قدیمی کنار گذاشته شده‌اند؛ برای تعیین قیمت
-                معتبر، این بسته را در پنل جدید هتل باز کنید.
-              </p>
-            )}
-            {(total || manual || !exact) && onEdit && (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => onEdit(pack.id)}
-              >
-                {total ? 'ویرایش قیمت توتال' : 'باز کردن پنل ضرایب و قیمت پایه'}
-              </button>
-            )}
-            {exact && !manual && !total && (
-              <label className="flex items-center gap-3">
-                {onlyExact
-                  ? 'پایهٔ سازگاری نرخ قدیمی (نه قیمت ترکیب)'
-                  : 'قیمت پایهٔ هر نفر / هر شب'}
-                <input
-                  aria-label={`قیمت پایهٔ ${row.hotelName}`}
-                  dir="ltr"
-                  className="w-40 rounded border p-2"
-                  inputMode="decimal"
-                  disabled={disabled || onlyExact}
-                  value={row.base}
-                  onChange={(event) =>
-                    onChange({
-                      ...pack,
-                      rows: pack.rows.map((item) =>
-                        item.hotelId === row.hotelId
-                          ? { ...item, base: event.target.value }
-                          : item,
-                      ),
-                    })
-                  }
-                />
-              </label>
-            )}
-            {row.roomRates
-              .filter((room) => room.occupancyRates?.length)
-              .map((room) => (
-                <div key={room.roomTypeId}>
-                  <h4>{room.roomTypeName}</h4>
-                  {room.occupancyRates!.some(
-                    (rate) => rate.amountBasis === 'PERSON_STAY',
-                  ) ? (
-                    <dl
-                      className="flex flex-wrap gap-4"
-                      aria-label="قیمت توتال"
-                    >
-                      {room.occupancyRates!.map((rate) => (
-                        <div key={rate.composition}>
-                          <dt>{rate.composition}</dt>
-                          <dd>
-                            {rate.amount} {currencySymbol(rate.currencyCode)}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  ) : room.occupancyRates!.some(
-                      (rate) => rate.manualPricing,
-                    ) ? (
-                    <div className="overflow-x-auto">
-                      <table aria-label="قیمت‌های دستی ذخیره‌شده">
-                        <thead>
-                          <tr>
-                            <th>ترکیب</th>
-                            <th>قیمت پایه</th>
-                            <th>مبنای قیمت</th>
-                            <th>ضریب</th>
-                            <th>قیمت خرید</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {room.occupancyRates!.map((rate, index) => (
-                            <tr key={index}>
-                              <td>{rate.composition}</td>
-                              <td>{rate.manualPricing?.baseAmount ?? '—'}</td>
-                              <td>
-                                {rate.amountBasis === 'PERSON_NIGHT'
-                                  ? 'هر نفر / هر شب'
-                                  : 'کل اتاق / هر شب'}
-                              </td>
-                              <td>{rate.manualPricing?.coefficient ?? '—'}</td>
-                              <td dir="ltr">
-                                {rate.amount}{' '}
-                                {currencySymbol(rate.currencyCode ?? '')}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <OccupancyRateEditor
-                      disabled={disabled}
-                      rates={room.occupancyRates!}
-                      onChange={(rates) =>
-                        onChange({
-                          ...pack,
-                          rows: pack.rows.map((item) =>
-                            item.hotelId !== row.hotelId
-                              ? item
-                              : {
-                                  ...item,
-                                  roomRates: item.roomRates.map((saved) =>
-                                    saved.roomTypeId === room.roomTypeId
-                                      ? { ...saved, occupancyRates: rates }
-                                      : saved,
-                                  ),
-                                },
-                          ),
-                        })
-                      }
-                    />
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3">
+              <div className="min-w-0">
+                <h3 className="break-words font-bold">
+                  <bdi>{row.hotelName}</bdi>
+                </h3>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <bdi className="rounded-md border bg-surface px-2 py-0.5">
+                    {row.currency}
+                  </bdi>
+                  {row.brokerName && (
+                    <span>
+                      کارگزار: <bdi>{row.brokerName}</bdi>
+                    </span>
                   )}
                 </div>
-              ))}
+              </div>
+              {(total || manual || !exact) && onEdit && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onEdit(pack.id)}
+                >
+                  {total
+                    ? 'ویرایش قیمت توتال'
+                    : 'باز کردن پنل ضرایب و قیمت پایه'}
+                </button>
+              )}
+            </header>
+            <div className="space-y-3 p-3 sm:px-4">
+              {exact && !manual && !total && (
+                <p>
+                  قیمت واقعی ترکیبی، کل اتاق در هر شب است؛ پایه و ضرایب قدیمی
+                  روی آن اعمال نمی‌شوند.
+                </p>
+              )}
+              {!exact && (
+                <p>
+                  جدول و ضرایب دستی قدیمی کنار گذاشته شده‌اند؛ برای تعیین قیمت
+                  معتبر، این بسته را در پنل جدید هتل باز کنید.
+                </p>
+              )}
+              {exact && !manual && !total && (
+                <label className="flex items-center gap-3">
+                  {onlyExact
+                    ? 'پایهٔ سازگاری نرخ قدیمی (نه قیمت ترکیب)'
+                    : 'قیمت پایهٔ هر نفر / هر شب'}
+                  <input
+                    aria-label={`قیمت پایهٔ ${row.hotelName}`}
+                    dir="ltr"
+                    className="w-40 rounded border p-2"
+                    inputMode="decimal"
+                    disabled={disabled || onlyExact}
+                    value={row.base}
+                    onChange={(event) =>
+                      onChange({
+                        ...pack,
+                        rows: pack.rows.map((item) =>
+                          item.hotelId === row.hotelId
+                            ? { ...item, base: event.target.value }
+                            : item,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+              )}
+              {row.roomRates
+                .filter((room) => room.occupancyRates?.length)
+                .map((room) => (
+                  <div
+                    key={room.roomTypeId}
+                    className="grid min-w-0 gap-3 rounded-lg border p-3 lg:grid-cols-[minmax(10rem,1fr)_minmax(0,3fr)] lg:items-start"
+                  >
+                    <h4 className="break-words text-sm font-semibold">
+                      <bdi>{room.roomTypeName}</bdi>
+                    </h4>
+                    {room.occupancyRates!.some(
+                      (rate) => rate.amountBasis === 'PERSON_STAY',
+                    ) ? (
+                      <dl
+                        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2"
+                        aria-label="قیمت توتال"
+                      >
+                        {room.occupancyRates!.map((rate) => (
+                          <div
+                            key={rate.composition}
+                            className="min-w-0 rounded-md bg-muted/50 px-3 py-2"
+                          >
+                            <dt className="break-words text-xs text-muted-foreground">
+                              <bdi>{rate.composition}</bdi>
+                            </dt>
+                            <dd className="mt-1 break-words font-semibold tabular-nums">
+                              <bdi dir="ltr">
+                                {rate.amount}{' '}
+                                {currencySymbol(rate.currencyCode)}
+                              </bdi>
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : room.occupancyRates!.some(
+                        (rate) => rate.manualPricing,
+                      ) ? (
+                      <div className="overflow-x-auto">
+                        <table
+                          className="w-full text-start text-sm [&_td]:px-2 [&_td]:py-2 [&_th]:whitespace-nowrap [&_th]:px-2 [&_th]:py-2 [&_th]:text-start"
+                          aria-label="قیمت‌های دستی ذخیره‌شده"
+                        >
+                          <thead className="bg-muted/50">
+                            <tr>
+                              <th>ترکیب</th>
+                              <th>قیمت پایه</th>
+                              <th>مبنای قیمت</th>
+                              <th>ضریب</th>
+                              <th>قیمت خرید</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {room.occupancyRates!.map((rate, index) => (
+                              <tr key={index} className="border-t">
+                                <td>{rate.composition}</td>
+                                <td>{rate.manualPricing?.baseAmount ?? '—'}</td>
+                                <td>
+                                  {rate.amountBasis === 'PERSON_NIGHT'
+                                    ? 'هر نفر / هر شب'
+                                    : 'کل اتاق / هر شب'}
+                                </td>
+                                <td>
+                                  {rate.manualPricing?.coefficient ?? '—'}
+                                </td>
+                                <td dir="ltr">
+                                  {rate.amount}{' '}
+                                  {currencySymbol(rate.currencyCode ?? '')}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <OccupancyRateEditor
+                        disabled={disabled}
+                        rates={room.occupancyRates!}
+                        onChange={(rates) =>
+                          onChange({
+                            ...pack,
+                            rows: pack.rows.map((item) =>
+                              item.hotelId !== row.hotelId
+                                ? item
+                                : {
+                                    ...item,
+                                    roomRates: item.roomRates.map((saved) =>
+                                      saved.roomTypeId === room.roomTypeId
+                                        ? { ...saved, occupancyRates: rates }
+                                        : saved,
+                                    ),
+                                  },
+                            ),
+                          })
+                        }
+                      />
+                    )}
+                  </div>
+                ))}
+            </div>
           </article>
         );
       })}
@@ -564,19 +598,29 @@ export function ExistingPacksBrowser({
       {detailLoading && <p role="status">در حال دریافت هتل‌های بسته…</p>}
       {opened && (
         <>
-          <p>
-            {opened.cityName} · {opened.checkIn} تا {opened.checkOut} (روز خروج)
-            · نسخهٔ {opened.version.toLocaleString('fa-IR')}
-          </p>
-          <label>
-            جست‌وجو در هتل‌های این بسته
-            <input
-              className="mx-2 rounded border p-2"
-              aria-label="جست‌وجوی هتل‌های بستهٔ موجود"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border bg-muted/40 p-3">
+            <div className="space-y-1">
+              <h3 className="font-bold">
+                <bdi>{opened.cityName}</bdi>
+              </h3>
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <bdi dir="ltr">{opened.checkIn}</bdi> تا{' '}
+                <bdi dir="ltr">{opened.checkOut}</bdi> (روز خروج)
+                <span className="rounded-md border bg-surface px-2 py-0.5">
+                  نسخهٔ {opened.version.toLocaleString('fa-IR')}
+                </span>
+              </p>
+            </div>
+            <label className="grid w-full gap-1 text-sm sm:w-72">
+              جست‌وجو در هتل‌های این بسته
+              <input
+                className="w-full rounded-lg border bg-surface p-2"
+                aria-label="جست‌وجوی هتل‌های بستهٔ موجود"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+          </div>
           <SavedPackHotelPrices
             pack={opened}
             search={search}
