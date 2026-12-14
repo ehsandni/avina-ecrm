@@ -1,11 +1,17 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import type { SalesContractCreateRequest } from '@nora/contracts';
 import { submitOrRecover, type Attempt } from './submission-recovery';
-import { salesApi } from '../api/client';
+import { salesApi, SalesApiError } from '../api/client';
 vi.mock('../api/client', () => ({
   salesApi: { create: vi.fn(), submissionStatus: vi.fn(), detail: vi.fn() },
   SalesApiError: class extends Error {
-    status = 500;
+    constructor(
+      message: string,
+      readonly status: number,
+      readonly code: string,
+    ) {
+      super(message);
+    }
   },
 }));
 const payload: SalesContractCreateRequest = {
@@ -42,8 +48,8 @@ it('reuses the secure fallback UUID and original payload after an unresolved net
     data: { id: 'saved' },
   });
   expect(vi.mocked(salesApi.create).mock.calls).toEqual([
-    [payload, key],
-    [payload, key],
+    [payload, key, true],
+    [payload, key, true],
   ]);
   expect(getRandomValues).toHaveBeenCalledOnce();
 });
@@ -79,4 +85,46 @@ it('refuses a different payload while the previous write remains unresolved', as
     submitOrRecover({ ...payload, customerId: 'different' }, null, memory),
   ).rejects.toThrow();
   expect(salesApi.create).toHaveBeenCalledTimes(1);
+});
+
+it('allows a changed flight to be submitted after a capacity rejection rolled back the first attempt', async () => {
+  const randomUUID = vi
+    .fn()
+    .mockReturnValueOnce('00000000-0000-4000-8000-000000000001')
+    .mockReturnValueOnce('00000000-0000-4000-8000-000000000002');
+  vi.stubGlobal('crypto', { randomUUID, subtle: globalThis.crypto.subtle });
+  const storage = new Map<string, string>();
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  });
+  const memory: { current: Attempt | null } = { current: null };
+  const error = new SalesApiError(
+    'No seats',
+    409,
+    'TICKET_CAPACITY_INSUFFICIENT',
+  );
+  vi.mocked(salesApi.create)
+    .mockRejectedValueOnce(error)
+    .mockResolvedValueOnce({ data: { id: 'saved' } } as never);
+  vi.mocked(salesApi.submissionStatus).mockResolvedValue({ data: null });
+  const scope = 'capacity-retry';
+
+  await expect(submitOrRecover(payload, scope, memory)).rejects.toBe(error);
+  expect(memory.current).toBeNull();
+  expect(storage.size).toBe(0);
+
+  const changed = { ...payload, departureDate: '2026-11-13' };
+  await expect(submitOrRecover(changed, scope, memory)).resolves.toMatchObject({
+    data: { id: 'saved' },
+  });
+  expect(salesApi.create).toHaveBeenLastCalledWith(
+    changed,
+    randomUUID.mock.results[1]?.value,
+    true,
+  );
+  expect(salesApi.submissionStatus).toHaveBeenCalledWith(
+    randomUUID.mock.results[0]?.value,
+  );
 });

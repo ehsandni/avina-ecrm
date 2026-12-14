@@ -2538,6 +2538,7 @@ export class TicketPublicService {
     >,
     counts?: Readonly<Record<string, number>>,
     tourDepartureId?: string,
+    outerTransaction?: Prisma.TransactionClient,
   ) {
     if (
       counts &&
@@ -2581,7 +2582,7 @@ export class TicketPublicService {
     )
       throw new BadRequestException('برای هر جهت فقط یک بلیت قابل رزرو است.');
 
-    return this.database.client.$transaction(async (transaction) => {
+    const reserve = async (transaction: Prisma.TransactionClient) => {
       if (tourDepartureId) {
         await transaction.$queryRaw(
           Prisma.sql`SELECT "id" FROM "TourDeparture" WHERE "id" = ${tourDepartureId}::uuid FOR UPDATE`,
@@ -2796,9 +2797,10 @@ export class TicketPublicService {
             first += tier.seatCount;
           }
           if (consumed + quantity > first)
-            throw new ConflictException(
-              'ظرفیت پله‌های قیمت کافی نیست؛ فهرست را تازه کنید.',
-            );
+            throw new ConflictException({
+              code: 'TICKET_CAPACITY_INSUFFICIENT',
+              message: 'ظرفیت پله‌های قیمت کافی نیست؛ فهرست را تازه کنید.',
+            });
           if (current.passengerCounts && ageFare) {
             const net = (v: Prisma.Decimal) =>
               commissionPercent
@@ -3006,7 +3008,10 @@ export class TicketPublicService {
           data: { status: 'CONSUMED', releasedAt: new Date() },
         });
       return { available: true, unavailableOfferIds: [], createdAllocationIds };
-    });
+    };
+    return outerTransaction
+      ? reserve(outerTransaction)
+      : this.database.client.$transaction(reserve);
   }
 
   async holdTemporary(

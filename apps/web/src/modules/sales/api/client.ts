@@ -131,9 +131,7 @@ export type WebsiteContractPayment = {
 
 export const salesApi = {
   cancellationPolicy: () =>
-    request<{ data: SalesCancellationPolicy | null }>(
-      '/cancellation-policy',
-    ),
+    request<{ data: SalesCancellationPolicy | null }>('/cancellation-policy'),
   websiteContractPayments(contractNumber: string) {
     const query = new URLSearchParams({ contractNumber });
     return request<{ data: WebsiteContractPayment[] }>(
@@ -386,6 +384,7 @@ export const salesApi = {
   async create(
     input: SalesContractCreateRequest,
     idempotencyKey: string = browserRandomUuid(),
+    sendToReservations = false,
   ) {
     const baseUrl = getPublicApiBaseUrl();
     if (!baseUrl) throw new SalesApiError('نشانی API پیکربندی نشده است.', 0);
@@ -396,7 +395,7 @@ export const salesApi = {
     return request<{
       data: SalesContractDetail;
       meta: { idempotentReplay: boolean };
-    }>('/contracts', {
+    }>(sendToReservations ? '/contracts/submit' : '/contracts', {
       method: 'POST',
       headers: {
         'x-branch-id': branchId,

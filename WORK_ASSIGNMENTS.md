@@ -1,3 +1,7 @@
+## CONTRACT-CAPACITY-SUBMISSION-1214 / PC-A
+
+Scope covers atomic new sales contract submission, flight allocation through Ticket Catalog, and recovery after a rejected capacity check. User authorizes develop merge.
+
 ## CONTRACT-STEP-SCROLL-1214 / PC-A
 
 Scope covers scroll positioning when navigating the new sales contract. User authorizes develop merge.

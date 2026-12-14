@@ -44,7 +44,7 @@ export async function submitOrRecover(
   memory.current = attempt;
   if (storageKey) sessionStorage.setItem(storageKey, JSON.stringify(attempt));
   try {
-    return await salesApi.create(payload, attempt.key);
+    return await salesApi.create(payload, attempt.key, true);
   } catch (error) {
     if (
       error instanceof SalesApiError &&
@@ -57,6 +57,16 @@ export async function submitOrRecover(
       throw error;
     }
     const saved = await salesApi.submissionStatus(attempt.key);
+    if (
+      !saved.data &&
+      error instanceof SalesApiError &&
+      error.code === 'TICKET_CAPACITY_INSUFFICIENT'
+    ) {
+      // The combined submission rolled back. The seller may change the offer and retry.
+      memory.current = null;
+      if (storageKey) sessionStorage.removeItem(storageKey);
+      throw error;
+    }
     if (!saved.data)
       throw new Error(
         'نتیجه ثبت این درخواست هنوز روی سرور دیده نمی‌شود. برای بررسی دوباره، همان فرم را بدون تغییر نگه دارید.',

@@ -1,3 +1,7 @@
+## Atomic sales contract submission (PC-A, 2026-12-14)
+
+The new contract form commits the contract, number, flight allocation and reservation request together. After a capacity rejection, sellers can choose another flight and retry. The draft and confirm endpoints remain available for existing workflows.
+
 ## New contract step positioning (PC-A, 2026-12-14)
 
 Moving between new sales contract steps resets the viewport to the top of the form page.
