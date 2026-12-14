@@ -388,8 +388,10 @@ export class HotelRatePacksService {
       .map((row) => ({
         hotelId: row.hotelId,
         hotelName: row.hotelName,
-        brokerId: row.brokerId,
-        registeredBrokerId: row.registeredBrokerId,
+        ...hotelRateBrokerFields(
+          hotelRateBrokerId(row),
+          row.registeredBrokerId ? 'BROKER' : 'ORGANIZATION',
+        ),
         brokerName: row.brokerName,
         base: row.base.toString(),
         currency: row.currency as PreparedRows[number]['currency'],

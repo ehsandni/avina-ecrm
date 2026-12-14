@@ -275,13 +275,11 @@ it('advances the selected period for manual and Excel saves without removing oth
     } as unknown as DatabaseService,
     {
       cityReference: vi.fn(),
-      hotelRatePackReference: vi
-        .fn()
-        .mockResolvedValue({
-          hotelName: 'Updated hotel',
-          brokerName: 'Broker',
-          brokerSource: 'BROKER',
-        }),
+      hotelRatePackReference: vi.fn().mockResolvedValue({
+        hotelName: 'Updated hotel',
+        brokerName: 'Broker',
+        brokerSource: 'BROKER',
+      }),
     } as unknown as MasterTravelDirectory,
   );
   const revised = { ...data, rows: [{ ...hotel, base: '333.00' }] };
