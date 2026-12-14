@@ -1,5 +1,7 @@
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
+PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.
+
 PC-A releases the reservation operation dialog focus and regression test, general-base-currency mobile controls, internal correspondence and assistant guide links for integration with #2174. No financial or document processing changes.
 
 Ready for integration. The Sales contract list, selected reservation operations and narrow action layouts now support populated records. No permission, transaction or data changes. The user requests a develop merge and rollout of the mobile corrections.

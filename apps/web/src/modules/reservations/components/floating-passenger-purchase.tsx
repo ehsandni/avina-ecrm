@@ -19,7 +19,7 @@ import {
   ReservationCurrencySelect,
 } from './reservation-currencies';
 import type { Option } from '../hotel-rates/controls';
-import records from './reservation-records.module.css';
+import records from '@/components/travel/responsive-records.module.css';
 
 type Row = NonNullable<
   ReservationServicePurchaseInputV1['totalPassengerPrices']

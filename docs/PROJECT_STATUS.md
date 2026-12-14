@@ -1,5 +1,7 @@
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 
+Reservation attachments wrap long file names. The shared travel record layout shows passenger correction history with labelled before and after values. The same view is used in Sales and Reservations. Protected values remain masked.
+
 Sales shows labelled contract cards with separate action buttons on phones. Reservations shows a compact summary with all fields available on expansion and a direct link to the selected contract's operations. Passenger edits, room assignments, receipt history and purchase prices use labelled fields. The shared document preview fits the available width and supports zoom. The original HTML, PDF output and permission checks are unchanged.
 
 Responsive checks use populated fixtures in WebKit and Chrome, including narrow windows, landscape layouts and desktop widths. The update also covers compact filters, date pickers, customer entry, accounting tabs and workbench controls.

@@ -126,4 +126,9 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
+
+  /* Keep the old and new dates intact, even inside a narrow history panel. */
+  .records > table > tbody > tr.comparison {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
 }

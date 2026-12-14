@@ -14,7 +14,7 @@ import { Alert } from '@/components/ui/surfaces';
 import { customersApi } from '@/modules/customers/api/client';
 import { masterDataApi } from '@/modules/master-data/api/client';
 import { salesApi } from '@/modules/sales/api/client';
-import records from './reservation-records.module.css';
+import records from '@/components/travel/responsive-records.module.css';
 
 const receiptColumns = [
   ['method', 'نوع عملیات دریافتی'],

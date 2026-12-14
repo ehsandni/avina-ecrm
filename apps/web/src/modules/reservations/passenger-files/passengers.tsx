@@ -16,7 +16,7 @@ import {
   type PassengerName,
   type PassengersResponse,
 } from './client';
-import records from '../components/reservation-records.module.css';
+import records from '@/components/travel/responsive-records.module.css';
 import styles from './passengers.module.css';
 
 const columns = {

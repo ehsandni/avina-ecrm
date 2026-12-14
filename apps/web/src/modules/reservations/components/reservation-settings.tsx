@@ -3,7 +3,7 @@ import {
   sharedHotelDrafts,
   saveHotelQuotationSequence,
 } from '../model/shared-hotel-supplier-editor';
-import records from './reservation-records.module.css';
+import records from '@/components/travel/responsive-records.module.css';
 import { HotelRoomQuotationEditor } from './hotel-room-quotation-editor';
 import { hotelFormScope } from '../model/hotel-form-scope';
 import { reservationHasTransfer, reservationHotelStays } from '@nora/contracts';

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import records from './reservation-records.module.css';
+import records from '@/components/travel/responsive-records.module.css';
 import {
   type SalesContractAmendmentV1,
   type SalesMoney,
