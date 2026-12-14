@@ -45,6 +45,18 @@ describe('finance Money and rounding', () => {
     );
   });
 
+  it('rounds a nonzero fraction away from zero only for the UP currency policy', () => {
+    for (const [input, expected] of [
+      ['1.001', '1.01'],
+      ['-1.001', '-1.01'],
+      ['0', '0'],
+      ['20.00', '20'],
+    ] as const)
+      expect(DecimalValue.parse(input).round(2, 'UP').toString()).toBe(
+        expected,
+      );
+  });
+
   it('uses proposed per-currency policy while keeping toman presentation-only', () => {
     expect(
       Money.from({ amount: '10.5', currencyCode: 'IRR' }).round().toContract(),

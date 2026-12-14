@@ -1,3 +1,8 @@
+import {
+  generalBaseFields,
+  isGeneralBaseKind,
+  type GeneralBaseField,
+} from '@nora/contracts';
 import { DocumentsService } from '../../documents/documents.service';
 import {
   dailyCommand,
@@ -275,6 +280,7 @@ const resetApprovalAttributes = (value: unknown) =>
     'warnings',
   ]);
 const kinds = [
+  ...Object.keys(generalBaseFields),
   ...treasuryConfigKinds,
   'coding-standards',
   'accounting-list-filters',
@@ -3882,12 +3888,15 @@ export class AccountingService {
       });
     }
     if (action === 'save-fx') {
-      const currency = v.text(p.currency, 3, true),
-        rate = v.decimal(p.rate)!;
+      const currency = v.text(p.currency, 3, true);
+      let rate =
+        p.referenceRateId && p.useReferenceRate === true
+          ? null
+          : v.decimalAtScale(p.rate, 18);
       if (
         !/^[A-Z]{3}$/.test(currency) ||
         currency === book.baseCurrency ||
-        rate === '0'
+        (rate !== null && !new Prisma.Decimal(rate).gt(0))
       )
         v.invalid('ارز و نرخ مثبت معتبر انتخاب کنید.');
       const validFrom = v.text(p.validFrom, 30, true),
@@ -3898,17 +3907,81 @@ export class AccountingService {
         !validTo.endsWith('Z') ||
         !Number.isFinite(Date.parse(validFrom)) ||
         !Number.isFinite(Date.parse(validTo)) ||
-        validFrom >= validTo
+        Date.parse(validFrom) >= Date.parse(validTo)
       )
         v.invalid('بازه اعتبار نرخ باید زمان UTC معتبر باشد.');
+      const referenceRateId = v.uuid(p.referenceRateId, true);
+      let currencyPolicy:
+        | { baseDigits: number; foreignDigits: number; rounding: string }
+        | undefined;
+      if (referenceRateId) {
+        if (!this.master) v.rule('سرویس اطلاعات پایه ارز در دسترس نیست.');
+        const { data: reference } = await this.master.detail(
+          'exchange-rates',
+          referenceRateId,
+        );
+        const attrs = reference.attributes;
+        const direct =
+          attrs.fromCurrencyCode === currency &&
+          attrs.toCurrencyCode === book.baseCurrency;
+        const inverse =
+          attrs.allowInverse === true &&
+          attrs.toCurrencyCode === currency &&
+          attrs.fromCurrencyCode === book.baseCurrency;
+        if (
+          reference.status !== 'active' ||
+          attrs.status !== 'APPROVED' ||
+          attrs.rateType !== 'REFERENCE' ||
+          (!direct && !inverse)
+        )
+          v.rule('نرخ مرجع مصوب و منطبق با ارز دفتر لازم است.');
+        if (
+          Date.parse(validFrom) < Date.parse(String(attrs.validFrom)) ||
+          (attrs.validTo &&
+            Date.parse(validTo) > Date.parse(String(attrs.validTo)))
+        )
+          v.rule('بازه نرخ دفتر باید در محدوده اعتبار مرجع باشد.');
+        const [foreign, base] = await Promise.all(
+          [
+            direct ? attrs.fromCurrencyId : attrs.toCurrencyId,
+            direct ? attrs.toCurrencyId : attrs.fromCurrencyId,
+          ].map((id) => this.master!.detail('currencies', String(id))),
+        );
+        if (
+          !base ||
+          !foreign ||
+          base.data.status !== 'active' ||
+          foreign.data.status !== 'active'
+        )
+          v.rule('ارز فعال مبدأ و ارز فعال مبنا لازم‌اند.');
+        currencyPolicy = {
+          baseDigits:
+            book.baseCurrency === 'IRR'
+              ? 0
+              : Number(base.data.attributes.decimalDigits),
+          foreignDigits: Number(foreign.data.attributes.decimalDigits),
+          rounding: String(base.data.attributes.roundingMethod ?? 'AUTO'),
+        };
+        const sourceValue = new Prisma.Decimal(String(attrs.rate));
+        const suggested = direct
+          ? sourceValue
+          : new Prisma.Decimal(1).div(sourceValue).toDecimalPlaces(18);
+        rate ??= suggested.toFixed();
+        if (!suggested.eq(rate) && !v.text(p.overrideReason, 160))
+          v.rule('علت تفاوت نرخ دفتر با نرخ مرجع را وارد کنید.');
+      }
+      if (!rate || !new Prisma.Decimal(rate).gt(0))
+        v.rule('نرخ مثبت لازم است.');
       return tx.accountingFxSnapshot.create({
         data: {
           bookId,
           currency,
           rate,
-          source: v.text(p.source, 160, true),
+          source: v.text(p.overrideReason || p.source, 160, true),
           validFrom: new Date(validFrom),
           validTo: new Date(validTo),
+          referenceRateId,
+          ...(currencyPolicy ? { currencyPolicy } : {}),
           makerId: actor.userId,
         },
       });
@@ -3997,6 +4070,133 @@ export class AccountingService {
       )
         v.rule('قواعد نوع تفصیلی ۸ رقمی ثابت است.');
       let attributes = v.attributes(p.attributes);
+      if (isGeneralBaseKind(kind)) {
+        for (const field of generalBaseFields[
+          kind
+        ] as readonly GeneralBaseField[]) {
+          if (field.when && field.when !== attributes.featureType) {
+            delete attributes[field.key];
+            continue;
+          }
+          if (
+            field.choices &&
+            (!field.when || attributes[field.key]) &&
+            !field.choices.includes(String(attributes[field.key]))
+          )
+            v.invalid('گزینه انتخاب‌شده برای ' + field.label + ' معتبر نیست.');
+        }
+        if (['cost-centers', 'projects', 'funds'].includes(kind))
+          v.text(p.code, 40, true);
+        if (
+          kind === 'funds' &&
+          !(await tx.accountingConfiguration.findFirst({
+            where: {
+              bookId,
+              kind: 'fund-types',
+              active: true,
+              id: v.uuid(attributes.fundTypeId)!,
+            },
+          }))
+        )
+          v.rule('نوع منبع فعال همین دفتر را انتخاب کنید.');
+        if (
+          kind === 'fund-types' &&
+          p.active === false &&
+          (await tx.accountingConfiguration.count({
+            where: {
+              bookId,
+              kind: 'funds',
+              active: true,
+              attributes: { path: ['fundTypeId'], equals: id },
+            },
+          }))
+        )
+          v.rule('نوع منبع در یک منبع فعال استفاده شده است.');
+        if (kind === 'features' && attributes.featureType === 'عددی') {
+          const bound = (raw: unknown) => {
+            if (!raw) return null;
+            const value = String(raw).trim();
+            return new Prisma.Decimal(
+              (value.startsWith('-') ? '-' : '') +
+                v.decimal(value.replace(/^-/, '')),
+            );
+          };
+          const min = bound(attributes.minimum),
+            max = bound(attributes.maximum);
+          if (min && max && new Prisma.Decimal(min).gt(max))
+            v.rule('حداقل ویژگی از حداکثر بیشتر است.');
+          if (
+            attributes.precision &&
+            !/^([0-9]|1[0-8])$/.test(String(attributes.precision))
+          )
+            v.rule('دقت عددی نامعتبر است.');
+        }
+        if (
+          kind === 'features' &&
+          attributes.featureType === 'متنی' &&
+          attributes.length &&
+          !/^[1-9][0-9]{0,5}$/.test(String(attributes.length))
+        )
+          v.rule('طول متن باید عدد صحیح مثبت باشد.');
+        if (kind === 'groupings') {
+          const seen = new Set([id]);
+          let ancestor = v.uuid(attributes.parentId, true);
+          while (ancestor) {
+            if (seen.has(ancestor))
+              v.rule('گروه نمی‌تواند زیرمجموعه خودش باشد.');
+            seen.add(ancestor);
+            const parent = await tx.accountingConfiguration.findFirst({
+              where: { id: ancestor, bookId, kind, active: true },
+            });
+            if (!parent) v.rule('گروه بالادست فعال در همین دفتر لازم است.');
+            const parentFields = v.attributes(parent.attributes);
+            if (parentFields.entity !== attributes.entity)
+              v.rule('موجودیت گروه بالادست متفاوت است.');
+            ancestor = v.uuid(parentFields.parentId, true);
+          }
+          if (
+            existing &&
+            (p.active === false ||
+              v.attributes(existing.attributes).entity !== attributes.entity) &&
+            (await tx.accountingConfiguration.count({
+              where: {
+                bookId,
+                kind,
+                active: true,
+                attributes: { path: ['parentId'], equals: id },
+              },
+            }))
+          )
+            v.rule('ابتدا زیرگروه‌های فعال را منتقل کنید.');
+          const members = attributes.members;
+          if (!Array.isArray(members)) v.invalid('اعضای گروه معتبر نیستند.');
+          const ids = [
+            ...new Set((members as string[]).map((member) => v.uuid(member)!)),
+          ];
+          const where = { bookId, id: { in: ids } };
+          const count =
+            attributes.entity === 'حساب معین'
+              ? await tx.accountingAccount.count({
+                  where: { ...where, level: 'SUBSIDIARY' },
+                })
+              : attributes.entity === 'حساب تفصیلی'
+                ? await tx.accountingDetail.count({ where })
+                : await tx.accountingConfiguration.count({
+                    where: {
+                      ...where,
+                      kind:
+                        attributes.entity === 'پروژه'
+                          ? 'projects'
+                          : 'cost-centers',
+                    },
+                  });
+          if (count !== ids.length)
+            v.rule(
+              'اعضای گروه باید به موجودیت و دفتر انتخابی تعلق داشته باشند.',
+            );
+          attributes.members = ids;
+        }
+      }
       if (financeProfile)
         assertFinanceCodingTypeUnchanged(financeProfile, attributes);
       if (treasuryConfigKinds.includes(kind))
@@ -6670,26 +6870,55 @@ export class AccountingService {
           : null;
         const valuationAt = journal.sourceKey?.startsWith('DAILY:')
           ? new Date(String(v.attributes(row.attributes).sourceOccurredAt))
-          : (financialValuationAt ?? new Date());
+          : (financialValuationAt ??
+            (journal.sourceKey
+              ? new Date()
+              : new Date(String(journal.documentDate))));
         if (
           !fx ||
           !fx.approverId ||
           fx.makerId === fx.approverId ||
           (!historicalCarry &&
             (!Number.isFinite(valuationAt.getTime()) ||
-              fx.validFrom > valuationAt ||
+              (journal.sourceKey || financialValuationAt
+                ? fx.validFrom > valuationAt
+                : fx.validFrom.toISOString().slice(0, 10) >
+                  String(journal.documentDate)) ||
               fx.validTo < valuationAt)) ||
           !row.foreignAmount ||
           !row.rate ||
           fx.rate.toString() !== row.rate.toString()
         )
           v.rule('نرخ مصوب معتبر و مبلغ ارزی لازم است.');
-        const expectedAmount = DecimalValue.parse(row.foreignAmount.toString())
-          .multiply(DecimalValue.parse(fx.rate.toString()))
-          .round(
-            book.baseCurrency === 'IRR' ? 0 : 2,
-            book.baseCurrency === 'IRR' ? 'HALF_UP' : 'HALF_EVEN',
-          );
+        const policy =
+          !journal.sourceKey && fx.currencyPolicy
+            ? v.object(fx.currencyPolicy)
+            : null;
+        const foreign = DecimalValue.parse(row.foreignAmount.toString());
+        if (
+          policy &&
+          foreign
+            .round(Number(policy.foreignDigits), 'DOWN')
+            .compare(foreign) !== 0
+        )
+          v.rule('تعداد اعشار مبلغ ارزی بیشتر از دقت ارز است.');
+        const product = foreign.multiply(
+          DecimalValue.parse(fx.rate.toString()),
+        );
+        const expectedAmount = product.round(
+          policy
+            ? Number(policy.baseDigits)
+            : book.baseCurrency === 'IRR'
+              ? 0
+              : 2,
+          policy?.rounding === 'DOWN'
+            ? 'DOWN'
+            : policy?.rounding === 'UP'
+              ? 'UP'
+              : book.baseCurrency === 'IRR'
+                ? 'HALF_UP'
+                : 'HALF_EVEN',
+        );
         if (
           !historicalCarry &&
           expectedAmount.compare(
@@ -7685,6 +7914,16 @@ export class AccountingService {
         },
         { isolationLevel: 'RepeatableRead' },
       );
+    }
+    if (kind === 'journal-currencies') {
+      const book = await this.book(this.database.client, bookId, actor);
+      const currencies = await accountingCurrencies(this.master);
+      return currencies
+        .filter((row) => row.code !== book.baseCurrency)
+        .map((row) => ({
+          value: row.code,
+          label: row.code + ' — ' + row.name,
+        }));
     }
     if (kind === 'document-revaluation-currencies') {
       const book = await this.book(this.database.client, bookId, actor);

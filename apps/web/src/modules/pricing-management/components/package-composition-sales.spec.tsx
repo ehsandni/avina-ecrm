@@ -336,7 +336,7 @@ it('offers one toolbar percentage for child-with-bed rows and applies every sele
     ).toBe(true);
     expect(
       tree.some((node) => node.props['aria-label'] === 'نوع تغییر قیمت فروش'),
-    ).toBe(false);
+    ).toBe(true);
     expect(tree.some((node) => node.type === 'details')).toBe(false);
     input('درصد سهم کودک با تخت', '۳۰');
     click('اعمال روی ترکیب‌های منتخب');
@@ -358,6 +358,26 @@ it('offers one toolbar percentage for child-with-bed rows and applies every sele
       '330.00',
       '600000',
     ]);
+    input('نوع تغییر قیمت فروش', 'SET');
+    input('مقدار تغییر قیمت فروش', '25');
+    click('اعمال روی ترکیب‌های منتخب');
+    expect(overrides.map((item) => item.amount)).toEqual([
+      '25.00',
+      '25',
+      '25.00',
+      '25',
+    ]);
+    input('نوع تغییر قیمت فروش', 'AMOUNT');
+    input('افزایش یا کاهش', 'decrease');
+    input('مقدار تغییر قیمت فروش', '5');
+    click('اعمال روی ترکیب‌های منتخب');
+    expect(overrides.map((item) => item.amount)).toEqual([
+      '20.00',
+      '20',
+      '20.00',
+      '20',
+    ]);
+
     input('انتخاب بر اساس ترکیب', 'دو تخته');
     expect(
       render().some(

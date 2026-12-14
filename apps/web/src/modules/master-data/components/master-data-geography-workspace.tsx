@@ -373,11 +373,19 @@ const referenceQuery: MasterDataListQuery = {
   pageSize: 100,
 };
 
-export function MasterDataGeographyWorkspace() {
+export function MasterDataGeographyWorkspace({
+  regionsOnly = false,
+}: { regionsOnly?: boolean } = {}) {
   const canUseResource = useMasterDataResourceAccess();
   const visibleTabs = useMemo(
-    () => geographyTabs.filter((item) => canUseResource(item.resource)),
-    [canUseResource],
+    () =>
+      geographyTabs.filter(
+        (item) =>
+          (!regionsOnly ||
+            ['countries', 'regions', 'cities'].includes(item.resource)) &&
+          canUseResource(item.resource),
+      ),
+    [canUseResource, regionsOnly],
   );
   const [resource, setResource] = useState<GeographyResource>('countries');
   const [actorNames, setActorNames] = useState<

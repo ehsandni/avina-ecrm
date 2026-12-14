@@ -1,3 +1,7 @@
+## General accounting base information
+
+Master Data owns currency identity, exchange unit, minor-unit names, fractional precision, rounding mode, symbol and notes. Rates are quoted per one unit. Approved reference quotes may allow inverse conversion. A book FX snapshot can point to the source quote and capture both currencies' precision and base rounding at selection time. Existing snapshots without this metadata retain their previous rounding rules. Book-scoped configurations own projects, cost centers, features, group hierarchy and funding classifications.
+
 ## Hotel coefficient defaults — 2026-12-13
 
 Reservations owns ReservationHotelCoefficientDefault, keyed by branch, hotel and room type with real foreign keys, actor attribution, timestamps and optimistic version checks. Explicit Copy stores only composition definitions, coefficients and their existing amount basis; zero and blank remain distinct. The manual editor applies defaults only to new room tariffs and leaves previously saved package prices unchanged. MasterTravelDirectory validates active saleable hotel and assigned room membership. The additive authenticated GET/POST coefficient-defaults API uses native Reservations permissions and branch scope; existing rate-pack contracts are unchanged.

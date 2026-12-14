@@ -20,6 +20,19 @@ const documents = accountingNavigationGroups
   .sections.find((section) => section.title === 'اسناد')!;
 
 describe('accounting document navigation', () => {
+  it('exposes General before General Ledger, with nine lists and twelve definitions', () => {
+    const general = accountingNavigationGroups[0]!;
+    expect(general.id).toBe('general');
+    const pages = general.sections[0]!.items;
+    expect(pages.filter((p) => p.href.includes('/lists/'))).toHaveLength(9);
+    expect(new Set(pages.map((p) => p.href)).size).toBe(21);
+    for (const page of pages)
+      expect(findSelectedAccountingSection(page.href)).toMatchObject({
+        sectionTitle: 'اطلاعات پایه',
+        groupTitle: 'عمومی',
+        title: page.title,
+      });
+  });
   it('removes all Rubi-only navigation additions', () => {
     const items = accountingNavigationGroups.flatMap((group) =>
       group.sections.flatMap((section) => section.items),

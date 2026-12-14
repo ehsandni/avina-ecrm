@@ -1,154 +1,227 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, RefreshCw, Server, WifiOff } from 'lucide-react';
-import Link from '@/i18n/link';
-
-import { Button } from '@/components/ui/button';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import {
-  Alert,
-  Badge,
-  Card,
-  ErrorState,
-  PageHeader,
-  Skeleton,
-} from '@/components/ui/surfaces';
+  Activity,
+  ArrowUpRight,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  Monitor,
+  RefreshCw,
+  Server,
+  type LucideIcon,
+} from 'lucide-react';
+import Link from '@/i18n/link';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/surfaces';
 import { getHealthEndpoint } from '@/lib/environment';
 import { faMessages } from '@/messages/fa';
+import { checkApi } from './status-check';
 
-async function checkApi(signal: AbortSignal) {
-  const endpoint = getHealthEndpoint();
-  if (!endpoint) throw new Error(faMessages.status.notConfigured);
-  const response = await fetch(endpoint, { cache: 'no-store', signal });
-  if (!response.ok) throw new Error(`API health returned ${response.status}`);
-  return { checkedAt: new Date().toISOString() };
+const tone = {
+  ready: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  pending: 'bg-amber-500/10 text-amber-800 dark:text-amber-300',
+  error: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+};
+
+const status = faMessages.status;
+
+function ServiceRow({
+  icon: Icon,
+  name,
+  detail,
+  label,
+  state,
+}: {
+  icon: LucideIcon;
+  name: string;
+  detail: string;
+  label: string;
+  state: keyof typeof tone;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="font-bold">{name}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+      </div>
+      <span
+        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${tone[state]}`}
+      >
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+        {label}
+      </span>
+    </div>
+  );
 }
 
 export function StatusPanel() {
   const endpoint = getHealthEndpoint();
   const query = useQuery({
     queryKey: ['api-health', endpoint],
-    queryFn: ({ signal }) => checkApi(signal),
-    enabled: Boolean(endpoint),
+    queryFn: endpoint ? ({ signal }) => checkApi(endpoint, signal) : skipToken,
     retry: false,
+    networkMode: 'always',
   });
-  const apiReady = query.isSuccess;
-  const isChecking = query.isFetching;
-  const lastChecked = query.data?.checkedAt
+  const result = query.data;
+  const checking = Boolean(endpoint) && (query.isFetching || query.isPending);
+  const ready = result?.kind === 'ready';
+  const state = checking || !endpoint ? 'pending' : ready ? 'ready' : 'error';
+  const SummaryIcon =
+    state === 'ready'
+      ? CircleCheck
+      : state === 'error'
+        ? CircleAlert
+        : Activity;
+  const apiLabel = !endpoint
+    ? 'تنظیم نشده'
+    : checking
+      ? status.checking
+      : ready
+        ? status.operational
+        : result?.kind === 'http-error'
+          ? 'خطای API'
+          : result?.kind === 'unexpected-response'
+            ? 'پاسخ نامعتبر'
+            : status.offline;
+  const detail = !endpoint
+    ? status.notConfigured
+    : checking
+      ? 'در انتظار نتیجهٔ بررسی API'
+      : result?.kind === 'ready'
+        ? 'سرویس API پاسخ معتبر داد.'
+        : result?.kind === 'timeout'
+          ? 'مهلت دریافت پاسخ از API تمام شد.'
+          : result?.kind === 'http-error'
+            ? 'سرویس API با خطا پاسخ داد.'
+            : result?.kind === 'unexpected-response'
+              ? 'پاسخ API قابل تأیید نبود.'
+              : 'ارتباط با API برقرار نشد.';
+  const lastChecked = result
     ? new Intl.DateTimeFormat('fa-IR', {
         dateStyle: 'medium',
         timeStyle: 'medium',
+        timeZone: 'Asia/Tehran',
         hourCycle: 'h23',
-      }).format(new Date(query.data.checkedAt))
-    : faMessages.status.neverChecked;
+      }).format(new Date(result.checkedAt))
+    : status.neverChecked;
 
   return (
     <main
-      className="mx-auto min-h-screen max-w-5xl px-4 py-8 sm:px-6 sm:py-14"
       id="main-content"
+      className="mx-auto min-h-screen max-w-4xl px-4 py-8 sm:px-8 sm:py-14"
     >
-      <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <Link className="flex items-center gap-3" href="/workbench">
-            <span className="grid size-11 place-items-center rounded-2xl bg-primary text-lg font-black text-primary-foreground">
-              ر
-            </span>
-            <span className="font-black">{faMessages.brand.name}</span>
-          </Link>
-          <Button
-            onClick={() => void query.refetch()}
-            disabled={!endpoint || isChecking}
-            variant="outline"
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+            {status.title}
+          </h1>
+          <Link
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            href="/workbench"
           >
-            <RefreshCw
+            بازگشت به میزکار
+            <ArrowUpRight
               aria-hidden="true"
-              className={isChecking ? 'size-4 animate-spin' : 'size-4'}
+              className="size-3.5 rtl:-scale-x-100"
             />
-            {faMessages.common.retry}
-          </Button>
+          </Link>
         </div>
-        <PageHeader
-          description={faMessages.status.description}
-          title={faMessages.status.title}
-        />
-        {!endpoint ? (
-          <Alert
-            description={faMessages.status.notConfigured}
-            title="پیکربندی API"
-            tone="warning"
-          />
-        ) : null}
-        <section className="grid gap-4 md:grid-cols-2" aria-live="polite">
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <span className="grid size-11 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-600">
-                <CheckCircle2 aria-hidden="true" className="size-5" />
-              </span>
-              <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                {faMessages.status.operational}
-              </Badge>
-            </div>
-            <h2 className="mt-5 font-bold">{faMessages.status.web}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Next.js Web App
-            </p>
-          </Card>
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <span
-                className={`grid size-11 place-items-center rounded-2xl ${apiReady ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}
-              >
-                {apiReady ? (
-                  <Server aria-hidden="true" className="size-5" />
-                ) : (
-                  <WifiOff aria-hidden="true" className="size-5" />
-                )}
-              </span>
-              <Badge>
-                {isChecking
-                  ? faMessages.status.checking
-                  : apiReady
-                    ? faMessages.status.operational
-                    : faMessages.status.offline}
-              </Badge>
-            </div>
-            <h2 className="mt-5 font-bold">{faMessages.status.api}</h2>
-            {isChecking ? (
-              <Skeleton className="mt-3 h-4 w-40" />
-            ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {apiReady
-                  ? 'Health endpoint پاسخ موفق داد.'
-                  : (query.error?.message ?? faMessages.status.notConfigured)}
-              </p>
-            )}
-          </Card>
-        </section>
-        {query.isError ? (
-          <ErrorState
-            action={
-              <Button onClick={() => void query.refetch()} variant="outline">
-                {faMessages.common.retry}
-              </Button>
+        <Button
+          onClick={() => void query.refetch()}
+          disabled={!endpoint || checking}
+          variant="outline"
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={
+              checking
+                ? 'size-4 animate-spin motion-reduce:animate-none'
+                : 'size-4'
             }
-            description="اتصال شبکه، اجرای API و مقدار Environment Variable را بررسی کنید."
-            title={faMessages.status.offline}
           />
-        ) : null}
-        <Card className="p-5">
-          <dl className="grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
-            <dt className="font-semibold">{faMessages.status.lastChecked}</dt>
-            <dd className="text-muted-foreground">{lastChecked}</dd>
-            <dt className="font-semibold">Health endpoint</dt>
-            <dd
-              className="break-all font-mono text-xs text-muted-foreground"
-              dir="ltr"
+          بررسی مجدد
+        </Button>
+      </header>
+
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3" role="status">
+            <span
+              className={`grid size-11 shrink-0 place-items-center rounded-xl ${tone[state]}`}
             >
-              {endpoint ?? faMessages.common.unavailable}
+              <SummaryIcon aria-hidden="true" className="size-6" />
+            </span>
+            <p className="font-bold">
+              {!endpoint
+                ? 'بررسی API در دسترس نیست'
+                : checking
+                  ? 'در حال بررسی سرویس‌ها'
+                  : ready
+                    ? 'وب و API در دسترس‌اند'
+                    : 'دسترسی به API تأیید نشد'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Clock3 aria-hidden="true" className="size-4" />
+            <span>{status.lastChecked}</span>
+            {result ? (
+              <time dateTime={result.checkedAt}>{lastChecked}</time>
+            ) : (
+              <span>{lastChecked}</span>
+            )}
+          </div>
+        </div>
+        <div className="divide-y">
+          <ServiceRow
+            icon={Monitor}
+            name="رابط وب"
+            detail="این صفحه در مرورگر بارگذاری شد."
+            state="ready"
+            label={status.operational}
+          />
+          <ServiceRow
+            icon={Server}
+            name="سرویس API"
+            detail={detail}
+            state={state}
+            label={apiLabel}
+          />
+        </div>
+      </Card>
+
+      {endpoint && (
+        <details className="mt-4 rounded-xl border bg-surface px-4 py-3 text-sm sm:px-6">
+          <summary className="cursor-pointer font-semibold">
+            جزئیات بررسی API
+          </summary>
+          <dl className="mt-3 grid gap-x-4 gap-y-2 border-t pt-3 sm:grid-cols-[9rem_1fr]">
+            <dt>نشانی بررسی</dt>
+            <dd
+              dir="ltr"
+              className="break-all font-mono text-xs text-muted-foreground"
+            >
+              {endpoint}
             </dd>
+            {result && 'status' in result && (
+              <>
+                <dt>کد پاسخ</dt>
+                <dd dir="ltr" className="text-muted-foreground">
+                  {result.status}
+                </dd>
+                <dt>زمان پاسخ</dt>
+                <dd dir="ltr" className="text-muted-foreground">
+                  {result.elapsedMs} ms
+                </dd>
+              </>
+            )}
           </dl>
-        </Card>
-      </div>
+        </details>
+      )}
     </main>
   );
 }

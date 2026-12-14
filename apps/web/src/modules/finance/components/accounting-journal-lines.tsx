@@ -7,6 +7,8 @@ import {
   accountingDetailTypeIds,
   isAccountingDetailLevelEnabled,
 } from '@nora/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { accountingApi } from '../api/accounting-api';
 import { useRef, useState, type ReactNode } from 'react';
 import type { AccountingLineV1, AccountingSnapshotV1 } from '@nora/contracts';
 import {
@@ -125,6 +127,7 @@ export function AccountingJournalLines({
   canExport = false,
   compact = false,
   currencyFields,
+  documentDate,
 }: {
   book: AccountingSnapshotV1;
   rows: AccountingLineV1[];
@@ -150,6 +153,7 @@ export function AccountingJournalLines({
   canWriteStatement?: boolean;
   canExport?: boolean;
   compact?: boolean;
+  documentDate?: string;
   currencyFields?: { visible: boolean; onToggle: () => void } | undefined;
 }) {
   const revealedLine = useRef<string | undefined>(undefined);
@@ -248,6 +252,16 @@ export function AccountingJournalLines({
     rows.some((line) => !!line.currency),
   );
   const currencyVisible = currencyFields?.visible ?? localCurrencyVisible;
+  const currencyDirectory = useQuery({
+    queryKey: ['accounting', 'journal-currencies', book.book.id],
+    queryFn: () =>
+      accountingApi.analytical<{ value: string; label: string }[]>(
+        book.book.id,
+        'journal-currencies',
+        {},
+      ),
+    enabled: currencyVisible && !readonly,
+  });
   const toggleCurrency =
     currencyFields?.onToggle ??
     (() => setLocalCurrencyVisible((value) => !value));
@@ -1154,14 +1168,20 @@ export function AccountingJournalLines({
                               label={`ارز ردیف ${index + 1}`}
                               disabled={readonly}
                               value={row.currency ?? ''}
-                              options={[
-                                ...new Set(
-                                  book.fxRates.map((rate) => rate.currency),
-                                ),
-                              ].map((currency) => ({
-                                value: currency,
-                                label: currency,
-                              }))}
+                              options={
+                                row.currency &&
+                                !currencyDirectory.data?.some(
+                                  (item) => item.value === row.currency,
+                                )
+                                  ? [
+                                      ...(currencyDirectory.data ?? []),
+                                      {
+                                        value: row.currency,
+                                        label: row.currency,
+                                      },
+                                    ]
+                                  : (currencyDirectory.data ?? [])
+                              }
                               onValueChange={(value) =>
                                 update(index, {
                                   currency: value || null,
@@ -1171,7 +1191,12 @@ export function AccountingJournalLines({
                               }
                             />
                           </td>
-                          <td className={td}>{book.book.baseCurrency}</td>
+                          <td className={td}>
+                            {book.book.baseCurrency}
+                            {currencyDirectory.isError && (
+                              <p role="alert">دریافت فهرست ارز ناموفق بود.</p>
+                            )}
+                          </td>
                           <td className={td}>
                             <SearchCombobox
                               label={`نرخ ارز ردیف ${index + 1}`}
@@ -1181,11 +1206,20 @@ export function AccountingJournalLines({
                                 .filter(
                                   (rate) =>
                                     rate.status === 'APPROVED' &&
-                                    rate.currency === row.currency,
+                                    rate.currency === row.currency &&
+                                    (!documentDate ||
+                                      rate.id === row.fxSnapshotId ||
+                                      (rate.validFrom.slice(0, 10) <=
+                                        documentDate &&
+                                        rate.validTo.slice(0, 10) >=
+                                          documentDate)),
                                 )
                                 .map((rate) => ({
                                   value: rate.id,
-                                  label: rate.rate,
+                                  label:
+                                    rate.rate +
+                                    ' · ' +
+                                    rate.validFrom.slice(0, 10),
                                 }))}
                               onValueChange={(value) => {
                                 const rate = book.fxRates.find(
@@ -1197,6 +1231,23 @@ export function AccountingJournalLines({
                                 });
                               }}
                             />
+                            {!readonly && row.currency && (
+                              <a
+                                className="text-xs text-primary underline"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                href={
+                                  '/finance/accounting/general/base-information/exchange-rates?' +
+                                  new URLSearchParams({
+                                    bookId: book.book.id,
+                                    currency: row.currency,
+                                    date: documentDate ?? '',
+                                  })
+                                }
+                              >
+                                نرخ تاریخ سند
+                              </a>
+                            )}
                           </td>
                           <td className={td}>
                             <Input

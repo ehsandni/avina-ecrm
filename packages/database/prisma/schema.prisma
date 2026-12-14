@@ -1356,6 +1356,12 @@ model MasterCurrency {
   englishName                          String?                     @db.VarChar(160)
   symbol                               String?                     @db.VarChar(16)
   decimalDigits                        Int                         @default(2)
+  exchangeUnit                         Int                         @default(1)
+  roundingMethod                       String                      @default("AUTO") @db.VarChar(8)
+  minorName                            String?                     @db.VarChar(160)
+  abbreviation                         String?                     @db.VarChar(32)
+  minorEnglishName                     String?                     @db.VarChar(160)
+  accountingNote                       String?                     @db.VarChar(2000)
   unitsPerUsd                          Decimal?                    @db.Decimal(24, 10)
   tomanPerUnit                         Decimal?                    @db.Decimal(24, 10)
   displayPolicy                        MasterCurrencyDisplayPolicy @default(CODE_AFTER)
@@ -1403,6 +1409,9 @@ model MasterDraftExchangeRate {
   updatedAt           DateTime                 @updatedAt @db.Timestamptz(3)
   fromCurrency        MasterCurrency           @relation("DraftRateFromCurrency", fields: [fromCurrencyId], references: [id], onDelete: Restrict)
   toCurrency          MasterCurrency           @relation("DraftRateToCurrency", fields: [toCurrencyId], references: [id], onDelete: Restrict)
+
+  allowInverse    Boolean                @default(false)
+  accountingRates AccountingFxSnapshot[]
 
   @@index([fromCurrencyId, toCurrencyId, rateType, status, validFrom])
   @@index([fromCurrencyId, toCurrencyId, observedAt])
@@ -8426,21 +8435,24 @@ model AccountingJournalStateEvent {
 }
 
 model AccountingFxSnapshot {
-  id         String                  @id @default(uuid()) @db.Uuid
-  bookId     String                  @db.Uuid
-  book       AccountingBook          @relation(fields: [bookId], references: [id], onDelete: Restrict)
-  currency   String                  @db.VarChar(3)
-  rate       Decimal                 @db.Decimal(38, 18)
-  source     String                  @db.VarChar(160)
-  validFrom  DateTime                @db.Timestamptz(3)
-  validTo    DateTime                @db.Timestamptz(3)
-  status     String                  @default("DRAFT") @db.VarChar(16)
-  makerId    String                  @db.Uuid
-  maker      User                    @relation("AccountingFxMaker", fields: [makerId], references: [id], onDelete: Restrict)
-  approverId String?                 @db.Uuid
-  approver   User?                   @relation("AccountingFxApprover", fields: [approverId], references: [id], onDelete: Restrict)
-  version    Int                     @default(1)
-  lines      AccountingJournalLine[]
+  id              String                   @id @default(uuid()) @db.Uuid
+  bookId          String                   @db.Uuid
+  book            AccountingBook           @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  currency        String                   @db.VarChar(3)
+  rate            Decimal                  @db.Decimal(38, 18)
+  source          String                   @db.VarChar(160)
+  validFrom       DateTime                 @db.Timestamptz(3)
+  validTo         DateTime                 @db.Timestamptz(3)
+  status          String                   @default("DRAFT") @db.VarChar(16)
+  makerId         String                   @db.Uuid
+  maker           User                     @relation("AccountingFxMaker", fields: [makerId], references: [id], onDelete: Restrict)
+  approverId      String?                  @db.Uuid
+  approver        User?                    @relation("AccountingFxApprover", fields: [approverId], references: [id], onDelete: Restrict)
+  version         Int                      @default(1)
+  currencyPolicy  Json?
+  referenceRateId String?                  @db.Uuid
+  referenceRate   MasterDraftExchangeRate? @relation(fields: [referenceRateId], references: [id], onDelete: Restrict)
+  lines           AccountingJournalLine[]
 
   @@index([bookId, currency, status])
   @@map("accounting_fx_snapshots")

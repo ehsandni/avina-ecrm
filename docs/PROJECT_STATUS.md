@@ -2,9 +2,21 @@
 
 Package creation highlights and selects active future company inventory, including legacy flight-load entries. New departures reject floating and API-supplied tickets.
 
+## Currency definition and register (PC-D, 2026-12-14)
+
+The General currency form includes all 56 observed reference signs with names and supports custom signs. Its list displays seven accounting fields with column filters, grouping, and paged results. Each coin denomination can have its own currency master and journal code. The optional display abbreviation accepts Persian text; legacy currencies fall back to their existing code. Deploy the nullable-column migration before the new application version. No backfill is required.
+
+## Single-hotel child sale prices (PC-A, 2026-12-14)
+
+For selected child-with-bed prices, package pricing supports a share of the adult double price, direct sale prices, and fixed or percentage adjustments.
+
 ## Current hotel rate periods (PC-A, 2026-12-14)
 
 The active directory shows the most recently saved independent pack for each matching stay period. Repeating a save advances the current purchase rate version and preserves earlier batches and unaffected hotels.
+
+## General accounting base information (PC-D, 2026-12-14)
+
+The General navigation group has nine lists and twelve definition or management entries. Shared currency definitions and dated reference rates feed company-book approval and manual journal selection. Company-specific definitions use the current book. The additive migration is part of this release. Production rollout is separate. Numbering remains backed by Avina's allocation service. Its preview shows the next serial. The owner excluded the lost-number feature. Verification covered 73 PostgreSQL integration cases, 172 focused API cases and 48 web cases.
 
 ## Existing combined hotel packages (PC-A, 2026-12-14)
 
@@ -13,6 +25,11 @@ Show registered combined hotel packages in the existing packages workspace for t
 ## Antalya and Malaysia poster airline logos (PC-A, 2026-12-14)
 
 Use the ERP carrier mark in the correct header position on preview and export. Preserve its aspect ratio and remove the reference logo for published fares.
+
+## Service status page (PC-A, 2026-12-14)
+
+The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
+
 
 ## Published package sales commission (PC-A, 2026-12-14)
 

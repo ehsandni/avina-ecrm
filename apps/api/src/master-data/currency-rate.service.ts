@@ -38,6 +38,7 @@ function redactedRate(
     toCurrencyId: row.toCurrencyId,
     rate: String(row.rate),
     rateType: row.rateType,
+    allowInverse: row.allowInverse,
     source: row.source,
     observedAt: row.observedAt,
     validFrom: row.validFrom,

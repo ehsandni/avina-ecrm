@@ -2,9 +2,21 @@
 
 Scope covers charter-only ticket dates and selection in package creation and validation of new tour departures. User authorizes develop merge.
 
+## CURRENCY-REGISTER-1214 / PC-D
+
+Delivered the currency register and symbol picker, optional Persian display abbreviations, and regression coverage for journal selection. The migration adds one nullable master-data column.
+
+## SINGLE-HOTEL-CHILD-ADJUSTMENTS-1214 / PC-A
+
+Scope covers the single-hotel composition selector and its focused regression tests. User requests merge into develop.
+
 ## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
 
 Reserve current independent hotel rate pack selection, repeat-save versioning, and their Reservations reads. User authorizes develop merge.
+
+## GENERAL-BASE-1214 / PC-D
+
+Implemented the General navigation group, shared currency directory and journal picker, book-scoped reference definitions, dated FX adoption and independent book approval. The additive migration was exercised on the isolated accounting test database.
 
 ## EXISTING-COMBINED-HOTEL-PACKS-1214 / PC-A
 
@@ -14288,6 +14300,10 @@ Scope: Move successful hotel rate package save feedback below the form actions.
 ## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
 
 Reserve Sales contract published rate projection, package pricing validation handoff and output checks for selected tour services. Preserve existing pricing rules and snapshots, no schema or dependency changes. Owner authorizes develop merge.
+
+## SERVICE-STATUS-1214 - PC-A
+
+Reserve the status page presentation, client health probe and scoped translations and tests. Existing public health API and permissions are unchanged. Owner authorizes develop merge.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 

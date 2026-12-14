@@ -22,6 +22,7 @@ import {
   type AccountingStatementV1,
 } from '@nora/contracts';
 import { AccountingService } from '../src/finance/accounting/accounting.service';
+import { CurrencyRateService } from '../src/master-data/currency-rate.service';
 import { MasterDataService } from '../src/master-data/master-data.service';
 import { MasterDataRepository } from '../src/master-data/master-data.repository';
 
@@ -1914,8 +1915,10 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
         currency: 'USD',
         rate,
         source: 'Synthetic rate',
-        validFrom: new Date(Date.now() - 60000).toISOString(),
-        validTo: new Date(Date.now() + 86400000).toISOString(),
+        validFrom: '1999-01-01T00:00:00.000Z',
+        validTo: new Date(
+          Math.max(Date.now(), Date.parse('2026-06-30')) + 86400000,
+        ).toISOString(),
       });
       return command<{ id: string }>(
         'approve-fx',
@@ -5065,6 +5068,315 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
     );
     await command('post', { id: j.id }, j.version);
   });
+  it('keeps company reference definitions and funding relationships inside the selected book', async () => {
+    const type = await command<{ id: string; version: number }>(
+      'save-configuration',
+      { kind: 'fund-types', title: 'Test fund type' },
+    );
+    const values = {
+      kind: 'funds',
+      code: 'TEST-FUND',
+      title: 'Synthetic source',
+      attributes: {
+        fundTypeId: type.id,
+        fundState: 'جاری',
+        fundClass: 'هزینه ای',
+      },
+    };
+    await command('save-configuration', values);
+    await expect(
+      command('save-configuration', {
+        ...values,
+        code: 'WRONG',
+        attributes: { ...values.attributes, fundTypeId: randomUUID() },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      command(
+        'save-configuration',
+        { ...type, kind: 'fund-types', title: 'Test fund type', active: false },
+        type.version,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      command('save-configuration', {
+        kind: 'groupings',
+        title: 'Wrong membership',
+        attributes: { entity: 'حساب معین', members: [randomUUID()] },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      command('save-configuration', {
+        kind: 'cost-centers',
+        code: 'A',
+        title: 'Test center',
+        attributes: { costType: 'invalid' },
+      }),
+    ).rejects.toThrow();
+    const parent = await command<{ id: string; version: number }>(
+      'save-configuration',
+      {
+        kind: 'groupings',
+        title: 'Parent',
+        attributes: { entity: 'حساب معین', members: [] },
+      },
+    );
+    const child = await command<{ id: string }>('save-configuration', {
+      kind: 'groupings',
+      title: 'Child',
+      attributes: { parentId: parent.id, entity: 'حساب معین', members: [] },
+    });
+    await expect(
+      command(
+        'save-configuration',
+        {
+          id: parent.id,
+          kind: 'groupings',
+          title: 'Parent',
+          attributes: { parentId: child.id, entity: 'حساب معین', members: [] },
+        },
+        parent.version,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      command('save-configuration', {
+        kind: 'features',
+        title: 'Invalid length',
+        attributes: { featureType: 'متنی', lengthMode: 'ثابت', length: '-1' },
+      }),
+    ).rejects.toThrow();
+    await command('save-configuration', {
+      kind: 'features',
+      title: 'Signed numeric bounds',
+      attributes: { featureType: 'عددی', minimum: '-3', maximum: '-1' },
+    });
+  });
+  it('keeps three coin denominations independently selectable in a journal', async () => {
+    const owner = new MasterDataService(
+      new MasterDataRepository({ client: db } as never),
+    );
+    const actor = {
+      ...maker,
+      permissions: [
+        ...maker.permissions,
+        'ui.administrator',
+        'master_data.read',
+        'master_data.create',
+        'master_data.update',
+      ] as AuthenticatedActor['permissions'],
+    };
+    const coins = [
+      ['XAQ', 'ربع سکه', 'ربع'],
+      ['XAH', 'نیم سکه', 'نیم'],
+      ['XAF', 'سکه تمام', 'سکه'],
+    ] as const;
+    for (const [code, name, abbreviation] of coins) {
+      const row = await owner.create(
+        'currencies',
+        { code, name, abbreviation, symbol: '¤' },
+        actor,
+      );
+      expect(row.data.code).toBe(code);
+      expect(row.data.attributes.abbreviation).toBe(abbreviation);
+    }
+    const choices = await service.analyticalReport(
+      bookId,
+      'journal-currencies',
+      {},
+      maker,
+    );
+    expect(choices).toEqual(
+      expect.arrayContaining(
+        coins.map(([code, name]) => ({
+          value: code,
+          label: code + ' — ' + name,
+        })),
+      ),
+    );
+  });
+  it('adopts a shared reference rate for a historical document with independent book approval', async () => {
+    const master = new MasterDataService(
+      new MasterDataRepository({ client: db } as never),
+    );
+    const currencyActor = {
+      ...maker,
+      permissions: [
+        ...maker.permissions,
+        'ui.administrator',
+        'master_data.read',
+        'master_data.create',
+        'master_data.currency_rate.create',
+      ] as AuthenticatedActor['permissions'],
+    };
+    const currency = await master.create(
+      'currencies',
+      {
+        code: 'XTS',
+        name: 'Synthetic test unit',
+        symbol: 'T',
+        exchangeUnit: '1',
+        decimalDigits: '2',
+        roundingMethod: 'UP',
+        minorName: 'Fraction',
+        abbreviation: 'ربع',
+      },
+      currencyActor,
+    );
+    expect(currency.data.attributes).toMatchObject({
+      decimalDigits: 2,
+      roundingMethod: 'UP',
+      minorName: 'Fraction',
+      abbreviation: 'ربع',
+    });
+    if (!(await db.masterCurrency.findUnique({ where: { code: 'IRR' } })))
+      await master.create(
+        'currencies',
+        { code: 'IRR', name: 'Test base' },
+        currencyActor,
+      );
+    const validFrom = '2026-05-10T00:00:00.000Z',
+      validTo = '2026-05-10T23:59:59.999Z';
+    const reference = await master.create(
+      'exchange-rates',
+      {
+        fromCurrencyCode: 'XTS',
+        toCurrencyCode: 'IRR',
+        rate: '100',
+        validFrom,
+        validTo,
+        observedAt: validFrom,
+        allowInverse: 'true',
+      },
+      currencyActor,
+    );
+    expect(reference.data.attributes.allowInverse).toBe(true);
+    const input = {
+      currency: 'XTS',
+      referenceRateId: reference.data.id,
+      validFrom,
+      validTo,
+      source: 'Test source',
+      rate: '110',
+    };
+    await expect(command('save-fx', input)).rejects.toThrow();
+    await new CurrencyRateService({ client: db } as never).decide(
+      reference.data.id,
+      reference.data.version,
+      'Test approval',
+      'approve',
+      checker,
+    );
+    await expect(command('save-fx', input)).rejects.toThrow();
+    await expect(
+      command('save-fx', { ...input, rate: '100', currency: 'USD' }),
+    ).rejects.toThrow();
+    await expect(
+      command('save-fx', {
+        ...input,
+        rate: '100',
+        validTo: '2026-05-11T00:00:00.000Z',
+      }),
+    ).rejects.toThrow();
+    const fx = await command<{ id: string; version: number }>('save-fx', {
+      ...input,
+      overrideReason: 'Historical invoice rate',
+    });
+    await expect(
+      command('approve-fx', { id: fx.id }, fx.version),
+    ).rejects.toThrow();
+    await command('approve-fx', { id: fx.id }, fx.version, checker);
+    const pinned = await db.accountingFxSnapshot.findUniqueOrThrow({
+      where: { id: fx.id },
+    });
+    expect(pinned.currencyPolicy).toMatchObject({
+      baseDigits: 0,
+      foreignDigits: 2,
+    });
+    expect(pinned.referenceRateId).toBe(reference.data.id);
+    const reverse = await master.create(
+      'exchange-rates',
+      {
+        fromCurrencyCode: 'IRR',
+        toCurrencyCode: 'XTS',
+        rate: '0.01',
+        validFrom,
+        validTo,
+        observedAt: validFrom,
+        allowInverse: 'true',
+      },
+      currencyActor,
+    );
+    await new CurrencyRateService({ client: db } as never).decide(
+      reverse.data.id,
+      reverse.data.version,
+      'Approve inverse quote',
+      'approve',
+      checker,
+    );
+    const inverse = await command<{ id: string }>('save-fx', {
+      ...input,
+      rate: null,
+      useReferenceRate: true,
+      referenceRateId: reverse.data.id,
+    });
+    expect(
+      (
+        await db.accountingFxSnapshot.findUniqueOrThrow({
+          where: { id: inverse.id },
+        })
+      ).rate.toString(),
+    ).toBe('100');
+    const account = await db.accountingAccount.findUniqueOrThrow({
+      where: { id: debitId },
+    });
+    const foreign = await command('save-account', {
+      code: '1108',
+      title: 'Test historical currency',
+      parentId: account.parentId,
+      level: 'SUBSIDIARY',
+      nature: 'DEBIT',
+      attributes: { multiCurrency: true },
+    });
+    const head = {
+      periodId,
+      typeId,
+      documentDate: '2026-05-10',
+      description: 'Historical currency test',
+      lines: [
+        {
+          accountId: foreign.id,
+          debit: '1100',
+          credit: '0',
+          currency: 'XTS',
+          rate: '110',
+          foreignAmount: '10',
+          fxSnapshotId: fx.id,
+        },
+        { accountId: creditId, debit: '0', credit: '1100' },
+      ],
+    };
+    let journal = await command<AccountingJournalV1>('journal-save', head);
+    journal = await command<AccountingJournalV1>(
+      'submit',
+      { id: journal.id },
+      journal.version,
+    );
+    journal = await command<AccountingJournalV1>(
+      'approve',
+      { id: journal.id },
+      journal.version,
+      checker,
+    );
+    await command('post', { id: journal.id }, journal.version);
+    const stored = await db.accountingJournalLine.findFirstOrThrow({
+      where: { journalId: journal.id, fxSnapshotId: fx.id },
+    });
+    expect(stored.rate?.toString()).toBe('110');
+    expect(
+      (await master.detail('exchange-rates', reference.data.id)).data.attributes
+        .rate,
+    ).toBe('100');
+  });
   it('uses immutable approved FX snapshots, revalues exact quantities, and rejects changed basis', async () => {
     const base = await db.accountingAccount.findUniqueOrThrow({
       where: { id: debitId },
@@ -5082,8 +5394,10 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
         currency: 'USD',
         rate,
         source: 'Synthetic rate',
-        validFrom: new Date(Date.now() - 60000).toISOString(),
-        validTo: new Date(Date.now() + 86400000).toISOString(),
+        validFrom: '1999-01-01T00:00:00.000Z',
+        validTo: new Date(
+          Math.max(Date.now(), Date.parse('2026-06-30')) + 86400000,
+        ).toISOString(),
       });
       await expect(
         command('approve-fx', { id: fx.id }, Number(fx.version)),
