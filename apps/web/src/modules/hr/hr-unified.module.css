@@ -47,6 +47,11 @@
 .navigation > a:hover {
   color: var(--primary);
 }
+@media screen and (width < 64rem) {
+  .navigation > a {
+    min-height: 44px;
+  }
+}
 .sectionPicker {
   display: flex;
   align-items: center;

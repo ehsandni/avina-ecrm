@@ -542,7 +542,7 @@ export function TicketPurchaseWorkspace({
         همان قرارداد محاسبه می‌شود.
       </p>
       <Link
-        className="inline-flex items-center gap-2 text-sm text-primary"
+        className="inline-flex items-center gap-2 text-sm text-primary max-lg:min-h-11"
         href="/finance/requests"
       >
         کارتابل مالی <ArrowLeft className="size-4" />

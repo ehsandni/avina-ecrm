@@ -6,6 +6,8 @@ The responsive review includes reservation passenger details, room assignments a
 
 Also cover the shared Sales and Reservations contract preview frame, receipt history and per-passenger purchase forms. The printed document, sandbox, data requests and download permissions stay unchanged.
 
+The populated review extends to zoom controls for the reservation form and voucher and phone touch sizing for navigation in Insurance, Ticket Purchases, Documents, HR and Correspondence.
+
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
 Delivered per-line reporting currency with a dated book rate, additive schema and independent valuation. Verified by 75 PostgreSQL accounting tests and 15 web tests. Schema reservation released.

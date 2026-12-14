@@ -1822,7 +1822,7 @@ export function DocumentsWorkspace() {
                   تازه‌های آرشیو
                 </h2>
                 <button
-                  className="text-sm font-bold text-primary hover:underline"
+                  className="text-sm font-bold text-primary hover:underline max-lg:min-h-11"
                   onClick={() => changeSection('all')}
                   type="button"
                 >

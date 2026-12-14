@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import { DocumentZoomButton } from './document-zoom-button';
 
 // Keep the print layout wide enough for the letterhead, without changing its HTML or PDF.
 const paperWidth = 820;
@@ -34,13 +35,10 @@ export function ContractPreviewFrame({
   return (
     <div className={`flex min-w-0 flex-col overflow-hidden ${className ?? ''}`}>
       {canZoom && (
-        <button
-          type="button"
-          className="min-h-11 w-full shrink-0 border-b border-border bg-background px-3 text-sm font-medium text-primary"
-          onClick={() => setEnlarged((value) => !value)}
-        >
-          {enlarged ? 'کوچک‌نمایی' : 'بزرگ‌نمایی'}
-        </button>
+        <DocumentZoomButton
+          enlarged={enlarged}
+          onToggle={() => setEnlarged((value) => !value)}
+        />
       )}
       <div
         ref={viewport}

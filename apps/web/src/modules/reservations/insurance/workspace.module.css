@@ -237,6 +237,13 @@
   padding: 12px;
   border-radius: 9px;
 }
+@media screen and (width < 64rem) {
+  .hero a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
 @media (max-width: 900px) {
   .settingsGrid {
     grid-template-columns: 1fr;
