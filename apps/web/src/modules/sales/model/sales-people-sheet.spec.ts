@@ -66,6 +66,20 @@ it('enforces twelve completed years on the travel date for each adult slot', () 
   expect(() => validateSalesPeopleDraft(state, draft)).toThrow('۱۲ سال');
 });
 
+it('identifies both passengers with future birth dates before saving anyone', async () => {
+  const draft = filled();
+  draft.rows.p2!.values.birthDate = '2099-07-16';
+  draft.rows.p3!.values.birthDate = '2099-08-24';
+  const api = { create: vi.fn(), update: vi.fn(), addContact: vi.fn() };
+  await expect(
+    saveSalesPeopleDraft(state, draft, vi.fn(), api),
+  ).rejects.toThrow(
+    'مسافر 3 (2099-07-16): تاریخ تولد نباید در آینده باشد. مسافر 4 (2099-08-24): تاریخ تولد نباید در آینده باشد.',
+  );
+  expect(api.create).not.toHaveBeenCalled();
+  expect(api.update).not.toHaveBeenCalled();
+});
+
 const detail = (id: string, input: Partial<CustomerDetail> = {}) =>
   ({
     id,
@@ -861,11 +875,14 @@ describe('fixed Sales people-entry slots', () => {
       roles: ['customer', 'passenger'],
       version: 7,
       contacts: [],
+      birthCountryCode: 'IR',
     });
     const draft = initialSalesPeopleDraft(one);
     draft.rows.p0 = selectedPeopleRow(profile);
     draft.rows.p0.values.firstName = 'Edited';
     draft.rows.p0.values.phone = '00000000000';
+    draft.rows.p0.values.passportFirstName = '  Edited';
+    draft.rows.p0.values.passportLastName = 'Person  ';
     const api = {
       create: vi.fn(),
       update: vi.fn(async (_id: string, input: CustomerMutationRequest) => ({
@@ -891,10 +908,13 @@ describe('fixed Sales people-entry slots', () => {
       firstName: 'Edited',
       displayName: 'Edited Person',
       version: 7,
+      passportFirstName: 'EDITED',
+      passportLastName: 'PERSON',
       roles: ['customer', 'passenger'],
     });
     expect(input).not.toHaveProperty('nationalId');
     expect(input).not.toHaveProperty('passportNumber');
+    expect(input).not.toHaveProperty('birthCountryCode');
     expect(api.addContact).toHaveBeenCalledWith(
       'existing',
       expect.objectContaining({ version: 8, value: '00000000000' }),

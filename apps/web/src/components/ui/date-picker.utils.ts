@@ -86,9 +86,7 @@ function localeFor(system: CalendarSystem, gregorianEnglish = false): string {
     ? gregorianEnglish
       ? 'fa-IR-u-ca-persian-nu-latn'
       : 'fa-IR-u-ca-persian'
-    : gregorianEnglish
-      ? 'en-GB-u-ca-gregory-nu-latn'
-      : 'fa-IR-u-ca-gregory-nu-latn';
+    : 'en-GB-u-ca-gregory-nu-latn';
 }
 
 export function parseIsoDate(value?: string): Date | null {

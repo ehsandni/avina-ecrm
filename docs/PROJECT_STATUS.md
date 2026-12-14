@@ -2,6 +2,10 @@
 
 Sales commission appears under its own name on the contract form and is submitted as a same-currency deduction from the amount payable by the buyer.
 
+## Antalya banner child airfare (PC-A, 2026-12-14)
+
+Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
+
 ## Combined hotel rate periods (PC-A, 2026-12-14)
 
 A new combined hotel rate can share the same route, stay lengths, hotel combinations and purchase prices across up to 12 departure dates. The API saves independent stay periods atomically using the existing package storage. Saved periods remain available for individual editing.
@@ -11355,3 +11359,7 @@ New standalone hotel purchases can share one rate form across up to 12 stays. Ea
 ## HOTEL-ROOM-DIALOG-CLOSE-1213 - PC-A
 
 The manual room-type dialog uses the shared accessible close icon and removes the separate text close button.
+
+## GREGORIAN-MONTHS-1214 - PC-A
+
+Shared calendar formatting uses English Gregorian month names in headers, month lists and selected-date labels across both interface languages. Persian calendar names and the stored dates are preserved.
