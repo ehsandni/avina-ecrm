@@ -162,7 +162,7 @@ describe('published package generator transfer', () => {
       'utf8',
     );
     const fn = source.slice(
-      source.indexOf('function priceText(c){'),
+      source.indexOf('function priceText('),
       source.indexOf('function moneyText(v)'),
     );
     const context: { priceText?: (value: unknown) => string } = {};

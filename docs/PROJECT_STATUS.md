@@ -1,3 +1,7 @@
+## Antalya banner child airfare (PC-A, 2026-12-14)
+
+Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
+
 ## Combined hotel rate periods (PC-A, 2026-12-14)
 
 A new combined hotel rate can share the same route, stay lengths, hotel combinations and purchase prices across up to 12 departure dates. The API saves independent stay periods atomically using the existing package storage. Saved periods remain available for individual editing.
