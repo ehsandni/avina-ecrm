@@ -145,6 +145,7 @@ describe('DocumentsService security and persistence flow', () => {
     ensureMasterDataLogoReferences: vi.fn(),
     caseOptions: vi.fn(),
     findDetail: vi.fn(),
+    isOwnedTourImageVersion: vi.fn(),
     findCaseReference: vi.fn(),
     findDetails: vi.fn(),
     uploadReferences: vi.fn(),
@@ -501,18 +502,113 @@ describe('DocumentsService security and persistence flow', () => {
     },
   );
 
+  it('only supplies tour image upload references for a managed branch', async () => {
+    const tourManager: AuthenticatedActor = {
+      ...actor,
+      permissions: ['ticket_catalog.tours.manage'],
+    };
+    const brandType = {
+      ...row({ domain: 'BRAND' }).documentType,
+      code: 'BRAND_ASSET_TEMPLATE',
+      defaultConfidentiality: 'INTERNAL',
+      allowedMimeTypes: ['image/png', 'application/pdf'],
+      maxFileSizeBytes: 25n * 1024n * 1024n,
+    };
+    repository.options.mockResolvedValue({
+      branches: [{ id: branchId, code: 'A', name: 'Branch A' }],
+      owners: [
+        { id: actor.userId, displayName: 'Manager' },
+        { id: 'other', displayName: 'Other' },
+      ],
+      documentTypes: [brandType, { ...brandType, code: 'OTHER' }],
+      categories: [
+        { id: 'brand', code: 'BRAND_ASSETS', name: 'Brand' },
+        { id: 'other', code: 'OTHER' },
+      ],
+    });
+    await expect(
+      service.tourImageOptions('other', tourManager),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.tourImageOptions(branchId, actor),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.options).not.toHaveBeenCalled();
+    const { data } = await service.tourImageOptions(branchId, tourManager);
+    expect(repository.options).toHaveBeenCalledWith([branchId], ['BRAND']);
+    expect(data.owners).toEqual([{ id: actor.userId, displayName: 'Manager' }]);
+    expect(data.categories).toEqual([
+      { id: 'brand', code: 'BRAND_ASSETS', name: 'Brand' },
+    ]);
+    expect(data.documentTypes).toHaveLength(1);
+    expect(data.uploadPolicy.allowedMimeTypes).toEqual(['image/png']);
+    expect(data.uploadPolicy.maxFileSizeBytes).toBe(5 * 1024 * 1024);
+  });
+
+  it('allows an owned sanitized image or a verified tour attachment without opening the archive', async () => {
+    const tourManager: AuthenticatedActor = {
+      ...actor,
+      permissions: ['ticket_catalog.tours.manage'],
+    };
+    const image = row({
+      domain: 'BRAND',
+      confidentiality: 'PUBLIC',
+      mimeType: 'image/png',
+      scanStatus: 'CLEAN',
+    });
+    repository.findDetail.mockResolvedValue(image);
+    repository.isOwnedTourImageVersion.mockResolvedValue(false);
+    await expect(
+      service.canAttachTourImage(image.id, branchId, tourManager, false),
+    ).resolves.toBe(false);
+    await expect(
+      service.previewTourImage(image.id, branchId, tourManager, false),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(storage.openQuarantined).not.toHaveBeenCalled();
+    expect(repository.isOwnedTourImageVersion).toHaveBeenCalledWith(
+      image.id,
+      image.currentVersionId,
+      actor.userId,
+      branchId,
+    );
+
+    repository.isOwnedTourImageVersion.mockResolvedValue(true);
+    await expect(
+      service.canAttachTourImage(image.id, branchId, tourManager, false),
+    ).resolves.toBe(true);
+    await expect(
+      service.canAttachTourImage(image.id, 'other', tourManager, true),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    repository.findDetail.mockResolvedValue({
+      ...image,
+      ownerUserId: 'other-owner',
+    });
+    await expect(
+      service.canAttachTourImage(image.id, branchId, tourManager, false),
+    ).resolves.toBe(false);
+    await expect(
+      service.canAttachTourImage(image.id, branchId, tourManager, true),
+    ).resolves.toBe(true);
+    await expect(
+      service.previewTourImage(image.id, branchId, tourManager, true),
+    ).resolves.toMatchObject({ mimeType: 'image/png' });
+
+    repository.findDetail.mockResolvedValue({
+      ...image,
+      requiresStepUpVerification: true,
+    });
+    await expect(
+      service.canAttachTourImage(image.id, branchId, tourManager, true),
+    ).resolves.toBe(false);
+  });
+
   it.each(['png', 'jpeg'] as const)(
     'makes a valid tour %s ready from the sanitized bytes without a scan job',
     async (format) => {
       const mimeType = `image/${format}`;
       const tourActor: AuthenticatedActor = {
         ...actor,
-        permissions: [
-          ...actor.permissions,
-          'documents.brand.read',
-          'documents.file.read',
-          'ticket_catalog.tours.manage',
-        ],
+        permissions: ['ticket_catalog.tours.manage'],
       };
       const saved = row({
         domain: 'BRAND',
@@ -556,6 +652,14 @@ describe('DocumentsService security and persistence flow', () => {
       expect(() => service.uploadTourImage(input, file, actor, {})).toThrow(
         ForbiddenException,
       );
+      expect(() =>
+        service.uploadTourImage(
+          { ...input, branchId: 'other' },
+          file,
+          tourActor,
+          {},
+        ),
+      ).toThrow(ForbiddenException);
       await expect(
         service.uploadTourImage(
           input,

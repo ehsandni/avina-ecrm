@@ -5,7 +5,7 @@ import { canonicalTestTree } from '@/i18n/test-tree';
 import { TourImageUpload } from './tour-image-upload';
 
 const api = vi.hoisted(() => ({
-  options: vi.fn(),
+  tourImageOptions: vi.fn(),
   uploadTourImage: vi.fn(),
   detail: vi.fn(),
 }));
@@ -38,7 +38,7 @@ function findPicker(tree: ReactNode):
 
 it('attaches the image from the first upload response without polling Documents', async () => {
   const onChange = vi.fn();
-  api.options.mockResolvedValue({ data: {} });
+  api.tourImageOptions.mockResolvedValue({ data: {} });
   api.uploadTourImage.mockResolvedValue({
     data: {
       id: 'new-image',
@@ -65,6 +65,7 @@ it('attaches the image from the first upload response without polling Documents'
   });
 
   await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith('new-image'));
+  expect(api.tourImageOptions).toHaveBeenCalledWith('branch');
   expect(api.uploadTourImage).toHaveBeenCalledTimes(1);
   expect(api.detail).not.toHaveBeenCalled();
 });

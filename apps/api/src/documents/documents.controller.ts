@@ -9,6 +9,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -269,6 +270,16 @@ export class DocumentsController {
     );
   }
 
+  @Get('tour-image/options')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Vary', 'Cookie')
+  tourImageOptions(
+    @Query('branchId', ParseUUIDPipe) branchId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.service.tourImageOptions(branchId, request.actor);
+  }
+
   @Post('tour-image')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
@@ -276,7 +287,6 @@ export class DocumentsController {
       limits: { files: 1, fileSize: TOUR_IMAGE_MAX_BYTES },
     }),
   )
-  @RequirePermissions('documents.upload')
   uploadTourImage(
     @Body() dto: DocumentUploadDto,
     @UploadedFile() file: UploadedDocumentFile | undefined,

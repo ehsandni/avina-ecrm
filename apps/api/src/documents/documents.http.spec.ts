@@ -44,6 +44,8 @@ describe('Documents HTTP boundary', () => {
       meta: { page: 1, pageSize: 25, total: 0, totalPages: 1 },
     }),
     options: vi.fn().mockResolvedValue({ data: {} }),
+    tourImageOptions: vi.fn().mockResolvedValue({ data: {} }),
+    uploadTourImage: vi.fn().mockResolvedValue({ data: { id: 'tour-image' } }),
     caseOptions: vi.fn().mockResolvedValue({
       data: [],
       meta: { hasMore: false, limit: 20 },
@@ -116,6 +118,43 @@ describe('Documents HTTP boundary', () => {
   afterEach(async () => {
     if (app) await app.close();
     vi.clearAllMocks();
+  });
+
+  it('routes tour managers through dedicated image endpoints without demanding archive grants', async () => {
+    const manager: AuthenticatedActor = {
+      ...actor,
+      permissions: ['ticket_catalog.tours.manage'],
+    };
+    iam.authenticate.mockResolvedValueOnce(manager);
+    await request(app.getHttpServer())
+      .get('/api/v1/documents/tour-image/options')
+      .query({ branchId })
+      .set('Cookie', 'nora_access=tour')
+      .expect(200);
+    expect(iam.assertPermissions).toHaveBeenLastCalledWith(manager, []);
+    expect(service.tourImageOptions).toHaveBeenCalledWith(branchId, manager);
+
+    iam.authenticate.mockResolvedValueOnce(manager);
+    await request(app.getHttpServer())
+      .post('/api/v1/documents/tour-image')
+      .set('Cookie', 'nora_access=tour')
+      .field('title', 'Tour photo')
+      .field('branchId', branchId)
+      .field('documentTypeId', branchId)
+      .field('categoryId', branchId)
+      .field('ownerUserId', manager.userId)
+      .attach('file', Buffer.from('test'), {
+        filename: 'tour.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    expect(iam.assertPermissions).toHaveBeenLastCalledWith(manager, []);
+    expect(service.uploadTourImage).toHaveBeenCalledWith(
+      expect.objectContaining({ branchId }),
+      expect.objectContaining({ mimetype: 'image/png' }),
+      manager,
+      expect.any(Object),
+    );
   });
 
   it('allows authenticated staff on incoming routes while retaining general archive grants', async () => {
