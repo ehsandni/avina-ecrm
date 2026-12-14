@@ -272,7 +272,7 @@ export function antalyaGeneratorData(
       fare === 'WITHOUT_BED' &&
       values.childFlightSaleCurrencyCode === 'IRR' &&
       /^[1-9]\d*$/.test(values.childFlightSale) &&
-      price.currencyAmounts.every((part) => part.priceBasis === 'HOTEL_ONLY')
+      price.currencyAmounts?.every((part) => part.priceBasis === 'HOTEL_ONLY')
     )
       posterPrice.includedChildFlightIrr = values.childFlightSale;
     const previousPrice = group.prices[kind];
