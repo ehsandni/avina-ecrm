@@ -277,8 +277,17 @@ function formatAmount(value: string) {
     BigInt(whole!).toLocaleString('en-US') + (fraction ? '.' + fraction : '')
   );
 }
-export function TicketPricesWorkspace() {
-  const [offers, setOffers] = useState<TicketOfferV1[]>([]);
+const noHiddenOffers: readonly string[] = [];
+
+export function TicketPricesWorkspace({
+  hiddenOfferIds = noHiddenOffers,
+}: { hiddenOfferIds?: readonly string[] } = {}) {
+  const hiddenOffers = useMemo(() => new Set(hiddenOfferIds), [hiddenOfferIds]);
+  const [loadedOffers, setOffers] = useState<TicketOfferV1[]>([]);
+  const offers = useMemo(
+    () => loadedOffers.filter((offer) => !hiddenOffers.has(offer.id)),
+    [loadedOffers, hiddenOffers],
+  );
   const [targets, setTargets] = useState<TicketSalePriceTargetV1[]>([]);
   const [newTargetName, setNewTargetName] = useState('');
   const [targetBranch, setTargetBranch] = useState('');
@@ -396,7 +405,13 @@ export function TicketPricesWorkspace() {
       ].join(' · '),
     [cities, cityCountries],
   );
-  const rows = useMemo(() => ticketPriceRows(offers), [offers]);
+  const rows = useMemo(
+    () =>
+      ticketPriceRows(offers).filter(
+        (row) => !row.returnOfferId || !hiddenOffers.has(row.returnOfferId),
+      ),
+    [offers, hiddenOffers],
+  );
   const filtered = useMemo(
     () =>
       filterTicketRows(

@@ -14324,3 +14324,7 @@ Scope: Limit the Reservations request queue to contract and travel date filters.
 ## ARCHIVE-FLIGHT-DELETED-TOUR-1214 / PC-A
 
 Scope: Ignore deleted tour departures when archiving flight offers. Keep live capacity holds and all sales records.
+
+## FLIGHT-PRICING-VISIBILITY-1214 / PC-A
+
+Scope: Limit configured offer visibility to the Sales flight pricing workspace.
