@@ -1,3 +1,4 @@
+import type { CombinedHotelRatePackSummaryV1 } from '@nora/contracts';
 import type { PackDetail, PackSummary } from './packs-workspace';
 
 export type PackPage = { data: PackSummary[]; total: number };
@@ -35,26 +36,97 @@ export async function loadPackDirectory(branchId: string, request: Request) {
   throw new Error('فهرست بسته‌ها بسیار بزرگ است؛ نمایش کامل ممکن نشد.');
 }
 
-export function packCities(packs: readonly PackSummary[]) {
+type CombinedDirectoryEntry = Pick<
+  PackSummary,
+  | 'id'
+  | 'branchId'
+  | 'cityId'
+  | 'cityName'
+  | 'checkIn'
+  | 'checkOut'
+  | 'currency'
+  | 'version'
+> & {
+  combined: true;
+  destinations: { value: string; label: string }[];
+  hotelCount?: undefined;
+  tourLabel?: undefined;
+};
+
+export type DirectoryPack = PackSummary | CombinedDirectoryEntry;
+export const isCombinedPack = (
+  pack: DirectoryPack,
+): pack is CombinedDirectoryEntry => 'combined' in pack;
+
+function packDestinations(pack: DirectoryPack) {
+  return isCombinedPack(pack)
+    ? pack.destinations
+    : [{ value: pack.cityId, label: pack.cityName }];
+}
+
+export function matchesPackCity(pack: DirectoryPack, cityId: string) {
+  return (
+    !cityId || packDestinations(pack).some(({ value }) => value === cityId)
+  );
+}
+
+export async function loadCombinedDirectory(
+  branchId: string,
+  request: Request,
+) {
+  const packs: CombinedDirectoryEntry[] = [];
+  const ids = new Set<string>();
+  for (let page = 1; page <= 100; page += 1) {
+    const query = new URLSearchParams({ branchId, page: String(page) });
+    const result = await request<{
+      data: CombinedHotelRatePackSummaryV1[];
+      hasMore: boolean;
+    }>('/combined-packs?' + query);
+    for (const pack of result.data) {
+      if (pack.branchId !== branchId || ids.has(pack.id))
+        throw new Error(
+          'فهرست بسته‌ها تغییر کرده یا کامل نیست؛ تازه‌سازی کنید.',
+        );
+      ids.add(pack.id);
+      const destinations = pack.destinations?.map(({ cityId, name }) => ({
+        value: cityId,
+        label: name,
+      })) ?? [
+        { value: pack.firstCityId, label: pack.firstCityName },
+        { value: pack.secondCityId, label: pack.secondCityName },
+      ];
+      packs.push({
+        combined: true,
+        id: pack.id,
+        branchId,
+        cityId: pack.firstCityId,
+        cityName: destinations.map(({ label }) => label).join(' / '),
+        destinations,
+        checkIn: pack.checkIn,
+        checkOut: pack.checkOut,
+        currency: pack.currencyCode,
+        version: pack.version,
+      });
+    }
+    if (!result.hasMore) return packs;
+  }
+  throw new Error('فهرست بسته‌ها بسیار بزرگ است؛ نمایش کامل ممکن نشد.');
+}
+
+export function packCities(packs: readonly DirectoryPack[]) {
   return [
     ...new Map(
-      packs.map((pack) => [
-        pack.cityId,
-        {
-          value: pack.cityId,
-          label: pack.cityName,
-        },
-      ]),
+      packs.flatMap(packDestinations).map((city) => [city.value, city]),
     ).values(),
   ];
 }
 
-export function packsForCity(packs: readonly PackSummary[], cityId: string) {
+export function packsForCity(packs: readonly DirectoryPack[], cityId: string) {
   return packs
-    .filter((pack) => !cityId || pack.cityId === cityId)
+    .filter((pack) => matchesPackCity(pack, cityId))
     .map((pack) => ({
       value: pack.id,
-      label: `${pack.checkIn} تا ${pack.checkOut} (خروج) · ${pack.currency} · نسخه ${pack.version} · ${pack.hotelCount} هتل${pack.tourLabel ? ` · ${pack.tourLabel}` : ''}`,
+      label: `${pack.checkIn} تا ${pack.checkOut} (خروج) · ${pack.currency} · نسخه ${pack.version}${isCombinedPack(pack) ? ` · ترکیبی · ${pack.cityName}` : ` · ${pack.hotelCount} هتل`}${pack.tourLabel ? ` · ${pack.tourLabel}` : ''}`,
     }));
 }
 

@@ -2,13 +2,18 @@
 import { Trash2 } from 'lucide-react';
 import { currencySymbol } from '@/lib/currency-symbol';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { SearchCombobox } from '@/components/ui/search-combobox';
 import { rateRequest } from './controls';
 import { OccupancyRateEditor } from './occupancy-import-panel';
-import type { PackDetail, PackSummary } from './packs-workspace';
+import type { PackDetail } from './packs-workspace';
+import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
 import {
+  type DirectoryPack,
+  isCombinedPack,
+  loadCombinedDirectory,
   loadPackDirectory,
+  matchesPackCity,
   packCities,
   packsForCity,
   PackPriceSave,
@@ -230,6 +235,9 @@ export function SavedPackHotelPrices({
 export function ExistingPacksBrowser({
   branchId,
   initialCityId = '',
+  includeCombined = false,
+  onCombinedBusyChange,
+  onCombinedEditingChange,
   revision,
   canWrite,
   onSaved,
@@ -238,6 +246,9 @@ export function ExistingPacksBrowser({
 }: {
   branchId: string;
   initialCityId?: string;
+  includeCombined?: boolean;
+  onCombinedBusyChange?: (busy: boolean) => void;
+  onCombinedEditingChange?: (editing: boolean) => void;
   revision: number;
   canWrite: boolean;
   onSaved: () => void;
@@ -245,7 +256,7 @@ export function ExistingPacksBrowser({
   onEdit?: (id: string) => void;
 }) {
   const fieldId = useId();
-  const [packs, setPacks] = useState<PackSummary[]>([]);
+  const [packs, setPacks] = useState<DirectoryPack[]>([]);
   const [cityId, setCityId] = useState(initialCityId);
   const [packId, setPackId] = useState('');
   const [detail, setDetail] = useState<PackDetail | null>(null);
@@ -259,9 +270,21 @@ export function ExistingPacksBrowser({
   const [reload, setReload] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [page, setPage] = useState(1);
+  const [combinedBusy, setCombinedBusy] = useState(false);
   const saver = useRef(new PackPriceSave());
   const original = useRef<PackDetail | null>(null);
   const saveInFlight = useRef(false);
+
+  const selected = packs.find((pack) => pack.id === packId);
+  const combined = selected && isCombinedPack(selected) ? selected : undefined;
+  const combinedId = combined?.id;
+  const handleCombinedBusy = useCallback(
+    (value: boolean) => {
+      setCombinedBusy(value);
+      onCombinedBusyChange?.(value);
+    },
+    [onCombinedBusyChange],
+  );
 
   useEffect(() => {
     let active = true;
@@ -269,9 +292,19 @@ export function ExistingPacksBrowser({
       if (!active) return;
       setLoading(true);
       try {
-        const result = branchId
-          ? await loadPackDirectory(branchId, rateRequest)
-          : [];
+        const [regular, combinedPacks] = branchId
+          ? await Promise.all([
+              loadPackDirectory(branchId, rateRequest),
+              includeCombined
+                ? loadCombinedDirectory(branchId, rateRequest)
+                : [],
+            ])
+          : [[], []];
+        const result = includeCombined
+          ? [...regular, ...combinedPacks].sort((a, b) =>
+              a.checkIn.localeCompare(b.checkIn),
+            )
+          : regular;
         if (active) {
           setPacks(result);
           setError('');
@@ -288,11 +321,11 @@ export function ExistingPacksBrowser({
     return () => {
       active = false;
     };
-  }, [branchId, revision, reload]);
+  }, [branchId, revision, reload, includeCombined]);
 
   useEffect(() => {
     let active = true;
-    if (!packId)
+    if (!packId || combinedId)
       return () => {
         active = false;
       };
@@ -326,12 +359,12 @@ export function ExistingPacksBrowser({
     return () => {
       active = false;
     };
-  }, [packId, branchId, cityId, reload]);
+  }, [packId, branchId, cityId, reload, combinedId]);
 
-  function selectPack(pack: PackSummary) {
+  function selectPack(pack: DirectoryPack) {
     if (packId === pack.id) return;
     navigate(() => {
-      setCityId(pack.cityId);
+      if (!isCombinedPack(pack)) setCityId(pack.cityId);
       setPackId(pack.id);
     });
   }
@@ -353,17 +386,20 @@ export function ExistingPacksBrowser({
   }
 
   async function removePack() {
-    if (!detail || !canWrite || dirty || saveInFlight.current) return;
+    const target = combined ?? detail;
+    if (!target || !canWrite || dirty || combinedBusy || saveInFlight.current)
+      return;
     saveInFlight.current = true;
     setBusy(true);
     onLockChange(true);
     setError('');
     try {
-      await rateRequest(`/packs/${encodeURIComponent(detail.id)}/archive`, {
+      const route = combined ? '/combined-packs' : '/packs';
+      await rateRequest(`${route}/${encodeURIComponent(target.id)}/archive`, {
         method: 'POST',
-        body: JSON.stringify({ expectedVersion: detail.version }),
+        body: JSON.stringify({ expectedVersion: target.version }),
       });
-      setPacks((items) => items.filter((item) => item.id !== detail.id));
+      setPacks((items) => items.filter((item) => item.id !== target.id));
       setPackId('');
       setDetail(null);
       original.current = null;
@@ -407,9 +443,7 @@ export function ExistingPacksBrowser({
 
   const opened =
     detail?.id === packId && detail.cityId === cityId ? detail : null;
-  const visiblePacks = packs.filter(
-    (pack) => !cityId || pack.cityId === cityId,
-  );
+  const visiblePacks = packs.filter((pack) => matchesPackCity(pack, cityId));
   const pageSize = 12;
   const lastPage = Math.max(1, Math.ceil(visiblePacks.length / pageSize));
   const currentPage = Math.min(page, lastPage);
@@ -422,7 +456,7 @@ export function ExistingPacksBrowser({
         <h2 id="existing-packs-title">بسته‌های موجود · شهر، تاریخ و هتل</h2>
         <button
           type="button"
-          disabled={busy || dirty || loading}
+          disabled={busy || dirty || loading || Boolean(combined)}
           onClick={() => {
             setError('');
             setReload((value) => value + 1);
@@ -444,7 +478,7 @@ export function ExistingPacksBrowser({
           label="شهر بسته‌های موجود"
           value={cityId}
           options={packCities(packs)}
-          disabled={busy || loading}
+          disabled={busy || loading || Boolean(combined)}
           onValueChange={(id) =>
             navigate(() => {
               setCityId(id);
@@ -465,7 +499,9 @@ export function ExistingPacksBrowser({
               label="تاریخ بسته‌های شهر"
               value={packId}
               options={packsForCity(packs, cityId)}
-              disabled={busy || loading || !visiblePacks.length}
+              disabled={
+                busy || loading || !visiblePacks.length || Boolean(combined)
+              }
               onValueChange={(id) => {
                 const pack = packs.find((item) => item.id === id);
                 if (pack) selectPack(pack);
@@ -478,7 +514,14 @@ export function ExistingPacksBrowser({
             aria-label="حذف بسته"
             title="حذف بسته"
             className="shrink-0 rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"
-            disabled={!canWrite || busy || dirty || detailLoading || !opened}
+            disabled={
+              !canWrite ||
+              busy ||
+              dirty ||
+              detailLoading ||
+              combinedBusy ||
+              (!opened && !combined)
+            }
             onClick={() => setConfirmDelete(true)}
           >
             <Trash2 size={18} aria-hidden="true" />
@@ -495,7 +538,7 @@ export function ExistingPacksBrowser({
             {cityId && (
               <button
                 type="button"
-                disabled={busy || dirty}
+                disabled={busy || dirty || Boolean(combined)}
                 onClick={() =>
                   navigate(() => {
                     setCityId('');
@@ -521,12 +564,17 @@ export function ExistingPacksBrowser({
                     <button
                       className="grid w-full gap-2 rounded-xl border bg-background p-3 text-start hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted"
                       type="button"
-                      disabled={busy || detailLoading}
+                      disabled={busy || detailLoading || Boolean(combined)}
                       aria-pressed={packId === pack.id}
                       onClick={() => selectPack(pack)}
                     >
                       <span className="font-semibold">
                         {pack.cityName}
+                        {isCombinedPack(pack) && (
+                          <span className="ms-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                            ترکیبی
+                          </span>
+                        )}
                         {pack.tourLabel && ` · ${pack.tourLabel}`}
                       </span>
                       <span className="flex flex-wrap items-center gap-2 text-sm">
@@ -539,9 +587,11 @@ export function ExistingPacksBrowser({
                           <span>{nights.toLocaleString('fa-IR')} شب</span>
                         )}
                         <bdi>{pack.currency}</bdi>
-                        <span>
-                          {pack.hotelCount.toLocaleString('fa-IR')} هتل
-                        </span>
+                        {pack.hotelCount !== undefined && (
+                          <span>
+                            {pack.hotelCount.toLocaleString('fa-IR')} هتل
+                          </span>
+                        )}
                         <span>نسخه {pack.version.toLocaleString('fa-IR')}</span>
                       </span>
                     </button>
@@ -573,7 +623,7 @@ export function ExistingPacksBrowser({
           )}
         </div>
       )}
-      {confirmDelete && opened && (
+      {confirmDelete && (opened || combined) && (
         <div
           role="alert"
           className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
@@ -581,7 +631,7 @@ export function ExistingPacksBrowser({
           <p>این بسته حذف شود؟</p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || combinedBusy}
             onClick={() => void removePack()}
           >
             حذف بسته
@@ -594,6 +644,23 @@ export function ExistingPacksBrowser({
             انصراف
           </button>
         </div>
+      )}
+      {combined && (
+        <CombinedHotelRateEditor
+          key={combined.id}
+          existingBranchId={branchId}
+          existingPackId={combined.id}
+          onCloseExisting={() => navigate(() => setPackId(''))}
+          onBusyChange={handleCombinedBusy}
+          onEditingChange={onCombinedEditingChange}
+          onSavedVersion={(version) =>
+            setPacks((items) =>
+              items.map((item) =>
+                item.id === combined.id ? { ...item, version } : item,
+              ),
+            )
+          }
+        />
       )}
       {detailLoading && <p role="status">در حال دریافت هتل‌های بسته…</p>}
       {opened && (

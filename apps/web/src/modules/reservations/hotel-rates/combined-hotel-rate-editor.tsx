@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import {
   combinedRateEndDate,
   type CombinedRateItineraryInputV1,
@@ -53,11 +53,17 @@ type RoomType = { id: string; name: string };
 export function CombinedHotelRateEditor({
   onBusyChange,
   existingBranchId,
+  existingPackId,
+  onCloseExisting,
+  onSavedVersion,
   onEditingChange,
 }: {
   onBusyChange?: (busy: boolean) => void;
   existingBranchId?: string;
-  onEditingChange?: (editing: boolean) => void;
+  existingPackId?: string;
+  onCloseExisting?: () => void;
+  onSavedVersion?: (version: number) => void;
+  onEditingChange?: ((editing: boolean) => void) | undefined;
 }) {
   const t = useUiTranslation();
   const [session, setSession] = useState<LoginResponse | null>();
@@ -374,6 +380,7 @@ export function CombinedHotelRateEditor({
         },
       );
       setSaved({ id: pack.id, version: pack.version });
+      onSavedVersion?.(pack.version);
       setAdditionalStays([]);
       const pendingHotels = [
         ...new Set(
@@ -400,10 +407,49 @@ export function CombinedHotelRateEditor({
     }
   }
 
+  const loadExisting = useEffectEvent((id: string) => {
+    setBusy(true);
+    void pickPack(id)
+      .catch((reason: unknown) =>
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : 'دریافت اطلاعات ناموفق بود.',
+        ),
+      )
+      .finally(() => setBusy(false));
+  });
+  useEffect(() => {
+    if (
+      !existingPackId ||
+      !session?.user.permissions.includes('reservations.read')
+    )
+      return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) loadExisting(existingPackId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [existingPackId, session]);
+
   if (session === undefined)
     return <p role="status">در حال دریافت اطلاعات بسته…</p>;
   if (!session?.user.permissions.includes('reservations.read'))
     return <p role="alert">{error || 'مجوز مشاهدهٔ رزرواسیون ندارید.'}</p>;
+
+  if (existingPackId && !saved)
+    return error ? (
+      <div className="flex items-center gap-3">
+        <p role="alert">{error}</p>
+        <Button type="button" variant="outline" onClick={onCloseExisting}>
+          بازگشت به بسته‌ها
+        </Button>
+      </div>
+    ) : (
+      <p role="status">در حال دریافت اطلاعات بسته…</p>
+    );
 
   if (existingBranchId && !saved)
     return (
@@ -435,11 +481,13 @@ export function CombinedHotelRateEditor({
                 if (
                   !canWrite ||
                   window.confirm('تغییرات ذخیره‌نشده کنار گذاشته شوند؟')
-                )
-                  reset();
+                ) {
+                  if (onCloseExisting) onCloseExisting();
+                  else reset();
+                }
               }}
             >
-              بازگشت به بسته‌های ترکیبی
+              بازگشت به بسته‌ها
             </Button>
           ) : (
             <>

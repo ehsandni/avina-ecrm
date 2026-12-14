@@ -30,6 +30,10 @@ Show registered combined hotel packages in the existing packages workspace for t
 
 Use the ERP carrier mark in the correct header position on preview and export. Preserve its aspect ratio and remove the reference logo for published fares.
 
+## Combined hotel package directory (PC-A, 2026-12-14)
+
+Combined and regular hotel packages share the branch directory and city filter. Combined packages are discoverable by any itinerary destination and can be archived without removing pricing references.
+
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
