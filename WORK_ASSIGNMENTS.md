@@ -1,3 +1,7 @@
+## CONTRACT-SALES-COMMISSION-1214 / PC-A
+
+Reserve the published package sales commission label, submitted price component title and focused buyer-total regression. User authorizes develop merge.
+
 ## COMBINED-HOTEL-DATE-RANGES-1214 / PC-A
 
 Reserve the Reservations combined hotel-rate editor, additive input contract, and atomic multi-range create with focused coverage. User authorizes develop merge.

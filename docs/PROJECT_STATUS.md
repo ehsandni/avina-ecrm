@@ -1,3 +1,7 @@
+## Published package sales commission (PC-A, 2026-12-14)
+
+Sales commission appears under its own name on the contract form and is submitted as a same-currency deduction from the amount payable by the buyer.
+
 ## Combined hotel rate periods (PC-A, 2026-12-14)
 
 A new combined hotel rate can share the same route, stay lengths, hotel combinations and purchase prices across up to 12 departure dates. The API saves independent stay periods atomically using the existing package storage. Saved periods remain available for individual editing.
