@@ -162,7 +162,8 @@ export class SalesTicketsPublicAdapter implements SalesTicketAvailabilityPort {
       seatCount,
       expectedTicketTotals,
       counts,
-      ...(transaction ? ([undefined, transaction] as const) : []),
+      undefined,
+      transaction,
     );
   }
   release(allocationIds: readonly string[]) {

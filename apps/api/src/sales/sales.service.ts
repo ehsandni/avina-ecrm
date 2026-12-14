@@ -2463,7 +2463,8 @@ export class SalesService {
         fingerprint,
         snapshot as unknown as Prisma.InputJsonValue,
         requestId,
-        ...(transaction ? ([undefined, transaction] as const) : []),
+        undefined,
+        transaction,
       );
     } catch (cause) {
       if (!transaction)
