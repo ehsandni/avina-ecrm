@@ -1783,7 +1783,9 @@ export function salesPayload(
       services.splice(i, 1);
   }
   // Keep the contract-only visa behind the services carrying shared pricing metadata.
-  services.sort((a, b) => Number(a.kind === 'VISA') - Number(b.kind === 'VISA'));
+  services.sort(
+    (a, b) => Number(a.kind === 'VISA') - Number(b.kind === 'VISA'),
+  );
   const hotelPriceService = services.find((s) => s.kind === 'HOTEL');
   if (
     hotelPriceService &&
