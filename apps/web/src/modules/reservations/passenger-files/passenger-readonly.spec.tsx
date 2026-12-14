@@ -63,6 +63,16 @@ it.each([true, false])(
       insurancePolicyNumber: 'TEST-POLICY-2',
     });
     const tree = nodes(ReservationPassengers({ id: 'request', readOnly }));
+    for (const label of [
+      'نام',
+      'نام خانوادگی',
+      'تاریخ تولد',
+      'شماره بیمه‌نامه',
+    ]) {
+      expect(
+        tree.filter((node) => node.props['data-column-label'] === label),
+      ).toHaveLength(2);
+    }
     expect(
       tree.some(
         (n) =>
@@ -91,7 +101,7 @@ it('places contract category controls inside the existing editable passenger row
   expect(
     tree.some(
       (n) =>
-        n.type === 'td' &&
+        (n.type === 'td' || n.props.tag === 'td') &&
         nodes(n.props.children as ReactNode).some(
           (child) => child.props.children === 'inline-contract-age',
         ),

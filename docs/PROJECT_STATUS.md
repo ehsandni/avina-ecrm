@@ -1,3 +1,9 @@
+## Mobile contract and reservation operations (PC-A, 2026-12-14)
+
+Sales shows labelled contract cards with separate action buttons on phones. Reservations shows a compact summary with all fields available on expansion and a direct link to the selected contract's operations. Passenger edits, room assignments, receipt history and purchase prices use labelled fields. The shared document preview fits the available width and supports zoom. The original HTML, PDF output and permission checks are unchanged.
+
+Responsive checks use populated fixtures in WebKit and Chrome, including narrow windows, landscape layouts and desktop widths. The update also covers compact filters, date pickers, customer entry, accounting tabs and workbench controls.
+
 ## Manual journal FX (PC-D, 2026-12-14)
 
 Manual entry uses the chart currency flag, approved book rate and dated snapshot precision. Debit and credit totals and balances are boxed separately. The reporting currency is the book base currency.

@@ -17,6 +17,7 @@ const attributes = [
   'aria-label',
   'aria-description',
   'aria-valuetext',
+  'data-column-label',
 ];
 const verbatimTags = new Set(['script', 'style', 'title', 'textarea']);
 

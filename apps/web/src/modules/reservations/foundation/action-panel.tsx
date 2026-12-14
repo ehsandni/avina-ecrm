@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { usePurchaseRegistration } from './use-purchase-completion';
 import {
   useInsuranceStatus,
@@ -173,8 +173,10 @@ export function ContractActionContent({
 
 export function ContractActionPanel({
   request,
+  panelRef,
 }: {
   request?: RequestView | undefined;
+  panelRef?: Ref<HTMLElement>;
 }) {
   const [openedRequest, setOpenedRequest] = useState<RequestView>();
   const dialogRequest = openedRequest ?? request;
@@ -185,7 +187,12 @@ export function ContractActionPanel({
     request?.workflowVersion,
   );
   return (
-    <aside className={styles.panel} aria-label="عملیات قرارداد انتخاب‌شده">
+    <aside
+      ref={panelRef}
+      tabIndex={-1}
+      className={styles.panel}
+      aria-label="عملیات قرارداد انتخاب‌شده"
+    >
       <div className={styles.selection} aria-live="polite">
         <div className={styles.selectionIdentity}>
           <span>قرارداد انتخاب‌شده</span>

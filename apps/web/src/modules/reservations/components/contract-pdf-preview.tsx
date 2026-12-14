@@ -1,5 +1,6 @@
 'use client';
 import { saveOutputFiles } from '@/lib/mobile-output';
+import { ContractPreviewFrame } from '@/components/travel/contract-preview-frame';
 
 import { useEffect, useState } from 'react';
 import { loadContractPrint } from '@/modules/sales/components/contract-output';
@@ -143,14 +144,11 @@ function ContractPrintLoader({
         </div>
       )}
       {preview && (
-        <>
-          <iframe
-            title={`قرارداد ${contractNumber}`}
-            srcDoc={preview.html}
-            sandbox="allow-same-origin allow-modals"
-            className={styles.frame}
-          />
-        </>
+        <ContractPreviewFrame
+          title={`قرارداد ${contractNumber}`}
+          html={preview.html}
+          className={styles.frame}
+        />
       )}
     </div>
   );

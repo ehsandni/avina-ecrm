@@ -75,7 +75,7 @@ export function TourPriceFields({
         {value.map((field, index) => (
           <div
             key={field.id}
-            className="grid grid-cols-[minmax(0,1fr)_8rem_2.5rem] items-end gap-3 rounded-xl border border-border p-3"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-xl border border-border p-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto]"
           >
             <label className="col-span-full grid gap-2 text-sm font-bold">
               نام فیلد
@@ -133,7 +133,7 @@ export function TourPriceFields({
                 />
               )}
             </label>
-            <label className="grid gap-2 text-sm font-bold">
+            <label className="col-span-full grid gap-2 text-sm font-bold sm:col-span-1">
               {field.mode === 'percent' ? 'درصد' : 'مبلغ'}
               <MoneyInput
                 aria-label={`مبلغ ${field.title || index + 1}`}

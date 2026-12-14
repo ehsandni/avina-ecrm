@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ states: [] as unknown[], index: 0 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof ReactModule>()),
+  useRef: (current: unknown) => ({ current }),
   useState: (initial: unknown) => {
     const n = h.index++;
     if (!(n in h.states))

@@ -146,19 +146,23 @@
       )
     );
   }
-  :where(#main-content, [data-erp-dialog])
-    :where(
-      .grid,
-      .flex,
-      fieldset,
-      label,
-      section,
-      article,
-      form,
-      main,
-      header
-    ) {
-    min-inline-size: 0;
+  /* A default for shrinking layout wrappers must not erase a component's
+     explicit minimum width, especially inside a horizontal scroller. */
+  @layer base {
+    :where(#main-content, [data-erp-dialog])
+      :where(
+        .grid,
+        .flex,
+        fieldset,
+        label,
+        section,
+        article,
+        form,
+        main,
+        header
+      ):not(:where(table *)) {
+      min-inline-size: 0;
+    }
   }
   :where(#main-content, [data-erp-dialog])
     :where(h1, h2, h3, p, label, [role='alert']) {

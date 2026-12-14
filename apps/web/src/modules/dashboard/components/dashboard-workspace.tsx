@@ -2866,8 +2866,8 @@ function ProjectionSlot({
           wide && 'xl:col-span-2',
         )}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-border/70 bg-gradient-to-l from-blue-50/70 via-surface to-surface p-3.5 dark:from-blue-950/20">
-          <div className="flex min-w-0 items-start gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-gradient-to-l from-blue-50/70 via-surface to-surface p-3.5 dark:from-blue-950/20">
+          <div className="flex min-w-0 flex-[1_1_15rem] items-start gap-3">
             <DashboardArtworkIcon
               name={dashboardChartArtwork(visualId, resolvedKind)}
             />
@@ -2878,12 +2878,12 @@ function ProjectionSlot({
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <div className="flex max-w-full flex-col items-end gap-1.5">
             <div
               className={cn(
                 'flex items-center gap-1.5',
                 resolvedKind === 'line'
-                  ? 'min-w-[15.875rem] flex-row flex-nowrap justify-end'
+                  ? 'min-w-[15.875rem] flex-row flex-nowrap justify-end max-sm:min-w-0 max-sm:flex-wrap'
                   : 'max-w-full flex-col items-end',
               )}
               data-dashboard-trend-controls={

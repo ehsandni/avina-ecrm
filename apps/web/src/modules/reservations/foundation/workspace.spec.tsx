@@ -13,6 +13,7 @@ import {
   type ViewState,
 } from './model';
 import { ReservationOperationsWorkspace } from './workspace';
+import { reservationColumns } from './reservation-table';
 const now = '2026-09-08T09:00:00.000Z';
 const access: ViewAccess = {
   authenticated: true,
@@ -322,6 +323,34 @@ describe('reservations workspace access and states', () => {
       html.indexOf('جدول درخواست‌های رزرواسیون'),
     );
     expect(html).not.toContain('صفحه ۱ از');
+  });
+  it('exposes a summary, one complete set of labelled fields and direct actions per request', () => {
+    const html = renderToStaticMarkup(
+      <ReservationOperationsWorkspace
+        state="SUCCESS"
+        rows={[row('first'), row('second')]}
+        access={access}
+        now={now}
+        initialSection="inbox"
+      />,
+    );
+    const records = html.match(
+      /<tr\b[^>]*data-details-open="false"[^>]*>[\s\S]*?<\/tr>/g,
+    );
+    expect(records).toHaveLength(2);
+    for (const record of records!) {
+      expect(
+        Array.from(
+          record.matchAll(/data-column-label="([^"]+)"/g),
+          (match) => match[1],
+        ),
+      ).toEqual(reservationColumns);
+      expect(record.match(/data-summary-field=/g)).toHaveLength(6);
+      expect(record).toContain('aria-expanded="false"');
+      expect(record).toContain('>جزئیات</button>');
+      expect(record).toContain('>عملیات</button>');
+      expect(record.match(/role="checkbox"/g)).toHaveLength(8);
+    }
   });
   it('selects the first visible contract for all operations by default', () => {
     const html = renderToStaticMarkup(

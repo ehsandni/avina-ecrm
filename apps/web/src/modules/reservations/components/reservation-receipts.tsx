@@ -14,6 +14,22 @@ import { Alert } from '@/components/ui/surfaces';
 import { customersApi } from '@/modules/customers/api/client';
 import { masterDataApi } from '@/modules/master-data/api/client';
 import { salesApi } from '@/modules/sales/api/client';
+import records from './reservation-records.module.css';
+
+const receiptColumns = [
+  ['method', 'نوع عملیات دریافتی'],
+  ['payer', 'از طرف'],
+  ['status', 'وضعیت'],
+  ['amount', 'مبلغ', 'ltr'],
+  ['currency', 'ارز', 'ltr'],
+  ['transferAt', 'تاریخ انتقال', 'ltr'],
+  ['dueAt', 'سررسید', 'ltr'],
+  ['registeredBy', 'ثبت‌شده توسط'],
+  ['registeredAt', 'تاریخ ثبت', 'ltr'],
+  ['bank', 'بانک'],
+  ['reference', 'شماره پیگیری', 'ltr'],
+  ['description', 'توضیحات'],
+] as const;
 
 const methodLabels: Record<SalesPaymentMethod, string> = {
   CASH: 'نقدی',
@@ -228,26 +244,15 @@ export function ReservationReceipts({ contractId }: { contractId?: string }) {
       {!rows.length ? (
         <p>هنوز دریافتی یا قسطی برای این قرارداد ثبت نشده است.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div
+          className={`${records.records} overflow-x-auto rounded-xl border border-border`}
+        >
           <table className="min-w-[1180px] w-full border-collapse text-sm">
             <thead className="bg-muted/60 text-muted-foreground">
               <tr>
-                {[
-                  'نوع عملیات دریافتی',
-                  'از طرف',
-                  'وضعیت',
-                  'مبلغ',
-                  'ارز',
-                  'تاریخ انتقال',
-                  'سررسید',
-                  'ثبت‌شده توسط',
-                  'تاریخ ثبت',
-                  'بانک',
-                  'شماره پیگیری',
-                  'توضیحات',
-                ].map((label) => (
+                {receiptColumns.map(([key, label]) => (
                   <th
-                    key={label}
+                    key={key}
                     className="whitespace-nowrap border-b p-3 text-start"
                   >
                     {label}
@@ -261,32 +266,20 @@ export function ReservationReceipts({ contractId }: { contractId?: string }) {
                   key={row.id}
                   className="border-b border-border last:border-0"
                 >
-                  <td className="whitespace-nowrap p-3 font-medium">
-                    {row.method}
-                  </td>
-                  <td className="whitespace-nowrap p-3">{row.payer}</td>
-                  <td className="whitespace-nowrap p-3">{row.status}</td>
-                  <td className="whitespace-nowrap p-3" dir="ltr">
-                    {row.amount}
-                  </td>
-                  <td className="whitespace-nowrap p-3" dir="ltr">
-                    {row.currency}
-                  </td>
-                  <td className="whitespace-nowrap p-3" dir="ltr">
-                    {row.transferAt}
-                  </td>
-                  <td className="whitespace-nowrap p-3" dir="ltr">
-                    {row.dueAt}
-                  </td>
-                  <td className="whitespace-nowrap p-3">{row.registeredBy}</td>
-                  <td className="whitespace-nowrap p-3" dir="ltr">
-                    {row.registeredAt}
-                  </td>
-                  <td className="whitespace-nowrap p-3">{row.bank}</td>
-                  <td className="whitespace-nowrap p-3" dir="ltr">
-                    {row.reference}
-                  </td>
-                  <td className="min-w-48 p-3">{row.description}</td>
+                  {receiptColumns.map(([key, label, direction]) => (
+                    <td
+                      key={key}
+                      data-column-label={label}
+                      dir={direction}
+                      className={
+                        key === 'description'
+                          ? 'min-w-48 p-3 col-span-full'
+                          : 'whitespace-nowrap p-3 first:font-medium'
+                      }
+                    >
+                      {row[key]}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>

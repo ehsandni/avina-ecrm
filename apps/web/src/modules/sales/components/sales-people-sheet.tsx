@@ -644,6 +644,7 @@ export function SalesPeopleSheet({
             <div className="relative">
               <Input
                 id="sales-buyer-name"
+                className={draft.mode === 'organization' ? undefined : 'pl-12'}
                 value={buyerContact.name}
                 maxLength={200}
                 disabled={busy}
@@ -653,7 +654,7 @@ export function SalesPeopleSheet({
                 <button
                   type="button"
                   aria-label="جست‌وجوی نام مشتری"
-                  className="absolute left-2 top-2 text-primary"
+                  className="absolute left-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-primary focus-visible:ring-2 focus-visible:ring-ring"
                   disabled={busy}
                   onClick={() => {
                     setLookupInRow(false);

@@ -106,8 +106,13 @@
   border-bottom: 0;
 }
 
-.passengerTable tbody tr:hover td {
-  background: var(--secondary);
+@media screen and (width >= 64rem) {
+  .passengerTable tbody tr:hover td {
+    background: var(--secondary);
+  }
+  .passengerTable td:has(> input:not([type='checkbox'])) {
+    min-width: 13rem;
+  }
 }
 
 .selectTrigger {

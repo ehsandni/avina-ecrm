@@ -156,7 +156,7 @@
   font-size: 12px;
   min-width: 0;
 }
-.workspace input,
+.workspace input:not([type='checkbox'], [type='radio']),
 .workspace select {
   width: 100%;
   min-width: 0;
@@ -605,7 +605,7 @@
   background: #ffc0c0;
   color: #3f1515;
 }
-.requestTable td:first-child button {
+.requestTable td:first-child > button {
   background: transparent;
   border: none;
   padding: 4px;
@@ -710,4 +710,175 @@
   background: #ffe082;
   color: #422d00;
   border-color: #d5aa35;
+}
+
+.rowTools {
+  display: none;
+}
+
+@media screen and (width < 64rem) {
+  .workspace {
+    padding: 0;
+  }
+  .panel {
+    padding: 12px;
+  }
+  .workspace :is(button, .tabs a) {
+    min-height: 44px;
+  }
+  .requestTable button[role='checkbox'] {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 16px;
+    border-radius: 9px;
+  }
+  .requestTable td:first-child button {
+    min-width: 44px;
+  }
+  .requestTable td > span:has(> small) {
+    align-items: center;
+  }
+  .requestTable td > span > small {
+    line-height: 1.5;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .tabs {
+    margin-block: 14px;
+  }
+  .tabs :is(button, a) {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .filters,
+  .dateFilters {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  .tableScroll {
+    max-height: min(35rem, 65dvh);
+    border: 0;
+    scroll-padding-block: 0.5rem;
+  }
+  /* Use the same row and permission-aware controls in both views. The
+     desktop colgroup can carry inline widths after a manual resize. */
+  .tableScroll table.requestTable,
+  .requestTable tbody {
+    display: block;
+    width: 100% !important;
+    min-width: 0;
+  }
+  .requestTable :is(colgroup, thead) {
+    display: none;
+  }
+  .requestTable tbody tr[data-tone] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    height: auto;
+    margin: 3px 3px 12px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--tone-edge);
+    background: var(--surface);
+    color: var(--foreground);
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  .requestTable tbody tr[data-selected='true'] {
+    outline: 2px solid var(--primary);
+    background: color-mix(in srgb, var(--secondary) 55%, var(--surface));
+  }
+  .tableScroll .requestTable tbody tr[data-tone] td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-align: start;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    padding: 0;
+    line-height: 1.65;
+  }
+  .tableScroll
+    .requestTable
+    tbody
+    tr[data-details-open='false']
+    td:not([data-summary-field]) {
+    display: none;
+  }
+  .requestTable td::before {
+    display: block;
+    content: attr(data-column-label);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .requestTable
+    td:is(
+      [data-summary-field='identity'],
+      [data-summary-field='hotel'],
+      :has(.serviceGroups)
+    ) {
+    grid-column: 1 / -1;
+  }
+  .tableScroll .requestTable tbody tr td[data-summary-field='customer'] {
+    grid-area: 2 / 2;
+  }
+  .tableScroll .requestTable tbody tr td[data-summary-field='identity'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-block-end: 8px;
+    gap: 6px;
+  }
+  .requestTable td[data-summary-field='identity']::before {
+    content: none;
+  }
+  .requestTable td[data-summary-field='identity'] > button {
+    padding: 4px 8px;
+    max-width: 100%;
+    background: var(--tone-bg);
+    color: var(--tone-text);
+  }
+  .requestTable .destinationText,
+  .requestTable .serviceGroups {
+    width: auto;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .requestTable td[data-has-note='true'] .destinationText {
+    background: #ffe082;
+    color: #422d00;
+    border-radius: 6px;
+    padding: 4px;
+  }
+  .requestTable .rowTools {
+    display: flex;
+    gap: 8px;
+    flex: 1 1 9rem;
+  }
+  .rowTools button {
+    padding: 6px 10px;
+    flex: 1;
+  }
+  .rowTools button:last-child {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .requestTable td > span:has(> small) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .requestTable tr[data-selected='true'] .correctedLabel {
+    color: inherit;
+  }
 }

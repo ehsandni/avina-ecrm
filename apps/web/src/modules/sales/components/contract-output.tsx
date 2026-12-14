@@ -19,6 +19,7 @@ import type {
   SalesContractOutputV1,
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
+import { ContractPreviewFrame } from '@/components/travel/contract-preview-frame';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { masterDataApi } from '@/modules/master-data/api/client';
 import { legalEntityBrand } from '@/modules/legal-entities/model/context';
@@ -242,7 +243,7 @@ export function ContractOutputButton({
       >
         <DialogContent
           aria-describedby={undefined}
-          className="flex max-h-[94vh] max-w-5xl flex-col gap-3 overflow-hidden"
+          className="flex max-h-[94vh] max-w-5xl flex-col gap-3 overflow-y-auto"
         >
           <DialogTitle>خروجی قرارداد برای مشتری</DialogTitle>
           {output && (
@@ -265,12 +266,10 @@ export function ContractOutputButton({
             </p>
           )}
           {html && (
-            <iframe
+            <ContractPreviewFrame
               title="پیش‌نمایش قرارداد ثبت‌شده"
-              sandbox="allow-same-origin allow-modals"
-              srcDoc={html}
-              className="min-h-0 w-full flex-1 rounded-xl border bg-muted"
-              style={{ height: '60vh', minHeight: 260 }}
+              html={html}
+              className="h-[60dvh] min-h-[260px] w-full flex-none rounded-xl border bg-muted"
             />
           )}
           <div className="flex flex-wrap gap-2">

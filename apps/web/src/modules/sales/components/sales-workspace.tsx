@@ -48,7 +48,11 @@ import { salesApi } from '../api/client';
 import { ContractPayments } from './contract-payments';
 import { SalesTravelDocuments } from './sales-travel-documents';
 import { ContractOutputButton } from './contract-output';
-import { ContractTableScroll } from './contract-table-scroll';
+import {
+  ContractCell,
+  ContractTableScroll,
+  contractHeadings,
+} from './contract-table-scroll';
 import { SalesReceivablesCard } from './sales-receivables-card';
 import { PassengerCorrectionButton } from './passenger-correction';
 import pagerStyles from './sales-report-pagination.module.css';
@@ -79,20 +83,20 @@ export function ContractListContactRouteDate({
 }) {
   return (
     <>
-      <td className="px-4 py-3 whitespace-nowrap">
+      <ContractCell column="phone" className="px-4 py-3 whitespace-nowrap">
         <bdi dir="ltr">{contract.customerPhone || '—'}</bdi>
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
+      </ContractCell>
+      <ContractCell column="route" className="px-4 py-3 whitespace-nowrap">
         <bdi dir="rtl">
           {contract.originName || '—'} ← {contract.destinationName || '—'}
         </bdi>
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
+      </ContractCell>
+      <ContractCell column="created" className="px-4 py-3 whitespace-nowrap">
         {new Date(contract.createdAt).toLocaleDateString('en-GB', {
           calendar: 'gregory',
           timeZone: 'Asia/Tehran',
         })}
-      </td>
+      </ContractCell>
     </>
   );
 }
@@ -106,7 +110,8 @@ export function ContractListNumber({
   >;
 }) {
   return (
-    <td
+    <ContractCell
+      column="number"
       className="px-4 py-3 font-bold first:pr-5 whitespace-nowrap"
       title={
         contract.reservationContractChanged
@@ -127,7 +132,7 @@ export function ContractListNumber({
           <span dir="ltr">{contract.contractNumber}</span>
         </div>
       </div>
-    </td>
+    </ContractCell>
   );
 }
 
@@ -141,7 +146,11 @@ export function ContractListTravelDates({
       {(['outbound', 'returning'] as const).map((direction) => {
         const value = contract.travelDates?.[direction];
         return (
-          <td key={direction} className="px-4 py-3 whitespace-nowrap">
+          <ContractCell
+            column={direction}
+            key={direction}
+            className="px-4 py-3 whitespace-nowrap"
+          >
             <bdi dir="ltr">
               {value
                 ? new Date(`${value.date}T00:00:00Z`).toLocaleDateString(
@@ -150,7 +159,7 @@ export function ContractListTravelDates({
                   )
                 : '—'}
             </bdi>
-          </td>
+          </ContractCell>
         );
       })}
     </>
@@ -212,7 +221,11 @@ export function ContractListAmounts({
   return (
     <>
       {(['amount', 'outstanding'] as const).map((field) => (
-        <td key={field} className="px-4 py-3 font-semibold text-foreground">
+        <ContractCell
+          column={field}
+          key={field}
+          className="px-4 py-3 font-semibold text-foreground"
+        >
           <div className="max-w-44 text-xs leading-5">
             {contract.balances.length
               ? contract.balances.map((balance) => (
@@ -222,7 +235,7 @@ export function ContractListAmounts({
                 ))
               : '—'}
           </div>
-        </td>
+        </ContractCell>
       ))}
     </>
   );
@@ -628,23 +641,7 @@ export function SalesWorkspace({
               </caption>
               <thead className="bg-gradient-to-l from-primary/[0.10] via-muted/70 to-surface text-xs font-bold text-muted-foreground">
                 <tr>
-                  {[
-                    'شماره',
-                    'مشتری',
-                    'فروشنده',
-                    'شماره تلفن مشتری',
-                    'مسیر',
-                    'تاریخ بستن قرارداد',
-                    'تاریخ رفت',
-                    'تاریخ برگشت',
-                    'مسافران و خدمات',
-                    'وضعیت',
-                    'تسویه',
-                    'مبلغ کل',
-                    'مانده',
-                    'آخرین تغییر',
-                    'عملیات',
-                  ].map((label) => (
+                  {Object.values(contractHeadings).map((label) => (
                     <th
                       className="px-4 py-3 text-start whitespace-nowrap first:pr-5 last:pl-5"
                       key={label}
@@ -672,15 +669,17 @@ export function SalesWorkspace({
                     onFocusCapture={() => setSelectedContractId(contract.id)}
                   >
                     <ContractListNumber contract={contract} />
-                    <td className="px-4 py-3">
+                    <ContractCell column="customer" className="px-4 py-3">
                       <span className="inline-block max-w-40 truncate align-middle font-semibold text-foreground">
                         {contract.customerNameSnapshot}
                       </span>
-                    </td>
-                    <td className="px-4 py-3">{contract.sellerName ?? '—'}</td>
+                    </ContractCell>
+                    <ContractCell column="seller" className="px-4 py-3">
+                      {contract.sellerName ?? '—'}
+                    </ContractCell>
                     <ContractListContactRouteDate contract={contract} />
                     <ContractListTravelDates contract={contract} />
-                    <td className="px-4 py-3">
+                    <ContractCell column="services" className="px-4 py-3">
                       <ContractListPassengers contract={contract} />
                       <p className="mt-1 max-w-52 text-xs leading-5 text-muted-foreground">
                         {contract.services
@@ -701,8 +700,8 @@ export function SalesWorkspace({
                           )
                           .join('، ')}
                       </p>
-                    </td>
-                    <td className="px-4 py-3">
+                    </ContractCell>
+                    <ContractCell column="status" className="px-4 py-3">
                       <Badge className="rounded-full border border-primary/10 bg-primary/[0.07] px-2.5 py-1 text-primary shadow-sm">
                         {
                           {
@@ -716,8 +715,8 @@ export function SalesWorkspace({
                           }[contract.status]
                         }
                       </Badge>
-                    </td>
-                    <td className="px-4 py-3">
+                    </ContractCell>
+                    <ContractCell column="settlement" className="px-4 py-3">
                       <Badge
                         className={
                           contract.settlementStatus === 'SETTLED'
@@ -738,9 +737,12 @@ export function SalesWorkspace({
                         )[contract.settlementStatus] ??
                           contract.settlementStatus}
                       </Badge>
-                    </td>
+                    </ContractCell>
                     <ContractListAmounts contract={contract} />
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <ContractCell
+                      column="updated"
+                      className="px-4 py-3 text-xs text-muted-foreground"
+                    >
                       {new Date(contract.updatedAt).toLocaleDateString(
                         'en-GB',
                         {
@@ -748,11 +750,14 @@ export function SalesWorkspace({
                           timeZone: 'Asia/Tehran',
                         },
                       )}
-                    </td>
-                    <td className="px-4 py-3 last:pl-5">
-                      <div className="grid min-w-96 grid-cols-5 gap-1.5">
+                    </ContractCell>
+                    <ContractCell
+                      column="actions"
+                      className="px-4 py-3 last:pl-5"
+                    >
+                      <div data-contract-actions="">
                         {contract.status === 'DRAFT' ? (
-                          <div className="col-span-2 flex gap-1">
+                          <>
                             {actor &&
                               ((actor.permissions.includes(
                                 'sales.contracts.create',
@@ -789,7 +794,7 @@ export function SalesWorkspace({
                                 لغو پیش‌نویس
                               </Button>
                             )}
-                          </div>
+                          </>
                         ) : (
                           <PassengerCorrectionButton
                             contractId={contract.id}
@@ -826,9 +831,7 @@ export function SalesWorkspace({
                           >
                             خرید
                           </Button>
-                        ) : (
-                          <span />
-                        )}
+                        ) : null}
                         <ContractOutputButton
                           contractId={contract.id}
                           ownerUserId={contract.ownerUserId}
@@ -842,7 +845,7 @@ export function SalesWorkspace({
                           className="h-8 min-w-0 px-2 text-xs shadow-sm"
                         />
                       </div>
-                    </td>
+                    </ContractCell>
                   </tr>
                 ))}
               </tbody>

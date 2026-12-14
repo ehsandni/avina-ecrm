@@ -1,5 +1,6 @@
 .preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   place-items: center;
   margin-top: 16px;
@@ -7,6 +8,7 @@
 
 .frame {
   width: 100%;
+  min-height: 260px;
   height: min(68dvh, 760px);
   border: 1px solid var(--border);
   border-radius: 12px;

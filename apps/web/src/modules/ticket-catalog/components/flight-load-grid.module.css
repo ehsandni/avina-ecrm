@@ -1,4 +1,5 @@
 .root {
+  container-type: inline-size;
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow-anchor: none;
@@ -207,7 +208,7 @@
   color: var(--primary);
   text-decoration: underline;
 }
-@media (max-width: 900px) {
+@container (width < 60rem) {
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -216,7 +217,7 @@
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 480px) {
+@container (width < 30rem) {
   .filters {
     grid-template-columns: 1fr;
   }

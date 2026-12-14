@@ -256,9 +256,22 @@
 }
 
 @media (max-width: 520px) {
-  .tabs,
+  .tabs {
+    padding: 6px;
+    gap: 6px;
+  }
+  .tab {
+    padding: 8px;
+    gap: 6px;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .tab:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .definitionList {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .header {

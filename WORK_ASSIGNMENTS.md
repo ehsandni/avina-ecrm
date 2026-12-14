@@ -1,3 +1,11 @@
+## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
+
+Ready for integration. The Sales contract list, selected reservation operations and narrow action layouts now support populated records. No permission, transaction or data changes. The user requests a develop merge and rollout of the mobile corrections.
+
+The responsive review includes reservation passenger details, room assignments and prices, translated mobile column labels and compact sizing in customer entry, ticket dates, dashboard widgets, notes, feedback, accounting tabs and master data filters. Scope is limited to presentation, keyboard navigation and regression checks.
+
+Also cover the shared Sales and Reservations contract preview frame, receipt history and per-passenger purchase forms. The printed document, sandbox, data requests and download permissions stay unchanged.
+
 ## MANUAL-JOURNAL-FX-1214 / PC-D
 
 Delivered the manual journal row editor, chart-controlled currency eligibility, exact amount calculation and two-sided totals. Finance consumes the existing optional rounding policy on accounting rate snapshots. No database changes.

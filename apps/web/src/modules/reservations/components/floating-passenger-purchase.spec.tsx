@@ -71,6 +71,9 @@ it('shows names, both child bands and separate rial and foreign purchase inputs'
   for (const value of [
     'Child A',
     'Child B',
+    'data-column-label="خرید ریالی"',
+    'data-column-label="ارز خرید"',
+    'data-column-label="خرید ارزی"',
     'کودک ۲ تا ۶ سال',
     'کودک ۶ تا ۱۲ سال',
     'خرید ریالی مسافر 1',

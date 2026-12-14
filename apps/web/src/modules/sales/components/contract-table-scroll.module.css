@@ -1,0 +1,167 @@
+.list {
+  overflow-x: auto;
+}
+.label {
+  display: none;
+}
+.list [data-contract-actions] {
+  display: flex;
+  gap: 8px;
+  min-width: max-content;
+}
+.list [data-contract-actions] > button {
+  flex: none;
+  width: auto;
+  min-width: 4.5rem;
+  height: auto;
+  white-space: nowrap;
+}
+
+/* The same cells, permissions and event handlers serve both layouts. */
+@media screen and (width < 64rem) {
+  .topScroll {
+    display: none;
+  }
+  .list > table,
+  .list > table > tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .list > table > thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .list > table > tbody {
+    display: grid;
+    gap: 12px;
+    padding: 8px;
+    background: var(--surface);
+  }
+  .list > table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 10px 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .list > table > tbody > tr[aria-selected='true'] {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  .list td[data-contract-column] {
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    margin-block-end: 2px;
+  }
+  .list td[data-contract-column='customer'] > span:last-child {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .list td[data-contract-column='number'] > div {
+    max-width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .list td[data-contract-column='number'] > div > div {
+    max-width: 100%;
+    font-size: 0.8125rem;
+    padding: 5px 7px;
+    gap: 5px;
+  }
+  .list td[data-contract-column='number'] svg {
+    flex-shrink: 0;
+  }
+  .list td[data-contract-column='services'] {
+    grid-column: 1 / -1;
+    display: grid;
+    align-items: start;
+    gap: 2px 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block: 1px solid var(--border);
+    padding-block: 10px;
+  }
+  .list td[data-contract-column='services'] > .label {
+    grid-column: 1 / -1;
+  }
+  .list td[data-contract-column='services'] p {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .list
+    td:is([data-contract-column='outstanding'], [data-contract-column='amount'])
+    > div {
+    font-size: 0.875rem;
+  }
+  .list td[data-contract-column='updated'] {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.75rem;
+  }
+  .list td[data-contract-column='actions'] {
+    grid-column: 1 / -1;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--border);
+  }
+  .list td[data-contract-column='actions'] .label {
+    margin-bottom: 6px;
+  }
+  .list [data-contract-actions] {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .list [data-contract-actions] > button {
+    flex: 1 1 auto;
+    min-width: min(100%, 6rem);
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: normal;
+  }
+  .list [data-contract-actions] > button svg {
+    flex-shrink: 0;
+  }
+}
+@media screen and (width < 40rem) {
+  .list [data-contract-actions] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .list [data-contract-actions] > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media screen and (40rem <= width < 64rem) {
+  .list > table > tbody > tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media screen and (width < 24rem) {
+  .list > table > tbody {
+    padding: 5px;
+  }
+  .list > table > tbody > tr {
+    gap: 10px;
+    padding: 10px;
+  }
+}
