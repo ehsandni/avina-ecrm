@@ -1,4 +1,5 @@
 'use client';
+import { generalBasePages, generalBasePrefix } from '../general-base-routes';
 import { AccountingWorkspace } from './accounting-workspace';
 import { AccountingRouteTabs } from './accounting-route-tabs';
 import { AccountingPageKpis } from './accounting-page-kpis';
@@ -85,6 +86,21 @@ const documentListOnlyRouteSet = new Set<string>(documentListOnlyRoutes);
 
 export const accountingNavigationGroups: readonly AccountingNavigationGroup[] =
   [
+    {
+      id: 'general',
+      title: 'عمومی',
+      icon: FolderCog,
+      sections: [
+        {
+          title: 'اطلاعات پایه',
+          items: generalBasePages.map(([route, title]) => ({
+            title,
+            href: '/finance/accounting/' + generalBasePrefix + route,
+            icon: route.startsWith('lists/') ? ClipboardList : FolderCog,
+          })),
+        },
+      ],
+    },
     {
       id: 'general-ledger',
       title: 'دفتر کل',
@@ -480,12 +496,13 @@ function AccountingSecondaryNavigation({
                           </button>
                           {!sectionClosed ? (
                             <div className="space-y-1 ps-1">
-                              {directItems
-                                .filter(
-                                  (item) =>
-                                    !item.href.endsWith('/legal-reports'),
-                                )
-                                .map(renderItem)}
+                              {group.id !== 'general' &&
+                                directItems
+                                  .filter(
+                                    (item) =>
+                                      !item.href.endsWith('/legal-reports'),
+                                  )
+                                  .map(renderItem)}
                               {legalItems.length > 0 && (
                                 <div className="space-y-1">
                                   <button
@@ -563,6 +580,8 @@ function AccountingSecondaryNavigation({
                                   ) : null}
                                 </div>
                               ) : null}
+                              {group.id === 'general' &&
+                                directItems.map(renderItem)}
                             </div>
                           ) : null}
                         </div>
@@ -622,14 +641,14 @@ function AccountingNavigationWorkspaceContent() {
       className={cn(
         'space-y-5 p-1 sm:p-2',
         styles.workspace,
-        pathname.startsWith('/finance/accounting/general-ledger') &&
+        pathname.startsWith('/finance/accounting/general') &&
           styles.sourceLayout,
       )}
       data-accounting-workspace
     >
       <header
         className={
-          pathname.startsWith('/finance/accounting/general-ledger')
+          pathname.startsWith('/finance/accounting/general')
             ? 'sr-only'
             : styles.hero
         }
@@ -682,7 +701,7 @@ function AccountingNavigationWorkspaceContent() {
           >
             <Suspense fallback={<p role="status">در حال بارگذاری…</p>}>
               {pathname !== '/finance/accounting/dashboard' &&
-                !pathname.startsWith('/finance/accounting/general-ledger') && (
+                !pathname.startsWith('/finance/accounting/general') && (
                   <AccountingPageKpis pathname={pathname} />
                 )}
               <AccountingWorkspace key={pathname} pathname={pathname} />

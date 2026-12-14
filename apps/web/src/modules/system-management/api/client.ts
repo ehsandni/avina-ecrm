@@ -2,6 +2,7 @@ import { localizedFetch } from '@/i18n/localized-fetch';
 import type {
   SystemBackupRequestV1,
   SystemFeatureFlagV1,
+  SystemNumberIssueV1,
   SystemNumberingSchemeV1,
   SystemNumberingSchemeWriteV1,
   SystemReportingExportRetryInputV1,
@@ -183,7 +184,11 @@ export const systemManagementApi = {
   previewNumber: (
     id: string,
     input: { branchCode?: string; legalEntityCode?: string; now?: string },
-  ) => request(`/numbering-schemes/${id}/preview`, json(input)),
+  ) =>
+    request<SystemNumberIssueV1>(
+      `/numbering-schemes/${id}/preview`,
+      json(input),
+    ),
   sessions: () => request<SystemSessionV1[]>('/sessions'),
   revokeSession: (id: string, input: SystemSessionRevokeInputV1) =>
     request(`/sessions/${id}/revoke`, json(input)),

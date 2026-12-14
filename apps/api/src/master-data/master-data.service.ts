@@ -359,12 +359,18 @@ const allowedFields: Record<MasterDataResource, readonly string[]> = {
     'name',
     'englishName',
     'symbol',
+    'exchangeUnit',
+    'roundingMethod',
+    'minorName',
+    'minorEnglishName',
+    'accountingNote',
     'decimalDigits',
     'unitsPerUsd',
     'tomanPerUnit',
     'displayPolicy',
   ],
   'exchange-rates': [
+    'allowInverse',
     'fromCurrencyCode',
     'toCurrencyCode',
     'rate',
@@ -2930,6 +2936,35 @@ export class MasterDataService {
         data.unitsPerUsd = rate;
       }
     }
+    if (resource === 'currencies') {
+      if (
+        data.decimalDigits !== undefined &&
+        (data.decimalDigits === null ||
+          String(data.decimalDigits).trim() === '')
+      )
+        throw new BadRequestException('تعداد ارقام اعشار الزامی است.');
+      if (data.exchangeUnit !== undefined) {
+        const unit = Number(data.exchangeUnit);
+        if (!Number.isInteger(unit) || unit <= 0 || unit > 2147483647)
+          throw new BadRequestException('واحد مبادله باید عدد صحیح مثبت باشد.');
+        data.exchangeUnit = unit;
+      }
+      if (
+        data.roundingMethod !== undefined &&
+        !['AUTO', 'UP', 'DOWN'].includes(String(data.roundingMethod))
+      )
+        throw new BadRequestException('روش گرد کردن معتبر نیست.');
+      for (const [field, limit] of [
+        ['minorName', 160],
+        ['minorEnglishName', 160],
+        ['accountingNote', 2000],
+      ] as const) {
+        if (typeof data[field] === 'string' && data[field].length > limit)
+          throw new BadRequestException(
+            'طول متن مشخصات ارز بیش از حد مجاز است.',
+          );
+      }
+    }
     if (resource === 'currencies' && data.decimalDigits !== undefined) {
       const digits = Number(data.decimalDigits);
       if (!Number.isInteger(digits) || digits < 0 || digits > 6)
@@ -3868,6 +3903,11 @@ export class MasterDataService {
         );
     }
     if (resource === 'exchange-rates') {
+      if (
+        data.allowInverse !== undefined &&
+        !['true', 'false'].includes(String(data.allowInverse))
+      )
+        throw new BadRequestException('امکان محاسبه معکوس معتبر نیست.');
       const fromCode = String(data.fromCurrencyCode ?? '').toUpperCase();
       const toCode = String(data.toCurrencyCode ?? '').toUpperCase();
       if (
@@ -3925,6 +3965,7 @@ export class MasterDataService {
       return {
         fromCurrencyId: from.id,
         toCurrencyId: to.id,
+        allowInverse: String(data.allowInverse) === 'true',
         rate,
         source: String(data.source ?? '').trim() || 'ثبت دستی',
         observedAt,

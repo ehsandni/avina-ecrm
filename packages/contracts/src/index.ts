@@ -78,3 +78,5 @@ export * from './travel/floating-tour';
 export * from './accounting-detail-owners';
 export * from './finance-coding';
 export * from './package-pricing/combined-hotel-rate-packs';
+
+export * from './general-accounting-base';

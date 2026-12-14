@@ -1,4 +1,12 @@
 'use client';
+import { generalBasePages, generalBasePrefix } from '../general-base-routes';
+import { isGeneralBaseKind } from '@nora/contracts';
+import { GeneralCurrencyPage } from './general-base-currency';
+import { GeneralDefinitions } from './general-base-definitions';
+import { GeneralRates } from './general-base-rates';
+import { GeneralParties } from './general-base-parties';
+import { GeneralNumbering } from './general-base-numbering';
+import { MasterDataGeographyWorkspace } from '@/modules/master-data/components/master-data-geography-workspace';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { useFinanceFiscalContext } from '../finance-fiscal-context';
 import { financeRouteNeedsYear } from './finance-fiscal-boundary';
@@ -158,6 +166,9 @@ const sections: readonly (readonly [string, string])[] = [
   ['dashboard', 'داشبورد حسابداری'],
   ...accountingParityDefinitions.map(
     (definition) => [definition.route, definition.title] as const,
+  ),
+  ...generalBasePages.map(
+    ([route, title]) => [generalBasePrefix + route, title] as const,
   ),
   ...internalSections,
 ];
@@ -332,6 +343,7 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
     accountingBookId(
       books,
       pathname.includes('/documents/') ||
+        pathname.includes('/general/base-information/') ||
         pathname.endsWith('/reports/trial-balance')
         ? requestedBookId || fiscal?.data?.bookId || selectedBookId
         : selectedBookId || requestedBookId,
@@ -471,7 +483,53 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
     (d) => 'receipts-payments/' + d.path === section,
   );
   let content: ReactNode = null;
-  if (!home && !sections.some(([route]) => route === section))
+  const generalPage = section.startsWith(generalBasePrefix)
+    ? section.slice(generalBasePrefix.length)
+    : '';
+  const generalKind = generalPage.replace(/^lists\//, '');
+  if (generalPage === 'currency' || generalPage === 'lists/currencies')
+    content = <GeneralCurrencyPage list={generalPage.startsWith('lists/')} />;
+  else if (generalPage === 'geography')
+    content = <MasterDataGeographyWorkspace regionsOnly />;
+  else if (generalPage && sections.some(([r]) => r === section)) {
+    if (!snapshot)
+      content = (
+        <p role="status">
+          برای نمایش این بخش یک دفتر مالی در شرکت فعال لازم است.
+        </p>
+      );
+    else if (isGeneralBaseKind(generalKind))
+      content = (
+        <GeneralDefinitions
+          key={snapshot.book.id + section}
+          kind={generalKind}
+          book={snapshot}
+          list={generalPage.startsWith('lists/')}
+          run={run}
+          canSave={can('finance.account.manage')}
+        />
+      );
+    else if (generalPage === 'exchange-rates')
+      content = (
+        <GeneralRates key={snapshot.book.id} book={snapshot} run={run} />
+      );
+    else if (generalKind === 'numbering')
+      content = (
+        <GeneralNumbering
+          key={snapshot.book.id + section}
+          book={snapshot}
+          list={generalPage.startsWith('lists/')}
+        />
+      );
+    else
+      content = (
+        <GeneralParties
+          key={snapshot.book.id + section}
+          book={snapshot}
+          mode={generalPage}
+        />
+      );
+  } else if (!home && !sections.some(([route]) => route === section))
     content = <AccountingUnknownRoute route={section} />;
   else if (
     treasury &&
@@ -2408,6 +2466,7 @@ function JournalEditorWorkspace({
               key={`${journal?.id ?? 'new'}:${journal?.version ?? 0}`}
               book={book}
               rows={lines}
+              documentDate={String(head.documentDate ?? '')}
               onChange={setLines}
               readonly={readonly}
               compact={manualEntry}

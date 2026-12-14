@@ -1,6 +1,6 @@
 import type { FinanceCurrencyCode, MoneyContract } from '@nora/contracts';
 
-export type RoundingMode = 'HALF_UP' | 'HALF_EVEN' | 'DOWN';
+export type RoundingMode = 'HALF_UP' | 'HALF_EVEN' | 'DOWN' | 'UP';
 
 const DECIMAL_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
 
@@ -49,6 +49,7 @@ function roundedQuotient(
   if (remainder === 0n || mode === 'DOWN') return quotient;
 
   const sign = coefficient < 0n ? -1n : 1n;
+  if (mode === 'UP') return quotient + sign;
   const absoluteRemainder = remainder < 0n ? -remainder : remainder;
   const doubled = absoluteRemainder * 2n;
   if (doubled < divisor) return quotient;

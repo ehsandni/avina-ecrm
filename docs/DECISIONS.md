@@ -1,3 +1,9 @@
+## 2026-12-14 — Currency reference rates and company-specific financial definitions
+
+The shared currency directory and central rate history serve all companies. An accountant selects an approved reference, the applicable interval and a proposed rate for one book. A different rate requires a reason. A different authorized user approves that book snapshot. Manual journal lines retain the snapshot for the document date. Subsequent reference or book rates do not recalculate posted lines. Changing a rate for a backdated document uses a new snapshot.
+
+Cost centers, projects, grouping memberships and funding classifications belong to the financial book of the selected company. Their dependencies are checked in that book. Parties, numbering and geography continue to use their existing owner services and access scopes. The owner excluded the lost-number screen and reassignment of skipped serials from the Avina menu.
+
 ## Nora reporting definitions confirmed by staff on 2026-12-01
 
 Sales staff determine each contract’s issuing company. Floating sales are usually associated with Jahan Bastan and charter or company-capacity sales with Niyayesh Seir. Use the recorded issuer for company totals. The commercial preference cannot fill a missing issuer or identify the issuer of a hidden contract.
