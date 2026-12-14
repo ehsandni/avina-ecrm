@@ -19,7 +19,13 @@ import {
   type AuthenticatedActor,
 } from '@nora/contracts';
 import Joi from 'joi';
-import type { Prisma } from '@nora/database';
+import { Prisma } from '@nora/database';
+import {
+  activeIndependentHotelRatePacks,
+  independentHotelRatePeriod,
+  latestHotelRatePeriod,
+  lockHotelRateCity,
+} from './latest-hotel-rate-period';
 import { DatabaseService } from '../database/database.service';
 import { MasterTravelDirectory } from '../master-data/master-travel-directory';
 import { TourPublicService } from '../ticket-catalog/tour-public.service';
@@ -30,6 +36,19 @@ import {
   type RoomKind,
 } from './hotel-rates.validation';
 
+type PreparedRows = Awaited<ReturnType<HotelRatePacksService['references']>>;
+const matrixBoards = (input: RatePackInput) =>
+  [
+    ...new Set(
+      input.rows.flatMap(({ roomRates }) =>
+        roomRates.flatMap(({ occupancyRates }) =>
+          (occupancyRates ?? []).flatMap((rate) =>
+            !rate.exactStay && !rate.manualPricing ? [rate.board] : [],
+          ),
+        ),
+      ),
+    ),
+  ].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
 const dateOnly = (date: Date) => date.toISOString().slice(0, 10);
 const requestKey = (value: string | undefined) => {
   if (
@@ -334,28 +353,118 @@ export class HotelRatePacksService {
     rows: Awaited<ReturnType<HotelRatePacksService['references']>>,
     sourcePeriods?: HotelRatePeriodV1[],
   ) {
-    const id = randomUUID();
-    await tx.reservationHotelRatePack.create({
-      data: {
-        id,
-        branchId: input.branchId,
-        tourDepartureId: input.tourDepartureId ?? null,
-        cityId: input.cityId,
-        checkIn: new Date(input.checkIn),
-        checkOut: new Date(input.checkOut),
-        currency: input.currency,
-        method: input.method,
-        ...(sourcePeriods
-          ? {
-              sourcePeriods: {
-                create: sourcePeriods.map((period) => ({
-                  sourceBatchId: period.batchId,
-                })),
-              },
-            }
-          : {}),
+    if (sourcePeriods || input.tourDepartureId)
+      return this.writePack(tx, input, actor, key, hash, rows, {
+        sourcePeriods,
+      });
+
+    await lockHotelRateCity(tx, input.branchId, input.cityId);
+    const [active] = await activeIndependentHotelRatePacks(
+      tx,
+      input,
+      matrixBoards(input),
+    );
+    if (!active) return this.writePack(tx, input, actor, key, hash, rows);
+    const current = await tx.reservationHotelRatePack.findFirst({
+      where: { id: active.id, archivedAt: null },
+      include: {
+        versions: {
+          orderBy: { version: 'desc' },
+          take: 1,
+          include: { rows: { include: { roomRates: true } } },
+        },
       },
     });
+    if (!current) throw new ConflictException('نسخهٔ بسته ناقص است.');
+    const batch = current.versions[0];
+    if (!batch || batch.version !== current.currentVersion)
+      throw new ConflictException('نسخهٔ بسته ناقص است.');
+
+    // A repeat form save replaces the hotels submitted in this request.
+    // Carry forward all other hotels from the current snapshot.
+    const submittedHotels = new Set(rows.map(({ hotelId }) => hotelId));
+    const retained: PreparedRows = batch.rows
+      .filter(({ hotelId }) => !submittedHotels.has(hotelId))
+      .map((row) => ({
+        hotelId: row.hotelId,
+        hotelName: row.hotelName,
+        brokerId: row.brokerId,
+        registeredBrokerId: row.registeredBrokerId,
+        brokerName: row.brokerName,
+        base: row.base.toString(),
+        currency: row.currency as PreparedRows[number]['currency'],
+        factors: row.factors as PreparedRows[number]['factors'],
+        roomRates: {
+          create: row.roomRates.map((room) => ({
+            roomTypeId: room.roomTypeId,
+            roomTypeName: room.roomTypeName,
+            factor: room.factor.toString(),
+            maxAdults: room.maxAdults,
+            maxChildren: room.maxChildren,
+            maxChildren2To6: room.maxChildren2To6,
+            maxChildren6To12: room.maxChildren6To12,
+            maxInfants: room.maxInfants,
+            ...(room.occupancyRates != null
+              ? { occupancyRates: room.occupancyRates as Prisma.InputJsonValue }
+              : {}),
+          })),
+        },
+      }));
+    return this.writePack(tx, input, actor, key, hash, [...retained, ...rows], {
+      current,
+    });
+  }
+
+  private async writePack(
+    tx: Prisma.TransactionClient,
+    input: RatePackInput,
+    actor: AuthenticatedActor,
+    key: string,
+    hash: string,
+    rows: PreparedRows,
+    options?: {
+      current?: { id: string; currentVersion: number };
+      sourcePeriods?: HotelRatePeriodV1[] | undefined;
+    },
+  ) {
+    const current = options?.current;
+    const sourcePeriods = options?.sourcePeriods;
+    const id = current?.id ?? randomUUID();
+    const version = (current?.currentVersion ?? 0) + 1;
+    const attributes = {
+      cityId: input.cityId,
+      tourDepartureId: input.tourDepartureId ?? null,
+      checkIn: new Date(input.checkIn),
+      checkOut: new Date(input.checkOut),
+      currency: input.currency,
+      method: input.method,
+    };
+    if (current) {
+      const changed = await tx.reservationHotelRatePack.updateMany({
+        where: { id, currentVersion: current.currentVersion, archivedAt: null },
+        data: { ...attributes, currentVersion: version },
+      });
+      if (!changed.count)
+        throw new ConflictException(
+          'این بسته هم‌زمان تغییر کرده است؛ نسخهٔ تازه را باز کنید.',
+        );
+    } else
+      await tx.reservationHotelRatePack.create({
+        data: {
+          id,
+          branchId: input.branchId,
+          ...attributes,
+          ...(sourcePeriods
+            ? {
+                sourcePeriods: {
+                  create: sourcePeriods.map((period) => ({
+                    sourceBatchId: period.batchId,
+                  })),
+                },
+              }
+            : {}),
+        },
+      });
     const batch = await tx.reservationHotelRateBatch.create({
       data: {
         branchId: input.branchId,
@@ -363,33 +472,30 @@ export class HotelRatePacksService {
         requestKey: key,
         fingerprint: hash,
         packId: id,
-        tourDepartureId: input.tourDepartureId ?? null,
-        cityId: input.cityId,
-        version: 1,
-        checkIn: new Date(input.checkIn),
-        checkOut: new Date(input.checkOut),
-        currency: input.currency,
-        method: input.method,
+        ...attributes,
+        version,
         rows: { create: rows },
       },
     });
     await tx.auditEvent.create({
       data: {
         actorUserId: actor.userId,
-        action: 'reservations.hotel_rate_pack.create',
+        action: current
+          ? 'reservations.hotel_rate_pack.update'
+          : 'reservations.hotel_rate_pack.create',
         entityType: 'ReservationHotelRatePack',
         entityId: id,
         outcome: 'SUCCESS',
         metadata: {
           branchId: input.branchId,
           cityId: input.cityId,
-          version: 1,
+          version,
           batchId: batch.id,
           count: rows.length,
         },
       },
     });
-    return { id, version: 1, batchId: batch.id, idempotentReplay: false };
+    return { id, version, batchId: batch.id, idempotentReplay: false };
   }
 
   async periods(
@@ -401,8 +507,17 @@ export class HotelRatePacksService {
     if (!actor.branchIds.includes(branchId)) throw new ForbiddenException();
     if (Joi.string().uuid().required().validate(cityId).error)
       throw new BadRequestException();
+    const current = await this.db.client.$queryRaw<{ id: string }[]>`
+      SELECT p.id FROM reservation_hotel_rate_packs p
+      WHERE p."branchId" = ${branchId}::uuid AND p."cityId" = ${cityId}::uuid
+        AND p."archivedAt" IS NULL AND p."tourDepartureId" IS NULL
+        AND NOT EXISTS (SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId" = p.id)
+        AND ${latestHotelRatePeriod}
+      LIMIT 501
+    `;
     const packs = await this.db.client.reservationHotelRatePack.findMany({
       where: {
+        id: { in: current.map(({ id }) => id) },
         branchId,
         cityId,
         archivedAt: null,
@@ -632,57 +747,43 @@ export class HotelRatePacksService {
     const rows = await this.references(input);
     try {
       return await this.db.client.$transaction(async (tx) => {
-        const changed = await tx.reservationHotelRatePack.updateMany({
-          where: { id, currentVersion: expectedVersion, archivedAt: null },
-          data: {
-            cityId: input.cityId,
-            tourDepartureId: input.tourDepartureId ?? null,
-            checkIn: new Date(input.checkIn),
-            checkOut: new Date(input.checkOut),
-            currency: input.currency,
-            method: input.method,
-            currentVersion: { increment: 1 },
-          },
-        });
-        if (!changed.count)
-          throw new ConflictException(
-            'این بسته هم‌زمان تغییر کرده است؛ نسخهٔ تازه را باز کنید.',
+        if (!pack.tourDepartureId && !input.tourDepartureId) {
+          for (const cityId of [...new Set([pack.cityId, input.cityId])].sort())
+            await lockHotelRateCity(tx, input.branchId, cityId);
+          const previousPeriod = independentHotelRatePeriod(pack);
+          const [latest, ...siblings] = await activeIndependentHotelRatePacks(
+            tx,
+            pack,
+            { id, version: expectedVersion },
           );
-        const version = expectedVersion + 1;
-        const batch = await tx.reservationHotelRateBatch.create({
-          data: {
-            branchId: input.branchId,
-            actorId: actor.userId,
-            requestKey: key,
-            fingerprint: hash,
-            packId: id,
-            cityId: input.cityId,
-            version,
-            tourDepartureId: input.tourDepartureId ?? null,
-            checkIn: new Date(input.checkIn),
-            checkOut: new Date(input.checkOut),
-            currency: input.currency,
-            method: input.method,
-            rows: { create: rows },
-          },
+          if (latest?.id !== id)
+            throw new ConflictException(
+              'این بسته هم‌زمان تغییر کرده است؛ نسخهٔ تازه را باز کنید.',
+            );
+          const targetPeriod = independentHotelRatePeriod(input);
+          if (JSON.stringify(previousPeriod) !== JSON.stringify(targetPeriod)) {
+            const [target] = await activeIndependentHotelRatePacks(
+              tx,
+              input,
+              matrixBoards(input),
+            );
+            if (target)
+              throw new ConflictException(
+                'این بسته هم‌زمان تغییر کرده است؛ نسخهٔ تازه را باز کنید.',
+              );
+            if (siblings.length)
+              await tx.reservationHotelRatePack.updateMany({
+                where: {
+                  ...previousPeriod,
+                  id: { in: siblings.map(({ id }) => id) },
+                },
+                data: { archivedAt: new Date() },
+              });
+          }
+        }
+        return this.writePack(tx, input, actor, key, hash, rows, {
+          current: { id, currentVersion: expectedVersion },
         });
-        await tx.auditEvent.create({
-          data: {
-            actorUserId: actor.userId,
-            action: 'reservations.hotel_rate_pack.update',
-            entityType: 'ReservationHotelRatePack',
-            entityId: id,
-            outcome: 'SUCCESS',
-            metadata: {
-              branchId: input.branchId,
-              cityId: input.cityId,
-              version,
-              batchId: batch.id,
-              count: rows.length,
-            },
-          },
-        });
-        return { id, version, batchId: batch.id, idempotentReplay: false };
       });
     } catch (error) {
       const saved = await this.replay(actor, key, hash, id);
@@ -702,11 +803,25 @@ export class HotelRatePacksService {
     return this.db.client.$transaction(async (tx) => {
       const pack = await tx.reservationHotelRatePack.findFirst({
         where: { id, branchId: { in: actor.branchIds } },
+        include: { sourcePeriods: { select: { sourceBatchId: true } } },
       });
       if (!pack) throw new NotFoundException();
       if (pack.archivedAt)
         return { id, archivedAt: pack.archivedAt.toISOString() };
       const archivedAt = new Date();
+      const independent = !pack.tourDepartureId && !pack.sourcePeriods.length;
+      let siblings;
+      if (independent) {
+        await lockHotelRateCity(tx, pack.branchId, pack.cityId);
+        const period = independentHotelRatePeriod(pack);
+        const [latest, ...older] = await activeIndependentHotelRatePacks(
+          tx,
+          pack,
+          { id, version: pack.currentVersion },
+        );
+        if (latest?.id === id && older.length)
+          siblings = { ...period, id: { in: older.map(({ id }) => id) } };
+      }
       const changed = await tx.reservationHotelRatePack.updateMany({
         where: {
           id,
@@ -719,6 +834,11 @@ export class HotelRatePacksService {
         throw new ConflictException(
           'نسخهٔ بسته تغییر کرده است؛ تازه‌سازی کنید.',
         );
+      if (siblings)
+        await tx.reservationHotelRatePack.updateMany({
+          where: siblings,
+          data: { archivedAt },
+        });
       await tx.auditEvent.create({
         data: {
           actorUserId: actor.userId,
@@ -748,19 +868,53 @@ export class HotelRatePacksService {
       branchId: { in: branchId ? [branchId] : actor.branchIds },
       ...(includeArchived ? {} : { archivedAt: null }),
     };
-    const [packs, total] = await this.db.client.$transaction([
-      this.db.client.reservationHotelRatePack.findMany({
-        where,
-        include: {
-          city: { select: { name: true } },
-          sourcePeriods: { select: { sourceBatchId: true } },
-        },
-        orderBy: [{ checkIn: 'asc' }, { checkOut: 'asc' }, { id: 'asc' }],
-        skip: (page - 1) * 50,
-        take: 50,
-      }),
-      this.db.client.reservationHotelRatePack.count({ where }),
-    ]);
+    const branches = branchId ? [branchId] : actor.branchIds;
+    if (!branches.length) return { data: [], total: 0, page };
+    const include = {
+      city: { select: { name: true } },
+      sourcePeriods: { select: { sourceBatchId: true } },
+    } as const;
+    const orderBy = [
+      { checkIn: 'asc' },
+      { checkOut: 'asc' },
+      { id: 'asc' },
+    ] satisfies Prisma.ReservationHotelRatePackOrderByWithRelationInput[];
+    const [packs, total] = includeArchived
+      ? await this.db.client.$transaction([
+          this.db.client.reservationHotelRatePack.findMany({
+            where,
+            include,
+            orderBy,
+            skip: (page - 1) * 50,
+            take: 50,
+          }),
+          this.db.client.reservationHotelRatePack.count({ where }),
+        ])
+      : await this.db.client.$transaction(async (tx) => {
+          const [current] = await tx.$queryRaw<
+            { total: number; ids: string[] }[]
+          >`
+            WITH current_packs AS (
+              SELECT p.id, p."checkIn", p."checkOut"
+              FROM reservation_hotel_rate_packs p
+              WHERE p."branchId" IN (${Prisma.join(branches.map((id) => Prisma.sql`${id}::uuid`))})
+                AND p."archivedAt" IS NULL AND ${latestHotelRatePeriod}
+            )
+            SELECT count(*)::int AS total,
+              ARRAY(SELECT id FROM current_packs ORDER BY "checkIn", "checkOut", id
+                LIMIT 50 OFFSET ${(page - 1) * 50}) AS ids
+            FROM current_packs
+          `;
+          const ids = current?.ids ?? [];
+          const active = ids.length
+            ? await tx.reservationHotelRatePack.findMany({
+                where: { ...where, id: { in: ids } },
+                include,
+                orderBy,
+              })
+            : [];
+          return [active, current?.total ?? 0] as const;
+        });
     if (!packs.length) return { data: [], total, page };
     const batches = await this.db.client.reservationHotelRateBatch.findMany({
       where: {
