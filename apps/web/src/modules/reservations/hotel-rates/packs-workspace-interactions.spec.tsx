@@ -34,6 +34,7 @@ const hooks = vi.hoisted(() => ({
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof ReactModule>()),
+  useEffectEvent: (callback: unknown) => callback,
   useState: (initial: unknown) => {
     const i = hooks.stateIndex++;
     if (!(i in hooks.states))
@@ -298,17 +299,19 @@ it('shows regular and combined packages for the selected branch', async () => {
     tree.find((item) => item.type === ExistingPacksBrowser)?.props.branchId,
   ).toBe('branch');
   expect(
-    tree.find((item) => item.type === CombinedHotelRateEditor)?.props
-      .existingBranchId,
-  ).toBe('branch');
+    tree.find((item) => item.type === ExistingPacksBrowser)?.props
+      .includeCombined,
+  ).toBe(true);
+  expect(tree.some((item) => item.type === CombinedHotelRateEditor)).toBe(
+    false,
+  );
   const branch = tree.find(
     (item) => item.props.label === 'شعبهٔ جدول نرخ هتل',
   )!;
   (branch.props.onChange as (value: string) => void)('other-branch');
   const after = await settle();
   expect(
-    after.find((item) => item.type === CombinedHotelRateEditor)?.props
-      .existingBranchId,
+    after.find((item) => item.type === ExistingPacksBrowser)?.props.branchId,
   ).toBe('other-branch');
 });
 

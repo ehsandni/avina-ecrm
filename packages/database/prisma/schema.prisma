@@ -5835,6 +5835,7 @@ model FinanceCustomerDocumentDeliveryRevision {
 }
 
 model ReservationCombinedHotelRatePack {
+  archivedAt    DateTime?                 @db.Timestamptz(3)
   pricingDrafts PackagePricingTourDraft[]
   id            String                    @id @db.Uuid
   branchId      String                    @db.Uuid

@@ -20,7 +20,6 @@ import {
 } from './pack-destinations';
 import { Choice, rateRequest, type Option } from './controls';
 import { ExistingPacksBrowser } from './existing-packs-browser';
-import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
 import { HotelPeriodsPanel } from './hotel-periods-panel';
 import { kinds, type Factors } from './model';
 import styles from './rates.module.css';
@@ -1413,17 +1412,6 @@ export function HotelRatePacksWorkspace({
           مجوز ثبت نرخ خرید ندارید؛ مشاهدهٔ بسته‌ها در دسترس است.
         </p>
       )}
-      {initialMode === 'existing' && branch && (
-        <details className={styles.savedPackages} open>
-          <summary>بسته‌های ترکیبی ثبت‌شده</summary>
-          <CombinedHotelRateEditor
-            key={branch}
-            existingBranchId={branch}
-            onBusyChange={setCombinedBusy}
-            onEditingChange={setCombinedEditing}
-          />
-        </details>
-      )}
       {(initialMode === 'existing' ||
         (initialMode === 'excel' && revision > 0)) && (
         <details className={styles.savedPackages} open>
@@ -1433,6 +1421,9 @@ export function HotelRatePacksWorkspace({
             initialCityId={initialMode === 'excel' ? cityId : ''}
             branchId={branch}
             revision={revision}
+            includeCombined={initialMode === 'existing'}
+            onCombinedBusyChange={setCombinedBusy}
+            onCombinedEditingChange={setCombinedEditing}
             canWrite={canWrite && !busy && !opening}
             {...(initialMode === 'existing'
               ? { onEdit: (id: string) => void openPack(id) }

@@ -30,6 +30,64 @@ const actor = {
   permissions: ['reservations.read', 'reservations.hotel_purchase.write'],
 } as AuthenticatedActor;
 
+it('archives only the matching version, preserves the row and makes repeat requests safe', async () => {
+  const row = {
+    branchId: input.branchId,
+    archivedAt: null as Date | null,
+    version: 3,
+  };
+  const table = {
+    findFirst: vi.fn(async () => ({ ...row })),
+    findMany: vi.fn<(query: unknown) => Promise<never[]>>(async () => []),
+    updateMany: vi.fn(async ({ where, data }) => {
+      if (row.archivedAt || where.version !== row.version) return { count: 0 };
+      row.archivedAt = data.archivedAt;
+      row.version += data.version.increment;
+      return { count: 1 };
+    }),
+  };
+  const tx = {
+    reservationCombinedHotelRatePack: table,
+    auditEvent: { create: vi.fn() },
+  };
+  const db = {
+    client: {
+      ...tx,
+      $transaction: async (run: (transaction: typeof tx) => unknown) => run(tx),
+    },
+  } as unknown as DatabaseService;
+  const service = new CombinedHotelRatePacksService(
+    db,
+    {} as MasterTravelDirectory,
+  );
+  const readonlyActor = {
+    ...actor,
+    permissions: ['reservations.read'],
+  } as AuthenticatedActor;
+  await expect(
+    service.archive(readonlyActor, input.id, { expectedVersion: 3 }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    service.archive(actor, input.id, { expectedVersion: 2 }),
+  ).rejects.toMatchObject({ status: 409 });
+  await expect(
+    service.archive(actor, input.id, { expectedVersion: 3 }),
+  ).resolves.toEqual({ id: input.id });
+  await expect(
+    service.archive(actor, input.id, { expectedVersion: 3 }),
+  ).resolves.toEqual({ id: input.id });
+  expect(row.archivedAt).toBeInstanceOf(Date);
+  expect(row.version).toBe(4);
+  expect(tx.auditEvent.create).toHaveBeenCalledOnce();
+  await service.list(actor, input.branchId, 1);
+  await service.forPricing(input.branchId, input.checkIn);
+  expect(table.findMany).toHaveBeenCalledTimes(2);
+  for (const [query] of table.findMany.mock.calls)
+    expect(query).toMatchObject({
+      where: { archivedAt: null, branchId: input.branchId },
+    });
+});
+
 it('allows reusing a hotel in distinct pairs and rejects duplicate pairs, invalid dates and money', () => {
   expect(validateCombinedHotelRatePack(input)).toEqual(input);
   for (const invalid of [
