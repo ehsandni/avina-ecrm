@@ -2,12 +2,17 @@ import { salesApi, SalesApiError } from '../api/client';
 import type { SalesContractCreateRequest } from '@nora/contracts';
 import { browserRandomUuid } from '@/lib/browser-random-uuid';
 
-export type Attempt = { key: string; digest: string };
+export type Attempt = {
+  key: string;
+  digest: string;
+  sendToReservations?: boolean;
+};
 // Store only a digest and a command key, with the same tab/account scope as the draft.
 export async function submitOrRecover(
   payload: SalesContractCreateRequest,
   scope: string | null,
   memory: { current: Attempt | null },
+  sendToReservations = true,
 ) {
   const encoded = JSON.stringify(payload);
   const hashing = globalThis.crypto?.subtle;
@@ -35,16 +40,24 @@ export async function submitOrRecover(
         );
       return salesApi.detail(result.data.id);
     }
-    if (prior.digest !== digest)
+    if (
+      prior.digest !== digest ||
+      (prior.sendToReservations !== undefined &&
+        prior.sendToReservations !== sendToReservations)
+    )
       throw new Error(
         'نتیجه ثبت قبلی هنوز قطعی نیست. برای جلوگیری از ثبت تکراری، همان پیش‌نویس اولیه را بررسی کنید.',
       );
   }
-  const attempt = prior ?? { key: browserRandomUuid(), digest };
+  const attempt = {
+    key: prior?.key ?? browserRandomUuid(),
+    digest,
+    sendToReservations,
+  };
   memory.current = attempt;
   if (storageKey) sessionStorage.setItem(storageKey, JSON.stringify(attempt));
   try {
-    return await salesApi.create(payload, attempt.key, true);
+    return await salesApi.create(payload, attempt.key, sendToReservations);
   } catch (error) {
     if (
       error instanceof SalesApiError &&

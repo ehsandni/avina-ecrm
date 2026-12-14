@@ -128,3 +128,22 @@ it('allows a changed flight to be submitted after a capacity rejection rolled ba
     randomUUID.mock.results[0]?.value,
   );
 });
+
+it('keeps an explicit draft on the draft endpoint and preserves that intent across a retry', async () => {
+  const memory: { current: Attempt | null } = { current: null };
+  vi.mocked(salesApi.create)
+    .mockRejectedValueOnce(new TypeError('offline'))
+    .mockResolvedValueOnce({ data: { id: 'draft', status: 'DRAFT' } } as never);
+  vi.mocked(salesApi.submissionStatus).mockResolvedValue({ data: null });
+
+  await expect(submitOrRecover(payload, null, memory, false)).rejects.toThrow();
+  const key = memory.current?.key;
+  await expect(submitOrRecover(payload, null, memory)).rejects.toThrow();
+  expect(salesApi.create).toHaveBeenCalledOnce();
+  await expect(
+    submitOrRecover(payload, null, memory, false),
+  ).resolves.toMatchObject({
+    data: { id: 'draft', status: 'DRAFT' },
+  });
+  expect(salesApi.create).toHaveBeenLastCalledWith(payload, key, false);
+});
