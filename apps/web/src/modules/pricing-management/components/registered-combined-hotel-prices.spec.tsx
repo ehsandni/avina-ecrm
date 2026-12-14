@@ -1,0 +1,150 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { ReactElement, ReactNode } from 'react';
+import type * as ReactModule from 'react';
+import {
+  hotelStayPriceKinds,
+  type CombinedHotelPackageV1,
+  type PackageTourHotelPurchaseBatchV1,
+} from '@nora/contracts';
+import { canonicalTestTree } from '@/i18n/test-tree';
+import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
+
+const hooks = vi.hoisted(() => ({ states: [] as unknown[], index: 0 }));
+vi.mock('react', async (original) => ({
+  ...(await original<typeof ReactModule>()),
+  useState: (initial: unknown) => {
+    const index = hooks.index++;
+    if (!(index in hooks.states)) hooks.states[index] = initial;
+    return [
+      hooks.states[index],
+      (next: unknown) => {
+        hooks.states[index] = next;
+      },
+    ];
+  },
+}));
+
+const batch: PackageTourHotelPurchaseBatchV1 = {
+  id: 'pack',
+  branchId: 'branch',
+  version: 1,
+  method: 'CHECK_IN',
+  checkIn: '2030-01-01',
+  checkOut: '2030-01-07',
+  observedAt: '2030-01-01',
+  rows: [],
+  currencyCode: 'EUR',
+  registeredHotelRates: {
+    version: 1,
+    rates: ['first', 'second'].flatMap((hotelGroupId) =>
+      hotelStayPriceKinds
+        .slice(0, hotelGroupId === 'first' ? 5 : 2)
+        .map((kind) => ({
+          id: hotelGroupId + kind,
+          hotelGroupId,
+          kind,
+          currencyCode: 'EUR',
+          total: '40.00',
+          stays: ['A', 'B'].map((suffix) => ({
+            cityId: suffix,
+            hotelId: hotelGroupId + suffix,
+            hotelName: hotelGroupId + ' hotel ' + suffix,
+            roomTypeId: 'standard',
+            roomTypeName: 'Standard',
+            roomCode: kind,
+            checkIn: '2030-01-01',
+            checkOut: '2030-01-04',
+          })),
+        })),
+    ),
+  },
+};
+
+let value: CombinedHotelPackageV1[];
+beforeEach(() => {
+  hooks.states = [];
+  value = [];
+});
+
+function nodes(tree: ReactNode): ReactElement<Record<string, unknown>>[] {
+  tree = canonicalTestTree(tree);
+  if (Array.isArray(tree)) return tree.flatMap(nodes);
+  if (!tree || typeof tree !== 'object' || !('props' in tree)) return [];
+  const node = tree as ReactElement<Record<string, unknown>>;
+  return [node, ...nodes(node.props.children as ReactNode)];
+}
+
+function render() {
+  hooks.index = 0;
+  return nodes(
+    RegisteredCombinedHotelPrices({
+      batch,
+      value,
+      disabled: false,
+      onChange: (next) => {
+        value = next;
+      },
+    }),
+  );
+}
+
+function change(label: string, value: string) {
+  const target = render().find((node) => node.props['aria-label'] === label)!;
+  (target.props.onChange as (event: unknown) => void)({ target: { value } });
+}
+
+function money(label: string, value: string) {
+  const target = render().find((node) => node.props['aria-label'] === label)!;
+  (target.props.onValueChange as (value: string) => void)(value);
+}
+
+function click(label: string) {
+  const target = render().find((node) => node.props.children === label)!;
+  expect(target.props.disabled).not.toBe(true);
+  (target.props.onClick as () => void)();
+}
+
+it('shows each hotel pair once with its own bookable fare rows', () => {
+  const tree = render();
+  const tables = tree.filter((node) => node.type === 'table');
+  expect(
+    tables.map(
+      (table) =>
+        nodes(table).filter((node) => node.props.type === 'checkbox').length,
+    ),
+  ).toEqual([5, 2]);
+  expect(
+    tree
+      .filter((node) => node.type === 'bdi')
+      .map((node) => node.props.children),
+  ).toContain('first hotel A + first hotel B');
+  expect(
+    tree
+      .filter((node) => node.type === 'bdi')
+      .map((node) => node.props.children),
+  ).toContain('second hotel A + second hotel B');
+});
+
+it('applies pricing to the selected kind and retains edits across deselection', () => {
+  change('انتخاب بر اساس ترکیب', 'CHD WB');
+  expect(value.map((item) => item.id)).toEqual(['firstDBL', 'firstCHD WB']);
+  money('مقدار تغییر قیمت', '10');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(value.map((item) => item.sales?.[0]?.amount)).toEqual([
+    undefined,
+    '44.00',
+  ]);
+  change('نوع تغییر قیمت', 'AMOUNT');
+  change('جهت تغییر قیمت', 'decrease');
+  money('مقدار تغییر قیمت', '5');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(value[1]?.sales?.[0]?.amount).toBe('39.00');
+  change('نوع تغییر قیمت', 'SET');
+  money('مقدار تغییر قیمت', '35');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(value[1]?.sales?.[0]?.amount).toBe('35.00');
+  click('لغو انتخاب‌ها');
+  expect(value).toEqual([]);
+  change('انتخاب بر اساس ترکیب', 'CHD WB');
+  expect(value[1]?.sales?.[0]?.amount).toBe('35.00');
+});
