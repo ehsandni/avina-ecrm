@@ -9,7 +9,7 @@ import {
 } from '@nora/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { accountingApi } from '../api/accounting-api';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AccountingLineV1, AccountingSnapshotV1 } from '@nora/contracts';
 import {
   Plus,
@@ -37,7 +37,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/overlays';
-import { journalDisplayTotals } from '../accounting-money';
+import { journalDisplayTotals, manualFxAmounts } from '../accounting-money';
 import {
   descriptionRows,
   chartDetailLevelTitle,
@@ -127,6 +127,7 @@ export function AccountingJournalLines({
   canExport = false,
   compact = false,
   currencyFields,
+  onSelectLine,
   documentDate,
 }: {
   book: AccountingSnapshotV1;
@@ -154,6 +155,7 @@ export function AccountingJournalLines({
   canExport?: boolean;
   compact?: boolean;
   documentDate?: string;
+  onSelectLine?: ((index: number) => void) | undefined;
   currencyFields?: { visible: boolean; onToggle: () => void } | undefined;
 }) {
   const revealedLine = useRef<string | undefined>(undefined);
@@ -173,6 +175,9 @@ export function AccountingJournalLines({
   const selected = focus.id
     ? rows.findIndex((row) => row.id === focus.id)
     : focus.index;
+  useEffect(() => {
+    onSelectLine?.(selected);
+  }, [onSelectLine, selected]);
   const setSelected = (index: number) =>
     setFocus({ id: rows[index]?.id, index });
   const [edit, setEdit] = useState<{
@@ -312,6 +317,10 @@ export function AccountingJournalLines({
     if (readonly || !selectedRow || !previous) return;
     update(selected, {
       accountId: previous.accountId,
+      currency: previous.currency,
+      rate: previous.rate,
+      fxSnapshotId: previous.fxSnapshotId ?? null,
+      foreignAmount: previous.foreignAmount,
       description: previous.description,
       debit: previous.debit,
       credit: previous.credit,
@@ -348,7 +357,13 @@ export function AccountingJournalLines({
   };
   const add = () => {
     const position = rows.length;
-    change([...rows, emptyJournalLine()]);
+    const line = emptyJournalLine();
+    change([...rows, line]);
+    setEdit({
+      id: undefined,
+      index: position,
+      original: structuredClone(line),
+    });
     setFocus({ index: position });
     setViewPage(Math.floor(position / 50));
   };
@@ -372,6 +387,23 @@ export function AccountingJournalLines({
   const account = accountsById.get(selectedRow?.accountId ?? '');
   const general = accountsById.get(account?.parentId ?? '');
   const group = accountsById.get(general?.parentId ?? '');
+  const supportsCurrency = selectedRow
+    ? account?.attributes.multiCurrency === true || !!selectedRow.currency
+    : rows.some((line) => !!line.currency);
+  const availableRates = (
+    currency: string | null,
+    retainedId?: string | null,
+  ) =>
+    book.fxRates.filter(
+      (rate) =>
+        rate.status === 'APPROVED' &&
+        rate.currency === currency &&
+        (rate.id === retainedId ||
+          (!!documentDate &&
+            rate.validFrom.slice(0, 10) <= documentDate &&
+            rate.validTo.slice(0, 10) >= documentDate) ||
+          (!compact && !documentDate)),
+    );
   const totals = journalDisplayTotals(rows);
   const td = 'border border-border p-1 align-top';
   const query = search.trim().toLocaleLowerCase();
@@ -431,10 +463,19 @@ export function AccountingJournalLines({
   ];
   const rowToolbar = (
     <div
-      className="flex flex-wrap justify-end gap-1"
+      className="flex flex-wrap justify-start gap-1"
       role="toolbar"
       aria-label="عملیات ردیف سند"
     >
+      <RowAction
+        label="افزودن"
+        shortcut="Insert"
+        disabled={readonly}
+        onClick={add}
+      >
+        <Plus className="size-5 rounded-full bg-green-600 p-0.5 text-white" />
+      </RowAction>
+
       <RowAction
         label="انتخاب چند ردیف"
         shortcut="Alt+M"
@@ -511,6 +552,7 @@ export function AccountingJournalLines({
         <RowAction
           label="نمایش فیلدهای ارزی"
           shortcut="Alt+C"
+          disabled={!supportsCurrency}
           onClick={toggleCurrency}
         >
           <Languages className="size-4" />
@@ -523,14 +565,7 @@ export function AccountingJournalLines({
       >
         <Search className="size-4" />
       </RowAction>
-      <RowAction
-        label="افزودن"
-        shortcut="Insert"
-        disabled={readonly}
-        onClick={add}
-      >
-        <Plus className="size-4" />
-      </RowAction>
+
       <RowAction
         label="افزودن شرح به شرح‌های پیش‌فرض معین"
         shortcut="Alt+Shift+Q"
@@ -659,7 +694,7 @@ export function AccountingJournalLines({
           onAddDefaultDescription(selectedRow);
           return;
         }
-        if (event.altKey && key === 'c') {
+        if (supportsCurrency && event.altKey && key === 'c') {
           event.preventDefault();
           toggleCurrency();
           return;
@@ -924,6 +959,29 @@ export function AccountingJournalLines({
             {matches.slice(page * 50, (page + 1) * 50).map(({ row, index }) => {
               const conversion = baseFigures(row, book.book);
               const chosen = accountsById.get(row.accountId ?? '');
+              const allowsFx = chosen?.attributes.multiCurrency === true;
+              const selectedRate = book.fxRates.find(
+                (rate) =>
+                  rate.id === row.fxSnapshotId &&
+                  rate.currency === row.currency,
+              );
+              const hasAmount = (value: string) =>
+                !!value.trim() && !/^0*(?:\.0*)?$/.test(value);
+              const enteredSide = hasAmount(row.credit) ? 'credit' : 'debit';
+              const expected =
+                selectedRate && row.foreignAmount
+                  ? manualFxAmounts(
+                      row,
+                      selectedRate,
+                      book.book.baseCurrency,
+                      'foreignAmount',
+                    )[enteredSide]
+                  : undefined;
+              const amountMismatch =
+                expected !== undefined &&
+                journalDisplayTotals([
+                  { debit: expected, credit: row[enteredSide] },
+                ]).difference !== '0';
               const editing =
                 !readonly &&
                 (!saved ||
@@ -971,7 +1029,7 @@ export function AccountingJournalLines({
                     saved && editing
                       ? 'bg-amber-400/15 outline outline-1 -outline-offset-1 outline-amber-500'
                       : selectedRows.includes(index) || index === selected
-                        ? 'bg-primary/10'
+                        ? 'bg-amber-100 dark:bg-amber-950'
                         : 'even:bg-muted/20'
                   }
                 >
@@ -1043,6 +1101,7 @@ export function AccountingJournalLines({
                       <td className={td}>
                         <SearchCombobox
                           label={`حساب معین ردیف ${index + 1}`}
+                          optionLimit={book.accounts.length}
                           disabled={readonly}
                           value={row.accountId ?? ''}
                           options={book.accounts
@@ -1058,6 +1117,15 @@ export function AccountingJournalLines({
                           onValueChange={(value) =>
                             update(index, {
                               accountId: value || null,
+                              ...(accountsById.get(value)?.attributes
+                                .multiCurrency === true
+                                ? {}
+                                : {
+                                    currency: null,
+                                    foreignAmount: null,
+                                    rate: null,
+                                    fxSnapshotId: null,
+                                  }),
                               ...Object.fromEntries(
                                 accountingDetailLevels.map((level) => [
                                   `detail${level}Id`,
@@ -1151,13 +1219,34 @@ export function AccountingJournalLines({
                         <td className={td} key={key}>
                           <Input
                             aria-label={`${key === 'debit' ? 'بدهکار' : 'بستانکار'} ردیف ${index + 1}`}
-                            disabled={readonly}
+                            disabled={
+                              readonly ||
+                              (compact &&
+                                !hasAmount(row[key]) &&
+                                hasAmount(
+                                  row[key === 'debit' ? 'credit' : 'debit'],
+                                ))
+                            }
                             inputMode="decimal"
                             dir="ltr"
                             value={row[key]}
-                            onChange={(event) =>
-                              update(index, { [key]: event.target.value })
-                            }
+                            onChange={(event) => {
+                              const next = {
+                                ...row,
+                                [key]: event.target.value,
+                              };
+                              update(index, {
+                                [key]: event.target.value,
+                                ...(allowsFx && selectedRate
+                                  ? manualFxAmounts(
+                                      next,
+                                      selectedRate,
+                                      book.book.baseCurrency,
+                                      key,
+                                    )
+                                  : {}),
+                              });
+                            }}
                           />
                         </td>
                       ))}
@@ -1166,33 +1255,61 @@ export function AccountingJournalLines({
                           <td className={td}>
                             <SearchCombobox
                               label={`ارز ردیف ${index + 1}`}
-                              disabled={readonly}
-                              value={row.currency ?? ''}
-                              options={
-                                row.currency &&
+                              disabled={readonly || !allowsFx}
+                              value={
+                                row.currency ??
+                                (allowsFx ? book.book.baseCurrency : '')
+                              }
+                              options={[
+                                {
+                                  value: book.book.baseCurrency,
+                                  label: book.book.baseCurrency,
+                                },
+                                ...(currencyDirectory.data ?? []),
+                                ...(row.currency &&
+                                row.currency !== book.book.baseCurrency &&
                                 !currencyDirectory.data?.some(
                                   (item) => item.value === row.currency,
                                 )
                                   ? [
-                                      ...(currencyDirectory.data ?? []),
                                       {
                                         value: row.currency,
                                         label: row.currency,
                                       },
                                     ]
-                                  : (currencyDirectory.data ?? [])
-                              }
-                              onValueChange={(value) =>
+                                  : []),
+                              ]}
+                              onValueChange={(value) => {
+                                const currency =
+                                  value && value !== book.book.baseCurrency
+                                    ? value
+                                    : null;
+                                const rates = availableRates(currency);
+                                const rate =
+                                  rates.length === 1 ? rates[0] : undefined;
                                 update(index, {
-                                  currency: value || null,
-                                  rate: null,
-                                  fxSnapshotId: null,
-                                })
-                              }
+                                  currency,
+                                  rate: rate?.rate ?? null,
+                                  fxSnapshotId: rate?.id ?? null,
+                                  foreignAmount: null,
+                                  ...(rate
+                                    ? manualFxAmounts(
+                                        row,
+                                        rate,
+                                        book.book.baseCurrency,
+                                        hasAmount(row.credit)
+                                          ? 'credit'
+                                          : 'debit',
+                                      )
+                                    : {}),
+                                });
+                              }}
                             />
                           </td>
                           <td className={td}>
-                            {book.book.baseCurrency}
+                            {allowsFx || row.currency
+                              ? book.book.baseCurrency
+                              : ''}
                             {currencyDirectory.isError && (
                               <p role="alert">دریافت فهرست ارز ناموفق بود.</p>
                             )}
@@ -1200,27 +1317,18 @@ export function AccountingJournalLines({
                           <td className={td}>
                             <SearchCombobox
                               label={`نرخ ارز ردیف ${index + 1}`}
-                              disabled={readonly || !row.currency}
+                              disabled={readonly || !allowsFx || !row.currency}
                               value={row.fxSnapshotId ?? ''}
-                              options={book.fxRates
-                                .filter(
-                                  (rate) =>
-                                    rate.status === 'APPROVED' &&
-                                    rate.currency === row.currency &&
-                                    (!documentDate ||
-                                      rate.id === row.fxSnapshotId ||
-                                      (rate.validFrom.slice(0, 10) <=
-                                        documentDate &&
-                                        rate.validTo.slice(0, 10) >=
-                                          documentDate)),
-                                )
-                                .map((rate) => ({
-                                  value: rate.id,
-                                  label:
-                                    rate.rate +
-                                    ' · ' +
-                                    rate.validFrom.slice(0, 10),
-                                }))}
+                              options={availableRates(
+                                row.currency,
+                                row.fxSnapshotId,
+                              ).map((rate) => ({
+                                value: rate.id,
+                                label:
+                                  rate.rate +
+                                  ' · ' +
+                                  rate.validFrom.slice(0, 10),
+                              }))}
                               onValueChange={(value) => {
                                 const rate = book.fxRates.find(
                                   (item) => item.id === value,
@@ -1228,6 +1336,18 @@ export function AccountingJournalLines({
                                 update(index, {
                                   fxSnapshotId: value || null,
                                   rate: rate?.rate ?? null,
+                                  ...(rate
+                                    ? manualFxAmounts(
+                                        row,
+                                        rate,
+                                        book.book.baseCurrency,
+                                        row.foreignAmount
+                                          ? 'foreignAmount'
+                                          : hasAmount(row.credit)
+                                            ? 'credit'
+                                            : 'debit',
+                                      )
+                                    : {}),
                                 });
                               }}
                             />
@@ -1252,22 +1372,55 @@ export function AccountingJournalLines({
                           <td className={td}>
                             <Input
                               aria-label={`مبلغ ارز ردیف ${index + 1}`}
-                              disabled={readonly}
+                              disabled={readonly || !allowsFx || !row.currency}
                               inputMode="decimal"
                               dir="ltr"
-                              value={row.foreignAmount ?? ''}
+                              value={
+                                row.foreignAmount ??
+                                (allowsFx && !row.currency
+                                  ? conversion.amount
+                                  : '')
+                              }
                               onChange={(event) =>
                                 update(index, {
                                   foreignAmount: event.target.value || null,
+                                  ...(selectedRate
+                                    ? manualFxAmounts(
+                                        {
+                                          ...row,
+                                          foreignAmount: event.target.value,
+                                        },
+                                        selectedRate,
+                                        book.book.baseCurrency,
+                                        'foreignAmount',
+                                      )
+                                    : {}),
                                 })
                               }
                             />
                           </td>
                           <td className={td}>
-                            <bdi>{conversion.rate ?? '—'}</bdi>
+                            {amountMismatch && (
+                              <p
+                                role="status"
+                                className="text-xs text-amber-800"
+                              >
+                                معادل مبلغ ارز با نرخ انتخاب‌شده {expected} است.
+                                مبلغ یا نرخ را بررسی کنید.
+                              </p>
+                            )}
+                            <bdi>
+                              {allowsFx || row.currency
+                                ? (conversion.rate ?? '—')
+                                : '—'}
+                            </bdi>
                           </td>
                           <td className={td}>
-                            <bdi>{conversion.amount}</bdi>
+                            <bdi>
+                              {allowsFx || row.currency
+                                ? conversion.amount
+                                : '—'}
+                            </bdi>
                           </td>
                         </>
                       ) : null}
@@ -1443,38 +1596,60 @@ export function AccountingJournalLines({
               تراز کل سند · {rows.length} آرتیکل · {book.book.baseCurrency} ·{' '}
               {totals.balanced ? 'تراز' : 'تراز نیست'}
             </p>
-            <table
+            <div
               aria-label="جمع و مانده سند"
-              className="w-full border-collapse text-center text-sm tabular-nums"
+              role="group"
+              className="grid grid-cols-[auto_1fr_1fr] items-stretch gap-1 text-center text-xs tabular-nums"
             >
-              <thead>
-                <tr>
-                  <th />
-                  <th className="bg-emerald-500/10 p-1">بدهکار</th>
-                  <th className="bg-fuchsia-500/10 p-1">بستانکار</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th>مجموع</th>
-                  <td dir="ltr">{formatReportMoney(totals.debit)}</td>
-                  <td dir="ltr">{formatReportMoney(totals.credit)}</td>
-                </tr>
-                <tr>
-                  <th>مانده</th>
-                  <td dir="ltr">
-                    {totals.valid && !totals.difference.startsWith('-')
-                      ? formatReportMoney(totals.difference)
-                      : '0'}
-                  </td>
-                  <td dir="ltr">
-                    {totals.valid && totals.difference.startsWith('-')
-                      ? formatReportMoney(totals.difference.slice(1))
-                      : '0'}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+              <div className="grid grid-rows-3 items-center text-start">
+                <span />
+                <span>مجموع</span>
+                <span>مانده</span>
+              </div>
+              {(['debit', 'credit'] as const).map((side) => {
+                const label = side === 'debit' ? 'بدهکار' : 'بستانکار';
+                const negative = totals.difference.startsWith('-');
+                const balance =
+                  (side === 'credit') === negative
+                    ? totals.difference.replace('-', '')
+                    : '0';
+                return (
+                  <div
+                    key={side}
+                    className={
+                      side === 'debit'
+                        ? 'grid grid-rows-[auto_1fr_1fr] gap-1 border border-teal-300 p-1'
+                        : 'grid grid-rows-[auto_1fr_1fr] gap-1 border border-pink-300 p-1'
+                    }
+                  >
+                    <strong
+                      className={
+                        side === 'debit'
+                          ? 'bg-teal-100 py-1 text-teal-950'
+                          : 'bg-pink-100 py-1 text-pink-950'
+                      }
+                    >
+                      {label}
+                    </strong>
+                    {[
+                      ['مجموع', totals[side]],
+                      ['مانده', balance],
+                    ].map(([title, value]) => (
+                      <output
+                        key={title}
+                        aria-label={title + ' ' + label}
+                        dir="ltr"
+                        className="overflow-x-auto border border-border bg-surface px-1 py-1 text-right"
+                      >
+                        {rows.length && totals.valid
+                          ? formatReportMoney(value!)
+                          : ''}
+                      </output>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
         {selectedRow?.postingSource ? (
