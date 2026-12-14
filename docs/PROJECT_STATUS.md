@@ -11375,3 +11375,7 @@ Shared calendar formatting uses English Gregorian month names in headers, month 
 ## HOTEL-SAVE-FEEDBACK-1214 / PC-A
 
 Successful single and multi-range hotel rate saves show their confirmation below the save action.
+
+## PACKAGE-STAY-COVERAGE-1214 / PC-A
+
+Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.

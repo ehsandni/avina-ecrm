@@ -14256,3 +14256,7 @@ Reserve the shared Web Gregorian date labels, redundant per-picker month overrid
 ## HOTEL-SAVE-FEEDBACK-1214 / PC-A
 
 Scope: Move successful hotel rate package save feedback below the form actions.
+
+## PACKAGE-STAY-COVERAGE-1214 / PC-A
+
+Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.

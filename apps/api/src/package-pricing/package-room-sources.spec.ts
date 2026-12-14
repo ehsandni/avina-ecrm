@@ -43,5 +43,7 @@ it('requests exact occupancy tariffs through Reservations rather than filtering 
     'tour',
     'city',
     true,
+    true,
+    true,
   );
 });

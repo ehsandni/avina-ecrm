@@ -43,6 +43,7 @@ import {
   packageChildFare,
   childTariffBaseBoard,
   hotelChildBed,
+  packageHotelStay,
   packageTourSelectionBatch,
   matchingPublishedRooms,
   publishedSaleTotals,
@@ -499,12 +500,14 @@ export class PackageTourPricingService {
         );
         const row = combination
           ? {
+              batchId: '',
               hotelId: combination.stays[0]!.hotelId,
               hotelName: combination.stays.map((s) => s.hotelName).join(' / '),
             }
           : batch?.rows.find((r) => r.id === price.hotelRateId);
         const identity = packageRoomIdentity(price.roomCode);
         if (!row || !identity) continue;
+        const hotelStay = packageHotelStay(grid, row.batchId);
         const amounts =
           price.currencyAmounts as unknown as TourRoomCurrencyAmount[];
         if (!Array.isArray(amounts)) continue;
@@ -545,8 +548,8 @@ export class PackageTourPricingService {
                   hotel.currencyCode ??
                     batch?.currencyCode ??
                     publication.currencyCode,
-                  grid.tour.startsOn,
-                  grid.tour.endsOn,
+                  hotelStay.checkIn,
+                  hotelStay.checkOut,
                 )
               : undefined);
           if (
@@ -609,8 +612,7 @@ export class PackageTourPricingService {
               info: {
                 hotelId: row.hotelId,
                 roomTypeName: price.roomTypeName ?? '',
-                checkIn: grid.tour.startsOn,
-                checkOut: grid.tour.endsOn,
+                ...hotelStay,
               },
               hotel: prices,
               flight,
@@ -624,8 +626,8 @@ export class PackageTourPricingService {
           hotelName: row.hotelName,
           roomTypeName: price.roomTypeName ?? '',
           roomCode: price.roomCode,
-          checkIn: combination?.stays[0]?.checkIn ?? grid.tour.startsOn,
-          checkOut: combination?.stays[0]?.checkOut ?? grid.tour.endsOn,
+          checkIn: combination?.stays[0]?.checkIn ?? hotelStay.checkIn,
+          checkOut: combination?.stays[0]?.checkOut ?? hotelStay.checkOut,
           ...(combination ? { stays: combination.stays } : {}),
           prices,
         };
@@ -1332,11 +1334,17 @@ export class PackageTourPricingService {
     if (
       !batch ||
       batch.currencyCode !== draft.currencyCode ||
-      (!combined && batch.checkIn > grid.tour.startsOn) ||
       (!combined &&
-        (batch.method === 'STAY'
-          ? batch.checkOut < grid.tour.endsOn
-          : batch.checkOut <= grid.tour.startsOn)) ||
+        (batch.method === 'CHECK_IN'
+          ? batch.checkIn > grid.tour.startsOn ||
+            batch.checkOut <= grid.tour.startsOn
+          : !(
+              (batch.checkIn <= grid.tour.startsOn &&
+                batch.checkOut >= grid.tour.endsOn) ||
+              (batch.checkIn >= grid.tour.startsOn &&
+                batch.checkOut <= grid.tour.endsOn &&
+                batch.checkIn < batch.checkOut)
+            ))) ||
       dateSpan(grid.tour.startsOn, grid.tour.endsOn) !== grid.nights
     )
       throw new UnprocessableEntityException(
@@ -1371,7 +1379,6 @@ export class PackageTourPricingService {
       (!grid.tour.returnOfferId || returning)
         ? [outbound, ...(returning ? [returning] : [])]
         : undefined;
-    const nights = grid.nights;
     const businessCabin =
       grid.tour.outbound.cabinClassCode === 'BUSINESS' ||
       grid.tour.returning?.cabinClassCode === 'BUSINESS';
@@ -1465,7 +1472,10 @@ export class PackageTourPricingService {
                 : [],
               basePerNight: row.basePerNight,
               factor,
-              nights,
+              nights: dateSpan(
+                packageHotelStay(grid, row.batchId).checkIn,
+                packageHotelStay(grid, row.batchId).checkOut,
+              ),
               hotelCurrency: row.currencyCode ?? batch.currencyCode,
               adjustment: {
                 direction:
@@ -1560,8 +1570,7 @@ export class PackageTourPricingService {
                         : buildHotelPackageTable
                     )({
                       row,
-                      checkIn: grid.tour.startsOn,
-                      checkOut: grid.tour.endsOn,
+                      ...packageHotelStay(grid, row.batchId),
                       currencyCode: batch.currencyCode,
                       calculation: {
                         adjustment: {

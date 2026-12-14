@@ -123,7 +123,7 @@ it('enables saved valid publication for section users without requiring a second
 });
 
 const hotelGrid = {
-  tour: { package: {} },
+  tour: { startsOn: '2026-12-20', endsOn: '2026-12-27', package: {} },
   purchaseBatches: [
     { id: 'batch', branchId: 'one', rows: [{ id: 'first' }] },
     {
@@ -160,4 +160,29 @@ it('restores explicit hotel choices, including none, and defaults legacy drafts'
     'first',
     'second',
   ]);
+});
+
+it('defaults to the six-night rate over a four-night rate for the same hotel', () => {
+  const grid = {
+    ...hotelGrid,
+    purchaseBatches: [
+      {
+        id: 'four',
+        branchId: 'one',
+        method: 'STAY',
+        checkIn: '2026-12-21',
+        checkOut: '2026-12-25',
+        rows: [{ id: 'short', batchId: 'four', hotelId: 'hotel' }],
+      },
+      {
+        id: 'six',
+        branchId: 'one',
+        method: 'STAY',
+        checkIn: '2026-12-20',
+        checkOut: '2026-12-26',
+        rows: [{ id: 'long', batchId: 'six', hotelId: 'hotel' }],
+      },
+    ],
+  } as unknown as PackageTourCostGridV1;
+  expect(initialTourHotelRateIds(grid, 'six', null)).toEqual(['long']);
 });
