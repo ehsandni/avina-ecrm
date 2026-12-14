@@ -1,3 +1,7 @@
+## General accounting base information (PC-D, 2026-12-14)
+
+The General navigation group has nine lists and twelve definition or management entries. Shared currency definitions and dated reference rates feed company-book approval and manual journal selection. Company-specific definitions use the current book. The additive migration is part of this release. Production rollout is separate. Numbering remains backed by Avina's allocation service. Its preview shows the next serial. The owner excluded the lost-number feature. Verification covered 73 PostgreSQL integration cases, 172 focused API cases and 48 web cases.
+
 ## Existing combined hotel packages (PC-A, 2026-12-14)
 
 Show registered combined hotel packages in the existing packages workspace for the selected branch. A package opens in the existing combined editor.

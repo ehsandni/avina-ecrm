@@ -2282,6 +2282,12 @@ export const USER_ACCESS_SCREENS: readonly UserAccessScreen[] = [
     },
   },
   {
+    id: 'finance.accounting.general.base-information',
+    group: 'finance',
+    title: 'عمومی / اطلاعات پایه',
+    route: '/finance/accounting/general/base-information',
+  },
+  {
     id: 'finance.accounting.general-ledger.base-information',
     group: 'finance',
     title: 'اطلاعات پایه',

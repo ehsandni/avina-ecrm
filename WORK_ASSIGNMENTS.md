@@ -1,3 +1,7 @@
+## GENERAL-BASE-1214 / PC-D
+
+Implemented the General navigation group, shared currency directory and journal picker, book-scoped reference definitions, dated FX adoption and independent book approval. The additive migration was exercised on the isolated accounting test database.
+
 ## EXISTING-COMBINED-HOTEL-PACKS-1214 / PC-A
 
 Reserve the existing hotel rate workspace, combined pack listing and editor entry point, and focused regressions. User authorizes develop merge.
