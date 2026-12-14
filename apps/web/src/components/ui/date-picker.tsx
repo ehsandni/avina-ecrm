@@ -43,7 +43,6 @@ export interface DatePickerProps {
   defaultCalendarSystem?: CalendarSystem;
   withinDialog?: boolean;
   gregorianEnglish?: boolean;
-  gregorianMonthEnglish?: boolean;
   id?: string;
   name?: string;
   value?: string;
@@ -72,7 +71,6 @@ export function DatePicker({
   withinDialog = false,
   className,
   gregorianEnglish = false,
-  gregorianMonthEnglish = false,
   defaultCalendarSystem,
   defaultValue = '',
   disabled,
@@ -149,20 +147,10 @@ export function DatePicker({
         );
         return {
           month,
-          label: calendarMonthName(
-            date,
-            calendarSystem,
-            calendarEnglish || gregorianMonthEnglish,
-          ),
+          label: calendarMonthName(date, calendarSystem, calendarEnglish),
         };
       }),
-    [
-      anchor,
-      anchorParts.year,
-      calendarSystem,
-      calendarEnglish,
-      gregorianMonthEnglish,
-    ],
+    [anchor, anchorParts.year, calendarSystem, calendarEnglish],
   );
 
   React.useEffect(() => {
@@ -470,7 +458,7 @@ export function DatePicker({
                         {calendarMonthName(
                           anchor,
                           calendarSystem,
-                          calendarEnglish || gregorianMonthEnglish,
+                          calendarEnglish,
                         )}
                       </button>
                       <button

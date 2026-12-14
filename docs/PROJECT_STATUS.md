@@ -11351,3 +11351,7 @@ New standalone hotel purchases can share one rate form across up to 12 stays. Ea
 ## HOTEL-ROOM-DIALOG-CLOSE-1213 - PC-A
 
 The manual room-type dialog uses the shared accessible close icon and removes the separate text close button.
+
+## GREGORIAN-MONTHS-1214 - PC-A
+
+Shared calendar formatting uses English Gregorian month names in headers, month lists and selected-date labels across both interface languages. Persian calendar names and the stored dates are preserved.
