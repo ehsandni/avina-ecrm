@@ -168,7 +168,11 @@ export class WebsiteContractPayments {
     return { data: { state: 'recorded' as const } };
   }
 
-  async list(actor: AuthenticatedActor, contractNumber?: string) {
+  async list(
+    actor: AuthenticatedActor,
+    contractNumber?: string,
+    page?: number,
+  ) {
     if (!canViewWebsiteContractPayments(actor)) throw new ForbiddenException();
     // The standalone receipts belong to NSS even when several companies share a branch.
     const { data: context } = await this.entities.current(actor);
@@ -176,6 +180,13 @@ export class WebsiteContractPayments {
       throw new ForbiddenException();
     const reference = contractNumber?.trim();
     if (reference && reference.length > 40) throw new BadRequestException();
+    const pageSize = 15;
+    const skip = page === undefined ? 0 : (page - 1) * pageSize;
+    if (
+      page !== undefined &&
+      (!Number.isSafeInteger(page) || skip < 0 || skip > 2_147_483_647)
+    )
+      throw new BadRequestException();
     const data = await this.db.client.websiteContractPayment.findMany({
       where: {
         branchId: { in: actor.branchIds },
@@ -184,7 +195,8 @@ export class WebsiteContractPayments {
           : {}),
       },
       orderBy: [{ verifiedAt: 'desc' }, { id: 'desc' }],
-      take: 100,
+      skip,
+      take: page === undefined ? 100 : pageSize + 1,
       select: {
         id: true,
         receiptNumber: true,
@@ -196,12 +208,15 @@ export class WebsiteContractPayments {
       },
     });
     return {
-      data: data.map(({ receiptNumber, amountRial, ...row }) => ({
-        ...row,
-        receiptNumber: 'NSS-P-' + receiptNumber.toString().padStart(8, '0'),
-        amountRial: amountRial.toFixed(0),
-        seller: 'سایت نیایش',
-      })),
+      ...(page !== undefined && { hasNext: data.length > pageSize }),
+      data: (page === undefined ? data : data.slice(0, pageSize)).map(
+        ({ receiptNumber, amountRial, ...row }) => ({
+          ...row,
+          receiptNumber: 'NSS-P-' + receiptNumber.toString().padStart(8, '0'),
+          amountRial: amountRial.toFixed(0),
+          seller: 'سایت نیایش',
+        }),
+      ),
     };
   }
 }
@@ -246,9 +261,19 @@ export class WebsiteContractPaymentListController {
   list(
     @Req() request: AuthenticatedRequest,
     @Query('contractNumber') contractNumber?: string,
+    @Query('page') page?: string,
   ) {
     if (contractNumber !== undefined && typeof contractNumber !== 'string')
       throw new BadRequestException();
-    return this.payments.list(request.actor, contractNumber);
+    if (
+      page !== undefined &&
+      (typeof page !== 'string' || !/^[1-9]\d*$/.test(page))
+    )
+      throw new BadRequestException();
+    return this.payments.list(
+      request.actor,
+      contractNumber,
+      page === undefined ? undefined : Number(page),
+    );
   }
 }

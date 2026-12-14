@@ -14325,6 +14325,10 @@ Reserve the status page presentation, client health probe and scoped translation
 
 Scope: unified saved hotel package directory and versioned combined package archive. Reserve the additive combined archive migration. Existing pricing references are preserved. Owner authorizes develop merge.
 
+## WEBSITE-PAYMENT-PAGES-1214 / PC-A
+
+Scope: Sales website payment listing UI, optional paginated API query and scoped regression tests. Calls without a page retain the original response and limit during rollout. Owner authorizes develop merge.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.

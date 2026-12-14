@@ -46,6 +46,10 @@ Use the ERP carrier mark in the correct header position on preview and export. P
 
 Combined and regular hotel packages share the branch directory and city filter. Combined packages are discoverable by any itinerary destination and can be archived without removing pricing references.
 
+## Website payment pages in Sales (PC-A, 2026-12-14)
+
+The website payments table shows the latest 15 transactions with previous and next navigation. The customer contract number filter applies before pagination.
+
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.

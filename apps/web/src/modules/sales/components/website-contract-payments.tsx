@@ -18,19 +18,26 @@ export function WebsiteContractPayments() {
 }
 
 function NiyayeshReceiptList() {
-  const [rows, setRows] = useState<WebsiteContractPayment[]>();
+  const [result, setResult] = useState<{
+    data: WebsiteContractPayment[];
+    reference: string;
+    page: number;
+    hasNext: boolean;
+  }>();
+  const rows = result?.data;
   const [reference, setReference] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function load(number: string) {
+  async function load(number: string, page = 1) {
     setLoading(true);
     setError('');
     try {
       const normalized = number
         .trim()
         .replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
-      setRows((await salesApi.websiteContractPayments(normalized)).data);
+      const response = await salesApi.websiteContractPayments(normalized, page);
+      setResult({ ...response, reference: normalized, page });
     } catch {
       setError('دریافت پرداخت‌های سایت ناموفق بود. دوباره تلاش کنید.');
     } finally {
@@ -131,6 +138,30 @@ function NiyayeshReceiptList() {
             </tbody>
           </table>
         </div>
+      )}
+      {result && (result.page > 1 || result.hasNext) && (
+        <nav
+          aria-label="صفحه‌بندی پرداخت‌های سایت"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm"
+        >
+          <button
+            type="button"
+            className="rounded-lg border px-3 py-2 disabled:opacity-50"
+            disabled={loading || result.page === 1}
+            onClick={() => void load(result.reference, result.page - 1)}
+          >
+            صفحهٔ قبل
+          </button>
+          <span role="status">صفحهٔ {numberFormat.format(result.page)}</span>
+          <button
+            type="button"
+            className="rounded-lg border px-3 py-2 disabled:opacity-50"
+            disabled={loading || !result.hasNext}
+            onClick={() => void load(result.reference, result.page + 1)}
+          >
+            صفحهٔ بعد
+          </button>
+        </nav>
       )}
     </details>
   );
