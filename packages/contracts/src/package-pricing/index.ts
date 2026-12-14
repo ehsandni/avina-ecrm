@@ -558,7 +558,7 @@ export {
   publishedSaleTotals,
 } from './published-sale-quote';
 
-export { packageTourSelectionBatch } from './selection-batch';
+export { packageHotelStay, packageTourSelectionBatch } from './selection-batch';
 
 export {
   packageAmountToRial,

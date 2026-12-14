@@ -263,6 +263,8 @@ export class PackagePricingService {
               tour.id,
               tour.package.destinationId,
               true,
+              true,
+              true,
             ),
         this.flightCosts.paidCostsForOffers(offerIds, tour.branchId),
         tour.package.details?.isCombined && this.combinedRates
@@ -277,7 +279,18 @@ export class PackagePricingService {
         const batch = registeredCombinedHotelBatch(tour, pack);
         return batch ? [batch] : [];
       }),
-      ...regularBatches,
+      ...regularBatches.slice().sort((a, b) => {
+        if (scheduledStays.length > 1) return 0;
+        const coverage = (batch: typeof a) => {
+          if (batch.method === 'CHECK_IN')
+            return Date.parse(tour.endsOn) - Date.parse(tour.startsOn);
+          return (
+            Math.min(Date.parse(batch.checkOut), Date.parse(tour.endsOn)) -
+            Math.max(Date.parse(batch.checkIn), Date.parse(tour.startsOn))
+          );
+        };
+        return coverage(b) - coverage(a);
+      }),
     ];
     const stays = scheduledStays;
     const cityNames = this.directory
