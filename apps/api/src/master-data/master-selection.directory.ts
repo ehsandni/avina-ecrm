@@ -40,6 +40,7 @@ const fields: Partial<Record<MasterDataResource, readonly string[]>> = {
     'roundingMethod',
     'minorName',
     'minorEnglishName',
+    'abbreviation',
   ],
   'insurance-plans': ['insurerId', 'insurerName'],
   'acquaintance-methods': [],

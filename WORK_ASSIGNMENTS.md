@@ -1,3 +1,7 @@
+## CURRENCY-REGISTER-1214 / PC-D
+
+Delivered the currency register and symbol picker, optional Persian display abbreviations, and regression coverage for journal selection. The migration adds one nullable master-data column.
+
 ## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
 
 Reserve current independent hotel rate pack selection, repeat-save versioning, and their Reservations reads. User authorizes develop merge.

@@ -363,6 +363,7 @@ const allowedFields: Record<MasterDataResource, readonly string[]> = {
     'roundingMethod',
     'minorName',
     'minorEnglishName',
+    'abbreviation',
     'accountingNote',
     'decimalDigits',
     'unitsPerUsd',
@@ -2955,6 +2956,7 @@ export class MasterDataService {
       )
         throw new BadRequestException('روش گرد کردن معتبر نیست.');
       for (const [field, limit] of [
+        ['abbreviation', 32],
         ['minorName', 160],
         ['minorEnglishName', 160],
         ['accountingNote', 2000],

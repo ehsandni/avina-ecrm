@@ -1,3 +1,7 @@
+## Currency definition and register (PC-D, 2026-12-14)
+
+The General currency form includes all 56 observed reference signs with names and supports custom signs. Its list displays seven accounting fields with column filters, grouping, and paged results. Each coin denomination can have its own currency master and journal code. The optional display abbreviation accepts Persian text; legacy currencies fall back to their existing code. Deploy the nullable-column migration before the new application version. No backfill is required.
+
 ## Current hotel rate periods (PC-A, 2026-12-14)
 
 The active directory shows the most recently saved independent pack for each matching stay period. Repeating a save advances the current purchase rate version and preserves earlier batches and unaffected hotels.

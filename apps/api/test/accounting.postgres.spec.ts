@@ -5151,6 +5151,49 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
       attributes: { featureType: 'عددی', minimum: '-3', maximum: '-1' },
     });
   });
+  it('keeps three coin denominations independently selectable in a journal', async () => {
+    const owner = new MasterDataService(
+      new MasterDataRepository({ client: db } as never),
+    );
+    const actor = {
+      ...maker,
+      permissions: [
+        ...maker.permissions,
+        'ui.administrator',
+        'master_data.read',
+        'master_data.create',
+        'master_data.update',
+      ] as AuthenticatedActor['permissions'],
+    };
+    const coins = [
+      ['XAQ', 'ربع سکه', 'ربع'],
+      ['XAH', 'نیم سکه', 'نیم'],
+      ['XAF', 'سکه تمام', 'سکه'],
+    ] as const;
+    for (const [code, name, abbreviation] of coins) {
+      const row = await owner.create(
+        'currencies',
+        { code, name, abbreviation, symbol: '¤' },
+        actor,
+      );
+      expect(row.data.code).toBe(code);
+      expect(row.data.attributes.abbreviation).toBe(abbreviation);
+    }
+    const choices = await service.analyticalReport(
+      bookId,
+      'journal-currencies',
+      {},
+      maker,
+    );
+    expect(choices).toEqual(
+      expect.arrayContaining(
+        coins.map(([code, name]) => ({
+          value: code,
+          label: code + ' — ' + name,
+        })),
+      ),
+    );
+  });
   it('adopts a shared reference rate for a historical document with independent book approval', async () => {
     const master = new MasterDataService(
       new MasterDataRepository({ client: db } as never),
@@ -5175,6 +5218,7 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
         decimalDigits: '2',
         roundingMethod: 'UP',
         minorName: 'Fraction',
+        abbreviation: 'ربع',
       },
       currencyActor,
     );
@@ -5182,6 +5226,7 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
       decimalDigits: 2,
       roundingMethod: 'UP',
       minorName: 'Fraction',
+      abbreviation: 'ربع',
     });
     if (!(await db.masterCurrency.findUnique({ where: { code: 'IRR' } })))
       await master.create(

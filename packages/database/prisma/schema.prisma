@@ -1359,6 +1359,7 @@ model MasterCurrency {
   exchangeUnit                         Int                         @default(1)
   roundingMethod                       String                      @default("AUTO") @db.VarChar(8)
   minorName                            String?                     @db.VarChar(160)
+  abbreviation                         String?                     @db.VarChar(32)
   minorEnglishName                     String?                     @db.VarChar(160)
   accountingNote                       String?                     @db.VarChar(2000)
   unitsPerUsd                          Decimal?                    @db.Decimal(24, 10)
