@@ -1,3 +1,7 @@
+## PACKAGE-MANAGEMENT-ACCESS-1214 / PC-A
+
+Scope covers package pricing operations, departure creation, and package lookup permissions. User authorizes develop merge.
+
 ## CONTRACT-STEP-SCROLL-1214 / PC-A
 
 Scope covers scroll positioning when navigating the new sales contract. User authorizes develop merge.

@@ -52,6 +52,7 @@ export async function listReferences(
     | 'ticket-catalog'
     | 'sales'
     | 'reservations'
+    | 'package-management'
     | 'procurement' = 'ticket-catalog',
 ): Promise<MasterDataListResponse> {
   const base = getPublicApiBaseUrl();
@@ -133,6 +134,7 @@ export async function listActiveCurrencyReferences(
     | 'ticket-catalog'
     | 'sales'
     | 'reservations'
+    | 'package-management'
     | 'procurement' = 'ticket-catalog',
 ): Promise<readonly Reference[]> {
   const records: MasterDataRecord[] = [];

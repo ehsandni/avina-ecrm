@@ -1,3 +1,7 @@
+## Package management access (PC-A, 2026-12-14)
+
+Package viewers can run pricing and Excel operations, load the package selectors, and create departures within their assigned branches. Website integration controls retain their existing permissions.
+
 ## New contract step positioning (PC-A, 2026-12-14)
 
 Moving between new sales contract steps resets the viewport to the top of the form page.
