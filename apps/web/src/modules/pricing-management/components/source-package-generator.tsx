@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-poster-fares-1213';
+  '/package-generator/index.html?v=rubi-airline-logos-1214';
 
 export function SourcePackageGenerator({
   importData,
@@ -35,21 +35,30 @@ export function SourcePackageGenerator({
     if (!sourceId) return;
     let active = true;
     const base = getPublicApiBaseUrl();
+    const session = packagePricingApi.session();
     const logo =
       airline && base
-        ? readTicketAirlineMarks([airline], (path) =>
-            fetch(
-              base +
-                path.replace('/master-data/', '/master-data/selections/sales/'),
-              {
-                credentials: 'include',
-                cache: 'no-store',
-              },
-            ),
-          ).then((marks) => marks[airline]?.logoDataUrl)
+        ? session
+            .then(() =>
+              readTicketAirlineMarks([airline], (path) =>
+                fetch(
+                  base +
+                    path.replace(
+                      '/master-data/',
+                      '/master-data/selections/sales/',
+                    ),
+                  {
+                    credentials: 'include',
+                    cache: 'no-store',
+                    signal: AbortSignal.timeout(15_000),
+                  },
+                ),
+              ),
+            )
+            .then((marks) => marks[airline]?.logoDataUrl)
+            .catch(() => undefined)
         : Promise.resolve(undefined);
-    const rates = packagePricingApi
-      .session()
+    const rates = session
       .then(packagePricingApi.tourBuyRates)
       .catch(() => ({}));
     void Promise.all([logo, rates]).then(([logo, rates]) => {
