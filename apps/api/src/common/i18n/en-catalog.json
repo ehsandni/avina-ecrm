@@ -440,6 +440,8 @@
   "محدوده اسناد": "Journal scope",
   "مسیر گزارش": "Report path",
   "نمایش مانده در خط": "Show running balance",
+  "): تاریخ تولد نباید در آینده باشد.": "): Date of birth cannot be in the future.",
+  ": تاریخ تولد معتبر نیست.": ": Enter a valid date of birth.",
   "(روز خروج)": "(Check-out day)",
   "· مبلغ هر نفر برای کل اقامت": "· Per-person price for the full stay",
   "برای نرخ بزرگسال اضافه یا کودک، نرخ دو تختهٔ همین ترکیب را هم انتخاب کنید.": "Select the double-room rate for this hotel combination to add an extra adult or a child.",

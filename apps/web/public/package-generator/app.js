@@ -57,12 +57,12 @@ function headerBox(){return profile().headerBox||{combined:[216,271,879,37],anta
 function hasCustomTitle(){if(profile().pairedTemplates)return PKJ.norm($('title').value)!==PKJ.norm(profile().title);return profile().azarPoster||window.PackageEditor?.needs('title')||PKJ.norm($('title').value)!==PKJ.norm(profile().title);}
 function servicesText(){if(profile().pairedTemplates)return profile().posterServices?.($('services').value)??$('services').value;if(profile().style.startsWith('spain-')||profile().style.startsWith('istanbul-'))return $('services').value;if(window.PackageEditor?.needs('services'))return [$('services').value||((window.PackageEditor?.hasText('services'))?'':defaultServices()),$('notes').value].filter(Boolean).join('\n');return [$('services').value||($('notes').value?defaultServices():''),$('notes').value].filter(Boolean).join('\n');}
 const LAYER_GEOMETRY={
- 'antalya-niyayesh':{left:[0,0,1,1],agency:[742,23,208,88],airline:[54,24,96,88],footer:[43,1410,921,75]},
+ 'antalya-niyayesh':{left:[0,0,1,1],agency:[742,23,208,88],airline:[54,24,158,88],footer:[43,1410,921,75]},
  'antalya-jahan':{left:[0,0,130,1330],agency:[181,9,180,144],airline:[755,7,231,168],footer:[0,1331,1072,70]},
  'kuala-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1344,989,78]},
  'kuala-jahan':{agency:[180,6,171,150],airline:[777,4,217,183],footer:[0,1366,1086,82]},
  'kuala-singapore-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1387,989,79]},
- 'kuala-singapore-jahan':{agency:[180,6,171,150],airline:[778,4,202,175],footer:[0,1379,1072,88]},
+ 'kuala-singapore-jahan':{agency:[180,6,171,150],airline:[780,4,225,172],footer:[0,1379,1072,88]},
  'kuala-penang-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1347,989,81]},
  'kuala-penang-jahan':{agency:[180,6,171,150],airline:[794,4,211,167],footer:[0,1378,1076,84]},
  'antalya-airtour':{agency:[158,32,170,92],airline:[838,32,170,92]},
@@ -73,9 +73,9 @@ const LAYER_GEOMETRY={
  bodrum:{left:[0,0,237,1445],agency:[242,10,171,185],airline:[832,10,174,184],footer:[0,1445,1024,91]},
  nss:{left:[0,0,233,1409],agency:[238,4,182,196],airline:[851,12,157,208],footer:[0,1409,1055,82]},
  'malaysia-kuala':{left:[0,0,177,1197],agency:[198,8,142,151],airline:[676,8,153,151],footer:[0,1197,854,83]},
- 'malaysia-penang':{left:[0,0,185,1197],agency:[198,8,151,151],airline:[830,8,151,151],footer:[0,1197,1024,83]},
- 'malaysia-singapore':{left:[0,0,194,1198],agency:[208,8,152,151],airline:[783,8,151,151],footer:[0,1198,960,82]},
- 'malaysia-langkawi':{left:[0,0,145,1008],agency:[155,7,126,128],airline:[585,7,125,128],footer:[0,1008,720,72]},
+ 'malaysia-penang':{left:[0,0,185,1197],agency:[198,8,151,151],airline:[722,8,160,146],footer:[0,1197,1024,83]},
+ 'malaysia-singapore':{left:[0,0,194,1198],agency:[208,8,152,151],airline:[750,8,157,150],footer:[0,1198,960,82]},
+ 'malaysia-langkawi':{left:[0,0,145,1008],agency:[155,7,126,128],airline:[568,7,125,119],footer:[0,1008,720,72]},
  'thailand-phuket':{left:[0,0,154,1008],agency:[158,3,151,143],airline:[612,3,149,145],footer:[0,1008,771,72]},
  'thailand-bangkok-phuket':{left:[0,0,151,1008],agency:[154,3,151,143],airline:[614,3,142,145],footer:[0,1008,764,72]},
  'thailand-pattaya':{left:[0,0,137,1021],agency:[141,3,143,142],airline:[568,3,145,143],footer:[0,1021,720,59]},
@@ -90,11 +90,13 @@ function cardValueBox(p,slot){
  if(!/^(malaysia|thailand)-/.test(p.style))return slot.box;
  const [x,y,w,h]=slot.box,inset=p.style.startsWith('thailand-')?1:3;return [x+inset,y+inset,w-inset*2,h-inset*2];
 }
+function posterAirlineBox(p){return state.data?.sourceId ? LAYER_GEOMETRY[p.style]?.airline : undefined;}
 function staticArt(){
- const p=profile();
- if(p.artworkLayers)return p.artworkLayers({data:state.data,airlineBox:state.data?.sourceId ? LAYER_GEOMETRY[p.style]?.airline : undefined,title:hasCustomTitle(),header:!!state.data&&(columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
+ const p=profile(),airlineBox=posterAirlineBox(p);
+ if(p.artworkLayers)return p.artworkLayers({data:state.data,airlineBox,title:hasCustomTitle(),header:!!state.data&&(columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
  if(p.azarPoster)return [];
  const holes=state.data?[p.body,p.date,...p.cardSlots.map(s=>cardValueBox(p,s))]:[];if(state.data&&p.rateLegendBox)holes.push(p.rateLegendBox);holes.push(...(window.PackageEditor?.holes()||[]),...(window.PackageCards?.holes()||[]));if(p.style==='combined'&&(state.data||$('stays').value||['stays','infant','infantLabel','infantValue','infantUnit'].some(k=>window.PackageEditor?.needs(k))))holes.push(p.staysBox,p.infantBox);if(hasCustomTitle())holes.push(p.titleBox);if(p.durationBox&&state.data)holes.push(p.durationHole||p.durationBox);if(servicesText())holes.push(p.servicesBox);if(p.notesBox&&state.data)holes.push(p.notesBox);if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))holes.push(p.adjustmentsBox);if(state.data&&(columns().length!==p.columns.length||window.PackageEditor?.customHeader()))holes.push(headerBox());
+ if(p.externalImage && p.style.startsWith('malaysia-') && airlineBox)holes.push(airlineBox);
  const key=$('template').value+JSON.stringify(holes);if(artworkCache.has(key))return artworkCache.get(key);
  if(p.externalImage){
   const fillFor=box=>{
@@ -170,9 +172,9 @@ function makePage(ids,num,total){
   if(layer.crop)return place('poster-art-crop',layer.box,'<img alt="" src="'+layer.src+'" style="left:'+(-x)+'px;top:'+(-y)+'px;width:'+p.width+'px;height:'+(p.artworkHeight||p.height)+'px">');
   return '<img class="template-art" data-layer="'+layer.key+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px" src="'+layer.src+'" alt="'+layer.label+'">';
  }).join('');
- const airlineBox=LAYER_GEOMETRY[p.style]?.airline;
- if(state.data?.sourceId&&airlineBox)
-  html+=place('poster-airline-mark',airlineBox,state.data.airlineLogo?'<img alt="'+esc(state.data.airline)+'" src="'+state.data.airlineLogo+'">':esc(state.data.airline||''));
+ const airlineBox=posterAirlineBox(p);
+ if(airlineBox&&(state.data.airlineLogo||state.data.airline))
+  html+=place('poster-airline-mark',airlineBox,state.data.airlineLogo?'<img alt="'+esc(state.data.airline)+'" src="'+esc(state.data.airlineLogo)+'">':esc(state.data.airline));
  if(p.azarPoster){
   const source=TEMPLATES[p.artworkSource];
   const art=LAYER_GEOMETRY[p.artworkSource];

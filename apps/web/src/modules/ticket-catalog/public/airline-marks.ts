@@ -41,10 +41,27 @@ export async function readTicketAirlineMarks(
           const fallback = await get(
             '/master-data/airlines?status=active&page=1&pageSize=100',
           );
-          if (fallback.ok)
-            item = ((await fallback.json()) as { data: Item[] }).data?.find(
-              matches,
-            );
+          if (fallback.ok) {
+            const { data = [] } = (await fallback.json()) as { data?: Item[] };
+            item = data.find(matches);
+            if (!item) {
+              // Workbook carrier names sometimes omit the suffix used in ERP.
+              const shortName = (value: string) =>
+                key(value)
+                  .replace(/^(?:هواپیمایی|شرکتهواپیمایی)/u, '')
+                  .replace(/(?:airlines?|airways|ایرلاینز?|ایرویز|ایر)$/u, '');
+              const short = shortName(name);
+              const candidates =
+                short.length >= 3
+                  ? data.filter((entry) =>
+                      [entry.name, entry.attributes.englishName].some(
+                        (value) => value && shortName(value) === short,
+                      ),
+                    )
+                  : [];
+              if (candidates.length === 1) item = candidates[0];
+            }
+          }
         }
         if (!item) return;
         marks[name] = {

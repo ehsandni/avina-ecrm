@@ -16,3 +16,5 @@
 .exporting .gallery-text{outline:none!important}
 @media(max-width:680px){#packageGalleryControls .two{grid-template-columns:1fr 1fr}.package-gallery-mode .preview-area{padding:10px}}
 .package-gallery-mode .daily-package-publish{display:none}
+
+.gallery-airline-mark{background:#fff}

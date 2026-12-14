@@ -1,3 +1,7 @@
+## ANTALYA-MALAYSIA-AIRLINE-LOGOS-1214 / PC-A
+
+Reserve ERP airline lookup, Antalya and Malaysia poster logo placement, workbook gallery logo fields and focused regressions. User authorizes develop merge after validation.
+
 ## ANTALYA-CHILD-POSTER-1214 / PC-A
 
 Reserve Antalya banner child airfare display, the existing handoff and focused regressions. User authorizes develop merge.

@@ -47,3 +47,28 @@ describe('airline display logos', () => {
     });
   });
 });
+
+it('matches a short Excel carrier name only when the ERP match is unique', async () => {
+  const carrier = {
+    id: 'real',
+    name: 'قطر ایرویز',
+    code: 'QR',
+    attributes: { englishName: 'Qatar Airways' },
+  };
+  const duplicate = { ...carrier, id: 'another', code: 'XX' };
+  const lookup = (data: (typeof carrier)[]) =>
+    vi.fn(async (path: string) =>
+      path.endsWith('/logo')
+        ? new Response(new Uint8Array([5]), {
+            headers: { 'content-type': 'image/png' },
+          })
+        : Response.json({ data: path.includes('search=') ? [] : data }),
+    );
+  expect(
+    (await readTicketAirlineMarks(['Qatar', 'قطر'], lookup([carrier])))['قطر']
+      ?.code,
+  ).toBe('QR');
+  const get = lookup([carrier, duplicate]);
+  expect(await readTicketAirlineMarks(['Qatar'], get)).toEqual({});
+  expect(get.mock.calls.some(([path]) => path.endsWith('/logo'))).toBe(false);
+});

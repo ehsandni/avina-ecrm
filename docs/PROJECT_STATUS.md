@@ -1,3 +1,7 @@
+## Antalya and Malaysia poster airline logos (PC-A, 2026-12-14)
+
+Use the ERP carrier mark in the correct header position on preview and export. Preserve its aspect ratio and remove the reference logo for published fares.
+
 ## Antalya banner child airfare (PC-A, 2026-12-14)
 
 Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
