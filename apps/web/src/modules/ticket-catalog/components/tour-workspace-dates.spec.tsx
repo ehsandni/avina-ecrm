@@ -175,7 +175,7 @@ it('does not offer inline floating ticket creation after selecting either date',
   const html = render();
   expect(html).not.toContain('افزودن بلیط شناور');
   expect(html).not.toContain('ثبت بلیط قابل فروش');
-  expect(html).toContain('روزهای دارای بلیت فعال با نقطهٔ قرمز مشخص‌اند.');
+  expect(html).toContain('روزهای دارای بلیت چارتر فعال با نقطهٔ قرمز مشخص‌اند.');
 });
 
 it('requires a new ticket selection after changing the selected day', () => {
