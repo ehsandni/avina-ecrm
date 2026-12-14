@@ -226,7 +226,7 @@ export function SearchCombobox({
       {name ? (
         <input type="hidden" name={name} value={value} disabled={disabled} />
       ) : null}
-      <div className="relative">
+      <div className="relative" data-wrapped-value={display ? '' : undefined}>
         <input
           {...dataAttributes}
           style={style}
@@ -303,6 +303,13 @@ export function SearchCombobox({
           aria-hidden="true"
           className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
         />
+        {display && (
+          <span
+            aria-hidden="true"
+            className="hidden"
+            data-field-caption={display}
+          />
+        )}
       </div>
       {open && !disabled ? (
         <div

@@ -8,6 +8,10 @@ Also cover the shared Sales and Reservations contract preview frame, receipt his
 
 The populated review extends to zoom controls for the reservation form and voucher and phone touch sizing for navigation in Insurance, Ticket Purchases, Documents, HR and Correspondence.
 
+The long room names found during review now wrap in reservation operations. PC-A's reservation for the shared search-combobox selected value markup, styles and tests is released for integration in PR #2174. No picker behavior changes.
+
+The insurance status, RTL count and PDF action in reservation-insurance-documents.tsx and its opt-in test are also ready for integration. Layout verified with populated records across five widths. No issuance behavior changed.
+
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
 Delivered per-line reporting currency with a dated book rate, additive schema and independent valuation. Verified by 75 PostgreSQL accounting tests and 15 web tests. Schema reservation released.

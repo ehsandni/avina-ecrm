@@ -1,4 +1,5 @@
 import type * as ReactModule from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode, ReactElement } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
@@ -46,6 +47,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
   state.summary.canPrepare = true;
   state.summary.policies[0]!.automatic = false;
+});
+it('isolates the issued count in RTL and keeps the PDF action separate from the passenger status', () => {
+  const html = renderToStaticMarkup(
+    <ReservationInsuranceDocuments id="intake" />,
+  );
+  expect(html).toMatch(/<bdi dir="ltr"[^>]*>0 \/ 1<\/bdi>/);
+  expect(html).toMatch(
+    /<strong>Synthetic<\/strong><bdi[^>]*>در انتظار صدور<\/bdi><\/div>/,
+  );
+  expect(html).toMatch(
+    /<button[^>]*disabled[^>]*>دانلود PDF بیمه‌نامه<\/button>/,
+  );
 });
 it('sends the protected issuance request directly on opt-in and prevents another toggle after queuing', async () => {
   const fetcher = vi.fn(

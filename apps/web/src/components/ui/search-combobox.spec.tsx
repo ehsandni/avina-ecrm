@@ -123,4 +123,19 @@ describe('shared inline searchable selection', () => {
     expect(html).toContain('value="هتل منتخب"');
     expect(html).toContain('name="hotel"');
   });
+  it('mirrors a wrapped room label without adding an accessible or submitted field', () => {
+    const html = renderToStaticMarkup(
+      <NativeSearchSelect name="room" value="2" onChange={() => undefined}>
+        <option value="1">Standard</option>
+        <option value="2">2 - DELUXE STANDARD ROOM SEA VIEW</option>
+      </NativeSearchSelect>,
+    );
+    expect(html.match(/role="combobox"/g)).toHaveLength(1);
+    expect(html.match(/name="room"/g)).toHaveLength(1);
+    expect(html).toContain('data-wrapped-value=""');
+    expect(html).toMatch(
+      /<span[^>]*aria-hidden="true"[^>]*data-field-caption="2 - DELUXE STANDARD ROOM SEA VIEW"/,
+    );
+    expect(html).not.toContain('data-field-caption="Standard"');
+  });
 });

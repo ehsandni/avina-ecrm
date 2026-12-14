@@ -302,7 +302,7 @@ export function ContractActionPanel({
                     {dialogRequest && (
                       <DialogContent
                         dir="rtl"
-                        className={`max-h-[92dvh] overflow-y-auto ${['مشاهده', 'دریافت‌ها', 'ویرایش', 'فرم رزواسیون'].includes(action) ? 'sm:max-w-6xl' : 'sm:max-w-3xl'}`}
+                        className={`${styles.operationDialog} max-h-[92dvh] overflow-y-auto ${['مشاهده', 'دریافت‌ها', 'ویرایش', 'فرم رزواسیون'].includes(action) ? 'sm:max-w-6xl' : 'sm:max-w-3xl'}`}
                       >
                         <DialogTitle className="pe-10">{action}</DialogTitle>
                         <DialogDescription>

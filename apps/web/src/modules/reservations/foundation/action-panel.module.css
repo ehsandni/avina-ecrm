@@ -306,6 +306,62 @@
   }
 }
 
+@media screen and (width < 64rem) {
+  .operationDialog input[data-search-select] {
+    min-height: 44px;
+  }
+
+  /* The real input keeps focus, validation and the accessible value. Its
+     caption sizes the field to the wrapped room name, even during a search. */
+  .operationDialog [data-wrapped-value] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operationDialog [data-wrapped-value] > input {
+    grid-area: 1 / 1;
+    min-block-size: max(44px, 100%);
+    min-inline-size: 0;
+  }
+  .operationDialog [data-field-caption] {
+    display: block;
+    grid-area: 1 / 1;
+    align-self: center;
+    position: relative;
+    pointer-events: none;
+    padding: 10px 13px;
+    min-height: 44px;
+    color: var(--foreground);
+    font-size: 1rem;
+    font-weight: normal;
+    line-height: 1.5;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .operationDialog [data-field-caption]::before {
+    content: attr(data-field-caption);
+    unicode-bidi: plaintext;
+  }
+  .operationDialog input[data-search-select] ~ [data-field-caption] {
+    padding-inline-end: 36px;
+  }
+  .operationDialog input:disabled ~ [data-field-caption] {
+    opacity: 0.6;
+  }
+  .operationDialog
+    [data-wrapped-value]
+    > input:is([aria-expanded='false'], :not([aria-expanded], :focus)) {
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    caret-color: transparent;
+  }
+  .operationDialog
+    input:is([aria-expanded='true'], :focus:not([aria-expanded]))
+    ~ [data-field-caption] {
+    visibility: hidden;
+  }
+}
+
 .action.purchaseRegistered {
   background: #dcfce7;
   border-color: #16a34a;

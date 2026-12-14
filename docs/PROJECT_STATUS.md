@@ -4,6 +4,8 @@ Sales shows labelled contract cards with separate action buttons on phones. Rese
 
 Responsive checks use populated fixtures in WebKit and Chrome, including narrow windows, landscape layouts and desktop widths. The update also covers compact filters, date pickers, customer entry, accounting tabs and workbench controls.
 
+Long room names wrap inside reservation operations. Search fields reserve space for the arrow and keep one accessible value and one submitted field. The review covers typing, search, last-option selection, dismissal and focus on mobile and desktop.
+
 ## Manual journal reporting currency — 2026-12-14
 
 Manual vouchers can store an independent reporting currency per eligible line. The selected quote belongs to the voucher book and covers its date. The book amount divided by that quote produces the reporting equivalent; debit, credit and period balances remain denominated in the ledger currency.

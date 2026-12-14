@@ -16,7 +16,7 @@ import {
   ReservationCurrencySelect,
   useReservationCurrencies,
 } from './reservation-currencies';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import {
   voucherTextKeys,
   voucherFlagKeys,
@@ -160,6 +160,24 @@ const roomColumns = {
 } as const;
 
 type ReservationSelectOption = { value: string; label: string };
+
+function RoomNameInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <span
+      className="block min-w-0"
+      data-wrapped-value={props.value ? '' : undefined}
+    >
+      <Input dir="auto" {...props} />
+      {props.value ? (
+        <span
+          aria-hidden="true"
+          className="hidden"
+          data-field-caption={props.value}
+        />
+      ) : null}
+    </span>
+  );
+}
 
 function ReservationSelect({
   ariaLabel,
@@ -1031,7 +1049,7 @@ export function ReservationSettingsForm({
               <div key={room.ordinal} className="grid gap-2 sm:grid-cols-3">
                 <label>
                   نوع اتاق {room.ordinal}
-                  <Input
+                  <RoomNameInput
                     value={room.roomTypeNameSnapshot}
                     onChange={(e) =>
                       update({
@@ -1240,7 +1258,7 @@ export function ReservationSettingsForm({
                       data-column-label={roomColumns.roomType}
                       className={records.field}
                     >
-                      <Input
+                      <RoomNameInput
                         aria-label={`نوع اتاق مسافر ${i + 1}`}
                         value={p.roomType}
                         maxLength={100}

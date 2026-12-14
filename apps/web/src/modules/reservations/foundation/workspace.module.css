@@ -167,6 +167,9 @@
   color: var(--foreground);
   font: inherit;
 }
+.workspace input[data-search-select]:not([type='hidden']) {
+  padding-inline-end: 36px;
+}
 .empty {
   text-align: center;
   padding: 35px 10px;
