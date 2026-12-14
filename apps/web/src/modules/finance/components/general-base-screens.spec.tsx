@@ -10,6 +10,11 @@ const { location, actor } = vi.hoisted(() => ({
   location: { query: '' },
   actor: { userId: 'maker' },
 }));
+vi.mock('@/components/ui/date-picker', () => ({
+  DatePicker: ({ value }: { value: string }) => (
+    <input type="date" value={value} readOnly />
+  ),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(location.query),
@@ -101,6 +106,7 @@ describe('general base accounting screens', () => {
         <GeneralRates book={book} run={run} />
       </QueryClientProvider>,
     );
+    expect(html).toContain('2026-01-19');
     expect(html).toContain('2543.21');
     expect(html).toContain('انتخاب برای دفتر');
     expect(html).toContain('نرخ‌های دفتر');
