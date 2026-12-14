@@ -166,14 +166,21 @@ export class TourPublicService {
     actor: AuthenticatedActor,
     branchId?: string,
     key?: string,
+    packageManagement = false,
   ): asserts branchId is string {
-    this.authorize(actor, true, branchId);
+    if (
+      !packageManagement ||
+      !canSelectForWorkflow(actor, 'package-management') ||
+      (branchId && !actor.branchIds.includes(branchId))
+    )
+      this.authorize(actor, true, branchId);
     if (!branchId || !key?.trim() || key.length > 160)
       throw new BadRequestException('شعبه و شناسه درخواست لازم است.');
   }
 
   async packages(actor: AuthenticatedActor) {
-    this.authorize(actor);
+    if (!canSelectForWorkflow(actor, 'package-management'))
+      this.authorize(actor);
     const rows = await this.database.client.tourPackage.findMany({
       where: { branchId: { in: actor.branchIds }, archivedAt: null },
       orderBy: { createdAt: 'desc' },
@@ -292,8 +299,10 @@ export class TourPublicService {
     management = false,
     includePast = false,
   ) {
-    if (management) this.authorize(actor, true);
-    else if (!canSelectForWorkflow(actor, 'sales')) this.authorize(actor);
+    if (management) {
+      if (!canSelectForWorkflow(actor, 'package-management'))
+        this.authorize(actor, true);
+    } else if (!canSelectForWorkflow(actor, 'sales')) this.authorize(actor);
     const rows = await this.database.client.tourDeparture.findMany({
       where: {
         branchId: { in: actor.branchIds },
@@ -772,7 +781,7 @@ export class TourPublicService {
     branchId?: string,
     key?: string,
   ) {
-    this.command(actor, branchId, key);
+    this.command(actor, branchId, key, true);
     const input = validateTourDeparture(raw, new Date('1900-01-01T00:00:00Z'));
     const hash = fingerprint(branchId, input);
     const where = {

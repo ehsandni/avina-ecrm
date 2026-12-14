@@ -209,7 +209,7 @@ export function TourPricingWorkspace() {
     setCurrenciesLoading(true);
     setCurrencyError('');
     try {
-      setCurrencies(await listActiveCurrencyReferences('sales'));
+      setCurrencies(await listActiveCurrencyReferences('package-management'));
     } catch (cause) {
       setCurrencyError(
         cause instanceof Error ? cause.message : 'دریافت ارزها ناموفق بود.',
