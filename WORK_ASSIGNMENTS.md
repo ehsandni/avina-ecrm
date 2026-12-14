@@ -1,3 +1,7 @@
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Scope: Move successful hotel rate package save feedback below the form actions.
+
 ## COMBINED-HOTEL-PERSON-STAY-1213 / PC-A
 
 Reserve combined hotel purchase rates, registered package pricing and publication, Total form labels and focused regressions. Use the existing versioned purchase JSON and retain historical two-person totals. User authorizes develop merge and production deployment after checks.

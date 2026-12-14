@@ -1,3 +1,7 @@
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Successful single and multi-range hotel rate saves show their confirmation below the save action.
+
 ## Combined hotel totals per person (PC-A, 2026-12-13)
 
 Combined hotel rates accept double, single, extra adult and both child rates for one person across the full stay. The existing Total editor labels the same price basis. Pricing adjustments use those amounts directly. Existing combined room totals retain their original meaning.
