@@ -66,11 +66,11 @@ const offer = {
   status: 'ACTIVE',
   baseStandaloneSalePrice: { amount: '100', currencyCode: 'IRR', revision: 1 },
 };
-function render(hiddenOfferIds?: string[]) {
+function render(hiddenOfferIds: string[] = []) {
   fixture.cursor = 0;
   fixture.saves = [];
   return renderToStaticMarkup(
-    React.createElement(TicketPricesWorkspace, { hiddenOfferIds }),
+    <TicketPricesWorkspace hiddenOfferIds={hiddenOfferIds} />,
   );
 }
 it('retains the mounted list and unrelated drafts while refreshing saved base-price facts', async () => {
