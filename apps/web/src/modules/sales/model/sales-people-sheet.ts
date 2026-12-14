@@ -350,6 +350,10 @@ export function setSalesPeopleAcquaintanceMethod(
   ) as Record<string, PeopleRow>;
   return { ...draft, acquaintanceMethodId, rows };
 }
+function peopleRowLabel(key: string) {
+  return key === 'primary' ? 'مشتری اصلی' : `مسافر ${Number(key.slice(1)) + 1}`;
+}
+
 function validatePassport(row: PeopleRow) {
   const expiry = row.values.passportExpiryDate;
   if (
@@ -493,8 +497,7 @@ export function validateSalesPeopleDraft(
     ...keys,
   ]) {
     const row = peopleRow(draft, key);
-    const label =
-      key === 'primary' ? 'مشتری اصلی' : `مسافر ${Number(key.slice(1)) + 1}`;
+    const label = peopleRowLabel(key);
     if (row.reviewRequired)
       throw new Error(
         `${label}: نتیجه ثبت قبلی نیازمند بررسی است؛ پرونده موجود را انتخاب کنید.`,
@@ -780,8 +783,10 @@ export async function saveSalesPeopleDraft(
               ...(row.values.birthDate
                 ? { birthDate: row.values.birthDate }
                 : {}),
-              passportFirstName: row.values.passportFirstName || null,
-              passportLastName: row.values.passportLastName || null,
+              passportFirstName:
+                row.values.passportFirstName.trim().toUpperCase() || null,
+              passportLastName:
+                row.values.passportLastName.trim().toUpperCase() || null,
               gender: (row.values.gender || null) as 'M' | 'F' | null,
               nationalityCode: row.values.nationalityCode || null,
               passportIssuingCountryCode:
@@ -803,6 +808,10 @@ export async function saveSalesPeopleDraft(
             reviewRequired: mutationNeedsReview(error),
           });
           onProgress(current);
+          if (error instanceof CustomersApiError && error.status === 400)
+            throw new Error(peopleRowLabel(key) + ': ' + error.message, {
+              cause: error,
+            });
           throw error;
         }
         current = editPeopleRow(current, key, {
@@ -917,9 +926,11 @@ export async function saveSalesPeopleDraft(
         }
       }
       throw new Error(
-        (uncertain
-          ? 'ثبت شخص قطعی نشد؛ با تأیید دوباره، پرونده قبلی خودکار بررسی می‌شود. '
-          : 'ثبت شخص انجام نشد؛ مورد زیر را اصلاح و دوباره تأیید کنید. ') +
+        peopleRowLabel(key) +
+          ': ' +
+          (uncertain
+            ? 'ثبت شخص قطعی نشد؛ با تأیید دوباره، پرونده قبلی خودکار بررسی می‌شود. '
+            : 'ثبت شخص انجام نشد؛ مورد زیر را اصلاح و دوباره تأیید کنید. ') +
           (error instanceof Error ? error.message : ''),
       );
     }
