@@ -28,12 +28,12 @@ function message(t,error=false){
 function unavailable(v){return v===''||v==null||/^(n\/?a|#n\/a|—|-)$/i.test(String(v).trim());}
 function posterDate(t){if(profile().style==='antalya-niyayesh'&&/^\d{4}-\d{2}-\d{2}/.test(t))return new Intl.DateTimeFormat('fa-IR',{day:'numeric',month:'long'}).format(new Date(t.slice(0,10)+'T12:00:00Z'));return prettyFa(t);}
 function prettyFa(t){return String(t||'').replace(/([0-9۰-۹])(\p{L})/gu,'$1 $2').replace(/(\p{L})([0-9۰-۹])/gu,'$1 $2').replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c]);}
-function priceText(c){
+function priceText(c,separator=' + '){
  const ceilAmount=value=>{const [whole,fraction='']=value.split('.');return /[1-9]/.test(fraction)?String(BigInt(whole)+1n):whole;};
  if(c?.parts)return c.parts.length?c.parts.map(part=>{const amount=ceilAmount(part.amount).replace(/\B(?=(\d{3})+(?!\d))/g,','),symbol=({EUR:'€',USD:'$',IRR:'﷼',TRY:'₺',AED:'د.إ',GBP:'£',CNY:'¥'}[part.currencyCode]||part.currencyCode);const active=typeof profile==='function'?profile():null;
  if(active?.pairedTemplates&&part.currencyCode==='IRR'){const money=window.PackagePosterArtwork.cardMoney({value:part.amount,unit:'IRR'});return ceilAmount(money.value.replaceAll('.','').replace('٫','.')).replace(/\B(?=(\d{3})+(?!\d))/g,',')+' '+money.unit;}
  if(active?.pairedTemplates){const pretty=(active.groupCurrency===false?amount.replaceAll(',',''):amount).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');return active.currencyPrefix?symbol+(active.compactCurrency?'':' ')+pretty:pretty+' '+symbol;}
- return active?.charterFooter?symbol+' '+amount:amount+' '+symbol;}).join(' + '):'—';
+ return active?.charterFooter?symbol+' '+amount:amount+' '+symbol;}).join(separator):'—';
  if(!c||unavailable(c.value))return '—';let currency=c.currency||$('unit').value,v=c.value;
  if(typeof v==='string'){const found=v.match(/€|\$|تومان|ریال|یورو|دلار/);if(found)currency=found[0].replace('یورو','€').replace('دلار','$');const clean=latin(v).replace(/€|\$|تومان|ریال|یورو|دلار/g,'').trim();if(/^\d{1,3}([.,/٬]\d{3})+$/.test(clean))v=Number(clean.replace(/[.,/٬]/g,''));else if(/^\d+(\.\d+)?$/.test(clean))v=Number(clean);}
  const a=typeof v==='number'?new Intl.NumberFormat('en-US',{minimumFractionDigits:0,maximumFractionDigits:c.decimals??2}).format(Math.ceil(v)):String(v).trim();const priced=currency?(['€','$'].includes(currency)?currency+' '+a:a+' '+currency):a;return priced+(c.suffix?' '+c.suffix:'');
@@ -128,7 +128,7 @@ function splitTableColumns(ids,count){
 }
 function rowsHTML(ids,minimumRows=profile().rows){
  const p=profile(),cols=columns();let html='';for(const i of ids){const g=state.data.groups[i],visible=p.pairRows?g.hotels.slice(0,1):g.hotels;visible.forEach((h,hi)=>{html+='<tr class="data-row">';for(const c of cols){
-  if(c.price||state.data.priceKeys.includes(c.key)){if(hi===0)html+=`<td class="price" rowspan="${visible.length}">${edit(priceText(g.prices[c.key]),`data-group="${i}" data-price="${c.key}" aria-label="${esc(c.label)}"`)}</td>`;}
+  if(c.price||state.data.priceKeys.includes(c.key)){if(hi===0)html+=`<td class="price" rowspan="${visible.length}">${edit(priceText(g.prices[c.key],p.style.startsWith('antalya-')&&['child','small'].includes(c.key)?'\n':undefined),`data-group="${i}" data-price="${c.key}" aria-label="${esc(c.label)}"`)}</td>`;}
   else if(c.key==='service')html+=`<td class="service">${edit((h.stars&&profile().style!=='spain-combined'?h.stars+(h.service?' / ':''):'')+h.service,`data-group="${i}" data-hotel="${hi}" data-key="service" aria-label="خدمات هتل"`)}</td>`;
   else if(p.pairRows)html+=pairedHotelCell(p,g.hotels,i,c);
   else if(c.key==='starRoom')html+=`<td class="starRoom">${edit([h.stars,h.room].filter(Boolean).join(' / ')||'—',`data-group="${i}" data-hotel="${hi}" data-key="room" data-star-room aria-label="${esc(c.label)}"`)}</td>`;

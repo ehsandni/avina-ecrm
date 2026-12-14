@@ -1,3 +1,11 @@
+## Antalya banner child airfare (PC-A, 2026-12-14)
+
+Place the confirmed child airfare once in the footer. The Antalya child price cells display full currency components on separate lines when the published fare cannot be split.
+
+## Combined hotel rate periods (PC-A, 2026-12-14)
+
+A new combined hotel rate can share the same route, stay lengths, hotel combinations and purchase prices across up to 12 departure dates. The API saves independent stay periods atomically using the existing package storage. Saved periods remain available for individual editing.
+
 ## Room selection on combined hotel rates (PC-A, 2026-12-14)
 
 Each hotel's room type is selected beside the hotel in combined hotel rates. The first active room is the default. The save operation resolves and validates the room against its hotel, then records it in the existing snapshot used for package pricing. Authorized users can add and select a room type from the same dropdown via Master Data.
@@ -5,10 +13,6 @@ Each hotel's room type is selected beside the hotel in combined hotel rates. The
 ## Combined hotel rate registration (PC-A, 2026-12-14)
 
 Purchase rates can be registered before every hotel has an active room type. Pricing uses each combination after its room references are available through Master Data. Reservations shows the real API validation message and names hotels pending room assignment after a successful save.
-
-## Combined hotel rate periods (PC-A, 2026-12-14)
-
-A new combined hotel rate can share the same route, stay lengths, hotel combinations and purchase prices across up to 12 departure dates. The API saves independent stay periods atomically using the existing package storage. Saved periods remain available for individual editing.
 
 ## Combined hotel totals per person (PC-A, 2026-12-13)
 
