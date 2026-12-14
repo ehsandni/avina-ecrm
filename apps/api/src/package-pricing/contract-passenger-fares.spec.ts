@@ -57,7 +57,7 @@ const request = (includeInfant: boolean) =>
         : []),
       { customerId: 'adult2', birthDate: '1990-01-01' },
     ].map((person) => ({ ...person, serviceClientKeys: ['hotel'] })),
-  }) as SalesContractCreateRequest;
+  }) as unknown as SalesContractCreateRequest;
 
 it('uses the exact adult and child package prices instead of putting the total on the first guest', () => {
   expect(
