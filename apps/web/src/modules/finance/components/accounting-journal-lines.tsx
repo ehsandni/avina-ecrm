@@ -319,7 +319,7 @@ export function AccountingJournalLines({
       accountId: previous.accountId,
       currency: previous.currency,
       rate: previous.rate,
-      fxSnapshotId: previous.fxSnapshotId,
+      fxSnapshotId: previous.fxSnapshotId ?? null,
       foreignAmount: previous.foreignAmount,
       description: previous.description,
       debit: previous.debit,
