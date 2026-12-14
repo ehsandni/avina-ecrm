@@ -608,8 +608,11 @@ export function salesFlightSelection(
 }
 
 /** Readiness is derived from selected snapshots, not transient search UI state. */
-export function salesSelectedFlightsReady(state: SalesFormState): boolean {
-  return salesFlightsValid(state);
+export function salesSelectedFlightsReady(
+  state: SalesFormState,
+  currentCapacity?: Readonly<Record<string, number>>,
+): boolean {
+  return salesFlightsValid(state, currentCapacity);
 }
 
 export function salesReturnRequiresInventory(state: SalesFormState): boolean {
@@ -619,7 +622,10 @@ export function salesReturnRequiresInventory(state: SalesFormState): boolean {
   );
 }
 
-export function salesFlightsValid(state: SalesFormState): boolean {
+export function salesFlightsValid(
+  state: SalesFormState,
+  currentCapacity: Readonly<Record<string, number>> = {},
+): boolean {
   if (salesReturnRequiresInventory(state) && state.contractFlights?.RETURN)
     return false;
   const directions = salesDirections(state, 'FLIGHT').filter(
@@ -633,12 +639,14 @@ export function salesFlightsValid(state: SalesFormState): boolean {
     directions.some((direction) => {
       const flight = salesFlightSelection(state, direction);
       if (!flight) return true;
-      return (
-        flight.source === 'CATALOG' &&
-        !salesOfferHasCapacity(
-          direction === 'OUTBOUND' ? state.outboundOffer : state.returnOffer,
-          salesFlightSeats(state, direction),
-        )
+      if (flight.source !== 'CATALOG') return false;
+      const offer =
+        direction === 'OUTBOUND' ? state.outboundOffer : state.returnOffer;
+      const seats = salesFlightSeats(state, direction);
+      return !salesOfferHasCapacity(
+        offer,
+        seats,
+        offer && currentCapacity[offer.id],
       );
     })
   )
@@ -992,8 +1000,11 @@ export function salesHotelGuestIds(state: SalesFormState): string[] {
 export function salesOfferHasCapacity(
   offer: TicketOfferV1 | undefined,
   seatCount: number,
+  currentCapacity?: number,
 ): boolean {
-  return Boolean(offer && offer.remainingCapacity >= seatCount);
+  return Boolean(
+    offer && (currentCapacity ?? offer.remainingCapacity) >= seatCount,
+  );
 }
 
 export function withFirstPassengerCustomer(

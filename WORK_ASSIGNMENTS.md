@@ -2,6 +2,10 @@
 
 Delivered the manual journal row editor, chart-controlled currency eligibility, exact amount calculation and two-sided totals. Finance consumes the existing optional rounding policy on accounting rate snapshots. No database changes.
 
+## CONTRACT-SEAT-CAPACITY-1214 / PC-A
+
+Reserve the new Sales contract passenger step and its Ticket Catalog search integration. Add an exact offer filter under the existing actor and branch checks. User authorizes develop merge after validation.
+
 ## CONTRACT-CAPACITY-SUBMISSION-1214 / PC-A
 
 Scope covers atomic new sales contract submission, flight allocation through Ticket Catalog, and recovery after a rejected capacity check. User authorizes develop merge.

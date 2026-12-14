@@ -2,6 +2,10 @@
 
 Manual entry uses the chart currency flag, approved book rate and dated snapshot precision. Debit and credit totals and balances are boxed separately. The reporting currency is the book base currency.
 
+## Seat capacity during contract setup (PC-A, 2026-12-14)
+
+The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.
+
 ## Atomic sales contract submission (PC-A, 2026-12-14)
 
 The new contract form commits the contract, number, flight allocation and reservation request together. After a capacity rejection, sellers can choose another flight and retry. The draft and confirm endpoints remain available for existing workflows.

@@ -193,6 +193,8 @@ export type TicketOfferCreateV1 = Omit<
   | 'roundTripSalePrices'
 >;
 export interface TicketOfferSearchV1 {
+  /** Restrict results to a single selected offer without changing sale-route checks. */
+  offerId?: string;
   /** Restrict reverse-route results to this authorized outbound offer's return window. */
   outboundOfferId?: string;
   originId: string;

@@ -9,6 +9,12 @@ import {
   salesFlightsValid,
   type SalesFormState,
 } from '../model/sales-form';
+import * as ticketSearch from '../api/ticket-search';
+import {
+  flightCapacityShortages,
+  readSelectedFlightCapacity,
+  salesFlightCapacityTargets,
+} from '../model/sales-flight-capacity';
 import { SalesContractForm } from './sales-contract-form';
 
 const fixture = vi.hoisted(() => ({
@@ -37,6 +43,7 @@ const fixture = vi.hoisted(() => ({
     roundTrip: boolean;
   },
   confirms: [] as (() => void)[],
+  counts: new Map<string, (count: number) => void>(),
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof React>()),
@@ -75,6 +82,18 @@ vi.mock('@/components/ui/button', async (original) => ({
         {props.children}
       </button>
     );
+  },
+}));
+vi.mock('./passenger-count-field', () => ({
+  PassengerCountField: ({
+    label,
+    onChange,
+  }: {
+    label: string;
+    onChange: (count: number) => void;
+  }) => {
+    fixture.counts.set(label, onChange);
+    return <div>{label}</div>;
   },
 }));
 vi.mock('./flight-trip-dates', () => ({
@@ -403,4 +422,67 @@ it('opens only the reverse-route return cards on the selected return day without
   expect(fixture.pickers).toHaveLength(1);
   expect(fixture.pickers[0]!.exactDay).toBe('2099-10-05');
   expect(fixture.pickers[0]!.selectedId).toBe('');
+});
+
+it('warns while changing the passenger count and keeps both selected flights', () => {
+  fixture.draft = {
+    ...fixture.draft!,
+    outboundOffer: out,
+    returnOffer: { ...back, remainingCapacity: 2 },
+    departureDate: '2099-10-01',
+    returnDate: '2099-10-04',
+    ticket: {
+      ...fixture.draft!.ticket,
+      outboundOfferId: out.id,
+      returnOfferId: back.id,
+    },
+  };
+  const message = 'ظرفیت باقی‌مانده بلیت برای تعداد بزرگسال و کودک کافی نیست.';
+  expect(render()).not.toContain(message);
+  fixture.counts.get('نوزاد')!(1);
+  expect(render()).not.toContain(message);
+  fixture.counts.get('بزرگسال')!(3);
+  const html = render();
+  expect(html).toContain(message);
+  expect(html).toMatch(/role="alert"[^>]*>.*بلیط برگشت/);
+  const draft = fixture.cells.find((cell): cell is SalesFormState =>
+    Boolean(cell && typeof cell === 'object' && 'serviceKinds' in cell),
+  );
+  expect(draft?.ticket).toMatchObject({
+    outboundOfferId: out.id,
+    returnOfferId: back.id,
+  });
+  fixture.counts.get('بزرگسال')!(2);
+  expect(render()).not.toContain(message);
+});
+
+it('uses fresh capacity for the exact selected ticket, including one no longer returned', async () => {
+  const targets = salesFlightCapacityTargets({
+    ...fixture.draft!,
+    outboundOffer: out,
+    ticket: { ...fixture.draft!.ticket, outboundOfferId: out.id },
+  });
+  const signal = new AbortController().signal;
+  const search = vi.spyOn(ticketSearch, 'searchTickets').mockResolvedValueOnce({
+    data: [],
+    hasMore: false,
+  });
+  try {
+    expect(flightCapacityShortages(targets)).toEqual([]);
+    const remaining = await readSelectedFlightCapacity(targets, signal);
+    expect(search).toHaveBeenCalledWith(
+      {
+        offerId: out.id,
+        originId: out.originId,
+        destinationId: out.destinationId,
+        departureFrom: out.departureAt,
+      },
+      signal,
+    );
+    expect(flightCapacityShortages(targets, remaining)).toMatchObject([
+      { direction: 'OUTBOUND', remaining: 0 },
+    ]);
+  } finally {
+    search.mockRestore();
+  }
 });
