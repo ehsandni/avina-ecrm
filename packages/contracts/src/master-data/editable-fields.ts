@@ -62,6 +62,7 @@ export const MASTER_DATA_EDITABLE_FIELDS = {
     'roundingMethod',
     'minorName',
     'minorEnglishName',
+    'abbreviation',
     'accountingNote',
     'decimalDigits',
     'displayPolicy',

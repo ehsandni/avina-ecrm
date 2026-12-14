@@ -8,70 +8,24 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import {
+  currencySymbolCatalogue,
+  currencyRoundingLabels,
+} from '../accounting-currency-symbols';
+import { SearchCombobox } from '@/components/ui/search-combobox';
+import { GeneralCurrencyRegister } from './general-currency-register';
 const root = '/finance/accounting/general/base-information';
-const symbols = [
-  '﷼',
-  '$',
-  'C$',
-  'R$',
-  'T$',
-  '€',
-  '£',
-  '₤',
-  '元',
-  '₡',
-  'Kč',
-  '₪',
-  '¥',
-  '〒',
-  '₩',
-  '₭',
-  'ლ',
-  'դր.',
-  'ƒ',
-  '৳',
-  'ден',
-  'ރ.',
-  '₱',
-  'zł',
-  '₦',
-  '฿',
-  'лв',
-  '₮',
-  '₫',
-  'дин.',
-  '₧',
-  '₨',
-  'B/.',
-  'S/.',
-  'р.',
-  'руб.',
-  'Gs',
-  '¤',
-  'Bs',
-  'Br',
-  '₵',
-  '¢',
-  'Ft',
-  'Rs.',
-  'kr',
-  '₥',
-  'P',
-  'Q',
-  'R',
-  'Rp',
-  'RON',
-  'S₣',
-  'Д',
-  'RM',
-  'د.إ',
-  'د.ک',
-];
-const rounding = [
-  ['AUTO', 'گرد کردن اتوماتیک'],
-  ['UP', 'گرد کردن به سمت بالا'],
-  ['DOWN', 'گرد کردن به سمت پایین'],
-] as const;
+const symbolOptions = currencySymbolCatalogue.map(([value, name, codes]) => ({
+  value,
+  label: (
+    <>
+      <bdi>{value}</bdi> — {name}
+    </>
+  ),
+  searchText: codes,
+}));
+const customOption = { value: '__custom__', label: 'وارد کردن علامت دلخواه' };
+
 const fields = [
   ['name', 'عنوان'],
   ['minorName', 'عنوان واحد فرعی'],
@@ -81,49 +35,21 @@ const fields = [
   ['decimalDigits', 'تعداد ارقام اعشار'],
   ['roundingMethod', 'روش گرد کردن'],
   ['symbol', 'علامت'],
-  ['code', 'حروف اختصاری'],
+  ['abbreviation', 'حروف اختصاری'],
 ] as const;
 const required = new Set([
   'name',
-  'code',
+  'abbreviation',
   'symbol',
   'exchangeUnit',
   'roundingMethod',
 ]);
-export const currencyListColumns = [
-  ['name', 'عنوان'],
-  ['code', 'حروف اختصاری'],
-  ['exchangeUnit', 'واحد مبادله'],
-  ['minorName', 'عنوان واحد فرعی'],
-  ['symbol', 'علامت'],
-  ['decimalDigits', 'تعداد ارقام اعشار'],
-] as const;
-
 export function GeneralCurrencyPage({ list }: { list: boolean }) {
   const params = useSearchParams(),
     router = useRouter(),
     id = params.get('recordId');
   const permissions = useAccessPermissions();
   const full = !!permissions?.includes('master_data.read');
-  const [search, setSearch] = useState(''),
-    [page, setPage] = useState(1);
-  const result = useQuery({
-    queryKey: ['accounting', 'general-currencies', full, page, search],
-    queryFn: () =>
-      masterDataApi.list(
-        'currencies',
-        {
-          search,
-          page,
-          pageSize: 50,
-          status: full ? 'all' : 'active',
-          sortBy: 'code',
-          sortDirection: 'asc',
-        },
-        full ? undefined : 'accounting',
-      ),
-    enabled: list,
-  });
   const detail = useQuery({
     queryKey: ['accounting', 'general-currency', id, full],
     queryFn: () =>
@@ -155,84 +81,12 @@ export function GeneralCurrencyPage({ list }: { list: boolean }) {
     );
   }
   return (
-    <section dir="rtl" className="space-y-3">
-      <h2>فهرست ارز</h2>
-      <div className="flex items-center gap-2">
-        <Input
-          aria-label="جستجوی ارز"
-          placeholder="جستجوی عنوان یا کد ارز"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
-        <Button
-          disabled={!full || !permissions?.includes('master_data.create')}
-          onClick={() => go('currency')}
-        >
-          معرفی ارز
-        </Button>
-      </div>
-      {result.isError ? (
-        <p role="alert">{result.error.message}</p>
-      ) : result.isPending ? (
-        <p role="status">در حال دریافت…</p>
-      ) : (
-        <>
-          <div className="overflow-auto">
-            <table className="w-full border-collapse text-start text-sm">
-              <thead>
-                <tr>
-                  {currencyListColumns.map(([k, l]) => (
-                    <th className="border p-2 text-start" key={k}>
-                      {l}
-                    </th>
-                  ))}
-                  <th>وضعیت</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.data.data.map((r) => (
-                  <tr key={r.id} onDoubleClick={() => go('currency', r.id)}>
-                    {currencyListColumns.map(([k]) => (
-                      <td className="border p-2" key={k}>
-                        {k === 'name' ? (
-                          <button
-                            className="text-primary underline"
-                            onClick={() => go('currency', r.id)}
-                          >
-                            {r.name}
-                          </button>
-                        ) : k === 'code' ? (
-                          r.code
-                        ) : (
-                          String(r.attributes[k] ?? '—')
-                        )}
-                      </td>
-                    ))}
-                    <td>{r.status === 'active' ? 'فعال' : 'غیرفعال'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!result.data.data.length && <p>ارزی برای نمایش وجود ندارد.</p>}
-          <div className="flex gap-2">
-            <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-              قبلی
-            </Button>
-            <span>صفحه {page}</span>
-            <Button
-              disabled={page * 50 >= result.data.meta.total}
-              onClick={() => setPage(page + 1)}
-            >
-              بعدی
-            </Button>
-          </div>
-        </>
-      )}
-    </section>
+    <GeneralCurrencyRegister
+      full={full}
+      canCreate={full && !!permissions?.includes('master_data.create')}
+      canExport={!!permissions?.includes('finance.export')}
+      onOpen={(id) => go('currency', id)}
+    />
   );
 }
 function CurrencyForm({
@@ -251,8 +105,8 @@ function CurrencyForm({
     initial[key] =
       key === 'name'
         ? (record?.name ?? '')
-        : key === 'code'
-          ? (record?.code ?? '')
+        : key === 'abbreviation'
+          ? String(record?.attributes.abbreviation || record?.code || '')
           : String(
               record?.attributes[key] ??
                 (
@@ -264,8 +118,13 @@ function CurrencyForm({
                 )[key] ??
                 '',
             );
+  initial.code = record?.code ?? '';
   initial.accountingNote = String(record?.attributes.accountingNote ?? '');
   const [values, setValues] = useState(initial),
+    [customSymbol, setCustomSymbol] = useState(
+      !!initial.symbol &&
+        !symbolOptions.some((option) => option.value === initial.symbol),
+    ),
     [notes, setNotes] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -288,6 +147,8 @@ function CurrencyForm({
     setSaved(false);
     setValues((v) => ({ ...v, [key]: value }));
   }
+  const abbreviation = (values.abbreviation ?? '').trim();
+  const needsPostingCode = !!abbreviation && !/^[a-z]{3}$/i.test(abbreviation);
   async function save(e: FormEvent) {
     e.preventDefault();
     const mode = (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
@@ -296,7 +157,12 @@ function CurrencyForm({
     if (!canSave || pending.current) return;
     const payload = {
       ...values,
-      code: (values.code ?? '').trim().toUpperCase(),
+      abbreviation,
+      code:
+        record?.code ??
+        (needsPostingCode ? (values.code ?? '') : abbreviation)
+          .trim()
+          .toUpperCase(),
     };
     if (
       !/^[A-Z]{3}$/.test(payload.code) ||
@@ -324,8 +190,10 @@ function CurrencyForm({
       if (mode === 'close') onList();
       else if (mode === 'new') {
         onOpen('');
+        setCustomSymbol(false);
         setValues({
           ...Object.fromEntries(fields.map(([key]) => [key, ''])),
+          code: '',
           exchangeUnit: '1',
           decimalDigits: '0',
           roundingMethod: 'AUTO',
@@ -343,6 +211,25 @@ function CurrencyForm({
   return (
     <form ref={formRef} dir="rtl" className="space-y-3" onSubmit={save}>
       <h2>معرفی ارز</h2>
+      <div className="flex gap-2">
+        <Button disabled={!canSave || busy} type="submit">
+          ذخیره
+        </Button>
+        <Button disabled={!canSave || busy} type="submit" value="new">
+          ذخیره و جدید
+        </Button>
+        <Button disabled={!canSave || busy} type="submit" value="close">
+          ذخیره و بستن
+        </Button>
+        <Button
+          type="button"
+          disabled={busy}
+          variant="outline"
+          onClick={onList}
+        >
+          فهرست ارز
+        </Button>
+      </div>
       <div className="flex gap-2 border-b pb-2">
         <Button
           type="button"
@@ -375,7 +262,7 @@ function CurrencyForm({
       ) : (
         <fieldset
           disabled={!canSave || busy}
-          className="grid gap-x-6 gap-y-2 border bg-surface p-3 md:grid-cols-2"
+          className="grid gap-x-8 gap-y-1.5 border bg-slate-50 p-3 md:grid-cols-2"
         >
           {fields.map(([k, l]) => (
             <label
@@ -388,21 +275,50 @@ function CurrencyForm({
               </span>
               {k === 'roundingMethod' ? (
                 <select
-                  className="border p-2"
+                  className="h-7 border bg-white px-2"
                   value={values[k]}
                   onChange={(e) => change(k, e.target.value)}
                 >
-                  {rounding.map(([v, t]) => (
+                  {Object.entries(currencyRoundingLabels).map(([v, t]) => (
                     <option key={v} value={v}>
                       {t}
                     </option>
                   ))}
                 </select>
+              ) : k === 'symbol' ? (
+                <div className="min-w-0">
+                  <SearchCombobox
+                    value={
+                      customSymbol ? customOption.value : (values.symbol ?? '')
+                    }
+                    options={[...symbolOptions, customOption]}
+                    optionLimit={symbolOptions.length + 1}
+                    selectedLabel={
+                      customSymbol ? customOption.label : values.symbol
+                    }
+                    className="!h-7 !rounded-sm !text-xs"
+                    label="علامت ارز"
+                    required
+                    disabled={!canSave || busy}
+                    onValueChange={(v) => {
+                      setCustomSymbol(v === customOption.value);
+                      change('symbol', v === customOption.value ? '' : v);
+                    }}
+                  />
+                  {customSymbol && (
+                    <Input
+                      aria-label="علامت دلخواه"
+                      maxLength={16}
+                      required
+                      value={values.symbol}
+                      onChange={(e) => change('symbol', e.target.value)}
+                    />
+                  )}
+                </div>
               ) : (
                 <Input
-                  list={k === 'symbol' ? 'general-currency-symbols' : undefined}
+                  className="!h-7 !min-h-0 !rounded-sm !px-2 !py-0"
                   required={required.has(k)}
-                  readOnly={k === 'code' && !!record}
                   type={
                     ['decimalDigits', 'exchangeUnit'].includes(k)
                       ? 'number'
@@ -416,41 +332,31 @@ function CurrencyForm({
                         ? 2147483647
                         : undefined
                   }
-                  maxLength={k === 'code' ? 3 : k === 'symbol' ? 16 : 160}
+                  maxLength={k === 'abbreviation' ? 32 : 160}
                   value={values[k]}
                   onChange={(e) => change(k, e.target.value)}
                 />
               )}
             </label>
           ))}
-          <datalist id="general-currency-symbols">
-            {symbols.map((symbol) => (
-              <option key={symbol} value={symbol} />
-            ))}
-          </datalist>
+          {(needsPostingCode || (record && abbreviation !== record.code)) && (
+            <label className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2 text-xs">
+              کد سه‌حرفی حسابداری
+              <Input
+                required
+                dir="ltr"
+                readOnly={!!record}
+                pattern="[a-zA-Z]{3}"
+                maxLength={3}
+                value={values.code}
+                onChange={(e) => change('code', e.target.value.toUpperCase())}
+              />
+            </label>
+          )}
         </fieldset>
       )}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">ارز ذخیره شد.</p>}
-      <div className="flex gap-2">
-        <Button disabled={!canSave || busy} type="submit">
-          ذخیره
-        </Button>
-        <Button disabled={!canSave || busy} type="submit" value="new">
-          ذخیره و جدید
-        </Button>
-        <Button disabled={!canSave || busy} type="submit" value="close">
-          ذخیره و بستن
-        </Button>
-        <Button
-          type="button"
-          disabled={busy}
-          variant="outline"
-          onClick={onList}
-        >
-          فهرست ارز
-        </Button>
-      </div>
     </form>
   );
 }
