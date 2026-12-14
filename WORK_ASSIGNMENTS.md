@@ -1,3 +1,7 @@
+## ANTALYA-MALAYSIA-AIRLINE-LOGOS-1214 / PC-A
+
+Reserve ERP airline lookup, Antalya and Malaysia poster logo placement, workbook gallery logo fields and focused regressions. User authorizes develop merge after validation.
+
 ## CONTRACT-SALES-COMMISSION-1214 / PC-A
 
 Reserve the published package sales commission label, submitted price component title and focused buyer-total regression. User authorizes develop merge.
@@ -14260,3 +14264,7 @@ Reserve the shared Web Gregorian date labels, redundant per-picker month overrid
 ## HOTEL-SAVE-FEEDBACK-1214 / PC-A
 
 Scope: Move successful hotel rate package save feedback below the form actions.
+
+## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
+
+Reserve Sales contract published rate projection, package pricing validation handoff and output checks for selected tour services. Preserve existing pricing rules and snapshots, no schema or dependency changes. Owner authorizes develop merge.

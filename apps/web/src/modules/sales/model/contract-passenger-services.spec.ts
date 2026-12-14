@@ -1,6 +1,88 @@
 import { expect, it } from 'vitest';
+import type { TourDepartureV1 } from '@nora/contracts';
+import { tourContractServices } from '../components/sales-tour-picker';
 import { contractPrintHtml } from './contract-print';
 import { printFixture, printReferences } from './contract-print.fixture';
+import { emptySalesForm, salesPayload } from './sales-form';
+
+it('prints selected tour services and the published fare for each guest', () => {
+  const output = structuredClone(printFixture);
+  const tour = {
+    package: {
+      hotelIds: ['hotel'],
+      transferOutbound: true,
+      transferReturn: true,
+      cityTour: true,
+      tourGuide: true,
+      visa: true,
+    },
+    returning: {},
+  } as TourDepartureV1;
+  const people = output.contract.passengersDetail;
+  const previous = {
+    ...emptySalesForm,
+    passengerTransferDirections: { [people[0]!.customerId]: [] },
+  };
+  const payload = salesPayload({
+    ...previous,
+    ...tourContractServices(tour, true),
+    insurancePlan: {
+      id: 'plan',
+      name: 'Sample',
+      code: 'PLAN',
+      recordVersion: 1,
+      insurerId: 'insurer',
+      insurerName: 'Sample insurer',
+    },
+    tripType: 'ROUND_TRIP',
+    departureDate: '2026-09-19',
+    passengers: people.map((p) => ({
+      customerId: p.customerId,
+      displayName: p.displayNameSnapshot,
+      birthDate: p.birthDate,
+    })),
+  });
+  output.contract.servicesDetail = payload.services.map((service) => ({
+    ...service,
+    metadata: {
+      ...service.metadata,
+      contractPackagePricingVersion: 1,
+      ...(service.clientKey === 'hotel'
+        ? {
+            packagePublishedSale: '{}',
+            publishedPassengerFaresV1: JSON.stringify({
+              [people[0]!.customerId]: [
+                { currencyCode: 'IRR', amount: '2000' },
+              ],
+              [people[1]!.customerId]: [
+                { currencyCode: 'IRR', amount: '1200' },
+              ],
+            }),
+          }
+        : {}),
+    },
+  }));
+  people.forEach((person, i) => {
+    person.serviceClientKeys = [...payload.passengers[i]!.serviceClientKeys];
+  });
+  const html = contractPrintHtml(output, printReferences);
+  const services = html.split('PASSENGER SERVICES')[1]!.split('</section>')[0]!;
+  const serviceRows = [...services.matchAll(/<tbody>(.*?)<\/tbody>/g)][0]![1]!;
+  for (const row of serviceRows.matchAll(/<tr>(.*?)<\/tr>/g)) {
+    const cells = [...row[1]!.matchAll(/<td[^>]*>(.*?)<\/td>/g)];
+    expect(cells[7]![1]).toContain('service-selected');
+    expect(cells[8]![1]).toContain('service-selected');
+    for (const label of ['گشت شهری', 'راهنما', 'ویزا', 'بیمه'])
+      expect(cells[9]![1]).toContain(label);
+  }
+  const table = html.split('PASSENGERS & PRICING')[1]!.split('</table>')[0]!;
+  const fareRows = [
+    ...table.matchAll(/<tbody><tr>(.*?)<\/tr><tr>(.*?)<\/tr>/g),
+  ][0]!;
+  expect(fareRows[1]!.replace(/<[^>]*>/g, '')).toContain('2,000 IRR');
+  expect(fareRows[2]!.replace(/<[^>]*>/g, '')).toContain('1,200 IRR');
+  expect(table).not.toContain('123,456,789.25');
+});
 it.each([
   [2, 'کودک (2-6)'],
   [5, 'کودک (2-6)'],
