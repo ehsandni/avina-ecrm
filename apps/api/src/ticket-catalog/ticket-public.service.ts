@@ -1190,8 +1190,14 @@ export class TicketPublicService {
             capacityHolds: {
               where: liveCapacityHolds(),
             },
-            tourOutboundDepartures: { select: { id: true } },
-            tourReturnDepartures: { select: { id: true } },
+            tourOutboundDepartures: {
+              where: { isDeleted: false },
+              select: { id: true },
+            },
+            tourReturnDepartures: {
+              where: { isDeleted: false },
+              select: { id: true },
+            },
           },
         });
         if (rows.length !== ids.length)
