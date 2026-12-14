@@ -62,14 +62,21 @@ export function Choice({
   value,
   onChange,
   options,
+  disabled,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: Option[];
+  disabled?: boolean;
 }) {
   return (
-    <Select dir="rtl" value={value} onValueChange={onChange}>
+    <Select
+      dir="rtl"
+      value={value}
+      onValueChange={onChange}
+      disabled={disabled}
+    >
       <SelectTrigger
         aria-label={label}
         style={{
