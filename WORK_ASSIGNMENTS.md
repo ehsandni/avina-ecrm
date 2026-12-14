@@ -2,6 +2,10 @@
 
 Reserve ERP airline lookup, Antalya and Malaysia poster logo placement, workbook gallery logo fields and focused regressions. User authorizes develop merge after validation.
 
+## CONTRACT-SALES-COMMISSION-1214 / PC-A
+
+Reserve the published package sales commission label, submitted price component title and focused buyer-total regression. User authorizes develop merge.
+
 ## ANTALYA-CHILD-POSTER-1214 / PC-A
 
 Reserve Antalya banner child airfare display, the existing handoff and focused regressions. User authorizes develop merge.
@@ -9,6 +13,14 @@ Reserve Antalya banner child airfare display, the existing handoff and focused r
 ## COMBINED-HOTEL-DATE-RANGES-1214 / PC-A
 
 Reserve the Reservations combined hotel-rate editor, additive input contract, and atomic multi-range create with focused coverage. User authorizes develop merge.
+
+## COMBINED-HOTEL-ROOM-SELECT-1214 / PC-A
+
+Reserve combined hotel purchase room selection, its additive save input and inline Master Data room registration. Existing room snapshots remain readable. The user authorizes the develop merge.
+
+## COMBINED-HOTEL-RATE-SAVE-1214 / PC-A
+
+Reserve combined hotel purchase save and its pricing projection, the additive shared hotel snapshot and the existing hotel-rate client error handling. A hotel-level rate may be saved while its room is pending; pricing resolves the active room through Master Data before it can quote. No schema or deployment changes. Owner authorizes develop merge.
 
 ## COMBINED-HOTEL-PERSON-STAY-1213 / PC-A
 
@@ -14244,3 +14256,7 @@ Reserve the manual hotel room-type dialog header and its scoped styles, test and
 ## GREGORIAN-MONTHS-1214 - PC-A
 
 Reserve the shared Web Gregorian date labels, redundant per-picker month overrides, focused calendar checks and generated source inventory if affected. Owner authorizes develop merge. No API, schema or dependency changes.
+
+## HOTEL-SAVE-FEEDBACK-1214 / PC-A
+
+Scope: Move successful hotel rate package save feedback below the form actions.

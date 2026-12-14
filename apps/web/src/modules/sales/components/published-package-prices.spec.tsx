@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { salesPrincipal } from '@nora/contracts';
 import type * as React from 'react';
 import type { ReactNode, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -50,6 +51,7 @@ beforeEach(() => {
   state = {
     ...emptySalesForm,
     serviceKinds: ['HOTEL'],
+    priceEntryMode: 'CONTRACT_TOTAL',
     automaticComponentPricing: false,
     packageSaleAvailable: true,
     packageSaleQuote: {
@@ -86,7 +88,7 @@ it('shows fixed published prices with only discount and commission inputs, and p
   );
   expect(html).toContain('123.45');
   expect(html).not.toContain('مبلغ کل قرارداد EUR');
-  expect(html).toContain('کمیسیون فروشنده');
+  expect(html).toContain('کمیسیون فروش');
   h.states = [];
   const inputs = render().filter((n) => n.type === MoneyInput);
   expect(inputs).toHaveLength(4);
@@ -106,16 +108,21 @@ it('shows fixed published prices with only discount and commission inputs, and p
   });
   const commission = render().find(
     (n) =>
-      n.type === MoneyInput && n.props['aria-label'] === 'کمیسیون فروشنده EUR',
+      n.type === MoneyInput && n.props['aria-label'] === 'کمیسیون فروش EUR',
   )!;
   (commission.props.onValueChange as (v: string) => void)('5.25');
   expect(state.contractPrices?.[0]?.amount).toBe('104.95');
-  expect(contractSaleComponents(state)).toContainEqual({
+  const payload = salesPayload(state);
+  expect(payload.priceComponents).toContainEqual({
     type: 'DISCOUNT',
-    title: 'کمیسیون فروشنده',
+    title: 'کمیسیون فروش',
     currencyCode: 'EUR',
     amount: '5.25',
   });
+  expect(salesPrincipal(payload.priceComponents)).toEqual([
+    { currencyCode: 'EUR', amount: '104.95' },
+    { currencyCode: 'IRR', amount: '1000000' },
+  ]);
   expect(state.hotel.rooms![0]!.agreedPrice!.amount).toBe('123.45');
 });
 it('blocks an excessive discount rather than retaining a silently valid previous total', () => {

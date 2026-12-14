@@ -8,8 +8,12 @@ import {
   type DestinationChoice,
 } from './pack-destinations';
 
+type CombinedHotelChoice = DestinationChoice & {
+  roomTypes?: { id: string; name: string }[];
+};
+
 async function loadCombinedRateHotels(cityId: string) {
-  const hotels: DestinationChoice[] = [];
+  const hotels: CombinedHotelChoice[] = [];
   if (!cityId) return hotels;
   for (let page = 1; page <= 50; page++) {
     const query = new URLSearchParams({
@@ -18,7 +22,7 @@ async function loadCombinedRateHotels(cityId: string) {
       page: String(page),
     });
     const response = await rateRequest<{
-      data: DestinationChoice[];
+      data: CombinedHotelChoice[];
       meta: { total: number };
     }>('/pack-options?' + query);
     hotels.push(...response.data);
@@ -31,7 +35,7 @@ async function loadCombinedRateHotels(cityId: string) {
 export function useCombinedRateHotels(routeKey: string) {
   const [results, setResults] = useState<{
     routeKey: string;
-    hotels: DestinationChoice[][];
+    hotels: CombinedHotelChoice[][];
     error: string;
   }>();
   useEffect(() => {

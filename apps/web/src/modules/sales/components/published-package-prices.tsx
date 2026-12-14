@@ -5,7 +5,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { currencySymbol } from '@/lib/currency-symbol';
 import type { SalesFormState } from '../model/sales-form';
 
-/** Package tariffs are immutable here; only a same-currency sales discount is entered. */
+/** Discount and sales commission reduce the contract total in their own currencies. */
 export function PublishedPackagePrices({
   state,
   onChange,
@@ -96,9 +96,9 @@ export function PublishedPackagePrices({
             />
           </label>
           <label>
-            کمیسیون فروشنده
+            کمیسیون فروش
             <MoneyInput
-              aria-label={`کمیسیون فروشنده ${price.currencyCode}`}
+              aria-label={`کمیسیون فروش ${price.currencyCode}`}
               value={commissions[price.currencyCode] ?? '0'}
               onValueChange={(value) => adjust(price.currencyCode, value, true)}
             />

@@ -278,7 +278,8 @@ export function HotelRatePacksWorkspace({
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
   const [browserLocked, setBrowserLocked] = useState(false);
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState({ text: '', afterSave: false });
+  const setMessage = (text: string) => setFeedback({ text, afterSave: false });
   const [importDirty, setImportDirty] = useState(false);
   const [editTotalMode, setEditTotalMode] = useState<boolean | null>(null);
   const pending = useRef<{ route: string; body: string; key: string } | null>(
@@ -895,11 +896,12 @@ export function HotelRatePacksWorkspace({
       setEditorMode('edit');
       setExtraStays([]);
       setRevision((value) => value + 1);
-      setMessage(
-        additionalRanges.length
+      setFeedback({
+        afterSave: true,
+        text: additionalRanges.length
           ? 'نرخ هتل‌ها برای همهٔ بازه‌ها ثبت شد.'
           : `بستهٔ ${cities.find((city) => city.id === cityId)?.name ?? 'شهر'} با ${selected.length.toLocaleString('fa-IR')} هتل و نسخهٔ ${result.version.toLocaleString('fa-IR')} ذخیره شد.`,
-      );
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ذخیره انجام نشد.');
     } finally {
@@ -1003,7 +1005,9 @@ export function HotelRatePacksWorkspace({
           {error}
         </p>
       )}
-      {message && <p role="status">{message}</p>}
+      {feedback.text && !feedback.afterSave && (
+        <p role="status">{feedback.text}</p>
+      )}
       <div className={styles.modeBar} aria-label="روش ورود نرخ">
         <label className={styles.branchFilter}>
           شعبه
@@ -1372,6 +1376,11 @@ export function HotelRatePacksWorkspace({
                       </button>
                     </div>
                   </div>
+                  {feedback.afterSave && (
+                    <p className="mt-2 text-sm" role="status">
+                      {feedback.text}
+                    </p>
+                  )}
                 </fieldset>
               </form>
             </div>
