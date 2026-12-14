@@ -11359,3 +11359,7 @@ The manual room-type dialog uses the shared accessible close icon and removes th
 ## GREGORIAN-MONTHS-1214 - PC-A
 
 Shared calendar formatting uses English Gregorian month names in headers, month lists and selected-date labels across both interface languages. Persian calendar names and the stored dates are preserved.
+
+## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
+
+Sales snapshots verified published package fares by passenger and currency, keeping the final agreement total separately. Unknown old splits are not displayed as first-passenger prices. Tour selection resets stale transfer assignments, and output regressions cover selected transfers, city tour, guide, visa and insurance.

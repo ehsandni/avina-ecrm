@@ -14240,3 +14240,7 @@ Reserve the manual hotel room-type dialog header and its scoped styles, test and
 ## GREGORIAN-MONTHS-1214 - PC-A
 
 Reserve the shared Web Gregorian date labels, redundant per-picker month overrides, focused calendar checks and generated source inventory if affected. Owner authorizes develop merge. No API, schema or dependency changes.
+
+## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
+
+Reserve Sales contract published rate projection, package pricing validation handoff and output checks for selected tour services. Preserve existing pricing rules and snapshots, no schema or dependency changes. Owner authorizes develop merge.
