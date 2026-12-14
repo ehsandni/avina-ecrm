@@ -14284,3 +14284,7 @@ Reserve Sales contract published rate projection, package pricing validation han
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.
+
+## RESERVATION-DATE-BASIS-1214 / PC-A
+
+Scope: Limit the Reservations request queue to contract and travel date filters.
