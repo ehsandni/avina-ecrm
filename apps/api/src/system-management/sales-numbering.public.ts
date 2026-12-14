@@ -4,7 +4,7 @@ import type { Prisma } from '@nora/database';
 export const salesNumberingScheme = 'SALES-CONTRACT-YY-COMPANY';
 
 /** Retain the high-water mark even when a contract is archived or removed.
- * The caller owns the contract lookup and the Serializable creation transaction. */
+ * The caller owns the contract lookup and creation transaction. */
 export async function reserveSalesSerial(
   tx: Prisma.TransactionClient,
   prefix: string,

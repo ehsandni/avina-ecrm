@@ -797,6 +797,10 @@ export class SalesRepository {
     idempotencyKey: string,
     fingerprint: string,
     actor: SalesActorContext,
+    afterCreate?: (
+      tx: Prisma.TransactionClient,
+      row: SalesContractRow,
+    ) => Promise<void>,
   ): Promise<SalesContractRow> {
     const issuerId = actor.legalEntityId;
     if (!issuerId)
@@ -1038,9 +1042,22 @@ export class SalesRepository {
               traceId: actor.traceId ?? null,
             },
           });
+          if (afterCreate) {
+            const row = await tx.salesContract.findUniqueOrThrow({
+              where: { id: contract.id },
+              include: salesDetailInclude,
+            });
+            await afterCreate(tx, row);
+          }
           return contract.id;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        {
+          // Read capacity after acquiring the offer locks, including changes made
+          // while waiting for other booking channels. The number cursor uses an atomic upsert.
+          isolationLevel: afterCreate
+            ? Prisma.TransactionIsolationLevel.ReadCommitted
+            : Prisma.TransactionIsolationLevel.Serializable,
+        },
       ),
     );
     return (await this.findById(id))!;
@@ -1439,73 +1456,74 @@ export class SalesRepository {
     reservationSnapshot?: Prisma.InputJsonValue,
     reservationRequestId?: string,
     afterTransition?: (tx: Prisma.TransactionClient) => Promise<void>,
+    transaction?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    return this.database.client.$transaction(
-      async (tx) => {
-        if (toStatus === 'CANCELLED')
-          await assertRevenueEditable(tx, id, [actor.branchId]);
-        const changed = await tx.salesContract.updateMany({
-          where: { id, version, status: { in: fromStatuses } },
+    const transition = async (tx: Prisma.TransactionClient) => {
+      if (toStatus === 'CANCELLED')
+        await assertRevenueEditable(tx, id, [actor.branchId]);
+      const changed = await tx.salesContract.updateMany({
+        where: { id, version, status: { in: fromStatuses } },
+        data: {
+          status: toStatus,
+          ...(toStatus === 'SENT_TO_RESERVATIONS'
+            ? {
+                reservationStatus: 'QUEUED' as const,
+                confirmedAt: new Date(),
+              }
+            : {}),
+          ...(toStatus === 'CANCELLED' ? { cancelledAt: new Date() } : {}),
+          ...(idempotencyKey ? { confirmIdempotencyKey: idempotencyKey } : {}),
+          ...(fingerprint ? { confirmRequestFingerprint: fingerprint } : {}),
+          version: { increment: 1 },
+        },
+      });
+      if (changed.count !== 1) return false;
+      if (afterTransition) await afterTransition(tx);
+      if (reservationSnapshot && idempotencyKey && fingerprint)
+        await tx.salesReservationRequest.create({
           data: {
-            status: toStatus,
-            ...(toStatus === 'SENT_TO_RESERVATIONS'
-              ? {
-                  reservationStatus: 'QUEUED' as const,
-                  confirmedAt: new Date(),
-                }
-              : {}),
-            ...(toStatus === 'CANCELLED' ? { cancelledAt: new Date() } : {}),
-            ...(idempotencyKey
-              ? { confirmIdempotencyKey: idempotencyKey }
-              : {}),
-            ...(fingerprint ? { confirmRequestFingerprint: fingerprint } : {}),
-            version: { increment: 1 },
-          },
-        });
-        if (changed.count !== 1) return false;
-        if (afterTransition) await afterTransition(tx);
-        if (reservationSnapshot && idempotencyKey && fingerprint)
-          await tx.salesReservationRequest.create({
-            data: {
-              ...(reservationRequestId ? { id: reservationRequestId } : {}),
-              contractId: id,
-              contractVersion: version + 1,
-              idempotencyKey,
-              requestFingerprint: fingerprint,
-              snapshot: reservationSnapshot,
-              createdByUserId: actor.userId,
-            },
-          });
-        await tx.salesContractStatusHistory.create({
-          data: {
+            ...(reservationRequestId ? { id: reservationRequestId } : {}),
             contractId: id,
-            fromStatus: fromStatuses[0] ?? null,
-            toStatus,
-            reason,
-            changedByUserId: actor.userId,
+            contractVersion: version + 1,
+            idempotencyKey,
+            requestFingerprint: fingerprint,
+            snapshot: reservationSnapshot,
+            createdByUserId: actor.userId,
           },
         });
-        await tx.salesContractAuditEvent.create({
-          data: {
-            contractId: id,
-            actorUserId: actor.userId,
-            actorBranchId: actor.branchId,
-            action:
-              toStatus === 'CANCELLED'
-                ? 'sales.contract.cancelled'
-                : 'sales.reservation_request.queued',
-            outcome: AuditOutcome.SUCCESS,
-            afterSnapshot: json({ status: toStatus, version: version + 1 }),
-            traceId: actor.traceId ?? null,
-          },
+      await tx.salesContractStatusHistory.create({
+        data: {
+          contractId: id,
+          fromStatus: fromStatuses[0] ?? null,
+          toStatus,
+          reason,
+          changedByUserId: actor.userId,
+        },
+      });
+      await tx.salesContractAuditEvent.create({
+        data: {
+          contractId: id,
+          actorUserId: actor.userId,
+          actorBranchId: actor.branchId,
+          action:
+            toStatus === 'CANCELLED'
+              ? 'sales.contract.cancelled'
+              : 'sales.reservation_request.queued',
+          outcome: AuditOutcome.SUCCESS,
+          afterSnapshot: json({ status: toStatus, version: version + 1 }),
+          traceId: actor.traceId ?? null,
+        },
+      });
+      await recalculateSalesSettlement(tx, id, actor.userId, false);
+      if (toStatus === 'SENT_TO_RESERVATIONS')
+        await captureSalesContractAccounting(tx, id, actor.userId, true);
+      return true;
+    };
+    return transaction
+      ? transition(transaction)
+      : this.database.client.$transaction(transition, {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
         });
-        await recalculateSalesSettlement(tx, id, actor.userId, false);
-        if (toStatus === 'SENT_TO_RESERVATIONS')
-          await captureSalesContractAccounting(tx, id, actor.userId, true);
-        return true;
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
   }
 
   /** Public financial command: only a confirmed outgoing refund reduces settlement. */

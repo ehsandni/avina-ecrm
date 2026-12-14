@@ -1,3 +1,7 @@
+## Atomic sales contract submission (PC-A, 2026-12-14)
+
+The new contract form commits the contract, number, flight allocation and reservation request together. After a capacity rejection, sellers can choose another flight and retry. The draft and confirm endpoints remain available for existing workflows.
+
 ## Package management access (PC-A, 2026-12-14)
 
 Package viewers can run pricing and Excel operations, load the package selectors, and create departures within their assigned branches. Website integration controls retain their existing permissions.

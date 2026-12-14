@@ -60,6 +60,7 @@ export interface SalesTicketAvailabilityPort {
       >
     >,
     counts?: Readonly<Record<string, number>>,
+    transaction?: Prisma.TransactionClient,
   ): Promise<{
     available: boolean;
     unavailableOfferIds: readonly string[];
@@ -81,7 +82,15 @@ export class SalesTicketsPublicAdapter implements SalesTicketAvailabilityPort {
     tourDepartureId: string,
     ...args: Parameters<SalesTicketAvailabilityPort['reserve']>
   ) {
-    const [selections, branchId, contractId, seatCount, totals, counts] = args;
+    const [
+      selections,
+      branchId,
+      contractId,
+      seatCount,
+      totals,
+      counts,
+      transaction,
+    ] = args;
     return this.catalog.reserve(
       selections,
       branchId,
@@ -90,6 +99,7 @@ export class SalesTicketsPublicAdapter implements SalesTicketAvailabilityPort {
       totals,
       counts,
       tourDepartureId,
+      ...(transaction ? ([transaction] as const) : []),
     );
   }
   currentSelections(
@@ -143,6 +153,7 @@ export class SalesTicketsPublicAdapter implements SalesTicketAvailabilityPort {
       >
     >,
     counts?: Readonly<Record<string, number>>,
+    transaction?: Prisma.TransactionClient,
   ) {
     return this.catalog.reserve(
       selections,
@@ -151,6 +162,8 @@ export class SalesTicketsPublicAdapter implements SalesTicketAvailabilityPort {
       seatCount,
       expectedTicketTotals,
       counts,
+      undefined,
+      transaction,
     );
   }
   release(allocationIds: readonly string[]) {
