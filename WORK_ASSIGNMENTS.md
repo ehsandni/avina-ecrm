@@ -1,6 +1,10 @@
 ## FINANCE-CONTRACT-PROFIT-1214 / PC-A
 
-Reserve the Finance document delivery and read-only contract views, and focused tests. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.
+Reserve the Finance document delivery and read-only contract views and their focused tests. Complete the missing accounting translations and regenerate the inventories required by CI. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.
+
+## SINGLE-HOTEL-CHILD-ADJUSTMENTS-1214 / PC-A
+
+Scope covers the single-hotel composition selector and its focused regression tests. User requests merge into develop.
 
 ## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
 
