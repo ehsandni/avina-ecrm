@@ -2,6 +2,10 @@
 
 Reserve the new Sales contract passenger step and its Ticket Catalog search integration. Add an exact offer filter under the existing actor and branch checks. User authorizes develop merge after validation.
 
+## CONTRACT-STEP-SCROLL-1214 / PC-A
+
+Scope covers scroll positioning when navigating the new sales contract. User authorizes develop merge.
+
 ## FINANCE-CONTRACT-PROFIT-1214 / PC-A
 
 Reserve the Finance document delivery and read-only contract views and their focused tests. Complete the missing accounting translations and regenerate the inventories required by CI. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.

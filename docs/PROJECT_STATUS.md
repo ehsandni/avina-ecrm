@@ -2,6 +2,10 @@
 
 The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.
 
+## New contract step positioning (PC-A, 2026-12-14)
+
+Moving between new sales contract steps resets the viewport to the top of the form page.
+
 ## Contract margin in Finance (PC-A, 2026-12-14)
 
 Finance readers can see registered costs and per-currency contract margin when opening a contract or reviewing document delivery. The same calculation lists missing service purchases and withholds the margin until the costs are complete.
