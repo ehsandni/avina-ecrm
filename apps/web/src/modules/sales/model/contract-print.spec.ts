@@ -1065,3 +1065,16 @@ it('deduplicates combined hotel cities without adding flight airport routes', ()
   });
   expect(html).toContain('مقصد: ANTALYA / ISTANBUL</div>');
 });
+
+it('prints the visa applicant count in the saved contract', () => {
+  const output = structuredClone(printFixture);
+  output.contract.servicesDetail = output.contract.servicesDetail.map(
+    (service) =>
+      service.kind === 'VISA'
+        ? { ...service, metadata: { applicantCount: 2 } }
+        : service,
+  );
+  expect(contractPrintHtml(output, printReferences)).toContain(
+    'تعداد متقاضیان ویزا 2 نفر',
+  );
+});
