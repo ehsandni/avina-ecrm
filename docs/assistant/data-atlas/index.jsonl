@@ -1704,6 +1704,7 @@
 {"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#hotelRoomRates","method":"GET","route":"/sales/hotel-room-rates","directCalls":["service.availableHotelRoomRates"],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#list","method":"GET","route":"/sales/contracts","directCalls":["delivery.approvedCustomerContractIds","service.list"],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#create","method":"POST","route":"/sales/contracts","directCalls":["service.create"],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#submit","method":"POST","route":"/sales/contracts/submit","directCalls":["service.create"],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#financeSummary","method":"GET","route":"/sales/contracts/:id/finance-summary","directCalls":["service.detailForProfit"],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#contractProfit","method":"GET","route":"/sales/contracts/:id/profit","directCalls":["profit.detail"],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales.controller.ts#history","method":"GET","route":"/sales/contracts/:id/status-history","directCalls":["service.history"],"module":"sales","access":"inventory-only"}
