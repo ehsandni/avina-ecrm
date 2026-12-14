@@ -1,3 +1,7 @@
+## Antalya and Malaysia poster airline logos (PC-A, 2026-12-14)
+
+Use the ERP carrier mark in the correct header position on preview and export. Preserve its aspect ratio and remove the reference logo for published fares.
+
 ## Published package sales commission (PC-A, 2026-12-14)
 
 Sales commission appears under its own name on the contract form and is submitted as a same-currency deduction from the amount payable by the buyer.
