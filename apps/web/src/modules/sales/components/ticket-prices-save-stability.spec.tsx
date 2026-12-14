@@ -66,10 +66,12 @@ const offer = {
   status: 'ACTIVE',
   baseStandaloneSalePrice: { amount: '100', currencyCode: 'IRR', revision: 1 },
 };
-function render() {
+function render(hiddenOfferIds?: string[]) {
   fixture.cursor = 0;
   fixture.saves = [];
-  return renderToStaticMarkup(React.createElement(TicketPricesWorkspace));
+  return renderToStaticMarkup(
+    React.createElement(TicketPricesWorkspace, { hiddenOfferIds }),
+  );
 }
 it('retains the mounted list and unrelated drafts while refreshing saved base-price facts', async () => {
   const offers = [offer, { ...offer, id: 'second' }];
@@ -137,3 +139,24 @@ it('retains the mounted list and unrelated drafts while refreshing saved base-pr
   expect(savedHtml).toContain('value="333"');
   expect(savedHtml).not.toContain('قیمت پایه ثبت شد؛');
 }, 30000);
+
+it('hides a configured flight and saved pairs that use it as the return leg', () => {
+  fixture.values = [];
+  fixture.values[0] = [
+    {
+      ...offer,
+      baseRoundTripSalePrices: [
+        {
+          returnOfferId: 'hidden',
+          amount: '991234',
+          currencyCode: 'IRR',
+          revision: 1,
+        },
+      ],
+    },
+    { ...offer, id: 'hidden', serviceNumber: '99991' },
+  ];
+  fixture.values[17] = false;
+  expect(render(['hidden']).match(/<article /g)).toHaveLength(1);
+  expect(render().match(/<article /g)).toHaveLength(3);
+});

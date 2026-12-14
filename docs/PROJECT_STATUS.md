@@ -11436,3 +11436,7 @@ The Reservations request queue offers contract and travel dates. A dashboard rec
 ## ARCHIVE-FLIGHT-DELETED-TOUR-1214 / PC-A
 
 Archiving a flight offer ignores references from deleted departures. Existing holds and references from non-deleted departures still block archive.
+
+## FLIGHT-PRICING-VISIBILITY-1214 / PC-A
+
+Sales flight pricing reads optional FLIGHT_PRICING_HIDDEN_OFFER_IDS from the web runtime and hides matching standalone and return-leg rows.
