@@ -1,3 +1,4 @@
+import { accountingReportingAmount } from '@nora/contracts';
 import { describe, it, expect } from 'vitest';
 import type { AccountingFxSnapshotV1, AccountingLineV1 } from '@nora/contracts';
 import { journalDisplayTotals, manualFxAmounts } from './accounting-money';
@@ -70,5 +71,28 @@ describe('manual journal currency calculation', () => {
         'foreignAmount',
       ),
     ).toEqual({ debit: '1680000' });
+  });
+});
+
+describe('reporting equivalents in a second currency', () => {
+  it('rounds once at the target precision without losing large or fractional values', () => {
+    expect(accountingReportingAmount('2100000', '960000', 2)).toBe('2.19');
+    expect(accountingReportingAmount('840000', '960000', 2)).toBe('0.88');
+    expect(accountingReportingAmount('99999999999999999999', '10', 2)).toBe(
+      '9999999999999999999.9',
+    );
+    expect(
+      accountingReportingAmount(
+        '0.000000000000000001',
+        '0.000000000000000002',
+        0,
+      ),
+    ).toBe('1');
+    expect(accountingReportingAmount('1', '0', 2)).toBeNull();
+    expect(accountingReportingAmount('1', '3', 2, 'UP')).toBe('0.34');
+    expect(accountingReportingAmount('2', '3', 2, 'DOWN')).toBe('0.66');
+    expect(
+      accountingReportingAmount('99999999999999999999', '0.01', 2),
+    ).toBeNull();
   });
 });

@@ -81,5 +81,9 @@ export interface FinanceJournalReadV1 {
     currency: string | null;
     foreignAmount: string | null;
     rate: string | null;
+    reportingFxSnapshotId?: string | null;
+    reportingCurrency?: string | null;
+    reportingRate?: string | null;
+    reportingAmount?: string | null;
   }[];
 }
