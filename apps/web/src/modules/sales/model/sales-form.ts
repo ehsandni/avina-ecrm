@@ -152,9 +152,7 @@ export interface SalesFormState {
   passengerTransferDirections?: Record<string, SalesTicketDirection[]>;
   passengerHotelPrices?: Record<string, SalesMoney[]>;
   hotelArrivesNextDay?: boolean;
-  visaComposition?: { adults: number; children: number };
-  visaChildAges?: (number | null)[];
-  visaApplicantIds?: string[];
+  visaApplicantCount?: number | undefined;
   childAges?: (number | null)[];
   infantAges?: (number | null)[];
   priceEntryMode?: 'PASSENGER_TOTAL' | 'CONTRACT_TOTAL';
@@ -273,7 +271,6 @@ export interface SalesFormState {
     occupancy: number;
     guestCustomerIds?: string[] | undefined;
   };
-  visaReferenceId: string;
   passengers: Array<{
     customerId: string;
     displayName: string;
@@ -728,7 +725,6 @@ export const emptySalesForm: SalesFormState = {
     occupancy: 1,
     guestCustomerIds: [],
   },
-  visaReferenceId: '',
   passengers: [],
   priceComponents: [
     {
@@ -777,6 +773,11 @@ export function salesPassengerCounts(state: SalesFormState) {
     seated: adults + children,
     total: adults + children + infants,
   };
+}
+
+export function salesVisaApplicantCount(state: SalesFormState) {
+  const total = salesPassengerCounts(state).total;
+  return Math.min(state.visaApplicantCount ?? total, total);
 }
 
 export function salesHotelCapacityError(
@@ -1599,13 +1600,11 @@ export function salesPayload(
                 children: roomAges.filter((a) => a !== null && a >= 2).length,
                 infants: roomAges.filter((a) => a !== null && a < 2).length,
               }
-            : service.kind === 'VISA' && state.visaComposition
-              ? { ...state.visaComposition, infants: 0 }
-              : {
-                  adults: counts.adults,
-                  children: counts.children,
-                  infants: counts.infants,
-                };
+            : {
+                adults: counts.adults,
+                children: counts.children,
+                infants: counts.infants,
+              };
         return [service.clientKey, party];
       }),
     );
@@ -1653,60 +1652,12 @@ export function salesPayload(
     )
   )
     throw new Error('مشخصات و سن کودکان همهٔ اتاق‌ها را تکمیل کنید.');
+  const visaCount = salesVisaApplicantCount(state);
   if (
-    !aggregateLegacy &&
     state.serviceKinds.includes('VISA') &&
-    state.visaComposition
-  ) {
-    const selected = state.passengers.filter((p) =>
-      state.visaApplicantIds?.includes(p.customerId),
-    );
-    const adults = selected.filter(
-      (p) =>
-        salesPassengerAgeLabel(
-          p.birthDate,
-          salesTravelDate(state),
-          p.ageCategory,
-        ) === 'بزرگسال',
-    ).length;
-    const children = selected.filter(
-      (p) =>
-        salesPassengerAgeLabel(
-          p.birthDate,
-          salesTravelDate(state),
-          p.ageCategory,
-        ) === 'کودک',
-    ).length;
-    const wantedAges = [...(state.visaChildAges ?? [])].sort(
-      (a, b) => (a ?? -1) - (b ?? -1),
-    );
-    const actualAges = salesHotelGuestAges(
-      selected.filter(
-        (p) =>
-          salesPassengerAgeLabel(
-            p.birthDate,
-            salesTravelDate(state),
-            p.ageCategory,
-          ) === 'کودک',
-      ),
-      salesTravelDate(state),
-      wantedAges,
-    )?.sort((a, b) => a - b);
-    if (
-      wantedAges.length !== children ||
-      !actualAges ||
-      actualAges.some((a, i) => a !== wantedAges[i])
-    )
-      throw new Error('سن متقاضیان کودک ویزا با سن‌های واردشده هماهنگ نیست.');
-    if (
-      adults !== state.visaComposition.adults ||
-      children !== state.visaComposition.children ||
-      selected.length !== adults + children
-    )
-      throw new Error(
-        'افراد متقاضی ویزا را مطابق تعداد بزرگسال و کودک انتخاب کنید.',
-      );
-  }
+    (!Number.isSafeInteger(visaCount) || visaCount < 1)
+  )
+    throw new Error('تعداد متقاضیان ویزا معتبر نیست.');
   const utc = (value: string) => new Date(value).toISOString();
   const services: SalesServiceInput[] = state.serviceKinds.flatMap(
     (kind): SalesServiceInput[] =>
@@ -1781,15 +1732,7 @@ export function salesPayload(
                           : {}),
                       }
                     : {}),
-                  ...(kind === 'VISA' && state.visaComposition
-                    ? {
-                        applicantAdults: state.visaComposition.adults,
-                        applicantChildren: state.visaComposition.children,
-                        applicantChildAges: (state.visaChildAges ?? []).join(
-                          ',',
-                        ),
-                      }
-                    : {}),
+                  ...(kind === 'VISA' ? { applicantCount: visaCount } : {}),
                 },
                 titleSnapshot:
                   (
@@ -1799,9 +1742,6 @@ export function salesPayload(
                       VISA: 'خدمات ویزا',
                     } as Partial<Record<SalesServiceKind, string>>
                   )[kind] ?? kind,
-                ...(kind === 'VISA' && state.visaReferenceId
-                  ? { referenceId: state.visaReferenceId }
-                  : {}),
               },
             ],
   );
@@ -1842,6 +1782,10 @@ export function salesPayload(
     )
       services.splice(i, 1);
   }
+  // Keep the contract-only visa behind the services carrying shared pricing metadata.
+  services.sort(
+    (a, b) => Number(a.kind === 'VISA') - Number(b.kind === 'VISA'),
+  );
   const hotelPriceService = services.find((s) => s.kind === 'HOTEL');
   if (
     hotelPriceService &&
@@ -2231,8 +2175,8 @@ export function salesPayload(
         .filter(({ clientKey, metadata }) =>
           metadata?.insuranceAgeSurcharge === true
             ? metadata.passengerId === item.customerId
-            : clientKey === 'visa' && state.visaComposition
-              ? Boolean(state.visaApplicantIds?.includes(item.customerId))
+            : clientKey === 'visa'
+              ? false
               : clientKey === 'flight-outbound' || clientKey === 'flight-return'
                 ? salesPassengerFlightDirections(
                     state,

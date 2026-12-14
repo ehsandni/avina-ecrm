@@ -14344,3 +14344,7 @@ Scope: Ignore deleted tour departures when archiving flight offers. Keep live ca
 ## FLIGHT-PRICING-VISIBILITY-1214 / PC-A
 
 Scope: Limit configured offer visibility to the Sales flight pricing workspace.
+
+## CONTRACT-VISA-COUNT-1214 / PC-A
+
+Scope: A single editable applicant count for Visa in Sales contracts, printed in the saved agreement and excluded from reservation actions.

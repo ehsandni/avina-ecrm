@@ -11462,3 +11462,7 @@ Archiving a flight offer ignores references from deleted departures. Existing ho
 ## FLIGHT-PRICING-VISIBILITY-1214 / PC-A
 
 Sales flight pricing reads optional FLIGHT_PRICING_HIDDEN_OFFER_IDS from the web runtime and hides matching standalone and return-leg rows.
+
+## CONTRACT-VISA-COUNT-1214 / PC-A
+
+New Visa contracts store an applicant count as contract information, defaulting to the party size without per-passenger allocation or reservation action.

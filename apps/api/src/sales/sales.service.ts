@@ -1,5 +1,8 @@
 import { finalizedHotels } from './sales-finalized-hotels';
-import { reservationSnapshot } from './reservation-snapshot.public';
+import {
+  isContractVisaCount,
+  reservationSnapshot,
+} from './reservation-snapshot.public';
 import { fullySettledStatuses } from '../finance/document-delivery/financial-release.public';
 import type { PackagePublishedSaleV1 } from '@nora/contracts';
 import { ContractCompanyScope } from '../sales/contract-company-scope.public';
@@ -2033,29 +2036,31 @@ export class SalesService {
           p.childAgeBand ?? null,
           [...p.serviceClientKeys].sort(),
         ]),
-        services: c.services.map((s) => ({
-          clientKey: s.clientKey,
-          kind: s.kind,
-          titleSnapshot: s.titleSnapshot,
-          status: s.status,
-          referenceId: s.referenceId,
-          metadata: Object.fromEntries(
-            Object.entries(s.metadata ?? {}).filter(
-              ([key]) =>
-                ![
-                  'legacyRowPricesV1',
-                  'passengerPackagePricingVersion',
-                  'contractPackagePricingVersion',
-                  'automaticFlightRoomTotalV1',
-                  'passengerHotelPricesV1',
-                  'passengerTotalPricesV1',
-                  'passengerDeductionsV1',
-                  'passengerFlightPricesV1',
-                  publishedPassengerFaresKey,
-                ].includes(key),
+        services: c.services
+          .filter((service) => !isContractVisaCount(service))
+          .map((s) => ({
+            clientKey: s.clientKey,
+            kind: s.kind,
+            titleSnapshot: s.titleSnapshot,
+            status: s.status,
+            referenceId: s.referenceId,
+            metadata: Object.fromEntries(
+              Object.entries(s.metadata ?? {}).filter(
+                ([key]) =>
+                  ![
+                    'legacyRowPricesV1',
+                    'passengerPackagePricingVersion',
+                    'contractPackagePricingVersion',
+                    'automaticFlightRoomTotalV1',
+                    'passengerHotelPricesV1',
+                    'passengerTotalPricesV1',
+                    'passengerDeductionsV1',
+                    'passengerFlightPricesV1',
+                    publishedPassengerFaresKey,
+                  ].includes(key),
+              ),
             ),
-          ),
-        })),
+          })),
       });
     const changedExecution =
       categories &&
@@ -2094,7 +2099,9 @@ export class SalesService {
               ...(p.childAgeBand ? { childAgeBand: p.childAgeBand } : {}),
               serviceClientKeys: p.serviceClientKeys,
             })),
-            serviceSelections: input.services,
+            serviceSelections: input.services.filter(
+              (service) => !isContractVisaCount(service),
+            ),
             ticketSelections: input.ticketSelections ?? [],
             selectedTicketOfferIds: (input.ticketSelections ?? []).map(
               (t) => t.offerId,
@@ -2333,7 +2340,10 @@ export class SalesService {
               permissions: [...actor.permissions, 'sales.contracts.read.own'],
             },
       )),
-      meta: { reservationRequest: snapshot, idempotentReplay: false },
+      meta: {
+        ...(snapshot ? { reservationRequest: snapshot } : {}),
+        idempotentReplay: false,
+      },
     };
   }
 
@@ -2450,18 +2460,24 @@ export class SalesService {
       version + 1,
       new Date().toISOString(),
     );
+    const needsReservation = snapshot.serviceSelections.length > 0;
     let changed = false;
     try {
       changed = await this.repository.transition(
         id,
         version,
         ['DRAFT', 'PENDING_CONFIRMATION'],
-        'SENT_TO_RESERVATIONS',
-        reason?.trim() || 'تأیید و ارسال خودکار درخواست رزرو',
+        needsReservation ? 'SENT_TO_RESERVATIONS' : 'CONFIRMED',
+        reason?.trim() ||
+          (needsReservation
+            ? 'تأیید و ارسال خودکار درخواست رزرو'
+            : 'تأیید قرارداد'),
         this.context(actor, row.branchId, traceId),
         idempotencyKey,
         fingerprint,
-        snapshot as unknown as Prisma.InputJsonValue,
+        needsReservation
+          ? (snapshot as unknown as Prisma.InputJsonValue)
+          : undefined,
         requestId,
         undefined,
         transaction,
@@ -2479,7 +2495,7 @@ export class SalesService {
         message: 'قرارداد هم‌زمان تغییر کرده است.',
       });
     }
-    return snapshot;
+    return needsReservation ? snapshot : undefined;
   }
 
   async requestWebsiteCancellation(
