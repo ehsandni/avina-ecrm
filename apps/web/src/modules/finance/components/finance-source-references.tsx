@@ -15,9 +15,11 @@ import {
 } from '@/components/ui/overlays';
 import { formatSalesMoney } from '@/components/ui/money-input';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { useAccessPermissions } from '@/modules/iam/access-context';
 import { useFinanceFiscalContext } from '../finance-fiscal-context';
 import { apiRequest } from '../api/finance-inbox-api';
 import { ContractFinancialSummaryValues } from './contract-financial-summary';
+import { ContractProfit } from './contract-profit';
 
 const states: Record<string, string> = {
   MEMORANDUM: 'یادداشت',
@@ -119,6 +121,7 @@ function Rows({
 
 /** Stored contract, without fetching extra customer identity or changing the active year. */
 export function FinanceContractReadView({ id }: { id: string }) {
+  const canReadProfit = useAccessPermissions()?.includes('finance.read');
   return (
     <ReadResult<FinanceContractReadV1>
       path={`/finance/source-contracts/${encodeURIComponent(id)}/read`}
@@ -165,6 +168,7 @@ export function FinanceContractReadView({ id }: { id: string }) {
               ['کد پستی', c.buyerContact?.postalCode],
             ]}
           />
+          {canReadProfit && <ContractProfit key={c.id} id={c.id} />}
           <section className="space-y-2">
             <h3 className="font-bold">مسافران قرارداد</h3>
             <Rows

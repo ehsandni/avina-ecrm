@@ -1,3 +1,7 @@
+## FINANCE-CONTRACT-PROFIT-1214 / PC-A
+
+Reserve the Finance document delivery and read-only contract views, and focused tests. Reuse Sales' branch-scoped actual purchase projection with finance.read. User authorizes develop merge.
+
 ## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
 
 Reserve current independent hotel rate pack selection, repeat-save versioning, and their Reservations reads. User authorizes develop merge.

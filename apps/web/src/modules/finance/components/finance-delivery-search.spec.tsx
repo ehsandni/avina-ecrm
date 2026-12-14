@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { ContractProfit } from './contract-profit';
 import { FinanceDeliveryPanel } from './finance-delivery-panel';
 import { financeInboxApi } from '../api/finance-inbox-api';
 
@@ -7,6 +8,7 @@ const hooks = vi.hoisted(() => ({
   values: [] as unknown[],
   index: 0,
   effects: [] as Array<() => unknown>,
+  permissions: [] as string[],
   reference: { current: 0 },
 }));
 vi.mock('react', async (original) => ({
@@ -25,6 +27,9 @@ vi.mock('react', async (original) => ({
   useEffect: (effect: () => unknown) => {
     hooks.effects.push(effect);
   },
+}));
+vi.mock('@/modules/iam/access-context', () => ({
+  useAccessPermissions: () => hooks.permissions,
 }));
 vi.mock('../api/finance-inbox-api', () => ({
   financeInboxApi: { customerDocumentDeliveries: vi.fn() },
@@ -65,6 +70,7 @@ beforeEach(() => {
   hooks.values = [];
   hooks.index = 0;
   hooks.effects = [];
+  hooks.permissions = [];
   hooks.reference.current = 0;
   vi.mocked(financeInboxApi.customerDocumentDeliveries).mockReset();
 });
@@ -121,4 +127,22 @@ it('shows the authorization basis and recorded reason on the actual contract car
   const card = find(render(), (e) => e.type === 'article');
   expect(JSON.stringify(card)).toContain('با مجوز رزرواسیون');
   expect(JSON.stringify(card)).toContain('Supplier authorization evidence');
+});
+
+it('shows profit for the selected delivery contract only with finance read access', () => {
+  hooks.values[0] = [
+    {
+      contractId: 'delivery-contract',
+      contractNumber: '00025',
+      settlementStatus: 'UNPAID',
+      delivery: { approved: false, basis: null },
+    },
+  ];
+  const action = find(render(), (e) => e.props.variant === 'primary')!;
+  (action.props.onClick as () => void)();
+
+  const profit = () => find(render(), (e) => e.type === ContractProfit);
+  expect(profit()).toBeUndefined();
+  hooks.permissions = ['finance.read'];
+  expect(profit()?.props.id).toBe('delivery-contract');
 });
