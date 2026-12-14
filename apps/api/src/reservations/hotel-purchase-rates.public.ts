@@ -120,14 +120,9 @@ export class HotelPurchaseRatesPublicService {
     cityId?: string,
     includeOccupancy = false,
     allMatches = false,
+    includeContainedStays = false,
   ): Promise<readonly PackageTourHotelPurchaseBatchV1[]> {
     if (!hotelIds.length && !tourDepartureId && !cityId) return [];
-    const matchesStay = (rate: HotelOccupancyRateV1) =>
-      (!rate.exactStay ||
-        (rate.startsOn === startsOn && rate.endsOnExclusive === endsOn)) &&
-      rate.startsOn < endsOn &&
-      rate.endsOnExclusive > startsOn;
-
     const start = new Date(`${startsOn}T00:00:00.000Z`);
     const end = new Date(`${endsOn}T00:00:00.000Z`);
     const batches =
@@ -169,6 +164,15 @@ export class HotelPurchaseRatesPublicService {
                     checkIn: { lte: start },
                     checkOut: { gte: end },
                   },
+                  ...(includeContainedStays
+                    ? [
+                        {
+                          method: 'STAY' as const,
+                          checkIn: { gte: start, lt: end },
+                          checkOut: { gt: start, lte: end },
+                        },
+                      ]
+                    : []),
                 ],
               }),
         },
@@ -204,87 +208,107 @@ export class HotelPurchaseRatesPublicService {
         (batch) => !batch.pack || batch.version === batch.pack.currentVersion,
       )
       .slice(0, allMatches ? undefined : 100)
-      .map((batch) => ({
-        id: batch.id,
-        sharedPeriod: !!batch.pack?.sourcePeriods?.length,
-        cityId: batch.cityId ?? undefined,
-        version: 1 as const,
-        branchId: batch.branchId,
-        tourDepartureId: batch.tourDepartureId,
-        checkIn: dateOnly(batch.checkIn),
-        checkOut: dateOnly(batch.checkOut),
-        method: batch.method as 'CHECK_IN' | 'STAY',
-        currencyCode: batch.currency,
-        observedAt: batch.createdAt.toISOString(),
-        // Prisma loads this relation as an array, but a public projection must
-        // also tolerate a minimal fixture or consumer response that omits it.
-        rows: (batch.rows ?? [])
-          .filter(
-            (row) =>
-              includeOccupancy ||
-              !(row.roomRates ?? []).some((room) =>
-                Array.isArray(room.occupancyRates),
-              ),
-          )
-          .filter(
-            (row) =>
-              !includeOccupancy ||
-              !(row.roomRates ?? []).some((room) =>
-                Array.isArray(room.occupancyRates),
-              ) ||
-              (row.roomRates ?? []).some(
-                (room) =>
-                  !Array.isArray(room.occupancyRates) ||
-                  (
-                    room.occupancyRates as unknown as HotelOccupancyRateV1[]
-                  ).some(matchesStay),
-              ),
-          )
-          .map((row) => ({
-            id: row.id,
-            version: 1 as const,
-            batchId: row.batchId,
-            hotelId: row.hotelId,
-            hotelName: row.hotelName,
-            ...(row.hotel?.sourceDestination
-              ? { sourceDestination: row.hotel.sourceDestination }
-              : {}),
-            ...(row.hotel?.address ? { hotelAddress: row.hotel.address } : {}),
-            ...(row.hotel?.starRating
-              ? { starRating: row.hotel.starRating }
-              : {}),
-            brokerId: hotelRateBrokerId(row),
-            brokerName: row.brokerName,
-            basePerNight: row.base.toString(),
-            currencyCode: row.currency,
-            factors: row.factors as Record<string, string>,
-            roomRates: (row.roomRates ?? [])
-              .filter(
-                (room) =>
-                  !includeOccupancy ||
-                  !Array.isArray(room.occupancyRates) ||
-                  (
-                    room.occupancyRates as unknown as HotelOccupancyRateV1[]
-                  ).some(matchesStay),
-              )
-              .map((room) => ({
-                roomTypeId: room.roomTypeId,
-                roomTypeName: room.roomTypeName,
-                factor: room.factor.toString(),
-                maxAdults: room.maxAdults,
-                maxChildren: room.maxChildren,
-                maxChildren2To6: room.maxChildren2To6,
-                maxChildren6To12: room.maxChildren6To12,
-                maxInfants: room.maxInfants,
-                ...(Array.isArray(room.occupancyRates)
-                  ? {
-                      occupancyRates:
-                        room.occupancyRates as unknown as HotelOccupancyRateV1[],
-                    }
-                  : {}),
-              })),
-          })),
-      }))
+      .map((batch) => {
+        const checkIn = dateOnly(batch.checkIn);
+        const checkOut = dateOnly(batch.checkOut);
+        const stayStart =
+          includeContainedStays && batch.method === 'STAY' && checkIn > startsOn
+            ? checkIn
+            : startsOn;
+        const stayEnd =
+          includeContainedStays && batch.method === 'STAY' && checkOut < endsOn
+            ? checkOut
+            : endsOn;
+        const matchesStay = (rate: HotelOccupancyRateV1) =>
+          (!rate.exactStay ||
+            (rate.startsOn === stayStart &&
+              rate.endsOnExclusive === stayEnd)) &&
+          rate.startsOn < stayEnd &&
+          rate.endsOnExclusive > stayStart;
+        return {
+          id: batch.id,
+          sharedPeriod: !!batch.pack?.sourcePeriods?.length,
+          cityId: batch.cityId ?? undefined,
+          version: 1 as const,
+          branchId: batch.branchId,
+          tourDepartureId: batch.tourDepartureId,
+          checkIn: dateOnly(batch.checkIn),
+          checkOut: dateOnly(batch.checkOut),
+          method: batch.method as 'CHECK_IN' | 'STAY',
+          currencyCode: batch.currency,
+          observedAt: batch.createdAt.toISOString(),
+          // Prisma loads this relation as an array, but a public projection must
+          // also tolerate a minimal fixture or consumer response that omits it.
+          rows: (batch.rows ?? [])
+            .filter(
+              (row) =>
+                includeOccupancy ||
+                !(row.roomRates ?? []).some((room) =>
+                  Array.isArray(room.occupancyRates),
+                ),
+            )
+            .filter(
+              (row) =>
+                !includeOccupancy ||
+                !(row.roomRates ?? []).some((room) =>
+                  Array.isArray(room.occupancyRates),
+                ) ||
+                (row.roomRates ?? []).some(
+                  (room) =>
+                    !Array.isArray(room.occupancyRates) ||
+                    (
+                      room.occupancyRates as unknown as HotelOccupancyRateV1[]
+                    ).some(matchesStay),
+                ),
+            )
+            .map((row) => ({
+              id: row.id,
+              version: 1 as const,
+              batchId: row.batchId,
+              hotelId: row.hotelId,
+              hotelName: row.hotelName,
+              ...(row.hotel?.sourceDestination
+                ? { sourceDestination: row.hotel.sourceDestination }
+                : {}),
+              ...(row.hotel?.address
+                ? { hotelAddress: row.hotel.address }
+                : {}),
+              ...(row.hotel?.starRating
+                ? { starRating: row.hotel.starRating }
+                : {}),
+              brokerId: hotelRateBrokerId(row),
+              brokerName: row.brokerName,
+              basePerNight: row.base.toString(),
+              currencyCode: row.currency,
+              factors: row.factors as Record<string, string>,
+              roomRates: (row.roomRates ?? [])
+                .filter(
+                  (room) =>
+                    !includeOccupancy ||
+                    !Array.isArray(room.occupancyRates) ||
+                    (
+                      room.occupancyRates as unknown as HotelOccupancyRateV1[]
+                    ).some(matchesStay),
+                )
+                .map((room) => ({
+                  roomTypeId: room.roomTypeId,
+                  roomTypeName: room.roomTypeName,
+                  factor: room.factor.toString(),
+                  maxAdults: room.maxAdults,
+                  maxChildren: room.maxChildren,
+                  maxChildren2To6: room.maxChildren2To6,
+                  maxChildren6To12: room.maxChildren6To12,
+                  maxInfants: room.maxInfants,
+                  ...(Array.isArray(room.occupancyRates)
+                    ? {
+                        occupancyRates:
+                          room.occupancyRates as unknown as HotelOccupancyRateV1[],
+                      }
+                    : {}),
+                })),
+            })),
+        };
+      })
       .filter((batch) => !includeOccupancy || batch.rows.length > 0);
   }
 

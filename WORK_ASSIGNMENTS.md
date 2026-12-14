@@ -14264,3 +14264,7 @@ Scope: Move successful hotel rate package save feedback below the form actions.
 ## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
 
 Reserve Sales contract published rate projection, package pricing validation handoff and output checks for selected tour services. Preserve existing pricing rules and snapshots, no schema or dependency changes. Owner authorizes develop merge.
+
+## PACKAGE-STAY-COVERAGE-1214 / PC-A
+
+Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.

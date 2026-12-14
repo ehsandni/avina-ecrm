@@ -93,6 +93,7 @@ import {
   buildHotelOnlyPackageCompositions,
   packageRoomIdentity,
   packageRoomTitle,
+  packageHotelStay,
   packageTourSelectionBatch,
   type TourRoomCurrencyAmount,
 } from '@nora/contracts';
@@ -465,8 +466,7 @@ export function TourPricingWorkspace() {
     try {
       const rawPrices = buildHotelOnlyPackageCompositions({
         row,
-        checkIn: grid.tour.startsOn,
-        checkOut: grid.tour.endsOn,
+        ...packageHotelStay(grid, row.batchId),
         currencyCode: batch.currencyCode,
         calculation: {
           infantFlight: priceFields.find(
@@ -1223,7 +1223,11 @@ export function TourPricingWorkspace() {
                       )
                     }
                   />
-                  {row.hotelName} · {row.brokerName}
+                  {row.hotelName} · {row.brokerName}{' '}
+                  <bdi>
+                    {packageHotelStay(grid, row.batchId).checkIn} —{' '}
+                    {packageHotelStay(grid, row.batchId).checkOut}
+                  </bdi>
                 </label>
               ))}
             </div>

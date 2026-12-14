@@ -1,4 +1,5 @@
 import {
+  packageHotelStay,
   packageTourSelectionBatch,
   tourPriceFields,
   type PackageTourCostGridV1,
@@ -13,9 +14,20 @@ export function initialTourHotelRateIds(
 ): readonly string[] {
   if (draft?.selectedHotelRateIds) return draft.selectedHotelRateIds;
   if (grid.tour.package.details?.destinations?.length) return [];
-  return (
-    packageTourSelectionBatch(grid, batchId)?.rows.map((row) => row.id) ?? []
-  );
+  const rows = packageTourSelectionBatch(grid, batchId)?.rows ?? [];
+  const bestCoverage = new Map<string, number>();
+  const candidates = rows.map((row) => {
+    const stay = packageHotelStay(grid, row.batchId);
+    const coverage = Date.parse(stay.checkOut) - Date.parse(stay.checkIn);
+    bestCoverage.set(
+      row.hotelId,
+      Math.max(bestCoverage.get(row.hotelId) ?? 0, coverage),
+    );
+    return { row, coverage };
+  });
+  return candidates
+    .filter(({ row, coverage }) => coverage === bestCoverage.get(row.hotelId))
+    .map(({ row }) => row.id);
 }
 
 function stable(value: unknown): unknown {
