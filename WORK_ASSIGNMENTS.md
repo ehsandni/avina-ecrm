@@ -12,6 +12,8 @@ The long room names found during review now wrap in reservation operations. PC-A
 
 The insurance status, RTL count and PDF action in reservation-insurance-documents.tsx and its opt-in test are also ready for integration. Layout verified with populated records across five widths. No issuance behavior changed.
 
+The shared Web Sales and Reservations ticket dialog and A4 preview passed checks with two and eight passengers. PC-A releases this scope for integration with #2174. Printing, numbering, downloads and permissions retain their original logic.
+
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
 Delivered per-line reporting currency with a dated book rate, additive schema and independent valuation. Verified by 75 PostgreSQL accounting tests and 15 web tests. Schema reservation released.

@@ -6,6 +6,8 @@ Responsive checks use populated fixtures in WebKit and Chrome, including narrow 
 
 Long room names wrap inside reservation operations. Search fields reserve space for the arrow and keep one accessible value and one submitted field. The review covers typing, search, last-option selection, dismissal and focus on mobile and desktop.
 
+The shared ticket dialog keeps its close control visible while the passenger list, ticket controls and fitted A4 preview can scroll. The ticket preview in the sales form uses the same fit and zoom controls. Group tests exercise eight passengers and both PDF actions at narrow and landscape sizes.
+
 ## Manual journal reporting currency — 2026-12-14
 
 Manual vouchers can store an independent reporting currency per eligible line. The selected quote belongs to the voucher book and covers its date. The book amount divided by that quote produces the reporting equivalent; debit, credit and period balances remain denominated in the ledger currency.

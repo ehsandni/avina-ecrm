@@ -1,9 +1,3 @@
-.viewport {
-  overflow: auto;
-  background: #e9edf1;
-  padding: 20px;
-  border-radius: 18px;
-}
 .paper {
   box-sizing: border-box;
   width: 794px;
@@ -492,9 +486,6 @@
   letter-spacing: 2px;
 }
 @media (max-width: 900px) {
-  .viewport {
-    padding: 12px;
-  }
   .paper {
     width: 100%;
     min-width: 680px;
