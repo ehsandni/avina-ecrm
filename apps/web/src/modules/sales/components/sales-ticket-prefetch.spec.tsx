@@ -17,8 +17,14 @@ vi.mock('@/lib/environment', () => ({
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof React>()),
-  useEffect: (effect: () => void | (() => void)) =>
-    fixture.effects.push(effect),
+  useEffect: (effect: () => void | (() => void), deps?: readonly unknown[]) => {
+    if (
+      typeof deps?.[0] === 'string' &&
+      deps[0].includes('"originId"') &&
+      deps[0].includes('"page":1')
+    )
+      fixture.effects.push(effect);
+  },
   useState: (initial: unknown) => {
     let value =
       typeof initial === 'function' ? (initial as () => unknown)() : initial;
