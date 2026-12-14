@@ -8211,46 +8211,46 @@ model AccountingSelfApproval {
 }
 
 model AccountingJournalLine {
-  postingGroupLine AccountingPostingLine?
-  bankStatementRow FinanceBankStatementRow?
-  fxSnapshotId     String?                  @db.Uuid
-  reportingFxSnapshotId String? @db.Uuid
-  reportingFxSnapshot AccountingFxSnapshot? @relation("JournalReportingRate", fields: [reportingFxSnapshotId], references: [id], onDelete: Restrict)
-  reportingCurrency String? @db.VarChar(3)
-  reportingRate Decimal? @db.Decimal(38, 18)
-  reportingAmount Decimal? @db.Decimal(38, 18)
-  fxSnapshot       AccountingFxSnapshot?    @relation("JournalTransactionRate", fields: [fxSnapshotId], references: [id], onDelete: Restrict)
-  id               String                   @id @default(uuid()) @db.Uuid
-  journalId        String                   @db.Uuid
-  journal          AccountingJournal        @relation(fields: [journalId], references: [id], onDelete: Restrict)
-  position         Int
-  accountId        String?                  @db.Uuid
-  account          AccountingAccount?       @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  detail4Id        String?                  @db.Uuid
-  detail4          AccountingDetail?        @relation("Detail4", fields: [detail4Id], references: [id], onDelete: Restrict)
-  detail5Id        String?                  @db.Uuid
-  detail5          AccountingDetail?        @relation("Detail5", fields: [detail5Id], references: [id], onDelete: Restrict)
-  detail6Id        String?                  @db.Uuid
-  detail7Id        String?                  @db.Uuid
-  detail8Id        String?                  @db.Uuid
-  detail9Id        String?                  @db.Uuid
-  detail10Id       String?                  @db.Uuid
-  detail11Id       String?                  @db.Uuid
-  detail12Id       String?                  @db.Uuid
-  detail6          AccountingDetail?        @relation("Detail6", fields: [detail6Id], references: [id], onDelete: Restrict)
-  detail7          AccountingDetail?        @relation("Detail7", fields: [detail7Id], references: [id], onDelete: Restrict)
-  detail8          AccountingDetail?        @relation("Detail8", fields: [detail8Id], references: [id], onDelete: Restrict)
-  detail9          AccountingDetail?        @relation("Detail9", fields: [detail9Id], references: [id], onDelete: Restrict)
-  detail10         AccountingDetail?        @relation("Detail10", fields: [detail10Id], references: [id], onDelete: Restrict)
-  detail11         AccountingDetail?        @relation("Detail11", fields: [detail11Id], references: [id], onDelete: Restrict)
-  detail12         AccountingDetail?        @relation("Detail12", fields: [detail12Id], references: [id], onDelete: Restrict)
-  description      String                   @default("") @db.VarChar(2000)
-  debit            Decimal                  @default(0) @db.Decimal(38, 18)
-  credit           Decimal                  @default(0) @db.Decimal(38, 18)
-  currency         String?                  @db.VarChar(3)
-  foreignAmount    Decimal?                 @db.Decimal(38, 18)
-  rate             Decimal?                 @db.Decimal(38, 18)
-  attributes       Json
+  postingGroupLine      AccountingPostingLine?
+  bankStatementRow      FinanceBankStatementRow?
+  fxSnapshotId          String?                  @db.Uuid
+  reportingFxSnapshotId String?                  @db.Uuid
+  reportingFxSnapshot   AccountingFxSnapshot?    @relation("JournalReportingRate", fields: [reportingFxSnapshotId], references: [id], onDelete: Restrict)
+  reportingCurrency     String?                  @db.VarChar(3)
+  reportingRate         Decimal?                 @db.Decimal(38, 18)
+  reportingAmount       Decimal?                 @db.Decimal(38, 18)
+  fxSnapshot            AccountingFxSnapshot?    @relation("JournalTransactionRate", fields: [fxSnapshotId], references: [id], onDelete: Restrict)
+  id                    String                   @id @default(uuid()) @db.Uuid
+  journalId             String                   @db.Uuid
+  journal               AccountingJournal        @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  position              Int
+  accountId             String?                  @db.Uuid
+  account               AccountingAccount?       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  detail4Id             String?                  @db.Uuid
+  detail4               AccountingDetail?        @relation("Detail4", fields: [detail4Id], references: [id], onDelete: Restrict)
+  detail5Id             String?                  @db.Uuid
+  detail5               AccountingDetail?        @relation("Detail5", fields: [detail5Id], references: [id], onDelete: Restrict)
+  detail6Id             String?                  @db.Uuid
+  detail7Id             String?                  @db.Uuid
+  detail8Id             String?                  @db.Uuid
+  detail9Id             String?                  @db.Uuid
+  detail10Id            String?                  @db.Uuid
+  detail11Id            String?                  @db.Uuid
+  detail12Id            String?                  @db.Uuid
+  detail6               AccountingDetail?        @relation("Detail6", fields: [detail6Id], references: [id], onDelete: Restrict)
+  detail7               AccountingDetail?        @relation("Detail7", fields: [detail7Id], references: [id], onDelete: Restrict)
+  detail8               AccountingDetail?        @relation("Detail8", fields: [detail8Id], references: [id], onDelete: Restrict)
+  detail9               AccountingDetail?        @relation("Detail9", fields: [detail9Id], references: [id], onDelete: Restrict)
+  detail10              AccountingDetail?        @relation("Detail10", fields: [detail10Id], references: [id], onDelete: Restrict)
+  detail11              AccountingDetail?        @relation("Detail11", fields: [detail11Id], references: [id], onDelete: Restrict)
+  detail12              AccountingDetail?        @relation("Detail12", fields: [detail12Id], references: [id], onDelete: Restrict)
+  description           String                   @default("") @db.VarChar(2000)
+  debit                 Decimal                  @default(0) @db.Decimal(38, 18)
+  credit                Decimal                  @default(0) @db.Decimal(38, 18)
+  currency              String?                  @db.VarChar(3)
+  foreignAmount         Decimal?                 @db.Decimal(38, 18)
+  rate                  Decimal?                 @db.Decimal(38, 18)
+  attributes            Json
 
   @@unique([journalId, position])
   @@index([accountId])
@@ -8458,8 +8458,8 @@ model AccountingFxSnapshot {
   currencyPolicy  Json?
   referenceRateId String?                  @db.Uuid
   referenceRate   MasterDraftExchangeRate? @relation(fields: [referenceRateId], references: [id], onDelete: Restrict)
-  lines           AccountingJournalLine[] @relation("JournalTransactionRate")
-  reportingLines AccountingJournalLine[] @relation("JournalReportingRate")
+  lines           AccountingJournalLine[]  @relation("JournalTransactionRate")
+  reportingLines  AccountingJournalLine[]  @relation("JournalReportingRate")
 
   @@index([bookId, currency, status])
   @@map("accounting_fx_snapshots")
