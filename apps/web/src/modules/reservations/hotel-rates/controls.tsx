@@ -62,7 +62,7 @@ export function Choice({
   value,
   onChange,
   options,
-  disabled,
+  disabled = false,
 }: {
   label: string;
   value: string;
