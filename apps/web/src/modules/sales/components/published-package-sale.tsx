@@ -4,7 +4,7 @@ import {
   applyCombinedPublishedSale,
   combinedSaleMatchesState,
   defaultCombinedSale,
-  hasCombinedTour,
+  usesPublishedCombinedHotels,
 } from './combined-published-picker';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
@@ -42,7 +42,7 @@ export function PublishedPackageSale({
   const [error, setError] = useState('');
   const [choices, setChoices] = useState<Record<number, string>>({});
   const tourId = state.tour?.id ?? '';
-  const combinedTour = hasCombinedTour(state);
+  const combinedTour = usesPublishedCombinedHotels(state);
   useEffect(() => {
     let alive = true;
     if (!tourId) return;
@@ -311,7 +311,8 @@ export function PublishedPackageSale({
                   index,
                   {
                     roomTypeId: composition.roomTypeId,
-                    roomTypeNameSnapshot: picked.roomTypeName,
+                    roomTypeNameSnapshot:
+                      picked.stays?.[0]?.roomTypeName ?? picked.roomTypeName,
                     roomCategory: undefined,
                     adults: composition.adults,
                     childAges: composition.childAges.map((band) => {

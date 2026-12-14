@@ -3,7 +3,7 @@ import {
   usesRoomDrivenGuests,
   withRoomDrivenGuests,
 } from '../model/contract-guest-stays';
-import { hasCombinedTour } from './combined-published-picker';
+import { usesPublishedCombinedHotels } from './combined-published-picker';
 
 import {
   hotelChildChoices,
@@ -70,6 +70,8 @@ export function ServiceParties({
   const limited =
     state.serviceKinds.includes('FLIGHT') && !usesRoomDrivenGuests(state);
   const party = salesPassengerCounts(state);
+  const showHotel =
+    state.serviceKinds.includes('HOTEL') && !usesPublishedCombinedHotels(state);
   const floatingFlight = salesFloatingFlight(state);
   const partyError = salesRoomPartyError(state);
   const used = roomPartyUsage(rooms, state.hotelChildAssignments);
@@ -293,7 +295,7 @@ export function ServiceParties({
           ))}
         </section>
       )}
-      {state.serviceKinds.includes('HOTEL') && !hasCombinedTour(state) && (
+      {showHotel && (
         <section className="grid gap-3 rounded-xl border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold">هتل و ترکیب هر اتاق</h3>

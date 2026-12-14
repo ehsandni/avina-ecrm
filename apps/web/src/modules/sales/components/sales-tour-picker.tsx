@@ -135,7 +135,8 @@ export function SalesTourPicker({
           ),
           serviceKinds: [
             'FLIGHT',
-            ...(tour.package.hotelIds.length || tour.package.details?.isCombined
+            ...(tour.package.hotelIds.length ||
+            (!state.legacyContract && tour.package.details?.isCombined)
               ? ['HOTEL' as const]
               : []),
             ...(insurance ? ['INSURANCE' as const] : []),

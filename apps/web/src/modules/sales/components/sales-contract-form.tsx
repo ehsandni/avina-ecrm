@@ -29,7 +29,7 @@ import { PaymentDocuments } from './payment-documents';
 import type { SalesContractDetail } from '@nora/contracts';
 import type { TicketOfferV1 } from '@nora/contracts';
 import { PublishedPackageSale } from './published-package-sale';
-import { hasCombinedTour } from './combined-published-picker';
+import { usesPublishedCombinedHotels } from './combined-published-picker';
 import { readPassengerHotelPrices } from '@nora/contracts';
 import { syncHotelChildSelections } from '../model/hotel-child-selection';
 
@@ -2142,7 +2142,7 @@ export function SalesContractForm() {
                   )}
                 {step === 0 &&
                   state.serviceKinds.includes('HOTEL') &&
-                  !hasCombinedTour(state) && (
+                  !usesPublishedCombinedHotels(state) && (
                     <>
                       <HotelStayDates state={state} patchState={patchState} />
                       <AdditionalHotelStays

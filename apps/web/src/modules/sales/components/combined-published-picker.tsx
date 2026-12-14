@@ -12,8 +12,10 @@ import { currencySymbol } from '@/lib/currency-symbol';
 import { Check } from 'lucide-react';
 import { withRoomDrivenGuests } from '../model/contract-guest-stays';
 
-export function hasCombinedTour(state: SalesFormState) {
-  return state.tour?.package?.details?.isCombined === true;
+export function usesPublishedCombinedHotels(state: SalesFormState) {
+  return (
+    !state.legacyContract && state.tour?.package?.details?.isCombined === true
+  );
 }
 
 export function combinedHotelSaleOptions(
@@ -185,6 +187,7 @@ export function applyCombinedPublishedSale(
   return withRoomDrivenGuests({
     ...current,
     packageSaleQuote: undefined,
+    ...(sameCombination ? {} : { hotelChildAssignments: {} }),
     hotel: {
       ...current.hotel,
       hotelId: first.hotelId,
@@ -198,6 +201,7 @@ export function applyCombinedPublishedSale(
       multiHotel: true,
       ...salesHotelRoomSummary(rooms),
       rooms,
+      ...(sameCombination ? {} : { journeys: [] }),
       additionalStays: price.stays.slice(1).map((s) => ({
         hotelId: s.hotelId,
         hotelNameSnapshot: s.hotelName,
