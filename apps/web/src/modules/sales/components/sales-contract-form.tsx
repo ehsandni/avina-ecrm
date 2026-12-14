@@ -389,6 +389,7 @@ export function SalesContractForm() {
   const [submitPhase, setSubmitPhase] = useState('');
   const [createdNumber, setCreatedNumber] = useState('');
   const [savedNumber, setSavedNumber] = useState('');
+  const [savedAsDraft, setSavedAsDraft] = useState(false);
   const [savedId, setSavedId] = useState('');
   const [receiptFiles, setReceiptFiles] = useState<(File | null)[]>([]);
   const [savedContract, setSavedContract] =
@@ -987,7 +988,7 @@ export function SalesContractForm() {
     if (step === 1) return !finalStepError;
     return true;
   })();
-  const submit = async () => {
+  const submit = async (draftOnly = false) => {
     if (step !== salesSteps.length - 1 || busy || submitLock.current) return;
     submitLock.current = true;
     setBusy(true);
@@ -1028,6 +1029,7 @@ export function SalesContractForm() {
         throw Error('قرارداد لغو شده است.');
       setSubmitPhase('confirming');
       if (
+        !draftOnly &&
         (!response.data.reservationStatus ||
           response.data.reservationStatus === 'NOT_SENT') &&
         response.data.status !== 'SENT_TO_RESERVATIONS'
@@ -1043,12 +1045,13 @@ export function SalesContractForm() {
             )
               throw error;
           });
-      setSubmitPhase('sent');
+      setSubmitPhase(draftOnly ? '' : 'sent');
       submission.current = null;
       if (draftStorageKey) {
         globalThis.sessionStorage?.removeItem(draftStorageKey);
         globalThis.sessionStorage?.removeItem(draftStorageKey + ':submission');
       }
+      setSavedAsDraft(draftOnly);
       setSavedNumber(response.data.contractNumber);
       setSavedId(response.data.id);
       setSavedContract(response.data);
@@ -1445,7 +1448,9 @@ export function SalesContractForm() {
           <Check className="size-7" />
         </span>
         <h1 className="mt-4 text-2xl font-black">
-          قرارداد ثبت و برای رزرواسیون صف‌بندی شد
+          {savedAsDraft
+            ? 'پیش‌نویس قرارداد ثبت شد'
+            : 'قرارداد ثبت و برای رزرواسیون صف‌بندی شد'}
         </h1>
         <p className="mt-2 text-muted-foreground">
           شماره قرارداد: <strong dir="ltr">{savedNumber}</strong>
@@ -1475,7 +1480,7 @@ export function SalesContractForm() {
             <ContractOutputButton contractId={savedId} />
           </div>
         )}
-        {state.serviceKinds.includes('FLIGHT') ? (
+        {!savedAsDraft && state.serviceKinds.includes('FLIGHT') ? (
           <div className="mt-5">
             <p className="text-sm text-muted-foreground">
               بلیط مسافر پس از ثبت قرارداد در رزرواسیون آماده است؛ دسترسی فروش
@@ -3097,15 +3102,25 @@ export function SalesContractForm() {
             <ChevronLeft className="size-4" />
           </Button>
         ) : (
-          <Button
-            key="commit-contract"
-            type="button"
-            onClick={() => void submit()}
-            loading={busy}
-            disabled={!canContinue}
-          >
-            ثبت و ارسال به رزرواسیون
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!canContinue || busy}
+              onClick={() => void submit(true)}
+            >
+              ثبت پیش‌نویس
+            </Button>
+            <Button
+              key="commit-contract"
+              type="button"
+              onClick={() => void submit()}
+              loading={busy}
+              disabled={!canContinue}
+            >
+              ثبت و ارسال به رزرواسیون
+            </Button>
+          </div>
         )}
       </div>
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
