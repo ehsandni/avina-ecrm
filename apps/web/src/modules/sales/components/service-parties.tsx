@@ -196,7 +196,8 @@ export function ServiceParties({
               max={salesPassengerCounts(state).total}
               value={salesVisaApplicantCount(state)}
               onChange={(event) => {
-                const count = event.target.valueAsNumber;
+                const count =
+                  event.target.value === '' ? NaN : Number(event.target.value);
                 patch({
                   visaApplicantCount: Number.isSafeInteger(count)
                     ? count

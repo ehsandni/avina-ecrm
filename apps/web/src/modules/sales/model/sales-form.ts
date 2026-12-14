@@ -152,7 +152,7 @@ export interface SalesFormState {
   passengerTransferDirections?: Record<string, SalesTicketDirection[]>;
   passengerHotelPrices?: Record<string, SalesMoney[]>;
   hotelArrivesNextDay?: boolean;
-  visaApplicantCount?: number;
+  visaApplicantCount?: number | undefined;
   childAges?: (number | null)[];
   infantAges?: (number | null)[];
   priceEntryMode?: 'PASSENGER_TOTAL' | 'CONTRACT_TOTAL';

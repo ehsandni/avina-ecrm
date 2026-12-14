@@ -147,7 +147,7 @@ it('changing a room affects that room without changing the flight party', () => 
 it('stores the count without changing the passenger composition', () => {
   const patch = vi.fn();
   renderToStaticMarkup(<ServiceParties {...props} patch={patch} />);
-  fixture.inputs[0]!.onChange({ target: { valueAsNumber: 2 } });
+  fixture.inputs[0]!.onChange({ target: { value: '2' } });
   expect(patch).toHaveBeenCalledWith({ visaApplicantCount: 2 });
 });
 it('changing hotel removes the previous room products', () => {
