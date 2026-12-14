@@ -4,6 +4,10 @@ The mobile shell keeps the active company, notifications and profile in a compac
 
 On phones, the package editor separates editing from preview and export. Hosted mobile templates use existing artwork on demand. A local file dialog supports downloads, image previews, multiple pages and an explicit share action when the device supports the file type. Existing access checks and desktop downloads remain in place. Playwright WebKit with iPhone viewports and touch input covered portrait and landscape layouts, generated PNGs, PDF downloads and simulated file sharing. Physical iOS hardware and the native share sheet remain unverified. This is a Web-only release with no migration.
 
+## New contract step positioning (PC-A, 2026-12-14)
+
+Moving between new sales contract steps resets the viewport to the top of the form page.
+
 ## Contract margin in Finance (PC-A, 2026-12-14)
 
 Finance readers can see registered costs and per-currency contract margin when opening a contract or reviewing document delivery. The same calculation lists missing service purchases and withholds the margin until the costs are complete.
