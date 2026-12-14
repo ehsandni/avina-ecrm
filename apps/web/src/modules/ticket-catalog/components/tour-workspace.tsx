@@ -132,10 +132,12 @@ export function TourWorkspace({
 }) {
   const router = useRouter();
   const permissions = useAccessPermissions();
-  const canManagePeriods = (permissions ?? []).some((permission) =>
-    ['ticket_catalog.manage', 'ticket_catalog.tours.manage'].includes(
-      permission,
-    ),
+  const canManagePeriods = (permissions ?? []).some(
+    (permission) =>
+      ['ticket_catalog.manage', 'ticket_catalog.tours.manage'].includes(
+        permission,
+      ) ||
+      (mode === 'departures' && permission === 'package_pricing.read'),
   );
   const [packages, setPackages] = useState<TourPackageV1[]>([]);
   const [departures, setDepartures] = useState<TourDepartureV1[]>([]);
@@ -215,7 +217,7 @@ export function TourWorkspace({
             page,
             pageSize: 100,
           },
-          mode === 'definition' ? 'tour-definition' : 'ticket-catalog',
+          mode === 'definition' ? 'tour-definition' : 'package-management',
         );
         rows.push(...result.data);
         if (!result.data.length || rows.length >= result.meta.total)
