@@ -41,11 +41,13 @@ function setup(imagePatch = {}) {
     saved = { ...create, id, version: 1, createdAt: new Date('2026-01-01') };
     return saved;
   });
+  const findImageTour = vi.fn(async () => null as { id: string } | null);
   const database = {
     client: {
       tourPackage: {
         findUnique: vi.fn(async () => null),
         upsert,
+        findFirst: findImageTour,
         findMany: vi.fn(async () => [saved]),
       },
     },
@@ -65,11 +67,20 @@ function setup(imagePatch = {}) {
       ...imagePatch,
     },
   }));
-  const documents = { detail } as unknown as DocumentsService;
+  const canAttachTourImage = vi.fn(async () => false);
+  const previewTourImage = vi.fn(async () => ({ mimeType: 'image/png' }));
+  const documents = {
+    detail,
+    canAttachTourImage,
+    previewTourImage,
+  } as unknown as DocumentsService;
   return {
     service: new TourPublicService(database, references, documents),
     upsert,
     detail,
+    canAttachTourImage,
+    previewTourImage,
+    findImageTour,
   };
 }
 describe('tour details persistence boundary', () => {
@@ -220,7 +231,48 @@ describe('tour details persistence boundary', () => {
     ).rejects.toThrow();
     expect(upsert).not.toHaveBeenCalled();
   });
-  it('requires image metadata permission without expanding tour access', async () => {
+  it('attaches a verified upload with tour management permission alone', async () => {
+    const { service, canAttachTourImage, detail } = setup();
+    const manager: AuthenticatedActor = {
+      ...actor,
+      permissions: ['ticket_catalog.tours.manage'],
+    };
+    canAttachTourImage.mockResolvedValue(true);
+    const result = await service.createPackage(
+      { ...input, details: { ...input.details, imageDocumentId: other } },
+      manager,
+      id,
+      'tour-photo',
+    );
+    expect(result.data.details?.imageDocumentId).toBe(other);
+    expect(canAttachTourImage).toHaveBeenCalledWith(other, id, manager, false);
+    expect(detail).not.toHaveBeenCalled();
+  });
+
+  it('only trusts a saved image reference from the authorized branch when previewing', async () => {
+    const { service, previewTourImage, findImageTour } = setup();
+    const manager: AuthenticatedActor = {
+      ...actor,
+      permissions: ['ticket_catalog.tours.manage'],
+    };
+    await expect(
+      service.previewPackageImage(other, other, manager),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(findImageTour).not.toHaveBeenCalled();
+    findImageTour.mockResolvedValue({ id });
+    await service.previewPackageImage(other, id, manager);
+    expect(findImageTour).toHaveBeenCalledWith({
+      where: {
+        branchId: id,
+        archivedAt: null,
+        definition: { path: ['details', 'imageDocumentId'], equals: other },
+      },
+      select: { id: true },
+    });
+    expect(previewTourImage).toHaveBeenCalledWith(other, id, manager, true);
+  });
+
+  it('rejects a general archive image without scoped or metadata access', async () => {
     const { service, upsert } = setup();
     await expect(
       service.createPackage(

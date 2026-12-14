@@ -1,3 +1,7 @@
+## Current hotel rate periods (PC-A, 2026-12-14)
+
+The active directory shows the most recently saved independent pack for each matching stay period. Repeating a save advances the current purchase rate version and preserves earlier batches and unaffected hotels.
+
 ## General accounting base information (PC-D, 2026-12-14)
 
 The General navigation group has nine lists and twelve definition or management entries. Shared currency definitions and dated reference rates feed company-book approval and manual journal selection. Company-specific definitions use the current book. The additive migration is part of this release. Production rollout is separate. Numbering remains backed by Avina's allocation service. Its preview shows the next serial. The owner excluded the lost-number feature. Verification covered 73 PostgreSQL integration cases, 172 focused API cases and 48 web cases.
@@ -177,6 +181,10 @@ The shared charter and floating tour reader consumes self-closing worksheet cell
 ## صدور سند دستی — ۲۰۲۶-۱۲-۰۷
 
 گزینهٔ نشان‌گذاری‌شده در منوی اسناد به «صدور سند دستی» تغییر کرد و از گردش ثبت دستی با نوع سند قابل انتخاب استفاده می‌کند. مشخصات، جدول ردیف‌ها و خلاصهٔ سند در چیدمان فشردهٔ راست‌به‌چپ قرار دارند. دکمهٔ بالای فرم ستون‌های ارزی را نمایش می‌دهد و شمارهٔ سند پس از ذخیره در همین مسیر قابل پیگیری است.
+
+## Tour image permissions (PC-A, 2026-12-14)
+
+Tour managers use branch-scoped image options, upload, attachment validation and preview. Users can attach their own verified image or retain the existing tour attachment. Selecting a tour image does not grant archive or account permissions.
 
 ## Instant tour image upload (PC-A, 2026-12-07)
 
@@ -11399,3 +11407,7 @@ Sales snapshots verified published package fares by passenger and currency, keep
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.
+
+## RESERVATION-DATE-BASIS-1214 / PC-A
+
+The Reservations request queue offers contract and travel dates. A dashboard receipt-date filter falls back to contract date in the queue.

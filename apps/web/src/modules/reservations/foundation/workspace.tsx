@@ -190,7 +190,12 @@ export function ReservationOperationsWorkspace({
   const visibleRows = names.rows;
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
-  const effectiveQuery = reservationWindowQuery(query, now);
+  const effectiveQuery = reservationWindowQuery(
+    section === 'inbox' && query.dateBasis === 'receivedAt'
+      ? { ...query, dateBasis: defaultQuery.dateBasis }
+      : query,
+    now,
+  );
   const result = queryRows(visibleRows, effectiveQuery);
   const metrics = dashboard(result.filteredRows, now);
   if (selectedId === null && result.filteredRows[0])
@@ -636,7 +641,7 @@ export function ReservationOperationsWorkspace({
                     مبنای تاریخ
                     <Select
                       dir="rtl"
-                      value={query.dateBasis}
+                      value={effectiveQuery.dateBasis}
                       onValueChange={(value) =>
                         changeQuery({
                           dateBasis: value as Query['dateBasis'],
@@ -654,9 +659,6 @@ export function ReservationOperationsWorkspace({
                         className="max-h-[var(--radix-select-content-available-height)] overflow-y-auto"
                       >
                         <SelectItem value="createdAt">تاریخ قرارداد</SelectItem>
-                        <SelectItem value="receivedAt">
-                          ورود به رزرواسیون
-                        </SelectItem>
                         <SelectItem value="travelDate">تاریخ سفر</SelectItem>
                       </SelectContent>
                     </Select>

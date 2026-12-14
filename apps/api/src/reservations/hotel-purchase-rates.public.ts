@@ -1,5 +1,6 @@
 import { hotelRoomCapacityCombinations } from '@nora/contracts';
 import { hotelRateBrokerId } from './hotel-rate-broker-reference';
+import { latestHotelRatePeriod } from './latest-hotel-rate-period';
 import {
   BadRequestException,
   Inject,
@@ -64,6 +65,7 @@ export class HotelPurchaseRatesPublicService {
     const predicates = [
       Prisma.sql`p."branchId" IN (${Prisma.join(branchIds.map((id) => Prisma.sql`${id}::uuid`))})`,
       Prisma.sql`p."archivedAt" IS NULL`,
+      latestHotelRatePeriod,
     ];
     if (query.cityId)
       predicates.push(Prisma.sql`p."cityId" = ${query.cityId}::uuid`);
@@ -203,10 +205,23 @@ export class HotelPurchaseRatesPublicService {
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         ...(allMatches ? {} : { take: 200 }),
       });
-    return batches
-      .filter(
-        (batch) => !batch.pack || batch.version === batch.pack.currentVersion,
-      )
+    const current = batches.filter(
+      (batch) => !batch.pack || batch.version === batch.pack.currentVersion,
+    );
+    const ids = [
+      ...new Set(current.flatMap(({ packId }) => (packId ? [packId] : []))),
+    ];
+    const active = ids.length
+      ? await this.database.client.$queryRaw<{ id: string }[]>`
+          SELECT p.id FROM reservation_hotel_rate_packs p
+          WHERE p."branchId" = ${branchId}::uuid AND p."archivedAt" IS NULL
+            AND p.id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+            AND ${latestHotelRatePeriod}
+        `
+      : [];
+    const activeIds = new Set(active.map(({ id }) => id));
+    return current
+      .filter(({ packId }) => !packId || activeIds.has(packId))
       .slice(0, allMatches ? undefined : 100)
       .map((batch) => {
         const checkIn = dateOnly(batch.checkIn);

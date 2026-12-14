@@ -919,6 +919,28 @@ export class DocumentsRepository {
     });
   }
 
+  async isOwnedTourImageVersion(
+    documentId: string,
+    versionId: string,
+    actorUserId: string,
+    branchId: string,
+  ) {
+    return Boolean(
+      await this.database.client.documentAuditEvent.findFirst({
+        where: {
+          documentId,
+          versionId,
+          actorUserId,
+          actorBranchId: branchId,
+          action: 'documents.upload',
+          outcome: AuditOutcome.SUCCESS,
+          reason: 'TOUR_IMAGE_RASTER_REENCODED',
+        },
+        select: { id: true },
+      }),
+    );
+  }
+
   async uploadReferences(input: {
     documentTypeId: string;
     categoryId: string | null;

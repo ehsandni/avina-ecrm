@@ -29,11 +29,11 @@ export class TicketCatalogRequestError extends Error {
   }
 }
 
-async function request<T>(
+async function requestResponse(
   path: string,
   init?: RequestInit,
   retried = false,
-): Promise<T> {
+): Promise<Response> {
   const base = getPublicApiBaseUrl();
   if (!base) throw new Error('نشانی سرور تنظیم نشده است.');
   const response = await localizedFetch(`${base}/ticket-catalog${path}`, {
@@ -47,7 +47,7 @@ async function request<T>(
     !retried &&
     (await refreshAuthenticatedSession(base))
   )
-    return request<T>(path, init, true);
+    return requestResponse(path, init, true);
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       message?: string;
@@ -60,7 +60,11 @@ async function request<T>(
       response.status,
     );
   }
-  return response.json() as Promise<T>;
+  return response;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await requestResponse(path, init)).json() as Promise<T>;
 }
 const post = (body: unknown, branch: string, key: string): RequestInit => ({
   method: 'POST',
@@ -68,6 +72,18 @@ const post = (body: unknown, branch: string, key: string): RequestInit => ({
   body: JSON.stringify(body),
 });
 export const toursApi = {
+  async previewImage(
+    documentId: string,
+    branchId: string,
+    signal: AbortSignal,
+  ) {
+    const response = await requestResponse(
+      `/image/${encodeURIComponent(documentId)}?` +
+        new URLSearchParams({ branchId }),
+      { signal },
+    );
+    return { blob: await response.blob() };
+  },
   manifestTemplates: (search: string, page: number) =>
     request<{ data: { id: string; name: string }[]; hasMore: boolean }>(
       '/offers/manifest-templates?' +

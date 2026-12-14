@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Button, Input } from '@/components/ui';
 import { documentsApi } from '@/modules/documents/api/client';
+import { toursApi } from '../api/tours';
 import { tourImageForm } from '../model/tour-image-upload';
 
 export function TourImageUpload({
@@ -42,8 +43,8 @@ export function TourImageUpload({
     let url = '';
     const source = file
       ? Promise.resolve({ blob: file })
-      : documentId
-        ? documentsApi.preview(documentId, undefined, abort.signal)
+      : documentId && branchId
+        ? toursApi.previewImage(documentId, branchId, abort.signal)
         : Promise.resolve(null);
     void source
       .then((result) => {
@@ -62,13 +63,13 @@ export function TourImageUpload({
       abort.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [file, documentId]);
+  }, [file, documentId, branchId]);
   async function upload(selected: File) {
     setFile(undefined);
     setError('');
     setBusy(true);
     try {
-      const { data: options } = await documentsApi.options();
+      const { data: options } = await documentsApi.tourImageOptions(branchId);
       const form = tourImageForm(selected, branchId, options);
       if (!active.current) return;
       setFile(selected);

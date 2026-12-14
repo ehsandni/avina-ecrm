@@ -3,6 +3,7 @@ import {
   Delete,
   Controller,
   Get,
+  Header,
   Headers,
   Inject,
   Post,
@@ -13,6 +14,7 @@ import {
   DefaultValuePipe,
   ParseBoolPipe,
   Req,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '../iam/auth.guard';
@@ -28,6 +30,32 @@ export class TourController {
   @Get('packages') packages(@Req() req: AuthenticatedRequest) {
     return this.service.packages(req.actor);
   }
+  @Get('image/:documentId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Vary', 'Cookie')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Cross-Origin-Resource-Policy', 'same-origin')
+  @Header(
+    'Content-Security-Policy',
+    "default-src 'none'; img-src 'self' blob:; sandbox",
+  )
+  async previewPackageImage(
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Query('branchId', ParseUUIDPipe) branchId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const file = await this.service.previewPackageImage(
+      documentId,
+      branchId,
+      req.actor,
+    );
+    return new StreamableFile(file.stream, {
+      type: file.mimeType,
+      length: file.sizeBytes,
+      disposition: 'inline',
+    });
+  }
+
   @Get('departures') departures(
     @Req() req: AuthenticatedRequest,
     @Query('management', new DefaultValuePipe(false), new ParseBoolPipe())

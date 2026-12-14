@@ -1,3 +1,7 @@
+## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
+
+Reserve current independent hotel rate pack selection, repeat-save versioning, and their Reservations reads. User authorizes develop merge.
+
 ## GENERAL-BASE-1214 / PC-D
 
 Implemented the General navigation group, shared currency directory and journal picker, book-scoped reference definitions, dated FX adoption and independent book approval. The additive migration was exercised on the isolated accounting test database.
@@ -181,6 +185,10 @@ Reserve the shared tour workbook reader and its synthetic regression on `codex/p
 ## MANUAL-JOURNAL-1207 / PC-D / VERIFIED
 
 Owner-requested manual journal route, navigation, responsive form layout, and focused UI verification. Scope is the journal editor and row presentation in Web.
+
+## TOUR-IMAGE-PERMISSION-1214 / PC-A
+
+Reserve the tour image upload, preview, attachment authorization and focused Documents and Ticket Catalog regressions. Use branch-scoped image access without adding general document permissions.
 
 ## INSTANT-TOUR-IMAGE-1207 / PC-A
 
@@ -14284,3 +14292,7 @@ Reserve Sales contract published rate projection, package pricing validation han
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.
+
+## RESERVATION-DATE-BASIS-1214 / PC-A
+
+Scope: Limit the Reservations request queue to contract and travel date filters.

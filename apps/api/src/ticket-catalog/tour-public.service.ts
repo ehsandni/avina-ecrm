@@ -343,13 +343,50 @@ export class TourPublicService {
     if (!row) throw new NotFoundException('نوبت تور در شعبه مجاز پیدا نشد.');
     return departureView(row);
   }
+  async previewPackageImage(
+    documentId: string,
+    branchId: string,
+    actor: AuthenticatedActor,
+  ) {
+    this.authorize(actor, true, branchId);
+    if (!this.documents) throw new ForbiddenException();
+    const linked = await this.database.client.tourPackage.findFirst({
+      where: {
+        branchId,
+        archivedAt: null,
+        definition: {
+          path: ['details', 'imageDocumentId'],
+          equals: documentId,
+        },
+      },
+      select: { id: true },
+    });
+    return this.documents.previewTourImage(
+      documentId,
+      branchId,
+      actor,
+      Boolean(linked),
+    );
+  }
+
   private async validatePackageReferences(
     input: TourPackageInputV1,
     actor: AuthenticatedActor,
     branchId: string,
+    previousImageId?: string,
   ) {
     await this.references.assertTourReferences(input);
     if (input.details?.imageDocumentId) {
+      const imageId = input.details.imageDocumentId;
+      if (
+        await this.documents?.canAttachTourImage(
+          imageId,
+          branchId,
+          actor,
+          imageId === previousImageId,
+        )
+      )
+        return;
       if (
         !this.documents ||
         !actor.permissions.includes('documents.metadata.read')
@@ -403,7 +440,13 @@ export class TourPublicService {
       throw new ConflictException(
         'نسخه تور تغییر کرده است؛ صفحه را به‌روزرسانی کنید.',
       );
-    await this.validatePackageReferences(input, actor, branchId);
+    const previous = existing.definition as unknown as TourPackageInputV1;
+    await this.validatePackageReferences(
+      input,
+      actor,
+      branchId,
+      previous.details?.imageDocumentId,
+    );
     return this.database.client.$transaction(async (tx) => {
       // Lock the package before checking departures; creation takes the same lock.
       const changed = await tx.tourPackage.updateMany({
@@ -419,7 +462,6 @@ export class TourPublicService {
         throw new ConflictException(
           'تور توسط کاربر دیگری تغییر کرده است؛ صفحه را به‌روزرسانی کنید.',
         );
-      const previous = existing.definition as unknown as TourPackageInputV1;
       const core = (value: TourPackageInputV1) =>
         JSON.stringify([
           value.originId,
