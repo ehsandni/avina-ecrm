@@ -194,6 +194,7 @@ it('saves brokerless packs with real null references and keeps optional input va
   expect(previous).toBeTruthy();
   const createBatch = vi.fn().mockResolvedValue({ id: randomUUID() });
   const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([]),
     reservationHotelRatePack: { create: vi.fn() },
     reservationHotelRateBatch: { create: createBatch },
     auditEvent: { create: vi.fn() },
@@ -230,5 +231,84 @@ it('saves brokerless packs with real null references and keeps optional input va
     brokerId: null,
     registeredBrokerId: null,
     brokerName: '',
+  });
+});
+
+it('advances the selected period for manual and Excel saves without removing other hotels', async () => {
+  const data = input();
+  const hotel = data.rows[0]!;
+  const otherHotel = {
+    ...hotel,
+    hotelId: randomUUID(),
+    id: 'historical-rate',
+    batchId: 'first-batch',
+    brokerName: 'Another broker',
+    hotelName: 'Other hotel',
+    registeredBrokerId: null,
+    roomRates: [],
+  };
+  const id = randomUUID();
+  const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([{ id }]),
+    reservationHotelRatePack: {
+      create: vi.fn(),
+      findFirst: vi.fn().mockResolvedValue({
+        id,
+        currentVersion: 4,
+        versions: [{ version: 4, rows: [hotel, otherHotel] }],
+      }),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+    reservationHotelRateBatch: {
+      create: vi.fn().mockResolvedValue({ id: 'new-batch' }),
+    },
+    auditEvent: { create: vi.fn() },
+  };
+  const service = new HotelRatePacksService(
+    {
+      client: {
+        reservationHotelRateBatch: {
+          findUnique: vi.fn().mockResolvedValue(null),
+        },
+        $transaction: vi.fn(async (run) => run(tx)),
+      },
+    } as unknown as DatabaseService,
+    {
+      cityReference: vi.fn(),
+      hotelRatePackReference: vi.fn().mockResolvedValue({
+        hotelName: 'Updated hotel',
+        brokerName: 'Broker',
+        brokerSource: 'BROKER',
+      }),
+    } as unknown as MasterTravelDirectory,
+  );
+  const revised = { ...data, rows: [{ ...hotel, base: '333.00' }] };
+  expect(
+    await service.create(revised, randomUUID(), actor(data.branchId)),
+  ).toMatchObject({
+    id,
+    version: 5,
+    batchId: 'new-batch',
+  });
+  expect(tx.reservationHotelRatePack.create).not.toHaveBeenCalled();
+  expect(tx.reservationHotelRatePack.updateMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { id, currentVersion: 4, archivedAt: null },
+      data: expect.objectContaining({ currentVersion: 5 }),
+    }),
+  );
+  expect(tx.reservationHotelRateBatch.create).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      version: 5,
+      rows: {
+        create: [
+          expect.objectContaining({
+            hotelId: otherHotel.hotelId,
+            base: '125.00',
+          }),
+          expect.objectContaining({ hotelId: hotel.hotelId, base: '333.00' }),
+        ],
+      },
+    }),
   });
 });

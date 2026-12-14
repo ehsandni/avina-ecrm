@@ -298,3 +298,44 @@ it('excludes exact-stay purchases from a shorter tour while keeping nightly and 
   batch.rows[0]!.roomRates[0]!.occupancyRates = [{ ...rate, exactStay: false }];
   expect((await read('2026-12-24'))[0]?.rows).toHaveLength(1);
 });
+
+it('omits a superseded package even when pricing requested a hotel it used to contain', async () => {
+  const common = {
+    branchId: 'branch-1',
+    checkIn: new Date('2026-10-01'),
+    checkOut: new Date('2026-10-06'),
+    method: 'STAY',
+    currency: 'EUR',
+    createdAt: new Date('2026-09-15'),
+    rows: [],
+  };
+  const findMany = vi.fn().mockResolvedValue([
+    {
+      ...common,
+      id: 'old',
+      packId: 'historical',
+      version: 1,
+      pack: { currentVersion: 1 },
+    },
+    {
+      ...common,
+      id: 'new',
+      packId: 'active',
+      version: 2,
+      pack: { currentVersion: 2 },
+    },
+  ]);
+  const service = new HotelPurchaseRatesPublicService({
+    client: {
+      reservationHotelRateBatch: { findMany },
+      $queryRaw: vi.fn().mockResolvedValue([{ id: 'active' }]),
+    },
+  } as unknown as DatabaseService);
+  const rates = await service.forTour(
+    'branch-1',
+    ['hotel-1'],
+    '2026-10-01',
+    '2026-10-06',
+  );
+  expect(rates.map(({ id }) => id)).toEqual(['new']);
+});

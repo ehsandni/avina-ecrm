@@ -1,3 +1,7 @@
+## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
+
+Reserve current independent hotel rate pack selection, repeat-save versioning, and their Reservations reads. User authorizes develop merge.
+
 ## EXISTING-COMBINED-HOTEL-PACKS-1214 / PC-A
 
 Reserve the existing hotel rate workspace, combined pack listing and editor entry point, and focused regressions. User authorizes develop merge.
