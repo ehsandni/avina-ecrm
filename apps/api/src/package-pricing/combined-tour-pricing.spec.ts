@@ -146,7 +146,7 @@ it('publishes combined per-person totals across four nights and adds airfare by 
   ];
   grid.tour.outbound.destinationId = 'city-0';
   grid.tour.outbound.departureAt = '2026-11-01T10:00:00Z';
-  const batch = registeredCombinedHotelBatch(grid.tour, {
+  const pack = {
     id: 'pack',
     branchId: 'branch',
     version: 1,
@@ -179,7 +179,27 @@ it('publishes combined per-person totals across four nights and adds airfare by 
         },
       ],
     },
+  };
+  const pending = {
+    hotelIds: ['hotel-2', 'hotel-3'],
+    currencyCode: 'EUR',
+    personPrices: { DBL: '20', SNG: '30', 'CHD WB': '14' },
+    hotels: [
+      { name: 'Hotel 2', roomTypeId: 'room-2', roomTypeName: 'Standard' },
+      { name: 'Hotel 3' },
+    ],
+  };
+  expect(
+    registeredCombinedHotelBatch(grid.tour, {
+      ...pack,
+      itinerary: { destinations, rates: [pending] },
+    }),
+  ).toBeUndefined();
+  const batch = registeredCombinedHotelBatch(grid.tour, {
+    ...pack,
+    itinerary: { destinations, rates: [...pack.itinerary.rates, pending] },
   })!;
+  expect(batch.registeredHotelRates?.rates).toHaveLength(5);
   grid.purchaseBatches = [batch];
   const hotelCombinations = registeredCombinedHotelDefinitions(batch).map(
     (definition, index) => ({

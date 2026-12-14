@@ -3259,6 +3259,8 @@
   "انتخاب نقش": "Select role",
   "نام نوع اتاق": "Room type name",
   "افزودن نوع اتاق به هتل": "Add a room type to the hotel",
+  "نوع اتاق مقصد {number}": "Room type at destination {number}",
+  "برای قیمت‌گذاری تور، نوع اتاق را برای {hotels} اضافه کنید.": "Add a room type for {hotels} to price the tour.",
   "نوع اتاق جدید در اطلاعات پایه تعریف و به این هتل وصل می‌شود. بعد می‌توانید ظرفیت و نرخ آن را در همین بسته ثبت کنید.": "The new room type will be created in Master Data and linked to this hotel. Then you can enter its capacity and rate in this pack.",
   "ثبت و اتصال به هتل": "Create and link to hotel",
   "در حال افزودن…": "Adding…",

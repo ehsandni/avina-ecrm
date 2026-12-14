@@ -57,7 +57,12 @@ export interface CombinedRateRowV1 {
 export interface CombinedRateItineraryV1 {
   destinations: (CombinedRateDestinationV1 & { name: string })[];
   rates: (CombinedRateRowV1 & {
-    hotels: { name: string; roomTypeId: string; roomTypeName: string }[];
+    hotels: {
+      name: string;
+      /** A hotel-level purchase rate may be recorded before a room is assigned. */
+      roomTypeId?: string;
+      roomTypeName?: string;
+    }[];
   })[];
 }
 
@@ -70,7 +75,9 @@ export interface CombinedRateItineraryInputV1 {
   checkIn: string;
   currencyCode: string;
   destinations: CombinedRateDestinationV1[];
-  rates: CombinedRateRowV1[];
+  rates: (CombinedRateRowV1 & {
+    roomTypeIdsByHotel?: Record<string, string>;
+  })[];
   /** Additional independent periods sharing the submitted route and prices on creation. */
   additionalStays?: { id: string; checkIn: string }[];
 }

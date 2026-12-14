@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import {
   combinedRateEndDate,
   type CombinedRateItineraryInputV1,
-  type CombinedRateRowV1,
   hotelStayPriceKinds,
   maxCombinedRateStays,
   validCombinedPersonPrices,
@@ -16,10 +15,12 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/form-controls';
 import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { SearchCombobox } from '@/components/ui/search-combobox';
 import { Card } from '@/components/ui/surfaces';
 import { getPublicApiBaseUrl } from '@/lib/environment';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import { browserRandomUuid } from '@/lib/browser-random-uuid';
+import { useUiTranslation } from '@/i18n/locale-context';
 import { listActiveCurrencyReferences } from '@/modules/ticket-catalog/api/references';
 import { rateRequest } from './controls';
 import {
@@ -31,9 +32,12 @@ import {
   useCombinedRateHotels,
 } from './combined-rate-destination';
 import { CombinedRatePackPicker } from './combined-rate-pack-picker';
+import { CombinedRoomTypeDialog } from './combined-room-type-dialog';
+import { registerRoomTypeForHotel } from './room-type-registration';
 const blankDestination = { countryId: '', cityId: '', nights: 1 };
-type RateRow = CombinedRateRowV1 & { key: string; total: string };
-const withKey = (rate: CombinedRateRowV1): RateRow => ({
+type RateInput = CombinedRateItineraryInputV1['rates'][number];
+type RateRow = RateInput & { key: string; total: string };
+const withKey = (rate: RateInput): RateRow => ({
   ...rate,
   total: rate.total ?? '',
   key: browserRandomUuid(),
@@ -41,12 +45,14 @@ const withKey = (rate: CombinedRateRowV1): RateRow => ({
 type Currency = Awaited<
   ReturnType<typeof listActiveCurrencyReferences>
 >[number];
+type RoomType = { id: string; name: string };
 
 export function CombinedHotelRateEditor({
   onBusyChange,
 }: {
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const t = useUiTranslation();
   const [session, setSession] = useState<LoginResponse | null>();
   const [branchId, setBranchId] = useState('');
   const [countries, setCountries] = useState<DestinationChoice[]>([]);
@@ -67,15 +73,35 @@ export function CombinedHotelRateEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [roomTarget, setRoomTarget] = useState<{
+    rowKey: string;
+    hotelId: string;
+    hotelName: string;
+    cityId: string;
+  }>();
+  const [addedRooms, setAddedRooms] = useState<Record<string, RoomType[]>>({});
   const routeKey = destinations.map(({ cityId }) => cityId).join(':');
   const {
     hotels,
     loading: loadingHotels,
     error: hotelError,
   } = useCombinedRateHotels(routeKey);
-  const canWrite =
-    session?.user.permissions.includes('reservations.hotel_purchase.write') ===
-    true;
+  const permissions = session?.user.permissions ?? [];
+  const canWrite = permissions.includes('reservations.hotel_purchase.write');
+  const canAddRoom =
+    canWrite &&
+    permissions.includes('master_data.read') &&
+    permissions.includes('master_data.update');
+  function roomsForHotel(index: number, hotelId: string) {
+    const listed =
+      hotels[index]?.find(({ id }) => id === hotelId)?.roomTypes ?? [];
+    return [
+      ...listed,
+      ...(addedRooms[hotelId] ?? []).filter(
+        ({ id }) => !listed.some((room) => room.id === id),
+      ),
+    ];
+  }
   const hasRoute =
     destinations.every(({ cityId }) => cityId) &&
     new Set(destinations.map(({ cityId }) => cityId)).size ===
@@ -127,9 +153,9 @@ export function CombinedHotelRateEditor({
   }, []);
 
   useEffect(() => {
-    onBusyChange?.(busy || Boolean(picker));
+    onBusyChange?.(busy || Boolean(picker || roomTarget));
     return () => onBusyChange?.(false);
-  }, [busy, picker, onBusyChange]);
+  }, [busy, picker, roomTarget, onBusyChange]);
 
   function reset() {
     setSaved(undefined);
@@ -153,7 +179,14 @@ export function CombinedHotelRateEditor({
       { cityId: pack.secondCityId, nights: 0 },
     ];
     const rates =
-      pack.itinerary?.rates ??
+      pack.itinerary?.rates.map(({ hotels: savedHotels, ...rate }) => ({
+        ...rate,
+        roomTypeIdsByHotel: Object.fromEntries(
+          savedHotels.flatMap(({ roomTypeId }, index) =>
+            roomTypeId ? [[rate.hotelIds[index]!, roomTypeId]] : [],
+          ),
+        ),
+      })) ??
       pack.pairs.map((pair) => ({
         hotelIds: [pair.firstHotelId, pair.secondHotelId],
         total: pair.total,
@@ -179,9 +212,12 @@ export function CombinedHotelRateEditor({
       if (added.length)
         setRows([
           ...existing,
-          ...added.map(({ hotelIds }) =>
+          ...added.map((rate: RateInput) =>
             withKey({
-              hotelIds,
+              hotelIds: rate.hotelIds,
+              ...(rate.roomTypeIdsByHotel
+                ? { roomTypeIdsByHotel: rate.roomTypeIdsByHotel }
+                : {}),
               currencyCode,
               total: '',
               personPrices: {},
@@ -233,9 +269,22 @@ export function CombinedHotelRateEditor({
     if (!canWrite || busy || !branchId) return;
     setError('');
     setNotice('');
-    const rates = rows.map<CombinedRateRowV1>(
-      ({ hotelIds, currencyCode, total, personPrices }) => ({
+    const rates = rows.map<RateInput>(
+      ({
         hotelIds,
+        currencyCode,
+        total,
+        personPrices,
+        roomTypeIdsByHotel,
+      }) => ({
+        hotelIds,
+        roomTypeIdsByHotel: Object.fromEntries(
+          hotelIds.flatMap((id, index) => {
+            const roomId =
+              roomTypeIdsByHotel?.[id] ?? roomsForHotel(index, id)[0]?.id;
+            return roomId ? [[id, roomId]] : [];
+          }),
+        ),
         currencyCode,
         ...(personPrices
           ? {
@@ -310,11 +359,24 @@ export function CombinedHotelRateEditor({
       );
       setSaved({ id: pack.id, version: pack.version });
       setAdditionalStays([]);
-      setNotice(
-        additionalStays.length
-          ? 'نرخ هتل‌ها برای همهٔ بازه‌ها ثبت شد.'
-          : 'نرخ‌های بستهٔ ترکیبی ذخیره شدند.',
-      );
+      const pendingHotels = [
+        ...new Set(
+          pack.itinerary?.rates.flatMap(({ hotels }) =>
+            hotels
+              .filter((hotel) => !hotel.roomTypeId)
+              .map((hotel) => hotel.name),
+          ),
+        ),
+      ];
+      const savedNotice = additionalStays.length
+        ? t('نرخ هتل‌ها برای همهٔ بازه‌ها ثبت شد.')
+        : t('نرخ‌های بستهٔ ترکیبی ذخیره شدند.');
+      const roomNotice = pendingHotels.length
+        ? t(
+            'برای قیمت‌گذاری تور، نوع اتاق را برای {hotels} اضافه کنید.',
+          ).replace('{hotels}', pendingHotels.join('، '))
+        : '';
+      setNotice([savedNotice, roomNotice].filter(Boolean).join(' '));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'عملیات کامل نشد');
     } finally {
@@ -587,7 +649,7 @@ export function CombinedHotelRateEditor({
           </Button>
         </div>
         {rows.map((row, rowIndex) => {
-          const update = (patch: Partial<CombinedRateRowV1>) =>
+          const update = (patch: Partial<RateInput>) =>
             setRows((current) =>
               current.map((item) =>
                 item.key === row.key ? { ...item, ...patch } : item,
@@ -605,34 +667,90 @@ export function CombinedHotelRateEditor({
               <div
                 className={`grid items-end gap-2 ${
                   row.hotelIds.length === 2
-                    ? 'sm:grid-cols-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)]'
+                    ? 'sm:grid-cols-2 lg:grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,1.5fr)]'
                     : 'md:grid-cols-3'
                 }`}
               >
-                {row.hotelIds.map((hotelId, index) => (
-                  <label key={index} className="grid gap-1 text-sm">
-                    هتل مقصد {index + 1}
-                    <NativeSearchSelect
-                      value={hotelId}
-                      onChange={(event) =>
-                        update({
-                          hotelIds: row.hotelIds.map((id, i) =>
-                            i === index ? event.target.value : id,
-                          ),
-                          total: '',
-                          personPrices: {},
-                        })
-                      }
+                {row.hotelIds.map((hotelId, index) => {
+                  const hotel = hotels[index]?.find(({ id }) => id === hotelId);
+                  const rooms = roomsForHotel(index, hotelId);
+                  return (
+                    <div
+                      key={index}
+                      className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-1.5 gap-y-1"
                     >
-                      <option value="">انتخاب هتل</option>
-                      {hotels[index]?.map(({ id, name, englishName }) => (
-                        <option key={id} value={id}>
-                          {englishName || name}
-                        </option>
-                      ))}
-                    </NativeSearchSelect>
-                  </label>
-                ))}
+                      <span className="text-sm">هتل مقصد {index + 1}</span>
+                      <span className="text-xs self-end">نوع اتاق</span>
+                      <NativeSearchSelect
+                        aria-label={`هتل مقصد ${index + 1}`}
+                        value={hotelId}
+                        onChange={(event) =>
+                          update({
+                            hotelIds: row.hotelIds.map((id, i) =>
+                              i === index ? event.target.value : id,
+                            ),
+                            total: '',
+                            personPrices: {},
+                          })
+                        }
+                      >
+                        <option value="">انتخاب هتل</option>
+                        {hotels[index]?.map(({ id, name, englishName }) => (
+                          <option key={id} value={id}>
+                            {englishName || name}
+                          </option>
+                        ))}
+                      </NativeSearchSelect>
+                      <SearchCombobox
+                        label={t('نوع اتاق مقصد {number}').replace(
+                          '{number}',
+                          String(index + 1),
+                        )}
+                        placeholder={hotel ? 'انتخاب نوع اتاق' : 'نوع اتاق'}
+                        value={
+                          row.roomTypeIdsByHotel?.[hotelId] ??
+                          rooms[0]?.id ??
+                          ''
+                        }
+                        options={rooms.map(({ id, name }) => ({
+                          value: id,
+                          label: name,
+                        }))}
+                        className="px-2 pe-6 text-xs"
+                        minDropdownWidth={210}
+                        disabled={disabled || loadingHotels || !hotel}
+                        onValueChange={(id) =>
+                          update({
+                            roomTypeIdsByHotel: {
+                              ...row.roomTypeIdsByHotel,
+                              [hotelId]: id,
+                            },
+                          })
+                        }
+                        footer={
+                          hotel && canAddRoom ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="w-full justify-start"
+                              onClick={() =>
+                                setRoomTarget({
+                                  rowKey: row.key,
+                                  hotelId,
+                                  hotelName: hotel.englishName || hotel.name,
+                                  cityId: destinations[index]!.cityId,
+                                })
+                              }
+                            >
+                              افزودن نوع اتاق
+                            </Button>
+                          ) : undefined
+                        }
+                      />
+                    </div>
+                  );
+                })}
                 <label className="grid gap-1 text-sm">
                   ارز خرید
                   <NativeSearchSelect
@@ -731,6 +849,41 @@ export function CombinedHotelRateEditor({
           </Button>
         </div>
       </form>
+      {roomTarget && (
+        <CombinedRoomTypeDialog
+          hotelName={roomTarget.hotelName}
+          onClose={() => setRoomTarget(undefined)}
+          onSave={async (name) => {
+            const { rowKey, hotelId, cityId } = roomTarget;
+            const room = await registerRoomTypeForHotel({
+              hotelId,
+              cityId,
+              name,
+              permissions: session.user.permissions,
+            });
+            setAddedRooms((current) => ({
+              ...current,
+              [hotelId]: [
+                ...(current[hotelId] ?? []).filter(({ id }) => id !== room.id),
+                room,
+              ],
+            }));
+            setRows((current) =>
+              current.map((row) =>
+                row.key === rowKey && row.hotelIds.includes(hotelId)
+                  ? {
+                      ...row,
+                      roomTypeIdsByHotel: {
+                        ...row.roomTypeIdsByHotel,
+                        [hotelId]: room.id,
+                      },
+                    }
+                  : row,
+              ),
+            );
+          }}
+        />
+      )}
       {picker && (
         <CombinedRatePackPicker
           branchId={branchId}

@@ -6,6 +6,14 @@ Reserve Antalya banner child airfare display, the existing handoff and focused r
 
 Reserve the Reservations combined hotel-rate editor, additive input contract, and atomic multi-range create with focused coverage. User authorizes develop merge.
 
+## COMBINED-HOTEL-ROOM-SELECT-1214 / PC-A
+
+Reserve combined hotel purchase room selection, its additive save input and inline Master Data room registration. Existing room snapshots remain readable. The user authorizes the develop merge.
+
+## COMBINED-HOTEL-RATE-SAVE-1214 / PC-A
+
+Reserve combined hotel purchase save and its pricing projection, the additive shared hotel snapshot and the existing hotel-rate client error handling. A hotel-level rate may be saved while its room is pending; pricing resolves the active room through Master Data before it can quote. No schema or deployment changes. Owner authorizes develop merge.
+
 ## COMBINED-HOTEL-PERSON-STAY-1213 / PC-A
 
 Reserve combined hotel purchase rates, registered package pricing and publication, Total form labels and focused regressions. Use the existing versioned purchase JSON and retain historical two-person totals. User authorizes develop merge and production deployment after checks.
