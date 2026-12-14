@@ -1,3 +1,7 @@
+## Package creation uses charter load (PC-A, 2026-12-14)
+
+Package creation highlights and selects active future company inventory, including legacy flight-load entries. New departures reject floating and API-supplied tickets.
+
 ## Current hotel rate periods (PC-A, 2026-12-14)
 
 The active directory shows the most recently saved independent pack for each matching stay period. Repeating a save advances the current purchase rate version and preserves earlier batches and unaffected hotels.

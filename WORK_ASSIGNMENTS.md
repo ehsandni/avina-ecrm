@@ -1,3 +1,7 @@
+## PACKAGE-CHARTER-LOAD-ONLY-1214 / PC-A
+
+Scope covers charter-only ticket dates and selection in package creation and validation of new tour departures. User authorizes develop merge.
+
 ## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
 
 Reserve current independent hotel rate pack selection, repeat-save versioning, and their Reservations reads. User authorizes develop merge.
