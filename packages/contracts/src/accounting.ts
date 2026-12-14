@@ -336,6 +336,11 @@ export interface AccountingFxSnapshotV1 {
   id: string;
   bookId: string;
   currency: string;
+  currencyPolicy?: {
+    baseDigits: number;
+    foreignDigits: number;
+    rounding: string;
+  } | null;
   rate: string;
   source: string;
   validFrom: string;

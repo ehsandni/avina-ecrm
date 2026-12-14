@@ -1,3 +1,7 @@
+## Manual journal FX (PC-D, 2026-12-14)
+
+Manual entry uses the chart currency flag, approved book rate and dated snapshot precision. Debit and credit totals and balances are boxed separately. The reporting currency is the book base currency.
+
 ## Seat capacity during contract setup (PC-A, 2026-12-14)
 
 The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.
@@ -49,6 +53,10 @@ Use the ERP carrier mark in the correct header position on preview and export. P
 ## Combined hotel package directory (PC-A, 2026-12-14)
 
 Combined and regular hotel packages share the branch directory and city filter. Combined packages are discoverable by any itinerary destination and can be archived without removing pricing references.
+
+## Website payment pages in Sales (PC-A, 2026-12-14)
+
+The website payments table shows the latest 15 transactions with previous and next navigation. The customer contract number filter applies before pagination.
 
 ## Service status page (PC-A, 2026-12-14)
 

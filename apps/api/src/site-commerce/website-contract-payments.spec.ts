@@ -47,7 +47,10 @@ function setup(selection = 'NIYAYESH_SEIR_SAHAR') {
     }),
   );
   const records = new Map();
-  const findMany = vi.fn(async () => [...records.values()]);
+  const findMany = vi.fn(
+    async ({ skip = 0, take }: { skip?: number; take: number }) =>
+      [...records.values()].slice(skip, skip + take),
+  );
   const upsert = vi.fn(async ({ where, create }) => {
     const row = records.get(where.attempt);
     if (row) return row;
@@ -147,6 +150,43 @@ describe('Niyayesh contract payment intake', () => {
         },
       }),
     );
+  });
+
+  it('returns 15 receipts per page and applies the reference filter before paging', async () => {
+    const { service, records, findMany } = setup();
+    for (let receiptNumber = 31; receiptNumber >= 1; receiptNumber--) {
+      records.set(receiptNumber, {
+        receiptNumber: BigInt(receiptNumber),
+        amountRial: new Prisma.Decimal(100),
+      });
+    }
+    const first = await service.list(operator, '', 1);
+    expect(first.data).toHaveLength(15);
+    expect(first.data.at(0)?.receiptNumber).toBe('NSS-P-00000031');
+    expect(first.data.at(-1)?.receiptNumber).toBe('NSS-P-00000017');
+    expect(first.hasNext).toBe(true);
+    const second = await service.list(operator, 'LEGACY-847', 2);
+    expect(second.data.at(0)?.receiptNumber).toBe('NSS-P-00000016');
+    expect(second.data).toHaveLength(15);
+    expect(second.hasNext).toBe(true);
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        skip: 15,
+        take: 16,
+        orderBy: [{ verifiedAt: 'desc' }, { id: 'desc' }],
+        where: {
+          branchId: { in: ['branch'] },
+          contractNumber: { equals: 'LEGACY-847', mode: 'insensitive' },
+        },
+      }),
+    );
+    expect(await service.list(operator, '', 3)).toMatchObject({
+      data: [{ receiptNumber: 'NSS-P-00000001' }],
+      hasNext: false,
+    });
+    await expect(service.list(operator, '', 0)).rejects.toMatchObject({
+      status: 400,
+    });
   });
 
   it.each(['JAHAN_BASTAN', 'GHESATI_RO', 'ALL'])(

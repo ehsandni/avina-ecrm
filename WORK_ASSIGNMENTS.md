@@ -1,3 +1,7 @@
+## MANUAL-JOURNAL-FX-1214 / PC-D
+
+Delivered the manual journal row editor, chart-controlled currency eligibility, exact amount calculation and two-sided totals. Finance consumes the existing optional rounding policy on accounting rate snapshots. No database changes.
+
 ## CONTRACT-SEAT-CAPACITY-1214 / PC-A
 
 Reserve the new Sales contract passenger step and its Ticket Catalog search integration. Add an exact offer filter under the existing actor and branch checks. User authorizes develop merge after validation.
@@ -14328,6 +14332,10 @@ Reserve the status page presentation, client health probe and scoped translation
 ## COMBINED-HOTEL-DIRECTORY-1214 / PC-A
 
 Scope: unified saved hotel package directory and versioned combined package archive. Reserve the additive combined archive migration. Existing pricing references are preserved. Owner authorizes develop merge.
+
+## WEBSITE-PAYMENT-PAGES-1214 / PC-A
+
+Scope: Sales website payment listing UI, optional paginated API query and scoped regression tests. Calls without a page retain the original response and limit during rollout. Owner authorizes develop merge.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 

@@ -124,7 +124,12 @@ describe('prepared accounting screen integration', () => {
     expect(html).toMatch(
       /role="combobox"[^>]*aria-label="نوع سند"[^>]*value="عمومی"/,
     );
-    expect(html).toContain('aria-pressed="false"');
+    expect(html).toMatch(
+      /<button[^>]*disabled[^>]*aria-pressed="false"[^>]*aria-keyshortcuts="Alt\+C"/,
+    );
+    expect(html).toContain('aria-label="مجموع بدهکار"');
+    expect(html).toContain('aria-label="مانده بستانکار"');
+    expect(html).toContain('aria-label="افزودن"');
     expect(html).not.toContain('مبلغ به ارز مبنا');
     const items = accountingNavigationGroups.flatMap((group) =>
       group.sections.flatMap((section) => section.items),

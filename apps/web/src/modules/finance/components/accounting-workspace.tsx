@@ -1733,9 +1733,30 @@ function JournalEditorWorkspace({
   >('main');
   const [printOpen, setPrintOpen] = useState(false);
   const [showCurrencyFields, setShowCurrencyFields] = useState<boolean>();
+  const [selectedFxLine, setSelectedFxLine] = useState(-1);
+  const selectedLine = lines[selectedFxLine];
+  const supportsCurrency = selectedLine
+    ? !!selectedLine.currency ||
+      book.accounts.some(
+        (account) =>
+          account.id === selectedLine.accountId &&
+          account.attributes.multiCurrency === true,
+      )
+    : lines.some((line) => !!line.currency);
   const currencyVisible =
-    showCurrencyFields ?? lines.some((line) => !!line.currency);
-  const toggleCurrency = () => setShowCurrencyFields(!currencyVisible);
+    (showCurrencyFields ?? lines.some((line) => !!line.currency)) &&
+    lines.some(
+      (line) =>
+        !!line.currency ||
+        book.accounts.some(
+          (account) =>
+            account.id === line.accountId &&
+            account.attributes.multiCurrency === true,
+        ),
+    );
+  const toggleCurrency = () => {
+    if (supportsCurrency) setShowCurrencyFields(!currencyVisible);
+  };
   const journalParams = useSearchParams();
   const linkedId = journalParams.get('journalId') ?? '';
   const fixedStatus =
@@ -1992,6 +2013,7 @@ function JournalEditorWorkspace({
                 type="button"
                 size="sm"
                 variant="outline"
+                disabled={!supportsCurrency}
                 aria-pressed={currencyVisible}
                 aria-keyshortcuts="Alt+C"
                 onClick={toggleCurrency}
@@ -2470,6 +2492,7 @@ function JournalEditorWorkspace({
               onChange={setLines}
               readonly={readonly}
               compact={manualEntry}
+              onSelectLine={manualEntry ? setSelectedFxLine : undefined}
               currencyFields={
                 manualEntry
                   ? { visible: currencyVisible, onToggle: toggleCurrency }
