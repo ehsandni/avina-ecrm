@@ -240,10 +240,54 @@ export class CombinedHotelRatePacksService {
         orderBy: [{ checkIn: 'desc' }, { id: 'asc' }],
       },
     );
-    return rows.flatMap((row) => {
-      const itinerary = storedItinerary(row.pairs);
-      return itinerary ? [{ ...summary(row), itinerary }] : [];
-    });
+    const roomLookups = new Map<
+      string,
+      Promise<{ id: string; name: string } | undefined>
+    >();
+    const resolveRoom = (cityId: string, hotelId: string) => {
+      const key = cityId + ':' + hotelId;
+      let lookup = roomLookups.get(key);
+      if (!lookup) {
+        lookup = this.directory
+          .hotelRatePackReference(cityId, hotelId, null)
+          .then((hotel) => hotel.availableRoomTypes[0])
+          .catch((error: unknown) => {
+            if (
+              error instanceof BadRequestException ||
+              error instanceof NotFoundException
+            )
+              return undefined;
+            throw error;
+          });
+        roomLookups.set(key, lookup);
+      }
+      return lookup;
+    };
+    const packs = await Promise.all(
+      rows.map(async (row) => {
+        const itinerary = storedItinerary(row.pairs);
+        if (!itinerary) return null;
+        const rates = await Promise.all(
+          itinerary.rates.map(async (rate) => ({
+            ...rate,
+            hotels: await Promise.all(
+              rate.hotels.map(async (hotel, index) => {
+                if (hotel.roomTypeId && hotel.roomTypeName) return hotel;
+                const room = await resolveRoom(
+                  itinerary.destinations[index]!.cityId,
+                  rate.hotelIds[index]!,
+                );
+                return room
+                  ? { ...hotel, roomTypeId: room.id, roomTypeName: room.name }
+                  : hotel;
+              }),
+            ),
+          })),
+        );
+        return { ...summary(row), itinerary: { ...itinerary, rates } };
+      }),
+    );
+    return packs.filter((pack) => pack !== null);
   }
 
   async save(actor: AuthenticatedActor, raw: unknown) {
@@ -365,14 +409,11 @@ export class CombinedHotelRatePacksService {
             hotels: rate.hotelIds.map((hotelId, index) => {
               const hotel = hotelsByDestination[index]!.get(hotelId)!;
               const room = hotel.availableRoomTypes[0];
-              if (!room)
-                throw new BadRequestException(
-                  'برای هر هتل ترکیب، نوع اتاق فعال تعریف کنید.',
-                );
               return {
                 name: hotel.hotelName,
-                roomTypeId: room.id,
-                roomTypeName: room.name,
+                ...(room
+                  ? { roomTypeId: room.id, roomTypeName: room.name }
+                  : {}),
               };
             }),
           })),

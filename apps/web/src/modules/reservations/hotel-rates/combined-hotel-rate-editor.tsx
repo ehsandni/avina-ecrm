@@ -292,7 +292,20 @@ export function CombinedHotelRateEditor({
         },
       );
       setSaved({ id: pack.id, version: pack.version });
-      setNotice('نرخ‌های بستهٔ ترکیبی ذخیره شدند.');
+      const pendingHotels = [
+        ...new Set(
+          pack.itinerary?.rates.flatMap(({ hotels }) =>
+            hotels
+              .filter((hotel) => !hotel.roomTypeId)
+              .map((hotel) => hotel.name),
+          ),
+        ),
+      ];
+      setNotice(
+        pendingHotels.length
+          ? `نرخ‌های بستهٔ ترکیبی ذخیره شدند. برای استفاده از ترکیب‌های مربوط به ${pendingHotels.join('، ')} در قیمت‌گذاری تور، ابتدا نوع اتاق فعال این هتل‌ها را در اطلاعات پایه مشخص کنید.`
+          : 'نرخ‌های بستهٔ ترکیبی ذخیره شدند.',
+      );
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'عملیات کامل نشد');
     } finally {

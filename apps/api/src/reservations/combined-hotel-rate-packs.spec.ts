@@ -43,8 +43,10 @@ it('allows reusing a hotel in distinct pairs and rejects duplicate pairs, invali
 
 it('stores the total per pair, validates hotels against the correct city and replays saves', async () => {
   let saved: unknown;
+  let pendingRoom = false;
   const table = {
     findFirst: vi.fn(async () => saved),
+    findMany: vi.fn(async () => (saved ? [saved] : [])),
     create: vi.fn(async ({ data }) => {
       saved = {
         ...data,
@@ -68,7 +70,10 @@ it('stores the total per pair, validates hotels against the correct city and rep
     currencyReference: vi.fn(),
     hotelRatePackReference: vi.fn(async (_city, hotelId) => ({
       hotelName: hotelId,
-      availableRoomTypes: [{ id: 'room', name: 'Standard' }],
+      availableRoomTypes:
+        pendingRoom && hotelId === id(7)
+          ? []
+          : [{ id: 'room', name: 'Standard' }],
     })),
   };
   const service = new CombinedHotelRatePacksService(
@@ -105,6 +110,7 @@ it('stores the total per pair, validates hotels against the correct city and rep
   ).rejects.toThrow('wrong city');
   expect(transaction.auditEvent.create).toHaveBeenCalledTimes(1);
 
+  pendingRoom = true;
   const modern = {
     id: id(20),
     branchId: input.branchId,
@@ -138,6 +144,21 @@ it('stores the total per pair, validates hotels against the correct city and rep
   ).rejects.toMatchObject({ status: 400 });
   saved = undefined;
   const updated = await service.save(actor, modern);
+  expect(updated.itinerary?.rates[1]?.hotels[1]).toEqual({ name: id(7) });
+  expect(await service.save(actor, modern)).toEqual(updated);
+  expect(
+    (await service.forPricing(input.branchId, modern.checkIn))[0]?.itinerary
+      .rates[1]?.hotels[1],
+  ).toEqual({ name: id(7) });
+  pendingRoom = false;
+  expect(
+    (await service.forPricing(input.branchId, modern.checkIn))[0]?.itinerary
+      .rates[1]?.hotels[1],
+  ).toEqual({ name: id(7), roomTypeId: 'room', roomTypeName: 'Standard' });
+  expect(
+    (await service.detail(actor, modern.id)).itinerary?.rates[1]?.hotels[1],
+  ).toEqual({ name: id(7) });
+
   expect(updated.itinerary?.rates[1]?.personPrices).toEqual(
     modern.rates[1]?.personPrices,
   );
