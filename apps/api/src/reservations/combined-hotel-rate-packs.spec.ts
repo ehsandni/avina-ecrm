@@ -43,8 +43,10 @@ it('allows reusing a hotel in distinct pairs and rejects duplicate pairs, invali
 
 it('stores the total per pair, validates hotels against the correct city and replays saves', async () => {
   let saved: unknown;
+  let pendingRoom = false;
   const table = {
     findFirst: vi.fn(async () => saved),
+    findMany: vi.fn(async () => (saved ? [saved] : [])),
     create: vi.fn(async ({ data }) => {
       saved = {
         ...data,
@@ -68,7 +70,13 @@ it('stores the total per pair, validates hotels against the correct city and rep
     currencyReference: vi.fn(),
     hotelRatePackReference: vi.fn(async (_city, hotelId) => ({
       hotelName: hotelId,
-      availableRoomTypes: [{ id: 'room', name: 'Standard' }],
+      availableRoomTypes:
+        pendingRoom && hotelId === id(7)
+          ? []
+          : [
+              { id: id(51), name: 'Standard' },
+              ...(hotelId === id(5) ? [{ id: id(52), name: 'Suite' }] : []),
+            ],
     })),
   };
   const service = new CombinedHotelRatePacksService(
@@ -105,6 +113,7 @@ it('stores the total per pair, validates hotels against the correct city and rep
   ).rejects.toThrow('wrong city');
   expect(transaction.auditEvent.create).toHaveBeenCalledTimes(1);
 
+  pendingRoom = true;
   const modern = {
     id: id(20),
     branchId: input.branchId,
@@ -116,7 +125,12 @@ it('stores the total per pair, validates hotels against the correct city and rep
       nights: i + 1,
     })),
     rates: [
-      { hotelIds: [id(5), id(6), id(9)], currencyCode: 'USD', total: '780.25' },
+      {
+        hotelIds: [id(5), id(6), id(9)],
+        roomTypeIdsByHotel: { [id(5)]: id(52) },
+        currencyCode: 'USD',
+        total: '780.25',
+      },
       {
         hotelIds: [id(5), id(7), id(9)],
         currencyCode: 'EUR',
@@ -137,7 +151,31 @@ it('stores the total per pair, validates hotels against the correct city and rep
     }),
   ).rejects.toMatchObject({ status: 400 });
   saved = undefined;
+  await expect(
+    service.save(actor, {
+      ...modern,
+      rates: [{ ...modern.rates[0], roomTypeIdsByHotel: { [id(6)]: id(52) } }],
+    }),
+  ).rejects.toMatchObject({ status: 400 });
   const updated = await service.save(actor, modern);
+  expect(
+    updated.itinerary?.rates[0]?.hotels.map((hotel) => hotel.roomTypeId),
+  ).toEqual([id(52), id(51), id(51)]);
+  expect(updated.itinerary?.rates[1]?.hotels[1]).toEqual({ name: id(7) });
+  expect(await service.save(actor, modern)).toEqual(updated);
+  expect(
+    (await service.forPricing(input.branchId, modern.checkIn))[0]?.itinerary
+      .rates[1]?.hotels[1],
+  ).toEqual({ name: id(7) });
+  pendingRoom = false;
+  expect(
+    (await service.forPricing(input.branchId, modern.checkIn))[0]?.itinerary
+      .rates[1]?.hotels[1],
+  ).toEqual({ name: id(7), roomTypeId: id(51), roomTypeName: 'Standard' });
+  expect(
+    (await service.detail(actor, modern.id)).itinerary?.rates[1]?.hotels[1],
+  ).toEqual({ name: id(7) });
+
   expect(updated.itinerary?.rates[1]?.personPrices).toEqual(
     modern.rates[1]?.personPrices,
   );
@@ -164,6 +202,7 @@ it('creates separate, atomic combined rate periods with the same prices and repl
     rates: [
       {
         hotelIds: [id(5), id(6)],
+        roomTypeIdsByHotel: { [id(5)]: id(52) },
         currencyCode: 'USD',
         personPrices: { DBL: '300' },
       },
@@ -208,7 +247,10 @@ it('creates separate, atomic combined rate periods with the same prices and repl
       currencyReference: vi.fn(),
       hotelRatePackReference: vi.fn(async (_city, hotelId) => ({
         hotelName: hotelId,
-        availableRoomTypes: [{ id: 'room', name: 'Standard' }],
+        availableRoomTypes: [
+          { id: id(51), name: 'Standard' },
+          { id: id(52), name: 'Suite' },
+        ],
       })),
     } as unknown as MasterTravelDirectory,
   );
@@ -246,6 +288,9 @@ it('creates separate, atomic combined rate periods with the same prices and repl
   });
   expect(second.itinerary).toEqual(first.itinerary);
   expect(second.itinerary?.rates[0]?.personPrices).toEqual({ DBL: '300' });
+  expect(
+    second.itinerary?.rates[0]?.hotels.map((hotel) => hotel.roomTypeId),
+  ).toEqual([id(52), id(51)]);
   expect(create).toHaveBeenCalledTimes(2);
   expect(audit).toHaveBeenCalledTimes(2);
 

@@ -33,7 +33,9 @@ export async function rateRequest<T>(
     let message = 'ارتباط برقرار نشد؛ دوباره تلاش کنید.';
     try {
       const body = await response.json();
-      if (typeof body.message === 'string') message = body.message;
+      if (typeof body?.error?.message === 'string')
+        message = body.error.message;
+      else if (typeof body?.message === 'string') message = body.message;
     } catch {
       /* Keep the fallback for non-JSON server errors. */
     }
