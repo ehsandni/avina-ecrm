@@ -286,14 +286,6 @@ function validateExistingPerson(row: PeopleRow, passportIdentity: boolean) {
     throw new Error(
       'ایمیل جدید معتبر وارد کنید؛ حذف تماس از بخش مشتریان انجام می‌شود.',
     );
-  if (
-    values.birthDate &&
-    (!/^\d{4}-\d{2}-\d{2}$/.test(values.birthDate) ||
-      Number.isNaN(Date.parse(values.birthDate)) ||
-      new Date(values.birthDate).toISOString().slice(0, 10) !==
-        values.birthDate)
-  )
-    throw new Error('تاریخ تولد معتبر نیست.');
 }
 export function linkCustomerAsFirst(
   draft: SalesPeopleDraft,
@@ -489,22 +481,36 @@ export function validateSalesPeopleDraft(
   }
   if (draft.mode === 'organization' && !draft.organization)
     throw new Error('مشتری حقوقی / آژانس را انتخاب کنید.');
+  const peopleKeys = [...(draft.mode === 'person' ? ['primary'] : []), ...keys];
+  const today = tehranToday();
+  const birthErrors = peopleKeys.flatMap((key) => {
+    const birthDate = peopleRow(draft, key).values.birthDate;
+    if (!birthDate) return [];
+    const label = peopleRowLabel(key);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
+      Number.isNaN(Date.parse(birthDate)) ||
+      new Date(birthDate).toISOString().slice(0, 10) !== birthDate
+    )
+      return [label + ': تاریخ تولد معتبر نیست.'];
+    if (birthDate > today)
+      return [label + ' (' + birthDate + '): تاریخ تولد نباید در آینده باشد.'];
+    const latestBirthDate = adultBirthDateLimit(state, key);
+    if (latestBirthDate && birthDate > latestBirthDate)
+      return [label + ': سن مسافر بزرگسال باید حداقل ۱۲ سال باشد.'];
+    return [];
+  });
+  if (birthErrors.length) throw new Error(birthErrors.join(' '));
   const international = salesRequiresPassportIdentity(state);
   const ids = new Set<string>(),
     nationalIds = new Set<string>();
-  for (const key of [
-    ...(draft.mode === 'person' ? ['primary'] : []),
-    ...keys,
-  ]) {
+  for (const key of peopleKeys) {
     const row = peopleRow(draft, key);
     const label = peopleRowLabel(key);
     if (row.reviewRequired)
       throw new Error(
         `${label}: نتیجه ثبت قبلی نیازمند بررسی است؛ پرونده موجود را انتخاب کنید.`,
       );
-    const latestBirthDate = adultBirthDateLimit(state, key);
-    if (latestBirthDate && row.values.birthDate > latestBirthDate)
-      throw new Error(label + ': سن مسافر بزرگسال باید حداقل ۱۲ سال باشد.');
     validatePassport(row);
     if (international && key !== 'primary') {
       const v = row.values;
