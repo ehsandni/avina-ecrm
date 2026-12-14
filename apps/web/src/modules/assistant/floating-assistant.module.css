@@ -209,6 +209,21 @@
   margin: 20px;
   font-size: 13px;
 }
+/* Keep the standalone launcher within the space reserved by list pagers.
+   The mobile shell places it inside the bottom navigation instead. */
+@media (max-width: 480px) {
+  .widget {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .widget[dir='ltr'] {
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .launcher {
+    width: 56px;
+    height: 56px;
+  }
+}
 @media screen and (width < 64rem) {
   .widget .panel {
     /* A desktop drag or resize must not strand the chat after rotation. */
