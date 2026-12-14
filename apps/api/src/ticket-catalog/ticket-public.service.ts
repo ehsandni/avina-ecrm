@@ -881,6 +881,7 @@ export class TicketPublicService {
     if (
       !actor.permissions.includes('ticket_catalog.read') &&
       !canSelectForWorkflow(actor, 'sales') &&
+      !canSelectForWorkflow(actor, 'package-management') &&
       !canSelectForWorkflow(actor, 'reservations') &&
       !canSelectForWorkflow(actor, 'tour-definition')
     )
