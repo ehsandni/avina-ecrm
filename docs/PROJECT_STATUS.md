@@ -1,8 +1,3 @@
-## Service status page (PC-A, 2026-12-14)
-
-The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
-
-
 ## Current hotel rate periods (PC-A, 2026-12-14)
 
 The active directory shows the most recently saved independent pack for each matching stay period. Repeating a save advances the current purchase rate version and preserves earlier batches and unaffected hotels.
@@ -14,6 +9,11 @@ Show registered combined hotel packages in the existing packages workspace for t
 ## Antalya and Malaysia poster airline logos (PC-A, 2026-12-14)
 
 Use the ERP carrier mark in the correct header position on preview and export. Preserve its aspect ratio and remove the reference logo for published fares.
+
+## Service status page (PC-A, 2026-12-14)
+
+The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
+
 
 ## Published package sales commission (PC-A, 2026-12-14)
 
@@ -11404,3 +11404,7 @@ Sales snapshots verified published package fares by passenger and currency, keep
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.
+
+## RESERVATION-DATE-BASIS-1214 / PC-A
+
+The Reservations request queue offers contract and travel dates. A dashboard receipt-date filter falls back to contract date in the queue.
