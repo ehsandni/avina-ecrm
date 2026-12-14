@@ -3,9 +3,12 @@ import { Send, Inbox } from 'lucide-react';
 export default function Page() {
   return (
     <section dir="rtl" className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">مکاتبات داخلی</h1>
-        <Link href="/correspondence" className="text-primary underline">
+        <Link
+          href="/correspondence"
+          className="text-primary underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
+        >
           بازگشت به مکاتبات
         </Link>
       </div>

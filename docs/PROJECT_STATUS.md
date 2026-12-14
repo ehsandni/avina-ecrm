@@ -8,6 +8,8 @@ Long room names wrap inside reservation operations. Search fields reserve space 
 
 The shared ticket dialog keeps its close control visible while the passenger list, ticket controls and fitted A4 preview can scroll. The ticket preview in the sales form uses the same fit and zoom controls. Group tests exercise eight passengers and both PDF actions at narrow and landscape sizes.
 
+Mobile reservation dialogs initially focus the dialog so the passenger list stays closed until selected. A synthetic attachment test covers passenger, category, document type, file selection and return focus. Currency actions and fields fit at 320px. Internal mail and assistant guide navigation links have larger touch targets.
+
 ## Manual journal reporting currency — 2026-12-14
 
 Manual vouchers can store an independent reporting currency per eligible line. The selected quote belongs to the voucher book and covers its date. The book amount divided by that quote produces the reporting equivalent; debit, credit and period balances remain denominated in the ledger currency.

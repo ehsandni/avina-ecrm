@@ -1,5 +1,7 @@
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
+PC-A releases the reservation operation dialog focus and regression test, general-base-currency mobile controls, internal correspondence and assistant guide links for integration with #2174. No financial or document processing changes.
+
 Ready for integration. The Sales contract list, selected reservation operations and narrow action layouts now support populated records. No permission, transaction or data changes. The user requests a develop merge and rollout of the mobile corrections.
 
 The responsive review includes reservation passenger details, room assignments and prices, translated mobile column labels and compact sizing in customer entry, ticket dates, dashboard widgets, notes, feedback, accounting tabs and master data filters. Scope is limited to presentation, keyboard navigation and regression checks.

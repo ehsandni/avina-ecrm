@@ -302,6 +302,16 @@ export function ContractActionPanel({
                     {dialogRequest && (
                       <DialogContent
                         dir="rtl"
+                        onOpenAutoFocus={(event) => {
+                          // Focusing the first picker would cover the next field and bring up the phone keyboard.
+                          if (
+                            window.matchMedia('(width < 64rem)').matches &&
+                            event.target instanceof HTMLElement
+                          ) {
+                            event.preventDefault();
+                            event.target.focus({ preventScroll: true });
+                          }
+                        }}
                         className={`${styles.operationDialog} max-h-[92dvh] overflow-y-auto ${['مشاهده', 'دریافت‌ها', 'ویرایش', 'فرم رزواسیون'].includes(action) ? 'sm:max-w-6xl' : 'sm:max-w-3xl'}`}
                       >
                         <DialogTitle className="pe-10">{action}</DialogTitle>

@@ -211,7 +211,7 @@ function CurrencyForm({
   return (
     <form ref={formRef} dir="rtl" className="space-y-3" onSubmit={save}>
       <h2>معرفی ارز</h2>
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Button disabled={!canSave || busy} type="submit">
           ذخیره
         </Button>
@@ -230,7 +230,7 @@ function CurrencyForm({
           فهرست ارز
         </Button>
       </div>
-      <div className="flex gap-2 border-b pb-2">
+      <div className="flex flex-wrap gap-2 border-b pb-2">
         <Button
           type="button"
           variant="outline"
@@ -267,7 +267,7 @@ function CurrencyForm({
           {fields.map(([k, l]) => (
             <label
               key={k}
-              className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2 text-xs"
+              className="grid grid-cols-1 items-center gap-2 text-xs sm:grid-cols-[8rem_minmax(0,1fr)]"
             >
               <span>
                 {l}
@@ -340,7 +340,7 @@ function CurrencyForm({
             </label>
           ))}
           {(needsPostingCode || (record && abbreviation !== record.code)) && (
-            <label className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2 text-xs">
+            <label className="grid grid-cols-1 items-center gap-2 text-xs sm:grid-cols-[8rem_minmax(0,1fr)]">
               کد سه‌حرفی حسابداری
               <Input
                 required

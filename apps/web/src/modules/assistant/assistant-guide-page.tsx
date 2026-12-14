@@ -57,7 +57,10 @@ export function AssistantGuidePage({
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <Link className="block underline" href={topic.href}>
+          <Link
+            className="block underline max-lg:flex max-lg:min-h-11 max-lg:items-center"
+            href={topic.href}
+          >
             باز کردن پنل
           </Link>
           {topic.related.map((ref) => {
@@ -66,7 +69,7 @@ export function AssistantGuidePage({
             const related = assistantGuideSection(domain, id);
             return related && mayOpen(related) ? (
               <Link
-                className="block underline"
+                className="block underline max-lg:flex max-lg:min-h-11 max-lg:items-center"
                 href={related.guideHref}
                 key={ref}
               >

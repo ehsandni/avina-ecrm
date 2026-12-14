@@ -29,7 +29,7 @@ vi.mock('./use-insurance-status', () => ({
 }));
 import { ContractActionPanel, ContractActionContent } from './action-panel';
 import { ReservationOperationsWorkspace } from './workspace';
-import { Dialog } from '@/components/ui/overlays';
+import { Dialog, DialogContent } from '@/components/ui/overlays';
 import type { RequestView } from './model';
 function nodes(tree: ReactNode): ReactElement<Record<string, unknown>>[] {
   if (Array.isArray(tree)) return tree.flatMap(nodes);
@@ -58,6 +58,34 @@ const row = (id: string): RequestView => ({
 beforeEach(() => {
   h.states = [];
   h.index = 0;
+});
+it('focuses the mobile operation dialog without opening the passenger picker and leaves desktop focus alone', () => {
+  const tree = nodes(ContractActionPanel({ request: row('one') }));
+  const files = tree.find(
+    (node) => node.type === Dialog && node.key === 'مدارک',
+  )!;
+  const content = nodes(files).find((node) => node.type === DialogContent)!;
+  const onOpen = content.props.onOpenAutoFocus as (event: Event) => void;
+  const focus = vi.fn();
+  class DialogElement extends EventTarget {
+    focus = focus;
+  }
+  const dialog = new DialogElement();
+  dialog.addEventListener('open', onOpen);
+  const open = () =>
+    dialog.dispatchEvent(new Event('open', { cancelable: true }));
+  let mobile = true;
+  vi.stubGlobal('HTMLElement', DialogElement);
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: mobile }) });
+  try {
+    expect(open()).toBe(false);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    mobile = false;
+    expect(open()).toBe(true);
+    expect(focus).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 it('keeps the opening request and form identity until deliberate close, even if the queue selection changes', () => {
   const first = row('one'),
