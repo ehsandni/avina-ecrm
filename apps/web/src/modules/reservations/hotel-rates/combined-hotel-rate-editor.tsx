@@ -31,7 +31,10 @@ import {
   CombinedRateDestination,
   useCombinedRateHotels,
 } from './combined-rate-destination';
-import { CombinedRatePackPicker } from './combined-rate-pack-picker';
+import {
+  CombinedRatePackList,
+  CombinedRatePackPicker,
+} from './combined-rate-pack-picker';
 import { CombinedRoomTypeDialog } from './combined-room-type-dialog';
 import { registerRoomTypeForHotel } from './room-type-registration';
 const blankDestination = { countryId: '', cityId: '', nights: 1 };
@@ -49,12 +52,17 @@ type RoomType = { id: string; name: string };
 
 export function CombinedHotelRateEditor({
   onBusyChange,
+  existingBranchId,
+  onEditingChange,
 }: {
   onBusyChange?: (busy: boolean) => void;
+  existingBranchId?: string;
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const t = useUiTranslation();
   const [session, setSession] = useState<LoginResponse | null>();
-  const [branchId, setBranchId] = useState('');
+  const [selectedBranchId, setBranchId] = useState('');
+  const branchId = existingBranchId ?? selectedBranchId;
   const [countries, setCountries] = useState<DestinationChoice[]>([]);
   const [currencies, setCurrencies] = useState<readonly Currency[]>([]);
   const [destinations, setDestinations] = useState([
@@ -133,9 +141,11 @@ export function CombinedHotelRateEditor({
         setCountries(destinationOptions);
         setCurrencies(currencyOptions);
         setCurrencyCode(
-          currencyOptions.find((item) => item.code === 'EUR')?.code ??
-            currencyOptions[0]?.code ??
-            '',
+          (current) =>
+            current ||
+            (currencyOptions.find((item) => item.code === 'EUR')?.code ??
+              currencyOptions[0]?.code ??
+              ''),
         );
       } catch (reason) {
         if (!active) return;
@@ -156,6 +166,12 @@ export function CombinedHotelRateEditor({
     onBusyChange?.(busy || Boolean(picker || roomTarget));
     return () => onBusyChange?.(false);
   }, [busy, picker, roomTarget, onBusyChange]);
+
+  const editingExisting = Boolean(existingBranchId && saved);
+  useEffect(() => {
+    onEditingChange?.(editingExisting);
+    return () => onEditingChange?.(false);
+  }, [editingExisting, onEditingChange]);
 
   function reset() {
     setSaved(undefined);
@@ -389,28 +405,62 @@ export function CombinedHotelRateEditor({
   if (!session?.user.permissions.includes('reservations.read'))
     return <p role="alert">{error || 'مجوز مشاهدهٔ رزرواسیون ندارید.'}</p>;
 
+  if (existingBranchId && !saved)
+    return (
+      <CombinedRatePackList
+        branchId={existingBranchId}
+        onSelect={async (id) => {
+          setBusy(true);
+          try {
+            await pickPack(id);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    );
+
   const disabled = busy || !canWrite || !branchId;
   return (
     <Card className="grid gap-4 p-5" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-black">نرخ خرید هتل‌های تور ترکیبی</h2>
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy || !branchId}
-            onClick={() => setPicker('open')}
-          >
-            بسته‌های ترکیبی ثبت‌شده
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled}
-            onClick={reset}
-          >
-            بستهٔ جدید
-          </Button>
+          {existingBranchId ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  !canWrite ||
+                  window.confirm('تغییرات ذخیره‌نشده کنار گذاشته شوند؟')
+                )
+                  reset();
+              }}
+            >
+              بازگشت به بسته‌های ترکیبی
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !branchId}
+                onClick={() => setPicker('open')}
+              >
+                بسته‌های ترکیبی ثبت‌شده
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                onClick={reset}
+              >
+                بستهٔ جدید
+              </Button>
+            </>
+          )}
         </div>
       </div>
       <form className="grid gap-4" onSubmit={(event) => void save(event)}>
@@ -419,7 +469,7 @@ export function CombinedHotelRateEditor({
             شعبه
             <NativeSearchSelect
               value={branchId}
-              disabled={busy}
+              disabled={busy || Boolean(existingBranchId)}
               onChange={(event) => {
                 reset();
                 setBranchId(event.target.value);
