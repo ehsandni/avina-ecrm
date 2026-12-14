@@ -53,14 +53,18 @@ describe('general base accounting screens', () => {
   });
   it('shows only parameters of the selected feature type', () => {
     location.query = 'recordId=text';
-    const records = [
+    const records: AccountingSnapshotV1['configurations'] = [
       {
         id: 'text',
+        bookId: 'book-a',
+        code: 'TEXT',
+        active: true,
+        version: 1,
         kind: 'features',
         title: 'Test',
         attributes: { featureType: 'متنی', length: '20', lengthMode: 'حداکثر' },
       },
-    ] as AccountingSnapshotV1['configurations'];
+    ];
     const html = renderToStaticMarkup(
       <GeneralDefinitions
         kind="features"

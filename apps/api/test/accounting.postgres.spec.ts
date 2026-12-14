@@ -22,6 +22,7 @@ import {
   type AccountingStatementV1,
 } from '@nora/contracts';
 import { AccountingService } from '../src/finance/accounting/accounting.service';
+import { CurrencyRateService } from '../src/master-data/currency-rate.service';
 import { MasterDataService } from '../src/master-data/master-data.service';
 import { MasterDataRepository } from '../src/master-data/master-data.repository';
 
@@ -5213,8 +5214,6 @@ describe.skipIf(!url)('accounting on isolated PostgreSQL', () => {
       rate: '110',
     };
     await expect(command('save-fx', input)).rejects.toThrow();
-    const { CurrencyRateService } =
-      await import('../src/master-data/currency-rate.service');
     await new CurrencyRateService({ client: db } as never).decide(
       reference.data.id,
       reference.data.version,
