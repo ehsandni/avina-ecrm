@@ -1,3 +1,7 @@
+## EXISTING-COMBINED-HOTEL-PACKS-1214 / PC-A
+
+Reserve the existing hotel rate workspace, combined pack listing and editor entry point, and focused regressions. User authorizes develop merge.
+
 ## ANTALYA-MALAYSIA-AIRLINE-LOGOS-1214 / PC-A
 
 Reserve ERP airline lookup, Antalya and Malaysia poster logo placement, workbook gallery logo fields and focused regressions. User authorizes develop merge after validation.

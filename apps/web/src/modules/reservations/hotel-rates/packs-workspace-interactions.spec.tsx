@@ -3,6 +3,10 @@ import type { ReactElement, ReactNode } from 'react';
 import type * as ReactModule from 'react';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { HotelRatePacksWorkspace } from './packs-workspace';
+import { ExistingPacksBrowser } from './existing-packs-browser';
+import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
+import { CombinedRatePackList } from './combined-rate-pack-picker';
+import { Button } from '@/components/ui/button';
 import { PackHotelCopy } from './pack-hotel-copy';
 import styles from './rates.module.css';
 import { OccupancyBulkPanel } from './occupancy-bulk-panel';
@@ -10,6 +14,14 @@ import { ManualHotelPanel, ManualHotelSelector } from './manual-hotel-panel';
 import { buildManualRates, defaultCombinations } from './manual-coefficients';
 
 const savedRequests = vi.hoisted(() => [] as RequestInit[]);
+const combinedRequests = vi.hoisted(() => [] as string[]);
+const combinedFixture = vi.hoisted(() => ({ modern: false }));
+vi.mock('@/i18n/locale-context', () => ({
+  useUiTranslation: () => (text: string) => text,
+}));
+vi.mock('@/modules/ticket-catalog/api/references', () => ({
+  listActiveCurrencyReferences: async () => [{ code: 'EUR', name: 'Euro' }],
+}));
 
 const hooks = vi.hoisted(() => ({
   states: [] as unknown[],
@@ -47,7 +59,10 @@ vi.mock('@/lib/auth-session', () => ({
   refreshAuthenticatedSession: async () => ({
     user: {
       permissions: ['reservations.read', 'reservations.hotel_purchase.write'],
-      branches: [{ id: 'branch', name: 'Synthetic' }],
+      branches: [
+        { id: 'branch', name: 'Synthetic' },
+        { id: 'other-branch', name: 'Other branch' },
+      ],
     },
   }),
 }));
@@ -60,6 +75,55 @@ vi.mock('./controls', async (original) => ({
     ) {
       savedRequests.push(init);
       return { id: 'saved-pack', version: 1, batchId: 'saved-batch' };
+    }
+    if (path.startsWith('/combined-packs')) {
+      combinedRequests.push(path);
+      const legacy = {
+        id: 'legacy-combined',
+        branchId: 'other-branch',
+        firstCityId: 'kuala',
+        firstCityName: 'Kuala Lumpur',
+        secondCityId: 'penang',
+        secondCityName: 'Penang',
+        checkIn: '2027-01-02',
+        checkOut: '2027-01-07',
+        currencyCode: 'EUR',
+        version: 1,
+        pairs: [
+          { firstHotelId: 'hotel', secondHotelId: 'second', total: '234' },
+        ],
+      };
+      const destinations = [
+        { cityId: 'kuala', name: 'Kuala Lumpur', nights: 2 },
+        { cityId: 'penang', name: 'Penang', nights: 2 },
+        { cityId: 'langkawi', name: 'Langkawi', nights: 1 },
+      ];
+      const pack = combinedFixture.modern
+        ? {
+            ...legacy,
+            id: 'modern-combined',
+            destinations,
+            pairs: [],
+            itinerary: {
+              destinations,
+              rates: [
+                {
+                  hotelIds: ['hotel', 'second', 'hotel'],
+                  currencyCode: 'EUR',
+                  personPrices: { DBL: '345' },
+                  hotels: [
+                    { name: 'First Hotel', roomTypeId: 'room' },
+                    { name: 'Second Hotel', roomTypeId: 'sea' },
+                    { name: 'Third Hotel', roomTypeId: 'room' },
+                  ],
+                },
+              ],
+            },
+          }
+        : legacy;
+      return path.startsWith('/combined-packs?')
+        ? { data: [pack], hasMore: false }
+        : pack;
     }
     const kind = new URL(path, 'http://test').searchParams.get('kind');
     const data =
@@ -126,6 +190,7 @@ beforeEach(() => {
   hooks.refs = [];
   hooks.deps = [];
   hooks.effects = [];
+  combinedRequests.length = 0;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -226,6 +291,101 @@ it('opens the existing-pack directory without starting an empty draft', async ()
     tree.some((n) => n.props['aria-label'] === 'ویرایش دستی بستهٔ نرخ'),
   ).toBe(false);
 });
+it('shows regular and combined packages for the selected branch', async () => {
+  initialMode = 'existing';
+  const tree = await settle();
+  expect(
+    tree.find((item) => item.type === ExistingPacksBrowser)?.props.branchId,
+  ).toBe('branch');
+  expect(
+    tree.find((item) => item.type === CombinedHotelRateEditor)?.props
+      .existingBranchId,
+  ).toBe('branch');
+  const branch = tree.find(
+    (item) => item.props.label === 'شعبهٔ جدول نرخ هتل',
+  )!;
+  (branch.props.onChange as (value: string) => void)('other-branch');
+  const after = await settle();
+  expect(
+    after.find((item) => item.type === CombinedHotelRateEditor)?.props
+      .existingBranchId,
+  ).toBe('other-branch');
+});
+
+it.each([
+  {
+    id: 'legacy-combined',
+    route: 'Kuala Lumpur / Penang',
+    amount: '234',
+    modern: false,
+  },
+  {
+    id: 'modern-combined',
+    route: 'Kuala Lumpur / Penang / Langkawi',
+    amount: '345',
+    modern: true,
+  },
+])(
+  'lists and opens registered package $id',
+  async ({ id, route, amount, modern }) => {
+    combinedFixture.modern = modern;
+    function renderComponent(component: () => ReactNode) {
+      hooks.stateIndex = hooks.refIndex = hooks.effectIndex = 0;
+      const tree = component();
+      hooks.effects.splice(0).forEach((effect) => effect());
+      return nodes(tree);
+    }
+
+    const editor = () =>
+      renderComponent(() =>
+        CombinedHotelRateEditor({ existingBranchId: 'other-branch' }),
+      );
+    editor();
+    await vi.advanceTimersByTimeAsync(0);
+    const props = editor().find((item) => item.type === CombinedRatePackList)
+      ?.props as Parameters<typeof CombinedRatePackList>[0] | undefined;
+    expect(props?.branchId).toBe('other-branch');
+
+    const editorState = { ...hooks };
+    Object.assign(hooks, { states: [], refs: [], deps: [], effects: [] });
+    let selectedId = '';
+    const list = () =>
+      renderComponent(() =>
+        CombinedRatePackList({
+          ...props!,
+          onSelect: async (id) => {
+            selectedId = id;
+          },
+        }),
+      );
+    list();
+    await vi.advanceTimersByTimeAsync(0);
+    const card = list().find(
+      (item) =>
+        item.type === Button &&
+        nodes(item.props.children as ReactNode).some(
+          ({ props }) => props.children === route,
+        ),
+    );
+    expect(combinedRequests).toEqual([
+      '/combined-packs?branchId=other-branch&page=1',
+    ]);
+    expect(card).toBeDefined();
+    const open = card!.props.onClick as () => Promise<void>;
+    await open();
+    expect(selectedId).toBe(id);
+    Object.assign(hooks, editorState);
+    await props!.onSelect(selectedId);
+    expect(combinedRequests[1]).toBe('/combined-packs/' + id);
+    expect(
+      editor().some(
+        (item) => item.props.children === 'ذخیرهٔ نرخ بستهٔ ترکیبی',
+      ),
+    ).toBe(true);
+    expect(editor().some((item) => item.props.value === amount)).toBe(true);
+  },
+);
+
 it('opens Excel import directly from its hub card', async () => {
   initialMode = 'excel';
   const tree = await settle();

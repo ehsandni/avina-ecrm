@@ -20,6 +20,7 @@ import {
 } from './pack-destinations';
 import { Choice, rateRequest, type Option } from './controls';
 import { ExistingPacksBrowser } from './existing-packs-browser';
+import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
 import { HotelPeriodsPanel } from './hotel-periods-panel';
 import { kinds, type Factors } from './model';
 import styles from './rates.module.css';
@@ -278,6 +279,8 @@ export function HotelRatePacksWorkspace({
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
   const [browserLocked, setBrowserLocked] = useState(false);
+  const [combinedBusy, setCombinedBusy] = useState(false);
+  const [combinedEditing, setCombinedEditing] = useState(false);
   const [feedback, setFeedback] = useState({ text: '', afterSave: false });
   const setMessage = (text: string) => setFeedback({ text, afterSave: false });
   const [importDirty, setImportDirty] = useState(false);
@@ -290,9 +293,9 @@ export function HotelRatePacksWorkspace({
   >([]);
 
   useEffect(() => {
-    onBusyChange?.(busy || opening);
+    onBusyChange?.(busy || opening || combinedBusy);
     return () => onBusyChange?.(false);
-  }, [busy, opening, onBusyChange]);
+  }, [busy, opening, combinedBusy, onBusyChange]);
 
   useEffect(() => {
     if (editorMode === 'list') return;
@@ -543,7 +546,8 @@ export function HotelRatePacksWorkspace({
     pending.current = null;
   }
   function switchBranch(value: string) {
-    if (busy || opening || value === branch) return;
+    if (busy || opening || combinedBusy || combinedEditing || value === branch)
+      return;
     if (
       (selected.length || importDirty) &&
       !window.confirm('تغییرات ذخیره‌نشده کنار گذاشته شوند؟')
@@ -1013,6 +1017,7 @@ export function HotelRatePacksWorkspace({
           شعبه
           <Choice
             label="شعبهٔ جدول نرخ هتل"
+            disabled={combinedBusy || combinedEditing}
             value={branch}
             onChange={switchBranch}
             options={session.user.branches.map((item) => ({
@@ -1407,6 +1412,17 @@ export function HotelRatePacksWorkspace({
         <p role="alert">
           مجوز ثبت نرخ خرید ندارید؛ مشاهدهٔ بسته‌ها در دسترس است.
         </p>
+      )}
+      {initialMode === 'existing' && branch && (
+        <details className={styles.savedPackages} open>
+          <summary>بسته‌های ترکیبی ثبت‌شده</summary>
+          <CombinedHotelRateEditor
+            key={branch}
+            existingBranchId={branch}
+            onBusyChange={setCombinedBusy}
+            onEditingChange={setCombinedEditing}
+          />
+        </details>
       )}
       {(initialMode === 'existing' ||
         (initialMode === 'excel' && revision > 0)) && (

@@ -1,3 +1,7 @@
+## Existing combined hotel packages (PC-A, 2026-12-14)
+
+Show registered combined hotel packages in the existing packages workspace for the selected branch. A package opens in the existing combined editor.
+
 ## Antalya and Malaysia poster airline logos (PC-A, 2026-12-14)
 
 Use the ERP carrier mark in the correct header position on preview and export. Preserve its aspect ratio and remove the reference logo for published fares.
