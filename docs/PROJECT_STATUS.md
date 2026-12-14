@@ -1,3 +1,7 @@
+## Service status page (PC-A, 2026-12-14)
+
+The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
+
 ## Existing combined hotel packages (PC-A, 2026-12-14)
 
 Show registered combined hotel packages in the existing packages workspace for the selected branch. A package opens in the existing combined editor.
