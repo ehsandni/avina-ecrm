@@ -11436,3 +11436,7 @@ Package pricing prioritizes the rate that covers more tour nights and prices the
 ## RESERVATION-DATE-BASIS-1214 / PC-A
 
 The Reservations request queue offers contract and travel dates. A dashboard receipt-date filter falls back to contract date in the queue.
+
+## ARCHIVE-FLIGHT-DELETED-TOUR-1214 / PC-A
+
+Archiving a flight offer ignores references from deleted departures. Existing holds and references from non-deleted departures still block archive.
