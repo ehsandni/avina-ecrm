@@ -1023,6 +1023,7 @@ export function SalesContractForm() {
         payload,
         draftStorageKey,
         submission,
+        !draftOnly,
       );
       setCreatedNumber(response.data.contractNumber);
       if (response.data.status === 'CANCELLED')
@@ -1045,13 +1046,14 @@ export function SalesContractForm() {
             )
               throw error;
           });
-      setSubmitPhase(draftOnly ? '' : 'sent');
+      const isDraft = draftOnly && response.data.status === 'DRAFT';
+      setSubmitPhase(isDraft ? '' : 'sent');
       submission.current = null;
       if (draftStorageKey) {
         globalThis.sessionStorage?.removeItem(draftStorageKey);
         globalThis.sessionStorage?.removeItem(draftStorageKey + ':submission');
       }
-      setSavedAsDraft(draftOnly);
+      setSavedAsDraft(isDraft);
       setSavedNumber(response.data.contractNumber);
       setSavedId(response.data.id);
       setSavedContract(response.data);

@@ -9,10 +9,7 @@ const fixture = vi.hoisted(() => ({
   flight: true,
   returnOnly: false,
   emptyStateCount: 0,
-  effects: [] as {
-    run: () => void | (() => void);
-    dependencies?: React.DependencyList | undefined;
-  }[],
+  prefetchEffect: null as React.EffectCallback | null,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/lib/environment', () => ({
@@ -21,9 +18,17 @@ vi.mock('@/lib/environment', () => ({
 vi.mock('react', async (original) => ({
   ...(await original<typeof React>()),
   useEffect: (
-    run: () => void | (() => void),
+    effect: React.EffectCallback,
     dependencies?: React.DependencyList,
-  ) => fixture.effects.push({ run, dependencies }),
+  ) => {
+    const [query, ready] = dependencies ?? [];
+    if (
+      typeof query === 'string' &&
+      query.startsWith('{"originId":') &&
+      typeof ready === 'boolean'
+    )
+      fixture.prefetchEffect ??= effect;
+  },
   useState: (initial: unknown) => {
     let value =
       typeof initial === 'function' ? (initial as () => unknown)() : initial;
@@ -58,17 +63,9 @@ vi.mock('@/components/ui/date-picker', () => ({
     </button>
   ),
 }));
-function startPrefetch() {
-  const prefetch = fixture.effects.find(({ dependencies }) => {
-    const key = dependencies?.[0];
-    return typeof key === 'string' && key.includes('"page":1');
-  });
-  expect(prefetch).toBeDefined();
-  return prefetch!.run();
-}
 const fetcher = vi.fn();
 beforeEach(() => {
-  fixture.effects = [];
+  fixture.prefetchEffect = null;
   fixture.emptyStateCount = 0;
   fixture.route = fixture.dates = fixture.flight = true;
   fixture.returnOnly = false;
@@ -89,7 +86,7 @@ it('automatically starts first-page tickets for selected dates and aborts obsole
   expect(html).toContain('تعداد مسافران');
   expect(html).toContain('تاریخ بلیط رفت');
   expect(html).not.toContain('جست‌وجوی بلیط‌ها');
-  const cleanup = startPrefetch();
+  const cleanup = fixture.prefetchEffect!();
   await vi.runAllTimersAsync();
   expect(fetcher).toHaveBeenCalledTimes(1);
   const params = new URL(fetcher.mock.calls[0]![0]).searchParams;
@@ -104,7 +101,7 @@ it.each(['route', 'dates', 'flight'] as const)(
   async (key) => {
     fixture[key] = false;
     renderToStaticMarkup(<SalesContractForm />);
-    const cleanup = startPrefetch();
+    const cleanup = fixture.prefetchEffect!();
     await vi.runAllTimersAsync();
     expect(fetcher).not.toHaveBeenCalled();
     cleanup?.();
@@ -114,7 +111,7 @@ it.each(['route', 'dates', 'flight'] as const)(
 it('does not preload forward-route offers for a return-only contract', async () => {
   fixture.returnOnly = true;
   renderToStaticMarkup(<SalesContractForm />);
-  const cleanup = startPrefetch();
+  const cleanup = fixture.prefetchEffect!();
   await vi.runAllTimersAsync();
   expect(fetcher).not.toHaveBeenCalled();
   cleanup?.();
