@@ -363,6 +363,23 @@ export function contractPrintHtml(
     c.servicesDetail.every(
       (s) => s.metadata?.contractPackagePricingVersion === 1,
     );
+  const publishedPackage = c.servicesDetail.find(
+    (service) => service.metadata?.packagePublishedSale,
+  );
+  const publishedFares = (() => {
+    const snapshot = publishedPackage?.metadata?.publishedPassengerFaresV1;
+    if (typeof snapshot !== 'string') return {};
+    try {
+      return (
+        (JSON.parse(snapshot) as Record<
+          string,
+          { currencyCode: string; amount: string }[]
+        > | null) ?? {}
+      );
+    } catch {
+      return {};
+    }
+  })();
   const servicePriceFallback =
     !totalPrices && !completePrices && !contractPackagePricing;
   const flightPrices = servicePriceFallback
@@ -375,6 +392,7 @@ export function contractPrintHtml(
   // Explicit passenger prices always retain their saved allocation.
   const firstPassengerTotals =
     contractPackagePricing &&
+    !publishedPackage &&
     !totalPrices &&
     c.passengersDetail.every((p) => !p.agreedPrices?.length)
       ? c.balances.map(({ currencyCode, amount }) => ({ currencyCode, amount }))
@@ -410,6 +428,7 @@ export function contractPrintHtml(
           : '—';
       };
       const prices =
+        publishedFares[p.customerId] ??
         totalPrices?.[p.customerId] ??
         (p.agreedPrices?.length
           ? p.agreedPrices
