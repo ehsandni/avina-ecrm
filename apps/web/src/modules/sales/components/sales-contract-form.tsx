@@ -721,6 +721,10 @@ export function SalesContractForm() {
     ? state
     : hotelOccupancySaleDefaults(state, occupancyRoom, hotelRoomRates);
   const passengerCounts = salesPassengerCounts(state);
+  const visaOnly =
+    state.serviceKinds.length === 1 &&
+    state.serviceKinds.includes('VISA') &&
+    !state.additionalServices?.length;
   const hotelCapacityError = salesHotelCapacityError(state, hotelRoomRates);
   const hotelStepError = state.serviceKinds.includes('HOTEL')
     ? salesHotelValidationError(state) || hotelCapacityError
@@ -963,12 +967,14 @@ export function SalesContractForm() {
       if (
         (!response.data.reservationStatus ||
           response.data.reservationStatus === 'NOT_SENT') &&
-        response.data.status !== 'SENT_TO_RESERVATIONS'
+        response.data.status !== 'SENT_TO_RESERVATIONS' &&
+        !(visaOnly && response.data.status === 'CONFIRMED')
       )
         await salesApi
           .confirm(response.data.id, response.data.version)
           .catch(async (error: unknown) => {
             const fresh = await salesApi.detail(response.data.id);
+            if (visaOnly && fresh.data.status === 'CONFIRMED') return;
             if (
               !fresh.data.reservationStatus ||
               fresh.data.reservationStatus === 'NOT_SENT' ||
@@ -2925,7 +2931,7 @@ export function SalesContractForm() {
             loading={busy}
             disabled={!canContinue}
           >
-            ثبت و ارسال به رزرواسیون
+            {visaOnly ? 'ثبت قرارداد' : 'ثبت و ارسال به رزرواسیون'}
           </Button>
         )}
       </div>
