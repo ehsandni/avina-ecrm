@@ -1,3 +1,4 @@
+import { isContractVisaCount } from './reservation-snapshot.public';
 import { legacyRowPriceTotals } from '@nora/contracts';
 import { readHotelJourneys, validateHotelJourneys } from '@nora/contracts';
 import { ticketCalendarDate } from '@nora/contracts';
@@ -299,7 +300,11 @@ export function validateSalesContract(
       'SALES_CONTRACT_INCOMPLETE',
       'خدمت، مسافر و جزء قیمت الزامی است.',
     );
-  const serviceKeys = new Set(input.services.map(({ clientKey }) => clientKey));
+  const serviceKeys = new Set(
+    input.services
+      .filter((service) => !isContractVisaCount(service))
+      .map(({ clientKey }) => clientKey),
+  );
   if (
     input.services.some((item) => item.kind === 'FLIGHT') &&
     input.services.some((item) => item.kind === 'BUS' || item.kind === 'TRAIN')
@@ -308,7 +313,10 @@ export function validateSalesContract(
       'SALES_SERVICE_INVALID',
       'پرواز با قطار یا اتوبوس هم‌زمان قابل انتخاب نیست.',
     );
-  if (serviceKeys.size !== input.services.length)
+  if (
+    new Set(input.services.map(({ clientKey }) => clientKey)).size !==
+    input.services.length
+  )
     throw new SalesDomainError(
       'SALES_SERVICE_DUPLICATE',
       'کلید خدمت باید یکتا باشد.',
@@ -479,7 +487,7 @@ export function validateSalesContract(
         'نوع اقامت باید با سن مسافر و تخصیص هتل مطابقت داشته باشد.',
       );
     if (
-      !passenger.serviceClientKeys.length ||
+      (!passenger.serviceClientKeys.length && serviceKeys.size > 0) ||
       passenger.serviceClientKeys.some((key) => !serviceKeys.has(key))
     )
       throw new SalesDomainError(
@@ -559,6 +567,24 @@ export function validateSalesContract(
       'تعداد یا مسیر بلیت‌ها با قرارداد سازگار نیست.',
     );
   for (const service of input.services) {
+    if (isContractVisaCount(service)) {
+      const count = service.metadata?.applicantCount;
+      const party = legacyParties?.[service.clientKey];
+      const total = party
+        ? party.adults + party.children + party.infants
+        : input.passengers.length;
+      if (
+        typeof count !== 'number' ||
+        !Number.isSafeInteger(count) ||
+        count < 1 ||
+        count > total
+      )
+        throw new SalesDomainError(
+          'SALES_SERVICE_INVALID',
+          'تعداد متقاضیان ویزا معتبر نیست.',
+        );
+      continue;
+    }
     if (
       service.kind === 'VISA' &&
       service.metadata?.applicantAdults !== undefined

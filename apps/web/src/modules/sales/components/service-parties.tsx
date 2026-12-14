@@ -31,6 +31,7 @@ import type { SalesFormState } from '../model/sales-form';
 import {
   salesFloatingFlight,
   salesPassengerCounts,
+  salesVisaApplicantCount,
   salesTravelDate,
 } from '../model/sales-form';
 export function ServiceParties({
@@ -176,123 +177,35 @@ export function ServiceParties({
         : {}),
       ...(!state.serviceKinds.some((k) => k === 'FLIGHT' || k === 'TRANSFER')
         ? {
-            passengerComposition: {
-              ...composition,
-              adults: Math.max(
-                composition.adults,
-                state.serviceKinds.includes('VISA')
-                  ? (state.visaComposition?.adults ?? 0)
-                  : 0,
-              ),
-              children: Math.max(
-                composition.children,
-                state.serviceKinds.includes('VISA')
-                  ? (state.visaComposition?.children ?? 0)
-                  : 0,
-              ),
-            },
+            passengerComposition: composition,
             childAges: ages.filter((a) => a !== null && a >= 2 && a < 12),
             infantAges: ages.filter((a) => a !== null && a < 2),
           }
         : {}),
     });
   };
-  const visa = state.visaComposition ?? {
-    adults: salesPassengerCounts(state).adults,
-    children: salesPassengerCounts(state).children,
-  };
-  const changeVisa = (next: typeof visa) =>
-    patch({
-      visaComposition: next,
-      visaApplicantIds: [],
-      visaChildAges: Array.from(
-        { length: next.children },
-        (_, i) => state.visaChildAges?.[i] ?? null,
-      ),
-      ...(!state.serviceKinds.some((k) => ['FLIGHT', 'TRANSFER'].includes(k))
-        ? {
-            passengerComposition: {
-              adults: Math.max(
-                next.adults,
-                state.serviceKinds.includes('HOTEL')
-                  ? rooms.reduce(
-                      (n, r) =>
-                        n +
-                        r.adults +
-                        r.childAges.filter((a) => a !== null && a >= 12).length,
-                      0,
-                    )
-                  : 0,
-              ),
-              children: Math.max(
-                next.children,
-                state.serviceKinds.includes('HOTEL')
-                  ? rooms
-                      .flatMap((r) => r.childAges)
-                      .filter((a) => a !== null && a >= 2 && a < 12).length
-                  : 0,
-              ),
-              infants: state.serviceKinds.includes('HOTEL')
-                ? rooms
-                    .flatMap((r) => r.childAges)
-                    .filter((a) => a !== null && a < 2).length
-                : 0,
-            },
-          }
-        : {}),
-    });
   return (
     <div className="mt-4 grid gap-4">
       {state.serviceKinds.includes('VISA') && (
         <section className="rounded-xl border p-4">
-          <h3 className="font-bold">متقاضیان ویزا</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(['adults', 'children'] as const).map((k) => (
-              <label key={k}>
-                {k === 'adults' ? 'بزرگسال ویزا' : 'کودک ویزا'}
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={visa[k]}
-                  onChange={(e) =>
-                    changeVisa({
-                      ...visa,
-                      [k]: Math.max(
-                        0,
-                        Math.min(100, Number(e.target.value) || 0),
-                      ),
-                    })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          {Array.from({ length: visa.children }, (_, i) => (
-            <label key={i}>
-              سن کودک ویزا {i + 1}
-              <Input
-                type="number"
-                min={2}
-                max={11}
-                value={state.visaChildAges?.[i] ?? ''}
-                onChange={(e) =>
-                  patch({
-                    visaComposition: visa,
-                    visaChildAges: Array.from(
-                      { length: visa.children },
-                      (_, j) =>
-                        i === j
-                          ? e.target.value === ''
-                            ? null
-                            : Number(e.target.value)
-                          : (state.visaChildAges?.[j] ?? null),
-                    ),
-                  })
-                }
-              />
-            </label>
-          ))}
+          <label className="grid gap-1">
+            تعداد متقاضیان ویزا
+            <Input
+              type="number"
+              min={1}
+              max={salesPassengerCounts(state).total}
+              value={salesVisaApplicantCount(state)}
+              onChange={(event) => {
+                const count =
+                  event.target.value === '' ? NaN : Number(event.target.value);
+                patch({
+                  visaApplicantCount: Number.isSafeInteger(count)
+                    ? count
+                    : undefined,
+                });
+              }}
+            />
+          </label>
         </section>
       )}
       {showHotel && (

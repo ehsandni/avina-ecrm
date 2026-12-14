@@ -146,6 +146,7 @@ import {
   salesFlightSeats,
   salesPassengerAgeLabel,
   salesPassengerCounts,
+  salesVisaApplicantCount,
   salesHotelGuestIds,
   salesHotelCapacityError,
   salesHotelOccupancyQuote,
@@ -531,9 +532,6 @@ export function SalesContractForm() {
                           guestCustomerIds: undefined,
                         }
                       : (patch.hotel ?? current.hotel),
-                    visaReferenceId: changedDestination
-                      ? ''
-                      : current.visaReferenceId,
                   }
                 : {}),
             }),
@@ -670,15 +668,7 @@ export function SalesContractForm() {
             },
           }
         : {}),
-      ...(kind === 'VISA'
-        ? {
-            visaComposition: state.visaComposition ?? {
-              adults: passengerCounts.adults,
-              children: passengerCounts.children,
-            },
-            visaApplicantIds: [],
-          }
-        : {}),
+      ...(kind === 'VISA' ? { visaApplicantCount: undefined } : {}),
       serviceKinds: state.serviceKinds.includes(kind)
         ? state.serviceKinds.filter((item) => item !== kind)
         : [...state.serviceKinds, kind],
@@ -738,6 +728,10 @@ export function SalesContractForm() {
     ? state
     : hotelOccupancySaleDefaults(state, occupancyRoom, hotelRoomRates);
   const passengerCounts = salesPassengerCounts(state);
+  const visaOnly =
+    state.serviceKinds.length === 1 &&
+    state.serviceKinds.includes('VISA') &&
+    !state.additionalServices?.length;
   const hotelCapacityError = salesHotelCapacityError(state, hotelRoomRates);
   const hotelStepError = state.serviceKinds.includes('HOTEL')
     ? salesHotelValidationError(state) || hotelCapacityError
@@ -899,15 +893,7 @@ export function SalesContractForm() {
         passengerCounts.total > 0 &&
         !salesRoomPartyError(state) &&
         (!state.serviceKinds.includes('VISA') ||
-          Boolean(
-            state.visaComposition &&
-            state.visaComposition.adults + state.visaComposition.children > 0 &&
-            (state.visaChildAges?.length ?? 0) ===
-              state.visaComposition.children &&
-            state.visaChildAges?.every(
-              (a) => a !== null && a >= 2 && a < 12,
-            ) !== false,
-          )) &&
+          salesVisaApplicantCount(state) > 0) &&
         (!state.serviceKinds.includes('HOTEL') ||
           Boolean(
             state.hotel.rooms?.length &&
@@ -928,8 +914,6 @@ export function SalesContractForm() {
         (passengerCounts.infants === 0 || passengerCounts.adults > 0) &&
         (!state.serviceKinds.includes('FLIGHT') || salesFlightsValid(state)) &&
         (!state.serviceKinds.includes('HOTEL') || !hotelStepError) &&
-        (!state.serviceKinds.includes('VISA') ||
-          Boolean(state.visaReferenceId)) &&
         (!state.serviceKinds.includes('INSURANCE') ||
           (Boolean(state.insurancePlan) && insuranceSelectionReady)) &&
         (!(state.tour || state.serviceKinds.includes('TOUR')) ||
@@ -992,12 +976,14 @@ export function SalesContractForm() {
         !draftOnly &&
         (!response.data.reservationStatus ||
           response.data.reservationStatus === 'NOT_SENT') &&
-        response.data.status !== 'SENT_TO_RESERVATIONS'
+        response.data.status !== 'SENT_TO_RESERVATIONS' &&
+        !(visaOnly && response.data.status === 'CONFIRMED')
       )
         await salesApi
           .confirm(response.data.id, response.data.version)
           .catch(async (error: unknown) => {
             const fresh = await salesApi.detail(response.data.id);
+            if (visaOnly && fresh.data.status === 'CONFIRMED') return;
             if (
               !fresh.data.reservationStatus ||
               fresh.data.reservationStatus === 'NOT_SENT' ||
@@ -1086,26 +1072,6 @@ export function SalesContractForm() {
       setBusy(false);
     }
   };
-
-  const destinationCountryId = references.cities.find(
-    ({ id }) => id === state.destinationId,
-  )?.attributes.countryId;
-  const destinationVisas = references.visaServices.filter(
-    (item) =>
-      item.attributes.countryId === destinationCountryId &&
-      Boolean(destinationCountryId),
-  );
-  const autoVisaId =
-    destinationVisas.length === 1 ? destinationVisas[0]?.id : undefined;
-  useEffect(() => {
-    if (!state.serviceKinds.includes('VISA') || !autoVisaId) return;
-    const timer = setTimeout(
-      () =>
-        setState((current) => ({ ...current, visaReferenceId: autoVisaId })),
-      0,
-    );
-    return () => clearTimeout(timer);
-  }, [autoVisaId, state.serviceKinds]);
 
   const flightDetails = (
     <section className="grid gap-4 rounded-xl border p-4">
@@ -1504,18 +1470,8 @@ export function SalesContractForm() {
                       (!state.insurancePlan || !insuranceSelectionReady) &&
                       'طرح و مشخصات بیمه',
                     state.serviceKinds.includes('VISA') &&
-                      (!state.visaReferenceId ||
-                        !state.visaComposition ||
-                        !(
-                          state.visaComposition.adults +
-                          state.visaComposition.children
-                        ) ||
-                        (state.visaChildAges?.length ?? 0) !==
-                          state.visaComposition.children ||
-                        state.visaChildAges?.some(
-                          (age) => age === null || age < 2 || age >= 12,
-                        )) &&
-                      'مرجع ویزا، تعداد متقاضیان و سن کودکان',
+                      salesVisaApplicantCount(state) < 1 &&
+                      'تعداد متقاضیان ویزا',
                     (state.tour || state.serviceKinds.includes('TOUR')) &&
                       (!state.tour ||
                         (!state.legacyContract &&
@@ -1911,9 +1867,7 @@ export function SalesContractForm() {
                 {step === 0 &&
                 !state.serviceKinds.includes('TOUR') &&
                 !usesRoomDrivenGuests(state) &&
-                state.serviceKinds.some(
-                  (k) => k !== 'HOTEL' && k !== 'VISA',
-                ) ? (
+                state.serviceKinds.some((k) => k !== 'HOTEL') ? (
                   <section className="mt-5 grid gap-3 border-t border-border pt-4">
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <div>
@@ -2551,16 +2505,6 @@ export function SalesContractForm() {
                               ) : null}
                             </section>
                           ) : null}
-                          {activeDetail === 'VISA' ? (
-                            <ReferenceSelect
-                              label="خدمت ویزا"
-                              value={state.visaReferenceId}
-                              options={destinationVisas}
-                              onChange={(visaReferenceId) =>
-                                patchState({ visaReferenceId })
-                              }
-                            />
-                          ) : null}
                         </div>
                       ))
                   : null}
@@ -2624,43 +2568,6 @@ export function SalesContractForm() {
             tabIndex={-1}
             aria-label="تخصیص خدمات مسافران"
           >
-            {state.serviceKinds.includes('VISA') ? (
-              <fieldset className="grid gap-2 rounded-xl border p-4">
-                <legend>انتخاب متقاضیان ویزا</legend>
-                <p className="text-sm">
-                  تعداد انتخاب‌شده: {state.visaApplicantIds?.length ?? 0} /{' '}
-                  {(state.visaComposition?.adults ?? 0) +
-                    (state.visaComposition?.children ?? 0)}
-                </p>
-                {state.passengers.map((p) => (
-                  <label className="flex items-center gap-2" key={p.customerId}>
-                    <input
-                      type="checkbox"
-                      checked={
-                        state.visaApplicantIds?.includes(p.customerId) ?? false
-                      }
-                      onChange={() =>
-                        patchState({
-                          visaApplicantIds: state.visaApplicantIds?.includes(
-                            p.customerId,
-                          )
-                            ? state.visaApplicantIds.filter(
-                                (id) => id !== p.customerId,
-                              )
-                            : [...(state.visaApplicantIds ?? []), p.customerId],
-                        })
-                      }
-                    />
-                    {p.displayName} ·{' '}
-                    {salesPassengerAgeLabel(
-                      p.birthDate,
-                      salesTravelDate(state),
-                      p.ageCategory,
-                    )}
-                  </label>
-                ))}
-              </fieldset>
-            ) : null}
             {state.serviceKinds.includes('HOTEL') && state.passengers.length ? (
               <fieldset className="grid gap-3 rounded-xl border border-primary/20 bg-primary/[0.03] p-4">
                 <legend className="px-2 font-bold">اعضای اقامت هتل</legend>
@@ -3046,7 +2953,7 @@ export function SalesContractForm() {
               loading={busy}
               disabled={!canContinue}
             >
-              ثبت و ارسال به رزرواسیون
+              {visaOnly ? 'ثبت قرارداد' : 'ثبت و ارسال به رزرواسیون'}
             </Button>
           </div>
         )}
