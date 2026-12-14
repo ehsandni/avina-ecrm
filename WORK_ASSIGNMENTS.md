@@ -1,3 +1,7 @@
+## SINGLE-HOTEL-CHILD-ADJUSTMENTS-1214 / PC-A
+
+Scope covers the single-hotel composition selector and its focused regression tests. User requests merge into develop.
+
 ## LATEST-HOTEL-PURCHASE-PERIOD-1214 / PC-A
 
 Reserve current independent hotel rate pack selection, repeat-save versioning, and their Reservations reads. User authorizes develop merge.

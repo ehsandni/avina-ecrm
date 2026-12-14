@@ -1,3 +1,7 @@
+## Single-hotel child sale prices (PC-A, 2026-12-14)
+
+For selected child-with-bed prices, package pricing supports a share of the adult double price, direct sale prices, and fixed or percentage adjustments.
+
 ## Current hotel rate periods (PC-A, 2026-12-14)
 
 The active directory shows the most recently saved independent pack for each matching stay period. Repeating a save advances the current purchase rate version and preserves earlier batches and unaffected hotels.
