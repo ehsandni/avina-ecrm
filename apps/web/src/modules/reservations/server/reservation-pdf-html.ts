@@ -32,16 +32,11 @@ export function reservationPdfHtml(
   voucher = false,
   origin = '',
   publicDocumentUrl?: string,
+  localizeTemplate: (html: string) => string = (html) => html,
 ) {
   if (voucher)
-    return voucherPdfHtml(
-      intake,
-      refs,
-      logo,
-      css,
-      true,
-      origin,
-      publicDocumentUrl,
+    return localizeTemplate(
+      voucherPdfHtml(intake, refs, logo, css, true, origin, publicDocumentUrl),
     );
   const settings = voucher
     ? intake.workflow.voucherSettings
@@ -272,7 +267,7 @@ ${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? heading('03P', 'PRI
         ? `CONTRACT PARTY: ${data.contractPartyName}`
         : '-',
     )}
-    ${!voucher && sharedHotelSupplierScopes(intake).length < 2 ? heading('06', 'PRICES', 'Supplier quotation') + priceTable(intake) : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '<section style="break-inside:avoid">' : ''}${heading(voucher ? '06' : '07', 'NOTICE', 'Notes & confirmation')}<div class="notice"><span>SPECIAL REQUESTS / REMARKS</span><p dir="auto">${escape(data.notes) || '&nbsp;'}</p><div></div></div>${voucher ? '<div class="stamp"><strong>STAMP</strong></div>' : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '</section>' : ''}
+    ${!voucher && sharedHotelSupplierScopes(intake).length < 2 ? heading('06', 'PRICES', 'Supplier quotation') + priceTable(intake) : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '<section style="break-inside:avoid">' : ''}${heading(voucher ? '06' : '07', 'NOTICE', 'Notes & confirmation')}<div class="notice"><span>SPECIAL REQUESTS / REMARKS</span><p dir="auto" translate="no"><!--supplier-notice--></p><div></div></div>${voucher ? '<div class="stamp"><strong>STAMP</strong></div>' : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '</section>' : ''}
     <footer class="footer"><div data-reservation-footer>${reservationFormFooterHtml(intake.id, origin, intake.workflow.branding?.companyCode, data.brand, publicDocumentUrl)}</div><div><span></span></div>${voucher ? `<b>${index + 1} / ${pageCount}</b>` : ''}</footer></article>`;
     })
     .join('');
@@ -305,5 +300,10 @@ ${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? heading('03P', 'PRI
   const content = voucher
     ? sheets
     : sheets.replace(/<footer class="footer">[\s\S]*?<\/footer>/g, '');
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><title>${escape(data.request)}</title><style>${css}\n@page{size:A4;margin:0}html,body{margin:0;padding:0}.page{margin:0;break-after:page}.page:last-child{break-after:auto}${voucher ? '' : '@page reservationSupplier{size:A4;margin:8.5mm;@bottom-right{content:counter(page) " / " counter(pages);font:8pt Arial}}[data-supplier-form]{page:reservationSupplier}@media print{[data-supplier-form] .page{padding:0;min-height:0;width:auto;break-after:auto}[data-supplier-form] .footer{position:fixed;height:26mm;display:block;bottom:0;left:0;right:0;margin:0;padding-top:2mm;font:9px Arial;break-inside:auto;z-index:10;background:white}.pagination{width:100%;border-collapse:collapse}.pagination>tbody>tr>td{padding:0}.pagination>tfoot{display:table-footer-group}.pagination>tbody>tr{break-inside:auto}.pagination>tfoot tr{break-inside:avoid}.pagination>tfoot td{height:30mm;padding:0}[data-supplier-form] .footer>[data-reservation-footer]{position:absolute;top:2mm;left:0;right:0;height:24mm;display:block}[data-supplier-form] [data-reservation-contact]{position:absolute;top:4mm;left:0;line-height:1.3;display:block}[data-supplier-form] [data-reservation-qr]{position:absolute;top:0;right:0}}'}</style></head><body${voucher ? '' : ' data-supplier-form'}>${voucher ? content + appendices : `<table class="pagination"><tbody><tr><td>${content}</td></tr></tbody><tfoot><tr><td>&nbsp;</td></tr></tfoot></table>${supplierFooter}`}</body></html>`;
+  const template = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><title>${escape(data.request)}</title><style>${css}\n@page{size:A4;margin:0}html,body{margin:0;padding:0}.page{margin:0;break-after:page}.page:last-child{break-after:auto}${voucher ? '' : '@page reservationSupplier{size:A4;margin:8.5mm;@bottom-right{content:counter(page) " / " counter(pages);font:8pt Arial}}[data-supplier-form]{page:reservationSupplier}@media print{[data-supplier-form] .page{padding:0;min-height:0;width:auto;break-after:auto}[data-supplier-form] .footer{position:fixed;height:26mm;display:block;bottom:0;left:0;right:0;margin:0;padding-top:2mm;font:9px Arial;break-inside:auto;z-index:10;background:white}.pagination{width:100%;border-collapse:collapse}.pagination>tbody>tr>td{padding:0}.pagination>tfoot{display:table-footer-group}.pagination>tbody>tr{break-inside:auto}.pagination>tfoot tr{break-inside:avoid}.pagination>tfoot td{height:30mm;padding:0}[data-supplier-form] .footer>[data-reservation-footer]{position:absolute;top:2mm;left:0;right:0;height:24mm;display:block}[data-supplier-form] [data-reservation-contact]{position:absolute;top:4mm;left:0;line-height:1.3;display:block}[data-supplier-form] [data-reservation-qr]{position:absolute;top:0;right:0}}'}</style></head><body${voucher ? '' : ' data-supplier-form'}>${voucher ? content + appendices : `<table class="pagination"><tbody><tr><td>${content}</td></tr></tbody><tfoot><tr><td>&nbsp;</td></tr></tfoot></table>${supplierFooter}`}</body></html>`;
+  // Only localize the template. Preserve exact escaped staff text, including line breaks and replacement characters.
+  return localizeTemplate(template).replace(
+    '<!--supplier-notice-->',
+    () => escape(data.notes) || '&nbsp;',
+  );
 }

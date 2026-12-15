@@ -62,6 +62,10 @@ The Procurement flight workspace opens a dedicated list of registered prices, wi
 
 The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.
 
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
+
 ## Atomic sales contract submission (PC-A, 2026-12-14)
 
 The new contract form commits the contract, number, flight allocation and reservation request together. After a capacity rejection, sellers can choose another flight and retry. The draft and confirm endpoints remain available for existing workflows.
@@ -6143,6 +6147,14 @@ Individual agreed package totals per passenger/currency are persisted with exact
 
 HR-INBOX-REQUEST-TITLE-1109 shows the original request subject in the HR inbox while keeping type filtering and the review action. Scoped Web lint passed.
 
+
+## RESERVATION-MAIL-FINAL-1215 — PC-A — READY_FOR_CI
+
+The existing Reservations send button requires a broker before saving, blocks duplicate in-flight submissions and history previews, and accepts only the new server revision. The Niyayesh contact in the form now matches the active sender and reply mailbox. PDF remains the only mail part. No new layout, permission, schema or dependency.
+
+When both RESERVATION_MAIL_ENABLED and RESERVATION_MAIL_BOUNCE_ENABLED are true, the API checks the same dedicated account on verified POP3S port 995 every two minutes while an ACCEPTED or UNKNOWN submission is recent (14 days). UIDL and bounded TOP reads only. A complete permanent host report must match the message UUID, sender domain, dedicated mailbox, company and sealed recipient. Only an atomic transition to FAILED records the notification. Delays, unrelated mail, ambiguous results and unmatched historical reports never resubmit. Disable report checks independently by clearing the bounce flag. Keep the existing mail key to read sealed history. A receipt from SMTP does not prove delivery or reading.
+
+Template translation preserves the literal escaped multiline supplier NOTICE. Local verification covers 123 Web cases including actual A4 rendering for single, multipage and shared-hotel PDFs, 86 API cases, three translation checks, both typechecks, API build, source inventory checks and a synthetic TLS loopback submission with an identical PDF and no text body. A read-only probe matched the prior host failure reports. The previous synthetic contract is absent from the current database. No historical records were reconstructed and no external email was submitted. Preserve the active images, settings and static assets, require passing CI, backup and an idle queue before release. The final external inbox check remains owner-operated.
 
 ## RESERVATION-MAIL-WAKEUP-1116 — PC-A — READY_FOR_CI
 

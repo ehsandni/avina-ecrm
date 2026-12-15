@@ -62,7 +62,7 @@ vi.mock('../model/voucher-settings', async (original) => ({
 }));
 const intake = {
   id: 'request',
-  snapshot: {},
+  snapshot: { serviceSelections: [{ kind: 'HOTEL' }] },
   workflow: { version: 5, supplierStatus: 'DRAFT' },
 } as unknown as ReservationFormIntake;
 const saved = vi.fn();
@@ -191,4 +191,52 @@ it('shows Hotel P.P and never offers a currency for Ratio', () => {
   expect(nodes.some((n) => n.props.children === 'Hotel P.P')).toBe(true);
   expect(nodes.some((n) => n.props.label === 'ارز Ratio')).toBe(false);
   expect(nodes.some((n) => n.props['aria-label'] === 'مبلغ Ratio')).toBe(true);
+});
+
+function brokerSendButton() {
+  return elements(render()).find(
+    (n) => n.type === Button && n.props.children === 'ارسال به کارگزار',
+  )!;
+}
+it('does not save or mail when the broker is missing even without a transfer', async () => {
+  const send = vi.fn();
+  vi.stubGlobal('fetch', send);
+  (brokerSendButton().props.onClick as () => void)();
+  await Promise.resolve();
+  expect(h.request).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
+it('saves the current notice and submits the resulting version once on a double click', async () => {
+  h.draft.brokerId = 'selected';
+  h.draft.text = { remarks: 'New NOTICE\nsecond line' };
+  h.request
+    .mockResolvedValueOnce({ data: { version: 6 } })
+    .mockResolvedValueOnce({
+      data: { version: 7, supplierFormSettings: h.draft },
+    });
+  const send = vi
+    .fn()
+    .mockResolvedValue(Response.json({ data: { version: 8 } }));
+  vi.stubGlobal('fetch', send);
+  const click = brokerSendButton().props.onClick as () => void;
+  click();
+  click();
+  await vi.waitFor(() => expect(saved).toHaveBeenCalledWith({ version: 8 }));
+  expect(h.request).toHaveBeenCalledTimes(2);
+  expect(h.request.mock.calls[1]![1]).toMatchObject({
+    action: 'SUPPLIER_FORM_SETTINGS',
+    expectedVersion: 6,
+    voucherSettings: {
+      brokerId: 'selected',
+      text: { remarks: 'New NOTICE\nsecond line' },
+    },
+  });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledWith(
+    '/reservations/requests/request/pdf',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion: 7 }),
+    }),
+  );
 });

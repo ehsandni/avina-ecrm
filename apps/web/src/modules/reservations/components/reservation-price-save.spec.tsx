@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
 vi.mock('react', async (original) => ({
   ...(await original<typeof ReactModule>()),
   useEffect: vi.fn(),
+  useRef: (current: unknown) => ({ current }),
   useState(initial: unknown) {
     const i = h.index++;
     if (!(i in h.states))

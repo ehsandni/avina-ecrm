@@ -358,6 +358,39 @@ it('offers one toolbar percentage for child-with-bed rows and applies every sele
       '330.00',
       '600000',
     ]);
+    input('نوع تغییر قیمت فروش', 'AMOUNT');
+    input('مقدار تغییر قیمت فروش', '5');
+    click('اعمال روی ترکیب‌های منتخب');
+    expect(overrides.map((item) => item.amount)).toEqual([
+      '170.00',
+      '300005',
+      '335.00',
+      '600005',
+    ]);
+    const previous = overrides;
+    input('افزایش یا کاهش', 'decrease');
+    input('مقدار تغییر قیمت فروش', '200');
+    click('اعمال روی ترکیب‌های منتخب');
+    expect(render().some((node) => node.props.role === 'alert')).toBe(true);
+    expect(overrides).toBe(previous);
+    input('نوع تغییر قیمت فروش', 'PERCENT');
+    input('افزایش یا کاهش', 'decrease');
+    input('مقدار تغییر قیمت فروش', '۱۰');
+    click('اعمال روی ترکیب‌های منتخب');
+    expect(overrides.map((item) => item.amount)).toEqual([
+      '148.50',
+      '270000',
+      '297.00',
+      '540000',
+    ]);
+    input('درصد سهم کودک با تخت', '');
+    click('اعمال روی ترکیب‌های منتخب');
+    expect(overrides.map((item) => item.amount)).toEqual([
+      '133.65',
+      '243000',
+      '267.30',
+      '486000',
+    ]);
     input('نوع تغییر قیمت فروش', 'SET');
     input('مقدار تغییر قیمت فروش', '25');
     click('اعمال روی ترکیب‌های منتخب');

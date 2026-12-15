@@ -543,7 +543,7 @@ it('renders voucher booking references and a separated summary without letterhea
   expect(html).toContain('>BROKER BOARD</td>');
   expect(html).not.toContain('Board:');
   expect(html).toContain('SYNTHETIC VOUCHER NOTICE');
-  expect(html).toContain('Reservation@niyayehseir.com');
+  expect(html).toContain('erp@niyayeshseir.com');
   expect(html).not.toContain('Country:');
   expect(html).not.toContain('Guide:');
   expect(html).not.toContain('Hotel voucher - present at check-in.');
@@ -634,7 +634,7 @@ it('includes contact and a URL QR without repeating complete forms for many pass
     'https://niyayehseir.com',
   );
   expect(html.match(/<article /g)).toHaveLength(1);
-  expect(html).toContain('Reservation@niyayehseir.com');
+  expect(html).toContain('erp@niyayeshseir.com');
   expect(html).toContain('https://niyayehseir.com/r/' + id);
   expect(html).toContain('aria-label="Reservation form QR"');
   expect(html).toContain('SYNTHETIC 13');
@@ -764,7 +764,7 @@ it.each([false, true])(
     );
     expect(html).toContain('jahanLogo');
     expect(html).not.toContain('niyayeshseir.com');
-    expect(html).not.toContain('niyayehseir.com');
+    expect(html).not.toContain('niyayeshseir.com');
     expect(html).not.toContain('نیایش');
   },
 );

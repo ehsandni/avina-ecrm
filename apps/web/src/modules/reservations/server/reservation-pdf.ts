@@ -31,17 +31,15 @@ export async function prepareReservationHtml(
   void _language; // Keep the existing caller signature; travel forms are English.
   const { fontPath: font } = await resolveTicketPdfRuntime();
   await loadEnglishUiCatalog();
-  let html = localizeDocumentHtml(
-    reservationPdfHtml(
-      output,
-      refs,
-      logo,
-      css,
-      voucher,
-      origin,
-      publicDocumentUrl,
-    ),
-    'en',
+  let html = reservationPdfHtml(
+    output,
+    refs,
+    logo,
+    css,
+    voucher,
+    origin,
+    publicDocumentUrl,
+    (template) => localizeDocumentHtml(template, 'en'),
   );
   if (font) {
     const fontBytes = await readFile(font);

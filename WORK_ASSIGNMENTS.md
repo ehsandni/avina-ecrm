@@ -14,6 +14,10 @@ Implemented the restricted Sales contract list margins on codex/pc-a-sales-list-
 
 Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.
 
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+PC-A releases the package composition sales toolbar, matching English hint and its regression tests on codex/pc-a-child-adjust-1215. No schema or contract changes.
+
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
 PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.
@@ -7395,6 +7399,10 @@ Owner requests leave approvals to use the leave policy, and removes calculation 
 - نتیجه تکمیلی: Hub دوکارتی، مسیرهای مستقل `/sales/pricing/management` و `/sales/pricing/generator`، انتخاب پکیج/نوبت با مجوز deny-by-default و ویرایشگر گروه‌بندی‌شده مشابه مرجع با گالری قالب و Preview زنده تحویل شد. بازگشت‌ها و Breadcrumbها با مسیر جدید هماهنگ‌اند. ۲۱ تست ماژول، Prettier، lint، typecheck کامل و build تولیدی با ۵۲ مسیر موفق‌اند؛ QA مرورگر در دسکتاپ/موبایل Hub و state خطای Generator انجام شد. رزرو محدود این توسعه با Commit تحویل `RELEASED` می‌شود.
 - اصلاح صریح مالک در 2026-09-23: بازطراحی تقریبی پذیرفته نیست و همه کدها و فایل‌های `Package_Template/1.rar` باید عیناً پیاده‌سازی شوند. این دستور جدید، استثنای ثبت‌شده برای ورود Assetها و Vendorهای خود آرشیو به محدوده ماژول Pricing است؛ Dependency/Lockfile، Documents، API/Contract مشترک و Migration همچنان خارج از محدوده‌اند.
 - نتیجه اصلاح: تمام ۱۱۸ فایل آرشیو با مجموع ۳۳۰٬۴۹۴٬۹۴۰ بایت و تطبیق SHA-256 در مسیر استاتیک ماژول قرار گرفتند. صفحه Generator پس از کنترل هر دو مجوز، برنامه اصلی را هم‌مبدأ نمایش می‌دهد؛ سه حالت واقعی پکیج، بنر و استیکر، همه قالب‌ها، ورود XLSX/DOCX و خروجی PNG/PDF/ZIP حفظ شده‌اند. ۲۷ تست ماژول، lint، typecheck، build تولیدی ۵۲ مسیر و QA بصری هر سه حالت موفق‌اند.
+
+## RESERVATION-MAIL-FINAL-1215 — PC-A — READY_FOR_CI
+
+PC-A continues the merged Reservations mail work in codex/pc-a-reservation-mail-final-1215 from develop ded566fb0. Reserve supplier NOTICE handling in reservation-pdf.ts, reservation-pdf-html.ts and their runtime tests. Reserve only three reservation bounce translations in apps/api/src/common/i18n/en-catalog.json and apps/web/src/i18n/en-overrides.json plus the reservation form contact footer and its regressions, send action and focused tests, Reservations mail dispatch and workflow, Integrations mail delivery reports and related tests, and own status/handoff entries. Preserve PDF-only sends, branch/role/recipient controls and form layout. No real test emails, credential commits, schema or dependency changes. Verify SMTP and bounced-message handling without submitting external mail.
 
 ## RESERVATION-MAIL-WAKEUP-1116 — PC-A — IN_PROGRESS
 
