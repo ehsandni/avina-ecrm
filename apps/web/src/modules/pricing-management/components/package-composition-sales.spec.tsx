@@ -52,6 +52,43 @@ const rows: PackageSaleRow[] = ['a', 'b'].map((id) => ({
     },
   ],
 }));
+it('orders cards by double purchase rather than sale price and keeps single-only cards last', () => {
+  const hotel = rows[0]!;
+  const price = hotel.prices[0]!;
+  hooks.index = 0;
+  const html = renderToStaticMarkup(
+    <PackageCompositionSales
+      rows={[
+        {
+          ...hotel,
+          id: 'single',
+          hotelName: 'Single only',
+          prices: [{ ...price, roomCode: 'single' }],
+        },
+        {
+          ...hotel,
+          id: 'higher',
+          hotelName: 'Higher purchase',
+          prices: [{ ...price, hotelPurchase: '95.5' }],
+        },
+        {
+          ...hotel,
+          id: 'lower',
+          hotelName: 'Lower purchase',
+          prices: [{ ...price, hotelPurchase: '12.25', hotelSale: '999' }],
+        },
+      ]}
+      selectedRoomKeys={[]}
+      overrides={[]}
+      onSelect={vi.fn()}
+      onChange={vi.fn()}
+    />,
+  );
+  expect(html).toMatch(
+    /Lower purchase[\s\S]*Higher purchase[\s\S]*Single only/,
+  );
+});
+
 it('shows hotel purchase even when flight purchase is unavailable', () => {
   const price = rows[0]!.prices[0]!;
   const previous = price.currencyAmounts[0]!.purchase;

@@ -140,6 +140,10 @@ The flight capacity workspace offers viewing, edits, capacity holds and activati
 
 Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
 
+## Double-room purchase order (PC-A, 2026-12-15)
+
+Package pricing cards are ordered by per-person double-room hotel purchase prices within each currency. Cards without a double rate follow priced cards.
+
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
