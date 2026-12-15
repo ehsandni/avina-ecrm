@@ -38,7 +38,10 @@ export function HotelRateHub() {
   const busy = regularBusy || combinedBusy;
   const [confirmExit, setConfirmExit] = useState(false);
   const [exitPage, setExitPage] = useState(false);
-  const [packageType, setPackageType] = useState<HotelPackageType>('regular');
+  const [packageMode, setPackageMode] = useState<{
+    selected: HotelPackageType;
+    totalDraft: boolean;
+  }>({ selected: 'regular', totalDraft: false });
   const goBack = () => {
     if (window.history.length > 1) router.back();
     else router.push('/reservations');
@@ -108,11 +111,21 @@ export function HotelRateHub() {
             <HotelRateMode
               disabled={busy}
               onBusyChange={setCombinedBusy}
-              packageType={{ value: packageType, onChange: setPackageType }}
+              packageType={{
+                value: packageMode.selected,
+                onChange: (selected) =>
+                  setPackageMode((previous) => ({
+                    selected,
+                    totalDraft:
+                      selected === 'combined'
+                        ? previous.totalDraft
+                        : selected === 'total',
+                  })),
+              }}
             >
               <HotelRatePacksWorkspace
                 initialMode="manual"
-                newPackTotalMode={packageType === 'total'}
+                newPackTotalMode={packageMode.totalDraft}
                 onBusyChange={setBusy}
               />
             </HotelRateMode>
@@ -138,7 +151,7 @@ export function HotelRateHub() {
                 className={styles.card}
                 data-section={id}
                 onClick={() => {
-                  setPackageType('regular');
+                  setPackageMode({ selected: 'regular', totalDraft: false });
                   setSection(id);
                 }}
               >

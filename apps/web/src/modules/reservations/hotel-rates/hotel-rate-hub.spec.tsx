@@ -282,7 +282,7 @@ it('defaults to the standard package and passes the selected package type to the
   editor().selection.onChange('combined');
   expect(editor()).toMatchObject({
     selection: { value: 'combined' },
-    total: false,
+    total: true,
   });
   editor().selection.onChange('regular');
   expect(editor()).toMatchObject({
