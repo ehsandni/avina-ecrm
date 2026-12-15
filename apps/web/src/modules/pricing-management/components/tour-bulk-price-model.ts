@@ -176,7 +176,7 @@ export function planHotelPackageDraft(
     ...draft,
     ...(!draft && published
       ? {
-          hotelEvent: published.hotelEvent,
+          hotelEvent: published.hotelEvent ?? null,
           convertToRial: Boolean(published.rialConversion),
           ...(published.selectedHotelRateIds
             ? {

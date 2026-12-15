@@ -81,7 +81,7 @@ function render() {
   hooks.index = 0;
   return nodes(
     PackageCompositionSales({
-      hotelEvent,
+      hotelEvent: hotelEvent ?? null,
       onEventChange: (value) => {
         hotelEvent = value;
       },

@@ -1969,7 +1969,8 @@ export class PackageTourPricingService {
           }
         : {}),
       convertToRial: !!row.rialConversion,
-      hotelEvent: row.hotelEvent as PackageTourDraftSaveV1['hotelEvent'],
+      hotelEvent:
+        (row.hotelEvent as PackageTourDraftSaveV1['hotelEvent']) ?? null,
       rialConversion: row.rialConversion as Record<string, string> | null,
       expectedVersion: row.version,
       id: row.id,
@@ -2031,7 +2032,8 @@ export class PackageTourPricingService {
               row.hotelCombinations as unknown as CombinedHotelQuoteV1[],
           }
         : {}),
-      hotelEvent: row.hotelEvent as PackageTourDraftSaveV1['hotelEvent'],
+      hotelEvent:
+        (row.hotelEvent as PackageTourDraftSaveV1['hotelEvent']) ?? null,
       rialConversion: row.rialConversion as Record<string, string> | null,
       priceVersion: row.version,
       draftVersion: row.draftVersion,
