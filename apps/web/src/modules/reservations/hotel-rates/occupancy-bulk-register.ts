@@ -197,7 +197,7 @@ export async function registerOccupancyBatch(input: {
     new Map([...roomMap].map(([n, r]) => [n, r.id])),
     hotelRoomIds,
   );
-  onProgress('بررسی بسته‌های موجود همین شهر برای به‌روزرسانی…');
+  onProgress('بررسی پکیج‌های موجود همین شهر برای به‌روزرسانی…');
   const directory = await loadPackDirectory(input.branchId, rateRequest);
   const columnImport = input.rows.every(
     (row) => row.sourceColumn !== undefined,
@@ -235,7 +235,7 @@ export async function registerOccupancyBatch(input: {
       detail.method !== 'STAY' ||
       detail.tourDepartureId
     )
-      throw Error('بسته موجود حین بررسی تغییر کرد؛ دوباره تلاش کنید.');
+      throw Error('پکیج موجود حین بررسی تغییر کرد؛ دوباره تلاش کنید.');
     existing.push(detail);
   }
   const commands = planOccupancyReimport(packs, existing, columnImport);
@@ -251,7 +251,7 @@ export async function registerOccupancyBatch(input: {
         continue;
       }
       onProgress(
-        `ثبت یا به‌روزرسانی بسته ${saved + 1} از ${commands.length}؛ ${saved} بسته بررسی شده است…`,
+        `ثبت یا به‌روزرسانی پکیج ${saved + 1} از ${commands.length}؛ ${saved} پکیج بررسی شده است…`,
       );
       await rateRequest(
         command.id ? `/packs/${encodeURIComponent(command.id)}` : '/packs',
@@ -274,7 +274,7 @@ export async function registerOccupancyBatch(input: {
     }
   } catch (error) {
     throw Error(
-      `${saved} از ${commands.length} بسته بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
+      `${saved} از ${commands.length} پکیج بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
     );
   } finally {
     if (saved) input.onSaved();

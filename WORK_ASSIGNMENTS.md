@@ -14452,3 +14452,7 @@ Scope: Limit configured offer visibility to the Sales flight pricing workspace.
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 Scope: A single editable applicant count for Visa in Sales contracts, printed in the saved agreement and excluded from reservation actions.
+
+## HOTEL-PACKAGE-COPY-FEEDBACK-1215 / PC-C
+
+Scope: User-requested hotel-rate page terminology, uppercase hotel display and local combination-add feedback. Reserve apps/web/src/modules/reservations/hotel-rates, scoped i18n additions and tests. No API, schema, dependency or operational-data changes.

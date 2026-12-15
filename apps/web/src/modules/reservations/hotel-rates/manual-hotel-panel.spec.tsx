@@ -29,7 +29,7 @@ describe('manual hotel coefficient tables', () => {
     const html = renderToStaticMarkup(
       <ManualHotelPanel
         rows={[
-          { ...row, hotel: { ...row.hotel, englishName: '  ROYAL WINGS  ' } },
+          { ...row, hotel: { ...row.hotel, englishName: '  Royal Wings  ' } },
         ]}
         hotelId="h1"
         checkIn="2026-10-01"

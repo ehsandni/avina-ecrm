@@ -14,7 +14,7 @@ it('shows an unsaved new pack as a visible row in the hotel management table', (
     <HotelRatePackTable
       packs={[]}
       draft={{
-        cityName: 'بستهٔ جدید',
+        cityName: 'پکیج جدید',
         checkIn: '',
         checkOut: '',
         nights: 0,
@@ -24,11 +24,11 @@ it('shows an unsaved new pack as a visible row in the hotel management table', (
       {...callbacks}
     />,
   );
-  expect(html).toContain('aria-label="جدول بسته‌های نرخ هتل"');
-  expect(html).toContain('بستهٔ جدید');
+  expect(html).toContain('aria-label="جدول پکیج‌های نرخ هتل"');
+  expect(html).toContain('پکیج جدید');
   expect(html).toContain('ثبت‌نشده');
   expect(html).toContain('تکمیل پیش‌نویس');
-  expect(html).not.toContain('هنوز بسته‌ای ثبت نشده است');
+  expect(html).not.toContain('هنوز پکیج‌ای ثبت نشده است');
 });
 
 it('lists city, dates, nights, selected hotels and a reopen action in columns', () => {

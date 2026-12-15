@@ -48,7 +48,7 @@ export function CombinedRoomTypeDialog({
     >
       <DialogContent dir="rtl">
         <DialogTitle>افزودن نوع اتاق به هتل</DialogTitle>
-        <DialogDescription>{hotelName}</DialogDescription>
+        <DialogDescription>{hotelName.toUpperCase()}</DialogDescription>
         <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
           <label className="grid gap-1">
             نام نوع اتاق

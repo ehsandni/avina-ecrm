@@ -229,7 +229,7 @@ it('checks copied hotels in the same selector and opens their existing manual pr
 it('starts with only the manual workflow without the saved-pack browser', async () => {
   const tree = await settle();
   expect(
-    tree.some((n) => n.props['aria-label'] === 'ویرایش دستی بستهٔ نرخ'),
+    tree.some((n) => n.props['aria-label'] === 'ویرایش دستی پکیج نرخ'),
   ).toBe(true);
   expect(tree.some((n) => n.props.className === styles.savedPackages)).toBe(
     false,
@@ -254,7 +254,7 @@ it('new package resets selected hotels and changes the panel mount key even whil
     (n) => n.type === ManualHotelPanel,
   )!;
   expect(oldPanel.props.hotelId).toBe('hotel');
-  click('+ بستهٔ جدید');
+  click('+ پکیج جدید');
   const nextTree = await settle();
   const nextPanel = nodes(render(), false).find(
     (n) => n.type === ManualHotelPanel,
@@ -267,7 +267,7 @@ it('new package resets selected hotels and changes the panel mount key even whil
     ),
   ).toBe(false);
   expect(
-    nextTree.some((n) => n.props['aria-label'] === 'ویرایش دستی بستهٔ نرخ'),
+    nextTree.some((n) => n.props['aria-label'] === 'ویرایش دستی پکیج نرخ'),
   ).toBe(true);
 });
 it('close then new package restores the editor rather than leaving it collapsed', async () => {
@@ -275,13 +275,13 @@ it('close then new package restores the editor rather than leaving it collapsed'
   click('بستن جدول ویرایش');
   expect(
     nodes(render()).some(
-      (n) => n.props['aria-label'] === 'ویرایش دستی بستهٔ نرخ',
+      (n) => n.props['aria-label'] === 'ویرایش دستی پکیج نرخ',
     ),
   ).toBe(false);
-  click('+ بستهٔ جدید');
+  click('+ پکیج جدید');
   expect(
     (await settle()).some(
-      (n) => n.props['aria-label'] === 'ویرایش دستی بستهٔ نرخ',
+      (n) => n.props['aria-label'] === 'ویرایش دستی پکیج نرخ',
     ),
   ).toBe(true);
 });
@@ -295,7 +295,7 @@ it('opens the existing-pack directory without starting an empty draft', async ()
     )?.props.open,
   ).toBe(true);
   expect(
-    tree.some((n) => n.props['aria-label'] === 'ویرایش دستی بستهٔ نرخ'),
+    tree.some((n) => n.props['aria-label'] === 'ویرایش دستی پکیج نرخ'),
   ).toBe(false);
 });
 it('shows regular and combined packages for the selected branch', async () => {
@@ -387,9 +387,7 @@ it.each([
     await props!.onSelect(selectedId);
     expect(combinedRequests[1]).toBe('/combined-packs/' + id);
     expect(
-      editor().some(
-        (item) => item.props.children === 'ذخیرهٔ نرخ بستهٔ ترکیبی',
-      ),
+      editor().some((item) => item.props.children === 'ذخیرهٔ نرخ پکیج ترکیبی'),
     ).toBe(true);
     expect(editor().some((item) => item.props.value === amount)).toBe(true);
     if (modern) {
@@ -410,6 +408,35 @@ it.each([
         ['EXT ADL', '75'],
       ]);
     }
+    const add = editor().find(
+      (node) => node.props.children === 'افزودن ترکیب هتل',
+    )!;
+    const addCombination = add.props.onClick as () => void;
+    addCombination();
+    addCombination();
+    const afterAdding = editor();
+    const status = afterAdding.find(
+      (node) => node.props['aria-live'] === 'polite',
+    );
+    expect(status?.props['aria-atomic']).toBe('true');
+    expect(JSON.stringify(status?.props.children)).toContain(
+      'اکنون ۳ ترکیب هتل',
+    );
+    expect(
+      afterAdding.filter(
+        (node) =>
+          node.type === 'fieldset' &&
+          node.props.className === 'grid gap-3 rounded-xl border p-3',
+      ),
+    ).toHaveLength(3);
+    const removeLast = afterAdding
+      .filter((node) => node.props.children === 'حذف ترکیب')
+      .at(-1)!;
+    (removeLast.props.onClick as () => void)();
+    expect(
+      editor().find((node) => node.props['aria-live'] === 'polite')?.props
+        .children,
+    ).toBe(false);
   },
 );
 
@@ -422,9 +449,7 @@ it('opens Excel import directly from its hub card', async () => {
     false,
   );
   expect(
-    tree.some(
-      (n) => n.type === 'button' && n.props.children === '+ بستهٔ جدید',
-    ),
+    tree.some((n) => n.type === 'button' && n.props.children === '+ پکیج جدید'),
   ).toBe(false);
 });
 
@@ -445,7 +470,7 @@ it('keeps selected draft when discarding is declined', async () => {
   const selector = nodes(render()).find((n) => n.type === ManualHotelSelector)!;
   (selector.props.onChoose as (id: string) => void)('hotel');
   vi.mocked(window.confirm).mockReturnValue(false);
-  click('+ بستهٔ جدید');
+  click('+ پکیج جدید');
   expect(
     nodes(render()).find((n) => n.type === ManualHotelPanel)?.props.hotelId,
   ).toBe('hotel');

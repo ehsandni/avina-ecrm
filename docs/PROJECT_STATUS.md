@@ -11577,3 +11577,5 @@ Sales flight pricing reads optional FLIGHT_PRICING_HIDDEN_OFFER_IDS from the web
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 New Visa contracts store an applicant count as contract information, defaulting to the party size without per-passenger allocation or reservation action.
+
+PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, uppercase hotel display and local, atomic combination-add feedback with the current draft count. 174 hotel-rate and translation tests and scoped ESLint passed. Repeated-add and remove feedback covered. Full build and exact-head CI gate the owner-authorized merge and ERP publication.

@@ -53,7 +53,7 @@ function mergeRow(previous: Row, incoming: Row): Row {
       [...oldRates, ...room.occupancyRates].map((r) => r.board),
     );
     if (boards.size > 1)
-      throw Error('بورد متفاوت برای همان اتاق؛ بسته قبلی تغییر نکرد.');
+      throw Error('بورد متفاوت برای همان اتاق؛ پکیج قبلی تغییر نکرد.');
     const replacements = new Set(room.occupancyRates.map(shape));
     const rates = [
       ...oldRates.filter((r) => !replacements.has(shape(r))),
@@ -133,7 +133,7 @@ export function planOccupancyReimport(
       );
       if (matches.length > 1)
         throw Error(
-          'برای این ستون چند بستهٔ قبلی وجود دارد؛ ابتدا بسته‌های همان ستون را یکپارچه کنید.',
+          'برای این ستون چند پکیج قبلی وجود دارد؛ ابتدا پکیج‌های همان ستون را یکپارچه کنید.',
         );
       const target = matches[0];
       if (!target) creates.push({ body: pack });
@@ -147,7 +147,7 @@ export function planOccupancyReimport(
           else {
             const old = body.rows[index]!;
             if (old.brokerId !== row.brokerId || old.currency !== row.currency)
-              throw Error('ارز یا کارگزار هتل با بستهٔ موجود متفاوت است.');
+              throw Error('ارز یا کارگزار هتل با پکیج موجود متفاوت است.');
             body.rows[index] = mergeRow(old, row);
           }
         }
@@ -162,7 +162,7 @@ export function planOccupancyReimport(
           r.occupancyRates.map((rate) => rate.board),
         ),
       );
-      if (boards.size !== 1) throw Error('بورد ورودی بسته یکتا نیست.');
+      if (boards.size !== 1) throw Error('بورد ورودی پکیج یکتا نیست.');
       const key = JSON.stringify([
         period(pack),
         row.hotelId,
@@ -172,7 +172,7 @@ export function planOccupancyReimport(
       const matches = targets.get(key) ?? [];
       if (matches.length > 1)
         throw Error(
-          'برای یک هتل، کارگزار و بازه چند بسته موجود است؛ پیش از آپدیت، بسته‌های تکراری را بررسی کنید.',
+          'برای یک هتل، کارگزار و بازه چند پکیج موجود است؛ پیش از آپدیت، پکیج‌های تکراری را بررسی کنید.',
         );
       const target = matches[0];
       if (!target) {
@@ -191,7 +191,7 @@ export function planOccupancyReimport(
         (r) => r.hotelId === row.hotelId && r.brokerId === row.brokerId,
       );
       if (index < 0)
-        throw Error('تطبیق بسته موجود کامل نیست؛ آپدیت انجام نشد.');
+        throw Error('تطبیق پکیج موجود کامل نیست؛ آپدیت انجام نشد.');
       command.body.rows[index] = mergeRow(command.body.rows[index]!, row);
     }
     if (newRows.length) creates.push({ body: { ...pack, rows: newRows } });
@@ -202,7 +202,7 @@ export function planOccupancyReimport(
       1900000
     )
       throw Error(
-        'حجم بسته پس از به‌روزرسانی بیش از حد مجاز است؛ ثبت انجام نشد.',
+        'حجم پکیج پس از به‌روزرسانی بیش از حد مجاز است؛ ثبت انجام نشد.',
       );
     command.unchanged =
       canonical(command.body) === canonical(originals.get(command.id!)!);

@@ -185,7 +185,7 @@ export function OccupancyImportPreview({
                   .map((row) => (
                     <tr key={row.sourceRow} className="border-t">
                       <td className="p-2">{count(row.sourceRow)}</td>
-                      <td className="p-2">{row.hotel}</td>
+                      <td className="p-2">{row.hotel.toUpperCase()}</td>
                       <td className="p-2">
                         {row.room} / {row.board || '—'}
                       </td>
