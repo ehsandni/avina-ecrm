@@ -1,3 +1,6 @@
+## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
+
+Hotel-rate creation now presents a single native radio group for standard, combined and total packages. Standard remains selected initially; existing package editors and save guards are reused. Browser preview verified three equal desktop cards, stacked mobile rows and keyboard selection. All 174 hotel-rate and translation tests passed. Local review uses sample data at http://127.0.0.1:3275/; production approval remains pending.
 ## Hotel purchase validity windows (PC-A, 2026-12-15)
 
 Reservations offers «تاریخ دلخواه در بازه» for per-person total and combined purchases. One or more windows can cover departures of the specified length. Both ticket dates must fit one window, including checkout on the final day. Combined purchases use the sum of destination nights. Sales selects one matching source and quotes the actual stay once. Existing rates retain their prior rules. Apply the additive 20261215094500_flexible_hotel_stays migration before the new API. Local checks used temporary PostgreSQL tables and focused API, contracts and Web tests. No production changes.

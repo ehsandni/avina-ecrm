@@ -1,0 +1,124 @@
+.group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  container-type: inline-size;
+}
+
+.group legend {
+  margin-block-end: 10px;
+  padding: 0;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 86px;
+  padding: 12px;
+  text-align: start;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.option:has(input:checked) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+@media (hover: hover) {
+  .group:not(:disabled) .option:hover {
+    border-color: var(--primary);
+  }
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.option:has(input:focus-visible) input {
+  outline: none;
+}
+
+.group:disabled .option {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 11px;
+  color: var(--muted-foreground);
+  background: var(--background);
+}
+
+.option:has(input:checked) .icon {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+}
+
+.copy {
+  display: grid;
+  gap: 3px;
+}
+
+.label {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.description {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+
+.option input {
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: inherit;
+}
+
+@container (max-width: 680px) {
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .option {
+    min-block-size: 66px;
+    padding: 9px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}
