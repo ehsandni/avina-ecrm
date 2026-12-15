@@ -86,6 +86,7 @@ export function kualaPairGeneratorData(
     string,
     {
       hotels: {
+        hotelId: string;
         hotel: string;
         room: string;
         service: string;
@@ -120,6 +121,7 @@ export function kualaPairGeneratorData(
         const rateId = quote.definition.rooms[order[index]!]?.rateId;
         const rating = rateId ? rates.get(rateId)?.starRating : undefined;
         return {
+          hotelId: stay.hotelId,
           hotel: stay.hotelName,
           room: stay.roomTypeName,
           service: '',

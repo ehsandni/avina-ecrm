@@ -11577,3 +11577,5 @@ Sales flight pricing reads optional FLIGHT_PRICING_HIDDEN_OFFER_IDS from the web
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 New Visa contracts store an applicant count as contract information, defaulting to the party size without per-passenger allocation or reservation action.
+
+- MALAYSIA-BANNER-1215: Both Penang poster downloads fit multiline services, show the selected airline mark and use the registered rating of each hotel. Verified both PNG downloads with 18 pairs.
