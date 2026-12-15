@@ -7,6 +7,19 @@ import {
   type PackageTourDraftSaveV1,
 } from '@nora/contracts';
 
+export function salesHotelGrid(
+  grid: PackageTourCostGridV1,
+): PackageTourCostGridV1 {
+  const details = grid.tour.package.details;
+  if (!details?.isCombined && !details?.destinations?.length) return grid;
+  return {
+    ...grid,
+    purchaseBatches: grid.purchaseBatches.filter(
+      (batch) => !!batch.registeredHotelRates?.rates.length,
+    ),
+  };
+}
+
 export function initialTourHotelRateIds(
   grid: PackageTourCostGridV1,
   batchId: string,
