@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { GatewayBankSettlements } from './gateway-bank-settlements';
-import { GuestReceipts } from './guest-receipts';
+import { InboxPaymentPanels } from './inbox-payment-panels';
 import { useFinanceFiscalContext as useSettlementScope } from '../finance-fiscal-context';
 import { FinanceSaleReview } from './finance-sale-review';
 import { MissionDetails } from '@/modules/workbench/mission-fields';
@@ -168,6 +167,11 @@ function sourceTone(source: FinanceInboxSource) {
 }
 
 export function FinanceInboxLiveWorkspace() {
+  const scope = useSettlementScope();
+  return <ScopedInbox key={scope?.key} />;
+}
+
+function ScopedInbox() {
   const permissions = useAccessPermissions();
   const fiscalScope = useSettlementScope();
   const settlementScope = fiscalScope?.key ?? '';
@@ -249,6 +253,9 @@ export function FinanceInboxLiveWorkspace() {
       key: filterKey,
       page: typeof value === 'function' ? value(page) : value,
     });
+  const [accountState, setAccountState] = useState<
+    'loading' | 'ready' | 'error'
+  >('loading');
   const [accounts, setAccounts] = useState<
     readonly FinanceSettlementAccountV1[]
   >([]);
@@ -430,8 +437,10 @@ export function FinanceInboxLiveWorkspace() {
       financeInboxApi.banks(),
     ]).then(([accountResult, methodResult, bankResult]) => {
       if (!active) return;
-      if (accountResult.status === 'fulfilled')
-        setAccounts(accountResult.value);
+      setAccountState(accountResult.status === 'fulfilled' ? 'ready' : 'error');
+      setAccounts(
+        accountResult.status === 'fulfilled' ? accountResult.value : [],
+      );
       if (methodResult.status === 'fulfilled') {
         setMethods(methodResult.value);
         setMethodsError(
@@ -1048,37 +1057,36 @@ export function FinanceInboxLiveWorkspace() {
         </div>
         <div className="grid border-t border-white/10 sm:grid-cols-3">
           <div className="border-b border-white/10 p-4 sm:border-b-0 sm:border-l">
-            <p className="text-xs text-blue-200">صف کارتابل</p>
+            <p className="text-xs text-blue-200">درخواست‌های این صفحه</p>
             <p className="mt-1 text-2xl font-black">{items.length}</p>
           </div>
           <div className="border-b border-white/10 p-4 sm:border-b-0 sm:border-l">
-            <p className="text-xs text-blue-200">نیازمند اقدام امروز</p>
+            <p className="text-xs text-blue-200">درخواست‌های باز در کل نتایج</p>
             <p className="mt-1 text-2xl font-black">{openCount}</p>
           </div>
           <div className="p-4">
-            <p className="text-xs text-blue-200">اولویت سررسید</p>
+            <p className="text-xs text-blue-200">سررسید گذشته</p>
             <p className="mt-1 text-2xl font-black">{overdueCount}</p>
           </div>
         </div>
       </Card>
 
-      {fiscalScope?.data?.companySelection === 'NIYAYESH_SEIR_SAHAR' &&
-        fiscalScope.period &&
-        fiscalScope.data.bookId &&
-        permissions?.includes('finance.read') && (
-          <GuestReceipts
-            key={settlementScope}
+      {permissions?.includes('finance.read') &&
+        fiscalScope?.period &&
+        fiscalScope.data?.bookId &&
+        !fiscalScope.data.isAggregate && (
+          <InboxPaymentPanels
             scope={settlementScope}
-            bookId={fiscalScope.data.bookId}
-            canApprove={permissions.includes('finance.receipt.approve')}
+            guestBookId={
+              fiscalScope.data.companySelection === 'NIYAYESH_SEIR_SAHAR'
+                ? fiscalScope.data.bookId
+                : null
+            }
+            accounts={accounts}
+            accountState={accountState}
+            canManage={permissions.includes('finance.receipt.approve')}
           />
         )}
-      <GatewayBankSettlements
-        key={settlementScope}
-        scope={settlementScope}
-        accounts={accounts}
-        canManage={!!permissions?.includes('finance.receipt.approve')}
-      />
       <div className={styles.summary}>
         <div className="space-y-4 p-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1176,7 +1184,11 @@ export function FinanceInboxLiveWorkspace() {
                   ))}
                 {!accounts.filter((account) => account.isActive).length ? (
                   <p className="text-sm text-muted-foreground">
-                    حساب فعالی برای شعبه انتخاب‌شده دریافت نشد.
+                    {accountState === 'error'
+                      ? 'دریافت حساب‌ها ناموفق بود. به‌روزرسانی را بزنید.'
+                      : accountState === 'loading'
+                        ? 'در حال دریافت حساب‌ها…'
+                        : 'حساب فعالی برای شعبه انتخاب‌شده دریافت نشد.'}
                   </p>
                 ) : null}
               </div>

@@ -1,3 +1,11 @@
+## Finance inbox payment matching (PC-D, 2026-12-15)
+
+The inbox now uses one workspace per user, company, book and fiscal period. Two siblings previously shared a React key. Repeated updates could leave old guest panels on screen. The replacement shows one inline selector, with separate guest allocation and gateway payout actions. Guest matching is only offered for the Niyayesh book. Loading, no results, no active bank, read-only and denied access have distinct states. The counters distinguish the current page from all matching open requests.
+
+Gateway settlement reads and decisions verify the selected company, book, period and branch, including account ownership on shared branches. Registration and decisions retain receipt approval, proof, operation ID and version checks. A site receipt with no destination is excluded from settlement where a branch cannot identify one book. No accounts, permissions, historical vouchers or balances were edited.
+
+Local verification covered 96 API checks including isolated PostgreSQL and 26 Web checks. In a browser with synthetic responses the new panels retained one guest region through 100 parent updates. Checked search, company change, forbidden and read-only views, empty accounts and mobile layout. Two payments of 600 and 400 with a net deposit of 980 required a declared fee of 20 if provided. No production writes or migrations. After separate deployment, verify the live company's bank mapping and role with a read-only check.
+
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 
 Reservation attachments wrap long file names. The shared travel record layout shows passenger correction history with labelled before and after values. The same view is used in Sales and Reservations. Protected values remain masked.
@@ -81,6 +89,10 @@ Combined and regular hotel packages share the branch directory and city filter. 
 ## Website payment pages in Sales (PC-A, 2026-12-14)
 
 The website payments table shows the latest 15 transactions with previous and next navigation. The customer contract number filter applies before pagination.
+
+## Finance access for contract total corrections (PC-A, 2026-12-15)
+
+The contract total correction form and endpoints require the Finance and Accounting workspace permission, with existing contract branch checks.
 
 ## Service status page (PC-A, 2026-12-14)
 

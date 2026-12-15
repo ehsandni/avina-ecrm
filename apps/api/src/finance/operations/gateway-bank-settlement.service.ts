@@ -47,9 +47,31 @@ export interface GatewayBankSettlementCommand {
     amount: string;
   }[];
 }
+// An unassigned site receipt cannot identify a book on a shared branch.
+async function singleBookBranch(
+  tx: Prisma.TransactionClient,
+  branchId: string,
+) {
+  return (await tx.accountingBook.count({ where: { branchId } })) === 1;
+}
+
 @Injectable()
 export class GatewayBankSettlementService {
   constructor(@Inject(DatabaseService) private readonly db: DatabaseService) {}
+  private async scope(tx: Prisma.TransactionClient, actor: AuthenticatedActor) {
+    const fiscal = new FinanceFiscalStorage().current();
+    if (!fiscal || fiscal.isAggregate || fiscal.actorId !== actor.userId)
+      throw new ForbiddenException();
+    const { book } = await bankScope(tx, actor);
+    if (
+      !book.legalEntityId ||
+      fiscal.company?.id !== book.legalEntityId ||
+      fiscal.bookId !== book.id
+    )
+      throw new ForbiddenException();
+    return book;
+  }
+
   private permission(actor: AuthenticatedActor) {
     if (
       !actor.permissions.includes('finance.read') ||
@@ -60,7 +82,7 @@ export class GatewayBankSettlementService {
   async choices(accountId: string, search: string, actor: AuthenticatedActor) {
     this.permission(actor);
     return this.db.client.$transaction(async (tx) => {
-      const { book } = await bankScope(tx, actor);
+      const book = await this.scope(tx, actor);
       const account = await tx.financeSettlementAccount.findFirst({
         where: {
           id: v.uuid(accountId)!,
@@ -72,17 +94,7 @@ export class GatewayBankSettlementService {
           kind: 'BANK',
         },
       });
-      if (
-        !account?.branchId ||
-        (await tx.accountingBook.count({
-          where: {
-            branchId: account.branchId,
-            active: true,
-            legalEntityId: { not: null },
-          },
-        })) !== 1
-      )
-        throw new NotFoundException();
+      if (!account?.branchId) throw new NotFoundException();
       const q = (search ?? '').trim().slice(0, 100);
       const native = await gatewayReceiptChoices(
         tx,
@@ -97,7 +109,13 @@ export class GatewayBankSettlementService {
           where: { id: book.legalEntityId, code: 'NIYAYESH_SEIR_SAHAR' },
         })) &&
         account.currencyCode === 'IRR'
-          ? await standaloneReceiptChoices(tx, account.branchId, q, account.id)
+          ? await standaloneReceiptChoices(
+              tx,
+              account.branchId,
+              q,
+              account.id,
+              await singleBookBranch(tx, book.branchId),
+            )
           : [];
       return [
         ...native.map((r) => ({
@@ -119,22 +137,15 @@ export class GatewayBankSettlementService {
     if (!actor.permissions.includes('finance.read'))
       throw new ForbiddenException();
     return this.db.client.$transaction(async (tx) => {
-      const { book } = await bankScope(tx, actor);
-      if (
-        (await tx.accountingBook.count({
-          where: {
-            branchId: book.branchId,
-            active: true,
-            legalEntityId: { not: null },
-          },
-        })) !== 1
-      )
-        throw new ForbiddenException();
+      const book = await this.scope(tx, actor);
       const rows = await tx.financeGatewaySettlement.findMany({
         where: {
           bookId: book.id,
           occurredAt: new FinanceFiscalStorage().range(book.id)!,
-          account: { branchId: { in: actor.branchIds } },
+          account: {
+            branchId: book.branchId,
+            ...settlementAccountBookWhere(book.id),
+          },
         },
         include: { allocations: true },
         orderBy: { occurredAt: 'desc' },
@@ -162,11 +173,11 @@ export class GatewayBankSettlementService {
       accountId = v.uuid(input.accountId)!,
       documentId = v.uuid(input.documentId)!,
       documentVersionId = v.uuid(input.documentVersionId)!;
-    const amount = new Prisma.Decimal(v.decimal(input.amount)!),
+    const amount = new Prisma.Decimal(v.decimalAtScale(input.amount, 4)),
       fee =
         input.fee === undefined || input.fee === null || input.fee === ''
           ? null
-          : new Prisma.Decimal(v.decimal(input.fee)!);
+          : new Prisma.Decimal(v.decimalAtScale(input.fee, 4));
     const reference = v.text(input.reference, 160, true),
       reason = v.text(input.reason, 2000, true),
       occurredAt = new Date(input.occurredAt);
@@ -192,7 +203,7 @@ export class GatewayBankSettlementService {
           throw new BadRequestException(
             'یک منبع پرداخت معتبر برای هر ردیف لازم است.',
           );
-        const value = new Prisma.Decimal(v.decimal(row.amount)!);
+        const value = new Prisma.Decimal(v.decimalAtScale(row.amount, 4));
         if (!value.gt(0))
           throw new BadRequestException('مبلغ تخصیص باید مثبت باشد.');
         return {
@@ -227,7 +238,7 @@ export class GatewayBankSettlementService {
       )
       .digest('hex');
     return this.db.client.$transaction(async (tx) => {
-      const { book } = await bankScope(tx, actor);
+      const book = await this.scope(tx, actor);
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'gateway-settlement:' + id},0))::text`;
       const replay = await tx.financeGatewaySettlement.findUnique({
         where: { id },
@@ -248,7 +259,7 @@ export class GatewayBankSettlementService {
         where: {
           ...settlementAccountBookWhere(book.id),
           id: accountId,
-          branchId: { in: actor.branchIds },
+          branchId: book.branchId,
           currencyCode: input.currencyCode,
           kind: 'BANK',
           isActive: true,
@@ -258,18 +269,6 @@ export class GatewayBankSettlementService {
       });
       if (!account?.branchId)
         throw new NotFoundException('حساب بانکی هم‌ارز در دفتر فعال یافت نشد.');
-      if (
-        (await tx.accountingBook.count({
-          where: {
-            branchId: account.branchId,
-            active: true,
-            legalEntityId: { not: null },
-          },
-        })) !== 1
-      )
-        throw new ForbiddenException(
-          'دسترسی شرکت در شعبه مشترک نیازمند تعیین تکلیف است.',
-        );
       await assertFinancialProofVersion(tx, {
         documentId,
         versionId: documentVersionId,
@@ -298,7 +297,7 @@ export class GatewayBankSettlementService {
           const source = await gatewaySettlementSource(
             tx,
             allocation.paymentId,
-            actor.branchIds,
+            [book.branchId],
             financeIssuerIds() ?? [],
           );
           if (!source || source.financeReceiptAccountId !== accountId)
@@ -322,8 +321,9 @@ export class GatewayBankSettlementService {
           );
           if (
             !source ||
-            (source.destinationAccountId &&
-              source.destinationAccountId !== accountId)
+            (source.destinationAccountId
+              ? source.destinationAccountId !== accountId
+              : !(await singleBookBranch(tx, book.branchId)))
           )
             throw new NotFoundException();
           bankIdentity = gatewayBankIdentity(
@@ -442,24 +442,20 @@ export class GatewayBankSettlementService {
       )
       .digest('hex');
     return this.db.client.$transaction(async (tx) => {
-      const { book } = await bankScope(tx, actor);
+      const book = await this.scope(tx, actor);
       await tx.$queryRaw`SELECT id FROM finance_gateway_settlements WHERE id=${v.uuid(id)}::uuid FOR UPDATE`;
       const row = await tx.financeGatewaySettlement.findFirst({
-        where: { id, bookId: book.id },
+        where: {
+          id,
+          bookId: book.id,
+          account: {
+            branchId: book.branchId,
+            ...settlementAccountBookWhere(book.id),
+          },
+        },
         include: { account: { select: { branchId: true } } },
       });
-      if (
-        !row?.account.branchId ||
-        !actor.branchIds.includes(row.account.branchId) ||
-        (await tx.accountingBook.count({
-          where: {
-            branchId: row.account.branchId,
-            active: true,
-            legalEntityId: { not: null },
-          },
-        })) !== 1
-      )
-        throw new NotFoundException();
+      if (!row?.account.branchId) throw new NotFoundException();
       const replay = await tx.auditEvent.findUnique({
         where: { id: operationId },
       });

@@ -283,7 +283,9 @@ export function GuestReceipts({
   scope,
   bookId,
   canApprove,
+  active = true,
 }: {
+  active?: boolean;
   scope: string;
   bookId: string;
   canApprove: boolean;
@@ -293,6 +295,8 @@ export function GuestReceipts({
     [prior, before] = useState(false),
     [open, show] = useState('');
   const rows = useQuery({
+    enabled: active,
+    retry: false,
     queryKey: ['finance-guest-receipts', scope, search, page, prior],
     queryFn: () =>
       apiRequest<{ data: Row[]; more: boolean }>(
@@ -307,12 +311,15 @@ export function GuestReceipts({
   });
   return (
     <section
-      className="space-y-3 rounded-xl border bg-card p-4"
+      className="space-y-4 border-t p-4 text-sm"
       aria-label="رسیدهای پرداخت مهمان سایت"
     >
-      <h2 className="font-bold">رسیدهای پرداخت مهمان سایت نیایش</h2>
-      <div className="flex flex-wrap gap-3">
-        <label>
+      <p className="text-sm leading-6 text-muted-foreground">
+        شماره قرارداد اعلامی را با مدرک پرداخت بررسی کنید. فقط مبلغ تخصیص‌یافته
+        از مانده قرارداد کم می‌شود.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 basis-72">
           جست‌وجوی قرارداد اعلامی، پرداخت‌کننده یا مرجع{' '}
           <input
             className={fieldClass}
@@ -325,7 +332,7 @@ export function GuestReceipts({
             }}
           />
         </label>
-        <label>
+        <label className="flex min-h-10 items-center gap-2">
           <input
             type="checkbox"
             checked={prior}
@@ -341,15 +348,29 @@ export function GuestReceipts({
       {rows.isPending ? (
         <p>در حال دریافت رسیدها…</p>
       ) : rows.isError ? (
-        <p role="alert">{failure(rows.error)}</p>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 text-destructive"
+        >
+          {failure(rows.error)}{' '}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void rows.refetch()}
+          >
+            تلاش مجدد
+          </Button>
+        </div>
       ) : !rows.data?.data.length ? (
-        <p>رسیدی برای این انتخاب وجود ندارد.</p>
+        <p className="rounded-xl border border-dashed bg-muted/40 p-4 text-center text-muted-foreground">
+          رسیدی برای این انتخاب وجود ندارد.
+        </p>
       ) : (
         rows.data.data.map((r) => (
           <article key={r.id} className="space-y-2 border-t pt-2">
             <button
               type="button"
-              className="text-start"
+              className="w-full rounded-lg bg-muted/60 p-3 text-start font-semibold hover:bg-muted"
               aria-expanded={open === r.id}
               onClick={() => show(open === r.id ? '' : r.id)}
             >
@@ -394,11 +415,23 @@ export function GuestReceipts({
       )}
       {(page > 1 || rows.data?.more) && (
         <div className="flex gap-2">
-          <Button disabled={page === 1} onClick={() => turn(page - 1)}>
+          <Button
+            disabled={page === 1}
+            onClick={() => {
+              show('');
+              turn(page - 1);
+            }}
+          >
             قبلی
           </Button>
           <span>{page.toLocaleString('fa-IR')}</span>
-          <Button disabled={!rows.data?.more} onClick={() => turn(page + 1)}>
+          <Button
+            disabled={!rows.data?.more}
+            onClick={() => {
+              show('');
+              turn(page + 1);
+            }}
+          >
             بعدی
           </Button>
         </div>

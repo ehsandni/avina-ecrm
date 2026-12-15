@@ -2,6 +2,10 @@
 
 Active on codex/pc-a-reservation-output-fit-1215 from develop 654c13c7e. PC-A reserves the reservation output models, shared supplier tables, supplier and transfer forms, voucher and ticket preview/print layouts, and their presentation tests. Include the shared travel flight-ticket layout, the reservation list XLSX writer and their presentation tests. Inspect the remaining reservation exports for collisions. No change to prices, permissions, stored records, dependencies or schema. The user requests verification, merge into develop, and a production rollout.
 
+## FINANCE-INBOX-PANELS-1215 / PC-D
+
+Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.
+
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
 PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.
@@ -14368,6 +14372,10 @@ Scope: unified saved hotel package directory and versioned combined package arch
 ## WEBSITE-PAYMENT-PAGES-1214 / PC-A
 
 Scope: Sales website payment listing UI, optional paginated API query and scoped regression tests. Calls without a page retain the original response and limit during rollout. Owner authorizes develop merge.
+
+## CONTRACT-TOTAL-FINANCE-1215 / PC-A
+
+Scope: Restrict the contract total correction panel and read/write endpoints to effective Finance and Accounting access. Retain branch scope and the existing passenger correction workflow. Owner authorizes develop merge.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
