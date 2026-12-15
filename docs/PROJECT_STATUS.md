@@ -110,6 +110,10 @@ The contract total correction form and endpoints require the Finance and Account
 
 The flight capacity workspace offers viewing, edits, capacity holds and activation controls for selected offers.
 
+## Departure deletion in package pricing (PC-A, 2026-12-15)
+
+Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
+
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.

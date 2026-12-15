@@ -14389,6 +14389,10 @@ Scope: Restrict the contract total correction panel and read/write endpoints to 
 
 Scope: Remove the delete action from the flight capacity workspace. Owner authorizes develop merge.
 
+## PACKAGE-DEPARTURE-DELETE-1215 / PC-A
+
+Scope: Add the existing versioned tour departure deletion action to package pricing. Owner authorizes develop merge.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.
