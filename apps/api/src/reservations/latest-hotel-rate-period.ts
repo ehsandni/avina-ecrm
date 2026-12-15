@@ -20,6 +20,7 @@ const matrixBoards = (pack: Prisma.Sql, version: Prisma.Sql) => Prisma.sql`
 export const latestHotelRatePeriod = Prisma.sql`
   (
     p."tourDepartureId" IS NOT NULL
+    OR p."flexibleNights" IS NOT NULL
     OR EXISTS (SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId" = p.id)
     OR NOT EXISTS (
       SELECT 1
@@ -31,6 +32,7 @@ export const latestHotelRatePeriod = Prisma.sql`
         AND newer.currency = p.currency
         AND newer.method = p.method
         AND newer."tourDepartureId" IS NULL
+        AND newer."flexibleNights" IS NULL
         AND newer."archivedAt" IS NULL
         AND NOT EXISTS (
           SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId" = newer.id
@@ -83,6 +85,7 @@ export async function activeIndependentHotelRatePacks(
       AND p."checkIn" = ${period.checkIn}::date AND p."checkOut" = ${period.checkOut}::date
       AND p.currency = ${period.currency} AND p.method = ${period.method}
       AND p."tourDepartureId" IS NULL AND p."archivedAt" IS NULL
+      AND p."flexibleNights" IS NULL
       AND NOT EXISTS (SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId" = p.id)
       AND ${matrixBoards(Prisma.sql`p.id`, Prisma.sql`p."currentVersion"`)} = ${scope}
     ORDER BY p."updatedAt" DESC, p."currentVersion" DESC, p.id DESC

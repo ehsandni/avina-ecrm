@@ -1,6 +1,7 @@
 'use client';
 import { tourDepartureOptions } from '../model/tour-departure-options';
 import { CombinedHotelPackages } from './combined-hotel-packages';
+import { MatchingHotelPurchases } from './matching-hotel-purchases';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
 import { CopyCombinedHotelPackages } from './copy-combined-hotel-packages';
 import { charterExcelPriceGroups } from './floating-price-rows';
@@ -9,6 +10,8 @@ import { TourBulkPriceRange } from './tour-bulk-price-range';
 import { describeDeparture } from './tour-bulk-price-model';
 import {
   quoteCombinedHotels,
+  registeredCombinedHotelDefinitions,
+  matchesFlexibleHotelStay,
   type CombinedHotelPackageV1,
 } from '@nora/contracts';
 import {
@@ -245,8 +248,16 @@ export function TourPricingWorkspace() {
               (item) =>
                 item.package.destinationId === requested.get('city') &&
                 item.branchId === requested.get('branch') &&
-                item.startsOn === requested.get('from') &&
-                item.endsOn === requested.get('to'),
+                (requested.has('nights')
+                  ? matchesFlexibleHotelStay(
+                      requested.get('from') ?? '',
+                      requested.get('to') ?? '',
+                      Number(requested.get('nights')),
+                      item.startsOn,
+                      item.endsOn,
+                    )
+                  : item.startsOn === requested.get('from') &&
+                    item.endsOn === requested.get('to')),
             )
           : undefined);
       if (requestedDeparture) {
@@ -352,6 +363,11 @@ export function TourPricingWorkspace() {
         saved,
         initialTourHotelRateIds(costGrid, purchaseBatchId, saved),
       );
+      const source = costGrid.purchaseBatches.find(
+        (item) => item.id === purchaseBatchId,
+      );
+      if (!saved && source?.flexibleNights && source.registeredHotelRates)
+        setHotelCombinations(registeredCombinedHotelDefinitions(source));
       setPublications(versions);
       setPublicationId(
         versions.some((item) => item.id === requestedPublicationId)
@@ -365,6 +381,8 @@ export function TourPricingWorkspace() {
       );
     } catch (cause) {
       if (request !== selectionRequest.current) return;
+      if (costGrid.purchaseBatches.some((item) => item.flexibleNights))
+        setBatchId('');
       setCostError(
         cause instanceof Error ? cause.message : 'بازیابی پیش‌نویس ناموفق بود.',
       );
@@ -411,7 +429,9 @@ export function TourPricingWorkspace() {
         (item) => item.id === preferredBatch,
       )
         ? preferredBatch!
-        : (result.purchaseBatches[0]?.id ?? '');
+        : result.purchaseBatches.some((item) => item.flexibleNights)
+          ? ''
+          : (result.purchaseBatches[0]?.id ?? '');
       setBatchId(selectedBatchId);
       if (selectedBatchId)
         await loadDraft(
@@ -430,6 +450,21 @@ export function TourPricingWorkspace() {
     } finally {
       if (request === selectionRequest.current) setLoadingCosts(false);
     }
+  }
+
+  const choosePurchase = grid?.purchaseBatches.some(
+    (item) => item.flexibleNights,
+  );
+  function selectPurchase(id: string) {
+    if (!grid) return;
+    setBatchId(id);
+    applyDraft(null);
+    setCostError('');
+    setPublications([]);
+    setPublicationId('');
+    setNotice('');
+    setActionFeedback(null);
+    void loadDraft(grid, id);
   }
 
   const tourPackages = useMemo(
@@ -1089,7 +1124,11 @@ export function TourPricingWorkspace() {
                 new Set([
                   ...grid.tour.package.hotelIds,
                   ...grid.purchaseBatches.flatMap((batch) =>
-                    batch.rows.map((row) => row.hotelId),
+                    batch.registeredHotelRates
+                      ? batch.registeredHotelRates.rates.flatMap((rate) =>
+                          rate.stays.map((stay) => stay.hotelId),
+                        )
+                      : batch.rows.map((row) => row.hotelId),
                   ),
                 ]).size
               }{' '}
@@ -1119,7 +1158,16 @@ export function TourPricingWorkspace() {
           />
         )}
 
-      {grid && combined && !excelMode && (
+      {grid && choosePurchase && !excelMode && (
+        <MatchingHotelPurchases
+          grid={grid}
+          selectedId={batchId}
+          disabled={loadingCosts || saving}
+          onSelect={selectPurchase}
+        />
+      )}
+
+      {grid && combined && !excelMode && (!choosePurchase || batch) && (
         <Card className="grid gap-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -1144,21 +1192,13 @@ export function TourPricingWorkspace() {
               />
             )}
           </div>
-          {grid.purchaseBatches.length > 1 && (
+          {!choosePurchase && grid.purchaseBatches.length > 1 && (
             <label className="grid gap-1">
               منبع نرخ ترکیبی
               <NativeSearchSelect
                 value={batchId}
                 disabled={loadingCosts || saving}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  setBatchId(id);
-                  setHotelCombinations([]);
-                  setDraft(null);
-                  setPublications([]);
-                  setPublicationId('');
-                  void loadDraft(grid, id);
-                }}
+                onChange={(event) => selectPurchase(event.target.value)}
               >
                 {grid.purchaseBatches.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -1244,38 +1284,31 @@ export function TourPricingWorkspace() {
         {grid && grid.purchaseBatches.length === 0 ? (
           <EmptyState
             title="برای مقصد و تاریخ این سفر نرخ هتل پیدا نشد"
-            description="تاریخ ورود، خروج و تعداد شب نرخ‌های اقامت دقیق باید با نوبت تور یکسان باشد. نرخ متناسب با این نوبت را در رزرواسیون ثبت کنید یا نوبت تور را اصلاح کنید."
+            description="برای نرخ با تاریخ دلخواه، تعداد شب باید یکسان باشد و کل سفر در یک بازهٔ اعتبار قرار بگیرد. تاریخ سفر و نرخ‌های خرید را بررسی کنید."
             icon={Hotel}
           />
         ) : null}
         {grid && batch && grid.purchaseBatches.length > 0 && !combined ? (
           <>
-            <label className="grid max-w-2xl gap-2 text-sm font-bold">
-              ثبت خرید / بازه
-              <NativeSearchSelect
-                className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
-                onChange={(event) => {
-                  const id = event.target.value;
-                  setBatchId(id);
-                  applyDraft(null);
-                  setPublications([]);
-                  setPublicationId('');
-                  setNotice('');
-                  setActionFeedback(null);
-                  void loadDraft(grid, id);
-                }}
-                value={batchId}
-              >
-                {grid.purchaseBatches.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.sharedPeriod ? 'بازهٔ مشترک · ' : ''}
-                    {item.checkIn} تا {item.checkOut} ·{' '}
-                    {currencySymbol(item.currencyCode ?? '')} ·{' '}
-                    {item.rows.length} هتل
-                  </option>
-                ))}
-              </NativeSearchSelect>
-            </label>
+            {!choosePurchase && (
+              <label className="grid max-w-2xl gap-2 text-sm font-bold">
+                ثبت خرید / بازه
+                <NativeSearchSelect
+                  className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
+                  onChange={(event) => selectPurchase(event.target.value)}
+                  value={batchId}
+                >
+                  {grid.purchaseBatches.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.sharedPeriod ? 'بازهٔ مشترک · ' : ''}
+                      {item.checkIn} تا {item.checkOut} ·{' '}
+                      {currencySymbol(item.currencyCode ?? '')} ·{' '}
+                      {item.rows.length} هتل
+                    </option>
+                  ))}
+                </NativeSearchSelect>
+              </label>
+            )}
             <Badge>
               {grid.nights} شب اقامت · {selectedHotelRateIds.length} هتل منتخب
               این نوبت

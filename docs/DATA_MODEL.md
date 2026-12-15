@@ -1,3 +1,7 @@
+## Flexible hotel stays (2026-12-15)
+
+ReservationHotelRatePack, its immutable ReservationHotelRateBatch and ReservationCombinedHotelRatePack store nullable flexibleNights. NULL preserves the previous date rules. For a flexible rate, checkIn is the first allowed arrival and checkOut the last allowed departure. The actual stay must be fully contained and have exactly flexibleNights nights. A combined stay uses the sum of its destination nights. Single hotel PERSON_STAY tariffs are projected onto the actual travel dates without changing the saved validity or amount. Each flexible pack has its own identity, including when validity dates overlap.
+
 ## Manual journal reporting currency — 2026-12-14
 
 AccountingJournalLine.reportingFxSnapshotId references the approved AccountingFxSnapshot for the selected reporting currency. The server persists reportingCurrency, reportingRate (book units per reporting unit) and reportingAmount together. No reporting selection uses the book currency and leaves all four columns NULL. Reporting amounts are unsigned; the ledger side supplies their direction. Quotients round once using the target currency precision and rounding method captured on the quote. Legacy quotes without precision use 18 decimal places; quotes without an explicit target rounding method use half-up. The optional reporting equivalent is independent of the transaction currency and never contributes a second posting.

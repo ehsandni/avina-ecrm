@@ -343,6 +343,8 @@ export interface PackageTourHotelPurchaseRowV1 {
 }
 
 export interface PackageTourHotelPurchaseBatchV1 {
+  /** Optional fixed duration within the checkIn/checkOut validity window. */
+  flexibleNights?: number;
   registeredHotelRates?: RegisteredCombinedHotelRatesV1;
   cityId?: string | undefined;
   sharedPeriod?: boolean;

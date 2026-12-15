@@ -251,7 +251,9 @@ export class PackagePricingService {
                     true,
                   )
                   .then((batches) =>
-                    batches.map((b) => ({ ...b, cityId: stay.cityId })),
+                    batches
+                      .filter((b) => !b.flexibleNights)
+                      .map((b) => ({ ...b, cityId: stay.cityId })),
                   ),
               ),
             ).then((groups) => groups.flat())

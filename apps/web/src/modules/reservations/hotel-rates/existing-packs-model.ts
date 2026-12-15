@@ -44,6 +44,7 @@ type CombinedDirectoryEntry = Pick<
   | 'cityName'
   | 'checkIn'
   | 'checkOut'
+  | 'flexibleNights'
   | 'currency'
   | 'version'
 > & {
@@ -104,6 +105,7 @@ export async function loadCombinedDirectory(
         destinations,
         checkIn: pack.checkIn,
         checkOut: pack.checkOut,
+        ...(pack.flexibleNights ? { flexibleNights: pack.flexibleNights } : {}),
         currency: pack.currencyCode,
         version: pack.version,
       });
@@ -126,7 +128,7 @@ export function packsForCity(packs: readonly DirectoryPack[], cityId: string) {
     .filter((pack) => matchesPackCity(pack, cityId))
     .map((pack) => ({
       value: pack.id,
-      label: `${pack.checkIn} تا ${pack.checkOut} (خروج) · ${pack.currency} · نسخه ${pack.version}${isCombinedPack(pack) ? ` · ترکیبی · ${pack.cityName}` : ` · ${pack.hotelCount} هتل`}${pack.tourLabel ? ` · ${pack.tourLabel}` : ''}`,
+      label: `${pack.checkIn} تا ${pack.checkOut} ${pack.flexibleNights ? 'تاریخ دلخواه در بازه · ' + pack.flexibleNights + ' شب' : '(خروج)'} · ${pack.currency} · نسخه ${pack.version}${isCombinedPack(pack) ? ` · ترکیبی · ${pack.cityName}` : ` · ${pack.hotelCount} هتل`}${pack.tourLabel ? ` · ${pack.tourLabel}` : ''}`,
     }));
 }
 
@@ -152,6 +154,7 @@ export function packPriceUpdateBody(pack: PackDetail) {
     checkOut: pack.checkOut,
     currency: pack.currency,
     method: pack.method,
+    ...(pack.flexibleNights ? { flexibleNights: pack.flexibleNights } : {}),
     ...(pack.tourDepartureId ? { tourDepartureId: pack.tourDepartureId } : {}),
     expectedVersion: pack.version,
     rows: pack.rows.map((row) => ({

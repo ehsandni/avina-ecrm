@@ -355,4 +355,38 @@ it('creates separate, atomic combined rate periods with the same prices and repl
   expect(await service.save(actor, request)).toEqual(first);
   expect(create).toHaveBeenCalledTimes(2);
   expect(audit).toHaveBeenCalledTimes(2);
+
+  const seasonal = {
+    ...request,
+    id: id(22),
+    validUntil: '2030-12-25',
+    additionalStays: [
+      { id: id(23), checkIn: '2031-02-01', validUntil: '2031-05-01' },
+    ],
+  };
+  for (const invalid of [
+    { ...seasonal, validUntil: '2030-01-07' },
+    { ...seasonal, validUntil: '2030-02-29' },
+    { ...seasonal, additionalStays: request.additionalStays },
+    {
+      ...seasonal,
+      additionalStays: [
+        { ...seasonal.additionalStays[0], validUntil: '2031-02-05' },
+      ],
+    },
+  ])
+    await expect(service.save(actor, invalid)).rejects.toMatchObject({
+      status: 400,
+    });
+  expect(create).toHaveBeenCalledTimes(2);
+  const window = await service.save(actor, seasonal);
+  expect(window).toMatchObject({ flexibleNights: 5, checkOut: '2030-12-25' });
+  expect(await service.detail(actor, id(23))).toMatchObject({
+    flexibleNights: 5,
+    checkIn: '2031-02-01',
+    checkOut: '2031-05-01',
+    itinerary: window.itinerary,
+  });
+  expect(await service.save(actor, seasonal)).toEqual(window);
+  expect(create).toHaveBeenCalledTimes(4);
 });

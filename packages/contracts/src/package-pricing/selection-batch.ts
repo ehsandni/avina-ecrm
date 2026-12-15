@@ -9,10 +9,16 @@ export function packageTourSelectionBatch(
   allMatching = true,
 ): PackageTourHotelPurchaseBatchV1 | undefined {
   const anchor = grid.purchaseBatches.find((b) => b.id === batchId);
-  if (!anchor || !allMatching || anchor.registeredHotelRates) return anchor;
+  if (
+    !anchor ||
+    !allMatching ||
+    anchor.registeredHotelRates ||
+    anchor.flexibleNights
+  )
+    return anchor;
   const rows = new Map(
     grid.purchaseBatches
-      .filter((b) => b.branchId === anchor.branchId)
+      .filter((b) => b.branchId === anchor.branchId && !b.flexibleNights)
       .flatMap((b) => b.rows.map((row) => [row.id, row] as const)),
   );
   return { ...anchor, rows: [...rows.values()] };

@@ -95,6 +95,9 @@ async function planDeparture(
     return { tour, save: undefined, changes: [] };
   const grid = await packagePricingApi.tourCosts(tour.id, session);
   let candidate: Parameters<typeof planHotelPackageDraft> | undefined;
+  const needsSelection =
+    grid.purchaseBatches.length > 1 &&
+    grid.purchaseBatches.some((item) => item.flexibleNights);
   for (const anchor of grid.purchaseBatches) {
     const batch = packageTourSelectionBatch(grid, anchor.id);
     if (!batch || (!batch.rows.length && !batch.registeredHotelRates)) continue;
@@ -113,8 +116,16 @@ async function planDeparture(
       candidate = args;
       break;
     }
-    candidate ??= args;
+    if (!needsSelection) candidate ??= args;
   }
+  if (needsSelection && !candidate)
+    return {
+      tour,
+      changes: [],
+      save: undefined,
+      error:
+        'برای این نوبت چند نرخ خرید وجود دارد. ابتدا بسته را انتخاب و پیش‌نویس را ذخیره کنید.',
+    };
   const quoted = candidate ? planHotelPackageDraft(...candidate) : null;
   return {
     tour,

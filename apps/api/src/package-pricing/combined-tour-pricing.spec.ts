@@ -138,6 +138,86 @@ it('uses a saved three-city rate for a flight to the third city and sells the ad
     'hotel-0-1',
   ]);
 });
+it('binds a flexible 5+3 itinerary to the tickets and publishes a single per-person total', async () => {
+  const { service, grid, input } = setup();
+  const destinations = [5, 3].map((nights, i) => ({
+    cityId: 'city-' + i,
+    name: 'City ' + i,
+    nights,
+  }));
+  grid.tour.package.details!.destinations = destinations.map(({ cityId }) => ({
+    cityId,
+  }));
+  grid.tour.outbound.destinationId = 'city-0';
+  const pack = {
+    id: 'season',
+    branchId: 'branch',
+    version: 1,
+    title: 'Season',
+    firstCityId: 'city-0',
+    secondCityId: 'city-1',
+    firstCityName: 'City 0',
+    secondCityName: 'City 1',
+    checkIn: '2030-01-01',
+    checkOut: '2030-12-25',
+    currencyCode: 'EUR',
+    flexibleNights: 8,
+    itinerary: {
+      destinations,
+      rates: [
+        {
+          hotelIds: ['hotel-0', 'hotel-1'],
+          currencyCode: 'EUR',
+          personPrices: { DBL: '400', SNG: '600', 'CHD WB': '200' },
+          hotels: destinations.map((_, i) => ({
+            name: 'Hotel ' + i,
+            roomTypeId: 'room-' + i,
+            roomTypeName: 'Suite',
+          })),
+        },
+      ],
+    },
+  };
+  const trip = (startsOn: string, endsOn: string) => {
+    Object.assign(grid.tour, { startsOn, endsOn });
+    grid.tour.outbound.departureAt = startsOn + 'T10:00:00Z';
+    return registeredCombinedHotelBatch(grid.tour, pack);
+  };
+  expect(trip('2030-01-01', '2030-01-09')).toBeDefined();
+  expect(trip('2030-12-17', '2030-12-25')).toBeDefined();
+  expect(trip('2030-12-18', '2030-12-26')).toBeUndefined();
+  expect(trip('2030-01-01', '2030-01-08')).toBeUndefined();
+  expect(trip('2030-01-01', '2030-01-10')).toBeUndefined();
+  const match = trip('2030-01-04', '2030-01-12')!;
+  expect(
+    match.registeredHotelRates!.rates[0]!.stays.map((s) => [
+      s.checkIn,
+      s.checkOut,
+    ]),
+  ).toEqual([
+    ['2030-01-04', '2030-01-09'],
+    ['2030-01-09', '2030-01-12'],
+  ]);
+  grid.nights = 8;
+  grid.purchaseBatches = [match, { ...match, id: 'another' }];
+  const saved = await service.save(
+    {
+      ...input,
+      batchId: pack.id,
+      hotelCombinations: registeredCombinedHotelDefinitions(match),
+    },
+    actor,
+  );
+  const pub = await service.publish(
+    saved.id,
+    { version: 1, expectedDraftVersion: 1, reason: '' },
+    actor,
+  );
+  expect(
+    pub.hotelCombinations?.map((item) => Number(item.purchase[0]!.amount)),
+  ).toEqual([800, 600, 200]);
+});
+
 it('prices a registered five-night stay within a six-night ticket range using the purchased dates', async () => {
   const { service, grid, input } = setup();
   const destinations = [

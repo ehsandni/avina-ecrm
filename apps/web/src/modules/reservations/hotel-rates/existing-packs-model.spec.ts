@@ -166,3 +166,20 @@ describe('whole-pack price updates', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });
+
+it('preserves the fixed night count when editing a total inside a validity window', () => {
+  const pack = {
+    ...savedPack(),
+    flexibleNights: 8,
+    checkIn: '2030-01-01',
+    checkOut: '2030-12-25',
+  };
+  expect(JSON.parse(packPriceUpdateBody(pack))).toMatchObject({
+    flexibleNights: 8,
+    checkOut: '2030-12-25',
+  });
+  expect(
+    packsForCity([{ ...pack, hotelCount: 1, updatedAt: '' }], pack.cityId)[0]
+      ?.label,
+  ).toContain('تاریخ دلخواه در بازه · 8 شب');
+});

@@ -555,10 +555,12 @@ export function ExistingPacksBrowser({
             {visiblePacks
               .slice((currentPage - 1) * pageSize, currentPage * pageSize)
               .map((pack) => {
-                const nights = Math.round(
-                  (Date.parse(pack.checkOut) - Date.parse(pack.checkIn)) /
-                    86400000,
-                );
+                const nights =
+                  pack.flexibleNights ??
+                  Math.round(
+                    (Date.parse(pack.checkOut) - Date.parse(pack.checkIn)) /
+                      86400000,
+                  );
                 return (
                   <li key={pack.id}>
                     <button
@@ -573,6 +575,11 @@ export function ExistingPacksBrowser({
                         {isCombinedPack(pack) && (
                           <span className="ms-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
                             ترکیبی
+                          </span>
+                        )}
+                        {pack.flexibleNights && (
+                          <span className="ms-2 text-xs text-primary">
+                            تاریخ دلخواه در بازه
                           </span>
                         )}
                         {pack.tourLabel && ` · ${pack.tourLabel}`}
@@ -672,7 +679,10 @@ export function ExistingPacksBrowser({
               </h3>
               <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <bdi dir="ltr">{opened.checkIn}</bdi> تا{' '}
-                <bdi dir="ltr">{opened.checkOut}</bdi> (روز خروج)
+                <bdi dir="ltr">{opened.checkOut}</bdi>{' '}
+                {opened.flexibleNights
+                  ? 'تاریخ دلخواه در بازه · ' + opened.flexibleNights + ' شب'
+                  : '(روز خروج)'}
                 <span className="rounded-md border bg-surface px-2 py-0.5">
                   نسخهٔ {opened.version.toLocaleString('fa-IR')}
                 </span>

@@ -5835,30 +5835,32 @@ model FinanceCustomerDocumentDeliveryRevision {
 }
 
 model ReservationCombinedHotelRatePack {
-  archivedAt    DateTime?                 @db.Timestamptz(3)
-  pricingDrafts PackagePricingTourDraft[]
-  id            String                    @id @db.Uuid
-  branchId      String                    @db.Uuid
-  firstCityId   String                    @db.Uuid
-  secondCityId  String                    @db.Uuid
-  title         String                    @db.VarChar(150)
-  checkIn       DateTime                  @db.Date
-  checkOut      DateTime                  @db.Date
-  currencyCode  String                    @db.VarChar(3)
-  pairs         Json
-  version       Int                       @default(1)
-  fingerprint   String                    @db.VarChar(64)
-  createdAt     DateTime                  @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime                  @updatedAt @db.Timestamptz(3)
-  branch        Branch                    @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  firstCity     MasterCity                @relation("CombinedHotelFirstCity", fields: [firstCityId], references: [id], onDelete: Restrict)
-  secondCity    MasterCity                @relation("CombinedHotelSecondCity", fields: [secondCityId], references: [id], onDelete: Restrict)
+  flexibleNights Int?                      @db.SmallInt
+  archivedAt     DateTime?                 @db.Timestamptz(3)
+  pricingDrafts  PackagePricingTourDraft[]
+  id             String                    @id @db.Uuid
+  branchId       String                    @db.Uuid
+  firstCityId    String                    @db.Uuid
+  secondCityId   String                    @db.Uuid
+  title          String                    @db.VarChar(150)
+  checkIn        DateTime                  @db.Date
+  checkOut       DateTime                  @db.Date
+  currencyCode   String                    @db.VarChar(3)
+  pairs          Json
+  version        Int                       @default(1)
+  fingerprint    String                    @db.VarChar(64)
+  createdAt      DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                  @updatedAt @db.Timestamptz(3)
+  branch         Branch                    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  firstCity      MasterCity                @relation("CombinedHotelFirstCity", fields: [firstCityId], references: [id], onDelete: Restrict)
+  secondCity     MasterCity                @relation("CombinedHotelSecondCity", fields: [secondCityId], references: [id], onDelete: Restrict)
 
   @@index([branchId, checkIn])
   @@map("reservation_combined_hotel_rate_packs")
 }
 
 model ReservationHotelRatePack {
+  flexibleNights  Int?                             @db.SmallInt
   archivedAt      DateTime?                        @db.Timestamptz(3)
   sourcePeriods   ReservationHotelRatePackSource[]
   tourDepartureId String?                          @db.Uuid
@@ -5882,6 +5884,7 @@ model ReservationHotelRatePack {
 }
 
 model ReservationHotelRateBatch {
+  flexibleNights  Int?                             @db.SmallInt
   sharedPeriods   ReservationHotelRatePackSource[]
   tourDepartureId String?                          @db.Uuid
   tourDeparture   TourDeparture?                   @relation(fields: [tourDepartureId], references: [id], onDelete: Restrict)
