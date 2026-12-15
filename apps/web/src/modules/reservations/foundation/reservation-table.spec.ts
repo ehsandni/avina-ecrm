@@ -132,6 +132,12 @@ describe('reservation table and workbook', () => {
     expect(xml).toContain('rightToLeft="1"');
     expect(xml).toContain('state="frozen"');
     expect(xml).toContain('autoFilter ref="A1:AU2"');
+    expect(xml.match(/<col min=/g)).toHaveLength(reservationColumns.length);
+    expect(xml).toContain('<col min="47" max="47"');
+    expect(entries.get('xl/styles.xml')).toContain('wrapText="1"');
+    expect(entries.get('xl/_rels/workbook.xml.rels')).toContain(
+      'Target="styles.xml"',
+    );
     expect(xml).toContain('t="inlineStr"');
     expect(xml).toContain('=1+1');
     expect(xml).toContain('Hotel &amp; &lt;Test&gt;');

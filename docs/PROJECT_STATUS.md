@@ -53,6 +53,14 @@ Manual vouchers can store an independent reporting currency per eligible line. T
 
 Manual entry uses the chart currency flag, approved book rate and dated snapshot precision. Debit and credit totals and balances are boxed separately. The reporting currency is the book base currency.
 
+## Reservation output legibility (PC-A, 2026-12-15)
+
+The shared hotel form keeps HOTEL # on one line in the hotel, room and purchase tables. Preview and PDF use the same passenger and room quote widths. Long values can wrap within their cells. Aggregate forms show the contract party across the passenger row. The original Ghestiroo logo stays transparent on a lighter section of the header. The flight ticket lets long airport, carrier, class and booking details wrap within each route.
+
+The reservation queue workbook sizes every column. The built-in passenger report gives names and destinations more room and wraps long values. Column order, filters, literal values, airline templates and external insurance documents are unchanged.
+
+Synthetic checks covered 899 Web tests and 70 manifest tests. A4 review included multi-hotel forms, separate hotel and transfer scopes, legacy records, vouchers and forms with 80 passengers, long round-trip tickets and a contract. Workbook checks compared every cell against the previous export for the reservation queue and flight, bus and train reports. No migrations or data updates are needed. Recheck a newly generated multi-hotel PDF after release. All 36 printed QR codes decoded identically at 150 and 240 dpi. The ERP rollout remains scoped to reservation outputs.
+
 ## Registered flight purchase prices (PC-A, 2026-12-15)
 
 The Procurement flight workspace opens a dedicated list of registered prices, with flight dates, payment state, destination, supplier and currency filters. The Excel export follows the filtered list and uses fixed blue headings. Unpaid cost corrections create a versioned revision that the Finance queue reads on refresh.

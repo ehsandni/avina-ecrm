@@ -82,7 +82,7 @@ export function sharedHotelSupplierTables(
   return [
     {
       code: '03',
-      widths: [6, 29, 14, 6, 11, 17, 17],
+      widths: [9, 28, 14, 7, 10, 16, 16],
       title: 'HOTEL INFORMATION',
       note: 'Accommodation',
       headers: [
@@ -98,7 +98,7 @@ export function sharedHotelSupplierTables(
     },
     {
       code: '03R',
-      widths: [6, 7, 35, 10, 16, 16, 10],
+      widths: [9, 8, 33, 10, 15, 15, 10],
       title: 'ROOM DETAILS',
       note: 'Room quantities by hotel',
       headers: [
@@ -114,7 +114,7 @@ export function sharedHotelSupplierTables(
     },
     {
       code: '03P',
-      widths: [6, 7, 30, 17, 9, 9, 22],
+      widths: [9, 11, 23, 17, 10, 9, 21],
       title: 'PURCHASE PRICES',
       note: 'Supplier quotation',
       headers: [
