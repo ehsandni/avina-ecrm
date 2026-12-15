@@ -150,7 +150,7 @@ describe.skipIf(!url)('guest receipts in an isolated finance database', () => {
   afterAll(async () => {
     await db?.$disconnect();
   });
-  async function bankAccount() {
+  async function bankAccount(treasuryBookId: string | null = book) {
     const country = await db.masterCountry.upsert({
       where: { code: 'QZ' },
       update: {},
@@ -170,10 +170,40 @@ describe.skipIf(!url)('guest receipts in an isolated finance database', () => {
         updatedByUserId: user,
       },
     });
+    const metadata = {
+      code: randomUUID().slice(0, 12).toUpperCase(),
+      name: 'Synthetic',
+      createdByUserId: user,
+      updatedByUserId: user,
+    };
+    const city = await db.masterCity.create({
+      data: { ...metadata, countryId: country.id },
+    });
+    const office = await db.masterBankBranch.create({
+      data: { ...metadata, bankId: bank.id, cityId: city.id },
+    });
+    const type =
+      treasuryBookId &&
+      (await db.accountingConfiguration.create({
+        data: {
+          bookId: treasuryBookId,
+          kind: 'bank-account-types',
+          code: randomUUID(),
+          title: 'Synthetic account',
+          attributes: {},
+        },
+      }));
     return db.financeSettlementAccount.create({
       data: {
         branchId: branch,
         kind: 'BANK',
+        ...(type
+          ? {
+              treasuryBookId,
+              bankAccountTypeId: type.id,
+              bankBranchId: office.id,
+            }
+          : {}),
         bankId: bank.id,
         title: 'Synthetic ' + bank.id,
         currencyCode: 'IRR',
@@ -397,11 +427,62 @@ describe.skipIf(!url)('guest receipts in an isolated finance database', () => {
       }),
     ).toBe(0);
   });
-  it('settles the bank first, then allocates to the contract without changing the bank settlement', async () => {
+  it('settles only the selected book on a shared branch before independent guest allocation', async () => {
     const bank = await bankAccount(),
       f = await setup(bank.id),
       id = randomUUID();
     const gateway = new GatewayBankSettlementService({ client: db } as never);
+    const other = await db.legalEntity.create({
+      data: {
+        code: 'T' + randomUUID().slice(0, 8),
+        persianName: 'Other test company',
+      },
+    });
+    const sibling = await db.accountingBook.create({
+      data: {
+        legalEntityId: other.id,
+        branchId: branch,
+        code: 'S' + randomUUID().slice(0, 8),
+        title: 'Other book',
+        baseCurrency: 'IRR',
+      },
+    });
+    const unassigned = await setup();
+    for (const foreign of [
+      await bankAccount(null),
+      await bankAccount(sibling.id),
+    ]) {
+      await expect(
+        run(() => gateway.choices(foreign.id, '', actor)),
+      ).rejects.toThrow();
+    }
+    expect(
+      await run(() => gateway.choices(bank.id, f.receipt.bankReference, actor)),
+    ).toMatchObject([{ websiteReceiptId: f.receipt.id }]);
+    expect(
+      await run(() =>
+        gateway.choices(bank.id, unassigned.receipt.bankReference, actor),
+      ),
+    ).toEqual([]);
+    const reader: AuthenticatedActor = {
+      ...actor,
+      permissions: ['finance.read'],
+    };
+    await expect(
+      run(() => gateway.choices(bank.id, '', reader)),
+    ).rejects.toThrow();
+    await expect(
+      run(() => gateway.list({ ...actor, branchIds: [] })),
+    ).rejects.toThrow();
+    await expect(
+      storage.run({ ...context, isAggregate: true }, () => gateway.list(actor)),
+    ).rejects.toThrow();
+    await expect(
+      storage.run(
+        { ...context, company: { ...context.company!, id: other.id } },
+        () => gateway.list(actor),
+      ),
+    ).rejects.toThrow();
     const documentType = await db.documentType.create({
       data: {
         code: randomUUID(),
@@ -461,6 +542,18 @@ describe.skipIf(!url)('guest receipts in an isolated finance database', () => {
         actor,
       ),
     );
+    expect(await run(() => gateway.list(reader))).toMatchObject([
+      { id, status: 'NEW' },
+    ]);
+    const decision = {
+      operationId: randomUUID(),
+      action: 'APPROVE' as const,
+      expectedVersion: 1,
+      reason: 'Synthetic',
+    };
+    await expect(
+      run(() => gateway.decide(id, decision, reader)),
+    ).rejects.toThrow();
     await run(() =>
       gateway.decide(
         id,
@@ -473,6 +566,9 @@ describe.skipIf(!url)('guest receipts in an isolated finance database', () => {
         actor,
       ),
     );
+    expect(await run(() => gateway.list(reader))).toMatchObject([
+      { id, status: 'APPROVED' },
+    ]);
     const view = async () =>
       (await run(() => service.list(actor, f.receipt.bankReference, 1, false)))
         .data[0];

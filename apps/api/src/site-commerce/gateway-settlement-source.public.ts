@@ -21,6 +21,7 @@ export async function standaloneReceiptChoices(
   branchId: string,
   search: string,
   accountId: string,
+  includeUnassigned = true,
 ) {
   return tx.websiteContractPayment.findMany({
     where: {
@@ -28,7 +29,7 @@ export async function standaloneReceiptChoices(
       AND: [
         {
           OR: [
-            { destinationAccountId: null },
+            ...(includeUnassigned ? [{ destinationAccountId: null }] : []),
             { destinationAccountId: accountId },
           ],
         },
