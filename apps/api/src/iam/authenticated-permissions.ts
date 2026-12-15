@@ -38,10 +38,7 @@ function authenticatedRolePolicy(
   codes: IamPermissionCode[],
   roles: readonly PermissionBearingRole[],
 ) {
-  if (
-    codes.includes('package_pricing.read') &&
-    canViewRoute(codes, '/sales/pricing/management')
-  )
+  if (canViewRoute(codes, '/sales/pricing/management'))
     codes = [...new Set([...codes, ...PACKAGE_PRICING_PERMISSION_CODES])];
   const managerCodes = salesManagerRolePermissions(roles);
   if (managerCodes.length) return [...new Set([...codes, ...managerCodes])];

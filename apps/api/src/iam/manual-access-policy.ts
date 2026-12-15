@@ -1,3 +1,4 @@
+import { denyPermission } from '@nora/contracts';
 import { createHash } from 'node:crypto';
 import {
   MANUAL_ACCESS_ROLE_PREFIX,
@@ -120,6 +121,7 @@ export function manualAccessSelection(
 
 export function manualSnapshotCodes(
   selection: ManualAccessSelection,
+  excludedScreens: readonly string[] = [],
 ): string[] {
   return [
     ...new Set([
@@ -127,6 +129,7 @@ export function manualSnapshotCodes(
       USER_ACCESS_PROFILE_PERMISSION,
       ...selection.permissionCodes,
       ...selection.screenIds.map(screenPermission),
+      ...excludedScreens.map(denyPermission),
       ...selection.allowedControlIds.map(allowAccessControl),
     ]),
   ].sort();
@@ -141,6 +144,12 @@ export function isManualAccessUser(user: Pick<ManualAccessUser, 'roles'>) {
 /** Pure preview used by the editor and migration; no DB writes and no title inference. */
 export function previewManualConversion(user: ManualAccessUser) {
   const selection = manualAccessSelection(user);
+  const effectiveCodes = authenticatedPermissionCodes(user.roles);
+  const excludedScreens = USER_ACCESS_SCREENS.filter(
+    ({ id }) =>
+      effectiveCodes.includes(denyPermission(id)) &&
+      !selection.screenIds.includes(id),
+  ).map(({ id }) => id);
   const after = manualAccessSelection({
     roles: [
       {
@@ -148,9 +157,11 @@ export function previewManualConversion(user: ManualAccessUser) {
           id: 'preview',
           code: MANUAL_ACCESS_ROLE_PREFIX + user.id,
           isActive: true,
-          permissions: manualSnapshotCodes(selection).map((code) => ({
-            permission: { code },
-          })),
+          permissions: manualSnapshotCodes(selection, excludedScreens).map(
+            (code) => ({
+              permission: { code },
+            }),
+          ),
         },
       },
     ],
@@ -161,5 +172,6 @@ export function previewManualConversion(user: ManualAccessUser) {
     revision: manualAccessRevision(user),
     selection,
     alreadyManual: isManualAccessUser(user),
+    excludedScreens,
   };
 }

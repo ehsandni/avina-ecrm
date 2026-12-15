@@ -422,6 +422,7 @@ export const USER_ACCESS_SCREENS: readonly UserAccessScreen[] = [
   },
   {
     id: 'sales.pricing.management',
+    inheritFrom: 'sales.pricing',
     group: 'sales',
     title: 'مدیریت قیمت‌ها',
     route: '/sales/pricing/management',
@@ -435,6 +436,7 @@ export const USER_ACCESS_SCREENS: readonly UserAccessScreen[] = [
   },
   {
     id: 'sales.pricing.generator',
+    inheritFrom: 'sales.pricing.management',
     group: 'sales',
     title: 'ساخت پکیج',
     route: '/sales/pricing/generator',
@@ -2364,6 +2366,30 @@ function hasGroupPermission(permissions: readonly string[], groupId: string) {
       ))
   );
 }
+/** Tabs inherit their actual workspace, including its section query when present. */
+function canInheritWorkspaceScreen(
+  permissions: readonly string[],
+  screen: UserAccessScreen,
+): boolean {
+  const parent = screen.inheritFrom;
+  if (parent) {
+    if (parent === 'authenticated') return false;
+    return (typeof parent === 'string' ? [parent] : parent).some((id) =>
+      canViewScreen(permissions, id),
+    );
+  }
+  if (!screen.tab) return false;
+  const query = Object.entries(screen.query ?? {});
+  return USER_ACCESS_SCREENS.some(
+    (candidate) =>
+      !candidate.tab &&
+      candidate.route === screen.route &&
+      candidate.group === screen.group &&
+      Object.keys(candidate.query ?? {}).length === query.length &&
+      query.every(([key, value]) => candidate.query?.[key] === value) &&
+      canViewScreen(permissions, candidate.id),
+  );
+}
 export function canViewScreen(
   permissions: readonly string[],
   id: string,
@@ -2371,14 +2397,21 @@ export function canViewScreen(
   if (id.startsWith('hr.') && permissions.includes(denyPermission('hr.home')))
     return false;
   if (id === 'correspondence.home') return true;
-  if (permissions.includes(MANUAL_ACCESS_VERSION))
+  const screen = USER_ACCESS_SCREENS.find((item) => item.id === id);
+  const manual = permissions.includes(MANUAL_ACCESS_VERSION);
+  if (manual) {
+    if (!screen || permissions.includes(denyPermission(id))) return false;
+    if (permissions.includes(screenPermission(id))) return true;
+    if (id === 'sales.new-contract')
+      return (
+        permissions.includes('sales.contracts.create') &&
+        canViewScreen(permissions, 'sales.home')
+      );
     return (
-      USER_ACCESS_SCREENS.some((screen) => screen.id === id) &&
-      (permissions.includes(screenPermission(id)) ||
-        (id === 'sales.pricing.floating' &&
-          canViewScreen(permissions, 'sales.pricing.management'))) &&
-      !permissions.includes(denyPermission(id))
+      id !== 'ticket-purchases.home' &&
+      canInheritWorkspaceScreen(permissions, screen)
     );
+  }
   if (id === 'assistant.executive') return true;
   if (id === 'ticket-purchases.home') {
     const visible = (group: string) =>
@@ -2399,7 +2432,6 @@ export function canViewScreen(
         visible('procurement'))
     );
   }
-  const screen = USER_ACCESS_SCREENS.find((item) => item.id === id);
   if (screen && permissions.includes(USER_ACCESS_ADMIN_PERMISSION)) return true;
   if (!screen || !hasGroupPermission(permissions, screen.group)) return false;
   if (!hasAccessControl(permissions, id)) return false;
@@ -2425,11 +2457,15 @@ export function canViewScreen(
   )
     return canViewScreen(permissions, 'finance.home');
   if (screen.inheritFrom === 'authenticated') return true;
-  if (screen.inheritFrom && typeof screen.inheritFrom !== 'string')
-    return screen.inheritFrom.some((parent) =>
-      canViewScreen(permissions, parent),
-    );
-  if (screen.inheritFrom) return canViewScreen(permissions, screen.inheritFrom);
+  if (canInheritWorkspaceScreen(permissions, screen)) return true;
+  if (screen.inheritFrom && !permissions.includes(screenPermission(id)))
+    return false;
+  if (
+    id === 'sales.new-contract' &&
+    permissions.includes('sales.contracts.create') &&
+    canViewScreen(permissions, 'sales.home')
+  )
+    return true;
   if (
     hasManagedAccess(permissions) &&
     !permissions.includes(screenPermission(id))
@@ -2577,7 +2613,10 @@ export function canViewRoute(
     !permissions.includes('sales.contracts.create')
   )
     return false;
-  if (!hasManagedAccess(permissions)) {
+  if (
+    !hasManagedAccess(permissions) &&
+    !permissions.includes(MANUAL_ACCESS_VERSION)
+  ) {
     if (url.pathname === '/sales/contracts/new')
       return permissions.includes('sales.contracts.create');
     if (!hasGroupPermission(permissions, group.id)) return false;

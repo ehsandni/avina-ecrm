@@ -18,6 +18,7 @@ import {
   canUseMasterDataResource,
   hasAccessControl,
   canViewScreen,
+  denyPermission,
   type AuthenticatedActor,
   type ManualAccessSelection,
 } from '@nora/contracts';
@@ -51,6 +52,7 @@ export async function persistManualSnapshot(
   userId: string,
   title: string,
   selection: ManualAccessSelection,
+  excludedScreens: readonly string[] = [],
 ) {
   const code = MANUAL_ACCESS_ROLE_PREFIX + userId;
   const existing = await tx.role.findUnique({
@@ -67,7 +69,7 @@ export async function persistManualSnapshot(
     create: { code, name: title || 'دسترسی دستی', isActive: true },
     update: { name: title || 'دسترسی دستی', isActive: true },
   });
-  const grants = manualSnapshotCodes(selection);
+  const grants = manualSnapshotCodes(selection, excludedScreens);
   await tx.permission.createMany({
     data: grants.map((code) => ({
       code,
@@ -299,6 +301,13 @@ export class ManualUserAccessService {
           requested.allowedControlIds.some((id) => !knownControls.has(id))
         )
           throw new BadRequestException('مجوز یا کنترل انتخاب‌شده معتبر نیست.');
+        const currentCodes = authenticatedPermissionCodes(scopedUser.roles);
+        const excludedScreens = USER_ACCESS_SCREENS.filter(
+          ({ id }) =>
+            !requested.screenIds.includes(id) &&
+            (before.screenIds.includes(id) ||
+              currentCodes.includes(denyPermission(id))),
+        ).map(({ id }) => id);
         const administrator = operator.roles.some(
           ({ role }) => role.isActive && role.code === 'administrator',
         );
@@ -339,6 +348,37 @@ export class ManualUserAccessService {
               return canViewScreen(authority, id);
             },
           );
+          const effective = manualAccessSelection({
+            roles: [
+              {
+                role: {
+                  id: 'preview',
+                  code: MANUAL_ACCESS_ROLE_PREFIX + userId,
+                  isActive: true,
+                  permissions: manualSnapshotCodes(
+                    requested,
+                    excludedScreens,
+                  ).map((code) => ({ permission: { code } })),
+                },
+              },
+            ],
+          });
+          const inheritedOutsideAuthority = [
+            ...effective.screenIds.filter(
+              (id) =>
+                !before.screenIds.includes(id) &&
+                !delegable.screenIds.includes(id),
+            ),
+            ...effective.permissionCodes.filter(
+              (code) =>
+                !before.permissionCodes.includes(code) &&
+                !delegable.permissionCodes.includes(code),
+            ),
+          ];
+          if (inheritedOutsideAuthority.length)
+            throw new ForbiddenException(
+              'تغییر دسترسی خارج از اختیار شما است.',
+            );
           for (const key of [
             'permissionCodes',
             'screenIds',
@@ -387,7 +427,13 @@ export class ManualUserAccessService {
               'دسترسی آخرین مدیر کاربران قابل حذف نیست.',
             );
         }
-        await persistManualSnapshot(tx, userId, dto.title, requested);
+        await persistManualSnapshot(
+          tx,
+          userId,
+          dto.title,
+          requested,
+          excludedScreens,
+        );
         await tx.auditEvent.create({
           data: {
             actorUserId: actor.userId,

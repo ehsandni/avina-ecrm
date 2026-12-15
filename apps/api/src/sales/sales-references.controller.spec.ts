@@ -133,6 +133,22 @@ describe('contract references without Master Data administration', () => {
     actor.permissions = [...actor.permissions, 'ui.deny.sales.new-contract'];
     await get('/sales/form-references/organizations').expect(403);
   });
+  it('lets a Sales workspace user with contract creation select a legal customer', async () => {
+    actor.permissions = [
+      MANUAL_ACCESS_VERSION,
+      'ui.screen.sales.home',
+      'sales.contracts.read.own',
+      'sales.contracts.create',
+    ];
+    list.mockResolvedValue({
+      data: [{ ...record, resource: 'organizations' }],
+      meta: { total: 1, page: 1, pageSize: 100 },
+    });
+    await get('/sales/form-references/organizations').expect(200);
+    await get('/master-data/organizations').expect(403);
+    actor.permissions = [...actor.permissions, 'ui.deny.sales.new-contract'];
+    await get('/sales/form-references/organizations').expect(403);
+  });
   it('allows a create-only manual user to choose active hotel labels and relationships, not confidential attributes', async () => {
     const response = await get('/sales/form-references/hotels?page=2').expect(
       200,

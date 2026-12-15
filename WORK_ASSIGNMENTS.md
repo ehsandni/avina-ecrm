@@ -2,6 +2,10 @@
 
 Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.
 
+## WORKSPACE-ACCESS-1215 / PC-A
+
+Shared workspace screen inheritance and consuming-workflow package and sales access. Keep native action policies and branch scopes.
+
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
 PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.

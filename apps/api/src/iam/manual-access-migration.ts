@@ -81,6 +81,7 @@ export async function applyManualAccessMigration(
           row.userId,
           'دسترسی دستی',
           row.selection,
+          row.excludedScreens,
         );
         const user = await tx.user.findUniqueOrThrow({
           where: { id: row.userId },
