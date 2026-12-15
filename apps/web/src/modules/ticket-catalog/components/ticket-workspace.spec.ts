@@ -42,16 +42,14 @@ describe('ticket workspace entry points', () => {
     expect(weekly).toContain('allowPastDate');
   });
 
-  it('keeps selected-leg actions and requires publication confirmation to delete a ticket', () => {
+  it('keeps selected-leg actions without exposing ticket deletion', () => {
     const source = readFileSync(
       new URL('./ticket-workspace.tsx', import.meta.url),
       'utf8',
     );
     expect(source).not.toContain('toursApi.archiveOfferBatch(');
-    expect(source).toContain('toursApi.offerDeletionSites(offer.id)');
-    expect(source).toMatch(
-      /toursApi\s*\.archiveOffer\(offer.id, offer.version, sites\)/,
-    );
+    expect(source).not.toContain('SiteDeleteDialog');
+    expect(source).not.toMatch(/toursApi\s*\.archiveOffer\(/);
     expect(source).toContain('toursApi.reviseOfferBatch(');
     expect(source).toContain('toursApi.resizeOfferBatch(');
     expect(source).not.toContain(
