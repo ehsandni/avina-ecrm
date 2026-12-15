@@ -12,7 +12,7 @@ Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from d
 
 ## RESERVATION-OUTPUT-FIT-1215 / PC-A
 
-PC-A releases the supplier, transfer, voucher and shared flight ticket layouts, reservation list workbook, built-in REPORT workbook and their tests for integration. The requested rollout is limited to these output changes. No change to airline templates, external policy documents, pricing, permissions, business data, dependencies or schema.
+PC-A releases the supplier, transfer, voucher and shared flight ticket layouts, reservation list workbook, built-in REPORT workbook and their tests for integration. The requested rollout is limited to these output changes. No change to airline templates, external policy documents, pricing, permissions, business data, dependencies or schema. The Web and standalone English catalogs also include the missing Instagram label required by the repository translation test.
 
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 

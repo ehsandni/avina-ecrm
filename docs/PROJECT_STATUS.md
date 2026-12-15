@@ -20,7 +20,7 @@ The shared hotel form keeps HOTEL # on one line in the hotel, room and purchase 
 
 The reservation queue workbook sizes every column. The built-in passenger report gives names and destinations more room and wraps long values. Column order, filters, literal values, airline templates and external insurance documents are unchanged.
 
-Synthetic checks covered 899 Web tests and 70 manifest tests. A4 review included multi-hotel forms, separate hotel and transfer scopes, legacy records, vouchers and forms with 80 passengers, long round-trip tickets and a contract. Workbook checks compared every cell against the previous export for the reservation queue and flight, bus and train reports. No migrations or data updates are needed. Recheck a newly generated multi-hotel PDF after release.
+Synthetic checks covered 899 Web tests and 70 manifest tests. A4 review included multi-hotel forms, separate hotel and transfer scopes, legacy records, vouchers and forms with 80 passengers, long round-trip tickets and a contract. Workbook checks compared every cell against the previous export for the reservation queue and flight, bus and train reports. No migrations or data updates are needed. Recheck a newly generated multi-hotel PDF after release. After incorporating the Antalya banner change from develop, both Web catalogs now translate the Instagram label with its trailing colon. The ERP rollout remains scoped to reservation outputs.
 
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 
