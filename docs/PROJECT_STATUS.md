@@ -1,3 +1,7 @@
+## Uniform Niayesh Antalya banner rows (PC-A, 2026-12-15)
+
+The Niayesh Antalya banner gives each table row an equal share of the available height and fits editable text within its allotted cell.
+
 ## Niayesh Antalya banner layout (PC-A, 2026-12-15)
 
 The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
