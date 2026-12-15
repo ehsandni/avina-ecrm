@@ -9,7 +9,7 @@ window.PackageGeneratorModeLoader = (() => {
     'banner-reference-layouts.js?v=mobile-1214',
     'istanbul-banner.js?v=20260928b',
     'banner-reference-backgrounds.js',
-    'banner-reference.js?v=20260928b',
+    'banner-reference.js?v=jahan-1215',
     'visa-assets.js',
     'visa-clean.js',
     'visa.js',
@@ -20,7 +20,7 @@ window.PackageGeneratorModeLoader = (() => {
     'installment-assets.js',
     'installment-layouts.js?v=mobile-1214',
     'installment.js',
-    'banner.js?v=mobile-1214',
+    'banner.js?v=jahan-1215',
   ];
   // The hosted editor already has byte-identical PNGs in assets/. Keep
   // embedded copies for file:// so the standalone editor still works offline.

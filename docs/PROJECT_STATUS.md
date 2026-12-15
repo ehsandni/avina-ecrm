@@ -24,6 +24,10 @@ Gateway settlement reads and decisions verify the selected company, book, period
 
 Local verification covered 96 API checks including isolated PostgreSQL and 26 Web checks. In a browser with synthetic responses the new panels retained one guest region through 100 parent updates. Checked search, company change, forbidden and read-only views, empty accounts and mobile layout. Two payments of 600 and 400 with a net deposit of 980 required a declared fee of 20 if provided. No production writes or migrations. After separate deployment, verify the live company's bank mapping and role with a read-only check.
 
+## JAHAN-ANTALYA-1215 / PC-A
+
+PC-A releases the package generator and matching tests. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
+
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 
 Reservation attachments wrap long file names. The shared travel record layout shows passenger correction history with labelled before and after values. The same view is used in Sales and Reservations. Protected values remain masked.
@@ -53,6 +57,10 @@ The Procurement flight workspace opens a dedicated list of registered prices, wi
 ## Seat capacity during contract setup (PC-A, 2026-12-14)
 
 The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.
+
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
 
 ## Atomic sales contract submission (PC-A, 2026-12-14)
 
@@ -119,6 +127,10 @@ The contract total correction form and endpoints require the Finance and Account
 ## Flight capacity workspace actions (PC-A, 2026-12-15)
 
 The flight capacity workspace offers viewing, edits, capacity holds and activation controls for selected offers.
+
+## Departure deletion in package pricing (PC-A, 2026-12-15)
+
+Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
 
 ## Service status page (PC-A, 2026-12-14)
 
@@ -6131,6 +6143,14 @@ Individual agreed package totals per passenger/currency are persisted with exact
 
 HR-INBOX-REQUEST-TITLE-1109 shows the original request subject in the HR inbox while keeping type filtering and the review action. Scoped Web lint passed.
 
+
+## RESERVATION-MAIL-FINAL-1215 — PC-A — READY_FOR_CI
+
+The existing Reservations send button requires a broker before saving, blocks duplicate in-flight submissions and history previews, and accepts only the new server revision. The Niyayesh contact in the form now matches the active sender and reply mailbox. PDF remains the only mail part. No new layout, permission, schema or dependency.
+
+When both RESERVATION_MAIL_ENABLED and RESERVATION_MAIL_BOUNCE_ENABLED are true, the API checks the same dedicated account on verified POP3S port 995 every two minutes while an ACCEPTED or UNKNOWN submission is recent (14 days). UIDL and bounded TOP reads only. A complete permanent host report must match the message UUID, sender domain, dedicated mailbox, company and sealed recipient. Only an atomic transition to FAILED records the notification. Delays, unrelated mail, ambiguous results and unmatched historical reports never resubmit. Disable report checks independently by clearing the bounce flag. Keep the existing mail key to read sealed history. A receipt from SMTP does not prove delivery or reading.
+
+Template translation preserves the literal escaped multiline supplier NOTICE. Local verification covers 123 Web cases including actual A4 rendering for single, multipage and shared-hotel PDFs, 86 API cases, three translation checks, both typechecks, API build, source inventory checks and a synthetic TLS loopback submission with an identical PDF and no text body. A read-only probe matched the prior host failure reports. The previous synthetic contract is absent from the current database. No historical records were reconstructed and no external email was submitted. Preserve the active images, settings and static assets, require passing CI, backup and an idle queue before release. The final external inbox check remains owner-operated.
 
 ## RESERVATION-MAIL-WAKEUP-1116 — PC-A — READY_FOR_CI
 

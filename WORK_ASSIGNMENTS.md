@@ -18,6 +18,10 @@ Implemented the restricted Sales contract list margins on codex/pc-a-sales-list-
 
 Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.
 
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+PC-A releases the package composition sales toolbar, matching English hint and its regression tests on codex/pc-a-child-adjust-1215. No schema or contract changes.
+
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
 PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.
@@ -37,6 +41,10 @@ The long room names found during review now wrap in reservation operations. PC-A
 The insurance status, RTL count and PDF action in reservation-insurance-documents.tsx and its opt-in test are also ready for integration. Layout verified with populated records across five widths. No issuance behavior changed.
 
 The shared Web Sales and Reservations ticket dialog and A4 preview passed checks with two and eight passengers. PC-A releases this scope for integration with #2174. Printing, numbering, downloads and permissions retain their original logic.
+
+## JAHAN-ANTALYA-1215 / PC-A
+
+PC-A releases the package generator and matching tests. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
 
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
@@ -7392,6 +7400,10 @@ Owner requests leave approvals to use the leave policy, and removes calculation 
 - اصلاح صریح مالک در 2026-09-23: بازطراحی تقریبی پذیرفته نیست و همه کدها و فایل‌های `Package_Template/1.rar` باید عیناً پیاده‌سازی شوند. این دستور جدید، استثنای ثبت‌شده برای ورود Assetها و Vendorهای خود آرشیو به محدوده ماژول Pricing است؛ Dependency/Lockfile، Documents، API/Contract مشترک و Migration همچنان خارج از محدوده‌اند.
 - نتیجه اصلاح: تمام ۱۱۸ فایل آرشیو با مجموع ۳۳۰٬۴۹۴٬۹۴۰ بایت و تطبیق SHA-256 در مسیر استاتیک ماژول قرار گرفتند. صفحه Generator پس از کنترل هر دو مجوز، برنامه اصلی را هم‌مبدأ نمایش می‌دهد؛ سه حالت واقعی پکیج، بنر و استیکر، همه قالب‌ها، ورود XLSX/DOCX و خروجی PNG/PDF/ZIP حفظ شده‌اند. ۲۷ تست ماژول، lint، typecheck، build تولیدی ۵۲ مسیر و QA بصری هر سه حالت موفق‌اند.
 
+## RESERVATION-MAIL-FINAL-1215 — PC-A — READY_FOR_CI
+
+PC-A continues the merged Reservations mail work in codex/pc-a-reservation-mail-final-1215 from develop ded566fb0. Reserve supplier NOTICE handling in reservation-pdf.ts, reservation-pdf-html.ts and their runtime tests. Reserve only three reservation bounce translations in apps/api/src/common/i18n/en-catalog.json and apps/web/src/i18n/en-overrides.json plus the reservation form contact footer and its regressions, send action and focused tests, Reservations mail dispatch and workflow, Integrations mail delivery reports and related tests, and own status/handoff entries. Preserve PDF-only sends, branch/role/recipient controls and form layout. No real test emails, credential commits, schema or dependency changes. Verify SMTP and bounced-message handling without submitting external mail.
+
 ## RESERVATION-MAIL-WAKEUP-1116 — PC-A — IN_PROGRESS
 
 COMPUTER_ID=PC-A. Owner requests reducing ERP mail queue start latency while IT repairs SPF/DKIM; preserve form and send no new email during work. Reserve Reservations mail dispatcher, post-commit TravelWorkflowService wake hook, focused synthetic tests and own status/task notes. Prior mail units are merged/frozen; no active overlapping leaf owner found. Keep transactional outbox, claim locking, retry/UNKNOWN semantics, authentication/PDF/snapshots and5-second recovery polling. Wake only after successful commit, coalesce concurrent requests, resume after an active dispatcher and drain due backlog without waiting another poll. No schema/dependency/shared API/UI/SMTP/DNS change or test email. Bounded production API-only application is authorized by the existing repair scope and current speed request, gated by checks, exclusive deploy lock, protected settings, backup/rollback and empty sendable queue; API recreation requires Worker namespace rebind.
@@ -14396,6 +14408,10 @@ Scope: Restrict the contract total correction panel and read/write endpoints to 
 ## REMOVE-TICKET-DELETE-1215 / PC-A
 
 Scope: Remove the delete action from the flight capacity workspace. Owner authorizes develop merge.
+
+## PACKAGE-DEPARTURE-DELETE-1215 / PC-A
+
+Scope: Add the existing versioned tour departure deletion action to package pricing. Owner authorizes develop merge.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 

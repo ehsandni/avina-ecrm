@@ -8,7 +8,7 @@ const escape = (value: string) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
-export const reservationContactEmail = 'Reservation@niyayehseir.com';
+export const reservationContactEmail = 'erp@niyayeshseir.com';
 export function reservationFormFooterHtml(
   id: string,
   origin = '',

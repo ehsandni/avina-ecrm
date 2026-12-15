@@ -66,8 +66,8 @@ window.PackageEditor=(()=>{
   list.push(
    {id:'serviceLabel',label:'عنوان بخش خدمات',kind:'static',value:'خدمات:',box:geo.serviceLabel,size:21},
    {id:'services',label:'متن خدمات',kind:'core',box:p.servicesBox,size:21},
-   {id:'phone',label:'تلفن فوتر',kind:'static',value:'021-72075000',box:geo.phone,size:p.azarPoster?20:31,color:'#ffffff',direction:'ltr',background:'footer'},
-   {id:'address',label:'آدرس فوتر',kind:'static',value:address,box:geo.address,size:p.azarPoster?16:21,color:'#ffffff',background:'footer'},
+   {id:'phone',label:'تلفن فوتر',kind:'static',value:'021-72075000',box:p.footerShift?[geo.phone[0],geo.phone[1]-p.footerShift,...geo.phone.slice(2)]:geo.phone,size:p.azarPoster?20:31,color:'#ffffff',direction:'ltr',background:'footer'},
+   {id:'address',label:'آدرس فوتر',kind:'static',value:address,box:p.footerShift?[geo.address[0],geo.address[1]-p.footerShift,...geo.address.slice(2)]:geo.address,size:p.azarPoster?16:21,color:'#ffffff',background:'footer'},
    ...m.extras.map(e=>({id:e.id,label:'متن دلخواه '+e.number,kind:'extra',box:e.box,value:e.text,size:24,...e}))
   );return list;
  }
@@ -82,6 +82,7 @@ window.PackageEditor=(()=>{
    if(d.kind==='core'&&needs(d.id)&&(!state.data||d.id==='services'||d.id==='duration')&&!(p.referenceColumns&&state.data&&d.id==='duration'))list.push(d.box);
   }
   if(!state.data&&customHeader())list.push(headerBox());
+  if(p.style.endsWith('-jahan')&&!logos.agency&&location.protocol!=='file:')list.push(LAYER_GEOMETRY[p.style].agency);
   for(const key of ['agency','airline'])if(logos[key])list.push(LAYER_GEOMETRY[p.style][key]);
   return list;
  }
@@ -121,6 +122,9 @@ window.PackageEditor=(()=>{
   for(const key of ['agency','airline'])if(logos[key]){
    const logo=logos[key],box=LAYER_GEOMETRY[p.style][key],scale=Math.min(box[2]/logo.width,box[3]/logo.height)*Number($(key+'Scale').value)/100;
    html+=place('uploaded-logo',box,`<img data-uploaded-logo="${key}" src="${logo.src}" alt="لوگوی ${key==='agency'?'آژانس':'ایرلاین'}" style="width:${logo.width*scale}px;height:${logo.height*scale}px">`);
+  }
+  if(p.style.endsWith('-jahan')&&!logos.agency&&location.protocol!=='file:'){
+   html+=place('uploaded-logo',LAYER_GEOMETRY[p.style].agency,'<img class="jahan-agency" alt="جهان باستان" src="/brand/jahan-bastan-transparent.png" style="max-width:100%;max-height:100%">');
   }
   return html+hitTargets();
  }
