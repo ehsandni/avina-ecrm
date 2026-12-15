@@ -11550,6 +11550,10 @@ Successful single and multi-range hotel rate saves show their confirmation below
 
 Sales snapshots verified published package fares by passenger and currency, keeping the final agreement total separately. Unknown old splits are not displayed as first-passenger prices. Tour selection resets stale transfer assignments, and output regressions cover selected transfers, city tour, guide, visa and insurance.
 
+## Double-room purchase order (PC-A, 2026-12-15)
+
+Package pricing cards are ordered by per-person double-room hotel purchase prices within each currency. Cards without a double rate follow priced cards.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.

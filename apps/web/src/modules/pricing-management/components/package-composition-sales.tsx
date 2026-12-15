@@ -43,6 +43,27 @@ function combinationGroup(price: PackageSaleRow['prices'][number]) {
   return child;
 }
 
+function doublePurchase(row: PackageSaleRow) {
+  const price = row.prices.find((item) => combinationGroup(item) === 'دو تخته');
+  if (!price) return null;
+  try {
+    const amount = Number(
+      compositionPersonAmount(
+        row,
+        price,
+        price.hotelPurchase,
+        price.currencyCode,
+        (double) => double.hotelPurchase,
+      ),
+    );
+    return Number.isFinite(amount)
+      ? { currency: price.currencyCode, amount }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export const compositionSelectionKey = (
   hotelRateId: string,
   roomCode: string,
@@ -309,7 +330,16 @@ export function PackageCompositionSales({
             ),
           }));
         })
-        .map((row) => (
+        .map((row) => ({ row, purchase: doublePurchase(row) }))
+        .sort((left, right) => {
+          if (!left.purchase) return right.purchase ? 1 : 0;
+          if (!right.purchase) return -1;
+          return (
+            left.purchase.currency.localeCompare(right.purchase.currency) ||
+            left.purchase.amount - right.purchase.amount
+          );
+        })
+        .map(({ row }) => (
           <div
             key={row.id + row.roomKey}
             className="overflow-x-auto rounded-xl border"
