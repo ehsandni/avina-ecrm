@@ -14373,6 +14373,10 @@ Scope: unified saved hotel package directory and versioned combined package arch
 
 Scope: Sales website payment listing UI, optional paginated API query and scoped regression tests. Calls without a page retain the original response and limit during rollout. Owner authorizes develop merge.
 
+## CONTRACT-TOTAL-FINANCE-1215 / PC-A
+
+Scope: Restrict the contract total correction panel and read/write endpoints to effective Finance and Accounting access. Retain branch scope and the existing passenger correction workflow. Owner authorizes develop merge.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.

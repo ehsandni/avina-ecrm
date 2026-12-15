@@ -10,7 +10,11 @@ import {
   ContractPriceCorrectionService,
   contractCurrencyTotals,
 } from './contract-price-correction.service';
-const actor = { userId: 'u', branchIds: ['b'], permissions: [] } as never;
+const actor = {
+  userId: 'u',
+  branchIds: ['b'],
+  permissions: ['finance.read'],
+} as never;
 it('keeps currencies and discounts exact', () => {
   expect(
     contractCurrencyTotals([
@@ -31,19 +35,34 @@ it('keeps currencies and discounts exact', () => {
     { currencyCode: 'USD', amount: '20' },
   ]);
 });
-it('denies both direct read and write before querying when role is not authorized', async () => {
-  const db = {
-    client: { salesContract: { findFirst: vi.fn() }, $transaction: vi.fn() },
-  };
-  const service = new ContractPriceCorrectionService(
-    db as never,
-    { canCorrectContractPrice: vi.fn().mockResolvedValue(false) } as never,
-  );
-  await expect(service.form('c', actor)).rejects.toThrow();
-  await expect(service.save('c', {}, actor)).rejects.toThrow();
-  expect(db.client.$transaction).not.toHaveBeenCalled();
-  expect(db.client.salesContract.findFirst).not.toHaveBeenCalled();
-});
+it.each([
+  { permissions: [] },
+  { permissions: ['sales.contracts.create'] },
+  {
+    permissions: ['sales.contracts.update.branch', 'sales.contracts.read.all'],
+  },
+])(
+  'denies direct read and write without finance access ($permissions)',
+  async ({ permissions }) => {
+    const db = {
+      client: { salesContract: { findFirst: vi.fn() }, $transaction: vi.fn() },
+    };
+    const service = new ContractPriceCorrectionService(db as never);
+    const nonFinanceActor = {
+      userId: 'u',
+      branchIds: ['b'],
+      permissions,
+    } as never;
+    await expect(service.form('c', nonFinanceActor)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(service.save('c', {}, nonFinanceActor)).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(db.client.$transaction).not.toHaveBeenCalled();
+    expect(db.client.salesContract.findFirst).not.toHaveBeenCalled();
+  },
+);
 it('atomically records adjustment and audit without modifying receipts, and rejects stale versions', async () => {
   const tx = {
     salesContract: {
@@ -64,12 +83,9 @@ it('atomically records adjustment and audit without modifying receipts, and reje
     salesContractPriceComponent: { createMany: vi.fn() },
     salesContractAuditEvent: { create: vi.fn() },
   };
-  const service = new ContractPriceCorrectionService(
-    {
-      client: { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) },
-    } as never,
-    { canCorrectContractPrice: vi.fn().mockResolvedValue(true) } as never,
-  );
+  const service = new ContractPriceCorrectionService({
+    client: { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) },
+  } as never);
   await expect(
     service.save(
       'c',
@@ -147,12 +163,9 @@ it('reuses one correction row and consolidates previous corrections without addi
     },
     salesContractAuditEvent: { create: vi.fn() },
   };
-  const service = new ContractPriceCorrectionService(
-    {
-      client: { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) },
-    } as never,
-    { canCorrectContractPrice: async () => true } as never,
-  );
+  const service = new ContractPriceCorrectionService({
+    client: { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) },
+  } as never);
   await service.save(
     'c',
     {
@@ -177,81 +190,32 @@ vi.mock('../sales-financial-settlement', () => ({
   recalculateSalesSettlement: vi.fn().mockResolvedValue(undefined),
 }));
 
-it('allows own-contract price amendment while rechecking ownership in the write transaction', async () => {
-  const row = {
-    id: 'c',
-    ownerUserId: 'u',
-    branchId: 'b',
-    version: 2,
-    status: 'CONFIRMED',
-    priceComponents: [
-      { type: 'BASE', currencyCode: 'IRR', amount: new Prisma.Decimal('100') },
-    ],
-  };
-  const tx = {
-    salesContract: {
-      findFirst: vi.fn().mockResolvedValue(row),
-      updateMany: vi.fn(),
-    },
-  };
-  const db = {
+it('limits finance access to the authorized branches', async () => {
+  const salesContract = { findFirst: vi.fn().mockResolvedValue(null) };
+  const tx = { salesContract };
+  const service = new ContractPriceCorrectionService({
     client: {
-      salesContract: tx.salesContract,
-      $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) =>
-        fn(tx),
-      ),
+      salesContract,
+      $transaction: (fn: (value: typeof tx) => unknown) => fn(tx),
     },
-  };
-  const service = new ContractPriceCorrectionService(
-    db as never,
-    { canCorrectContractPrice: async () => false } as never,
-  );
-  const creator = {
-    userId: 'u',
-    branchIds: ['b'],
-    permissions: ['sales.contracts.create'],
-  } as never;
-  await expect(service.form('c', creator)).resolves.toMatchObject({
-    version: 2,
+  } as never);
+  await expect(service.form('outside-branch', actor)).rejects.toMatchObject({
+    status: 404,
   });
   await expect(
     service.save(
-      'c',
+      'outside-branch',
       {
-        expectedVersion: 2,
+        expectedVersion: 1,
         totals: [{ currencyCode: 'IRR', amount: '100' }],
         reason: 'Synthetic review',
       },
-      creator,
+      actor,
     ),
-  ).resolves.toMatchObject({ version: 2 });
-  tx.salesContract.findFirst.mockResolvedValue({
-    ...row,
-    ownerUserId: 'other',
+  ).rejects.toMatchObject({ status: 404 });
+  expect(salesContract.findFirst).toHaveBeenCalledTimes(2);
+  expect(salesContract.findFirst).toHaveBeenLastCalledWith({
+    where: { id: 'outside-branch', branchId: { in: ['b'] } },
+    include: { priceComponents: true },
   });
-  await expect(service.form('c', creator)).rejects.toThrow('مجوز');
-  await expect(
-    service.save(
-      'c',
-      {
-        expectedVersion: 2,
-        totals: [{ currencyCode: 'IRR', amount: '90' }],
-        reason: 'Synthetic review',
-      },
-      creator,
-    ),
-  ).rejects.toThrow('مجوز');
-  tx.salesContract.findFirst.mockResolvedValue({ ...row, branchId: 'other' });
-  await expect(
-    service.save(
-      'c',
-      {
-        expectedVersion: 2,
-        totals: [{ currencyCode: 'IRR', amount: '90' }],
-        reason: 'Synthetic review',
-      },
-      creator,
-    ),
-  ).rejects.toThrow('مجوز');
-  expect(tx.salesContract.updateMany).not.toHaveBeenCalled();
 });

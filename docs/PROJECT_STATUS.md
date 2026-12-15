@@ -94,6 +94,10 @@ Combined and regular hotel packages share the branch directory and city filter. 
 
 The website payments table shows the latest 15 transactions with previous and next navigation. The customer contract number filter applies before pagination.
 
+## Finance access for contract total corrections (PC-A, 2026-12-15)
+
+The contract total correction form and endpoints require the Finance and Accounting workspace permission, with existing contract branch checks.
+
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
