@@ -2,6 +2,10 @@
 
 The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
 
+## JAHAN-ANTALYA-1215 / PC-A
+
+PC-A releases the package generator, matching tests and missing Instagram translation. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
+
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
 The inbox now uses one workspace per user, company, book and fiscal period. Two siblings previously shared a React key. Repeated updates could leave old guest panels on screen. The replacement shows one inline selector, with separate guest allocation and gateway payout actions. Guest matching is only offered for the Niyayesh book. Loading, no results, no active bank, read-only and denied access have distinct states. The counters distinguish the current page from all matching open requests.
