@@ -113,6 +113,7 @@ export function antalyaGeneratorData(
     {
       hotels: {
         hotel: string;
+        eventKind?: 'CHRISTMAS' | 'HALLOWEEN';
         room: string;
         service: string;
         city: string;
@@ -248,6 +249,9 @@ export function antalyaGeneratorData(
       hotels: [
         {
           hotel: row.hotelName,
+          ...(publication.hotelEvent?.hotelRateIds.includes(row.id)
+            ? { eventKind: publication.hotelEvent.kind }
+            : {}),
           city: antalya ? antalyaArea(row) : (row.sourceDestination ?? ''),
           stars:
             (kuala

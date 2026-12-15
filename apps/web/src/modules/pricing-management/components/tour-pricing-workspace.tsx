@@ -137,6 +137,8 @@ export function TourPricingWorkspace() {
   const [hotelCombinations, setHotelCombinations] = useState<
     CombinedHotelPackageV1[]
   >([]);
+  const [eventDraft, setEventDraft] =
+    useState<PackageTourDraftV1['hotelEvent']>(null);
   const [convertToRial, setConvertToRial] = useState(false);
   const [rialRates, setRialRates] = useState<Record<string, string>>({
     IRR: '1',
@@ -314,6 +316,7 @@ export function TourPricingWorkspace() {
     hotelRateIds: readonly string[] = value?.selectedHotelRateIds ?? [],
   ) {
     setDraft(value);
+    setEventDraft(value?.hotelEvent ?? null);
     setConvertToRial(value?.convertToRial ?? false);
     setRialRates(value?.rialConversion ?? { IRR: '1' });
     setRialError('');
@@ -751,7 +754,17 @@ export function TourPricingWorkspace() {
             compositionSelectionKey(row.id, price.roomCode),
           ),
         );
+  const hotelEvent =
+    !combined && eventDraft
+      ? {
+          ...eventDraft,
+          hotelRateIds: eventDraft.hotelRateIds.filter((id) =>
+            selectedHotelRateIds.includes(id),
+          ),
+        }
+      : null;
   const unsaved = tourDraftChanged(draft, {
+    hotelEvent,
     hotelCombinations,
     convertToRial,
     selectedRoomKeys: publicationRoomKeys,
@@ -804,6 +817,7 @@ export function TourPricingWorkspace() {
         {
           version: 1,
           expectedVersion: draft?.draftVersion ?? 0,
+          hotelEvent,
           convertToRial,
           priceFields,
           ...(combined ? { hotelCombinations } : {}),
@@ -1097,18 +1111,67 @@ export function TourPricingWorkspace() {
               )}
           </div>
         ) : null}
-        <label className="flex justify-self-end items-center gap-2 text-sm font-bold">
-          <input
-            type="checkbox"
-            checked={convertToRial}
-            disabled={!grid || saving}
-            onChange={(e) => {
-              setConvertToRial(e.target.checked);
-              setRialError('');
-            }}
-          />
-          تبدیل به ریالی
-        </label>
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          {!combined && !excelMode && (
+            <fieldset
+              className="flex items-center gap-2 text-sm font-bold"
+              disabled={
+                !grid ||
+                saving ||
+                loadingCosts ||
+                !session?.user.permissions.includes(
+                  'package_pricing.period.manage',
+                )
+              }
+            >
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={!!hotelEvent}
+                  onChange={(e) =>
+                    setEventDraft(
+                      e.target.checked
+                        ? { kind: 'CHRISTMAS', hotelRateIds: [] }
+                        : null,
+                    )
+                  }
+                />
+                ایونتی
+              </label>
+              {hotelEvent && (
+                <select
+                  aria-label="نوع ایونت"
+                  className="rounded-lg border bg-background p-2"
+                  value={hotelEvent.kind}
+                  onChange={(e) =>
+                    setEventDraft({
+                      ...hotelEvent,
+                      kind:
+                        e.target.value === 'HALLOWEEN'
+                          ? 'HALLOWEEN'
+                          : 'CHRISTMAS',
+                    })
+                  }
+                >
+                  <option value="CHRISTMAS">🎄 کریسمس</option>
+                  <option value="HALLOWEEN">🎃 هالووین</option>
+                </select>
+              )}
+            </fieldset>
+          )}
+          <label className="flex justify-self-end items-center gap-2 text-sm font-bold">
+            <input
+              type="checkbox"
+              checked={convertToRial}
+              disabled={!grid || saving}
+              onChange={(e) => {
+                setConvertToRial(e.target.checked);
+                setRialError('');
+              }}
+            />
+            تبدیل به ریالی
+          </label>
+        </div>
         {convertToRial ? (
           <p className="text-xs text-muted-foreground">
             مبنای تبدیل: نرخ خرید ارز در اطلاعات پایه
@@ -1349,6 +1412,8 @@ export function TourPricingWorkspace() {
                   prices: tablePrices(row, false),
                 }))}
               selectedRoomKeys={selectedRoomKeys}
+              hotelEvent={hotelEvent}
+              onEventChange={setEventDraft}
               onSelect={setSelectedRoomKeys}
               overrides={roomSaleOverrides}
               onChange={setRoomSaleOverrides}

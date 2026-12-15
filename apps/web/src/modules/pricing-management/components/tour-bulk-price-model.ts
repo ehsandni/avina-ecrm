@@ -176,6 +176,7 @@ export function planHotelPackageDraft(
     ...draft,
     ...(!draft && published
       ? {
+          hotelEvent: published.hotelEvent,
           convertToRial: Boolean(published.rialConversion),
           ...(published.selectedHotelRateIds
             ? {
@@ -380,6 +381,14 @@ export function planHotelPackageDraft(
     changes,
     input: {
       ...input,
+      hotelEvent: input.hotelEvent
+        ? {
+            ...input.hotelEvent,
+            hotelRateIds: input.hotelEvent.hotelRateIds.filter((id) =>
+              selectedHotelRateIds.has(id),
+            ),
+          }
+        : null,
       selectedHotelRateIds: [...selectedHotelRateIds],
       selectedRoomKeys: [...selectedRoomKeys],
       roomSaleOverrides: validatePackageRoomSales(

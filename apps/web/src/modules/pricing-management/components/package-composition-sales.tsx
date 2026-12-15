@@ -4,6 +4,7 @@ import {
   changePackageSale,
   packageRoomTitle,
   packageRoomIdentity,
+  type PackageHotelEventV1,
   type PackageRoomSaleOverrideV1,
 } from '@nora/contracts';
 import type { PackageSaleRow } from './package-room-sales';
@@ -52,6 +53,8 @@ export function PackageCompositionSales({
   onChange,
   selectedRoomKeys,
   onSelect,
+  hotelEvent,
+  onEventChange,
   disabled = false,
 }: {
   rows: readonly PackageSaleRow[];
@@ -59,9 +62,12 @@ export function PackageCompositionSales({
   onChange: (value: PackageRoomSaleOverrideV1[]) => void;
   selectedRoomKeys: readonly string[];
   onSelect: (keys: string[]) => void;
+  hotelEvent?: PackageHotelEventV1 | null;
+  onEventChange?: (event: PackageHotelEventV1) => void;
   disabled?: boolean;
 }) {
-  const [group, setGroup] = useState('');
+  const [chosenGroup, setGroup] = useState('');
+  const group = !hotelEvent && chosenGroup === 'ایونتی‌ها' ? '' : chosenGroup;
   const [share, setShare] = useState('');
   const isChildWithBed = group === 'کودک با تخت';
   const [kind, setKind] = useState<'PERCENT' | 'AMOUNT' | 'SET'>('PERCENT');
@@ -89,6 +95,13 @@ export function PackageCompositionSales({
       groups.get(group)!.push(compositionSelectionKey(row.id, price.roomCode));
     }
   }
+  const eventKeys = (ids: readonly string[]) =>
+    rows
+      .filter((r) => ids.includes(r.id))
+      .flatMap((r) =>
+        r.prices.map((p) => compositionSelectionKey(r.id, p.roomCode)),
+      );
+  if (hotelEvent) groups.set('ایونتی‌ها', eventKeys(hotelEvent.hotelRateIds));
   const current = (cell: PackageRoomSaleOverrideV1) => {
     const row = rows.find((row) => row.id === cell.hotelRateId)!;
     const price = row.prices.find((price) => price.roomCode === cell.roomCode)!;
@@ -212,10 +225,13 @@ export function PackageCompositionSales({
           onClick={() => {
             try {
               const changed = cells
-                .filter((c) =>
-                  selectedRoomKeys.includes(
-                    compositionSelectionKey(c.hotelRateId, c.roomCode),
-                  ),
+                .filter(
+                  (c) =>
+                    (group !== 'ایونتی‌ها' ||
+                      hotelEvent?.hotelRateIds.includes(c.hotelRateId)) &&
+                    selectedRoomKeys.includes(
+                      compositionSelectionKey(c.hotelRateId, c.roomCode),
+                    ),
                 )
                 .map((c) => {
                   let base = current(c);
@@ -298,10 +314,31 @@ export function PackageCompositionSales({
             key={row.id + row.roomKey}
             className="overflow-x-auto rounded-xl border"
           >
-            <h3 className="bg-muted p-3 font-bold">
-              {row.hotelName} · {row.brokerName} · {row.prices[0]?.roomTypeName}{' '}
-              · {row.prices[0]?.board}
-            </h3>
+            <div className="flex items-center justify-between gap-2 bg-muted p-3 font-bold">
+              <h3>
+                {row.hotelName} · {row.brokerName} ·{' '}
+                {row.prices[0]?.roomTypeName} · {row.prices[0]?.board}
+              </h3>
+              {hotelEvent && (
+                <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    aria-label={`ایونتی ${row.hotelName}`}
+                    disabled={disabled || !onEventChange}
+                    checked={hotelEvent.hotelRateIds.includes(row.id)}
+                    onChange={(e) => {
+                      const hotelRateIds = e.target.checked
+                        ? [...hotelEvent.hotelRateIds, row.id]
+                        : hotelEvent.hotelRateIds.filter((id) => id !== row.id);
+                      onEventChange?.({ ...hotelEvent, hotelRateIds });
+                      if (group === 'ایونتی‌ها')
+                        onSelect(eventKeys(hotelRateIds));
+                    }}
+                  />
+                  {hotelEvent.kind === 'CHRISTMAS' ? '🎄' : '🎃'} ایونتی
+                </label>
+              )}
+            </div>
             <table className="w-full text-sm">
               <thead>
                 <tr>

@@ -1065,6 +1065,22 @@ export class PackageTourPricingService {
       typeof input.convertToRial !== 'boolean'
     )
       throw new BadRequestException('پیش‌نویس قیمت معتبر نیست.');
+    const event = input.hotelEvent;
+    if (
+      event != null &&
+      (combined ||
+        !['CHRISTMAS', 'HALLOWEEN'].includes(event.kind) ||
+        !Array.isArray(event.hotelRateIds) ||
+        event.hotelRateIds.length > 500 ||
+        new Set(event.hotelRateIds).size !== event.hotelRateIds.length ||
+        event.hotelRateIds.some(
+          (id) =>
+            typeof id !== 'string' || !input.selectedHotelRateIds?.includes(id),
+        ))
+    )
+      throw new BadRequestException(
+        'هتل‌های منتخب باید متعلق به همین بازه باشند.',
+      );
     const rialConversion = input.convertToRial ? await this.buyRates() : null;
     if (rialConversion) {
       try {
@@ -1226,6 +1242,20 @@ export class PackageTourPricingService {
             ) as unknown as Prisma.InputJsonValue,
           }
         : {};
+      const priorEvent =
+        existing?.hotelEvent as PackageTourDraftSaveV1['hotelEvent'];
+      const nextEvent = event === undefined ? priorEvent : event;
+      const hotelEvent =
+        !combined && nextEvent?.hotelRateIds
+          ? {
+              kind: nextEvent.kind,
+              hotelRateIds: nextEvent.hotelRateIds.filter(
+                (id) =>
+                  !input.selectedHotelRateIds ||
+                  input.selectedHotelRateIds.includes(id),
+              ),
+            }
+          : Prisma.DbNull;
       const fieldsData =
         storedFields === undefined
           ? {}
@@ -1274,6 +1304,7 @@ export class PackageTourPricingService {
               commissionCurrencyCode: commissionCurrency,
               familyAdults: input.familyAdults ?? null,
               familyChildren: input.familyChildren ?? null,
+              hotelEvent,
               rialConversion: rialConversion ?? Prisma.DbNull,
               ...fieldsData,
               ...combinationData,
@@ -1304,6 +1335,7 @@ export class PackageTourPricingService {
               commissionCurrencyCode: commissionCurrency,
               familyAdults: input.familyAdults ?? null,
               familyChildren: input.familyChildren ?? null,
+              hotelEvent,
               rialConversion: rialConversion ?? Prisma.DbNull,
               ...fieldsData,
               ...combinationData,
@@ -1793,6 +1825,7 @@ export class PackageTourPricingService {
       costs: grid.flightPurchaseCosts,
       draftVersion: draft.version,
       adjustments: draft.adjustments,
+      hotelEvent: draft.hotelEvent,
       roomSaleOverrides: draft.roomSaleOverrides,
       selectedRoomKeys: draft.selectedRoomKeys,
       rialConversion: draft.rialConversion,
@@ -1837,6 +1870,9 @@ export class PackageTourPricingService {
                 },
                 hotelCombinations: combined as unknown as Prisma.InputJsonValue,
               }
+            : {}),
+          ...(draft.hotelEvent
+            ? { hotelEvent: draft.hotelEvent as Prisma.InputJsonValue }
             : {}),
           ...(Array.isArray(draft.selectedHotelRateIds)
             ? {
@@ -1933,6 +1969,7 @@ export class PackageTourPricingService {
           }
         : {}),
       convertToRial: !!row.rialConversion,
+      hotelEvent: row.hotelEvent as PackageTourDraftSaveV1['hotelEvent'],
       rialConversion: row.rialConversion as Record<string, string> | null,
       expectedVersion: row.version,
       id: row.id,
@@ -1994,6 +2031,7 @@ export class PackageTourPricingService {
               row.hotelCombinations as unknown as CombinedHotelQuoteV1[],
           }
         : {}),
+      hotelEvent: row.hotelEvent as PackageTourDraftSaveV1['hotelEvent'],
       rialConversion: row.rialConversion as Record<string, string> | null,
       priceVersion: row.version,
       draftVersion: row.draftVersion,
