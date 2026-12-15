@@ -1,3 +1,7 @@
+## PUBLISHED-COMBINED-RATES-TABLE / PC-A
+
+Published combined hotel rates now appear in an occupancy table grouped by uploaded hotel combination. Scope is limited to the Sales pricing preview.
+
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
 Reserve only the Reservations hotel-rate hub package selector, its styles, focused interaction checks and own status entries. Preview on an isolated localhost port for owner review. Preserve all rate forms, permissions and pricing behavior. No release, dependency, schema or data changes.
