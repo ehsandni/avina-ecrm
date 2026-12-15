@@ -76,15 +76,6 @@ export function ReservationPurchaseWorkspace() {
 function PurchaseHubBoundary() {
   const query = useSearchParams();
   const permissions = useAccessPermissions();
-  return <PurchaseHub key={`${query?.toString()}:${permissions?.join('|')}`} />;
-}
-function PurchaseHub() {
-  const query = useSearchParams();
-  const router = useRouter();
-  const permissions = useAccessPermissions();
-  const canRead =
-    !!permissions?.includes('reservations.read') &&
-    canViewRoute(permissions, '/reservations');
   const canReadFlights =
     !!permissions &&
     permissions.some((p) =>
@@ -96,6 +87,28 @@ function PurchaseHub() {
       ].includes(p),
     ) &&
     canViewRoute(permissions, '/purchases');
+  if (query?.get('flightView') === 'registered') {
+    if (!permissions) return <p>در حال دریافت خریدها…</p>;
+    return canReadFlights ? (
+      <TicketPurchaseWorkspace key={permissions.join('|')} registered />
+    ) : (
+      <Alert title="مجوز مشاهده کارتابل خرید وجود ندارد." />
+    );
+  }
+  return (
+    <PurchaseHub
+      key={`${query?.toString()}:${permissions?.join('|')}`}
+      canReadFlights={canReadFlights}
+    />
+  );
+}
+function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
+  const query = useSearchParams();
+  const router = useRouter();
+  const permissions = useAccessPermissions();
+  const canRead =
+    !!permissions?.includes('reservations.read') &&
+    canViewRoute(permissions, '/reservations');
   const language = useDisplayLanguage();
   const filters = purchaseFilters(query);
   const filterKey = JSON.stringify(filters);

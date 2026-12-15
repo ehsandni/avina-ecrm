@@ -100,7 +100,7 @@ function columnName(index: number) {
   return name;
 }
 
-type XlsxOptions = { layout?: 'hotel-rates' };
+type XlsxOptions = { layout?: 'hotel-rates' | 'flight-purchases' };
 export const hotelRateColumnColors = [
   ['1D4ED8', 'EFF6FF'],
   ['0F766E', 'F0FDFA'],
@@ -111,8 +111,11 @@ export const hotelRateColumnColors = [
   ['15803D', 'F0FDF4'],
   ['0E7490', 'ECFEFF'],
 ] as const;
-function workbookStylesXml(hotel: boolean) {
-  const colors = hotel ? hotelRateColumnColors : [['10386B', 'FFFFFF']];
+function workbookStylesXml({ layout }: XlsxOptions) {
+  const hotel = layout === 'hotel-rates';
+  const headerColor =
+    layout === 'flight-purchases' ? hotelRateColumnColors[0][0] : '10386B';
+  const colors = hotel ? hotelRateColumnColors : [[headerColor, 'FFFFFF']];
   const fills = [
     '<fill><patternFill patternType="none"/></fill>',
     '<fill><patternFill patternType="gray125"/></fill>',
@@ -191,7 +194,6 @@ export function createReservationXlsx(
   rows: readonly (readonly string[])[],
   options: XlsxOptions = {},
 ) {
-  const hotel = options.layout === 'hotel-rates';
   return zipStored([
     {
       name: '[Content_Types].xml',
@@ -212,6 +214,6 @@ export function createReservationXlsx(
       content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     },
     { name: 'xl/worksheets/sheet1.xml', content: worksheetXml(rows, options) },
-    { name: 'xl/styles.xml', content: workbookStylesXml(hotel) },
+    { name: 'xl/styles.xml', content: workbookStylesXml(options) },
   ]);
 }
