@@ -22,7 +22,7 @@ export class SalesProfitService {
     const { data: contract } = await this.sales.detailForProfit(id, actor);
     if (!actor.branchIds.includes(contract.branchId))
       throw new ForbiddenException('شعبه قرارداد در دسترس نیست.');
-    const [intake, tickets, companyOffers] = await Promise.all([
+    const [intake, tickets, companyOffers, insurance] = await Promise.all([
       this.reservations.contractPurchaseContext(id, contract.branchId),
       this.finance.recordedCostsForOffers(
         contract.ticketSelections.map((s) => s.offerId),
@@ -32,7 +32,16 @@ export class SalesProfitService {
         contract.ticketSelections.map((selection) => selection.offerId),
         contract.branchId,
       ) ?? Promise.resolve([]),
+      this.reservations.insuranceCosts?.([contract], contract.branchId),
     ]);
-    return { data: contractProfit(contract, intake, tickets, companyOffers) };
+    return {
+      data: contractProfit(
+        contract,
+        intake,
+        tickets,
+        companyOffers,
+        insurance?.get(id),
+      ),
+    };
   }
 }

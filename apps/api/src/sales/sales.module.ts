@@ -31,6 +31,7 @@ import { SalesAgencyCustomerController } from './sales-agency-customer.controlle
 import { PackagePricingModule } from '../package-pricing/package-pricing.module';
 import { SalesPartyCorrectionService } from './sales-party-correction.service';
 import { PassengerCorrectionModule } from './corrections/passenger-correction.module';
+import { SalesListProfitService } from './sales-list-profit.service';
 import { SalesProfitService } from './sales-profit.service';
 import { FinanceTicketCostModule } from '../finance/finance-ticket-cost.module';
 import { SalesBuyerContactCrypto } from './sales-buyer-contact.crypto';
@@ -110,6 +111,7 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
     SalesBuyerContactCrypto,
     SalesService,
     SalesProfitService,
+    SalesListProfitService,
     SalesOutputService,
     SalesCustomersPublicAdapter,
     SalesTicketsPublicAdapter,

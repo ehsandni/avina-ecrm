@@ -6,7 +6,10 @@ import {
 /** Insurance covers both departure and return calendar days, in Tehran time. */
 export function insuranceContractTrip(
   contract: { departureDate: Date; returnNotBefore?: Date | null },
-  snapshot?: SalesReservationRequestV1,
+  snapshot?: Pick<
+    SalesReservationRequestV1,
+    'serviceSelections' | 'ticketSelections' | 'hotelSelection'
+  >,
 ) {
   const day = (value: string) =>
     new Intl.DateTimeFormat('en-CA', {

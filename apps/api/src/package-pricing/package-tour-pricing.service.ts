@@ -59,6 +59,8 @@ import {
   subtractPassengerAmounts,
   type PassengerRate,
 } from './passenger-rates';
+import { contractRoomQuote, publishedHotelCosts } from './contract-hotel-cost';
+import type { SalesContractDetail, SalesMoney } from '@nora/contracts';
 import { charterPassengerRates } from './charter-passenger-rates';
 import { contractPassengerFares } from './contract-passenger-fares';
 import { PackagePricingService } from './package-pricing.service';
@@ -98,6 +100,50 @@ export class PackageTourPricingService {
     @Inject(CharterExcelPricingService)
     private readonly charterExcel?: CharterExcelPricingService,
   ) {}
+
+  /** Only the immutable publication referenced by the sale, even after repricing. */
+  async contractHotelCosts(
+    contracts: readonly SalesContractDetail[],
+    branchId: string,
+  ) {
+    const quotes = contracts.flatMap((contract) => {
+      const quote =
+        contract.branchId === branchId ? contractRoomQuote(contract) : null;
+      return quote ? [{ id: contract.id, quote }] : [];
+    });
+    const result = new Map<string, SalesMoney[]>();
+    if (!quotes.length) return result;
+    const ids = [
+      ...new Set(
+        quotes.flatMap(({ quote }) =>
+          quote.items.map((item) => item.publicationId),
+        ),
+      ),
+    ];
+    const rows =
+      await this.database.client.packagePricingTourPublishedVersion.findMany({
+        where: { id: { in: ids }, draft: { branchId } },
+        select: {
+          id: true,
+          draft: { select: { tourDepartureId: true } },
+          hotelCombinations: true,
+          roomPrices: {
+            select: {
+              hotelRate: { select: { hotelId: true } },
+              roomCode: true,
+              hotelPurchase: true,
+              currencyCode: true,
+            },
+          },
+        },
+      });
+    const publications = new Map(rows.map((row) => [row.id, row]));
+    for (const { id, quote } of quotes) {
+      const costs = publishedHotelCosts(quote, publications);
+      if (costs) result.set(id, costs);
+    }
+    return result;
+  }
 
   async buyRates() {
     const now = new Date();

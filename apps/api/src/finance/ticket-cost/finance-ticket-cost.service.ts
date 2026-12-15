@@ -749,7 +749,12 @@ export class FinanceTicketCostService {
   }
 
   async recordedCostsForOffers(offerIds: readonly string[], branchId: string) {
-    if (!offerIds.length) return [];
+    return (await this.recordedCostContext(offerIds, branchId)).costs;
+  }
+
+  /** Read supply once for the requested offers, including those still missing an invoice. */
+  async recordedCostContext(offerIds: readonly string[], branchId: string) {
+    if (!offerIds.length) return { costs: [], companyIds: [] };
     const rows =
       await this.database.client.financeTicketPurchaseCostRevision.findMany({
         where: { branchId, offerId: { in: [...new Set(offerIds)] } },
@@ -766,14 +771,22 @@ export class FinanceTicketCostService {
           invoiceAmount: true,
         },
       });
-    const inventory = await this.tickets?.purchaseCapacityInventory([branchId]);
+    const inventory = await this.tickets?.purchaseCapacityInventory(
+      [branchId],
+      undefined,
+      offerIds,
+    );
+    const supply = new Map(
+      inventory?.map((offer) => [offer.id, offer.supplyType]),
+    );
+    const companyIds = [...supply]
+      .filter(([, type]) => type === 'COMPANY')
+      .map(([id]) => id);
     const seen = new Set<string>();
-    return rows.flatMap((row) => {
-      const type = inventory?.find(
-        (offer) => offer.id === row.offerId,
-      )?.supplyType;
-      if (!row.offerId || seen.has(row.offerId) || type === 'FLOATING')
-        return [];
+    const costs = rows.flatMap((row) => {
+      if (!row.offerId) return [];
+      const type = supply.get(row.offerId);
+      if (seen.has(row.offerId) || type === 'FLOATING') return [];
       seen.add(row.offerId);
       const poolCost = readPurchasePool(row.reason);
       return [
@@ -791,6 +804,7 @@ export class FinanceTicketCostService {
         },
       ];
     });
+    return { costs, companyIds };
   }
 
   /** Only a fully paid, offer-linked, immutable cost is visible to package pricing. */
