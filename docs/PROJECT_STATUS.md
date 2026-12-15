@@ -1,3 +1,7 @@
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
+
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
 The inbox now uses one workspace per user, company, book and fiscal period. Two siblings previously shared a React key. Repeated updates could leave old guest panels on screen. The replacement shows one inline selector, with separate guest allocation and gateway payout actions. Guest matching is only offered for the Niyayesh book. Loading, no results, no active bank, read-only and denied access have distinct states. The counters distinguish the current page from all matching open requests.

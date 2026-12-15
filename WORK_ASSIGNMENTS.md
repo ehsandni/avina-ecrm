@@ -1,3 +1,7 @@
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+PC-A releases the package composition sales toolbar, matching English hint and its regression tests on codex/pc-a-child-adjust-1215. No schema or contract changes.
+
 ## FINANCE-INBOX-PANELS-1215 / PC-D
 
 Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.

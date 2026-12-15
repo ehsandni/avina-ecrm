@@ -20,6 +20,13 @@ import { formatSalesMoney, MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
 
+const normalizePercent = (input: string) =>
+  input
+    .replace(/[۰-۹٠-٩]/g, (digit) =>
+      String(digit.charCodeAt(0) - (digit >= '۰' ? 1776 : 1632)),
+    )
+    .replace('٫', '.');
+
 const compositionDisplayOrder = new Map([
   ['دو تخته', 0],
   ['یک تخته', 1],
@@ -57,10 +64,8 @@ export function PackageCompositionSales({
   const [group, setGroup] = useState('');
   const [share, setShare] = useState('');
   const isChildWithBed = group === 'کودک با تخت';
-  const [kind, setKind] = useState<'PERCENT' | 'AMOUNT' | 'SET' | 'SHARE'>(
-    'PERCENT',
-  );
-  const childShare = kind === 'SHARE';
+  const [kind, setKind] = useState<'PERCENT' | 'AMOUNT' | 'SET'>('PERCENT');
+  const childShare = isChildWithBed && kind !== 'SET';
   const [direction, setDirection] = useState<'increase' | 'decrease'>(
     'increase',
   );
@@ -99,7 +104,7 @@ export function PackageCompositionSales({
           disabled={disabled}
           onClick={() => {
             setGroup('');
-            if (childShare) setKind('PERCENT');
+            setShare('');
             onSelect(
               rows.flatMap((r) =>
                 r.prices.map((p) => compositionSelectionKey(r.id, p.roomCode)),
@@ -114,7 +119,7 @@ export function PackageCompositionSales({
           disabled={disabled}
           onClick={() => {
             setGroup('');
-            if (childShare) setKind('PERCENT');
+            setShare('');
             onSelect([]);
           }}
         >
@@ -126,8 +131,10 @@ export function PackageCompositionSales({
           disabled={disabled}
           onChange={(event) => {
             setGroup(event.target.value);
-            if (event.target.value === 'کودک با تخت') setKind('SHARE');
-            else if (childShare) setKind('PERCENT');
+            setShare('');
+            setValue('');
+            setKind('PERCENT');
+            setDirection('increase');
             setError('');
             const keys = groups.get(event.target.value);
             if (keys) onSelect(keys);
@@ -140,20 +147,9 @@ export function PackageCompositionSales({
             </option>
           ))}
         </NativeSearchSelect>
-        <NativeSearchSelect
-          aria-label="نوع تغییر قیمت فروش"
-          value={kind}
-          disabled={disabled}
-          onChange={(e) => setKind(e.target.value as typeof kind)}
-        >
-          {isChildWithBed && <option value="SHARE">درصد سهم بزرگسال</option>}
-          <option value="PERCENT">درصدی</option>
-          <option value="AMOUNT">مبلغ ثابت</option>
-          <option value="SET">تعیین قیمت فروش</option>
-        </NativeSearchSelect>
-        {childShare ? (
+        {childShare && (
           <label className="grid gap-1 text-sm">
-            درصد سهم کودک با تخت
+            درصد سهم بزرگسال
             <Input
               className="w-40"
               aria-label="درصد سهم کودک با تخت"
@@ -161,53 +157,56 @@ export function PackageCompositionSales({
               value={share}
               disabled={disabled}
               onChange={(event) =>
-                setShare(
-                  event.target.value
-                    .replace(/[۰-۹٠-٩]/g, (digit) =>
-                      String(
-                        digit.charCodeAt(0) - (digit >= '۰' ? 1776 : 1632),
-                      ),
-                    )
-                    .replace('٫', '.'),
-                )
+                setShare(normalizePercent(event.target.value))
               }
             />
           </label>
-        ) : (
-          <>
-            {kind !== 'SET' && (
-              <NativeSearchSelect
-                aria-label="افزایش یا کاهش"
-                value={direction}
-                disabled={disabled}
-                onChange={(e) =>
-                  setDirection(e.target.value as typeof direction)
-                }
-              >
-                <option value="increase">افزایش</option>
-                <option value="decrease">کاهش</option>
-              </NativeSearchSelect>
-            )}
-            {kind === 'PERCENT' ? (
-              <Input
-                className="w-28"
-                aria-label="مقدار تغییر قیمت فروش"
-                value={value}
-                disabled={disabled}
-                onChange={(e) => setValue(e.target.value)}
-              />
-            ) : (
-              <MoneyInput
-                className="w-40"
-                aria-label="مقدار تغییر قیمت فروش"
-                value={value}
-                disabled={disabled}
-                maxWholeDigits={20}
-                onValueChange={setValue}
-              />
-            )}
-          </>
         )}
+        <NativeSearchSelect
+          aria-label="نوع تغییر قیمت فروش"
+          value={kind}
+          disabled={disabled}
+          onChange={(e) => {
+            setKind(e.target.value as typeof kind);
+            setValue('');
+            if (e.target.value === 'SET') setShare('');
+          }}
+        >
+          <option value="PERCENT">درصدی</option>
+          <option value="AMOUNT">مبلغ ثابت</option>
+          <option value="SET">تعیین قیمت فروش</option>
+        </NativeSearchSelect>
+
+        {kind !== 'SET' && (
+          <NativeSearchSelect
+            aria-label="افزایش یا کاهش"
+            value={direction}
+            disabled={disabled}
+            onChange={(e) => setDirection(e.target.value as typeof direction)}
+          >
+            <option value="increase">افزایش</option>
+            <option value="decrease">کاهش</option>
+          </NativeSearchSelect>
+        )}
+        {kind === 'PERCENT' ? (
+          <Input
+            className="w-28"
+            aria-label="مقدار تغییر قیمت فروش"
+            value={value}
+            disabled={disabled}
+            onChange={(e) => setValue(normalizePercent(e.target.value))}
+          />
+        ) : (
+          <MoneyInput
+            className="w-40"
+            aria-label="مقدار تغییر قیمت فروش"
+            value={value}
+            disabled={disabled}
+            maxWholeDigits={20}
+            onValueChange={setValue}
+          />
+        )}
+
         <Button
           disabled={disabled || !selectedRoomKeys.length}
           onClick={() => {
@@ -218,38 +217,35 @@ export function PackageCompositionSales({
                     compositionSelectionKey(c.hotelRateId, c.roomCode),
                   ),
                 )
-                .map((c) => ({
-                  ...c,
-                  amount:
-                    kind === 'SHARE'
-                      ? (() => {
-                          const row = rows.find(
-                            (row) => row.id === c.hotelRateId,
-                          )!;
-                          const price = row.prices.find(
-                            (price) => price.roomCode === c.roomCode,
-                          )!;
-                          if (
-                            price.roomCode !== 'doubleChild' &&
-                            price.currencyAmounts[0]?.childFare !== 'WITH_BED'
-                          )
-                            throw Error('فقط کودک با تخت را انتخاب کنید.');
-                          return compositionChildShare(
-                            row,
-                            price,
-                            c.currencyCode,
-                            share,
-                            overrides,
-                          );
-                        })()
-                      : changePackageSale(
-                          current(c),
-                          c.currencyCode,
-                          kind,
-                          value,
-                          direction,
-                        ),
-                }));
+                .map((c) => {
+                  let base = current(c);
+                  if (childShare && share.trim()) {
+                    const row = rows.find((row) => row.id === c.hotelRateId)!;
+                    const price = row.prices.find(
+                      (p) => p.roomCode === c.roomCode,
+                    )!;
+                    if (combinationGroup(price) !== 'کودک با تخت')
+                      throw Error('فقط کودک با تخت را انتخاب کنید.');
+                    base = compositionChildShare(
+                      row,
+                      price,
+                      c.currencyCode,
+                      share.trim(),
+                      overrides,
+                    );
+                    if (!value.trim()) return { ...c, amount: base };
+                  }
+                  return {
+                    ...c,
+                    amount: changePackageSale(
+                      base,
+                      c.currencyCode,
+                      kind,
+                      value,
+                      direction,
+                    ),
+                  };
+                });
               update(changed);
               setError('');
             } catch (e) {
@@ -268,8 +264,9 @@ export function PackageCompositionSales({
       </p>
       {childShare && (
         <p className="text-sm">
-          ۳۰ درصد یعنی ۳۰ درصد قیمت یک بزرگسال در اتاق دوتخته همین هتل و نوع
-          اتاق.
+          ابتدا سهم کودک از قیمت یک بزرگسال در اتاق دوتخته محاسبه می‌شود، سپس
+          افزایش یا کاهش اعمال می‌شود. اگر سهم را خالی بگذارید، مبنا قیمت فعلی
+          کودک است.
         </p>
       )}
       {error && <p role="alert">{error}</p>}
@@ -345,8 +342,13 @@ export function PackageCompositionSales({
                           disabled={disabled}
                           checked={selectedRoomKeys.includes(key)}
                           onChange={(e) => {
-                            setGroup('');
-                            if (childShare) setKind('PERCENT');
+                            if (
+                              e.target.checked &&
+                              combinationGroup(price) !== group
+                            ) {
+                              setGroup('');
+                              setShare('');
+                            }
                             onSelect(
                               e.target.checked
                                 ? [...selectedRoomKeys, key]

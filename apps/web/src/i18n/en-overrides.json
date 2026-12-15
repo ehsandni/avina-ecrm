@@ -196,6 +196,7 @@
   "ورود قیمت فروش ناموفق بود.": "Sale price import failed.",
   "قالب قیمت فروش تور شناور را برای تاریخ همین نوبت تکمیل کنید. فروش با بلیت و ظرفیت همین نوبت چارتر انجام می‌شود.": "Complete the floating tour workbook for this departure. Sales use the tickets and capacity of this charter departure.",
   "فایل قیمت فروش": "Sale price workbook",
+  "ابتدا سهم کودک از قیمت یک بزرگسال در اتاق دوتخته محاسبه می‌شود، سپس افزایش یا کاهش اعمال می‌شود. اگر سهم را خالی بگذارید، مبنا قیمت فعلی کودک است.": "Adjustments apply after calculating the child share of one adult in a double room. Leave the share blank to adjust the current child price.",
   "درصد سهم کودک با تخت": "Child with bed share percentage",
   "فقط کودک با تخت را انتخاب کنید.": "Select only children with a bed.",
   "قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده است.": "Prices are per person for the entire stay; nights have been counted once.",
