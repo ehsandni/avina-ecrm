@@ -1,3 +1,7 @@
+## NIYAYESH-BANNER-EQUAL-ROWS-1215 / PC-A
+
+Scope covers uniform hotel-table row heights in the Niayesh Antalya poster. User authorizes develop merge.
+
 ## NIYAYESH-BANNER-LAYOUT-1215 / PC-A
 
 Scope covers the Niayesh Antalya poster service cells, classic blue date title, and Instagram footer. User authorizes develop merge.
