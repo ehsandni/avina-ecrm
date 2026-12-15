@@ -1,10 +1,6 @@
-## Reservation output legibility (PC-A, 2026-12-15)
+## Niayesh Antalya banner layout (PC-A, 2026-12-15)
 
-The shared hotel form keeps HOTEL # on one line in the hotel, room and purchase tables. Preview and PDF use the same passenger and room quote widths. Long values can wrap within their cells. Aggregate forms show the contract party across the passenger row. The original Ghestiroo logo stays transparent on a lighter section of the header. The flight ticket lets long airport, carrier, class and booking details wrap within each route.
-
-The reservation queue workbook sizes every column. The built-in passenger report gives names and destinations more room and wraps long values. Column order, filters, literal values, airline templates and external insurance documents are unchanged.
-
-Synthetic checks covered 899 Web tests and 70 manifest tests. A4 review included multi-hotel forms, separate hotel and transfer scopes, legacy records, vouchers and forms with 80 passengers, long round-trip tickets and a contract. Workbook checks compared every cell against the previous export for the reservation queue and flight, bus and train reports. No migrations or data updates are needed. Recheck a newly generated multi-hotel PDF after release.
+The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
 
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
@@ -13,6 +9,14 @@ The inbox now uses one workspace per user, company, book and fiscal period. Two 
 Gateway settlement reads and decisions verify the selected company, book, period and branch, including account ownership on shared branches. Registration and decisions retain receipt approval, proof, operation ID and version checks. A site receipt with no destination is excluded from settlement where a branch cannot identify one book. No accounts, permissions, historical vouchers or balances were edited.
 
 Local verification covered 96 API checks including isolated PostgreSQL and 26 Web checks. In a browser with synthetic responses the new panels retained one guest region through 100 parent updates. Checked search, company change, forbidden and read-only views, empty accounts and mobile layout. Two payments of 600 and 400 with a net deposit of 980 required a declared fee of 20 if provided. No production writes or migrations. After separate deployment, verify the live company's bank mapping and role with a read-only check.
+
+## Reservation output legibility (PC-A, 2026-12-15)
+
+The shared hotel form keeps HOTEL # on one line in the hotel, room and purchase tables. Preview and PDF use the same passenger and room quote widths. Long values can wrap within their cells. Aggregate forms show the contract party across the passenger row. The original Ghestiroo logo stays transparent on a lighter section of the header. The flight ticket lets long airport, carrier, class and booking details wrap within each route.
+
+The reservation queue workbook sizes every column. The built-in passenger report gives names and destinations more room and wraps long values. Column order, filters, literal values, airline templates and external insurance documents are unchanged.
+
+Synthetic checks covered 899 Web tests and 70 manifest tests. A4 review included multi-hotel forms, separate hotel and transfer scopes, legacy records, vouchers and forms with 80 passengers, long round-trip tickets and a contract. Workbook checks compared every cell against the previous export for the reservation queue and flight, bus and train reports. No migrations or data updates are needed. Recheck a newly generated multi-hotel PDF after release.
 
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 
