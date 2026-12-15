@@ -81,7 +81,7 @@ export function SourcePackageGenerator({
             type: 'rubi-package-pricing',
             data: {
               ...importData,
-              groups: sortPosterHotels(
+              groups: sortPosterHotels<(typeof importData.groups)[number]>(
                 importData.groups,
                 posterReferences.rates,
               ),
