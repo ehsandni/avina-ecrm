@@ -6,6 +6,8 @@ import { expect, it } from 'vitest';
 type Box = [number, number, number, number];
 type Card = { label: string; value: string; unit: string };
 type Poster = {
+  hotelArea: (h: { hotel: string; city: string }) => string;
+  withCards: (cards: Record<string, Card>) => Poster;
   width: number;
   height: number;
   referenceColumns: string[];
@@ -51,6 +53,24 @@ runInNewContext(
   },
 );
 
+it('fills only missing Antalya areas and keeps supplied districts', () => {
+  const { hotelArea } = window.TEMPLATES['antalya-jahan']!;
+  for (const [hotel, expected] of [
+    ['Cender Hotel', 'Işıklar'],
+    ['Aydınbey Queen’s Palace & Spa', 'Belek'],
+    ['IC Hotels Santai Family Resort', 'Belek'],
+    ['The Land of Legends Kingdom', 'Belek'],
+    ['Concorde De Luxe Resort', 'Lara'],
+    ['Miracle Resort Hotel', 'Lara'],
+    ['Nirvana Cosmopolitan', 'Lara'],
+    ['Delphin Imperial', 'Lara'],
+    ['Unknown', '—'],
+  ] as const) {
+    expect(hotelArea({ hotel, city: '—' })).toBe(expected);
+    expect(hotelArea({ hotel, city: 'Kundu' })).toBe('Kundu');
+  }
+});
+
 it('converts rials to tomans exactly, including zero and large values', () => {
   const { cardMoney } = window.AntalyaPosters;
   expect(cardMoney({ value: '509000000', unit: '﷼' })).toEqual({
@@ -82,6 +102,12 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   expect(niyayesh).toContain('niyayeshseir.co');
   expect(niyayesh).not.toContain('54658');
   const jahan = window.TEMPLATES['antalya-jahan']!;
+  expect(jahan.withCards(cards).height).toBe(1401);
+  const zero = { infant: { ...cards.infant, value: '0' } };
+  expect(jahan.withCards(zero).height).toBe(1353);
+  expect(jahan.footer(zero, date, schedule)).not.toContain(
+    'poster-infant-fare',
+  );
   expect(jahan.footer({}, date, schedule)).not.toContain('niyayeshseir.co');
   expect(jahan.footer(cards, date, schedule)).toMatch(
     /poster-flight.*04:20.*poster-infant-fare.*هزینه نوزاد.*45\.900\.000.*تومان/,
@@ -110,7 +136,7 @@ it.each([
   },
   {
     key: 'antalya-jahan',
-    size: [1072, 1402],
+    size: [1072, 1401],
     columns: ['hotel', 'city', 'service', 'double', 'single', 'child'],
     retained: [
       [37, 500],

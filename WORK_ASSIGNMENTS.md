@@ -34,6 +34,10 @@ The insurance status, RTL count and PDF action in reservation-insurance-document
 
 The shared Web Sales and Reservations ticket dialog and A4 preview passed checks with two and eight passengers. PC-A releases this scope for integration with #2174. Printing, numbering, downloads and permissions retain their original logic.
 
+## JAHAN-ANTALYA-1215 / PC-A
+
+PC-A releases the package generator and matching tests. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
+
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
 Delivered per-line reporting currency with a dated book rate, additive schema and independent valuation. Verified by 75 PostgreSQL accounting tests and 15 web tests. Schema reservation released.
