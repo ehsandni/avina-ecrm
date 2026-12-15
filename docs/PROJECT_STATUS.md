@@ -143,6 +143,10 @@ The flight capacity workspace offers viewing, edits, capacity holds and activati
 
 Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
 
+## SALES-REGISTERED-COMBINATIONS-1215 / PC-A
+
+Combined tour pricing now uses registered hotel packs from Reservations. Sales shows guidance when no pack matches and no longer offers manual composition. All 18 focused tests passed. No migration or deployment.
+
 ## COMBINED-EXTRA-LAST-1215 / PC-A
 
 The combined hotel editor shows DBL, SNG, CHD WB, CHD NB, then EXT ADL. All 36 focused interaction tests passed, including distinct stored amounts for each input. Only display order changed. No deployment or migration required for data.
@@ -11557,6 +11561,10 @@ Sales snapshots verified published package fares by passenger and currency, keep
 ## Double-room purchase order (PC-A, 2026-12-15)
 
 Package pricing cards are ordered by per-person double-room hotel purchase prices within each currency. Cards without a double rate follow priced cards.
+
+## Combined hotel rate currency changes (PC-A, 2026-12-15)
+
+Changing a purchase currency preserves entered amounts and the per-person or legacy total entry mode.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 

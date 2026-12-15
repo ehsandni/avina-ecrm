@@ -936,11 +936,7 @@ export function CombinedHotelRateEditor({
                   <NativeSearchSelect
                     value={row.currencyCode}
                     onChange={(event) =>
-                      update({
-                        currencyCode: event.target.value,
-                        total: '',
-                        personPrices: {},
-                      })
+                      update({ currencyCode: event.target.value })
                     }
                   >
                     {currencies.map(({ code, name }) => (

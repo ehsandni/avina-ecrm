@@ -1,6 +1,9 @@
 {
   "هتل‌های علامت‌دار برنامهٔ کریسمس دارند": "Marked hotels offer a Christmas program",
   "هتل‌های علامت‌دار برنامهٔ هالووین دارند": "Marked hotels offer a Halloween program",
+  "قیمت فروش ترکیب‌های ثبت‌شده در رزرو": "Sale prices for hotel combinations from Reservations",
+  "برای این سفر نرخ ترکیبی منطبق پیدا نشد": "No matching combined hotel rate for this trip",
+  "ترکیب هتل‌ها را در رزرو، بخش قیمت خرید هتل، ثبت کنید. مقصدها، تعداد شب و بازهٔ اعتبار نرخ را بررسی کنید.": "Register hotel combinations under Hotel purchase rates in Reservations. Check the destinations, night count and validity period.",
   "ایونتی": "Event",
   "ایونتی‌ها": "Event hotels",
   "نوع ایونت": "Event type",

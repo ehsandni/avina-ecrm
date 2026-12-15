@@ -174,6 +174,10 @@ Reserve manual coefficient room/night defaults, copied-default normalization, la
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, branch/hotel/room default service and controller, additive coefficient contract, MasterTravelDirectory active-room validation and focused tests. Reserve schema.prisma, DATA_MODEL and additive migration 20261213070000; no dependency lock. Refresh only dependent generated workflow/atlas fingerprints. Explicit Copy saves composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested. Schema lock releases after merge. Reserve the existing Sales four-page SSR navigation regression timeout only: repeated local/CI runs exceed the default 5-second harness limit, while all original assertions pass in 7.6 seconds with a bounded diagnostic. Preserve every assertion and production behavior. The final merge retains develop's identical 15-second fix.
 
+## SALES-REGISTERED-COMBINATIONS-1215 / PC-A
+
+Completed and released Sales tour pricing workspace and source selection tests on codex/pc-a-registered-combinations-1215. No schema or contract changes.
+
 ## COMBINED-EXTRA-LAST-1215 / PC-A
 
 Completed and released combined hotel price input order and packs workspace regression test on codex/pc-a-combined-extra-last-1215. No schema, API or dependency changes.
@@ -14432,6 +14436,10 @@ Scope: Add the existing versioned tour departure deletion action to package pric
 ## PACKAGE-DOUBLE-SORT-1215 / PC-A
 
 Scope: Sort package rate cards by per-person double-room purchase price within each currency. Owner authorizes develop merge.
+
+## COMBINED-CURRENCY-1215 / PC-A
+
+Scope: Preserve entered combined hotel rates when changing the currency of a row. Owner authorizes develop merge.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
