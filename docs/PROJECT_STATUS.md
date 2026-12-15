@@ -6,10 +6,6 @@ The Niayesh Antalya banner gives each table row an equal share of the available 
 
 The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
 
-## PACKAGE-CHILD-ADJUST-1215 / PC-A
-
-Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
-
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
 The inbox now uses one workspace per user, company, book and fiscal period. Two siblings previously shared a React key. Repeated updates could leave old guest panels on screen. The replacement shows one inline selector, with separate guest allocation and gateway payout actions. Guest matching is only offered for the Niyayesh book. Loading, no results, no active bank, read-only and denied access have distinct states. The counters distinguish the current page from all matching open requests.
@@ -17,6 +13,10 @@ The inbox now uses one workspace per user, company, book and fiscal period. Two 
 Gateway settlement reads and decisions verify the selected company, book, period and branch, including account ownership on shared branches. Registration and decisions retain receipt approval, proof, operation ID and version checks. A site receipt with no destination is excluded from settlement where a branch cannot identify one book. No accounts, permissions, historical vouchers or balances were edited.
 
 Local verification covered 96 API checks including isolated PostgreSQL and 26 Web checks. In a browser with synthetic responses the new panels retained one guest region through 100 parent updates. Checked search, company change, forbidden and read-only views, empty accounts and mobile layout. Two payments of 600 and 400 with a net deposit of 980 required a declared fee of 20 if provided. No production writes or migrations. After separate deployment, verify the live company's bank mapping and role with a read-only check.
+
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
 
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 
