@@ -54,6 +54,10 @@ Delivered per-line reporting currency with a dated book rate, additive schema an
 
 Delivered the manual journal row editor, chart-controlled currency eligibility, exact amount calculation and two-sided totals. Finance consumes the existing optional rounding policy on accounting rate snapshots. No database changes.
 
+## RESERVATION-OUTPUT-FIT-1215 / PC-A
+
+PC-A releases the supplier, transfer, voucher and shared flight ticket layouts, reservation list workbook, built-in REPORT workbook and their tests for integration. The requested rollout is limited to these output changes. No change to airline templates, external policy documents, pricing, permissions, business data, dependencies or schema.
+
 ## REGISTERED-FLIGHT-PURCHASES-1215 / PC-A
 
 The registered flight purchase view, filters and Excel report are ready for integration. Pre-payment corrections reuse the existing versioned purchase command and Finance queue. User authorizes merging into develop.

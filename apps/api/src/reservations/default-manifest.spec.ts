@@ -294,9 +294,14 @@ describe('default ticket manifest', () => {
     expect(styles).toContain('color rgb="FFFFFFFF"');
     expect(styles).toContain('fontId="1" fillId="2"');
     expect(
-      styles.match(/<alignment horizontal="center" vertical="center"\/>/g),
+      styles.match(
+        /<alignment horizontal="center" vertical="center" wrapText="1"\/>/g,
+      ),
     ).toHaveLength(2);
-    expect(sheet(result.bytes)).toContain('rightToLeft="0"');
+    const layout = sheet(result.bytes);
+    expect(layout).toContain('rightToLeft="0"');
+    expect(layout).toContain('<col min="3" max="3" width="36"');
+    expect(layout).toContain('<col min="14" max="14" width="36"');
     expect(sheet(result.bytes)).toContain('s="1" t="inlineStr"');
   });
 

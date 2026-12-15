@@ -7,7 +7,7 @@ import {
 } from '@/components/travel/flight-ticket-layout';
 import { prepareTicketHtml, renderTicketPdf } from './ticket-pdf';
 import { readTicketBrandAsset, readTicketLatinFont } from './ticket-pdf-assets';
-async function fixture() {
+async function fixture(longFields = false) {
   const logo = await readTicketBrandAsset('niyayesh-seir-full.png');
   return ticketDocumentHtml(
     [
@@ -16,7 +16,9 @@ async function fixture() {
         contractNumber: 'TEST-120128',
         eTicketNumber: '100000',
         issuedAt: '2026-10-27T10:00:00Z',
-        passengerName: 'SYNTHETIC TRAVELER',
+        passengerName: longFields
+          ? 'DEMONSTRATIONLONGSURNAME-ALAMSHAHI / MOHAMMADREZA MOSTAFA FARAHANI'
+          : 'SYNTHETIC TRAVELER',
         offers: [
           {
             originId: 'teh',
@@ -24,8 +26,10 @@ async function fixture() {
             departureAt: '2026-08-14T00:30:00Z',
             arrivalAt: '2026-08-14T03:30:00Z',
             carrierName: 'IRAN AIRTOUR',
-            serviceNumber: '9740',
-            cabinClassCode: 'ECONOMY',
+            serviceNumber: longFields ? 'FLIGHT_NUMBER_DEMO_1234567' : '9740',
+            cabinClassCode: longFields
+              ? 'DEMONSTRATIONBUSINESSCLASSCODE'
+              : 'ECONOMY',
             direction: 'OUTBOUND',
             baggageKg: '20',
             originAirport: {
@@ -90,10 +94,16 @@ it('fails explicitly when the bundled Latin font is missing rather than falling 
   ).rejects.toThrow('PDF_LATIN_FONT_UNAVAILABLE');
 });
 it.runIf(process.env.TICKET_PDF_RUNTIME_SMOKE === '1')(
-  'renders a synthetic ticket PDF with English numerals and arrival/departure headings',
+  'keeps a round trip with a long passenger name, flight and cabin codes on one PDF page',
   async () => {
-    const html = await fixture();
+    const html = await fixture(true);
     const bytes = await renderTicketPdf(html, 'fa');
+    const { execFileSync } = await import('node:child_process');
+    const info = execFileSync('pdfinfo', ['-'], {
+      input: bytes,
+      encoding: 'utf8',
+    });
+    expect(info).toMatch(/^Pages:\s+1\s*$/m);
     expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
     if (process.env.TICKET_LATIN_QA_DIR) {
       await mkdir(process.env.TICKET_LATIN_QA_DIR, { recursive: true });

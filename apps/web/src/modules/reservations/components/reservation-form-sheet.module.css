@@ -34,6 +34,10 @@
 .header > div:first-child {
   flex: 1;
 }
+/* Keep the original navy lettering visible on the transparent issuer logo. */
+.header:has(.ghesatiLogo) {
+  background: linear-gradient(105deg, #10386b 55%, #a9dce6 71%, #c1e6ef);
+}
 .header h1 {
   margin: 0 0 8px;
   font:
@@ -188,8 +192,15 @@
 .table tbody tr:nth-child(even) {
   background: #f6f8fa;
 }
+.sharedHotels th,
+.passengers th {
+  padding-inline: 3px;
+}
+.sharedHotels th:first-child {
+  white-space: nowrap;
+}
 .passengers td {
-  padding: 4px 6px;
+  padding: 4px 3px;
   font-size: 8.5px;
 }
 .notice {
@@ -323,6 +334,9 @@
   width: 100%;
 }
 .footer [data-reservation-contact] {
+  min-width: 0;
+  max-width: calc(100% - 33mm);
+  overflow-wrap: anywhere;
   display: grid;
   gap: 2px;
   direction: ltr;
@@ -337,6 +351,7 @@
   text-decoration: none;
 }
 .footer [data-reservation-qr] {
+  flex-shrink: 0;
   text-align: center;
   color: #102d54;
   text-decoration: none;
@@ -378,11 +393,6 @@
   bottom: 8.5mm;
   left: 8.5mm;
   right: 8.5mm;
-}
-.supplierPage .passengers th,
-.supplierPage .passengers td {
-  padding: 4px 3px;
-  font-size: 8px;
 }
 @page reservationSupplier {
   size: A4;
@@ -501,6 +511,9 @@
 
 .page[data-voucher] .summary {
   grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr) max-content;
+}
+.page[data-voucher] .summary:has(> div:nth-child(7)) {
+  grid-template-columns: 0.7fr 1fr 1fr 1.25fr 0.7fr 1.3fr max-content;
 }
 .page[data-voucher] .summary > div:last-child b {
   white-space: nowrap;
