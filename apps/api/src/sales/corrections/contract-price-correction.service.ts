@@ -1,10 +1,7 @@
 import { captureSalesContractAccounting } from '../../finance/accounting/sales-contract-accounting.public';
 import { assertRevenueEditable } from '../../finance/accounting/accounting-workflows.public';
 import { recalculateSalesSettlement } from '../sales-financial-settlement';
-import {
-  financePermissionMatrix,
-  isOptionalOperationReason,
-} from '@nora/contracts';
+import { isOptionalOperationReason } from '@nora/contracts';
 import {
   Injectable,
   Inject,
@@ -43,7 +40,7 @@ export function contractCurrencyTotals(
 export class ContractPriceCorrectionService {
   constructor(@Inject(DatabaseService) private readonly db: DatabaseService) {}
   private authorize(actor: AuthenticatedActor) {
-    if (!actor.permissions.includes(financePermissionMatrix['workspace.read']))
+    if (!actor.permissions.includes('finance.read'))
       throw new ForbiddenException('مجوز ویرایش قیمت قرارداد وجود ندارد.');
   }
   async form(id: string, actor: AuthenticatedActor) {
