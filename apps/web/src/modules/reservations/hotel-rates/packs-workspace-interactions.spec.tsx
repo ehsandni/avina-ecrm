@@ -111,7 +111,13 @@ vi.mock('./controls', async (original) => ({
                 {
                   hotelIds: ['hotel', 'second', 'hotel'],
                   currencyCode: 'EUR',
-                  personPrices: { DBL: '345' },
+                  personPrices: {
+                    DBL: '345',
+                    SNG: '456',
+                    'EXT ADL': '75',
+                    'CHD WB': '120',
+                    'CHD NB': '90',
+                  },
                   hotels: [
                     { name: 'First Hotel', roomTypeId: 'room' },
                     { name: 'Second Hotel', roomTypeId: 'sea' },
@@ -386,6 +392,24 @@ it.each([
       ),
     ).toBe(true);
     expect(editor().some((item) => item.props.value === amount)).toBe(true);
+    if (modern) {
+      const fields = editor()
+        .filter(
+          (node) => node.type === 'label' && Array.isArray(node.props.children),
+        )
+        .map((node) => node.props.children as ReactNode[])
+        .filter(([kind]) =>
+          ['DBL', 'SNG', 'CHD WB', 'CHD NB', 'EXT ADL'].includes(String(kind)),
+        )
+        .map(([kind, input]) => [kind, nodes(input)[0]?.props.value]);
+      expect(fields).toEqual([
+        ['DBL', '345'],
+        ['SNG', '456'],
+        ['CHD WB', '120'],
+        ['CHD NB', '90'],
+        ['EXT ADL', '75'],
+      ]);
+    }
   },
 );
 
