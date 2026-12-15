@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   packageRoomCode,
+  matchesFlexibleHotelStay,
   hotelStayPriceKinds,
   hotelStayPriceAdults,
   hotelStayPriceChildAges,
@@ -25,6 +26,14 @@ export function registeredCombinedHotelBatch(
   if (
     !tour.package.details?.isCombined ||
     pack.branchId !== tour.branchId ||
+    (pack.flexibleNights !== undefined &&
+      !matchesFlexibleHotelStay(
+        pack.checkIn,
+        pack.checkOut,
+        pack.flexibleNights,
+        tour.startsOn,
+        tour.endsOn,
+      )) ||
     day < pack.checkIn ||
     day > pack.checkOut ||
     !destinations.some(({ cityId }) => cityId === entryCity) ||
@@ -41,9 +50,14 @@ export function registeredCombinedHotelBatch(
     tour.endsOn,
     entryCity,
   );
-  // Hotel nights come from the purchase package and can end before the return flight.
+  // Legacy packages can end before the return flight. Flexible ones cover every night.
   const finalStay = stays.at(-1);
-  if (!finalStay || finalStay.checkOut > tour.endsOn) return;
+  if (
+    !finalStay ||
+    finalStay.checkOut > tour.endsOn ||
+    (pack.flexibleNights && finalStay.checkOut !== tour.endsOn)
+  )
+    return;
   const eligibleRates = rates.flatMap((rate) => {
     const hotelStays = stays.flatMap((stay) => {
       const index = destinations.findIndex(
@@ -97,6 +111,7 @@ export function registeredCombinedHotelBatch(
   if (!eligibleRates.length) return;
   return {
     id: pack.id,
+    ...(pack.flexibleNights ? { flexibleNights: pack.flexibleNights } : {}),
     version: 1,
     branchId: pack.branchId,
     cityId: entryCity,

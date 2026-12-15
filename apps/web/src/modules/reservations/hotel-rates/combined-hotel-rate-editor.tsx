@@ -7,11 +7,13 @@ import {
   hotelStayPriceKinds,
   maxCombinedRateStays,
   validCombinedPersonPrices,
+  validHotelRateWindow,
   type CombinedHotelRatePackV1,
   type LoginResponse,
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
+import { StayTiming, ValidityEnd } from './stay-timing';
 import { Input } from '@/components/ui/form-controls';
 import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
@@ -76,6 +78,9 @@ export function CombinedHotelRateEditor({
     blankDestination,
   ]);
   const [checkIn, setCheckIn] = useState('');
+  const [validUntil, setValidUntil] = useState<string | null>(null);
+  const flexible = validUntil !== null;
+  const nights = destinations.reduce((sum, item) => sum + item.nights, 0);
   const [additionalStays, setAdditionalStays] = useState<
     NonNullable<CombinedRateItineraryInputV1['additionalStays']>
   >([]);
@@ -184,6 +189,7 @@ export function CombinedHotelRateEditor({
     setDraftId('');
     setDestinations([blankDestination, blankDestination]);
     setCheckIn('');
+    setValidUntil(null);
     setAdditionalStays([]);
     setRows([]);
     setNotice('');
@@ -270,6 +276,7 @@ export function CombinedHotelRateEditor({
     );
     setDestinations(choices);
     setCheckIn(pack.checkIn);
+    setValidUntil(pack.flexibleNights ? pack.checkOut : null);
     setAdditionalStays([]);
     setCurrencyCode(pack.currencyCode);
     setRows(
@@ -345,12 +352,31 @@ export function CombinedHotelRateEditor({
       setError('هر ترکیب هتل فقط یک‌بار در این بسته ثبت می‌شود.');
       return;
     }
-    const checkIns = [checkIn, ...additionalStays.map((stay) => stay.checkIn)];
+    const extra = additionalStays.map(({ id, checkIn, validUntil }) => ({
+      id,
+      checkIn,
+      ...(flexible ? { validUntil: validUntil ?? '' } : {}),
+    }));
+    const windows = [{ checkIn, validUntil }, ...extra];
     if (
-      additionalStays.some(
-        (stay) => !combinedRateEndDate(stay.checkIn, destinations),
-      ) ||
-      new Set(checkIns).size !== checkIns.length
+      flexible &&
+      windows.some(
+        (window) =>
+          !validHotelRateWindow(
+            window.checkIn,
+            window.validUntil ?? '',
+            nights,
+          ),
+      )
+    ) {
+      setError('هر بازهٔ اعتبار باید تمام شب‌های اقامت را پوشش دهد.');
+      return;
+    }
+    if (
+      extra.some((stay) => !combinedRateEndDate(stay.checkIn, destinations)) ||
+      new Set(
+        windows.map((stay) => stay.checkIn + '/' + (stay.validUntil ?? '')),
+      ).size !== windows.length
     ) {
       setError('بازه‌های اقامت باید معتبر و غیرتکراری باشند.');
       return;
@@ -362,7 +388,8 @@ export function CombinedHotelRateEditor({
       expectedVersion: saved?.version ?? 0,
       branchId,
       checkIn,
-      ...(additionalStays.length ? { additionalStays } : {}),
+      ...(flexible ? { validUntil } : {}),
+      ...(extra.length ? { additionalStays: extra } : {}),
       currencyCode,
       destinations: destinations.map(({ cityId, nights }) => ({
         cityId,
@@ -637,9 +664,15 @@ export function CombinedHotelRateEditor({
             افزودن مقصد
           </Button>
         </div>
+        <StayTiming
+          flexible={flexible}
+          disabled={disabled}
+          nights={nights}
+          onChange={(mode) => setValidUntil(mode ? (validUntil ?? '') : null)}
+        />
         <div className="grid gap-3 md:grid-cols-2">
           <label className="grid gap-2">
-            از تاریخ
+            {flexible ? 'شروع اعتبار قیمت' : 'از تاریخ'}
             <DatePicker
               defaultCalendarSystem="gregorian"
               value={checkIn}
@@ -647,17 +680,26 @@ export function CombinedHotelRateEditor({
               onChange={setCheckIn}
             />
           </label>
-          <label className="grid gap-2">
-            پایان بازه
-            <Input readOnly value={checkOut} dir="ltr" />
-          </label>
+          {flexible ? (
+            <ValidityEnd
+              id="combined-valid-until"
+              value={validUntil}
+              onChange={setValidUntil}
+              disabled={disabled}
+            />
+          ) : (
+            <label className="grid gap-2">
+              پایان بازه
+              <Input readOnly value={checkOut} dir="ltr" />
+            </label>
+          )}
         </div>
         {!saved && (
           <>
             {additionalStays.map((stay) => (
               <div key={stay.id} className="grid gap-3 md:grid-cols-2">
                 <label className="grid gap-2">
-                  از تاریخ
+                  {flexible ? 'شروع اعتبار قیمت' : 'از تاریخ'}
                   <DatePicker
                     id={`combined-stay-${stay.id}`}
                     defaultCalendarSystem="gregorian"
@@ -674,14 +716,29 @@ export function CombinedHotelRateEditor({
                     }
                   />
                 </label>
-                <label className="grid gap-2">
-                  پایان بازه
-                  <Input
-                    readOnly
-                    value={combinedRateEndDate(stay.checkIn, destinations)}
-                    dir="ltr"
+                {flexible ? (
+                  <ValidityEnd
+                    id={`combined-valid-until-${stay.id}`}
+                    value={stay.validUntil ?? ''}
+                    disabled={disabled}
+                    onChange={(validUntil) =>
+                      setAdditionalStays((current) =>
+                        current.map((item) =>
+                          item.id === stay.id ? { ...item, validUntil } : item,
+                        ),
+                      )
+                    }
                   />
-                </label>
+                ) : (
+                  <label className="grid gap-2">
+                    پایان بازه
+                    <Input
+                      readOnly
+                      value={combinedRateEndDate(stay.checkIn, destinations)}
+                      dir="ltr"
+                    />
+                  </label>
+                )}
                 <Button
                   type="button"
                   variant="outline"

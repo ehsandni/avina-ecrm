@@ -105,6 +105,8 @@ export function CombinedRatePackList({
             </span>
             <bdi>
               {pack.checkIn} — {pack.checkOut}
+              {pack.flexibleNights &&
+                ' · تاریخ دلخواه در بازه · ' + pack.flexibleNights + ' شب'}
             </bdi>
           </Button>
         ))

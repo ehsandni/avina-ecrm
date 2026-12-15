@@ -1,4 +1,7 @@
-import { hotelRoomCapacityCombinations } from '@nora/contracts';
+import {
+  hotelRoomCapacityCombinations,
+  matchesFlexibleHotelStay,
+} from '@nora/contracts';
 import { hotelRateBrokerId } from './hotel-rate-broker-reference';
 import { latestHotelRatePeriod } from './latest-hotel-rate-period';
 import {
@@ -89,7 +92,7 @@ export class HotelPurchaseRatesPublicService {
       WITH filtered AS (
         SELECT r.id AS "hotelRateId", p.id AS "packId", b.id AS "batchId", p."branchId",p."cityId",
           r."hotelId",r."hotelName",r."brokerName",r.currency AS "currencyCode",
-          to_char(b."checkIn",'YYYY-MM-DD') AS "checkIn",to_char(b."checkOut",'YYYY-MM-DD') AS "checkOut",b.version,
+          to_char(b."checkIn",'YYYY-MM-DD') AS "checkIn",to_char(b."checkOut",'YYYY-MM-DD') AS "checkOut",b.version, b."flexibleNights",
           b."tourDepartureId", EXISTS(SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId"=p.id) AS "sharedPeriod"
         FROM reservation_hotel_rate_packs p
         JOIN reservation_hotel_rate_batches b ON b."packId"=p.id AND b.version=p."currentVersion" AND b."branchId"=p."branchId" AND b."cityId"=p."cityId"
@@ -206,7 +209,16 @@ export class HotelPurchaseRatesPublicService {
         ...(allMatches ? {} : { take: 200 }),
       });
     const current = batches.filter(
-      (batch) => !batch.pack || batch.version === batch.pack.currentVersion,
+      (batch) =>
+        (!batch.pack || batch.version === batch.pack.currentVersion) &&
+        (batch.flexibleNights == null ||
+          matchesFlexibleHotelStay(
+            dateOnly(batch.checkIn),
+            dateOnly(batch.checkOut),
+            batch.flexibleNights,
+            startsOn,
+            endsOn,
+          )),
     );
     const ids = [
       ...new Set(current.flatMap(({ packId }) => (packId ? [packId] : []))),
@@ -235,13 +247,30 @@ export class HotelPurchaseRatesPublicService {
             ? checkOut
             : endsOn;
         const matchesStay = (rate: HotelOccupancyRateV1) =>
-          (!rate.exactStay ||
-            (rate.startsOn === stayStart &&
-              rate.endsOnExclusive === stayEnd)) &&
-          rate.startsOn < stayEnd &&
-          rate.endsOnExclusive > stayStart;
+          batch.flexibleNights
+            ? rate.amountBasis === 'PERSON_STAY' &&
+              rate.exactStay &&
+              rate.startsOn === checkIn &&
+              rate.endsOnExclusive === checkOut
+            : (!rate.exactStay ||
+                (rate.startsOn === stayStart &&
+                  rate.endsOnExclusive === stayEnd)) &&
+              rate.startsOn < stayEnd &&
+              rate.endsOnExclusive > stayStart;
+        // Bind a whole-stay tariff to the selected ticket dates only in this quote.
+        const projectedRates = (rates: HotelOccupancyRateV1[]) =>
+          batch.flexibleNights
+            ? rates.filter(matchesStay).map((rate) => ({
+                ...rate,
+                startsOn,
+                endsOnExclusive: endsOn,
+              }))
+            : rates;
         return {
           id: batch.id,
+          ...(batch.flexibleNights
+            ? { flexibleNights: batch.flexibleNights }
+            : {}),
           sharedPeriod: !!batch.pack?.sourcePeriods?.length,
           cityId: batch.cityId ?? undefined,
           version: 1 as const,
@@ -316,8 +345,9 @@ export class HotelPurchaseRatesPublicService {
                   maxInfants: room.maxInfants,
                   ...(Array.isArray(room.occupancyRates)
                     ? {
-                        occupancyRates:
+                        occupancyRates: projectedRates(
                           room.occupancyRates as unknown as HotelOccupancyRateV1[],
+                        ),
                       }
                     : {}),
                 })),

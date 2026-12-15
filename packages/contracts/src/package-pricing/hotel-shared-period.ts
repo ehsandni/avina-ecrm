@@ -30,18 +30,51 @@ export interface SharedHotelCandidateV1 {
   available: boolean;
 }
 
-export const validHotelStay = (from: string, to: string) => {
-  const valid = (day: string) =>
+function validDay(day: string) {
+  return (
     /^\d{4}-\d{2}-\d{2}$/.test(day) &&
     Number.isFinite(Date.parse(day)) &&
-    new Date(day).toISOString().slice(0, 10) === day;
-  return (
-    valid(from) &&
-    valid(to) &&
-    to > from &&
-    (Date.parse(to) - Date.parse(from)) / 86400000 <= 365
+    new Date(day).toISOString().slice(0, 10) === day
   );
-};
+}
+
+export const validHotelStay = (from: string, to: string) =>
+  validDay(from) &&
+  validDay(to) &&
+  to > from &&
+  (Date.parse(to) - Date.parse(from)) / 86400000 <= 365;
+
+/** The window can span multiple seasons. Only the booked stay is capped at 365 nights. */
+export function validHotelRateWindow(
+  from: string,
+  until: string,
+  nights: number,
+) {
+  return (
+    Number.isInteger(nights) &&
+    nights >= 1 &&
+    nights <= 365 &&
+    validDay(from) &&
+    validDay(until) &&
+    Date.parse(until) - Date.parse(from) >= nights * 86400000
+  );
+}
+
+export function matchesFlexibleHotelStay(
+  from: string,
+  until: string,
+  nights: number,
+  arrival: string,
+  departure: string,
+) {
+  return (
+    validHotelRateWindow(from, until, nights) &&
+    validHotelStay(arrival, departure) &&
+    arrival >= from &&
+    departure <= until &&
+    Date.parse(departure) - Date.parse(arrival) === nights * 86400000
+  );
+}
 
 /** Combine compatible nightly tariffs, never their unweighted averages.
  * Conflicting overlaps stay ambiguous and cannot yield a selectable hotel.

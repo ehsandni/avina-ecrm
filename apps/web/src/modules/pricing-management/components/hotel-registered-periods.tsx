@@ -238,11 +238,13 @@ export function HotelRegisteredPeriods({
                     </td>
                     <td className="p-2">{currencySymbol(row.currencyCode)}</td>
                     <td className="p-2">
-                      {row.sharedPeriod
-                        ? 'بازهٔ مشترک'
-                        : row.tourDepartureId
-                          ? 'بستهٔ نوبت تور'
-                          : 'نرخ هتل'}
+                      {row.flexibleNights
+                        ? 'تاریخ دلخواه در بازه · ' + row.flexibleNights + ' شب'
+                        : row.sharedPeriod
+                          ? 'بازهٔ مشترک'
+                          : row.tourDepartureId
+                            ? 'بستهٔ نوبت تور'
+                            : 'نرخ هتل'}
                     </td>
                     <td className="p-2">
                       {row.version.toLocaleString('fa-IR')}

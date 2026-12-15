@@ -4,6 +4,7 @@ import { Prisma } from '@nora/database';
 import {
   calculateManualHotelPrices,
   hotelChildBed,
+  validHotelRateWindow,
   type HotelOccupancyRateV1,
 } from '@nora/contracts';
 
@@ -44,6 +45,7 @@ export interface RateBatchInput {
 }
 
 export interface RatePackInput {
+  flexibleNights?: number;
   branchId: string;
   checkIn: string;
   checkOut: string;
@@ -172,6 +174,7 @@ const schema = Joi.object({
   rows: Joi.array().min(1).max(50).items(legacyRow).required(),
 });
 const packSchema = Joi.object({
+  flexibleNights: Joi.number().integer().min(1).max(365),
   ...common,
   tourDepartureId: Joi.string().uuid().optional(),
   cityId: Joi.string().uuid().required(),
@@ -275,6 +278,32 @@ export function validateRatePack(
   };
   assertDates(input);
   assertMoney(input.rows);
+  if (
+    input.flexibleNights !== undefined &&
+    (input.method !== 'STAY' ||
+      input.tourDepartureId ||
+      derivedSnapshot ||
+      !validHotelRateWindow(
+        input.checkIn,
+        input.checkOut,
+        input.flexibleNights,
+      ) ||
+      input.rows.some(
+        (row) =>
+          !row.roomRates.length ||
+          Object.keys(row.factors).length ||
+          row.roomRates.some(
+            (room) =>
+              !room.occupancyRates?.length ||
+              room.occupancyRates.some(
+                (rate) => rate.amountBasis !== 'PERSON_STAY',
+              ),
+          ),
+      ))
+  )
+    throw new BadRequestException(
+      'برای تاریخ دلخواه در بازه، نرخ توتال و بازه‌ای به اندازهٔ تعداد شب اقامت یا بیشتر وارد کنید.',
+    );
   if (new Set(input.rows.map((row) => row.hotelId)).size !== input.rows.length)
     throw new BadRequestException(
       'برای هر هتل در این بازه فقط یک نرخ وارد کنید.',

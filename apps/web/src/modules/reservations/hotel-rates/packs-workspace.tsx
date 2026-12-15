@@ -12,6 +12,8 @@ import type { LoginResponse } from '@nora/contracts';
 import { getPublicApiBaseUrl } from '@/lib/environment';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import { DatePicker } from '@/components/ui/date-picker';
+import { StayTiming, ValidityEnd } from './stay-timing';
+import { validHotelRateWindow } from '@nora/contracts';
 import { PackDestinationFields } from './pack-destination-fields';
 import {
   loadPackDestinations,
@@ -68,6 +70,7 @@ type GridRow = {
   inCityList: boolean;
 };
 export type PackSummary = {
+  flexibleNights?: number;
   archivedAt?: string | null;
   sharedPeriod?: boolean;
   tourLabel?: string;
@@ -204,7 +207,9 @@ export function HotelRatePackTable({
             <td dir="ltr">{pack.checkIn}</td>
             <td dir="ltr">{pack.checkOut}</td>
             <td>
-              {dayCount(pack.checkIn, pack.checkOut).toLocaleString('fa-IR')}
+              {(
+                pack.flexibleNights ?? dayCount(pack.checkIn, pack.checkOut)
+              ).toLocaleString('fa-IR')}
             </td>
             <td>{pack.hotelCount.toLocaleString('fa-IR')}</td>
             <td>{pack.currency}</td>
@@ -261,7 +266,7 @@ export function HotelRatePacksWorkspace({
     {},
   );
   const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
+  const [validUntil, setValidUntil] = useState<string | null>(null);
   const [stayNights, setStayNights] = useState('');
   const [currency, setCurrency] = useState('EUR');
   const [editing, setEditing] = useState<{
@@ -288,7 +293,7 @@ export function HotelRatePacksWorkspace({
     null,
   );
   const [extraStays, setExtraStays] = useState<
-    { id: string; checkIn: string; nights: string }[]
+    { id: string; checkIn: string; nights: string; validUntil?: string }[]
   >([]);
 
   useEffect(() => {
@@ -490,9 +495,11 @@ export function HotelRatePacksWorkspace({
     };
   }, [session, cityId, currency, branch]);
 
-  const nights = dayCount(checkIn, checkOut);
   const selected = rows.filter((row) => row.selected);
   const totalMode = editorMode === 'edit' ? editTotalMode : newPackTotalMode;
+  const flexible = totalMode === true && validUntil !== null;
+  const nights = Number(stayNights);
+  const checkOut = flexible ? validUntil : automaticCheckOut(checkIn, nights);
   const canWrite =
     session?.user.permissions.includes('reservations.hotel_purchase.write') ??
     false;
@@ -518,7 +525,7 @@ export function HotelRatePacksWorkspace({
     setCityId('');
     setCitySearch('');
     setCheckIn('');
-    setCheckOut('');
+    setValidUntil(null);
     setStayNights('');
     setExtraStays([]);
     setRows([]);
@@ -687,7 +694,7 @@ export function HotelRatePacksWorkspace({
       setEditing({
         id: item.id,
         version: item.version,
-        managementHref: `/sales/pricing/management?batch=${encodeURIComponent(item.batchId)}&city=${encodeURIComponent(item.cityId)}&branch=${encodeURIComponent(item.branchId)}&from=${item.checkIn}&to=${item.checkOut}`,
+        managementHref: `/sales/pricing/management?batch=${encodeURIComponent(item.batchId)}&city=${encodeURIComponent(item.cityId)}&branch=${encodeURIComponent(item.branchId)}&from=${item.checkIn}&to=${item.checkOut}${item.flexibleNights ? '&nights=' + item.flexibleNights : ''}`,
       });
       setEditorMode('edit');
       setDraftGeneration((value) => value + 1);
@@ -703,8 +710,11 @@ export function HotelRatePacksWorkspace({
             ],
       );
       setCheckIn(item.checkIn);
-      setCheckOut(item.checkOut);
-      setStayNights(String(dayCount(item.checkIn, item.checkOut)));
+      setValidUntil(item.flexibleNights ? item.checkOut : null);
+      setExtraStays([]);
+      setStayNights(
+        String(item.flexibleNights ?? dayCount(item.checkIn, item.checkOut)),
+      );
       setCurrency(item.currency);
       const storedRates = item.rows.flatMap((row) =>
         row.roomRates.flatMap((room) => room.occupancyRates ?? []),
@@ -779,6 +789,7 @@ export function HotelRatePacksWorkspace({
     if (
       !branch ||
       !cityId ||
+      !checkOut ||
       !Number.isSafeInteger(nights) ||
       nights <= 0 ||
       nights > 365 ||
@@ -814,9 +825,21 @@ export function HotelRatePacksWorkspace({
       ? []
       : extraStays.map((stay) => ({
           checkIn: stay.checkIn,
-          checkOut: automaticCheckOut(stay.checkIn, Number(stay.nights)),
+          checkOut: flexible
+            ? (stay.validUntil ?? '')
+            : automaticCheckOut(stay.checkIn, Number(stay.nights)),
         }));
     const periods = [{ checkIn, checkOut }, ...additionalRanges];
+    if (
+      flexible &&
+      periods.some(
+        (period) =>
+          !validHotelRateWindow(period.checkIn, period.checkOut, nights),
+      )
+    ) {
+      setError('هر بازهٔ اعتبار باید تمام شب‌های اقامت را پوشش دهد.');
+      return;
+    }
     if (
       additionalRanges.some(({ checkOut }) => !checkOut) ||
       new Set(periods.map(({ checkIn, checkOut }) => `${checkIn}/${checkOut}`))
@@ -832,6 +855,7 @@ export function HotelRatePacksWorkspace({
         : '/packs';
     const pack = {
       branchId: branch,
+      ...(flexible ? { flexibleNights: nights } : {}),
       cityId,
       checkIn,
       checkOut,
@@ -863,7 +887,13 @@ export function HotelRatePacksWorkspace({
             maxChildren6To12: Number(room.maxChildren6To12),
             maxInfants: Number(room.maxInfants),
             ...(room.occupancyRates
-              ? { occupancyRates: room.occupancyRates }
+              ? {
+                  occupancyRates: retimeManualRates(
+                    room.occupancyRates,
+                    checkIn,
+                    checkOut,
+                  ),
+                }
               : {}),
           })),
       })),
@@ -894,10 +924,11 @@ export function HotelRatePacksWorkspace({
       setEditing({
         id: result.id,
         version: result.version,
-        managementHref: `/sales/pricing/management?batch=${encodeURIComponent(result.batchId)}&city=${encodeURIComponent(cityId)}&branch=${encodeURIComponent(branch)}&from=${checkIn}&to=${checkOut}`,
+        managementHref: `/sales/pricing/management?batch=${encodeURIComponent(result.batchId)}&city=${encodeURIComponent(cityId)}&branch=${encodeURIComponent(branch)}&from=${checkIn}&to=${checkOut}${flexible ? '&nights=' + nights : ''}`,
       });
       setEditorMode('edit');
       setExtraStays([]);
+      setEditTotalMode(totalMode);
       setRevision((value) => value + 1);
       setFeedback({
         afterSave: true,
@@ -914,7 +945,7 @@ export function HotelRatePacksWorkspace({
 
   function changeExtraStay(
     id: string,
-    change: { checkIn?: string; nights?: string },
+    change: { checkIn?: string; nights?: string; validUntil?: string },
   ) {
     setExtraStays((stays) =>
       stays.map((stay) => (stay.id === id ? { ...stay, ...change } : stay)),
@@ -928,54 +959,6 @@ export function HotelRatePacksWorkspace({
       changeRow(id, { selected: true, factors: blankFactors(), base: '1' });
       setManualValidity((old) => ({ ...old, [id]: false }));
     }
-  }
-
-  function changeCheckIn(value: string) {
-    setCheckIn(value);
-    const end = automaticCheckOut(value, Number(stayNights));
-    setCheckOut(end);
-    setRows((old) =>
-      old.map((row) => ({
-        ...row,
-        roomRates: row.roomRates.map((room) =>
-          room.occupancyRates
-            ? {
-                ...room,
-                occupancyRates: retimeManualRates(
-                  room.occupancyRates,
-                  value,
-                  end,
-                ),
-              }
-            : room,
-        ),
-      })),
-    );
-    pending.current = null;
-  }
-
-  function changeStayNights(value: string) {
-    setStayNights(value);
-    const end = automaticCheckOut(checkIn, Number(value));
-    setCheckOut(end);
-    setRows((old) =>
-      old.map((row) => ({
-        ...row,
-        roomRates: row.roomRates.map((room) =>
-          room.occupancyRates
-            ? {
-                ...room,
-                occupancyRates: retimeManualRates(
-                  room.occupancyRates,
-                  checkIn,
-                  end,
-                ),
-              }
-            : room,
-        ),
-      })),
-    );
-    pending.current = null;
   }
 
   if (!ready) return <p>در حال بارگذاری…</p>;
@@ -1175,9 +1158,18 @@ export function HotelRatePacksWorkspace({
                         بسته توتال
                       </label>
                     )}
+                    {totalMode && (
+                      <StayTiming
+                        flexible={flexible}
+                        nights={nights}
+                        onChange={(mode) =>
+                          setValidUntil(mode ? (validUntil ?? '') : null)
+                        }
+                      />
+                    )}
                     <div className={styles.stayFields}>
                       <label className={styles.destinationField}>
-                        ورود به هتل
+                        {flexible ? 'شروع اعتبار قیمت' : 'ورود به هتل'}
                         <DatePicker
                           defaultCalendarSystem="gregorian"
                           gregorianEnglish
@@ -1185,8 +1177,10 @@ export function HotelRatePacksWorkspace({
                           name="checkIn"
                           required
                           value={checkIn}
-                          onChange={changeCheckIn}
-                          aria-label="ورود به هتل"
+                          onChange={setCheckIn}
+                          aria-label={
+                            flexible ? 'شروع اعتبار قیمت' : 'ورود به هتل'
+                          }
                         />
                       </label>
                       <label className={styles.destinationField}>
@@ -1199,14 +1193,22 @@ export function HotelRatePacksWorkspace({
                           required
                           value={stayNights}
                           onChange={(event) =>
-                            changeStayNights(event.target.value)
+                            setStayNights(event.target.value)
                           }
                         />
                       </label>
-                      <div className={styles.destinationField}>
-                        <span>خروج خودکار</span>
-                        <output dir="ltr">{checkOut || '—'}</output>
-                      </div>
+                      {flexible ? (
+                        <ValidityEnd
+                          id="hotel-rate-valid-until"
+                          value={checkOut}
+                          onChange={setValidUntil}
+                        />
+                      ) : (
+                        <div className={styles.destinationField}>
+                          <span>خروج خودکار</span>
+                          <output dir="ltr">{checkOut || '—'}</output>
+                        </div>
+                      )}
                       <label className={styles.destinationField}>
                         ارز پیش‌فرض ردیف جدید
                         <Choice
@@ -1233,7 +1235,7 @@ export function HotelRatePacksWorkspace({
                             className={`${styles.stayFields} mt-3 border-t pt-3`}
                           >
                             <label className={styles.destinationField}>
-                              ورود به هتل
+                              {flexible ? 'شروع اعتبار قیمت' : 'ورود به هتل'}
                               <DatePicker
                                 defaultCalendarSystem="gregorian"
                                 gregorianEnglish
@@ -1244,33 +1246,47 @@ export function HotelRatePacksWorkspace({
                                 onChange={(checkIn) =>
                                   changeExtraStay(stay.id, { checkIn })
                                 }
-                                aria-label="ورود به هتل"
-                              />
-                            </label>
-                            <label className={styles.destinationField}>
-                              تعداد شب اقامت
-                              <input
-                                type="number"
-                                min="1"
-                                max="365"
-                                required
-                                value={stay.nights}
-                                onChange={(event) =>
-                                  changeExtraStay(stay.id, {
-                                    nights: event.target.value,
-                                  })
+                                aria-label={
+                                  flexible ? 'شروع اعتبار قیمت' : 'ورود به هتل'
                                 }
                               />
                             </label>
-                            <div className={styles.destinationField}>
-                              <span>خروج خودکار</span>
-                              <output dir="ltr">
-                                {automaticCheckOut(
-                                  stay.checkIn,
-                                  Number(stay.nights),
-                                ) || '—'}
-                              </output>
-                            </div>
+                            {flexible ? (
+                              <ValidityEnd
+                                id={`hotel-rate-valid-until-${stay.id}`}
+                                value={stay.validUntil ?? ''}
+                                onChange={(validUntil) =>
+                                  changeExtraStay(stay.id, { validUntil })
+                                }
+                              />
+                            ) : (
+                              <>
+                                <label className={styles.destinationField}>
+                                  تعداد شب اقامت
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    max="365"
+                                    required
+                                    value={stay.nights}
+                                    onChange={(event) =>
+                                      changeExtraStay(stay.id, {
+                                        nights: event.target.value,
+                                      })
+                                    }
+                                  />
+                                </label>
+                                <div className={styles.destinationField}>
+                                  <span>خروج خودکار</span>
+                                  <output dir="ltr">
+                                    {automaticCheckOut(
+                                      stay.checkIn,
+                                      Number(stay.nights),
+                                    ) || '—'}
+                                  </output>
+                                </div>
+                              </>
+                            )}
                             <button
                               type="button"
                               className="self-end"

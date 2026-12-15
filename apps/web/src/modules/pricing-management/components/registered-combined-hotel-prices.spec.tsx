@@ -8,6 +8,8 @@ import {
 } from '@nora/contracts';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
+import { MatchingHotelPurchases } from './matching-hotel-purchases';
+import type { PackageTourCostGridV1 } from '@nora/contracts';
 
 const hooks = vi.hoisted(() => ({ states: [] as unknown[], index: 0 }));
 vi.mock('react', async (original) => ({
@@ -147,4 +149,35 @@ it('applies pricing to the selected kind and retains edits across deselection', 
   expect(value).toEqual([]);
   change('انتخاب بر اساس ترکیب', 'CHD WB');
   expect(value[1]?.sales?.[0]?.amount).toBe('35.00');
+});
+
+it('offers each matching window for explicit selection and keeps the selected source distinct', () => {
+  const purchaseBatches = ['first', 'second'].map((id) => ({
+    ...batch,
+    id,
+    flexibleNights: 8,
+    checkOut: '2030-12-25',
+  }));
+  const grid = {
+    tour: { startsOn: '2030-01-04', endsOn: '2030-01-12' },
+    nights: 8,
+    purchaseBatches,
+  } as unknown as PackageTourCostGridV1;
+  const onSelect = vi.fn();
+  const buttons = (selectedId: string) =>
+    nodes(
+      MatchingHotelPurchases({ grid, selectedId, onSelect, disabled: false }),
+    ).filter((node) => typeof node.props.onClick === 'function');
+  const choices = buttons('');
+  expect(choices.map((button) => button.props.children)).toEqual([
+    'استفاده از نرخ این بسته',
+    'استفاده از نرخ این بسته',
+  ]);
+  expect(onSelect).not.toHaveBeenCalled();
+  (choices[1]!.props.onClick as () => void)();
+  expect(onSelect).toHaveBeenCalledWith('second');
+  expect(buttons('second').map((button) => button.props.disabled)).toEqual([
+    false,
+    true,
+  ]);
 });

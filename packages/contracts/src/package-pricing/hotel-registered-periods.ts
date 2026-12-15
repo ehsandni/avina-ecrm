@@ -9,6 +9,7 @@ export interface HotelRegisteredPeriodsQueryV1 {
 
 /** Read-only latest active pack metadata; no purchase/sale amounts. */
 export interface HotelRegisteredPeriodV1 {
+  flexibleNights?: number | null;
   hotelRateId: string;
   packId: string;
   batchId: string;

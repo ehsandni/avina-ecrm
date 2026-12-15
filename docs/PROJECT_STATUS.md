@@ -1,3 +1,7 @@
+## Hotel purchase validity windows (PC-A, 2026-12-15)
+
+Reservations offers «تاریخ دلخواه در بازه» for per-person total and combined purchases. One or more windows can cover departures of the specified length. Both ticket dates must fit one window, including checkout on the final day. Combined purchases use the sum of destination nights. Sales selects one matching source and quotes the actual stay once. Existing rates retain their prior rules. Apply the additive 20261215094500_flexible_hotel_stays migration before the new API. Local checks used temporary PostgreSQL tables and focused API, contracts and Web tests. No production changes.
+
 ## Uniform Niayesh Antalya banner rows (PC-A, 2026-12-15)
 
 The Niayesh Antalya banner gives each table row an equal share of the available height and fits editable text within its allotted cell.

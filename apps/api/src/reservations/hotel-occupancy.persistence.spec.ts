@@ -5,6 +5,11 @@ import type { DatabaseService } from '../database/database.service';
 import type { MasterTravelDirectory } from '../master-data/master-travel-directory';
 import { HotelRatePacksService } from './hotel-rate-packs.service';
 import { HotelPurchaseRatesPublicService } from './hotel-purchase-rates.public';
+import {
+  quoteHotelOccupancy,
+  packageTourSelectionBatch,
+  type PackageTourCostGridV1,
+} from '@nora/contracts';
 const tariff = {
   adults: 2,
   childAges: [{ min: 3, maxExclusive: 7 }],
@@ -303,4 +308,133 @@ describe('versioned occupancy persistence and consumer compatibility', () => {
       ).toEqual([selectedTariff]);
     },
   );
+});
+
+it('reuses an eight-night total, binds the tariff to the trip and keeps overlapping offers separate', async () => {
+  const startsOn = '2030-01-01',
+    endsOnExclusive = '2030-12-25';
+  const rate = {
+    ...tariff,
+    childAges: [],
+    composition: 'DBL',
+    exactStay: true,
+    amountBasis: 'PERSON_STAY',
+    amount: '400',
+    startsOn,
+    endsOnExclusive,
+  };
+  const { raw, actor, directory } = setup(rate);
+  const pack = {
+    ...raw,
+    checkIn: startsOn,
+    checkOut: endsOnExclusive,
+    flexibleNights: 8,
+  };
+  const batch = vi.fn().mockResolvedValue({ id: randomUUID() });
+  const create = vi.fn();
+  const tx = {
+    reservationHotelRatePack: { create },
+    reservationHotelRateBatch: { create: batch },
+    auditEvent: { create: vi.fn() },
+  };
+  const findMany = vi.fn();
+  const db = {
+    client: {
+      reservationHotelRateBatch: { findUnique: vi.fn(), findMany },
+      $queryRaw: vi.fn(async () =>
+        create.mock.calls.map(([args]) => ({ id: args.data.id })),
+      ),
+      $transaction: vi.fn(async (run) => run(tx)),
+    },
+  } as unknown as DatabaseService;
+  const writer = new HotelRatePacksService(
+    db,
+    directory as unknown as MasterTravelDirectory,
+  );
+  const submit = (checkOut: string) =>
+    writer.createRanges(
+      {
+        pack,
+        additionalRanges: [{ checkIn: '2030-01-02', checkOut }],
+      },
+      randomUUID(),
+      actor,
+    );
+  await expect(submit('2030-01-09')).rejects.toMatchObject({ status: 400 });
+  await expect(
+    writer.create({ ...setup().raw, flexibleNights: 8 }, randomUUID(), actor),
+  ).rejects.toMatchObject({ status: 400 });
+  await expect(
+    writer.create({ ...pack, flexibleNights: 0 }, randomUUID(), actor),
+  ).rejects.toMatchObject({ status: 400 });
+  expect(batch).not.toHaveBeenCalled();
+  await submit('2030-02-01');
+  expect(batch).toHaveBeenCalledTimes(2);
+  const records = batch.mock.calls.map(([{ data }], index) => {
+    expect(data.flexibleNights).toBe(8);
+    expect(create.mock.calls[index]![0].data.flexibleNights).toBe(8);
+    const row = data.rows.create[0];
+    return {
+      ...data,
+      id: 'batch' + index,
+      createdAt: new Date(),
+      pack: { currentVersion: 1 },
+      rows: [
+        {
+          ...row,
+          id: 'rate' + index,
+          batchId: 'batch' + index,
+          roomRates: row.roomRates.create,
+        },
+      ],
+    };
+  });
+  findMany.mockResolvedValue(records);
+  const reader = new HotelPurchaseRatesPublicService(db);
+  const read = (from: string, to: string) =>
+    reader.forTour(
+      pack.branchId,
+      [],
+      from,
+      to,
+      'trip',
+      pack.cityId,
+      true,
+      true,
+      true,
+    );
+  expect(await read('2030-01-01', '2030-01-09')).toHaveLength(1);
+  const purchaseBatches = await read('2030-01-04', '2030-01-12');
+  expect(purchaseBatches).toHaveLength(2);
+  const grid = { purchaseBatches } as PackageTourCostGridV1;
+  for (const source of purchaseBatches) {
+    const rows = packageTourSelectionBatch(grid, source.id)!.rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.batchId).toBe(source.id);
+    const rates = rows[0]!.roomRates[0]!.occupancyRates!;
+    expect(rates[0]).toMatchObject({
+      startsOn: '2030-01-04',
+      endsOnExclusive: '2030-01-12',
+      amount: '400',
+      board: 'BB',
+    });
+    expect(
+      quoteHotelOccupancy(rates, {
+        adults: 2,
+        childAges: [],
+        rooms: 1,
+        checkIn: '2030-01-04',
+        checkOut: '2030-01-12',
+      }),
+    ).toEqual({ amount: '800', currencyCode: 'EUR' });
+  }
+  expect(await read('2030-12-17', '2030-12-25')).toHaveLength(1);
+  for (const [from, to] of [
+    ['2030-01-01', '2030-01-08'],
+    ['2030-01-01', '2030-01-10'],
+    ['2030-12-18', '2030-12-26'],
+    ['2029-12-31', '2030-01-08'],
+  ] as const)
+    expect(await read(from, to)).toEqual([]);
+  expect(records[0].rows[0].roomRates[0].occupancyRates[0]).toEqual(rate);
 });

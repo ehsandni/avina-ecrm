@@ -22,6 +22,7 @@ import {
   maxCombinedRateStays,
   validCombinedPersonPrices,
   validHotelStay,
+  validHotelRateWindow,
   type AuthenticatedActor,
   type CombinedHotelRatePackInputV1,
   type CombinedHotelRatePackV1,
@@ -44,10 +45,15 @@ const itineraryInput = Joi.object<CombinedRateItineraryInputV1>({
   branchId: uuid.required(),
   expectedVersion: Joi.number().integer().min(0).max(2147483646).required(),
   checkIn: Joi.string().required(),
+  validUntil: Joi.string(),
   currencyCode: currency.required(),
   additionalStays: Joi.array()
     .items(
-      Joi.object({ id: uuid.required(), checkIn: Joi.string().required() }),
+      Joi.object({
+        id: uuid.required(),
+        checkIn: Joi.string().required(),
+        validUntil: Joi.string(),
+      }),
     )
     .min(1)
     .max(maxCombinedRateStays - 1),
@@ -132,8 +138,9 @@ const cities = {
 } as const;
 type PackRecord = Omit<
   CombinedHotelRatePackSummaryV1,
-  'checkIn' | 'checkOut' | 'firstCityName' | 'secondCityName'
+  'checkIn' | 'checkOut' | 'firstCityName' | 'secondCityName' | 'flexibleNights'
 > & {
+  flexibleNights: number | null;
   checkIn: Date;
   checkOut: Date;
   firstCity: { name: string };
@@ -151,6 +158,7 @@ function summary(row: PackRecord): CombinedHotelRatePackSummaryV1 {
   const itinerary = storedItinerary(row.pairs);
   return {
     id: row.id,
+    ...(row.flexibleNights ? { flexibleNights: row.flexibleNights } : {}),
     version: row.version,
     branchId: row.branchId,
     firstCityId: row.firstCityId,
@@ -382,19 +390,40 @@ export class CombinedHotelRatePacksService {
     const legacy = itinerary
       ? undefined
       : (input as CombinedHotelRatePackInputV1);
-    const checkOut = end || legacy!.checkOut;
+    const validUntil = itinerary?.value.validUntil;
+    const flexibleNights =
+      validUntil && route
+        ? route.reduce((sum, item) => sum + item.nights, 0)
+        : null;
+    const checkOut = validUntil ?? (end || legacy!.checkOut);
     const additionalStays = (itinerary?.value.additionalStays ?? []).map(
       (stay) => ({
         ...stay,
-        checkOut: combinedRateEndDate(stay.checkIn, route ?? []),
+        checkOut:
+          stay.validUntil ?? combinedRateEndDate(stay.checkIn, route ?? []),
       }),
     );
     const stays = [{ id, checkIn, checkOut }, ...additionalStays];
     if (
+      additionalStays.some(
+        (stay) => Boolean(stay.validUntil) !== Boolean(validUntil),
+      ) ||
+      (flexibleNights &&
+        stays.some(
+          (stay) =>
+            !validHotelRateWindow(stay.checkIn, stay.checkOut, flexibleNights),
+        ))
+    ) {
+      throw new BadRequestException(
+        'هر بازهٔ اعتبار باید تمام شب‌های اقامت را پوشش دهد.',
+      );
+    }
+    if (
       additionalStays.length &&
       (expectedVersion !== 0 ||
         additionalStays.some((stay) => !stay.checkOut) ||
-        new Set(stays.map((stay) => stay.checkIn)).size !== stays.length ||
+        new Set(stays.map((stay) => stay.checkIn + '/' + stay.checkOut))
+          .size !== stays.length ||
         new Set(stays.map((stay) => stay.id)).size !== stays.length)
     )
       throw new BadRequestException(
@@ -511,6 +540,7 @@ export class CombinedHotelRatePacksService {
       : undefined;
     const data = {
       firstCityId,
+      flexibleNights,
       secondCityId,
       currencyCode,
       title:

@@ -14,6 +14,7 @@ import {
 import {
   sharedHotelCandidates,
   validHotelStay,
+  validHotelRateWindow,
   type HotelRatePeriodV1,
   type HotelOccupancyRateV1,
   type AuthenticatedActor,
@@ -211,8 +212,10 @@ export class HotelRatePacksService {
       ...value.additionalRanges,
     ];
     if (
-      periods.some(
-        ({ checkIn, checkOut }) => !validHotelStay(checkIn, checkOut),
+      periods.some(({ checkIn, checkOut }) =>
+        input.flexibleNights
+          ? !validHotelRateWindow(checkIn, checkOut, input.flexibleNights)
+          : !validHotelStay(checkIn, checkOut),
       ) ||
       new Set(periods.map(({ checkIn, checkOut }) => `${checkIn}/${checkOut}`))
         .size !== periods.length
@@ -353,7 +356,7 @@ export class HotelRatePacksService {
     rows: Awaited<ReturnType<HotelRatePacksService['references']>>,
     sourcePeriods?: HotelRatePeriodV1[],
   ) {
-    if (sourcePeriods || input.tourDepartureId)
+    if (sourcePeriods || input.tourDepartureId || input.flexibleNights)
       return this.writePack(tx, input, actor, key, hash, rows, {
         sourcePeriods,
       });
@@ -434,6 +437,7 @@ export class HotelRatePacksService {
     const id = current?.id ?? randomUUID();
     const version = (current?.currentVersion ?? 0) + 1;
     const attributes = {
+      flexibleNights: input.flexibleNights ?? null,
       cityId: input.cityId,
       tourDepartureId: input.tourDepartureId ?? null,
       checkIn: new Date(input.checkIn),
@@ -512,7 +516,7 @@ export class HotelRatePacksService {
     const current = await this.db.client.$queryRaw<{ id: string }[]>`
       SELECT p.id FROM reservation_hotel_rate_packs p
       WHERE p."branchId" = ${branchId}::uuid AND p."cityId" = ${cityId}::uuid
-        AND p."archivedAt" IS NULL AND p."tourDepartureId" IS NULL
+        AND p."archivedAt" IS NULL AND p."tourDepartureId" IS NULL AND p."flexibleNights" IS NULL
         AND NOT EXISTS (SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId" = p.id)
         AND ${latestHotelRatePeriod}
       LIMIT 501
@@ -753,22 +757,29 @@ export class HotelRatePacksService {
           for (const cityId of [...new Set([pack.cityId, input.cityId])].sort())
             await lockHotelRateCity(tx, input.branchId, cityId);
           const previousPeriod = independentHotelRatePeriod(pack);
-          const [latest, ...siblings] = await activeIndependentHotelRatePacks(
-            tx,
-            pack,
-            { id, version: expectedVersion },
-          );
+          // Flexible offers coexist, even for identical windows. Fixed periods retain their version chain.
+          const [latest, ...siblings] = pack.flexibleNights
+            ? [{ id }]
+            : await activeIndependentHotelRatePacks(tx, pack, {
+                id,
+                version: expectedVersion,
+              });
           if (latest?.id !== id)
             throw new ConflictException(
               'این بسته هم‌زمان تغییر کرده است؛ نسخهٔ تازه را باز کنید.',
             );
           const targetPeriod = independentHotelRatePeriod(input);
-          if (JSON.stringify(previousPeriod) !== JSON.stringify(targetPeriod)) {
-            const [target] = await activeIndependentHotelRatePacks(
-              tx,
-              input,
-              matrixBoards(input),
-            );
+          if (
+            !!pack.flexibleNights !== !!input.flexibleNights ||
+            JSON.stringify(previousPeriod) !== JSON.stringify(targetPeriod)
+          ) {
+            const [target] = input.flexibleNights
+              ? []
+              : await activeIndependentHotelRatePacks(
+                  tx,
+                  input,
+                  matrixBoards(input),
+                );
             if (target)
               throw new ConflictException(
                 'این بسته هم‌زمان تغییر کرده است؛ نسخهٔ تازه را باز کنید.',
@@ -811,7 +822,10 @@ export class HotelRatePacksService {
       if (pack.archivedAt)
         return { id, archivedAt: pack.archivedAt.toISOString() };
       const archivedAt = new Date();
-      const independent = !pack.tourDepartureId && !pack.sourcePeriods.length;
+      const independent =
+        !pack.flexibleNights &&
+        !pack.tourDepartureId &&
+        !pack.sourcePeriods.length;
       let siblings;
       if (independent) {
         await lockHotelRateCity(tx, pack.branchId, pack.cityId);
@@ -932,6 +946,7 @@ export class HotelRatePacksService {
     );
     return {
       data: packs.map((pack) => ({
+        ...(pack.flexibleNights ? { flexibleNights: pack.flexibleNights } : {}),
         id: pack.id,
         archivedAt: pack.archivedAt?.toISOString() ?? null,
         tourDepartureId: pack.tourDepartureId,
@@ -980,6 +995,7 @@ export class HotelRatePacksService {
       branchId: pack.branchId,
       sharedPeriod: !!pack.sourcePeriods?.length,
       tourDepartureId: batch.tourDepartureId,
+      ...(batch.flexibleNights ? { flexibleNights: batch.flexibleNights } : {}),
       cityId: batch.cityId,
       cityName: pack.city.name,
       checkIn: dateOnly(batch.checkIn),

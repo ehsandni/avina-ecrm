@@ -1,3 +1,7 @@
+## FLEXIBLE-HOTEL-STAYS-1215 / PC-A
+
+Reserve Reservations total and combined hotel rates, Sales package pricing, related Web editors, tests and additive @nora/contracts fields on codex/pc-a-flexible-hotel-stays-1215. Reservations provides optional stay validity to Pricing and Web. Missing fields preserve legacy behavior. PC-A reserves the schema, DATA_MODEL and additive migration 20261215094500 for optional flexibleNights on hotel purchase packs and batches. Includes generated catalogs, atlas and workflow coverage. No dependency changes. User authorized develop merge. Implementation complete, schema reservation released on merge.
+
 ## NIYAYESH-BANNER-EQUAL-ROWS-1215 / PC-A
 
 Scope covers uniform hotel-table row heights in the Niayesh Antalya poster. User authorizes develop merge.

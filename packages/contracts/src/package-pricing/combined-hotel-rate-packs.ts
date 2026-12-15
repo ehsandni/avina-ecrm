@@ -69,6 +69,8 @@ export interface CombinedRateItineraryV1 {
 export const maxCombinedRateStays = 12;
 
 export interface CombinedRateItineraryInputV1 {
+  /** If present, checkIn is the first arrival and validUntil the last permitted departure. */
+  validUntil?: string;
   id: string;
   branchId: string;
   expectedVersion: number;
@@ -79,7 +81,7 @@ export interface CombinedRateItineraryInputV1 {
     roomTypeIdsByHotel?: Record<string, string>;
   })[];
   /** Additional independent periods sharing the submitted route and prices on creation. */
-  additionalStays?: { id: string; checkIn: string }[];
+  additionalStays?: { id: string; checkIn: string; validUntil?: string }[];
 }
 
 export function combinedRateEndDate(
@@ -125,6 +127,7 @@ export interface CombinedHotelRatePackSummaryV1 extends Omit<
   CombinedHotelRatePackInputV1,
   'pairs' | 'expectedVersion'
 > {
+  flexibleNights?: number;
   version: number;
   firstCityName: string;
   secondCityName: string;
