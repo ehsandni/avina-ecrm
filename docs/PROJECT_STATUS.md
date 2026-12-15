@@ -20,10 +20,6 @@ Gateway settlement reads and decisions verify the selected company, book, period
 
 Local verification covered 96 API checks including isolated PostgreSQL and 26 Web checks. In a browser with synthetic responses the new panels retained one guest region through 100 parent updates. Checked search, company change, forbidden and read-only views, empty accounts and mobile layout. Two payments of 600 and 400 with a net deposit of 980 required a declared fee of 20 if provided. No production writes or migrations. After separate deployment, verify the live company's bank mapping and role with a read-only check.
 
-## PACKAGE-CHILD-ADJUST-1215 / PC-A
-
-Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
-
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 
 Reservation attachments wrap long file names. The shared travel record layout shows passenger correction history with labelled before and after values. The same view is used in Sales and Reservations. Protected values remain masked.
@@ -53,6 +49,10 @@ The Procurement flight workspace opens a dedicated list of registered prices, wi
 ## Seat capacity during contract setup (PC-A, 2026-12-14)
 
 The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.
+
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
 
 ## Atomic sales contract submission (PC-A, 2026-12-14)
 
