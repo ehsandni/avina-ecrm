@@ -5,9 +5,10 @@ import {
   moneyDecimal,
   moneyUnits,
   type SalesContractDetail,
+  type SalesMoney,
   type SalesContractProfitV1,
-  type ReservationIntakeV1,
 } from '@nora/contracts';
+import type { ContractPurchaseAmounts } from '../reservations/reservations-public.service';
 
 type TicketCost = {
   id: string;
@@ -21,11 +22,20 @@ type TicketCost = {
   seatCount?: number | null;
   invoiceAmount?: string | null;
 };
+export type InsuranceCosts = ReadonlyMap<
+  string,
+  {
+    quoted: readonly SalesMoney[];
+    issued: readonly (SalesMoney & { id: string })[];
+  }
+>;
+
 export function contractProfit(
   contract: SalesContractDetail,
-  intake: ReservationIntakeV1 | null,
+  intake: ContractPurchaseAmounts | null,
   ticketCosts: readonly TicketCost[],
   companyOfferIds: readonly string[] = [],
+  insurance?: InsuranceCosts,
 ): SalesContractProfitV1 {
   const costs: SalesContractProfitV1['costs'][number][] = [];
   const covered = new Set<string>();
@@ -151,6 +161,20 @@ export function contractProfit(
         currencyCode: cost.currencyCode,
       });
     covered.add(hotel.serviceClientKey);
+  }
+  // Issued policies only cover a service when every assigned passenger is priced.
+  for (const [key, { issued }] of insurance ?? []) {
+    if (!issued.length || covered.has(key) || !validKeys.has(key)) continue;
+    covered.add(key);
+    for (const policy of issued)
+      costs.push({
+        serviceClientKeys: [key],
+        serviceTitles: [title(key)],
+        source: 'INSURANCE',
+        referenceId: policy.id,
+        amount: policy.amount,
+        currencyCode: policy.currencyCode,
+      });
   }
   const legacyParties = readLegacyServiceParties(contract.servicesDetail);
   const flightCoverage = new Map<string, boolean>();
