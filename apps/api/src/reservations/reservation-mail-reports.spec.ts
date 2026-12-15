@@ -126,3 +126,45 @@ it('keeps a report pending until the SMTP submission completes', async () => {
   expect(client.$transaction).not.toHaveBeenCalled();
   expect(collect.mock.calls[0]![1].has('opaque')).toBe(false);
 });
+
+it('reconciles an uncertain submission once and gives the sender actionable feedback for an invalid address', async () => {
+  const { service, notices } = fixture({}, 'UNKNOWN');
+  collect.mockResolvedValueOnce([
+    { uid: 'unknown', report: { ...report.report, reason: 'RECIPIENT' } },
+  ]);
+  await service.checkDeliveryReports();
+  expect(notices.createWithinTransaction).toHaveBeenCalledOnce();
+  const [, event] = notices.createWithinTransaction.mock.calls[0]!;
+  expect(event.message).toContain('نشانی گیرنده یافت نشد');
+  expect(event.message).not.toContain(to);
+});
+it('runs at most one report check and stops the active mailbox read on shutdown', async () => {
+  const { service, client } = fixture();
+  let started!: () => void;
+  const reading = new Promise<void>((ready) => {
+    started = ready;
+  });
+  collect.mockImplementationOnce(async (_account, _seen, signal) => {
+    started();
+    return new Promise((resolve) =>
+      signal.addEventListener('abort', () => resolve([report]), { once: true }),
+    );
+  });
+  const first = service.checkDeliveryReports();
+  await reading;
+  await service.checkDeliveryReports();
+  expect(collect).toHaveBeenCalledOnce();
+  service.onModuleDestroy();
+  await first;
+  expect(collect.mock.calls[0]![2].aborted).toBe(true);
+  expect(client.$transaction).not.toHaveBeenCalled();
+});
+it('does not recreate historical receipts for a missing outbox record', async () => {
+  const { service, client, notices } = fixture();
+  client.$queryRaw.mockResolvedValue([]);
+  await service.checkDeliveryReports();
+  expect(collect).toHaveBeenCalledOnce();
+  expect(collect.mock.calls[0]![1].has('opaque')).toBe(true);
+  expect(client.$transaction).not.toHaveBeenCalled();
+  expect(notices.createWithinTransaction).not.toHaveBeenCalled();
+});

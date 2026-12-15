@@ -7378,7 +7378,7 @@ Owner requests leave approvals to use the leave policy, and removes calculation 
 
 ## RESERVATION-MAIL-FINAL-1215 — PC-A — READY_FOR_CI
 
-PC-A continues the merged Reservations mail work in codex/pc-a-reservation-mail-final-1215 from develop ded566fb0. Reserve only three reservation bounce translations in apps/api/src/common/i18n/en-catalog.json and apps/web/src/i18n/en-overrides.json plus the reservation form contact footer and its regressions, send action and focused tests, Reservations mail dispatch and workflow, Integrations mail delivery reports and related tests, and own status/handoff entries. Preserve PDF-only sends, branch/role/recipient controls and form layout. No real test emails, credential commits, schema or dependency changes. Verify SMTP and bounced-message handling without submitting external mail.
+PC-A continues the merged Reservations mail work in codex/pc-a-reservation-mail-final-1215 from develop ded566fb0. Reserve supplier NOTICE handling in reservation-pdf.ts, reservation-pdf-html.ts and their runtime tests. Reserve only three reservation bounce translations in apps/api/src/common/i18n/en-catalog.json and apps/web/src/i18n/en-overrides.json plus the reservation form contact footer and its regressions, send action and focused tests, Reservations mail dispatch and workflow, Integrations mail delivery reports and related tests, and own status/handoff entries. Preserve PDF-only sends, branch/role/recipient controls and form layout. No real test emails, credential commits, schema or dependency changes. Verify SMTP and bounced-message handling without submitting external mail.
 
 ## RESERVATION-MAIL-WAKEUP-1116 — PC-A — IN_PROGRESS
 
