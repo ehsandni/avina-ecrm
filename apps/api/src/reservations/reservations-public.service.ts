@@ -6,6 +6,9 @@ import { ContractCompanyScope } from '../sales/contract-company-scope.public';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { isOptionalOperationReason } from '@nora/contracts';
 import { TicketPublicService } from '../ticket-catalog/ticket-public.service';
+import { InsuranceSettingsService } from '../integrations/insurance/insurance-settings';
+import { contractInsuranceCosts } from './insurance/contract-insurance-costs';
+import type { SalesContractDetail } from '@nora/contracts';
 import { InsuranceAutomation } from './insurance/insurance-automation';
 import { ForbiddenException, Optional } from '@nestjs/common';
 import { hotelPurchaseSavingsEvidence } from '@nora/contracts';
@@ -72,6 +75,28 @@ const intakeInclude = {
     },
   },
 } satisfies Prisma.ReservationIntakeInclude;
+
+export type ContractPurchaseAmounts = Pick<
+  ReservationIntakeV1,
+  'snapshot' | 'purchaseSnapshot'
+> & {
+  hotelPurchases?: readonly {
+    id: string;
+    amount: string;
+    currencyCode: string;
+  }[];
+  servicePurchases?: readonly (Pick<
+    NonNullable<ReservationIntakeV1['servicePurchases']>[number],
+    | 'id'
+    | 'serviceClientKey'
+    | 'serviceKind'
+    | 'serviceTitle'
+    | 'amount'
+    | 'currencyCode'
+    | 'coveredServiceClientKeys'
+    | 'hotelStayKey'
+  > & { roomPrices?: readonly unknown[] })[];
+};
 
 type IntakePurchase = Prisma.ReservationIntakeGetPayload<{
   include: typeof intakeInclude;
@@ -401,6 +426,9 @@ export class ReservationsPublicService {
     @Optional()
     @Inject(ContractCompanyScope)
     private readonly companyScope?: ContractCompanyScope,
+    @Optional()
+    @Inject(InsuranceSettingsService)
+    private readonly insuranceSettings?: InsuranceSettingsService,
   ) {}
 
   async receive(
@@ -498,6 +526,182 @@ export class ReservationsPublicService {
       servicePurchases: [row, ...history].flatMap((i) => i.servicePurchases),
     };
   }
+  /** Same revision precedence as the individual profit view, across a page of contracts. */
+  async contractPurchaseContexts(
+    contractIds: readonly string[],
+    branchId: string,
+  ) {
+    const result = new Map<string, ContractPurchaseAmounts>();
+    // Keep an expanded date-filtered list bounded and omit receipts, supplier and review data.
+    for (let offset = 0; offset < contractIds.length; offset += 250) {
+      const rows = await this.database.client.reservationIntake.findMany({
+        where: {
+          branchId,
+          contractId: { in: contractIds.slice(offset, offset + 250) },
+        },
+        select: {
+          contractId: true,
+          contractVersion: true,
+          snapshot: true,
+          workflowRevisions: {
+            orderBy: { version: 'desc' },
+            take: 1,
+            select: { state: true },
+          },
+          hotelPurchases: {
+            orderBy: { version: 'desc' },
+            select: { id: true, amount: true, currencyCode: true },
+          },
+          servicePurchases: {
+            orderBy: { version: 'desc' },
+            select: {
+              id: true,
+              batchId: true,
+              serviceClientKey: true,
+              coveredServiceClientKeys: true,
+              serviceKind: true,
+              serviceTitleSnapshot: true,
+              amount: true,
+              currencyCode: true,
+              passengerPrices: true,
+            },
+          },
+        },
+        orderBy: [
+          { contractVersion: 'desc' },
+          { receivedAt: 'desc' },
+          { id: 'asc' },
+        ],
+      });
+      const byContract = new Map<string, typeof rows>();
+      for (const row of rows) {
+        const group = byContract.get(row.contractId) ?? [];
+        if (!group.length || row.contractVersion < group[0]!.contractVersion)
+          group.push(row);
+        byContract.set(row.contractId, group);
+      }
+      for (const [id, group] of byContract) {
+        const latest = group[0]!;
+        const hotels = new Map<
+          string,
+          { id: string; amount: string; currencyCode: string }
+        >();
+        for (const row of group)
+          for (const purchase of row.hotelPurchases)
+            if (!hotels.has(purchase.currencyCode))
+              hotels.set(purchase.currencyCode, {
+                ...purchase,
+                amount: purchase.amount.toString(),
+              });
+        const state = latest.workflowRevisions[0]?.state as unknown as
+          HotelFormWorkflowState | undefined;
+        result.set(id, {
+          snapshot:
+            state?.outputSourceSnapshot ??
+            (latest.snapshot as unknown as SalesReservationRequestV1),
+          hotelPurchases: [...hotels.values()],
+          servicePurchases: latestPurchases(
+            group.flatMap((row) => row.servicePurchases),
+          ).map((purchase) => {
+            const extra = purchase.passengerPrices;
+            const info =
+              extra && typeof extra === 'object' && !Array.isArray(extra)
+                ? extra
+                : undefined;
+            return {
+              id: purchase.id,
+              serviceClientKey: purchase.serviceClientKey,
+              serviceKind: purchase.serviceKind,
+              serviceTitle: purchase.serviceTitleSnapshot,
+              amount: purchase.amount.toString(),
+              currencyCode: purchase.currencyCode,
+              coveredServiceClientKeys: Array.isArray(
+                purchase.coveredServiceClientKeys,
+              )
+                ? purchase.coveredServiceClientKeys.filter(
+                    (key): key is string => typeof key === 'string',
+                  )
+                : [purchase.serviceClientKey],
+              ...(typeof info?.hotelStayKey === 'string'
+                ? { hotelStayKey: info.hotelStayKey }
+                : {}),
+              ...(Array.isArray(info?.roomPrices)
+                ? { roomPrices: info.roomPrices }
+                : {}),
+            };
+          }),
+        });
+      }
+    }
+    return result;
+  }
+
+  async insuranceCosts(
+    contracts: readonly SalesContractDetail[],
+    branchId: string,
+  ) {
+    const insured = contracts.filter(
+      (c) =>
+        c.branchId === branchId &&
+        c.servicesDetail.some(
+          (s) =>
+            s.kind === 'INSURANCE' &&
+            s.metadata?.insuranceAgeSurcharge !== true,
+        ),
+    );
+    if (!insured.length)
+      return new Map<string, ReturnType<typeof contractInsuranceCosts>>();
+    const [policies, cities, config] = await Promise.all([
+      this.database.client.reservationInsurancePolicy.findMany({
+        where: {
+          contractId: { in: insured.map((c) => c.id) },
+          contract: { branchId },
+          status: 'ISSUED',
+          sandbox: false,
+          cancelledAt: null,
+          amount: { not: null },
+          currencyCode: { not: null },
+        },
+        select: {
+          id: true,
+          contractId: true,
+          customerId: true,
+          amount: true,
+          currencyCode: true,
+        },
+      }),
+      this.database.client.masterCity.findMany({
+        where: {
+          id: { in: [...new Set(insured.map((c) => c.destinationId))] },
+        },
+        select: { id: true, countryId: true },
+      }),
+      this.insuranceSettings?.automationConfig(branchId),
+    ]);
+    const countryIds = new Map(cities.map((city) => [city.id, city.countryId]));
+    const byContract = new Map<string, typeof policies>();
+    for (const row of policies) {
+      if (!row.contractId) continue;
+      const group = byContract.get(row.contractId) ?? [];
+      group.push(row);
+      byContract.set(row.contractId, group);
+    }
+    return new Map(
+      insured.map((c) => [
+        c.id,
+        contractInsuranceCosts(
+          c,
+          config?.countries.find(
+            (country) =>
+              country.active &&
+              country.countryId === countryIds.get(c.destinationId),
+          ),
+          byContract.get(c.id) ?? [],
+        ),
+      ]),
+    );
+  }
+
   /** Public branch-scoped latest execution costs for the owning Sales contract. */
   async contractPurchaseContext(contractId: string, branchId: string) {
     const row = await this.database.client.reservationIntake.findFirst({

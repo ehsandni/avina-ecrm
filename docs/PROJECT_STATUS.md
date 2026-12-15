@@ -6,6 +6,12 @@ The Niayesh Antalya banner gives each table row an equal share of the available 
 
 The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
 
+## Sales contract profit columns (PC-A, 2026-12-15)
+
+The Sales list now includes projected and actual margins by currency after the seller for finance or journal readers within their branches. Ordinary Sales responses omit the fields. Flight-only sales show the same value in both columns once the purchase is known. A tour forecast uses the booked hotel publication including transfers once, even after reservation purchases arrive. A standalone hotel has no published baseline. Insurance uses synchronized plan, age and duration rates. Issued non-test policies can complete an otherwise unpriced insurance service.
+
+The actual column waits for all required purchases. A missing amount is separate from zero and a loss. Dates, mixed currencies, incomplete evidence, branch access and both flight supply paths have targeted regression coverage. No schema change, deployment or business data edits.
+
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
 The inbox now uses one workspace per user, company, book and fiscal period. Two siblings previously shared a React key. Repeated updates could leave old guest panels on screen. The replacement shows one inline selector, with separate guest allocation and gateway payout actions. Guest matching is only offered for the Niyayesh book. Loading, no results, no active bank, read-only and denied access have distinct states. The counters distinguish the current page from all matching open requests.

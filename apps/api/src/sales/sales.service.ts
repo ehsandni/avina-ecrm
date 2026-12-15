@@ -26,6 +26,7 @@ import {
 import { financialDate } from '../finance/accounting/financial-event.public';
 import { PackageTourPricingService } from '../package-pricing/package-tour-pricing.service';
 import type { contractPassengerFares } from '../package-pricing/contract-passenger-fares';
+import { SalesListProfitService } from './sales-list-profit.service';
 import { canViewRoute, isOptionalOperationReason } from '@nora/contracts';
 import { salesHotelRoomSummary, salesRoomCategories } from '@nora/contracts';
 import type { DisplayLanguage } from '../common/i18n/language';
@@ -564,6 +565,9 @@ export class SalesService {
     @Optional()
     @Inject(SettingsRuntimeService)
     private readonly settings?: SettingsRuntimeService,
+    @Optional()
+    @Inject(SalesListProfitService)
+    private readonly listProfit?: SalesListProfitService,
   ) {}
 
   async cancellationPolicy(
@@ -1049,6 +1053,10 @@ export class SalesService {
     const details = result.data.map((row) =>
       presentSalesContract(row, undefined, this.buyerCrypto),
     );
+    const profits =
+      !exportLimit && !query.reportProjection
+        ? await this.listProfit?.forPage(details, actor)
+        : undefined;
     const cityNames = new Map<string, string | null>();
     const amendedIds = new Set(
       (
@@ -1102,6 +1110,7 @@ export class SalesService {
     return {
       data: details.map((detail, index) => ({
         ...summary(detail),
+        ...(profits?.has(detail.id) ? { profit: profits.get(detail.id)! } : {}),
         ...(query.reportProjection === 'FINALIZED_HOTELS'
           ? {
               bookedHotels: result.data[index]!.confirmedAt

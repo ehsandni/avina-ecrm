@@ -6,6 +6,10 @@ Scope covers uniform hotel-table row heights in the Niayesh Antalya poster. User
 
 Scope covers the Niayesh Antalya poster service cells, classic blue date title, and Instagram footer. User authorizes develop merge.
 
+## SALES-LIST-PROFIT-1215 / PC-A
+
+Implemented the restricted Sales contract list margins on codex/pc-a-sales-list-profit-1215. Includes read projections from Reservations and Pricing, a scoped offer lookup in Finance and regression tests. Sales Web consumes optional per-currency summaries. Ordinary Sales readers retain the existing payload. No migration, permission grants, deployment or business data changes.
+
 ## FINANCE-INBOX-PANELS-1215 / PC-D
 
 Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.

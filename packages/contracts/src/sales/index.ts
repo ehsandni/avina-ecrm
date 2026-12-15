@@ -320,7 +320,21 @@ export interface SalesBalance extends SalesMoney {
   outstanding: string;
 }
 
+export function canViewSalesListProfit(permissions: readonly string[]) {
+  return (
+    permissions.includes('finance.read') ||
+    permissions.includes('finance.journal.read')
+  );
+}
+
+/** Restricted list projection. Null means incomplete, distinct from a zero margin. */
+export interface SalesListProfit {
+  forecast: readonly SalesMoney[] | null;
+  actual: readonly SalesMoney[] | null;
+}
+
 export interface SalesContractSummary {
+  profit?: SalesListProfit;
   /** Source row identifiers from this contract, with travel identities omitted. */
   allocationRows?: readonly { id: string }[];
   passengerRows?: readonly { id: string; displayName: string }[];
@@ -583,7 +597,7 @@ export interface SalesContractProfitV1 {
   costs: readonly {
     serviceClientKeys: readonly string[];
     serviceTitles: readonly string[];
-    source: 'RESERVATIONS' | 'FINANCE_TICKET';
+    source: 'RESERVATIONS' | 'FINANCE_TICKET' | 'INSURANCE';
     referenceId: string;
     amount: string;
     currencyCode: string;

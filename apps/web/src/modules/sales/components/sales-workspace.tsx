@@ -7,7 +7,10 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/overlays';
-import { canSelfServeSalesContract } from '@nora/contracts';
+import {
+  canSelfServeSalesContract,
+  canViewSalesListProfit,
+} from '@nora/contracts';
 import { useAccessActor, useRouteAccess } from '@/modules/iam/access-context';
 import { currencySymbol } from '@/lib/currency-symbol';
 
@@ -51,7 +54,7 @@ import { ContractOutputButton } from './contract-output';
 import {
   ContractCell,
   ContractTableScroll,
-  contractHeadings,
+  visibleContractHeadings,
 } from './contract-table-scroll';
 import { SalesReceivablesCard } from './sales-receivables-card';
 import { PassengerCorrectionButton } from './passenger-correction';
@@ -213,6 +216,41 @@ export function hasContractDateFilter(query: SalesContractListQuery): boolean {
   );
 }
 
+export function ContractListProfit({
+  profit,
+}: {
+  profit: SalesContractSummary['profit'];
+}) {
+  return (
+    <>
+      {(['forecast', 'actual'] as const).map((field) => {
+        const amounts = profit?.[field];
+        return (
+          <ContractCell column={field} key={field} className="px-4 py-3">
+            {amounts?.length ? (
+              amounts.map(({ amount, currencyCode }) => (
+                <div
+                  key={currencyCode}
+                  className={`text-xs font-semibold leading-5 tabular-nums whitespace-nowrap ${amount.startsWith('-') ? 'text-destructive' : 'text-foreground'}`}
+                >
+                  <bdi dir="ltr">{formatMoney(amount, currencyCode)}</bdi>
+                </div>
+              ))
+            ) : (
+              <span
+                className="text-muted-foreground"
+                title={profit ? 'هزینه‌های لازم هنوز کامل نیست' : undefined}
+              >
+                —
+              </span>
+            )}
+          </ContractCell>
+        );
+      })}
+    </>
+  );
+}
+
 export function ContractListAmounts({
   contract,
 }: {
@@ -352,6 +390,7 @@ export function SalesWorkspace({
 } = {}) {
   const contractsSearchPanel = useRef<HTMLElement>(null);
   const actor = useAccessActor();
+  const showProfit = canViewSalesListProfit(actor?.permissions ?? []);
   const [purchaseContractId, setPurchaseContractId] = useState<string | null>(
     null,
   );
@@ -635,13 +674,15 @@ export function SalesWorkspace({
       {contracts.length && !loading ? (
         <Card className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-md shadow-primary/[0.035]">
           <ContractTableScroll>
-            <table className="w-full min-w-[104rem] text-sm">
+            <table
+              className={`w-full text-sm ${showProfit ? 'min-w-[122rem]' : 'min-w-[104rem]'}`}
+            >
               <caption className="sr-only">
                 فهرست قراردادهای فروش؛ عملیات هر قرارداد در ستون آخر قرار دارد.
               </caption>
               <thead className="bg-gradient-to-l from-primary/[0.10] via-muted/70 to-surface text-xs font-bold text-muted-foreground">
                 <tr>
-                  {Object.values(contractHeadings).map((label) => (
+                  {visibleContractHeadings(showProfit).map((label) => (
                     <th
                       className="px-4 py-3 text-start whitespace-nowrap first:pr-5 last:pl-5"
                       key={label}
@@ -677,6 +718,9 @@ export function SalesWorkspace({
                     <ContractCell column="seller" className="px-4 py-3">
                       {contract.sellerName ?? '—'}
                     </ContractCell>
+                    {showProfit && (
+                      <ContractListProfit profit={contract.profit} />
+                    )}
                     <ContractListContactRouteDate contract={contract} />
                     <ContractListTravelDates contract={contract} />
                     <ContractCell column="services" className="px-4 py-3">
