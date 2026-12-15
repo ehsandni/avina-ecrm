@@ -11558,6 +11558,10 @@ Sales snapshots verified published package fares by passenger and currency, keep
 
 Package pricing cards are ordered by per-person double-room hotel purchase prices within each currency. Cards without a double rate follow priced cards.
 
+## Combined hotel rate currency changes (PC-A, 2026-12-15)
+
+Changing a purchase currency preserves entered amounts and the per-person or legacy total entry mode.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.
