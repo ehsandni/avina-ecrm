@@ -1,3 +1,7 @@
+## Niayesh Antalya banner layout (PC-A, 2026-12-15)
+
+The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
+
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
 The inbox now uses one workspace per user, company, book and fiscal period. Two siblings previously shared a React key. Repeated updates could leave old guest panels on screen. The replacement shows one inline selector, with separate guest allocation and gateway payout actions. Guest matching is only offered for the Niyayesh book. Loading, no results, no active bank, read-only and denied access have distinct states. The counters distinguish the current page from all matching open requests.
@@ -105,7 +109,6 @@ The flight capacity workspace offers viewing, edits, capacity holds and activati
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
-
 
 ## Published package sales commission (PC-A, 2026-12-14)
 
@@ -490,6 +493,7 @@ PR #1958 shipped to the primary ERP from develop `6b58d1a20`. All 12 release pro
 ## NSS-CONTRACT-PAYMENT-1125
 
 Verified Saman receipts from the Niyayesh site are displayed in Sales → Contracts → «پرداخت‌های آنلاین سایت نیایش». Each item has its own ERP receipt number alongside the customer-entered contract number, name, amount and bank tracking number. Intake is limited to the bound NSS service and its configured settlement destination. Only branch-authorized payment readers can list receipts. The customer reference is stored as entered after digit normalization.
+
 ## Charter package Excel prices
 
 Ticket management shows each site's price and currency in selected flight details. Commission percentages are omitted from this card. Both focused suites passed (8 tests).
@@ -516,15 +520,9 @@ ERP schema inventory, scoped source discovery and replayable synthetic acceptanc
 
 Stage 6 verified authenticated guide cases, account and company isolation, record clarification, translation coverage and reservation report-to-XLSX parity with three synthetic rows. The draft release PR remains gated on final CI and separate rollout approval. Evidence is in docs/tasks/NORA-GUIDE-RELEASE-ACCEPTANCE-1124.md.
 
-
-
 ## NORA-EXISTING-GUIDES-AUDIT-1124 — PC-C
 
 Stage 5 inventories eight existing guides and updates 14 sections with source-backed steps, preserving existing routes and topic IDs. Coverage, source references and Stage 6 acceptance boundaries are in docs/tasks/NORA-EXISTING-GUIDES-AUDIT-1124.md.
-
-
-
-
 
 ## NORA-PURCHASE-RESERVATION-GUIDES-1124 — PC-C
 
@@ -547,6 +545,7 @@ The original #1954 CI failure was the English UI completeness test. The current 
 ## NORA-GUIDE-COVERAGE-1124 — PC-C
 
 Initial linked guides for travel issuance, Customer Affairs, package generator, petty cash and correspondence. Scoped lexical retrieval uses accessible destinations and existing record dispatch. Build-time catalogue consistency and 11 focused retrieval tests passed. Stage 1 acceptance baseline records 15 module coverage rows, 18 pilot questions and policy evidence gaps in docs/tasks/NORA-GUIDE-ACCEPTANCE-BASELINE-1124.md. Server-side retrieval and execution of the pilot belong to Stage 2.
+
 ## Website customer services and B2B terms
 
 Local integration connects bidirectional website support, approved sell rates, account-bound agency terms and settled-tour sandbox insurance. Linked agencies see active agreements and negotiated rates only for their enrolled branch. Website buyer name refresh is limited to the existing site and branch registration record. The sandbox insurance API remains disabled on production and site conversations require their configured binding. Carrier pricing and inventory, real insurance, private document synchronization and credit operations require separate verified integrations.
@@ -554,9 +553,6 @@ Local integration connects bidirectional website support, approved sell rates, a
 ## Agency website accounts
 
 Website agency registration records store organization identity, site login name, email and review status. Local agency approvals from Jahan Bastan and Niyayesh Seir can link or create a Master Data agency. Ghestiroo submits after its verified account registration and Avina staff approve the connection. Existing legal records are preserved and conflicts remain in review. Storefront passwords and hashes stay outside ERP.
-
-
-
 
 ## Website checkout contracts for dated tours
 
@@ -582,21 +578,18 @@ Stage 3 expands five procedural guides with 15 additional source-linked topics a
 
 Stage 2 completed its 18 authenticated local browser cases across Sales, Travel Issuance and Customer Affairs. Customer-status questions without a tracking number now request it and identify the appropriate panel. Evidence and fixture limitations are in docs/tasks/NORA-GUIDE-PILOT-VERIFICATION-1124.md. Draft PR #1907 remains subject to CI and review.
 
-
 ## NORA-GUIDE-COVERAGE-1124 — PC-C
 
 Initial linked guides for travel issuance, Customer Affairs, package generator, petty cash and correspondence. Scoped lexical retrieval uses accessible destinations and existing record dispatch. Build-time catalogue consistency and 11 focused retrieval tests passed. Stage 1 acceptance baseline records 15 module coverage rows, 18 pilot questions and policy evidence gaps in docs/tasks/NORA-GUIDE-ACCEPTANCE-BASELINE-1124.md. Server-side retrieval and execution of the pilot belong to Stage 2.
-
-
 
 ## City and country website photos
 
 Avina geography records support a main photo and up to six gallery photos. The row publication action includes the saved photos in the signed profile sent to Jahan Bastan, Ghestiroo, or Niyayesh Seir. Country flags use their existing independent field. Profiles created before this change omit photo fields until an image is added.
 
-
 ## Master Data logo scan display
 
 The Documents workspace labels uploads carrying the Master Data logo exemption marker as exempt from automatic antivirus scanning. Standard pending and completed results retain their existing labels.
+
 ## Public links for published profiles
 
 After a profile is published, Avina uses the canonical public path returned by the destination. A receiver that only returns a slug continues to use its established path.
@@ -616,6 +609,7 @@ Avina stores one main visa photo and up to six gallery photos. The Visa Services
 ## Nora composite guide follow-up checks
 
 Capacity-change recovery and final registration-result steps are mandatory for the applicable Sales checklist questions. The selector restores the canonical step when a valid model checklist omits it. In five synthetic scenarios compared against direct guidance using the configured model, every displayed answer retained question-specific steps and the same approved links. The capacity and registration-result answers had 10 and 11 steps instead of 16. Four calls returned validated checklists and one used the complete guide after provider HTTP 400. Both paths supported the next action in one exchange in all five cases. The production flag stays disabled under the rollout criterion.
+
 ## Master Data stale edit recovery
 
 A version conflict during a hotel, city, or country save loads the latest record and retries once with the recorded form changes. A competing edit on the same field, changed city geography, or replaced logo retains conflict protection.
@@ -636,21 +630,20 @@ Nora routes procedural ticket and hotel voucher questions to the linked internal
 
 Resolve ordinary Persian sales comparisons on the server using Tehran calendar boundaries and verified Sales evidence. Keep the existing completed-day report limit. Local synthetic acceptance only.
 
-
 ## NORA-REMAINING-GUIDE-DOCS-1122 — PC-C
 
 All 109 remaining guide topics across eight domains use linked Markdown. Round-trip structural checks preserve the original instructional copy and resolver data. Authenticated loopback browser acceptance verified an answer, the chat panel destination, exact document heading and fragment, and navigation from the document into each panel.
 
-| Domain | Verified topic |
-| --- | --- |
-| B2B | Agency registration |
-| Tours | Create a tour |
-| Flight pricing | Tier pricing |
-| Reservation reports | Build a report |
-| Finance delivery | Issue a delivery permit |
-| Master Data | Currency reference and Finance section |
-| Service purchases | Save hotel service purchases |
-| Documents | Upload a file |
+| Domain              | Verified topic                         |
+| ------------------- | -------------------------------------- |
+| B2B                 | Agency registration                    |
+| Tours               | Create a tour                          |
+| Flight pricing      | Tier pricing                           |
+| Reservation reports | Build a report                         |
+| Finance delivery    | Issue a delivery permit                |
+| Master Data         | Currency reference and Finance section |
+| Service purchases   | Save hotel service purchases           |
+| Documents           | Upload a file                          |
 
 The browser used a synthetic native IAM account and an isolated database. No contracts, requests, uploads or financial actions were submitted. No production deployment or RAG activation.
 
@@ -728,6 +721,7 @@ Eight predefined typed detail title lookups and create/edit dialogs, seven-digit
 ## 2026-11-17 — Nora Sales evidence correction (PC-C)
 
 NORA-SALES-EVIDENCE-1117: reproduced Persian calendar/Tehran-boundary and contract-currency row-count defects. Added deterministic period resolution, same-snapshot authorized reconciliation and typed financial fact binding with model-chosen layout.180 service tests pass; real Groq/Germany plus native-session-scoped PostgreSQL passes in three model calls and two reads, matching independent count/currency oracles. No migration or operational writes. Exact-head CI, Nora-only activation and authenticated browser acceptance remain pending. See [task](tasks/NORA-SALES-EVIDENCE-1117.md).
+
 ## PASSENGER-IDENTITY-PREFLIGHT-1117 — PC-A — VALIDATING
 
 Read-only ERP identity preflight before website review/payment, safe inline passenger errors, and payment-start recheck added. Existing same-national-ID profile sync and passport uniqueness retained. Synthetic tests pass; final build/PR/release gates pending. No data migration or payment replay. Order22 remains pending identity correction. See [task](tasks/PASSENGER-IDENTITY-PREFLIGHT-1117.md).
@@ -755,6 +749,7 @@ Persian public business wording and localized source/date/time labels; safe actu
 ## NORA-CHAT-SCROLL-1117 — PC-C — implemented
 
 Nora immediately displays submitted user messages and one accessible waiting spinner on all async chat paths. Transcript-only scrolling follows new messages while near the bottom; scrolling up reveals a latest-message arrow. Typing the next draft no longer cancels pending work or gets erased on completion. Scope/navigation safeguards and provider history isolation remain. Synthetic browser UI acceptance completed without ERP/Groq access; clean hosted final-head gates still required. No Production, API, migration, permissions or dependency-version changes. See [task](tasks/NORA-CHAT-SCROLL-1117.md).
+
 ## NORA-CHAT-RECOVERY-1117 — PC-C — VALIDATING
 
 Confirmed production Web client uses legacy v2 despite Agent runtime policy; Germany provider/native tool-planning checks succeed. Prepare a current-source Web-only build with explicit public compile flag and fresh-bundle admission. Five guard regressions pass; no data/migration/dependency/assistant/API replacement. Final browser/rollout evidence belongs to the PR release notes. See [task](tasks/NORA-CHAT-RECOVERY-1117.md).
@@ -778,6 +773,7 @@ Native-identity private quota exemption for two owner-selected accounts;122 serv
 ## TICKET-BULK-PUBLICATION-1116 — PC-A
 
 Integrations ticket management adds a bulk publication review using the selected authorized branch, route, one-way/round-trip, search and inclusive Tehran departure dates. Only active priced matching offers are grouped once; missing/unpriced returns are excluded. Website selection and review/cancel perform no writes. Explicit confirmation runs sequential existing publication reads/CAS commands, preserves enabled/stopped publications and metadata, refreshes tiles and reports per-site partial failures without retries. Disconnected websites retain pending intent rather than claimed delivery. Branch/site/permission/source validation, activity audit and durable catalogue delivery remain native; no API/schema/migration/dependency/operational data or deployment change. Focused interaction/model and regression validation precede exact-head full CI and the user-authorized develop merge.
+
 ## NORA-ACCEPTANCE-PACING-1116 — PC-C — READY_FOR_REVIEW
 
 New independent synthetic runner removes the initial hour and all successful-case
@@ -790,6 +786,7 @@ Production change. See [NORA-ACCEPTANCE-PACING-1116](tasks/NORA-ACCEPTANCE-PACIN
 ## NORA-QUESTION-ROUTING-1116 — PC-C — verification
 
 Shared Composer intent arbitration separates data/evidence follow-ups from catalog guidance. Persian lexical boundaries prevent پرسیدم/رسید and analogous alias collisions. Bounded successful-answer context survives navigation, identity/company scopes remain isolated, and mixed questions append trusted guidance only after successful data. New submit-handler HTTP tests cover429/403, topic changes and stale responses. No public API/schema/dependency/Production change; count-breakdown work remains independently preserved. See [task](tasks/NORA-QUESTION-ROUTING-1116.md) for exact validation limits and clean hosted gates.
+
 ## RESERVATION-FORM-SEND-ACCESS-1116 — PC-A
 
 Supplier PDF mail POST accepts a canonical HTTPS browser origin when the TLS proxy forwards the same public Host over HTTP to Next. Foreign, opaque/missing, malformed, credential-bearing and wrong-port origins remain rejected; forwarded header spoofing cannot authorize a request. Native authenticated workflow lookup, branch/permission checks, saved version/PDF signature and mail queue controls remain.15 route regressions and scoped lint pass, including same-host proxy success and unchanged401/403/404 API rejection. No real email sent, grants/data/dependency/schema or production change. Hosted quality/build/tests gates precede the owner-authorized develop merge.
@@ -928,12 +925,12 @@ unavailable other PC. Live30-case model evaluation and authenticated browser
 acceptance remain pending; no live quality certification. Handoff/configuration:
 [NORA-DATA-AGENT-V1](tasks/NORA-DATA-AGENT-V1.md).
 
-
 ## REPORT-DASHBOARD-ACTIVATION-1114 — PC-C helper — SOURCE_VALIDATED
 
 Owner assigns Reports/Dashboard implementation to PC-C and this helper computer; ownership clarification recorded. Base ea83ec5b3; branch codex/pc-c-report-dashboard-activation-1114. Live read-only scan:331 tables,4145 columns,753 FKs,165 populated tables. All21 native report source/XLSX probes pass; exact per-currency purchase reference matches after refreshing stale audit permissions/cohort and reading structured amounts rather than display labels.
 
 Activated three existing chart slots: finalized contract destination distribution(414 contracts/14 groups), accepted daily overtime(149 observations/13 dates), first-response daily mean(connected but empty; internal/Call Center requests excluded). Preserve passenger-count, appraisal and resolution-duration limitations. No new KPI or inferred profit/balance. Reporting191 tests, Dashboard Web23 tests, scoped lint, API/Web types and production builds pass; one existing opt-in skip per suite. No migration/dependency/business-data write/runtime mutation, merge or deployment. Implementation180c632f9 pushed; Draft PR1701 by Amin-tech11. Current-head hosted gates are tracked in that PR; explicit publication approval remains. See docs/tasks/REPORT-DASHBOARD-ACTIVATION-1114.md.
+
 ## LEDGER-FISCAL-ALLOCATION-1112 — PC-D
 
 Ledger fiscal allocation uses direct numeric year plus start/end dates, with Persian/Arabic digit normalization. Remove the new-year toggle and title input; add selected-row removal beside + with confirmation. Preserve fiscal-year definitions, command audit/replay/CAS, company/branch guards and all financial records; reject non-OPEN/referenced allocations and stale resurrection.76 isolated PostgreSQL checks, focused Web/i18n checks, API/Web TypeScript and scoped lint pass; API and Web production builds pass. No schema/dependency changes or deployment. Browser connection unavailable, so visual acceptance is not claimed. See docs/tasks/LEDGER-FISCAL-ALLOCATION-1112.md.
@@ -956,7 +953,6 @@ PostgreSQL aggregates unread counts by destination and selects a bounded feed wi
 
 Reproduced the owner's missing-outbound error for both floating directions in default PNL export. Passenger row lookup now uses the same manifestJourneys identity resolver as listing, assignment filtering and Report, covering contract-only flight metadata rather than only catalog ticketSelections. Regression checks cover outward/return PNL XLSM, Report XLSX and uploaded-template XLSX with no catalog offer; preserve legacy charter fallback, per-leg assigned passengers, output formats and branch/new-only rules. No schema/dependency/operational data or deployment. Green exact-head gates precede authorized develop merge.
 
-
 ## FINANCE-PURCHASE-TRANSPORT-1111 — PC-B
 
 Finance Inbox, Procurement, and Reservation Purchases reuse the localized authenticated transport with their existing timeout policies. Finance regressions verify the same body and idempotency key on authentication retry and preserve the session-refresh outage error.
@@ -969,7 +965,6 @@ Documents, Customers and Correspondence reuse the localized authenticated browse
 
 Per-ticket dropdown defaults to the exact eleven-column airline PNL layout, with owner-confirmed XLSM output. Report retains previous XLSX columns and appends authoritative contract seller; active uploaded templates remain selectable independently. Preserve assignment/cancellation/branch/date/new-only rules and separate idempotency per selected format. Sanitized bundled template contains no source passengers; project is copied without execution. Registered templates retain macro stripping. API/Web TypeScript, scoped lint and shared-contract build pass; focused checks cover real HTTP downloads and isolated selections. Synthetic output independently reloads with exact source headers, codes, dates, leading zeros, header filter and matching original VBA SHA256. See docs/tasks/MANIFEST-PNL-DEFAULT-1110.md. No schema/dependency/data/deployment changes; green exact-head gates precede authorized develop merge.
 
-
 Company-owned General Ledger follows the global header; Jahan Academia shares Jahan Bastan's book. Canonical title is read-only; branch/currency controls removed. Fiscal-year definition plus allocation is atomic, with existing overlap/replay/version/used-period guards. Nullable restrictive company FK preserves legacy books for explicit adoption. API/Web typecheck/build, scoped lint, 74 isolated PostgreSQL/mapping tests and 252 financial Web tests pass (one pre-existing skip). Browser acceptance and local restored Docker rollout pass; backup taken, original 317 table fingerprints unchanged and two audit/history tables only append. Owner explicitly authorizes CI, develop PR and merge after all checks pass; no production deployment. See docs/tasks/COMPANY-LEDGER-1110.md.
 
 ## REPORT-CHART-METRICS-1110 — PC-C — READY_FOR_CI
@@ -978,11 +973,9 @@ Company-owned General Ledger follows the global header; Jahan Academia shares Ja
 
 Tour selection uses the same ServiceParties hotel, total-room and per-room occupancy editor as flight-plus-hotel contracts. Hide the duplicate legacy SGL/DBL/extra-bed panel, initialize fresh room selections when changing tours, and retain package-owned outbound/return offers without a second ticket picker. Existing published-package matching prices each room by hotel/type/child band and sums currencies independently.56 focused Sales regressions pass, including empty/populated tour UI, tour-switch initialization and mixed-room published totals; final exact-head hosted gates precede authorized develop merge. No schema/dependency/data/deployment changes.
 
-
 BIRTHDATE-PERSIAN-HINT-1110 — PC-A: reserve an opt-in Sales-entry birth-date hint and focused date/render tests. Show a small Persian equivalent under a valid Gregorian birth date using UTC-only conversion; hide for blank/invalid values or Persian mode. Preserve stored ISO date, validation and insurance payload. No schema, dependency, production changes. User authorizes green develop merge.
 
 User requires unchanged row dimensions: hint is absolutely positioned in the existing cell padding,9px text/10px line height, with no layout height contribution.18 focused date/render checks pass before final CI.
-
 
 Report bars use Dashboard-style fixed labels, grouped independent currency tracks and exact combined values. Numeric sort choices now drive horizontal/column/pie measures, with unique contract/passenger counts; name sorting retains the selected metric. Operational chartMeasure metadata is preserved. 92 Web report tests and scoped lint pass. No schema/API/financial calculation or production change. See docs/tasks/REPORTING-CHART-METRICS-1110.md.
 
@@ -1037,6 +1030,7 @@ Compact/mobile selected navigation now keeps white text/icons on solid blue acro
 # HEADER-USER-ROLE-1109 — PC-A — READY_FOR_CI
 
 Header role titles now follow the existing IAM user-access editor: assigned per-user manual title first, then actual nontechnical role name. Custom titles are no longer dropped by the fixed job-title allowlist and administrator labels are not fabricated. Role badge is outside the desktop-only date container, retaining its session subscription across expanded/compact layouts. No permission, authentication, API/schema/dependency/data/deployment change. Final tests and hosted gates precede owner-authorized develop merge.
+
 ## VOUCHER-CONTINUITY-1108 — 2026-11-08
 
 PC-A: removed OTHER SERVICES from voucher columns and output cells. Each hotel voucher now has one continuous passenger/service table; Chrome prints continuation pages with column headings only, retaining row order and complete rows. Hotel, flight and tour sections are not restarted for passenger chunks. All room details remain inline; obsolete estimated physical page numbers are hidden. 56 focused output tests and actual Chrome PDF checks for6/40/80 synthetic passengers pass; all rendered pages visually inspected. Scoped lint, full Web TypeScript and67-route production build pass. Integrated to develop under owner authorization; no own migration, dependency, operational data or deployment changes.
@@ -1094,6 +1088,7 @@ Reopening penalty settings resolves the saved record for the selected branch/org
 REPORT-READINESS-1108: 124 targeted API and 24 Web tests pass; read-only live-source/XLSX validation passes for organization sales, future travel and SLA. Local full typecheck is blocked by stale shared generated contracts/Prisma artifacts; clean CI is required. Production unchanged.
 
 One-minute non-overlapping polling with bounded newest-first recent reads; full hourly/manual/startup reconciliation preserved. Both sources verified read-only. No identity, offsets, permissions or schema changes. Focused validation and deployment recorded in task completion.
+
 ## ATTENDANCE-PENALTIES-1108 — PC-B — READY_FOR_CI
 
 Owner authorizes effective-dated late/early penalty settings (Toman), approved exemptions, daily attendance projection and manual clock edits limited to IAM usernames demo/nima. Reserve HR contracts registry/data, HR service policy/projection, Web settings/navigation/attendance editor and tests/translations. No payroll deduction or schema change; use existing HR reference records and Decimal arithmetic. Validation: 228 existing HR Web/translation tests, 8 final form/attendance cases, 19 targeted API cases, one real PostgreSQL penalty integration scenario, contracts build and Web TypeScript/scoped lint passed. API TypeScript is locally blocked by stale generated Prisma types in unrelated upstream modules; hosted generation/build gates are authoritative. Extended API HR suite passed all 269 enabled cases (61 opt-in database cases skipped). Manual edits carry an explicit confirmed-device-error flag and audit entry; old device events remain intact. Final-head hosted gates precede merge.
@@ -1243,6 +1238,7 @@ Validation: four API capability tests, twelve existing IAM request-assignee test
 Candidate overlay validation: API/Web production builds passed; 4 API and 154 Web tests passed (one pre-existing skipped test). All four gates passed for the first integrated head; repeat hosted validation after the latest develop integration. Deployment uses the existing live baseline and preserves peer overlays; no grant or schema changes.
 
 Owner authorizes a bounded server release of approved Call Center, Dashboard and Reports work. CallForm explicitly exposes every source and outcome choice rather than silently truncating to five; default behavior of the shared selector remains unchanged elsewhere.17 popup/selector regressions and scoped lint pass. Release will preserve current unrelated production source/settings, validate required public reporting adapters, build and test a candidate, verify encrypted server-only backup and deploy under the existing lock with rollback and Worker/API/AMI checks. No IAM grants, schema/migrations, dependency or business-data writes are included.
+
 ## NOTIFICATION-CLEAR-COUNTER-1104 — PC-B — READY_FOR_CI
 
 COMPUTER_ID=PC-B; branch codex/pc-b-notification-clear-counter-1104. Owner authorizes fixing cleared notifications reappearing in the counter, push and develop merge. Reserve NotificationCenter HR acknowledgement race guard, retained audit read/dismiss state and focused regressions; own status notes only. Preserve recipient/route scoping and delivery of genuinely new IDs. No schema, permissions, dependency or production data/deployment changes. Preserve unrelated Accounting/hotel-import edits. Source freezes on publication; reservation releases after verified merge. Validation:33 focused Web tests and scoped lint passed. Deferred-response regression prevents acknowledged HR notices from restoring the counter; audit tests cover list eviction/reload, scope changes, legacy dismissal migration, genuine new IDs and user isolation. Stable user-owned audit acknowledgement state is separate from the bounded display list. Final-head hosted gates precede merge.
@@ -1525,15 +1521,19 @@ COMPUTER_ID=PC-A; codex/pc-a-tour-periods-grid-1103 from develop13ff82d55. Owner
 TOUR-PERIODS-GRID-1103 validation: nullable draft/client, grouped overview, lifecycle authorization/CAS/audit and published-sale regressions pass.249 surrounding Web checks and230 API checks pass; missing sparse-checkout CLI helper was materialized and rechecked successfully. Scoped lint, API4GiB typecheck and API build pass. Web production build passed. Canonical upstream tour-ticket selection integrated without duplicate lifecycle state; 38 updated targeted checks pass, including transactional audit, terminal deletion and existing status protocol. Final integrated checks follow. One additive lifecycle migration; no production migration or deployment. Existing translation keys remain unchanged; generated catalogues synchronize already-published peer entries. Exact-head hosted quality/test/build/PostgreSQL gates precede authorized develop merge. Source freezes on push and releases on successful merge.
 
 ## SHARED-BROKER-FORM-1105 — PC-A — READY_FOR_CI
+
 One shared-broker editor now contains all hotel quotation panels, dates and room summaries, with a single shared broker/notice and existing scoped workflow commands saved under returned CAS versions. Every monetary column is normalized before the first quotation write; a failure stops subsequent writes/sending and preserves the last successful revision for reload/retry. Shared preview/PDF use consolidated hotel, room and purchase tables; legacy column quotes and per-room factors/currencies/nights remain distinct and historical sent snapshots are preserved. Owner follow-up changes output wording to ARRIVAL/DEPARTURE only; persisted flight/transfer directions remain unchanged. Synthetic actual A4 PDF rendered and visually checked. Reservations suite593 checks passed before wording follow-up; updated focused tests, lint, typecheck and Web production build pass. Final-head hosted gates required before authorized develop merge. No schema, migration, dependency, production data write or deployment.
 
 ## MANIFEST-DOCUMENT-REFERENCES-1107
+
 Add missing MANIFEST XLSX document type and TRAVEL_RESERVATIONS category with insert-only migration. Preserve configured IDs, policies and deactivation. Isolated PostgreSQL regression exercises missing references and replay preservation under existing receipt-reference CI gate. No operational data changes or deployment.
 
 ## AMENDMENT-RESPONSIVE-1108
+
 Bound passenger amendment dialog to available viewport with border-box sizing and centered maximum width. Intrinsic grid/form/table widths can shrink; responsive tabs and padded sections retain all existing controls. Presentation-only, no API or migration.
 
 ## INSURANCE-PROVIDER-ERRORS-1108
+
 Read-only official Travis Swagger PolicyCreateInput/Person review confirms current automation payload field names and required numeric/string/date-time types; no fabricated extra fields. Transport now emits only locally generated stage/status and allowlisted validation field labels. Upstream messages, values, headers, keys and URLs remain undisclosed. Automation preserves these safe diagnostics in policy lastError; ambiguous Create/Confirm reconciliation and no-blind-replay remain unchanged. No live issuance or deployment. Focused regressions and final-head hosted gates precede authorized develop merge.
 
 ## INSURANCE-BREADCRUMB-1110 — PC-A — READY_FOR_CI
@@ -1559,7 +1559,6 @@ Combined tours hide both legacy top route fields; regular tours retain them. One
 ## TERMS-PDF-JUSTIFY-1110 — PC-A — READY_FOR_CI
 
 The shared two-page static terms PDF now justifies37 wrapped body lines with PDF word spacing. Paragraph-final lines, headings, headers, footers, font bytes, legal text glyphs, metadata and page geometry are preserved. Reproducible source-hash-guarded script verifies glyph/font/page/metadata identity and produces identical output bytes on repeat. Both pages rendered and visually checked. Original SHA256 8ed0c34f4e94f9802a5ca4f9f0cf45de9ae49fcb92e1018b4ae30d56206767dc; output256a5be58e1926fa6e2ebddae1de76563b041c9b9f35534c7b15ebde240c25ba. No API, permissions, schema, dependency or runtime/deployment changes. Full hosted gates required before owner-authorized develop merge; source reservation releases upon verified merge.
-
 
 ## SITE-TICKET-LAYOUT-1116 — PC-A — READY_FOR_CI
 
@@ -6113,7 +6112,6 @@ Individual agreed package totals per passenger/currency are persisted with exact
 
 HR-INBOX-REQUEST-TITLE-1109 shows the original request subject in the HR inbox while keeping type filtering and the review action. Scoped Web lint passed.
 
-
 ## RESERVATION-MAIL-WAKEUP-1116 — PC-A — READY_FOR_CI
 
 Post-commit asynchronous mail wake eliminates the next five-second poll wait; coalesces concurrent wakes and drains due rows serially. Recovery interval/claims/retry/UNKNOWN/off switch and form/PDF UI are preserved.48 synthetic tests and scoped lint pass; typecheck/build and exact-head hosted gates pending. No actual email; API-only rollout requires an empty sendable queue, encrypted backup, deploy lock and Worker namespace rebind. See tasks/RESERVATION-MAIL-WAKEUP-1116.md.
@@ -10346,6 +10344,7 @@ GHESTIROO-DOCUMENT-LOGO-1103 validation: supplied PNG copied byte-for-byte (SHA2
 GHESTIROO-DOCUMENT-LOGO-1103 READY_FOR_CI: PR #1338, branch pushed. Final local build retry ended with Next worker exit 4294967295 after earlier ENOSPC; production-build verification delegated to the required clean-checkout CI gate. All 61 focused tests and scoped lint/typecheck remain passing. No deployment. Merge requires all final-head checks successful.
 
 ## LEDGER-SOURCE-PARITY-1103 — PC-B — IN_PROGRESS
+
 Fresh read-only source observations confirm chart-first navigation without a form-mode selector. Removed unbound form preview, GL KPI/hero additions and compacted the tree; automatic authorized-book resolution prefers active main book. Reference data validates (222 accounts,26 detail types), but production data activation is not established. Scoped tests pass; broader suite timeout passed on isolated rerun. Host memory blocked remaining lint/type/build; local route responds200 after bounded source copy. Full GL comparison is ongoing; no production deployment or complete-parity claim. See tasks/LEDGER-SOURCE-PARITY-1103.md.
 
 ## CORRESPONDENCE-ALL-USERS-1103 — PC-B — IN_PROGRESS
@@ -10399,6 +10398,7 @@ Owner requests a visible top-left close button in Document view and removal of t
 ## DASHBOARD-SERIES-SUMMARY-1103 — PC-C
 
 PR1335 and its merge checks passed; first source-backed Dashboard release is healthy with12 native charts and11 KPI IDs under diagnostic scope. Full metadata:316 operational tables plus restricted migration table (317/3993 columns total),209 completed migrations. Browser follow-up fixes all-series accessible descriptions and expandable tables;54 Web/translation checks pass with1 existing skip. Final CI and follow-up rollout pending; no schema/API/IAM/data/dependency changes.
+
 ## PARTY-CONTRACT-RECEIPTS-FIFO-1103 — PC-A — VALIDATING
 
 Finance inbox party account panel adds canonical customer/agency debt totals and one deposit split oldest-first across contracts, including partial settlement. Sales owns scoped balances/persistence; Finance authorizes actual-account receipt confirmation and existing accounting events. Preview revision, serializable transaction, operation replay, immutable receipts/audit and currency-separated four-decimal amounts protect the flow. Refund corrections use the existing financial path.18 focused API tests and12 Web checks pass; final types/lint/build and dedicated PostgreSQL CI regression precede owner-authorized merge. No migration, dependency, data or deployment changes. See tasks/PARTY-CONTRACT-RECEIPTS-FIFO-1103.md.
@@ -10587,6 +10587,7 @@ PC-C; base developdeabda226; branch codex/pc-c-call-owner-unit-fix-1107. User id
 PC-C; base d9985d1c4; branch codex/pc-c-call-unit-manager-audit-1107. Owner extends the production responsible-expert repair to every unit manager. Reserve own operational audit/repair scripts and release documentation only; preserve application authorization, UI, account branches, ordinary staff and existing grants. Read-only reconciliation identifies reservation manager with missing team grant and HR manager with missing team grant/native unit FK. Use native HR managerial grade/reporting relations and explicit owner clarification, never infer authority from a username or job label. Existing merged public IAM repair remains reusable; unit correction must use revision-bound audited IamService.updateUserDetails. No migrations/dependencies/application deployment.
 
 ## CALL-REQUEST-TOAST-1107
+
 Existing recipient-scoped call-center.assigned events now use the same bottom-right popup as internal messages. Exact queue link and same-page open-queue event retained; read/seen/historical/inaccessible items excluded.8 focused tests pass against current Contracts sources. No API/schema/migration changes; production publication pending.
 
 CALL-UNIT-MANAGER-AUDIT-1107 production acceptance: PR1448, source da9d2dc52, merged as 3e4099489b9fddfc82aa460a1343c54686df6433 after all 8 hosted gates passed. Native audited correction applied to Reservations team permission and HR manager unit FK/team permission. Exact directory candidates and public resolveRequestAssignee acceptance: Sales managers 6 each, Finance account 3, Reservations 2, HR 1; all same-unit, foreign-unit selections rejected. HR currently has one active account. 80 targeted tests pass. Existing executive scope and ordinary staff preserved. No app images, Compose or service identities changed; no migration/business-record write. Fresh encrypted database backup recorded privately in /opt/rubi/unit-manager-repair-1107/backup-verified.json. Post-apply runner receipt hit a digest variable collision; independent clean-helper postcheck verified unchanged service identities/Compose and health, and saved verified.json. Fix renames the local hash variable and checks helper callability before writes. No repair is replayed. Follow-up source receipt/fix CI pending.
@@ -10692,6 +10693,7 @@ DASHBOARD-DECISION-AUDIT-1108: 93 registry chart slots audited against native di
 2026-11-08 PC-C REPORT-CURRENCY-ROWS-1108: currency-independent report rows, + separators, canonical contract/item deduplication and explicit producer grouping for cancellations/purchases. Shared sourceValues and per-currency chart series used for tables and exports. 114 API reporting tests and 11 Web client tests passed; local Web rendering blocked by missing Radix/Tailwind dependencies; scoped API lint passed. No schema/migration/FX/deployment. See docs/tasks/REPORT-CURRENCY-ROWS-1108.md.
 
 ATTENDANCE-ACTIVATION-1108 PC-B IN_PROGRESS: reversible attendance exclusion; preserves device punches.
+
 ## 2026-11-08 — PC-D — Detail type form visibility and reference layout
 
 The detail-type route now renders its own editor when no authorized accounting ledger exists, instead of silently substituting ledger creation. The compact two-column main tab matches the owner's Rahkaran reference fields, with title and 1–20 classification length required, optional second title/default-first-code/parent/enforce-parent, and full-width description. Missing-ledger state retains editable draft fields and notes, explains the prerequisite, links to ledger creation, and blocks commands/save actions. Existing ledger-scoped persistence, authorization and FK requirements remain unchanged. Four real-workspace rendering regressions cover empty/available/error book states and the ledger route. Thirteen focused tests, scoped ESLint, Web TypeScript, formatting and 67-route production build passed; a temporary local SSR preview confirmed the two-column layout. No schema, migration, dependencies or production data changes. Publication target and live rollout require the owner's explicit authorization.
@@ -10760,19 +10762,13 @@ INSURANCE-CORRECTION-1108 adds automatic insurance correction entry points in th
 
 Owner subsequently authorized coordination and integration preserving both branches. Coordination receipt: PR1507 issuecomment-6720292840. Integrated PR1507 at9ba91b1e4 with latest develop; policy-management inline identity editor and API/retry guards are retained alongside the document-summary correction dialog, exact passenger link, in-form requirements and list focus refresh. Standalone Web production build67 routes, typecheck/lint and56 focused tests passed; integrated verification and final hosted gates precede authorized merge. No deployment.
 
-
-
 RESERVATION-ROW-DETAILS-1109 removes the inline General Details button from Reservations table rows. The contract action panel retains General Details. All 18 focused tests pass.
 
 ## HR-COMPANY-SCOPE-1108 — implementation in progress
 
 IAM companies now supply HR company selectors independently of subsidiary records. Employee organizational membership is stored separately from physical attendance/finance ownership; selecting ALL or another company preserves the existing physical owner. Company creation is implemented through an IAM-owned transaction with HR and IAM administration permission checks, creator membership, audit and retry identity checks. Organization screen includes the company form. Focused tests: 21 frontend, 11 backend passed; scoped ESLint passed. Full migration of existing employee/unit memberships, subsidiary retirement with historical references preserved, full build, runtime validation and publication remain pending. No Radan writes, no production migration, no deployment.
 
-
 HR-COMPANY-SCOPE-1108: company roots and shared-unit canonical chart projection, employee membership-aware forms and record filtering are implemented. One-time authorized serializable transfer archives subsidiary records, preserves physical employee/attendance owners and IDs, snapshots old links, and does not repeat over later membership edits. Validation: 23 focused frontend and 15 backend unit tests passed; isolated PostgreSQL transfer/filter/preservation test passed (direct connection to dedicated test database because Docker CLI timed out); Web typecheck passed. Local API typecheck environment alignment, final integrated checks, push/merge and operational transfer remain pending. No production mutations or Radan writes.
-
-
-
 
 ## REQUEST-FLOW-REDESIGN-1108 — PC-B — 2026-11-08
 
@@ -10781,10 +10777,10 @@ Completed the nine owner browser comments: redesigned HR leave detail and Sales 
 Calculation settings from the status-less editor now save active, preserving explicitly inactive records. A forward migration repairs validated legacy drafts with existing editor audit and no active branch configuration; it leaves inactive/invalid records unchanged. Finance receipt review shows authoritative contract total/confirmed paid/remaining cards, and profit is always expanded with a title. Reservation rows offer General Details using the same reservation decoder and rendered details through a Finance-authorized, branch-scoped, read-only route; no ticket generation is invoked.
 
 Native PostgreSQL migration and initial-recipient replay tests, HR request unit tests, Finance/Reservation HTTP checks, Persian-date and exact-Decimal presentation tests pass. Final type/lint and exact-head hosted gates required before authorized develop merge. No operational database, production runtime or repository dependency changes.
+
 ## DEVICE-CHECKOUT-FIX-1108 — PC-B
 
 Production primary device date cutover corrected from2026-11-08 to2026-11-07 after source/native comparison and encrypted backup. Native reconciliation repaired the two reported employees' yesterday checkouts and removed fabricated today exits/early-departure/deficit. No raw device punch deletion, direct SQL writes, schema or dependency changes. Existing runtime images retained. Separate connector hardening preserves seconds, neutral/explicit duplicate interpretation and provider reacceptance while respecting manual archives, inactive days and closed periods;55 focused tests and scoped lint pass. See docs/tasks/DEVICE-CHECKOUT-FIX-1108.md for release scope and final checks.
-
 
 ## RESERVATION-MAIL-ACCEPTANCE-1108 — PC-A — 2026-11-08
 
@@ -10795,7 +10791,6 @@ Delivery: PR1519;699 Reservations Web tests pass with5 existing skips. Source fr
 ## SALES-RETURN-DATE-1108 — PC-A — 2026-11-08
 
 Sales list dates now use the existing shared flight snapshot reader for catalogue and contract-only/floating flights. A floating return-only flight appears in returning, with outbound empty; the generic contract departureDate/hotel fallback no longer invents an outbound flight. Eight targeted regressions pass, including both directions, Tehran midnight, calendars, catalogue round trip, return-only and hotel-only behavior. No schema/dependency/persistence/API shape changes. Final full quality/test/build/PostgreSQL gates precede the user-authorized develop merge; no deployment. See tasks/SALES-RETURN-DATE-1108.md.
-
 
 ## MESSAGING-MENTIONS-1109 - PC-B
 
@@ -10860,13 +10855,9 @@ No migration, dependency or operational-data changes. Full hosted checks gate me
 
 INSURANCE-DRAFT-ERROR-1109: owner-coordinated repair translates national/passport identity uniqueness conflicts in insurance correction into safe409 instead of generic500. Existing uniqueness and transaction rollback remain; no provider issuance or business-data mutation. Read-only real case confirmed identity belongs to a different customer. Tests/CI tracked on dedicated branch; see docs/tasks/INSURANCE-DRAFT-ERROR-1109.md.
 
-
-
-
 PASSENGER-EDITOR-LAYOUT-1110: correcting compact passenger table width/checkbox overflow and booked child-band hydration. No schema/dependency or operational data changes; focused and hosted checks gate authorized develop merge.
 
 PASSENGER-EDITOR-LAYOUT-1110 validation:25 focused Web tests and scoped ESLint pass. Final hosted quality/typecheck/build/test gates required before owner-authorized develop merge. No deployment requested.
-
 
 HOTEL-FACTOR-DEFAULTS-1110 — PC-A: reserve manual hotel combination defaults/UI, shared exact pricing and occupancy composition, API validation and focused tests. User confirms standalone one-child tariff; double2, single1.5, child6–12; zero coefficient allowed. Existing saved rates retained. No migration/dependency or live data edits. Develop merge authorized after gates.
 
@@ -10933,6 +10924,7 @@ Reserve report output filtering and pagination. A single pass counts all matchin
 Retired unused Phase A HR types, policies, command proposals and prototype-only tests after verifying that no runtime consumer imports them. The historical design remains accessible through Git. The authenticated PostgreSQL test now activates the contract through HTTP, replays the same idempotency key, and checks persisted version, state, document linkage and audit count. All 52 targeted tests passed against an isolated PostgreSQL 18 database.
 
 ## HR-PAY-DOCS-1110 — PC-B
+
 Employee pay views now support restricted archived evidence with title, date, archive validity and download, scoped to employee and selected pay view using existing Documents and employee.docs APIs. HR inbox groups legacy/native request sources under leave, attendance correction and advances; neutral all filter retained. Employee requests tab renamed to requests and missions. No schema/dependency or live-data changes. Focused tests, scoped ESLint, Web typecheck and production build verified; 28 focused tests pass.
 
 SYSTEM-ACTIVITY-1110: The System Management landing shows user management and a permission-gated history. The history lists actor, module, action and time from server audit records; authenticated successful write endpoints are captured without payloads or concrete URLs.
@@ -10960,8 +10952,6 @@ Incoming letters return once the file and metadata are saved. Scan jobs remain s
 
 Archive uploads return as soon as storage and metadata are committed. The existing background worker handles scanning. Ordinary preview and download use existing document permissions and are available while scanning is pending. Removed the contradictory upload notice and scan-specific submit text.
 
-
-
 NORA-CONTRACT-GUIDE: local implementation of sales guidance and authorized contract read assistance; seven focused tests pass, scoped lint passes. Full diagnostic validation and browser acceptance remain pending.
 
 NORA-CONTRACT-GUIDE ready for review: fourteen sales help topics, current-form validation guidance and authenticated contract inspection are implemented. 122 regressions, scoped lint, Web TypeScript and production build pass. Deployed authenticated browser acceptance is pending. See docs/tasks/NORA-CONTRACT-GUIDE.md.
@@ -10977,6 +10967,7 @@ NORA-CONTRACT-WORKFLOW-GUIDE-1111: 30 source-linked workflow articles, colloquia
 HR leave policies support an optional per-request hourly limit in minutes. Existing policies without a limit keep their previous behavior. 61 focused API and Web tests passed.
 
 NORA-READABLE-OUTPUT-1112 — PC-C: contract guide paths use the Unicode arrow. Contract inspection renders a Persian-calendar date and Tehran clock time on separate labelled lines instead of a raw ISO timestamp. Invalid dates are omitted. 159 Assistant regressions and all three English coverage checks pass; scoped lint, full Web typecheck and optimized Web build pass. Additive English coverage also completes 22 labels already missing on the develop base, without changing HR or Finance behavior. No migration or production data change.
+
 ## LEDGER-PARITY-1111 — PC-D
 
 The owner requests remaining General Ledger parity with Rahkaran, preserving existing data and using the current source period. Read-only review covers Accounts, Documents, Year-end and 19 report forms; source final-stage/precondition failures remain explicit rather than enabling guessed operations. Company/branch scope now guards completion reads, journal browsing has five historical/statistical views, line reports add version-safe filters/exact foreign totals/full authorized export, and electronic books expose clearly labelled internal output. Current SANAMA/SANA/SAMAD reference codes, real same-book entity/code/account mapping FKs, atomic metadata projection/copy, mapping CAS/replay/audit and non-multiplying posted turnover are implemented. Source formula/control, supplementary handling and unobserved settlement/monthly-aging semantics remain unverified. API/Web typechecks, builds, 86 existing PostgreSQL regressions, 15 current targeted PostgreSQL tests, 19 API/guard unit tests and 166 Web tests passed at the current checkpoints. The existing CI migration job gains an explicitly gated disposable ledger test step; no manual CI/PR/merge or production rollout is authorized for this new unit. Final local API/Web health200 and authenticated clone acceptance passed. The image and additive238th migration are installed only locally; all original326 table fingerprints remain unchanged except migration history235→238. New mapping visual acceptance is limited by the failed browser tool; source final stages remain unverified. See docs/tasks/LEDGER-PARITY-1111.md for the exact completed scope, blocked behaviors and backup evidence.
@@ -10999,14 +10990,12 @@ CORRESPONDENCE-CARDS-1114 (PC-B): system/inbox cards have distinct light/dark co
 
 HISTORY-ACTION-LABELS-1114: history shows Persian action labels instead of HTTP methods/routes, including existing events. Raw audit records preserved. Focused formatter tests: 14 passed; scoped ESLint passed.
 
-
 DEPLOY-FORMAT-1114: repair Prisma alignment only for section contract visibility fields. Prisma format/validate and diff checks pass. Hosted quality, tests, build and migrations gate final publication; owner requests deployment without a fresh backup.
 
 ## SITE-COMMERCE-PUBLICATION-BRANCH-1118 — PC-A — IN_PROGRESS
 
 Found new-flight creation implicitly selected the first authorized branch, causing a Niyayesh website flag to be invisible when its source belonged to HQ. Local correction adds explicit branch selection, current-session validation and server-side publication binding checks. API/Web scoped tests, lint and types pass; refreshed Prisma client resolves the local generated-client mismatch. Production synthetic tour/ticket flow and exact-head hosted checks remain pending. No payment moved or privileged account created. See docs/tasks/SITE-COMMERCE-1114.md.
 PR1700 CI integration on2026-11-14: preserve PR1693 legacy evidence and v3 together, fix second-turn history to send role/content only, and retain abort/version/permission guards.185 focused Web/English checks pass; four earlier HR translation failures are resolved by consuming develop. User authorizes green develop merge; no Agent activation or operational migration. Live Germany/model/browser gates remain open.
-
 
 SITE-PUBLICATION-SYNC-1115 (PC-A): branch-scoped automatic future tour/ticket price publication, website-only pause/resume/remove and signed update-driven catalog delivery are implemented. Durable invalidation covers price, capacity, definition/reference changes and capacity-hold expiry; browser visits read the site's own database. Monotonic snapshots preserve removal under retries/out-of-order delivery; new paused orders are rejected before identity writes. Existing legacy website records retain their separate source identity.18 site tests,15 ERP tests, isolated PostgreSQL publication/branch/capacity/removal checks, scoped API lint and API/Web production builds passed. The two additive migrations preserve the first published migration and align the new Branch FK update rule separately. Production rollout and signed revision2 end-to-end acknowledgement are verified; three catalog visits generated no delivery, an explicit invalidation propagated, unsigned delivery was rejected, and both health endpoints pass. Hosted exact-head gates govern develop merge. No gateway activation or real purchase.
 
@@ -11015,7 +11004,6 @@ PC-C · 2026-11-15 · Nora contract recovery accepts opaque creation keys throug
 ## NORA-DATA-AGENT-LIVE-ACCEPTANCE-1114 — PC-C — 2026-11-15
 
 V3 protocol/final-format and bounded repair/quota handling updated in the independent acceptance branch.96 service,75 API/PostgreSQL and176 Web checks pass; isolated native IAM/API/BFF checks24 pass, including exact100.0000 USD, native scopes/company/session and503 source failure. Germany-routed model calls are real; final-source30-case certification and financial/browser completion remain pending. Owner chose waiting for existing Groq quota. No production v3 activation/migration; separately published stable22f85a6e3 must remain preserved. See docs/tasks/NORA-LIVE-ACCEPTANCE-1115.md. Scope stays active for same-source synthetic acceptance and bounded repairs.
-
 
 ## INSURANCE-EMAIL-OPTIONAL-1115 — PC-A — READY_FOR_CI
 
@@ -11039,13 +11027,11 @@ Ticket website publication now follows explicit saved destination pricing for Ni
 
 SALES-MANAGER-CHART-1115: headquarters sales hierarchy recognizes spelling variants and sales job titles; salespeople report to Mahsa Alaei. Scoped ESLint passed.
 
-
 ## TICKET-PUBLICATION-ERROR-1115 — PC-A
 
 Publication errors now expose the actionable API explanation instead of a generic failure. The live mismatch was the site's Niyayesh branch binding versus HQ ticket/destination ownership; owner explicitly confirms HQ belongs in the site scope. Protected runtime configuration and the dedicated principal's audited HQ membership now match that ownership, with role permissions, existing branch membership and all operational records preserved. Ten focused UI tests and scoped Web build pass; green hosted checks gate the UI merge/deployment.
 
 FINANCE-SOURCE-LINKS-1115 / PR1723 integration: owner explicitly authorizes develop PR/merge without CI on2026-11-15. Merge current develop into the task branch and preserve both sides of append-only conflicts in WORK_ASSIGNMENTS.md, docs/PROJECT_STATUS.md and docs/DATA_MODEL.md. Product source/schema/contracts merged automatically; no conflict-driven product changes or operational deployment. Previously recorded local validation remains the implementation evidence; CI is waived for this merge by the owner.
-
 
 2026-11-15 PC-C — NORA-V3-MAIN-RELEASE-1115: owner changed ordering to merge then main-runtime testing. PR1722 passed all10 recorded checks and merged as ca7bc34b1. Main Nora/Web and native read boundary now run v3 with separate restricted SQL and Germany proxy; encrypted backup and seven HTTP/security controls verified. Authenticated production count matched an independent read-only oracle, and canonical contract creation guidance was observed. PR1726 passed9 hosted checks, merged as dce3133f0 and was published to main Nora/Web. Exact multi-part browser replay identified the remaining nested advice caller; its bounded routing follow-up preserves legacy procedural help;96 service/179 Web/7 PostgreSQL tests pass. Full30-case and financial model acceptance remain open due shared Groq quota. See docs/tasks/NORA-V3-MAIN-RELEASE-1115.md. No business-row mutation or new migration applied.
 SITE-CANCELLATION-1116 (PC-A): reserve update-driven, signed cancellation projection for exact website contract links. Native Sales status is authoritative; site cancellation preserves all payment facts and remains visible in customer history. Atomic revision trigger and bounded public Sales read are implemented; targeted/isolated tests and full API build plus hosted gates precede authorized merge/activation. Consumer site chat2 owns its receiver/UI and publication. See tasks/SITE-CANCELLATION-1116.md.
@@ -11069,7 +11055,6 @@ Approved guide-only implementation on codex/pc-c-nora-workbench-guide-1115 from 
 NORA-WORKBENCH-GUIDE-1115 update:34 topics/all11 tabs; PR1733 open. Native synthetic IAM/service acceptance14 checks passed, including rejection of missing session/private-field/unknown-topic requests. Final local regressions101 service/225 Web; browser acceptance is explicitly incomplete after automatic execution review blocked local Next startup. Live provider selection and Production publication are not claimed. No producer workflow, migration or pinned Sales matrix source change.
 WEBSITE-TICKET-LOGO-1115 — PC-A: native website-contract HTML/PDF rendering now consumes the same sanitized brand pixels through an authenticated Sales endpoint. Exact site principal, linked contract, carrier membership, finance release and cancellation gates remain.33 API and39 renderer checks pass; full build and hosted gates gate rollout. No real issuance or payment used for validation.
 
-
 2026-11-16 PC-C — NORA-CHAT-NAVIGATION-1116: owner changes chat lifetime policy. Remove route/tab-triggered transcript deletion and12-message UI truncation; preserve draft/history in the shared CRM layout until browser refresh. Account/company/permission isolation and stale-request cancellation remain, with the existing bounded provider history. No storage, migration, dependency or producer workflow change. Validation and publication tracked in docs/tasks/NORA-CHAT-NAVIGATION-1116.md.
 ORG-CHART-ZOOM-1116: chart zoom controls and scale-aware connector/drag coordinates. Scoped ESLint passed; live browser acceptance pending.
 
@@ -11088,9 +11073,10 @@ FLIGHT-AGE-FARES-1116 — PC-A: optional child/infant rates inside the native ti
 
 PC-C implemented provider usage counters, exact native total-count route with unchanged IAM/freshness gates, lossless tool-table compaction and published final-tool/citation protections on codex/pc-c-nora-token-efficiency-1116.136 service tests and scoped lint pass. Live synthetic40-row Groq input1496->1072 (28.3%); total1648->1237 (24.9%);4-row input362->334. Sample-specific, not full30-case certification. No model downgrade/history truncation, cross-user cache, migration or deployment. See docs/tasks/NORA-TOKEN-EFFICIENCY-1116.md.
 
-
 ## NSS-BANK-SETTLEMENT-1117 — verified gateway exception
+
 Owner explicitly authorizes automatic Finance confirmation only for bank-verified NSS gateway receipts bound by a server-only signature to the linked order and configured SEP terminal/account. Ordinary BANK_TRANSFER/unsigned receipts retain manual Finance review. Finance validates the active branch/IRR/BANK account and emits the existing native receipt confirmation; it preserves accounting events, audit, idempotency, correction/void rejection and real settlement. SiteCommerce uses the existing fresh full-settlement document release, retaining explicit revocation/cancellation. No new generic site Finance permission or direct cross-module table write. No migration or dependency change. See tasks/NSS-BANK-SETTLEMENT-1117.md; validation/release pending.
+
 ## 2026-11-17 — TICKET-COUNTRY-AIRPORTS-1117 — PC-A
 
 Flight creation, combined segments and published single/weekday edits now require both selected airports. Airport search is disabled until the route country is known and sends countryId through the existing active selection API; returned rows are also country-checked. A country change clears its stale airport, while another commercial city in the same country retains the choice. Published edit/view hydrates stored airport names through the authorized selection-detail endpoint and edits the existing airport IDs, preserving native offer versions and dated identities. Existing ticket document readers already consume those saved IDs; their regressions pass. Legacy records remain readable; no schema, dependency, operational data or deployment changes.
@@ -11098,6 +11084,7 @@ Flight creation, combined segments and published single/weekday edits now requir
 Validation: 60 focused form/reference/document/weekday/i18n tests pass, then 21 edit/reference tests pass after the final interaction and hydration additions. Affected ESLint passes. Local full Web typecheck encounters stale linked shared-contract artifacts and missing API dependency resolution; it is not reported as successful. Clean hosted quality, full tests, PostgreSQL and production-build gates are mandatory on the final PR head before the owner-authorized develop merge. Branch codex/pc-a-ticket-country-airports-1117 from8dcc6f464.
 
 ## SOLDOUT-SITE-STOP-1117
+
 The owner requests automatic stop/hide for exhausted tickets on connected sites. Catalog derives effective salesStopped from authoritative remainingCapacity<=0 while retaining an additive capacityStopped marker. Persistent manual stop/unpublish flags are not rewritten; newly available capacity clears only the derived state in a newer full snapshot. Existing capacity-change triggers, independent signed delivery/retries and timed refresh on unpinned hold expiry are reused. Site local reads also fail closed for zero/invalid ticket stock; normal search excludes stopped tickets, and native purchase capacity guards remain. No migration, dependency, business inventory mutation or polling added. Validation/release tracked in tasks/SOLDOUT-SITE-STOP-1117.md.
 
 ## ZERO-CAPACITY-HOLD-ROSTER-1117 — PC-A — READY_FOR_CI
@@ -11111,6 +11098,7 @@ ZERO-CAPACITY-HOLD-ROSTER-1117 compatibility: historical single-edit regression 
 MANAGER-SENT-LEAVE-1117: manager-approved leave stays in manager sent list and transfers to Nima HR inbox atomically. Historic approved reviewer participation is derived from timeline. Scoped ESLint passed; request tests could not collect due to missing contracts build.
 
 WORKBENCH-MISSION-1117: workbench mission template routes to active Nima HR account. Schedule and purpose are fixed after creation. After scheduled return, sender submits expense fields and restricted PDF/image evidence; mission returns to HR with notification. HR forwards the structured mission and amount to Finance, whose general details show all fields and authenticated receipt previews. 59 API tests + 3 UI tests and Web typecheck passed. API full typecheck blocked only by missing pg/pgsql-ast-parser/sharp dependencies. Scoped lint passed; live workflow not exercised.
+
 ## 2026-11-17 — SITE-TICKET-TYPE-FILTER-1117 — PC-A
 
 Site-management ticket cards now retain the exact native fare-row filter results when displaying return legs. A one-way selection renders only the independently priced flight even if the canonical offer also has paired fares; round-trip/search selection renders only the matched saved returns. The shared matcher continues producing the same deduplicated canonical resource IDs for bulk publication, and commission/publication commands still receive the unmodified authoritative offers. All-fares display retains saved returns. No API/schema/dependency, operational data or deployment changes.
@@ -11118,12 +11106,13 @@ Site-management ticket cards now retain the exact native fare-row filter results
 Validation:36 focused matching/bulk-publication/facts/price-row tests and affected ESLint pass. Regression coverage includes an offer carrying both fare types, query-specific returns, clearing the type filter, unchanged source objects, paired-only fares, branch/status scope and native date bounds. Final-head full hosted quality/test/PostgreSQL/production-build gates precede the owner-authorized develop merge. Source lease releases on verified merge; branch codex/pc-a-site-ticket-type-filter-1117 from a27328ecd.
 
 ## HOTEL-IMAGES-1117
-Hotel create/edit forms now support one main image and a six-image gallery. Uploads are decoded and re-encoded to WebP in persistent public-hotel-images storage under DOCUMENTS_STORAGE_ROOT. Profiles show direct downloadable thumbnails; uploaded image downloads are public. Existing hotel image attributes are reused. 13 focused API and 37 Web tests and affected ESLint pass. No migration.
 
+Hotel create/edit forms now support one main image and a six-image gallery. Uploads are decoded and re-encoded to WebP in persistent public-hotel-images storage under DOCUMENTS_STORAGE_ROOT. Profiles show direct downloadable thumbnails; uploaded image downloads are public. Existing hotel image attributes are reused. 13 focused API and 37 Web tests and affected ESLint pass. No migration.
 
 ## CHECKOUT-ADVISORY-1117 — PC-A — ACTIVE
 
 COMPUTER_ID=PC-A; branch codex/pc-a-checkout-advisory-1117 from develop4d1182948. User reports ERP checkout connection failure and requests real flight/passenger confirmation before Saman payment, with ten-minute inventory acquisition only on the explicit payment action. Reserve only WebsiteCheckoutHoldsService prepare advisory command, one isolated PostgreSQL regression and own append-only task/status notes. Production read-only diagnostic proved P2010: pg_advisory_xact_lock returns PostgreSQL void, which Prisma queryRaw cannot deserialize. Use executeRaw for this command, preserving the identical transaction-scoped lock key and all ownership/replay/capacity/quote/expiry rules. No schema, migration, dependency, permission or financial mutation. Site consumer/UI changes are separate files; no active overlapping writer found. Merge/release use existing user publication authorization and exact-head quality/test/build/DB gates, latest-runtime source/image CAS and shared deployment lock. No live synthetic orders/holds/payments.
+
 ## 2026-11-19 — Nora hybrid provider (PC-C)
 
 Implemented opt-in Groq/OpenAI routing and organization-aware OpenAI key failover. CI and operational activation remain separate. The current production relay does not establish an OpenAI HTTP connection. See [release prerequisites](tasks/NORA-HYBRID-PRODUCTION-1119.md).
@@ -11132,13 +11121,12 @@ Implemented opt-in Groq/OpenAI routing and organization-aware OpenAI key failove
 
 Reproduced missing floating-package card on current production code as a manual-v3 access inheritance defect, not missing source/controller/migration. Owner approves only sales.pricing.management -> sales.pricing.floating inheritance with explicit denial and native write permissions preserved. Five focused access cases,40 API import/service/manual-policy tests and3 Web floating/hub tests pass. Separate feature-only main backport and guarded Web-only publication are pending their own validation; no business-data or live-grant changes. See [task](tasks/FLOATING-PACKAGE-RESTORE-1118.md).
 
-
-
 ## HOTEL-IDENTIFICATION-1118 — PC-B
 
 Optional identificationCode (up to160 characters) is editable directly below English name in both hotel create/edit forms and shown in the profile basic-information card. Leading zeroes and mixed text are preserved; blank clears to null. Existing internal hotel code and UUID remain unchanged. Additive migration20261118110000_hotel_identification_code required before API rollout.22 focused Web/API tests and scoped lint passed; Web production build (including TypeScript) and API typecheck passed. Prisma validation/generation and contracts/database builds passed. API required a larger Node heap after the default2GB run exhausted memory. No production changes. PR1792.
 
 SITE-COMMERCE-PUBLICATION-BRANCH-1118: production HQ synthetic publication/unpaid checkout verified; owner-approved private payment simulator completed native ticket/tour contracts120123/120124, exact2,345,000/17,380,000IRR settlement, seller/issuer, replay/ownership checks and four original ERP PDFs (five pages visually reviewed). Added selected-cabin baggage alias and five public-catalogue regressions; no production financial writes or real PSP/provider request. Final develop integration and exact-head CI/PR1795 merge pending; details in docs/tasks/SITE-COMMERCE-1114.md.
+
 ## FLOATING-DESTINATION-NIGHTS-1118 — PC-A
 
 Combined floating-price imports accept destination count (2–10) and ordered nights per destination. Web computes the total; API validates the sum and resolves destination cities from active saleable hotel references in Excel, independently of the saved tour itinerary. Flat and merged multi-hotel groups use one shared per-person price; template merge height follows the selected count. Legacy imports remain supported. Preview digest/CAS, permissions, currencies and passenger-age price rules remain intact. No migration/dependency or operational-data changes; scoped develop merge requested by owner.
@@ -11150,6 +11138,7 @@ Validation: 46 focused API tests and 6 Web/i18n tests passed, including configur
 Alt+S activates the save or register control of the focused form or active dialog using its existing submission path. Disabled and ambiguous actions are skipped.
 
 HOTEL-EXPORT-TEMPLATE-1119 — PC-A: hotel XLSX now uses canonical HOTEL_IMPORT_HEADERS and Hotels/راهنما sheets independently of generic UI columns/language. Preserves city-filtered pagination, original hotel codes, English/Persian names and imported profile fields; other resource exports unchanged. Native parser roundtrip and101-row city/audit pagination acceptance pass;86 focused tests. Owner authorizes tested develop merge and guarded API-only publication. No migration/dependency/data mutation.
+
 ## 2026-11-19 — Nora operational guides (PC-C)
 
 The shared assistant guide catalog now includes Call Center and updated Workbench workflows, including unit-manager and HR leave approval and post-mission expense referral. See [operator guide](tasks/NORA-OPERATION-GUIDES-1119.md). Assistant-only routing and documentation; pending review.
@@ -11195,12 +11184,12 @@ Niyayesh floating checkout consumes dated periods with matching room references 
 
 راهنمای تعریف، مسیر ترکیبی، ویرایش، نوبت، ظرفیت، نرخ و انتشار در نورا اضافه شد. پرسش درباره تور مشخص با APIهای خواندنی پنل و در شعب مجاز پاسخ می‌گیرد. وضعیت تعریف و ظرفیت نوبت از قیمت و انتشار مستقل گزارش می‌شوند. پذیرش حساب واقعی به نسخهٔ کاندید نیاز دارد.
 
-
 The Nora purchase guide covers the reservation purchase dashboard, filters, registration, finance and seat pricing. Exact contract status uses the authorized purchase inbox with the current session.
 
 Nora B2C guidance documents customer panel workflows and reads scoped metrics and record status through the existing authenticated customer API.
 
 ### Country flags (2026-11-21)
+
 Country create/edit now uses the existing logo uploader and geography logo column. The additive migration stores an optional logo document reference.
 
 ## راهنمای تحویل مدارک نورا
@@ -11230,6 +11219,7 @@ Sales passenger-document modal now renders hotel vouchers and their pending noti
 Published load editing resolves saved city, country, airport, carrier, aircraft and cabin references before initializing the form. The Ticket Catalog now stores the optional aircraft type per published flight through an additive foreign key. Existing offers without this metadata keep their prior browser-based aircraft fallback.
 
 ### Package generator Azar templates (2026-11-22)
+
 Antalya Iran Airtour and Kuala Lumpur plus Singapore XLSX formats now import to editable poster profiles. Validated the four supplied files with PNG and PDF exports.
 
 ## اتصال تور قسطی‌رو (PC-D)
@@ -11371,6 +11361,7 @@ The issue-date range occupies the second and third filter positions. Allocation 
 ## Floating report toggle (PC-A, 2026-12-01)
 
 Reservation Reports shows the floating flight report switch next to Search when the service filter is Flight. The table opens below the filters.
+
 ## HR attendance and check-in Excel export (PC-B, 2026-12-02)
 
 The daily attendance and check-in tables expose an Excel download in the panel header. The workbook includes the selected rows, or all filtered results across pages when the selection is empty. Daily attendance preserves multiple arrivals and departures in their respective columns.
@@ -11391,14 +11382,15 @@ Multi-branch tour definitions now accept one verified image per selected branch.
 ## Charter Excel pricing (PC-A, 2026-12-06)
 
 Excel mode hides manual package pricing. Inline price edits are saved through the charter price version and saved charter departures appear under website publication candidates.
+
 ## ERP per-person Excel fares and website selection — PC-A — 2026-12-06
 
 Charter Excel inputs remain per traveler. The optional website passengerRates projection now supplies single, double, extra, child with/without bed and infant amounts from the confirmed room quotes using Decimal, grouped by publication, room type, board and dates. Sales room quotes, booking totals and legacy hotel-cost publication behavior remain unchanged; no operational rows, migration or dependencies change. Niayesh uses native +/− fare tiles and carries genuine room identities/passenger assignments into its existing ERP checkout. Twenty targeted API tests, scoped ESLint, full API typecheck and production build pass, including source Excel-to-room-to-passenger parity and legacy publication coverage. Exact-head quality gates and owner-authorized develop integration are tracked in PR #2046.
 
-
-
 ## Tour photo upload and website cover — 2026-12-06
+
 Dedicated photo selection with preview replaces the archive form. Required BRAND metadata is filled automatically; branch checks and clean-file validation remain enforced. Enabled website tour images are exported through a bounded image-only endpoint; existing tour images and unrelated data are preserved. Focused API and Web tests passed; full CI and deployment follow in the task PR.
+
 ## Package price grouping (PC-A, 2026-12-07)
 
 The shared charter/floating Excel price table groups monetary digits in editable fields and exact read-only amounts. Existing MoneyInput keeps raw decimal strings for edits and saving; dates, counts and stored prices remain unchanged. No migration or dependency changes.
@@ -11416,6 +11408,7 @@ Registered hotel periods support an exact city filter before pagination. City ch
 ## Published charter rial conversion — 2026-12-07
 
 The rial checkbox can convert existing charter Excel sale prices through a new immutable price version. Server BUY rates convert and combine each passenger fare and commission; existing IRR amounts are preserved. Missing rates or stale versions fail without publishing. Existing sales are unchanged.
+
 - Package generator: Jahan Bastan Bahman Kuala Lumpur and five-night Antalya posters with selectable commission.
 
 ## Tour deletion with retained departures (PC-A, 2026-12-07)
@@ -11436,21 +11429,17 @@ Room-level rate tiles replace the ready-composition dropdown. Each change resolv
 
 Mixed charter companions are derived from the same saved per-person price version, restricted to published hotel/room identities. Historical quotes remain unchanged; no database or migration changes.
 
-
 ## DEVELOP-RELEASE-TYPECHECK-1208 — PC-A
 
 Release-only compatibility fix in the existing turnover PostgreSQL test: explicitly retain the union of returned row types when flattening pages under exactOptionalPropertyTypes. No accounting production logic, test assertions, data, dependencies or schema changes. Base 4fc30ccb6; owner requests latest develop deployment with existing data preserved.
-
 
 ## HOTEL-PACK-NO-BROKER-1208 — PC-A
 
 Reserve new hotel-pack UI, optional pack broker validation and Master Data reference checks, nullable broker projections in Contracts and shared-period consumers, and the scoped additive migration 20261208140000_hotel_pack_optional_broker plus its PostgreSQL integrity test. Nullable database columns already exist; permit zero or one real broker FK, preserve all historical references and retain duplicate prevention. Sole migration lease for this work; no schema.prisma or dependency changes. User explicitly chooses rates without brokers and authorizes develop merge. No deployment requested.
 
-
 ## Hotel per-person nightly rates — 2026-12-09
 
 New manual hotel tariffs explicitly retain PERSON_NIGHT basis, with a default double coefficient of 1. The shared quote normalizes occupants once and sums each stay night before publication; canonical passenger rates stay per person. Historical unmarked room tariffs and coefficients retain their original semantics. No schema or data rewrite.
-
 
 ## Hotel rate template presentation — 2026-12-09
 
@@ -11463,10 +11452,13 @@ Bulk hotel import now selects the first workbook tab. Its preview shows the orig
 PC-A 1210: Sales package catalog supports a double with one infant and one child using either published child tariff.
 
 PC-A TOUR-INSURANCE-NEXT-1210: Fix hidden insurance readiness blocking published tour checkout. Validate the selected bundled plan against the tour plan and request automatic issuance on reservation handoff. No schema changes.
+
 ## HOTEL-PACK-DATE-ORDER-1210
+
 Hotel-rate packs list uses ascending arrival date, then departure date and id, before pagination.
 
 ## HOTEL-EXACT-STAY-1211
+
 Purchase grid excludes exact-stay tariffs with different arrival/departure dates, preserving nightly tariffs. Empty state explains matching dates and nights. Regression covers Dec 24-29 against Dec 23-29 rates.
 
 ## WORKBENCH-SESSION-RECOVERY-1213 - PC-A

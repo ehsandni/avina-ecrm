@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { runInNewContext } from 'node:vm';
-import { expect, it } from 'vitest';
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
+import { expect, it } from "vitest";
 
 type Box = [number, number, number, number];
 type Card = { label: string; value: string; unit: string };
@@ -9,7 +9,11 @@ type Poster = {
   width: number;
   height: number;
   referenceColumns: string[];
-  artworkLayers: (options: { title: boolean; edits: Box[] }) => {
+  artworkLayers: (options: {
+    title: boolean;
+    edits: Box[];
+    data?: boolean;
+  }) => {
     crop: boolean;
     box: Box;
   }[];
@@ -23,51 +27,51 @@ const window = { TEMPLATES: {} } as {
   TEMPLATES: Record<string, Poster>;
   AntalyaPosters: {
     templates: string[];
-    cardMoney: (card: Pick<Card, 'value' | 'unit'>) => {
+    cardMoney: (card: Pick<Card, "value" | "unit">) => {
       value: string;
       unit: string;
     };
   };
 };
 runInNewContext(
-  ['poster-artwork.js', 'antalya-niyayesh.js']
+  ["poster-artwork.js", "antalya-niyayesh.js"]
     .map((name) =>
-      readFileSync(resolve('public/package-generator', name), 'utf8'),
+      readFileSync(resolve("public/package-generator", name), "utf8"),
     )
-    .join('\n'),
+    .join("\n"),
   {
     window,
     latin: (value: string) => value,
     prettyFa: (value: string) => value,
     esc: (value: string) => value,
     unavailable: (value?: string) => !value,
-    $: () => ({ value: 'آنتالیا' }),
+    $: () => ({ value: "آنتالیا" }),
     place: (name: string, [, top]: Box, html: string) =>
       `<div class="${name}" data-top="${top}">${html}</div>`,
   },
 );
 
-it('converts rials to tomans exactly, including zero and large values', () => {
+it("converts rials to tomans exactly, including zero and large values", () => {
   const { cardMoney } = window.AntalyaPosters;
-  expect(cardMoney({ value: '509000000', unit: '﷼' })).toEqual({
-    value: '50.900.000',
-    unit: 'تومان',
+  expect(cardMoney({ value: "509000000", unit: "﷼" })).toEqual({
+    value: "50.900.000",
+    unit: "تومان",
   });
-  expect(cardMoney({ value: '0', unit: '﷼' })).toEqual({
-    value: '0',
-    unit: 'تومان',
+  expect(cardMoney({ value: "0", unit: "﷼" })).toEqual({
+    value: "0",
+    unit: "تومان",
   });
-  expect(cardMoney({ value: '9007199254740993', unit: 'IRR' })).toEqual({
-    value: '900.719.925.474.099٫3',
-    unit: 'تومان',
+  expect(cardMoney({ value: "9007199254740993", unit: "IRR" })).toEqual({
+    value: "900.719.925.474.099٫3",
+    unit: "تومان",
   });
 });
 
-it('positions the shared infant price within the Niayesh schedule and below the Jahan return flight', () => {
-  const cards = { infant: { label: 'نوزاد', value: '459000000', unit: 'IRR' } };
-  const date = '2026-12-11 — 2026-12-16';
-  const schedule = '2026-12-11 00:05\n2026-12-16 04:20';
-  const niyayesh = window.TEMPLATES['antalya-niyayesh']!.footer(
+it("positions the shared infant price within the Niayesh schedule and below the Jahan return flight", () => {
+  const cards = { infant: { label: "نوزاد", value: "459000000", unit: "IRR" } };
+  const date = "2026-12-11 — 2026-12-16";
+  const schedule = "2026-12-11 00:05\n2026-12-16 04:20";
+  const niyayesh = window.TEMPLATES["antalya-niyayesh"]!.footer(
     cards,
     date,
     schedule,
@@ -75,18 +79,21 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   expect(niyayesh).toMatch(
     /poster-schedule.*00:05.*04:20.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
-  const jahan = window.TEMPLATES['antalya-jahan']!;
+  expect(niyayesh).toContain("niyayeshseir.co");
+  expect(niyayesh).not.toContain("54658");
+  const jahan = window.TEMPLATES["antalya-jahan"]!;
+  expect(jahan.footer({}, date, schedule)).not.toContain("niyayeshseir.co");
   expect(jahan.footer(cards, date, schedule)).toMatch(
     /poster-flight.*04:20.*poster-infant-fare.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
-  expect(jahan.footer({}, date, schedule)).not.toContain('poster-infant-fare');
+  expect(jahan.footer({}, date, schedule)).not.toContain("poster-infant-fare");
 });
 
 it.each([
   {
-    key: 'antalya-niyayesh',
+    key: "antalya-niyayesh",
     size: [1000, 1500],
-    columns: ['hotel', 'service', 'room', 'double', 'single', 'child'],
+    columns: ["hotel", "service", "room", "double", "single", "child"],
     retained: [
       [350, 151],
       [948, 216],
@@ -98,12 +105,13 @@ it.each([
       [688, 260],
       [885, 1370],
       [555, 1354],
+      [150, 1465],
     ],
   },
   {
-    key: 'antalya-jahan',
+    key: "antalya-jahan",
     size: [1072, 1402],
-    columns: ['hotel', 'city', 'service', 'double', 'single', 'child'],
+    columns: ["hotel", "city", "service", "double", "single", "child"],
     retained: [
       [37, 500],
       [846, 80],
@@ -119,13 +127,17 @@ it.each([
     ],
   },
 ])(
-  'retains the $key reference icons and excludes variable artwork',
+  "retains the $key reference icons and excludes variable artwork",
   ({ key, size, columns, retained, removed }) => {
     expect(window.AntalyaPosters.templates).toContain(key);
     const poster = window.TEMPLATES[key]!;
     expect([poster.width, poster.height]).toEqual(size);
     expect(poster.referenceColumns).toEqual(columns);
-    const layers = poster.artworkLayers({ title: false, edits: [] });
+    const layers = poster.artworkLayers({
+      title: false,
+      edits: [],
+      data: true,
+    });
     expect(layers.every(({ crop }) => crop)).toBe(true);
     const covered = ([px, py]: number[]) =>
       layers.some(
