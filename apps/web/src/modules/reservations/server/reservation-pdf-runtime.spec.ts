@@ -130,3 +130,57 @@ it.runIf(process.env.RESERVATION_PDF_RUNTIME_SMOKE === '1')(
   },
   180_000,
 );
+
+it.each(['fa', 'en'] as const)(
+  'keeps multiline supplier NOTICE verbatim while localizing the %s print template',
+  async (language) => {
+    const intake = {
+      id: '00000000-0000-4000-8000-000000000001',
+      receivedAt: '2026-09-10T10:00:00Z',
+      snapshot: {
+        contractNumber: 'SYNTHETIC',
+        passengerIds: [],
+        passengerAssignments: [],
+        serviceSelections: [],
+        hotelSelection: null,
+      },
+      workflow: {
+        version: 5,
+        supplierStatus: 'NEW',
+        roomOrder: [],
+        ageOverrides: {},
+        note: 'STAFF ONLY',
+        branding: {
+          kind: 'OWN',
+          companyCode: 'NIYAYESH_SEIR_SAHAR',
+          name: 'Synthetic',
+        },
+      },
+    } as unknown as ReservationFormIntake;
+    const settings = defaultVoucherSettings(intake, {});
+    settings.text.remarks =
+      'یادداشت آزمایشی رزرواسیون\n  EXACT $& <script>alert(1)</script>\nسفر';
+    intake.workflow.supplierFormSettings = settings;
+    intake.workflow.sentSupplierFormSettings = structuredClone(settings);
+    intake.workflow.sentSupplierFormSettings.text.remarks = 'OLD NOTICE';
+    const html = await prepareReservationHtml(
+      intake,
+      {},
+      'data:image/png;base64,c2FmZQ==',
+      '',
+      false,
+      '',
+      language,
+    );
+    expect(html).toContain('SPECIAL REQUESTS / REMARKS');
+    expect(html).toContain(
+      'یادداشت آزمایشی رزرواسیون\n  EXACT $&amp; &lt;script&gt;alert(1)&lt;/script&gt;\nسفر',
+    );
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('STAFF ONLY');
+    expect(html).not.toContain('OLD NOTICE');
+    expect(intake.workflow.sentSupplierFormSettings.text.remarks).toBe(
+      'OLD NOTICE',
+    );
+  },
+);

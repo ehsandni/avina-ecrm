@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { collectDeliveryReports } from '../integrations/reservation-mail/report-mailbox';
+import type { DeliveryFailure } from '../integrations/reservation-mail/delivery-report';
 import {
   verifyReservationPdf,
   type SignedReservationPdf,
@@ -48,6 +50,9 @@ type ClaimedMail = {
 @Injectable()
 export class ReservationMailService implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
+  private reportTimer?: ReturnType<typeof setInterval>;
+  private reportController: AbortController | undefined;
+  private readonly seenReports = new Set<string>();
   private running = false;
   private wakeRequested = false;
   private wakeTask: ReturnType<typeof setImmediate> | undefined;
@@ -206,6 +211,13 @@ export class ReservationMailService implements OnModuleInit, OnModuleDestroy {
       this.wake();
     }, 5000);
     this.timer.unref();
+    if (process.env.RESERVATION_MAIL_BOUNCE_ENABLED === 'true') {
+      this.reportTimer = setInterval(
+        () => void this.checkDeliveryReports(),
+        120000,
+      );
+      this.reportTimer.unref();
+    }
     this.wake();
   }
   onModuleDestroy() {
@@ -214,6 +226,9 @@ export class ReservationMailService implements OnModuleInit, OnModuleDestroy {
     if (this.wakeTask) clearImmediate(this.wakeTask);
     this.wakeTask = undefined;
     if (this.timer) clearInterval(this.timer);
+    if (this.reportTimer) clearInterval(this.reportTimer);
+    this.reportController?.abort();
+    this.seenReports.clear();
   }
 
   async sweep() {
@@ -302,10 +317,89 @@ export class ReservationMailService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Read only dedicated host failure reports while there are recent submissions.
+   * Keep the mailbox session outside transactions and independent of dispatch. */
+  async checkDeliveryReports() {
+    if (
+      this.stopping ||
+      this.reportController ||
+      process.env.RESERVATION_MAIL_BOUNCE_ENABLED !== 'true'
+    )
+      return;
+    const controller = new AbortController();
+    this.reportController = controller;
+    try {
+      const account = mailConfiguration(process.env);
+      const company = process.env.RESERVATION_MAIL_LEGAL_ENTITY_ID;
+      if (!account || !company) return;
+      const key = mailKey(process.env.RESERVATION_MAIL_KEY_BASE64);
+      const recent = await this.database.client.$queryRaw<
+        { id: string }[]
+      >(Prisma.sql`
+        SELECT "id" FROM "reservation_note_mail" WHERE "status" IN ('ACCEPTED','UNKNOWN')
+        AND "updatedAt" >= now() - interval '14 days' LIMIT 1`);
+      if (!recent.length || controller.signal.aborted) return;
+      const reports = await collectDeliveryReports(
+        account,
+        this.seenReports,
+        controller.signal,
+      );
+      for (const { uid, report } of reports) {
+        if (controller.signal.aborted) return;
+        if (await this.recordFailure(report, key, account.from, company))
+          this.seenReports.add(uid);
+      }
+    } catch {
+      if (!controller.signal.aborted)
+        this.logger.warn(
+          'Reservation delivery report check unavailable. No resubmission.',
+        );
+    } finally {
+      this.reportController = undefined;
+    }
+  }
+
+  private async recordFailure(
+    report: DeliveryFailure,
+    key: Buffer,
+    from: string,
+    company: string,
+  ) {
+    const [row] = await this.database.client.$queryRaw<
+      { id: string; status: string; envelope: string; actorUserId: string }[]
+    >(Prisma.sql`
+      SELECT m."id",m."status",m."envelope",r."actorUserId" FROM "reservation_note_mail" m
+      JOIN "ReservationWorkflowRevision" r ON r."id"=m."revisionId"
+      WHERE m."id"=${report.id}::uuid AND m."status" IN ('SENDING','ACCEPTED','UNKNOWN')`);
+    if (!row) return true;
+    // The host may have returned a DSN while SMTP is still committing.
+    if (row.status === 'SENDING') return false;
+    const original = openMail(row.envelope, key, row.id) as NoteMail & {
+      from: string;
+      legalEntityId: string;
+    };
+    if (
+      original.id !== row.id ||
+      original.from !== from ||
+      original.legalEntityId !== company ||
+      original.to !== report.recipient
+    )
+      return true;
+    await this.database.client.$transaction(async (tx) => {
+      const changed =
+        await tx.$executeRaw(Prisma.sql`UPDATE "reservation_note_mail"
+        SET "status"='FAILED',"updatedAt"=now()
+        WHERE "id"=${row.id}::uuid AND "status" IN ('ACCEPTED','UNKNOWN')`);
+      if (changed) await this.notice(tx, row, 'BOUNCED', report.reason);
+    });
+    return true;
+  }
+
   private async notice(
     tx: Prisma.TransactionClient,
     row: { id: string; actorUserId: string },
     status: string,
+    reason?: DeliveryFailure['reason'],
   ) {
     const context = await tx.$queryRaw<{ contractNumber: string }[]>(Prisma.sql`
       SELECT i."snapshot"->>'contractNumber' AS "contractNumber"
@@ -318,17 +412,23 @@ export class ReservationMailService implements OnModuleInit, OnModuleDestroy {
       sourceModule: 'reservations',
       eventType: 'RESERVATION_NOTE_MAIL',
       title:
-        status === 'ACCEPTED'
-          ? 'ایمیل فرم رزرواسیون توسط سرویس ایمیل پذیرفته شد'
-          : status === 'UNKNOWN'
-            ? 'نتیجه ارسال ایمیل فرم رزرواسیون نامشخص است'
-            : 'ارسال ایمیل فرم رزرواسیون انجام نشد',
+        status === 'BOUNCED'
+          ? 'گزارش برگشت ایمیل فرم رزرواسیون دریافت شد'
+          : status === 'ACCEPTED'
+            ? 'ایمیل فرم رزرواسیون توسط سرویس ایمیل پذیرفته شد'
+            : status === 'UNKNOWN'
+              ? 'نتیجه ارسال ایمیل فرم رزرواسیون نامشخص است'
+              : 'ارسال ایمیل فرم رزرواسیون انجام نشد',
       message:
         contractNumber +
         '\n' +
-        (status === 'ACCEPTED'
-          ? 'این وضعیت به معنی تأیید یا خوانده‌شدن توسط کارگزار نیست.'
-          : 'پیش از ارسال مجدد، وضعیت را با مسئول رزرواسیون بررسی کنید.'),
+        (reason === 'AUTHENTICATION'
+          ? 'گیرنده اعتبار دامنهٔ فرستنده را تأیید نکرد. موضوع را با مسئول ایمیل شرکت پیگیری کنید.'
+          : reason === 'RECIPIENT'
+            ? 'نشانی گیرنده یافت نشد. ایمیل پروندهٔ کارگزار را بررسی کنید.'
+            : status === 'ACCEPTED'
+              ? 'این وضعیت به معنی تأیید یا خوانده‌شدن توسط کارگزار نیست.'
+              : 'پیش از ارسال مجدد، وضعیت را با مسئول رزرواسیون بررسی کنید.'),
       entityType: 'reservation_note_mail',
       entityId: row.id,
       href: '/reservations',

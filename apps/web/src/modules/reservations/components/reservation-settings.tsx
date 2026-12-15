@@ -16,7 +16,7 @@ import {
   ReservationCurrencySelect,
   useReservationCurrencies,
 } from './reservation-currencies';
-import { useEffect, useState, type InputHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import {
   voucherTextKeys,
   voucherFlagKeys,
@@ -398,8 +398,15 @@ export function ReservationSettingsForm({
       live = false;
     };
   }, [intake.id, intake.workflow.version]);
+  const saving = useRef(false);
   async function save(sendToBroker = showDocument, pricesOnly = false) {
-    if (busy || intake.workflow.supplierStatus === 'CANCELLED') return;
+    if (
+      saving.current ||
+      busy ||
+      (sendToBroker && past) ||
+      intake.workflow.supplierStatus === 'CANCELLED'
+    )
+      return;
     try {
       if (draft.hotelTransferCounts)
         assertReservationTransferCounts(
@@ -446,15 +453,11 @@ export function ReservationSettingsForm({
       );
       return;
     }
-    if (
-      sendToBroker &&
-      reservationHasTransfer(intake.snapshot) &&
-      !pricesOnly &&
-      !draft.brokerId
-    ) {
+    if (sendToBroker && !pricesOnly && !draft.brokerId) {
       setError('پیش از صدور فرم رزرواسیون، کارگزار را انتخاب و ذخیره کنید.');
       return;
     }
+    saving.current = true;
     setBusy(true);
     setError('');
     setMessage('');
@@ -563,6 +566,7 @@ export function ReservationSettingsForm({
       if (savedWorkflow) onSaved(savedWorkflow);
       setError(e instanceof Error ? e.message : 'ذخیره انجام نشد.');
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
@@ -719,6 +723,7 @@ export function ReservationSettingsForm({
       onClick={() => void save()}
       disabled={
         busy ||
+        (showDocument && Boolean(past)) ||
         activeDirectory.loading ||
         (!selected.length && !aggregateForm) ||
         (showDocument &&
@@ -1713,6 +1718,7 @@ export async function sendSavedReservationForm(
     {
       method: 'POST',
       credentials: 'same-origin',
+      redirect: 'error',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1722,7 +1728,11 @@ export async function sendSavedReservationForm(
     },
   );
   const result = await response.json().catch(() => null);
-  if (!response.ok)
+  if (
+    !response.ok ||
+    response.redirected ||
+    result?.data?.version !== state.version + 1
+  )
     throw new Error(
       result?.error?.message ??
         result?.message ??
