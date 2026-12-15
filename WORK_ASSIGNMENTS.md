@@ -1,3 +1,7 @@
+## NIYAYESH-BANNER-LAYOUT-1215 / PC-A
+
+Scope covers the Niayesh Antalya poster service cells, classic blue date title, and Instagram footer. User authorizes develop merge.
+
 ## FINANCE-INBOX-PANELS-1215 / PC-D
 
 Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.
