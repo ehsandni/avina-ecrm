@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),state={data:null,bytes:null,fileName:'',cards:{},reference:false,busy:false,importId:0,layoutError:false,templatePinned:false},artworkCache=new Map();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fa=n=>new Intl.NumberFormat('fa-IR').format(n),latin=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),profile=()=>{const base=TEMPLATES[$('template').value],p=window.PackageCards?.profile(base)||base;return p?.withCards?.(state.cards)||p;};
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n),latin=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),profile=()=>{const base=TEMPLATES[$('template').value],p=window.PackageCards?.profile(base)||base;if(p?.style==='antalya-jahan'&&state.data?.groups?.some(g=>g.hotels.some(h=>h.eventKind)))return p;return p?.withCards?.(state.cards)||p;};
 const TEMPLATE_COUNTRIES={
  turkey:['antalya-niyayesh','antalya-jahan','combined','kus','antalya','antalya-airtour','package-jahan-antalya-3n','package-jahan-antalya-7n','package-jahan-antalya-5n','bodrum','nss','istanbul-3','istanbul-4'],
  malaysia:['kuala-niyayesh','kuala-jahan','kuala-singapore-niyayesh','kuala-singapore-jahan','kuala-penang-niyayesh','kuala-penang-jahan','malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman'],
@@ -142,6 +142,23 @@ function addHotelEventIcon(box,kind,size){
  img.style.cssText='position:absolute;right:2px;top:50%;transform:translateY(-50%);pointer-events:none;width:'+size+'px;height:'+size+'px;max-height:96%;object-fit:contain';
  box.append(img);
 }
+function addHotelEventLegend(page,kind,profile){
+ const region=page.querySelector('.data-region');
+ if(!region)return;
+ const [x,y,w,h]=profile.bodyColumns?.[0]||profile.body;
+ const jahan=profile.style==='antalya-jahan'&&!profile.footerShift;
+ const height=jahan?43:32;
+ const box=jahan?(page.querySelector('.poster-infant-fare')?[545,1278,506,height]:[151,1278,900,height]):[x,y+h-height,w,height];
+ if(!jahan)region.style.height=(h-height-2)+'px';
+ renderHotelEventLegend(page,kind,box,jahan?22:Math.min(18,Math.floor(w/23)));
+}
+function renderHotelEventLegend(page,kind,box,fontSize){
+ const text=kind==='CHRISTMAS'?'هتل‌های علامت‌دار برنامهٔ کریسمس دارند':'هتل‌های علامت‌دار برنامهٔ هالووین دارند';
+ page.insertAdjacentHTML('beforeend',place('event-legend',box,'<span>'+text+'</span>'));
+ const legend=page.querySelector('.event-legend');
+ legend.style.cssText+=';position:absolute;z-index:2;box-sizing:border-box;display:flex;align-items:center;justify-content:center;direction:rtl;border:1px solid #e1b54c;border-radius:12px;background:#fff2c9;color:#102448;font-size:'+fontSize+'px;font-weight:800;white-space:nowrap';
+ addHotelEventIcon(legend.firstChild,kind,fontSize+6);
+}
 function rowsHTML(ids,minimumRows=profile().rows){
  const p=profile(),cols=columns();let html='';for(const i of ids){const g=state.data.groups[i],visible=p.pairRows?g.hotels.slice(0,1):g.hotels;visible.forEach((h,hi)=>{html+='<tr class="data-row">';for(const c of cols){
   if(c.price||state.data.priceKeys.includes(c.key)){if(hi===0)html+=`<td class="price" rowspan="${visible.length}">${edit(priceText(g.prices[c.key],p.style.startsWith('antalya-')&&['child','small'].includes(c.key)?'\n':undefined),`data-group="${i}" data-price="${c.key}" aria-label="${esc(c.label)}"`)}</td>`;}
@@ -215,10 +232,13 @@ function makePage(ids,num,total){
  if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))html+=place('adjustments-slot',p.adjustmentsBox,esc(prettyFa($('adjustments').value)||(p.azarPoster?prettyFa($('stays').value):'')||'—'));
  if(state.data&&(!p.pairedTemplates||p.style.startsWith('antalya-'))&&(p.azarPoster||(p.referenceColumns?cols.map(c=>c.key).join()!==p.referenceColumns.join():cols.length!==p.columns.length)||window.PackageEditor?.customHeader()))html+=(p.headerBoxes||[headerBox()]).map(box=>place('custom-header',box,cols.map(c=>`<span data-section="header_${c.key}" style="width:${c.width}%">${esc(window.PackageEditor?.text('header_'+c.key,c.label)??c.label)}</span>`).join(''))).join('');
  if(p.azarPoster)html+=`<div class="azar-footer"><span>jahanbastan.ir　|　@jahanbastan.co</span></div>`;
- if(total>1)html+=`<div class="page-stamp">${fa(num)} / ${fa(total)}</div>`;page.innerHTML=html+(window.PackageEditor?.overlays()||'');for(const el of page.querySelectorAll('[data-key="hotel"][data-group][data-hotel]')){
+ if(total>1)html+=`<div class="page-stamp">${fa(num)} / ${fa(total)}</div>`;page.innerHTML=html+(window.PackageEditor?.overlays()||'');let pageEvent;
+ for(const el of page.querySelectorAll('[data-key="hotel"][data-group][data-hotel]')){
   const h=state.data.groups[Number(el.dataset.group)]?.hotels[Number(el.dataset.hotel)];
+  if(h?.eventKind)pageEvent=h.eventKind;
   addHotelEventIcon(el.closest('td'),h?.eventKind,20);
  }
+ if(pageEvent)addHotelEventLegend(page,pageEvent,p);
  window.PackageEditor?.decorate(page);return page;
 }
 function fitText(page){
