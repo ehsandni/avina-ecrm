@@ -1,8 +1,6 @@
 ## RESERVATION-OUTPUT-FIT-1215 / PC-A
 
-PC-A also reserves the built-in Reservations REPORT workbook writer in apps/api/src/reservations/default-manifest.ts and its unit test. The scope is column sizing and text wrapping. Airline-supplied XLSX and XLSM layouts, field contents, template exports, audit history and request filters stay unchanged.
-
-Active on codex/pc-a-reservation-output-fit-1215 from develop 654c13c7e. PC-A reserves the reservation output models, shared supplier tables, supplier and transfer forms, voucher and ticket preview/print layouts, and their presentation tests. Include the shared travel flight-ticket layout, the reservation list XLSX writer and their presentation tests. Inspect the remaining reservation exports for collisions. No change to prices, permissions, stored records, dependencies or schema. The user requests verification, merge into develop, and a production rollout.
+PC-A releases the supplier, transfer, voucher and shared flight ticket layouts, reservation list workbook, built-in REPORT workbook and their tests for integration. The requested rollout is limited to these output changes. No change to airline templates, external policy documents, pricing, permissions, business data, dependencies or schema.
 
 ## FINANCE-INBOX-PANELS-1215 / PC-D
 
