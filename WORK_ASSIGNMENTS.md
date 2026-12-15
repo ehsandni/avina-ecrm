@@ -14460,3 +14460,7 @@ Scope: Limit configured offer visibility to the Sales flight pricing workspace.
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 Scope: A single editable applicant count for Visa in Sales contracts, printed in the saved agreement and excluded from reservation actions.
+
+### MALAYSIA-BANNER-1215 · PC-A
+
+- Scope: Penang poster rendering and ERP reference enrichment for the two paired brand templates. No migrations or dependency changes.

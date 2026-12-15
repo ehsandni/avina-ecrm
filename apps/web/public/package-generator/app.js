@@ -90,7 +90,14 @@ function cardValueBox(p,slot){
  if(!/^(malaysia|thailand)-/.test(p.style))return slot.box;
  const [x,y,w,h]=slot.box,inset=p.style.startsWith('thailand-')?1:3;return [x+inset,y+inset,w-inset*2,h-inset*2];
 }
-function posterAirlineBox(p){return state.data?.sourceId ? LAYER_GEOMETRY[p.style]?.airline : undefined;}
+function posterAirlineBox(p){
+ const data=state.data;
+ if(!data?.sourceId)return;
+ const carrier=String(data.airline||'').normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/[^\p{L}\p{N}]/gu,'');
+ // Keep the Iran Airtour mark already present in the Penang artwork when its ERP image is unavailable.
+ if(p.style.startsWith('kuala-penang-')&&!data.airlineLogo&&/^(?:(?:شرکتهواپیمایی|هواپیمایی)?ایرانایرتور|iranairtour(?:airlines?)?|b9|irb)$/.test(carrier))return;
+ return LAYER_GEOMETRY[p.style]?.airline;
+}
 function staticArt(){
  const p=profile(),airlineBox=posterAirlineBox(p);
  if(p.artworkLayers)return p.artworkLayers({footerShift:p.footerShift,data:state.data,airlineBox,title:hasCustomTitle(),header:!!state.data&&(columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
