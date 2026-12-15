@@ -1,11 +1,10 @@
 import { captureSalesContractAccounting } from '../../finance/accounting/sales-contract-accounting.public';
 import { assertRevenueEditable } from '../../finance/accounting/accounting-workflows.public';
-import {
-  canSelfServeSalesContract,
-  hasSalesContractSelfService,
-} from '@nora/contracts';
 import { recalculateSalesSettlement } from '../sales-financial-settlement';
-import { isOptionalOperationReason } from '@nora/contracts';
+import {
+  financePermissionMatrix,
+  isOptionalOperationReason,
+} from '@nora/contracts';
 import {
   Injectable,
   Inject,
@@ -17,7 +16,6 @@ import {
 import type { AuthenticatedActor } from '@nora/contracts';
 import { Prisma } from '@nora/database';
 import { DatabaseService } from '../../database/database.service';
-import { IamReservationsDirectory } from '../../iam/iam-reservations-directory';
 
 export function contractCurrencyTotals(
   rows: readonly {
@@ -43,33 +41,25 @@ export function contractCurrencyTotals(
 }
 @Injectable()
 export class ContractPriceCorrectionService {
-  constructor(
-    @Inject(DatabaseService) private readonly db: DatabaseService,
-    @Inject(IamReservationsDirectory)
-    private readonly directory: IamReservationsDirectory,
-  ) {}
-  private async authorize(actor: AuthenticatedActor) {
-    const native = await this.directory.canCorrectContractPrice(actor.userId);
-    if (!native && !hasSalesContractSelfService(actor.permissions))
+  constructor(@Inject(DatabaseService) private readonly db: DatabaseService) {}
+  private authorize(actor: AuthenticatedActor) {
+    if (!actor.permissions.includes(financePermissionMatrix['workspace.read']))
       throw new ForbiddenException('مجوز ویرایش قیمت قرارداد وجود ندارد.');
-    return native;
   }
   async form(id: string, actor: AuthenticatedActor) {
-    const native = await this.authorize(actor);
+    this.authorize(actor);
     const row = await this.db.client.salesContract.findFirst({
       where: { id, branchId: { in: actor.branchIds } },
       include: { priceComponents: true },
     });
     if (!row) throw new NotFoundException('قرارداد یافت نشد.');
-    if (!native && !canSelfServeSalesContract(actor, row))
-      throw new ForbiddenException('مجوز ویرایش قیمت قرارداد وجود ندارد.');
     return {
       version: row.version,
       totals: contractCurrencyTotals(row.priceComponents),
     };
   }
   async save(id: string, input: unknown, actor: AuthenticatedActor) {
-    const native = await this.authorize(actor);
+    this.authorize(actor);
     if (!input || typeof input !== 'object') throw new BadRequestException();
     const value = input as {
       expectedVersion: number;
@@ -105,8 +95,6 @@ export class ContractPriceCorrectionService {
         include: { priceComponents: true },
       });
       if (!row) throw new NotFoundException('قرارداد یافت نشد.');
-      if (!native && !canSelfServeSalesContract(actor, row))
-        throw new ForbiddenException('مجوز ویرایش قیمت قرارداد وجود ندارد.');
       if (
         ![
           'CONFIRMED',

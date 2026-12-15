@@ -1,20 +1,33 @@
 'use client';
-import { isOptionalOperationReason } from '@nora/contracts';
+import {
+  financePermissionMatrix,
+  isOptionalOperationReason,
+} from '@nora/contracts';
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { MoneyInput } from '@/components/ui/money-input';
+import { useAccessPermissions } from '@/modules/iam/access-context';
 import { salesApi, SalesApiError } from '../api/client';
-export function ContractPriceCorrection({
-  contractId,
-  onSaved,
-  refreshVersion = 0,
-}: {
+type PriceCorrectionProps = {
   contractId: string;
   onSaved: () => void;
   refreshVersion?: number;
-}) {
+};
+
+export function ContractPriceCorrection(props: PriceCorrectionProps) {
+  const permissions = useAccessPermissions();
+  return permissions?.includes(financePermissionMatrix['workspace.read']) ? (
+    <PriceCorrectionForm {...props} />
+  ) : null;
+}
+
+function PriceCorrectionForm({
+  contractId,
+  onSaved,
+  refreshVersion = 0,
+}: PriceCorrectionProps) {
   const [form, setForm] = useState<{
     version: number;
     totals: { currencyCode: string; amount: string }[];
