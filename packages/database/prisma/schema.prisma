@@ -5981,6 +5981,7 @@ model PackagePricingTourDraft {
   rialConversion              Json?
   selectedRoomKeys            Json?
   roomSaleOverrides           Json?
+  hotelEvent                  Json?
   selectedHotelRateIds        Json?
   priceFields                 Json?
   familyAdults                Int?
@@ -6040,6 +6041,7 @@ model PackagePricingTourPublishedVersion {
   combinationSources          PackagePricingTourCombinationSource[]
   hotelCombinations           Json?
   rialConversion              Json?
+  hotelEvent                  Json?
   selectedHotelRateIds        Json?
   priceFields                 Json?
   familyAdults                Int?

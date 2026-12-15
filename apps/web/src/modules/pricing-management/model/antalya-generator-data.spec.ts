@@ -36,6 +36,7 @@ it('uses the final child fare and half the double hotel sale while counting flig
     id: 'published',
     currencyCode: 'EUR',
     selectedHotelRateIds: ['hotel'],
+    hotelEvent: { kind: 'CHRISTMAS', hotelRateIds: ['hotel'] },
     priceFields: [
       {
         id: 'adult',
@@ -82,6 +83,7 @@ it('uses the final child fare and half the double hotel sale while counting flig
   const result = antalyaGeneratorData(grid, batch, publication);
   expect(result.template).toBe('antalya-niyayesh');
   expect(result.groups).toHaveLength(1);
+  expect(result.groups[0]!.hotels[0]!.eventKind).toBe('CHRISTMAS');
   expect(result.groups[0]!.hotels[0]!.city).toBe('Kemer');
   expect(result.groups[0]!.prices.double!.parts).toEqual(
     expect.arrayContaining([

@@ -143,6 +143,10 @@ The flight capacity workspace offers viewing, edits, capacity holds and activati
 
 Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
 
+## PACKAGE-HOTEL-EVENTS-1215 / PC-A
+
+PC-A completed and released Pricing draft and publication, contracts, Web pricing and poster export, schema and migration 20261215141500 on codex/pc-a-package-events-1215. Pricing accepts optional hotelEvent (CHRISTMAS or HALLOWEEN and selected hotel rate IDs from the active batch). Web reads this optional value and forwards only the event kind per marked hotel to the generator. Draft and publication each store nullable JSON. Older records have no event. No new dependency or change to financial calculations.
+
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.

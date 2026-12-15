@@ -386,7 +386,13 @@ export interface PackageTourDraftAdjustmentV1 {
   value: string;
 }
 
+export interface PackageHotelEventV1 {
+  kind: 'CHRISTMAS' | 'HALLOWEEN';
+  hotelRateIds: readonly string[];
+}
+
 export interface PackageTourDraftSaveV1 {
+  hotelEvent?: PackageHotelEventV1 | null;
   hotelCombinations?: readonly CombinedHotelPackageV1[];
   convertToRial?: boolean;
   selectedRoomKeys?: readonly string[];
@@ -439,6 +445,7 @@ export interface PackageTourPublishedRoomPriceV1 {
 }
 
 export interface PackageTourPublicationV1 {
+  hotelEvent?: PackageHotelEventV1 | null;
   hotelCombinations?: readonly CombinedHotelQuoteV1[];
   rialConversion?: Record<string, string> | null;
   selectedHotelRateIds?: readonly string[];

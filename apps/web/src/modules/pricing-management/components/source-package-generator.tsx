@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-jahan-1215';
+  '/package-generator/index.html?v=rubi-events-1215';
 
 export function SourcePackageGenerator({
   importData,
@@ -81,7 +81,7 @@ export function SourcePackageGenerator({
             type: 'rubi-package-pricing',
             data: {
               ...importData,
-              groups: sortPosterHotels(
+              groups: sortPosterHotels<(typeof importData.groups)[number]>(
                 importData.groups,
                 posterReferences.rates,
               ),

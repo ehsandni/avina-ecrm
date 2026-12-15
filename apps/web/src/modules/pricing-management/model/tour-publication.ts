@@ -50,6 +50,7 @@ function comparable(
   value: Pick<
     PackageTourDraftSaveV1,
     | 'hotelCombinations'
+    | 'hotelEvent'
     | 'convertToRial'
     | 'selectedRoomKeys'
     | 'roomSaleOverrides'
@@ -63,6 +64,9 @@ function comparable(
   return JSON.stringify(
     stable({
       combinations: value.hotelCombinations ?? [],
+      hotelEvent: value.hotelEvent
+        ? [value.hotelEvent.kind, [...value.hotelEvent.hotelRateIds].sort()]
+        : null,
       convertToRial: value.convertToRial ?? false,
       rooms: [...(value.selectedRoomKeys ?? [])].sort(),
       sales: sorted(value.roomSaleOverrides ?? []),
