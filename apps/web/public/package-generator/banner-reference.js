@@ -43,7 +43,8 @@ window.ReferenceBanners=(()=>{
   }
   for(const key of ['agency','airline']){
    if(!logos.has(key))continue;
-   html+=rect('reference-logo',p.logoBoxes[key],m.show[key]?`<img src="${m.logos[key]||p.logos[key]}" alt="لوگوی ${key==='agency'?'آژانس':'ایرلاین'}" style="max-width:${m.scale[key]}%;max-height:${m.scale[key]}%">`:'','',`background:${clean||m.background?'transparent':'linear-gradient(115deg,#f7fcff,#e4f4fc)'};border-radius:12px;`);
+   const scale = key==='agency' && design.startsWith('antalya_') && m.logos[key]==='/brand/jahan-bastan-transparent.png' ? m.scale[key]*1.18 : m.scale[key];
+   html+=rect('reference-logo',p.logoBoxes[key],m.show[key]?`<img src="${m.logos[key]||p.logos[key]}" alt="لوگوی ${key==='agency'?'آژانس':'ایرلاین'}" style="max-width:${scale}%;max-height:${scale}%">`:'','',`background:${clean||m.background?'transparent':'linear-gradient(115deg,#f7fcff,#e4f4fc)'};border-radius:12px;`);
   }
   for(let j=0;j<p.capacity;j++){
    const c=p.cards[j],h=j<count?m.hotels[start+j]:null,[x,y,w,height]=c.frame,local=r=>[r[0]-x,r[1]-y,r[2],r[3]];
@@ -64,7 +65,11 @@ window.ReferenceBanners=(()=>{
    else if(!c.noSamplePhoto)pieces+=rect('reference-hotel-photo reference-photo-empty',local(c.photo),icon('hotel'));
    html+=rect('reference-hotel',c.frame,pieces,`data-banner-hotel="${start+j}" role="button" tabindex="0" aria-label="ویرایش ${esc(h.name)}"`);
   }
-  if(clean&&patches.length){
+  // A relative PNG cannot load inside a data-URL SVG on compact screens.
+  if(clean&&patches.length&&!clean.startsWith('data:')){
+   for(const [x,y,w,h] of patches)html+=rect('reference-clean-overlay',[x,y,w,h],
+    `<img alt="" src="${esc(clean)}" style="position:absolute;left:${-x}px;top:${-y}px;width:${p.width}px;height:${p.height}px;max-width:none">`,'','right:auto;bottom:auto;overflow:hidden;');
+  }else if(clean&&patches.length){
    const mask=patches.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="white"/>`).join('');
    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${p.width}" height="${p.height}"><defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter><mask id="fields" maskUnits="userSpaceOnUse" x="0" y="0" width="${p.width}" height="${p.height}"><g filter="url(#soft)">${mask}</g></mask></defs><image width="${p.width}" height="${p.height}" xlink:href="${clean}" mask="url(#fields)"/></svg>`;
    html+=`<img class="reference-clean-overlay" src="data:image/svg+xml;base64,${btoa(svg)}" alt="لایهٔ زیر متن‌های ویرایش‌شده">`;

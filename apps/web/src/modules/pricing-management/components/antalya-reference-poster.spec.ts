@@ -105,15 +105,13 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   expect(jahan.withCards(cards).height).toBe(1401);
   const zero = { infant: { ...cards.infant, value: '0' } };
   expect(jahan.withCards(zero).height).toBe(1353);
-  expect(jahan.footer(zero, date, schedule)).not.toContain('poster-infant-fare');
+  expect(jahan.footer(zero, date, schedule)).not.toContain(
+    'poster-infant-fare',
+  );
   expect(jahan.footer({}, date, schedule)).not.toContain('niyayeshseir.co');
   expect(jahan.footer(cards, date, schedule)).toMatch(
     /poster-flight.*04:20.*poster-infant-fare.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
-  expect(jahan.withCards(cards).height).toBe(1401);
-  const zero = { infant: { ...cards.infant, value: '0' } };
-  expect(jahan.withCards(zero).height).toBe(1353);
-  expect(jahan.footer(zero, date, schedule)).not.toContain('poster-infant-fare');
   expect(jahan.footer({}, date, schedule)).not.toContain('poster-infant-fare');
 });
 

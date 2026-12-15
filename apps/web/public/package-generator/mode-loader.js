@@ -9,7 +9,7 @@ window.PackageGeneratorModeLoader = (() => {
     'banner-reference-layouts.js?v=mobile-1214',
     'istanbul-banner.js?v=20260928b',
     'banner-reference-backgrounds.js',
-    'banner-reference.js?v=20260928b',
+    'banner-reference.js?v=jahan-1215',
     'visa-assets.js',
     'visa-clean.js',
     'visa.js',
