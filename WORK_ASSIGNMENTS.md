@@ -14433,6 +14433,10 @@ Scope: Add the existing versioned tour departure deletion action to package pric
 
 Scope: Sort package rate cards by per-person double-room purchase price within each currency. Owner authorizes develop merge.
 
+## COMBINED-CURRENCY-1215 / PC-A
+
+Scope: Preserve entered combined hotel rates when changing the currency of a row. Owner authorizes develop merge.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.

@@ -391,6 +391,20 @@ it.each([
         (item) => item.props.children === 'ذخیرهٔ نرخ بستهٔ ترکیبی',
       ),
     ).toBe(true);
+
+    const purchaseCurrency = () =>
+      editor()
+        .filter((node) => node.type === 'label')
+        .map((node) => node.props.children as ReactNode[])
+        .find(
+          (children) => Array.isArray(children) && children[0] === 'ارز خرید',
+        );
+    const select = nodes(purchaseCurrency()?.[1])[0];
+    const change = select?.props.onChange as (event: {
+      target: { value: string };
+    }) => void;
+    change({ target: { value: 'USD' } });
+    expect(nodes(purchaseCurrency()?.[1])[0]?.props.value).toBe('USD');
     expect(editor().some((item) => item.props.value === amount)).toBe(true);
     if (modern) {
       const fields = editor()
