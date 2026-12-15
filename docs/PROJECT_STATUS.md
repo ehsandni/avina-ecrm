@@ -28,6 +28,10 @@ Manual vouchers can store an independent reporting currency per eligible line. T
 
 Manual entry uses the chart currency flag, approved book rate and dated snapshot precision. Debit and credit totals and balances are boxed separately. The reporting currency is the book base currency.
 
+## Registered flight purchase prices (PC-A, 2026-12-15)
+
+The Procurement flight workspace opens a dedicated list of registered prices, with flight dates, payment state, destination, supplier and currency filters. The Excel export follows the filtered list and uses fixed blue headings. Unpaid cost corrections create a versioned revision that the Finance queue reads on refresh.
+
 ## Seat capacity during contract setup (PC-A, 2026-12-14)
 
 The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.

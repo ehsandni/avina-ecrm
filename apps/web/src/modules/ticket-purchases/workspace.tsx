@@ -1,10 +1,15 @@
 'use client';
 import { PurchaseReviewOutcome } from '@/modules/finance/components/purchase-review-outcome';
-import { listActiveCurrencyReferences } from '@/modules/ticket-catalog/api/references';
+import {
+  getActiveCityReference,
+  listActiveCurrencyReferences,
+} from '@/modules/ticket-catalog/api/references';
 import type { Reference } from '@/modules/ticket-catalog/model/catalog';
 import { PurchaseDestination } from './purchase-destination';
 import { PurchaseFxRate } from '@/modules/finance/purchase-fx/purchase-fx';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { useDisplayLanguage } from '@/i18n/locale-context';
+import { downloadFile } from '@/modules/master-data/api/download-file';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from '@/i18n/link';
 import {
@@ -14,6 +19,7 @@ import {
   WalletCards,
   Ticket,
   CheckCircle2,
+  Download,
 } from 'lucide-react';
 import type {
   FinanceTicketCostCommandV1,
@@ -47,15 +53,23 @@ import {
   purchaseWeekdays,
   type TicketPurchaseRow,
 } from './model';
+import {
+  registeredFlightPurchases,
+  createRegisteredFlightPurchasesXlsx,
+} from './registered-purchases';
+
 export function TicketPurchaseWorkspace({
   initialOfferId,
   filters,
   onSaved,
+  registered = false,
 }: {
   initialOfferId?: string | undefined;
   filters?: PurchaseFilters | undefined;
   onSaved?: (() => void) | undefined;
+  registered?: boolean;
 } = {}) {
+  const language = useDisplayLanguage();
   const [items, setItems] = useState<TicketPurchaseInboxItemV1[]>([]),
     [canPrice, setCanPrice] = useState(false),
     [loading, setLoading] = useState(true),
@@ -71,6 +85,7 @@ export function TicketPurchaseWorkspace({
     [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false),
     [priceError, setPriceError] = useState('');
+  const [priceSaved, setPriceSaved] = useState(false);
   const [currencies, setCurrencies] = useState<readonly Reference[]>([]);
   useEffect(() => {
     let live = true;
@@ -88,6 +103,44 @@ export function TicketPurchaseWorkspace({
   const [fxRates, setFxRates] = useState<Record<string, string>>({});
   const [flightFrom, setFlightFrom] = useState('');
   const [flightTo, setFlightTo] = useState('');
+  const [supplierFilter, setSupplierFilter] = useState('');
+  const [currencyFilter, setCurrencyFilter] = useState('');
+  const [destinationFilter, setDestinationFilter] = useState('');
+  const [cityNames, setCityNames] = useState<ReadonlyMap<string, string>>(
+    () => new Map(),
+  );
+  const cityIds = useMemo(
+    () =>
+      JSON.stringify(
+        [
+          ...new Set(
+            items.flatMap((item) =>
+              registered && item.cost && item.currentCapacity?.destinationId
+                ? [item.currentCapacity.destinationId]
+                : [],
+            ),
+          ),
+        ].sort(),
+      ),
+    [items, registered],
+  );
+  useEffect(() => {
+    let active = true;
+    const ids = JSON.parse(cityIds) as string[];
+    Promise.all(
+      ids.map(async (id) => {
+        const city = await getActiveCityReference(id, 'procurement').catch(
+          () => undefined,
+        );
+        return [id, city?.name ?? ''] as const;
+      }),
+    ).then((names) => {
+      if (active) setCityNames(new Map(names));
+    });
+    return () => {
+      active = false;
+    };
+  }, [cityIds]);
   const invalidFlightRange = Boolean(
     flightFrom && flightTo && flightFrom > flightTo,
   );
@@ -136,13 +189,25 @@ export function TicketPurchaseWorkspace({
       window.removeEventListener('focus', refresh);
     };
   }, []);
-  const summary = useMemo(
-    () => purchaseSummary(separateTicketPurchases(items)),
-    [items],
+  const rows = useMemo(
+    () =>
+      separateTicketPurchases(
+        filters ? filterTicketPurchases(items, filters) : items,
+      ),
+    [filters, items],
   );
-  const visible = separateTicketPurchases(
-    filters ? filterTicketPurchases(items, filters) : items,
-  ).filter(
+  const registeredRows = useMemo(
+    () => (registered ? rows.filter((row) => row.cost) : []),
+    [registered, rows],
+  );
+  const filteredRows = registered
+    ? registeredFlightPurchases(registeredRows, {
+        supplier: supplierFilter,
+        currency: currencyFilter,
+        destination: destinationFilter,
+      })
+    : rows;
+  const visible = filteredRows.filter(
     (i) =>
       (!initialOfferId ||
         i.members.some(
@@ -156,12 +221,45 @@ export function TicketPurchaseWorkspace({
         .flatMap((m) => [
           m.request.title,
           m.request.supplierDisplaySnapshot,
+          m.flightGroup?.flightNumber,
           m.flightGroup?.departureDate ?? m.request.serviceDate,
         ])
         .join(' ')
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
+  const summary = purchaseSummary(registered ? visible : items);
+  const supplierOptions = [
+    ...new Set(
+      registeredRows.flatMap((row) =>
+        row.request.supplierDisplaySnapshot
+          ? [row.request.supplierDisplaySnapshot]
+          : [],
+      ),
+    ),
+  ].sort((a, b) => a.localeCompare(b, language));
+  const currencyOptions = [
+    ...new Set(
+      registeredRows.flatMap((row) =>
+        row.cost ? [row.cost.currencyCode] : [],
+      ),
+    ),
+  ].sort();
+  const destinationOptions = [...cityNames]
+    .filter(([, name]) => !!name)
+    .sort(([, a], [, b]) => a.localeCompare(b, language));
+
+  function exportRegisteredPrices() {
+    downloadFile(
+      new Blob(
+        [createRegisteredFlightPurchasesXlsx(visible, cityNames, language)],
+        {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        },
+      ),
+      'registered-flight-purchases.xlsx',
+    );
+  }
   const total =
     pricingMode === 'TOTAL'
       ? ticketPurchaseTotal(seats, '1')
@@ -178,6 +276,7 @@ export function TicketPurchaseWorkspace({
     setUnit(item.cost?.invoiceAmount ?? '');
     setCurrency(item.cost?.currencyCode ?? 'IRR');
     setPriceError('');
+    setPriceSaved(false);
     setUncertain(false);
   }
   async function save() {
@@ -226,6 +325,7 @@ export function TicketPurchaseWorkspace({
       frozen.current = null;
       setSelected(null);
       setUncertain(false);
+      setPriceSaved(true);
       setLoading(true);
       setRevision((v) => v + 1);
       onSaved?.();
@@ -242,44 +342,87 @@ export function TicketPurchaseWorkspace({
     <main className="space-y-6" dir="rtl">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-gradient-to-l from-blue-50 to-background p-6">
         <div>
-          <h1 className="text-2xl font-bold">خرید و تأمین</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            کارتابل خرید پرواز · ثبت قیمت صندلی و پیگیری پرداخت به ایرلاین
-          </p>
+          <h1 className="text-2xl font-bold">
+            {registered ? 'قیمت‌های ثبت‌شده خرید پرواز' : 'خرید و تأمین'}
+          </h1>
+          {!registered && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              کارتابل خرید پرواز · ثبت قیمت صندلی و پیگیری پرداخت به ایرلاین
+            </p>
+          )}
         </div>
-        <Button
-          variant="outline"
-          disabled={loading}
-          onClick={() => {
-            setLoading(true);
-            setRevision((v) => v + 1);
-          }}
-        >
-          <RefreshCw className="size-4" />
-          به‌روزرسانی
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant={registered ? 'outline' : 'primary'}>
+            <Link
+              href={
+                registered
+                  ? '/ticket-purchases?kind=FLIGHT#flight-purchase-inbox'
+                  : '/ticket-purchases?kind=FLIGHT&flightView=registered'
+              }
+            >
+              {registered
+                ? 'بازگشت به خرید پرواز'
+                : 'قیمت‌های ثبت‌شده خرید پرواز'}
+            </Link>
+          </Button>
+          {registered && (
+            <Button
+              onClick={exportRegisteredPrices}
+              disabled={
+                loading ||
+                !!error ||
+                !visible.length ||
+                cityNames.size < (JSON.parse(cityIds) as string[]).length
+              }
+            >
+              <Download className="size-4" />
+              خروجی Excel
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            disabled={loading}
+            onClick={() => {
+              setLoading(true);
+              setRevision((v) => v + 1);
+            }}
+          >
+            <RefreshCw className="size-4" />
+            به‌روزرسانی
+          </Button>
+        </div>
       </header>
-      <section
-        aria-label="داشبورد خرید پرواز"
-        className="grid gap-3 sm:grid-cols-3"
-      >
-        {[
-          [Ticket, 'در انتظار قیمت خرید', summary.unpriced],
-          [WalletCards, 'در انتظار تسویه مالی', summary.pending],
-          [CheckCircle2, 'تسویه‌شده', summary.paid],
-        ].map(([Icon, label, count]) => {
-          const C = Icon as typeof Ticket;
-          return (
-            <div key={String(label)} className="rounded-2xl border bg-card p-5">
-              <C className="mb-3 size-6 text-primary" />
-              <p className="text-sm text-muted-foreground">{String(label)}</p>
-              <strong className="text-3xl">
-                {Number(count).toLocaleString('fa-IR')}
-              </strong>
-            </div>
-          );
-        })}
-      </section>
+      {registered && priceSaved && (
+        <p role="status" className="rounded-xl border bg-card p-3">
+          قیمت خرید ذخیره شد و مبلغ در کارتابل مالی به‌روز شد.
+        </p>
+      )}
+      {!registered && (
+        <section
+          aria-label="داشبورد خرید پرواز"
+          className="grid gap-3 sm:grid-cols-3"
+        >
+          {[
+            [Ticket, 'در انتظار قیمت خرید', summary.unpriced],
+            [WalletCards, 'در انتظار تسویه مالی', summary.pending],
+            [CheckCircle2, 'تسویه‌شده', summary.paid],
+          ].map(([Icon, label, count]) => {
+            const C = Icon as typeof Ticket;
+            return (
+              <div
+                key={String(label)}
+                className="rounded-2xl border bg-card p-5"
+              >
+                <C className="mb-3 size-6 text-primary" />
+                <p className="text-sm text-muted-foreground">{String(label)}</p>
+                <strong className="text-3xl">
+                  {Number(count).toLocaleString('fa-IR')}
+                </strong>
+              </div>
+            );
+          })}
+        </section>
+      )}
       {summary.totals.length > 0 && (
         <section className="flex flex-wrap gap-4 rounded-2xl border p-4">
           {summary.totals.map((t) => (
@@ -314,12 +457,51 @@ export function TicketPurchaseWorkspace({
             onChange={(e) => setStage(e.target.value)}
           >
             <option value="ALL">همه وضعیت‌ها</option>
-            {Object.entries(purchaseStages).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
+            {Object.entries(purchaseStages)
+              .filter(([key]) => !registered || key !== 'UNPRICED')
+              .map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
           </select>
+          {registered &&
+            [
+              {
+                label: 'تأمین‌کننده',
+                value: supplierFilter,
+                setValue: setSupplierFilter,
+                options: supplierOptions.map((name) => [name, name] as const),
+              },
+              {
+                label: 'مقصد',
+                value: destinationFilter,
+                setValue: setDestinationFilter,
+                options: destinationOptions,
+              },
+              {
+                label: 'ارز',
+                value: currencyFilter,
+                setValue: setCurrencyFilter,
+                options: currencyOptions.map((code) => [code, code] as const),
+              },
+            ].map(({ label, value, setValue, options }) => (
+              <label key={label} className="grid min-w-36 gap-1 text-sm">
+                {label}
+                <select
+                  className="min-h-11 max-w-full rounded-xl border bg-background px-3"
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                >
+                  <option value="">همه</option>
+                  {options.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
           <label className="grid min-w-44 gap-1 text-sm">
             از تاریخ پرواز
             <DatePicker
@@ -339,7 +521,14 @@ export function TicketPurchaseWorkspace({
               aria-invalid={invalidFlightRange}
             />
           </label>
-          {(flightFrom || flightTo) && (
+          {(flightFrom ||
+            flightTo ||
+            (registered &&
+              (search ||
+                stage !== 'ALL' ||
+                destinationFilter ||
+                supplierFilter ||
+                currencyFilter))) && (
             <Button
               type="button"
               variant="outline"
@@ -347,9 +536,16 @@ export function TicketPurchaseWorkspace({
               onClick={() => {
                 setFlightFrom('');
                 setFlightTo('');
+                if (registered) {
+                  setSearch('');
+                  setStage('ALL');
+                  setSupplierFilter('');
+                  setCurrencyFilter('');
+                  setDestinationFilter('');
+                }
               }}
             >
-              پاک کردن فیلتر تاریخ پرواز
+              {registered ? 'پاک‌کردن فیلترها' : 'پاک کردن فیلتر تاریخ پرواز'}
             </Button>
           )}
         </div>
@@ -378,9 +574,11 @@ export function TicketPurchaseWorkspace({
                     'هزینه ظرفیت باقی‌مانده / زیان',
                     'تاریخ پرواز',
                     'تأمین‌کننده',
+                    ...(registered ? ['آخرین ثبت قیمت'] : []),
                     'صندلی خرید',
                     'قیمت هر صندلی',
                     'جمع خرید',
+                    ...(registered ? ['پرداخت‌شده'] : []),
                     'مانده پرداخت',
 
                     'وضعیت',
@@ -400,9 +598,15 @@ export function TicketPurchaseWorkspace({
                   >
                     <td className="p-3 font-semibold">{item.request.title}</td>
                     <td className="p-3">
-                      <PurchaseDestination
-                        id={item.currentCapacity?.destinationId}
-                      />
+                      {registered ? (
+                        cityNames.get(
+                          item.currentCapacity?.destinationId ?? '',
+                        ) || '—'
+                      ) : (
+                        <PurchaseDestination
+                          id={item.currentCapacity?.destinationId}
+                        />
+                      )}
                     </td>
                     <td className="p-3">
                       {item.currentCapacity
@@ -468,6 +672,11 @@ export function TicketPurchaseWorkspace({
                       )}
                       {item.request.supplierDisplaySnapshot ?? '—'}
                     </td>
+                    {registered && (
+                      <td className="p-3">
+                        <bdi>{item.cost?.createdAt?.slice(0, 10) ?? '—'}</bdi>
+                      </td>
+                    )}
                     <td className="p-3">
                       {(
                         item.cost?.seatCount ?? item.request.seatCount
@@ -489,6 +698,14 @@ export function TicketPurchaseWorkspace({
                         {currencySymbol(item.cost?.currencyCode ?? '')}
                       </bdi>
                     </td>
+                    {registered && item.cost && (
+                      <td className="p-3">
+                        <bdi>
+                          {formatSalesMoney(item.cost.paidAmount)}{' '}
+                          {currencySymbol(item.cost.currencyCode)}
+                        </bdi>
+                      </td>
+                    )}
                     <td className="p-3">
                       <bdi>
                         {item.cost

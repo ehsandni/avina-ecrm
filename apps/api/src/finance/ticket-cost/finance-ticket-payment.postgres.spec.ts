@@ -242,6 +242,45 @@ describe.skipIf(!enabled)('Finance ticket payment isolated PostgreSQL', () => {
     };
     return { service, request, command, actor };
   }
+  it('projects a revised unpaid amount to the Finance queue and locks changes after payment', async () => {
+    const f = await fixture();
+    const change = {
+      version: 1 as const,
+      operationId: randomUUID(),
+      expectedCostVersion: 1,
+      seatCount: 2,
+      totalCost: '120',
+      currencyCode: 'IRR',
+    };
+    const revised = await f.service.recordCost(f.request.id, change, f.actor);
+    expect(
+      (await f.service.queueStates([f.request.id])).get(f.request.id),
+    ).toMatchObject({
+      costVersion: 2,
+      costRevisionId: revised.id,
+      invoiceAmount: '120',
+      remainingAmount: '120',
+      status: 'READY_FOR_PAYMENT',
+    });
+
+    await f.service.recordPayment(
+      f.request.id,
+      { ...f.command, costRevisionId: revised.id },
+      f.actor,
+    );
+    await expect(
+      f.service.recordCost(
+        f.request.id,
+        {
+          ...change,
+          operationId: randomUUID(),
+          expectedCostVersion: 2,
+          totalCost: '130',
+        },
+        f.actor,
+      ),
+    ).rejects.toThrow('پس از آغاز پرداخت');
+  });
   it('projects only the latest cost and its payment history for each requested purchase', async () => {
     const f = await fixture();
     const unpaid = await fixture('EUR');
