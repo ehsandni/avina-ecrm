@@ -91,6 +91,10 @@ const resources: Record<string, readonly MasterDataResource[]> = {
     'airlines',
     'insurance-plans',
     'currencies',
+    'hotels',
+    'room-types',
+    'meal-services',
+    'brokers',
   ],
   'tour-definition': [...geography, 'airports', 'airlines', 'insurance-plans'],
   'ticket-catalog': [

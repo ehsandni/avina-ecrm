@@ -1,3 +1,4 @@
+import { canSelectForWorkflow } from '../common/workflow-selection.policy';
 import { SettingsRuntimeService } from '../settings/settings-runtime.service';
 import { websiteAirlineDirectory } from './airline-directory';
 import { ContractCompanyScope } from '../sales/contract-company-scope.public';
@@ -602,7 +603,9 @@ export class SiteCommerceService {
     actor: AuthenticatedActor,
     requested?: string,
     permission:
-      'ticket_catalog.manage' | 'master_data.update' = 'ticket_catalog.manage',
+      | 'ticket_catalog.manage'
+      | 'master_data.update'
+      | 'package_pricing.read' = 'ticket_catalog.manage',
   ) {
     if (!actor.permissions.includes(permission)) throw new ForbiddenException();
     if (!['nss', 'jahan-bastan', 'ghestiroo', 'jahan-academy'].includes(site))
@@ -633,9 +636,16 @@ export class SiteCommerceService {
     branch?: string,
     requestedPeriod = '',
   ) {
-    const branchId = this.publicationBranch(site, actor, branch);
     if (!['ticket', 'tour', 'floating-tour'].includes(kind))
       throw new BadRequestException();
+    const packagePreview =
+      kind === 'tour' && canSelectForWorkflow(actor, 'package-management');
+    const branchId = this.publicationBranch(
+      site,
+      actor,
+      branch,
+      packagePreview ? 'package_pricing.read' : 'ticket_catalog.manage',
+    );
     const periodKey = this.publicationPeriod(kind, requestedPeriod);
     const delivery = await this.db.client.websiteCatalogDelivery.findFirst({
       where: { siteCode: site, branchId },

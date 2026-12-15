@@ -880,6 +880,35 @@ describe('website destination management', () => {
     ).rejects.toThrow();
     expect(f.publication.findFirst).not.toHaveBeenCalled();
   });
+  it('lets package workspace users read tour publication state in their branch', async () => {
+    const f = setup();
+    const packageUser = {
+      ...actor,
+      permissions: [
+        'ui.manual.v3',
+        'ui.screen.sales.pricing.management',
+        'package_pricing.read',
+      ] as typeof actor.permissions,
+    };
+    await expect(
+      f.service.publication('nss', 'tour', 'id', packageUser, 'branch-a'),
+    ).resolves.toMatchObject({ data: null });
+    await expect(
+      f.service.publication('nss', 'ticket', 'id', packageUser, 'branch-a'),
+    ).rejects.toThrow();
+    await expect(
+      f.service.publication('nss', 'tour', 'id', packageUser, 'branch-b'),
+    ).rejects.toThrow();
+    await expect(
+      f.service.publish(
+        'nss',
+        'tour',
+        'id',
+        { enabled: true, version: 0, branchId: 'branch-a' },
+        packageUser,
+      ),
+    ).rejects.toThrow();
+  });
   it('rejects unauthorized branches and missing manage permission', async () => {
     const f = setup();
     for (const who of [actor, { ...actor, permissions: [] }])

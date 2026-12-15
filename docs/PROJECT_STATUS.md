@@ -1,3 +1,9 @@
+## Workspace access and internal tools (PC-A, 2026-12-15)
+
+Internal tabs inherit access from their registered workspace. Section queries keep tabs tied to the correct workspace. Explicit screen exclusions and native operation permissions still apply, and delegated access changes are checked against the effective permissions they would grant.
+
+The package workspace includes charter Excel operations, floating pricing, the generator, and branch-scoped tour and reference reads. Sales users with contract creation can choose a legal customer through the contract picker under their Sales access. Package access and the contract picker retain the independent catalog and organization administration boundaries.
+
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
 The inbox now uses one workspace per user, company, book and fiscal period. Two siblings previously shared a React key. Repeated updates could leave old guest panels on screen. The replacement shows one inline selector, with separate guest allocation and gateway payout actions. Guest matching is only offered for the Niyayesh book. Loading, no results, no active bank, read-only and denied access have distinct states. The counters distinguish the current page from all matching open requests.

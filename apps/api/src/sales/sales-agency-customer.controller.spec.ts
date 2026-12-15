@@ -75,6 +75,16 @@ describe('Sales agency buyer HTTP endpoint', () => {
       undefined,
     );
   });
+  it('resolves a legal buyer from the Sales workspace without an agency screen', async () => {
+    actor.permissions = [
+      MANUAL_ACCESS_VERSION,
+      'ui.screen.sales.home',
+      'sales.contracts.read.own',
+      'sales.contracts.create',
+    ];
+    await post().expect(201);
+    expect(detail).toHaveBeenCalledWith('organizations', org);
+  });
   it('rejects invalid IDs and inactive organizations before customer writes', async () => {
     await post('not-a-uuid').expect(400);
     expect(detail).not.toHaveBeenCalled();

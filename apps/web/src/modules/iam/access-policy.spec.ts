@@ -316,7 +316,7 @@ it('requires operational grants even when a managed screen was selected', () => 
   expect(canViewRoute([...screensOnly, 'finance.read'], '/finance')).toBe(true);
 });
 
-it('shows explicitly selected owner-scoped workbench screens without a nonexistent native grant', () => {
+it('shows owner-scoped internal workbench tabs with the workspace grant', () => {
   const permissions = [
     USER_ACCESS_PROFILE_PERMISSION,
     screenPermission('workbench.home'),
@@ -324,5 +324,5 @@ it('shows explicitly selected owner-scoped workbench screens without a nonexiste
   ];
   expect(canViewScreen(permissions, 'workbench.home')).toBe(true);
   expect(canViewRoute(permissions, '/workbench')).toBe(true);
-  expect(canViewScreen(permissions, 'workbench.tab.calendar')).toBe(false);
+  expect(canViewScreen(permissions, 'workbench.tab.calendar')).toBe(true);
 });

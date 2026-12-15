@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   USER_ACCESS_ADMIN_PERMISSION,
+  canViewRoute,
+  canViewScreen,
   PACKAGE_PRICING_PERMISSION_CODES,
   MANUAL_ACCESS_VERSION,
   MANUAL_ACCESS_ROLE_PREFIX,
@@ -37,6 +39,8 @@ describe('administrator screen authority', () => {
     };
     expect(authenticatedPermissionCodes([namedRole])).not.toContain(
       USER_ACCESS_ADMIN_PERMISSION,
+      canViewRoute,
+      canViewScreen,
     );
   });
 });
@@ -210,4 +214,44 @@ it('grants package workspace operations to a package viewer without granting tic
   expect(
     authenticatedPermissionCodes([role(false, 'package_pricing.read')]),
   ).not.toContain('package_pricing.period.manage');
+});
+
+it('makes a package workspace grant usable with no ticket or agency administration', () => {
+  const snapshot = {
+    role: {
+      ...role(true, MANUAL_ACCESS_VERSION, 'ui.screen.sales.pricing').role,
+      code: MANUAL_ACCESS_ROLE_PREFIX + 'workspace',
+    },
+  };
+  const permissions = authenticatedPermissionCodes([snapshot]);
+  expect(permissions).toEqual(
+    expect.arrayContaining([...PACKAGE_PRICING_PERMISSION_CODES]),
+  );
+  for (const route of ['management', 'floating', 'generator'])
+    expect(canViewRoute(permissions, '/sales/pricing/' + route)).toBe(true);
+  for (const route of ['/sales/tours', '/ticket-management', '/organizations'])
+    expect(canViewRoute(permissions, route)).toBe(false);
+  expect(permissions).not.toContain('ticket_catalog.manage');
+  expect(permissions).not.toContain('b2b.agency.read');
+  expect(
+    canViewRoute(
+      [...permissions, 'ui.deny.sales.pricing.floating'],
+      '/sales/pricing/floating',
+    ),
+  ).toBe(false);
+});
+
+it('inherits internal tabs within their own workspace and keeps explicit denies', () => {
+  const permissions = [
+    MANUAL_ACCESS_VERSION,
+    'ui.screen.customers.home',
+    'ui.screen.marketing.campaigns',
+    'ui.deny.customers.tab.audit',
+  ];
+  expect(canViewScreen(permissions, 'customers.tab.contacts')).toBe(true);
+  expect(canViewScreen(permissions, 'customers.tab.audit')).toBe(false);
+  expect(canViewScreen(permissions, 'marketing.campaigns.tab.list')).toBe(true);
+  expect(canViewScreen(permissions, 'marketing.settings.tab.roles')).toBe(
+    false,
+  );
 });
