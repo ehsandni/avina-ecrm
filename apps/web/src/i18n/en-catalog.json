@@ -2,6 +2,7 @@
   "· تاریخ دلخواه در بازه ·": "· Choose dates within range ·",
   "(خروج)": "(check-out)",
   "استفاده از نرخ این بسته": "Use this package rate",
+  "برای این نوبت چند نرخ خرید وجود دارد. ابتدا بسته را انتخاب و پیش‌نویس را ذخیره کنید.": "Multiple purchase rates match this departure. Select a package and save a draft first.",
   "برای تاریخ دلخواه در بازه، نرخ توتال و بازه‌ای به اندازهٔ تعداد شب اقامت یا بیشتر وارد کنید.": "Enter a total stay rate and a validity period covering at least the required number of nights.",
   "برای نرخ با تاریخ دلخواه، تعداد شب باید یکسان باشد و کل سفر در یک بازهٔ اعتبار قرار بگیرد. تاریخ سفر و نرخ‌های خرید را بررسی کنید.": "The trip must match the number of nights and fit within one validity period. Check the travel dates and purchase rates.",
   "برای هر سفری با همین تعداد شب معتبر است. ورود و خروج باید هر دو در یک بازهٔ اعتبار باشند.": "applies to any trip of the same length. Both arrival and departure must fall within one validity period.",
