@@ -1,3 +1,7 @@
+## RESERVATION-OUTPUT-FIT-1215 / PC-A
+
+Active on codex/pc-a-reservation-output-fit-1215 from develop 654c13c7e. PC-A reserves the reservation output models, shared supplier tables, supplier and transfer forms, voucher and ticket preview/print layouts, and their presentation tests. Inspect the remaining reservation exports for collisions. No change to prices, permissions, stored records, dependencies or schema. The user requests verification, merge into develop, and a production rollout.
+
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
 PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.
