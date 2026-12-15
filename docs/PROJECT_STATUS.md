@@ -6,9 +6,11 @@ The Niayesh Antalya banner gives each table row an equal share of the available 
 
 The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
 
-## JAHAN-ANTALYA-1215 / PC-A
+## Sales contract profit columns (PC-A, 2026-12-15)
 
-PC-A releases the package generator, matching tests and missing Instagram translation. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
+The Sales list now includes projected and actual margins by currency after the seller for finance or journal readers within their branches. Ordinary Sales responses omit the fields. Flight-only sales show the same value in both columns once the purchase is known. A tour forecast uses the booked hotel publication including transfers once, even after reservation purchases arrive. A standalone hotel has no published baseline. Insurance uses synchronized plan, age and duration rates. Issued non-test policies can complete an otherwise unpriced insurance service.
+
+The actual column waits for all required purchases. A missing amount is separate from zero and a loss. Dates, mixed currencies, incomplete evidence, branch access and both flight supply paths have targeted regression coverage. No schema change, deployment or business data edits.
 
 ## Finance inbox payment matching (PC-D, 2026-12-15)
 
@@ -17,6 +19,10 @@ The inbox now uses one workspace per user, company, book and fiscal period. Two 
 Gateway settlement reads and decisions verify the selected company, book, period and branch, including account ownership on shared branches. Registration and decisions retain receipt approval, proof, operation ID and version checks. A site receipt with no destination is excluded from settlement where a branch cannot identify one book. No accounts, permissions, historical vouchers or balances were edited.
 
 Local verification covered 96 API checks including isolated PostgreSQL and 26 Web checks. In a browser with synthetic responses the new panels retained one guest region through 100 parent updates. Checked search, company change, forbidden and read-only views, empty accounts and mobile layout. Two payments of 600 and 400 with a net deposit of 980 required a declared fee of 20 if provided. No production writes or migrations. After separate deployment, verify the live company's bank mapping and role with a read-only check.
+
+## JAHAN-ANTALYA-1215 / PC-A
+
+PC-A releases the package generator and matching tests. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
 
 ## Mobile contract and reservation operations (PC-A, 2026-12-14)
 

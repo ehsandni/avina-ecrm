@@ -91,7 +91,9 @@ export function ContractProfitDetails({
                   <small>
                     {cost.source === 'FINANCE_TICKET'
                       ? 'خرید بلیت ثبت‌شده در مالی'
-                      : 'خرید رزرواسیون'}
+                      : cost.source === 'INSURANCE'
+                        ? 'بیمه‌نامه صادرشده'
+                        : 'خرید رزرواسیون'}
                   </small>
                 </div>
                 <span className={styles.costAmount}>

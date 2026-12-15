@@ -6,9 +6,9 @@ Scope covers uniform hotel-table row heights in the Niayesh Antalya poster. User
 
 Scope covers the Niayesh Antalya poster service cells, classic blue date title, and Instagram footer. User authorizes develop merge.
 
-## JAHAN-ANTALYA-1215 / PC-A
+## SALES-LIST-PROFIT-1215 / PC-A
 
-PC-A releases the package generator, matching tests and missing Instagram translation. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
+Implemented the restricted Sales contract list margins on codex/pc-a-sales-list-profit-1215. Includes read projections from Reservations and Pricing, a scoped offer lookup in Finance and regression tests. Sales Web consumes optional per-currency summaries. Ordinary Sales readers retain the existing payload. No migration, permission grants, deployment or business data changes.
 
 ## FINANCE-INBOX-PANELS-1215 / PC-D
 
@@ -33,6 +33,10 @@ The long room names found during review now wrap in reservation operations. PC-A
 The insurance status, RTL count and PDF action in reservation-insurance-documents.tsx and its opt-in test are also ready for integration. Layout verified with populated records across five widths. No issuance behavior changed.
 
 The shared Web Sales and Reservations ticket dialog and A4 preview passed checks with two and eight passengers. PC-A releases this scope for integration with #2174. Printing, numbering, downloads and permissions retain their original logic.
+
+## JAHAN-ANTALYA-1215 / PC-A
+
+PC-A releases the package generator and matching tests. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
 
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
