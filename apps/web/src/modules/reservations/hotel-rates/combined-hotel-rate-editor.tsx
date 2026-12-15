@@ -39,6 +39,12 @@ import {
 } from './combined-rate-pack-picker';
 import { CombinedRoomTypeDialog } from './combined-room-type-dialog';
 import { registerRoomTypeForHotel } from './room-type-registration';
+// Match the supplier sheet, with the optional extra adult after both child rates.
+const priceInputOrder = [
+  ...hotelStayPriceKinds.filter((kind) => kind !== 'EXT ADL'),
+  'EXT ADL',
+] as const;
+
 const blankDestination = { countryId: '', cityId: '', nights: 1 };
 type RateInput = CombinedRateItineraryInputV1['rates'][number];
 type RateRow = RateInput & { key: string; total: string };
@@ -953,7 +959,7 @@ export function CombinedHotelRateEditor({
                     dir="ltr"
                     className="grid grid-cols-2 gap-2 sm:grid-cols-5"
                   >
-                    {hotelStayPriceKinds.map((kind) => (
+                    {priceInputOrder.map((kind) => (
                       <label key={kind} className="grid gap-1 text-sm">
                         {kind}
                         <MoneyInput
