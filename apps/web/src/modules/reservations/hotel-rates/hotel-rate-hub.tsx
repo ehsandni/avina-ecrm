@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, FileSpreadsheet, FolderPen, Plus } from 'lucide-react';
 import { HotelRatePacksWorkspace } from './packs-workspace';
+import type { HotelPackageType } from './hotel-package-type-selector';
 import { HotelRateMode } from './hotel-rate-mode';
 import styles from './hotel-rate-hub.module.css';
 
@@ -37,7 +38,7 @@ export function HotelRateHub() {
   const busy = regularBusy || combinedBusy;
   const [confirmExit, setConfirmExit] = useState(false);
   const [exitPage, setExitPage] = useState(false);
-  const [newPackTotalMode, setNewPackTotalMode] = useState(false);
+  const [packageType, setPackageType] = useState<HotelPackageType>('regular');
   const goBack = () => {
     if (window.history.length > 1) router.back();
     else router.push('/reservations');
@@ -107,23 +108,11 @@ export function HotelRateHub() {
             <HotelRateMode
               disabled={busy}
               onBusyChange={setCombinedBusy}
-              totalControl={
-                <label className="flex items-center gap-2 rounded-xl border bg-surface px-4 py-3 font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={newPackTotalMode}
-                    disabled={busy}
-                    onChange={(event) =>
-                      setNewPackTotalMode(event.target.checked)
-                    }
-                  />
-                  بسته توتال
-                </label>
-              }
+              packageType={{ value: packageType, onChange: setPackageType }}
             >
               <HotelRatePacksWorkspace
                 initialMode="manual"
-                newPackTotalMode={newPackTotalMode}
+                newPackTotalMode={packageType === 'total'}
                 onBusyChange={setBusy}
               />
             </HotelRateMode>
@@ -149,7 +138,7 @@ export function HotelRateHub() {
                 className={styles.card}
                 data-section={id}
                 onClick={() => {
-                  setNewPackTotalMode(false);
+                  setPackageType('regular');
                   setSection(id);
                 }}
               >

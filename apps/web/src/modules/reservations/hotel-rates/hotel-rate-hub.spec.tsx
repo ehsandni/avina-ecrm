@@ -3,6 +3,8 @@ import type { ReactElement, ReactNode } from 'react';
 import type * as ReactModule from 'react';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { HotelRateHub } from './hotel-rate-hub';
+import { HotelRateMode } from './hotel-rate-mode';
+import type { HotelPackageType } from './hotel-package-type-selector';
 import { PackArchivePanel } from './pack-archive-panel';
 import { HotelRatePacksWorkspace } from './packs-workspace';
 
@@ -246,4 +248,45 @@ it('confirms exit in the page and keeps the workflow when cancelled', () => {
   tree = render(HotelRateHub);
   expect(tree.some((n) => n.type === HotelRatePacksWorkspace)).toBe(true);
   expect(tree.some((n) => n.props.role === 'alert')).toBe(false);
+});
+
+it('defaults to the standard package and passes the selected package type to the existing editors', () => {
+  (
+    render(HotelRateHub).find(
+      (node) => node.props['data-section'] === 'manual',
+    )!.props.onClick as () => void
+  )();
+
+  const editor = () => {
+    const tree = render(HotelRateHub);
+    return {
+      selection: tree.find((node) => node.type === HotelRateMode)!.props
+        .packageType as {
+        value: HotelPackageType;
+        onChange: (value: HotelPackageType) => void;
+      },
+      total: tree.find((node) => node.type === HotelRatePacksWorkspace)!.props
+        .newPackTotalMode,
+    };
+  };
+
+  expect(editor()).toMatchObject({
+    selection: { value: 'regular' },
+    total: false,
+  });
+  editor().selection.onChange('total');
+  expect(editor()).toMatchObject({
+    selection: { value: 'total' },
+    total: true,
+  });
+  editor().selection.onChange('combined');
+  expect(editor()).toMatchObject({
+    selection: { value: 'combined' },
+    total: false,
+  });
+  editor().selection.onChange('regular');
+  expect(editor()).toMatchObject({
+    selection: { value: 'regular' },
+    total: false,
+  });
 });
