@@ -1,3 +1,7 @@
+## Niayesh Antalya banner layout (PC-A, 2026-12-15)
+
+The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
+
 ## PACKAGE-CHILD-ADJUST-1215 / PC-A
 
 Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.

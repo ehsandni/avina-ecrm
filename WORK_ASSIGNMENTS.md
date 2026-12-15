@@ -1,3 +1,7 @@
+## NIYAYESH-BANNER-LAYOUT-1215 / PC-A
+
+Scope covers the Niayesh Antalya poster service cells, classic blue date title, and Instagram footer. User authorizes develop merge.
+
 ## PACKAGE-CHILD-ADJUST-1215 / PC-A
 
 PC-A releases the package composition sales toolbar, matching English hint and its regression tests on codex/pc-a-child-adjust-1215. No schema or contract changes.

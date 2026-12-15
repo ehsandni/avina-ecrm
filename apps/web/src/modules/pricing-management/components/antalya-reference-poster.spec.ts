@@ -9,7 +9,11 @@ type Poster = {
   width: number;
   height: number;
   referenceColumns: string[];
-  artworkLayers: (options: { title: boolean; edits: Box[] }) => {
+  artworkLayers: (options: {
+    title: boolean;
+    edits: Box[];
+    data?: boolean;
+  }) => {
     crop: boolean;
     box: Box;
   }[];
@@ -75,7 +79,10 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   expect(niyayesh).toMatch(
     /poster-schedule.*00:05.*04:20.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
+  expect(niyayesh).toContain('niyayeshseir.co');
+  expect(niyayesh).not.toContain('54658');
   const jahan = window.TEMPLATES['antalya-jahan']!;
+  expect(jahan.footer({}, date, schedule)).not.toContain('niyayeshseir.co');
   expect(jahan.footer(cards, date, schedule)).toMatch(
     /poster-flight.*04:20.*poster-infant-fare.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
@@ -98,6 +105,7 @@ it.each([
       [688, 260],
       [885, 1370],
       [555, 1354],
+      [150, 1465],
     ],
   },
   {
@@ -125,7 +133,11 @@ it.each([
     const poster = window.TEMPLATES[key]!;
     expect([poster.width, poster.height]).toEqual(size);
     expect(poster.referenceColumns).toEqual(columns);
-    const layers = poster.artworkLayers({ title: false, edits: [] });
+    const layers = poster.artworkLayers({
+      title: false,
+      edits: [],
+      data: true,
+    });
     expect(layers.every(({ crop }) => crop)).toBe(true);
     const covered = ([px, py]: number[]) =>
       layers.some(

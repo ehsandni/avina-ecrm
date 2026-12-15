@@ -109,7 +109,7 @@
 .package-page:is(.antalya-niyayesh,.antalya-jahan) .title-slot { background: transparent; color: #062b60; text-shadow: none; box-shadow: none; }
 .package-page.antalya-niyayesh .title-slot { font-size: 41px; }
 .package-page.antalya-jahan .title-slot { font-size: 94px; }
-.package-page.antalya-niyayesh .date-slot { font-size: 28px; color: #111; }
+.package-page.antalya-niyayesh .date-slot { font-size: 28px; color: #062b60; }
 .package-page.antalya-niyayesh .duration-slot { font-size: 20px; color: #071c45; }
 .package-page.antalya-jahan .date-slot { background: transparent; color: #fff; font-size: 34px; }
 .poster-money, .poster-stay, .poster-band, .poster-flight, .poster-schedule, .poster-supplements, .poster-infant-fare {
@@ -125,6 +125,24 @@
 .poster-schedule { display: flex; flex-direction: column; justify-content: center; direction: rtl; font-size: 13px; line-height: 1.15; }
 .poster-schedule div { white-space: nowrap; }
 .package-page.antalya-niyayesh .services-slot { font-size: 12px; color: #0a274f; }
+.package-page.antalya-niyayesh .data-table .service .editable {
+  display: block;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.package-page.antalya-niyayesh .poster-instagram {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  color: #062b60;
+  font: 14px/1.1 Tahoma, Arial, sans-serif;
+  white-space: nowrap;
+}
+.poster-instagram bdi { font-weight: 700; }
 .package-page.antalya-jahan .poster-money b { font-size: 32px; }
 .package-page.antalya-jahan .poster-money small { font-size: 19px; }
 .poster-stay, .poster-band, .poster-flight { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 800; }
