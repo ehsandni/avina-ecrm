@@ -7661,5 +7661,6 @@
   "مشاهده تسویه‌ها در این شرکت و دفتر مجاز نیست. شرکت فعال و دسترسی مالی خود را بررسی کنید.": "You cannot view settlements for this company and book. Check your active company and finance access.",
   "مشخصات واریز بانک": "Bank deposit details",
   "واریز بانکی تأیید شد.": "Bank deposit approved.",
-  "یک واریز بانک می‌تواند چند پرداخت درگاه را پوشش دهد. تطبیق آن، دریافت مشتری را دوباره ثبت نمی‌کند.": "A bank deposit can cover several gateway payments. Reconciliation does not record the customer receipt again."
+  "یک واریز بانک می‌تواند چند پرداخت درگاه را پوشش دهد. تطبیق آن، دریافت مشتری را دوباره ثبت نمی‌کند.": "A bank deposit can cover several gateway payments. Reconciliation does not record the customer receipt again.",
+  "اینستاگرام:": "Instagram:"
 }

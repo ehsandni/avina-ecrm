@@ -14,10 +14,6 @@ Implemented the restricted Sales contract list margins on codex/pc-a-sales-list-
 
 Owner-requested Finance inbox fix on codex/pc-d-finance-inbox-panels-1215 from develop 654c13c7e. Completed and released guest and gateway panels, their live workspace integration, scoped gateway settlement service, site receipt selector and tests. Existing Finance and Site ownership retained. The Site selector supports excluding unassigned destinations for shared branches, with the current default for existing callers. No public wire change, schema, dependencies, deployment or business data changes.
 
-## RESERVATION-OUTPUT-FIT-1215 / PC-A
-
-PC-A releases the supplier, transfer, voucher and shared flight ticket layouts, reservation list workbook, built-in REPORT workbook and their tests for integration. The requested rollout is limited to these output changes. No change to airline templates, external policy documents, pricing, permissions, business data, dependencies or schema. The Web and standalone English catalogs also include the missing Instagram label required by the repository translation test.
-
 ## ERP-MOBILE-ROW-ACTIONS-1214 / PC-A
 
 PC-A releases the Web passenger file list, shared travel record layout, Sales passenger correction history, their tests and the internal inbox return link for integration in #2174. Verified with long attachment names, populated notes, multiple changes and protected values. Existing bindings, masking and data handling stay unchanged.
@@ -38,6 +34,10 @@ The insurance status, RTL count and PDF action in reservation-insurance-document
 
 The shared Web Sales and Reservations ticket dialog and A4 preview passed checks with two and eight passengers. PC-A releases this scope for integration with #2174. Printing, numbering, downloads and permissions retain their original logic.
 
+## JAHAN-ANTALYA-1215 / PC-A
+
+PC-A releases the package generator and matching tests. Antalya fills eight absent districts from hotel sites. Jahan posters use the ERP logo and wrap services. The Antalya footer collapses for an absent or zero infant fare. Banner logo overrides remain available. No database or pricing changes.
+
 ## JOURNAL-REPORTING-CURRENCY-1214 / PC-D
 
 Delivered per-line reporting currency with a dated book rate, additive schema and independent valuation. Verified by 75 PostgreSQL accounting tests and 15 web tests. Schema reservation released.
@@ -45,6 +45,10 @@ Delivered per-line reporting currency with a dated book rate, additive schema an
 ## MANUAL-JOURNAL-FX-1214 / PC-D
 
 Delivered the manual journal row editor, chart-controlled currency eligibility, exact amount calculation and two-sided totals. Finance consumes the existing optional rounding policy on accounting rate snapshots. No database changes.
+
+## RESERVATION-OUTPUT-FIT-1215 / PC-A
+
+PC-A releases the supplier, transfer, voucher and shared flight ticket layouts, reservation list workbook, built-in REPORT workbook and their tests for integration. The requested rollout is limited to these output changes. No change to airline templates, external policy documents, pricing, permissions, business data, dependencies or schema.
 
 ## REGISTERED-FLIGHT-PURCHASES-1215 / PC-A
 
@@ -14396,6 +14400,10 @@ Scope: Restrict the contract total correction panel and read/write endpoints to 
 ## REMOVE-TICKET-DELETE-1215 / PC-A
 
 Scope: Remove the delete action from the flight capacity workspace. Owner authorizes develop merge.
+
+## PACKAGE-DEPARTURE-DELETE-1215 / PC-A
+
+Scope: Add the existing versioned tour departure deletion action to package pricing. Owner authorizes develop merge.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 

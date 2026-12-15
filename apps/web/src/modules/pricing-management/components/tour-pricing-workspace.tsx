@@ -44,6 +44,7 @@ import {
   Hotel,
   Plane,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 import Link from '@/i18n/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -80,6 +81,8 @@ import {
   tourPriceFieldValues,
   validateTourPriceFields,
 } from '@nora/contracts';
+import { toursApi } from '@/modules/ticket-catalog/api/tours';
+import { SiteDeleteDialog } from '@/modules/ticket-catalog/components/site-delete-dialog';
 import { TourWorkspace } from '@/modules/ticket-catalog/components/tour-workspace';
 import { listActiveCurrencyReferences } from '@/modules/ticket-catalog/api/references';
 import { SourcePackageGenerator } from './source-package-generator';
@@ -179,6 +182,7 @@ export function TourPricingWorkspace() {
   >([]);
   const [publicationId, setPublicationId] = useState('');
   const [publishReason, setPublishReason] = useState('');
+  const [deletingDeparture, setDeletingDeparture] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [actionFeedback, setActionFeedback] = useState<{
@@ -439,6 +443,44 @@ export function TourPricingWorkspace() {
     tours.filter((item) => item.package.id === tourPackageId),
     tourId,
   );
+
+  const selectedDeparture = departuresForPackage.find(
+    (item) => item.id === tourId,
+  );
+  const canDeleteDeparture =
+    selectedDeparture &&
+    session?.user.permissions.some(
+      (permission) =>
+        permission === 'ticket_catalog.manage' ||
+        permission === 'ticket_catalog.tours.manage',
+    );
+
+  async function deleteDeparture(departure: TourDepartureV1, sites: string[]) {
+    setDeletingDeparture(true);
+    try {
+      await toursApi.setDepartureStatus(
+        departure.id,
+        false,
+        departure.salesVersion ?? 1,
+        departure.branchId,
+        true,
+        sites,
+      );
+      setTours((items) => items.filter((item) => item.id !== departure.id));
+      await selectDeparture('');
+      if (
+        !tours.some(
+          (item) =>
+            item.package.id === departure.package.id &&
+            item.id !== departure.id,
+        )
+      )
+        setTourPackageId('');
+      setNotice('وضعیت بازه به‌روز شد.');
+    } finally {
+      setDeletingDeparture(false);
+    }
+  }
 
   const batch: PackageTourHotelPurchaseBatchV1 | undefined = useMemo(
     () => (grid ? packageTourSelectionBatch(grid, batchId) : undefined),
@@ -925,6 +967,7 @@ export function TourPricingWorkspace() {
               <NativeSearchSelect
                 aria-label="انتخاب تور برای قیمت‌گذاری"
                 className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
+                disabled={deletingDeparture}
                 onChange={(event) => selectTourPackage(event.target.value)}
                 value={tourPackageId}
               >
@@ -936,28 +979,60 @@ export function TourPricingWorkspace() {
                 ))}
               </NativeSearchSelect>
             </label>
-            <label className="grid gap-2 text-sm font-bold">
-              نوبت تور
-              <NativeSearchSelect
-                aria-label="انتخاب نوبت تور برای قیمت‌گذاری"
-                className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
-                disabled={!tourPackageId}
-                onChange={(event) => void selectDeparture(event.target.value)}
-                value={tourId}
-              >
-                <option value="">
-                  {tourPackageId
-                    ? 'انتخاب نوبت تور'
-                    : 'ابتدا تور را انتخاب کنید'}
-                </option>
-                {departuresForPackage.map((tour) => (
-                  <option key={tour.id} value={tour.id}>
-                    {tour.startsOn} تا {tour.endsOn} · {describeDeparture(tour)}{' '}
-                    · ظرفیت {tour.remainingCapacity}
+            <div className="flex items-end gap-2">
+              <label className="grid min-w-0 flex-1 gap-2 text-sm font-bold">
+                نوبت تور
+                <NativeSearchSelect
+                  aria-label="انتخاب نوبت تور برای قیمت‌گذاری"
+                  className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
+                  disabled={!tourPackageId || deletingDeparture}
+                  onChange={(event) => void selectDeparture(event.target.value)}
+                  value={tourId}
+                >
+                  <option value="">
+                    {tourPackageId
+                      ? 'انتخاب نوبت تور'
+                      : 'ابتدا تور را انتخاب کنید'}
                   </option>
-                ))}
-              </NativeSearchSelect>
-            </label>
+                  {departuresForPackage.map((tour) => (
+                    <option key={tour.id} value={tour.id}>
+                      {tour.startsOn} تا {tour.endsOn} ·{' '}
+                      {describeDeparture(tour)} · ظرفیت {tour.remainingCapacity}
+                    </option>
+                  ))}
+                </NativeSearchSelect>
+              </label>
+              {canDeleteDeparture && selectedDeparture && (
+                <SiteDeleteDialog
+                  key={selectedDeparture.id}
+                  trigger={
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      aria-label="حذف بازه"
+                      title="حذف بازه"
+                      className="h-11 shrink-0 text-destructive"
+                      disabled={saving || loadingCosts || deletingDeparture}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </Button>
+                  }
+                  title="حذف بازه"
+                  description="این بازه از انتخاب‌های جدید حذف می‌شود؛ سوابق قراردادها و قیمت‌های قبلی حفظ می‌شوند."
+                  loadSites={() =>
+                    toursApi.deletionSites(
+                      'tour',
+                      selectedDeparture.id,
+                      selectedDeparture.branchId,
+                    )
+                  }
+                  onConfirm={(sites) =>
+                    deleteDeparture(selectedDeparture, sites)
+                  }
+                />
+              )}
+            </div>
             {session &&
               tourPackageId &&
               departuresForPackage.length > 0 &&

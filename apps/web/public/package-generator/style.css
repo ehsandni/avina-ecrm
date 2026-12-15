@@ -154,7 +154,10 @@
 .poster-supplements { direction: rtl; font-size: 11px; }
 .poster-infant-fare { display: flex; justify-content: center; align-items: center; direction: rtl; white-space: nowrap; border: 1.5px solid #0b2153; border-radius: 14px; background: #fff; font-size: 20px; font-weight: bold; }
 .poster-infant-fare b { font-size: 1.15em; }
-.package-page.antalya-jahan .services-slot { background: transparent; display: block; align-content: center; direction: rtl; font-family: 'Vazirmatn Variable', Tahoma, sans-serif; font-size: 19px; line-height: 1.3; font-weight: 750; color: #0b1937; }
+.package-page.antalya-jahan .jahan-agency { transform: scale(1.3); }
+.package-page.antalya-jahan .poster-airline-mark { padding: 1px; }
+.package-page.antalya-jahan .poster-infant-fare { border: none; background: transparent; }
+.package-page.antalya-jahan .services-slot { white-space: normal!important; text-wrap: balance; background: transparent; display: block; align-content: center; direction: rtl; font-family: 'Vazirmatn Variable', Tahoma, sans-serif; font-size: 23px; line-height: 1.2; font-weight: 750; color: #0b1937; }
 .package-page.antalya-jahan .page-stamp { bottom: 23px; }
 
 .package-page.antalya-jahan .duration-slot { background: transparent; color: #091f47; font-size: 32px; }
