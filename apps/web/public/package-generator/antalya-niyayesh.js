@@ -64,11 +64,12 @@
 
   const nMoney = { commission: [112, 1363, 104, 39], adult: [315, 1358, 138, 45], small: [808, 1351, 139, 53] };
   const nSchedule = [480, 1337, 222, 58];
+  const nInstagram = [51, 1425, 166, 62];
   niyayesh.artworkLayers = ({ data, title, edits, header, airlineBox }) => crops(niyayesh, [
     niyayesh.body, niyayesh.date, niyayesh.durationBox,
     [111, 1361, 105, 43], [319, 1358, 125, 44], nMoney.small, nSchedule,
     ...(header ? [niyayesh.headerBox] : []), ...(airlineBox ? [airlineBox] : []),
-    ...(data ? [niyayesh.servicesBox] : []),
+    ...(data ? [niyayesh.servicesBox, nInstagram] : []),
     ...(title ? [niyayesh.titleBox] : []), ...edits.filter(Array.isArray),
   ]);
   niyayesh.captureServices = captureServices;
@@ -80,7 +81,8 @@
       esc(label + ' ' + leg.day) + ' <bdi dir="ltr">' + esc(leg.clock) + '</bdi>');
     const fares = [fareText(cards.infant, 'هزینه نوزاد'), fareText(cards.childFlight, cards.childFlight?.label)].filter(Boolean);
     return Object.entries(nMoney).map(([key, box]) => money(cards, key, box)).join('') +
-      place('poster-schedule', nSchedule, [...lines, ...fares].map((line) => '<div>' + line + '</div>').join(''));
+      place('poster-schedule', nSchedule, [...lines, ...fares].map((line) => '<div>' + line + '</div>').join('')) +
+      place('poster-instagram', nInstagram, '<span lang="fa" dir="rtl">اینستاگرام:</span><bdi dir="ltr">niyayeshseir.co</bdi>');
   };
 
   const jMoney = { adult: [393, 974, 189, 56], small: [607, 974, 202, 56], commission: [844, 974, 195, 56] };

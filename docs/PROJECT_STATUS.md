@@ -1,3 +1,7 @@
+## Niayesh Antalya banner layout (PC-A, 2026-12-15)
+
+The Antalya banner keeps hotel services on one line and displays the classic blue date and Niayesh Instagram handle.
+
 ## Sales contract profit columns (PC-A, 2026-12-15)
 
 The Sales list now includes projected and actual margins by currency after the seller for finance or journal readers within their branches. Ordinary Sales responses omit the fields. Flight-only sales show the same value in both columns once the purchase is known. A tour forecast uses the booked hotel publication including transfers once, even after reservation purchases arrive. A standalone hotel has no published baseline. Insurance uses synchronized plan, age and duration rates. Issued non-test policies can complete an otherwise unpriced insurance service.

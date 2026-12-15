@@ -1,3 +1,7 @@
+## NIYAYESH-BANNER-LAYOUT-1215 / PC-A
+
+Scope covers the Niayesh Antalya poster service cells, classic blue date title, and Instagram footer. User authorizes develop merge.
+
 ## SALES-LIST-PROFIT-1215 / PC-A
 
 Implemented the restricted Sales contract list margins on codex/pc-a-sales-list-profit-1215. Includes read projections from Reservations and Pricing, a scoped offer lookup in Finance and regression tests. Sales Web consumes optional per-currency summaries. Ordinary Sales readers retain the existing payload. No migration, permission grants, deployment or business data changes.
