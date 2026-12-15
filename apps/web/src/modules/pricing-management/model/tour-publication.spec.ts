@@ -6,6 +6,7 @@ import {
 } from '@nora/contracts';
 import {
   initialTourHotelRateIds,
+  salesHotelGrid,
   tourDraftChanged,
   tourPublicationBlockers,
 } from './tour-publication';
@@ -185,4 +186,34 @@ it('defaults to the six-night rate over a four-night rate for the same hotel', (
     ],
   } as unknown as PackageTourCostGridV1;
   expect(initialTourHotelRateIds(grid, 'six', null)).toEqual(['long']);
+});
+
+it('only offers existing nonempty reservation packs for combined sales', () => {
+  const single = { id: 'individual' };
+  const fixed = {
+    id: 'fixed',
+    registeredHotelRates: { rates: [{ id: 'one' }] },
+  };
+  const flexible = { ...fixed, id: 'flex', flexibleNights: 7 };
+  const grid = {
+    tour: { package: { details: { isCombined: true } } },
+    purchaseBatches: [
+      single,
+      fixed,
+      flexible,
+      { id: 'empty', registeredHotelRates: { rates: [] } },
+    ],
+  } as unknown as PackageTourCostGridV1;
+  expect(salesHotelGrid(grid).purchaseBatches).toEqual([fixed, flexible]);
+  expect(
+    salesHotelGrid({
+      ...grid,
+      purchaseBatches: grid.purchaseBatches.slice(0, 1),
+    }).purchaseBatches,
+  ).toEqual([]);
+  const ordinary = {
+    ...grid,
+    tour: { ...grid.tour, package: { ...grid.tour.package, details: null } },
+  } as unknown as PackageTourCostGridV1;
+  expect(salesHotelGrid(ordinary)).toBe(ordinary);
 });
