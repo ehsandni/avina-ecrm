@@ -81,6 +81,7 @@ function fixture(duplicate: boolean, supplyType?: 'API' | 'FLOATING') {
     };
   });
   const tx = {
+    $queryRaw: vi.fn(),
     tourPackage: {
       updateMany: vi.fn(async () => {
         calls.push('lock');

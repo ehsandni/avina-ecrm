@@ -1,3 +1,7 @@
+## Linked flight edits in tour departures (PC-A, 2026-12-15)
+
+Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
+
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
 Hotel-rate creation now presents a single native radio group for standard, combined and total packages. Standard remains selected initially; existing package editors and save guards are reused. Browser preview verified three equal desktop cards, stacked mobile rows and keyboard selection. All 174 hotel-rate and translation tests passed. Local review uses sample data at http://127.0.0.1:3275/; production approval remains pending.

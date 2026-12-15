@@ -1,3 +1,7 @@
+## LINKED-TOUR-TICKET-SYNC-1215 / PC-A
+
+Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.
+
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
 Reserve only the Reservations hotel-rate hub package selector, its styles, focused interaction checks and own status entries. Preview on an isolated localhost port for owner review. Preserve all rate forms, permissions and pricing behavior. No release, dependency, schema or data changes.

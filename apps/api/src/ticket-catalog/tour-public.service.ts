@@ -19,7 +19,7 @@ import type {
   TourPackageInputV1,
   SalesContractCreateRequest,
 } from '@nora/contracts';
-import type { Prisma } from '@nora/database';
+import { Prisma } from '@nora/database';
 import {
   publishedSites,
   removeSitePublication,
@@ -70,6 +70,12 @@ function offerView(row: OfferRow): TicketOfferV1 {
           >,
         }
       : {}),
+    originAirportId: row.originAirportId,
+    destinationAirportId: row.destinationAirportId,
+    aircraftTypeId: row.aircraftTypeId,
+    economyBaggageKg: row.economyBaggageKg?.toString() ?? null,
+    businessBaggageKg: row.businessBaggageKg?.toString() ?? null,
+    manifestTemplateId: row.manifestTemplateId,
     returnMinDays: row.returnMinDays ?? null,
     returnMaxDays: row.returnMaxDays ?? null,
     id: row.id,
@@ -817,6 +823,15 @@ export class TourPublicService {
           throw new BadRequestException(
             'پیش از ثبت نوبت، شهر مبدأ و مقصد تور را تکمیل کنید.',
           );
+        const offerIds = [
+          input.outboundOfferId,
+          ...(input.returnOfferId ? [input.returnOfferId] : []),
+        ];
+        // Serialize a new tour link with revisions of either ticket.
+        await tx.$queryRaw(Prisma.sql`
+          SELECT "id" FROM "TicketPublishedOffer"
+          WHERE "id" IN (${Prisma.join(offerIds.map((id) => Prisma.sql`${id}::uuid`))})
+          ORDER BY "id" FOR UPDATE`);
         const outbound = await tx.ticketPublishedOffer.findFirst({
           where: { id: input.outboundOfferId, branchId, status: 'ACTIVE' },
         });

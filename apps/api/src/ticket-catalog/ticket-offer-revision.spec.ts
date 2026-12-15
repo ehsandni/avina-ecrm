@@ -706,6 +706,36 @@ describe('published ticket revision', () => {
       expect(tx.ticketOfferAudit.create).toHaveBeenCalledOnce();
     },
   );
+  it.each(['tourOutboundDepartures', 'tourReturnDepartures'])(
+    'revises flight details when linked as %s',
+    async (key) => {
+      const { tx, service } = setup({ [key]: [{ id: 'linked' }] });
+      await expect(
+        service.revise(
+          id,
+          {
+            expectedVersion: 1,
+            offer: {
+              ...offer,
+              serviceNumber: 'OTHER',
+              economyBaggageKg: '30',
+              totalCapacity: 45,
+            },
+          },
+          actor,
+        ),
+      ).resolves.toEqual({ data: { id, version: 2 } });
+      expect(tx.ticketPublishedOffer.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            serviceNumber: 'OTHER',
+            economyBaggageKg: '30',
+            totalCapacity: 45,
+          }),
+        }),
+      );
+    },
+  );
   it('rejects a reduction below sold seats plus live holds', async () => {
     const { tx, service } = setup({
       capacityAllocations: [{ quantity: 4 }],
@@ -720,23 +750,20 @@ describe('published ticket revision', () => {
     ).rejects.toThrow('صندلی‌های فروخته‌شده و رزروشده');
     expect(tx.ticketPublishedOffer.update).not.toHaveBeenCalled();
   });
-  it.each(['capacityHolds', 'tourOutboundDepartures', 'tourReturnDepartures'])(
-    'protects existing %s',
-    async (key) => {
-      const { tx, service } = setup({ [key]: [{ id: 'linked', quantity: 3 }] });
-      await expect(
-        service.revise(
-          id,
-          {
-            expectedVersion: 1,
-            offer: { ...offer, totalCapacity: 45, serviceNumber: 'OTHER' },
-          },
-          actor,
-        ),
-      ).rejects.toThrow('تعیین تکلیف');
-      expect(tx.ticketPublishedOffer.update).not.toHaveBeenCalled();
-    },
-  );
+  it.each(['capacityHolds'])('protects existing %s', async (key) => {
+    const { tx, service } = setup({ [key]: [{ id: 'linked', quantity: 3 }] });
+    await expect(
+      service.revise(
+        id,
+        {
+          expectedVersion: 1,
+          offer: { ...offer, totalCapacity: 45, serviceNumber: 'OTHER' },
+        },
+        actor,
+      ),
+    ).rejects.toThrow('تعیین تکلیف');
+    expect(tx.ticketPublishedOffer.update).not.toHaveBeenCalled();
+  });
 });
 
 it('preserves source load identity when an explicit scheduled return date is present', () => {
