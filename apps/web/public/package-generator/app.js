@@ -204,12 +204,19 @@ function makePage(ids,num,total){
  if(total>1)html+=`<div class="page-stamp">${fa(num)} / ${fa(total)}</div>`;page.innerHTML=html+(window.PackageEditor?.overlays()||'');window.PackageEditor?.decorate(page);return page;
 }
 function fitText(page){
- const minSize=profile().minFont||8;
+ const minSize=profile().minFont||8,fixedRows=page.classList.contains('antalya-niyayesh');
+ if(fixedRows){
+  for(const region of page.querySelectorAll('.data-region')){
+   const table=region.querySelector('.data-table');
+   if(table?.rows.length)table.style.setProperty('--poster-row-height',region.clientHeight/table.rows.length+'px');
+  }
+ }
  for(const el of page.querySelectorAll('.data-table [contenteditable]')){
   const region=el.closest('.data-region'),table=region.querySelector('table'),rowCount=table.rows.length||1,tableStyle=getComputedStyle(table),spacing=tableStyle.borderCollapse==='collapse'?0:parseFloat(tableStyle.borderSpacing.split(' ').at(-1)||0),rowHeight=(region.clientHeight-spacing*(rowCount+1))/rowCount;
   let size=Number(el.dataset.editorSize||profile().columnFonts?.[el.closest('td').className]||$('fontSize').value);if(el.closest('.room')&&!el.dataset.editorSize&&!profile().pairedTemplates)size=Math.min(size,12);el.style.fontSize=size+'px';
   const cell=el.closest('td'),style=getComputedStyle(cell),lineRatio=parseFloat(getComputedStyle(el).lineHeight)/size||1.16,note=cell.querySelector('.city-note');
   const available=rowHeight*cell.rowSpan-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)-(note?.offsetHeight||0);
+  if(fixedRows)el.style.maxHeight=Math.max(0,Math.floor(available))+'px';
   size=Math.max(minSize,Math.min(size,Math.floor(available/lineRatio*4)/4));el.style.fontSize=size+'px';
   for(let n=0;n<160&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>available+1)&&size>minSize;n++){size=Math.max(minSize,size-.25);el.style.fontSize=size+'px';}
  }
