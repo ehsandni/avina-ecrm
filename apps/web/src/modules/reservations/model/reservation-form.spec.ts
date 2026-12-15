@@ -83,8 +83,9 @@ it('prepares and renders historical supplier forms with a buyer and aggregate gu
     false,
     'https://example.invalid',
   );
-  expect(html).toContain('SYNTHETIC &amp; BUYER');
-  expect(html).toContain('CONTRACT PARTY');
+  expect(html).toContain(
+    '<td colspan="10" dir="auto">CONTRACT PARTY: SYNTHETIC &amp; BUYER</td>',
+  );
   intake.snapshot.serviceSelections = [
     {
       clientKey: 'legacy',

@@ -186,6 +186,11 @@ it('consolidates room quotations with their own currencies, factors and nights i
   const primary = hotelFormScope(intake, stays[0]!.key);
   const tables = sharedHotelSupplierTables(primary, refs);
   expect(tables).toHaveLength(3);
+  for (const { widths, headers } of tables) {
+    expect(headers[0]).toBe('HOTEL #');
+    expect(widths).toHaveLength(headers.length);
+    expect(widths.reduce((sum, width) => sum + width, 0)).toBe(100);
+  }
   expect(tables[2]!.rows).toContainEqual([
     2,
     '1',
@@ -206,6 +211,11 @@ it('consolidates room quotations with their own currencies, factors and nights i
   );
   for (const html of [preview, pdf]) {
     expect(html.match(/HOTEL INFORMATION/g)).toHaveLength(1);
+    expect(html.match(/<th>HOTEL #<\/th>/g)).toHaveLength(3);
+    for (const { widths } of tables) {
+      const colgroup = widths.map((n) => `<col style="width:${n}%"/>`).join('');
+      expect(html).toContain(`<colgroup>${colgroup}</colgroup>`);
+    }
     expect(html.match(/PURCHASE PRICES/g)).toHaveLength(1);
     expect(html).toContain('400 USD');
     expect(html).toContain('20 EUR');
@@ -285,6 +295,23 @@ it.runIf(process.env.SHARED_SUPPLIER_PDF_SMOKE === '1')(
       pdf,
     );
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    // A header can be intact in the HTML and still split in Chromium's A4 output.
+    const { execFileSync } = await import('node:child_process');
+    const python = process.env.VOUCHER_PDF_PYTHON;
+    const text = python
+      ? execFileSync(
+          python,
+          [
+            '-c',
+            'import io, sys; from pypdf import PdfReader; print("\\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages))',
+          ],
+          { input: pdf, encoding: 'utf8' },
+        )
+      : execFileSync('pdftotext', ['-layout', '-', '-'], {
+          input: pdf,
+          encoding: 'utf8',
+        });
+    expect(text.match(/HOTEL[ \t]+#/g)).toHaveLength(3);
   },
   180_000,
 );

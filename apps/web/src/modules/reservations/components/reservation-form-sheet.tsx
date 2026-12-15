@@ -3,6 +3,7 @@ import { roomChildCounts } from '../model/reservation-form';
 import { reservationDirectionLabel } from '../model/reservation-direction-label';
 import { sharedHotelSupplierTables } from '../model/shared-hotel-supplier-tables';
 import { sharedHotelSupplierScopes } from '../model/shared-hotel-supplier-form';
+import { supplierPassengerWidths } from '../model/supplier-form-layout';
 import { SupplierPriceTable } from './supplier-price-table';
 import { reservationHotelStays } from '@nora/contracts';
 import { VoucherFormSheet } from './voucher-form-sheet';
@@ -342,7 +343,7 @@ export function ReservationFormSheet({
                       title={section.title}
                       note={section.note}
                     />
-                    <table className={styles.table}>
+                    <table className={`${styles.table} ${styles.sharedHotels}`}>
                       <colgroup>
                         {section.widths.map((width, index) => (
                           <col key={index} style={{ width: `${width}%` }} />
@@ -554,14 +555,9 @@ export function ReservationFormSheet({
               />
               <table className={`${styles.table} ${styles.passengers}`}>
                 <colgroup>
-                  <col style={{ width: '6%' }} />
-                  <col style={{ width: voucher ? '56%' : '20%' }} />
-                  <col style={{ width: voucher ? '17%' : '5%' }} />
-                  <col style={{ width: voucher ? '21%' : '7%' }} />
-                  {!voucher &&
-                    Array.from({ length: 6 }, (_, index) => (
-                      <col key={index} />
-                    ))}
+                  {supplierPassengerWidths.map((width, index) => (
+                    <col key={index} style={{ width: `${width}%` }} />
+                  ))}
                 </colgroup>
                 <thead>
                   <tr>

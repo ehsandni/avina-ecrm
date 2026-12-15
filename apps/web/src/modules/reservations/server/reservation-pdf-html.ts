@@ -2,6 +2,10 @@ import { roomChildCounts } from '../model/reservation-form';
 import { reservationDirectionLabel } from '../model/reservation-direction-label';
 import { sharedHotelSupplierTables } from '../model/shared-hotel-supplier-tables';
 import { sharedHotelSupplierScopes } from '../model/shared-hotel-supplier-form';
+import {
+  supplierPassengerWidths,
+  supplierRoomPriceWidths,
+} from '../model/supplier-form-layout';
 import { supplierPriceTableData } from '../model/supplier-form-prices';
 import { voucherPdfHtml } from './voucher-pdf-html';
 import { reservationFormFooterHtml } from '../model/reservation-form-footer';
@@ -72,8 +76,39 @@ export function reservationPdfHtml(
     extra = '',
     different: readonly boolean[] = [],
     widths: readonly number[] = [],
-  ) =>
-    `<table class="table ${extra}">${widths.length ? `<colgroup>${widths.map((width) => `<col style="width:${width}%"/>`).join('')}</colgroup>` : ''}<thead><tr>${heads.map((h) => `<th>${escape(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, rowIndex) => `<tr>${r.map((v, cellIndex) => `<td${different[rowIndex] && ['CHECK-IN', 'CHECK-OUT'].includes(heads[cellIndex] ?? '') ? ' class="differentStay"' : ''} dir="auto">${escape(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    emptyText?: string,
+  ) => {
+    const columns = widths.length
+      ? `<colgroup>${widths.map((width) => `<col style="width:${width}%"/>`).join('')}</colgroup>`
+      : '';
+    const body =
+      rows.length === 0 && emptyText !== undefined
+        ? `<tr><td colspan="${heads.length}" dir="auto">${escape(emptyText)}</td></tr>`
+        : rows
+            .map((row, i) => {
+              const cells = row.map((value, j) => {
+                const changed =
+                  different[i] &&
+                  ['CHECK-IN', 'CHECK-OUT'].includes(heads[j] ?? '');
+                return `<td${changed ? ' class="differentStay"' : ''} dir="auto">${escape(value)}</td>`;
+              });
+              return `<tr>${cells.join('')}</tr>`;
+            })
+            .join('');
+    return `<table class="table ${extra}">${columns}<thead><tr>${heads.map((h) => `<th>${escape(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+  };
+  const priceTable = (source: ReservationFormIntake) => {
+    const { headers, rows } = supplierPriceTableData(source);
+    return table(
+      headers,
+      rows,
+      '',
+      [],
+      headers.length === supplierRoomPriceWidths.length
+        ? supplierRoomPriceWidths
+        : [],
+    );
+  };
   const roomAppendices =
     voucher && (!settings || settings.flags.hotel)
       ? reservationRoomAppendices(data.roomBreakdown)
@@ -127,7 +162,13 @@ export function reservationPdfHtml(
               .map(
                 (section) =>
                   heading(section.code, section.title, section.note) +
-                  table(section.headers, section.rows, '', [], section.widths),
+                  table(
+                    section.headers,
+                    section.rows,
+                    'sharedHotels',
+                    [],
+                    section.widths,
+                  ),
               )
               .join('')
           : (voucher ? [intake] : sharedHotelSupplierScopes(intake))
@@ -183,7 +224,7 @@ export function reservationPdfHtml(
         : ''
     }
     <table class="table"><tbody><tr><th>CHECK-IN</th><td>${escape(data.checkIn)}</td><th>CHECK-OUT</th><td>${escape(data.checkOut)}</td></tr></tbody></table>
-${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? heading('03P', 'PRICES', data.hotel) + table(supplierPriceTableData(hotelIntake).headers, supplierPriceTableData(hotelIntake).rows) : ''}`;
+${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? heading('03P', 'PRICES', data.hotel) + priceTable(hotelIntake) : ''}`;
               })
               .join('')
     }
@@ -223,21 +264,15 @@ ${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? heading('03P', 'PRI
           ? ['CHECK-IN', 'CHECK-OUT']
           : []),
       ],
-      rows.length
-        ? rows
-        : [
-            [
-              data.contractPartyName ? 'CONTRACT PARTY' : '-',
-              data.contractPartyName || '-',
-              '-',
-              '-',
-              ...Array(6).fill('-'),
-            ],
-          ],
+      rows,
       'passengers',
       people.map((p) => p.differentStay === true),
+      supplierPassengerWidths,
+      data.contractPartyName
+        ? `CONTRACT PARTY: ${data.contractPartyName}`
+        : '-',
     )}
-    ${!voucher && sharedHotelSupplierScopes(intake).length < 2 ? heading('06', 'PRICES', 'Supplier quotation') + table(supplierPriceTableData(intake).headers, supplierPriceTableData(intake).rows) : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '<section style="break-inside:avoid">' : ''}${heading(voucher ? '06' : '07', 'NOTICE', 'Notes & confirmation')}<div class="notice"><span>SPECIAL REQUESTS / REMARKS</span><p dir="auto">${escape(data.notes) || '&nbsp;'}</p><div></div></div>${voucher ? '<div class="stamp"><strong>STAMP</strong></div>' : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '</section>' : ''}
+    ${!voucher && sharedHotelSupplierScopes(intake).length < 2 ? heading('06', 'PRICES', 'Supplier quotation') + priceTable(intake) : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '<section style="break-inside:avoid">' : ''}${heading(voucher ? '06' : '07', 'NOTICE', 'Notes & confirmation')}<div class="notice"><span>SPECIAL REQUESTS / REMARKS</span><p dir="auto">${escape(data.notes) || '&nbsp;'}</p><div></div></div>${voucher ? '<div class="stamp"><strong>STAMP</strong></div>' : ''}${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? '</section>' : ''}
     <footer class="footer"><div data-reservation-footer>${reservationFormFooterHtml(intake.id, origin, intake.workflow.branding?.companyCode, data.brand, publicDocumentUrl)}</div><div><span></span></div>${voucher ? `<b>${index + 1} / ${pageCount}</b>` : ''}</footer></article>`;
     })
     .join('');
@@ -270,5 +305,5 @@ ${!voucher && sharedHotelSupplierScopes(intake).length > 1 ? heading('03P', 'PRI
   const content = voucher
     ? sheets
     : sheets.replace(/<footer class="footer">[\s\S]*?<\/footer>/g, '');
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><title>${escape(data.request)}</title><style>${css}\n@page{size:A4;margin:0}html,body{margin:0;padding:0}.page{margin:0;break-after:page}.page:last-child{break-after:auto}.passengers th:nth-child(2){width:${voucher ? '56%' : '20%'}}${voucher ? '' : '@page reservationSupplier{size:A4;margin:8.5mm;@bottom-right{content:counter(page) " / " counter(pages);font:8pt Arial}}[data-supplier-form]{page:reservationSupplier}@media print{[data-supplier-form] .page{padding:0;min-height:0;width:auto;break-after:auto}[data-supplier-form] .footer{position:fixed;height:26mm;display:block;bottom:0;left:0;right:0;margin:0;padding-top:2mm;font:9px Arial;break-inside:auto;z-index:10;background:white}.pagination{width:100%;border-collapse:collapse}.pagination>tbody>tr>td{padding:0}.pagination>tfoot{display:table-footer-group}.pagination>tbody>tr{break-inside:auto}.pagination>tfoot tr{break-inside:avoid}.pagination>tfoot td{height:30mm;padding:0}[data-supplier-form] .footer>[data-reservation-footer]{position:absolute;top:2mm;left:0;right:0;height:24mm;display:block}[data-supplier-form] [data-reservation-contact]{position:absolute;top:4mm;left:0;line-height:1.3;display:block}[data-supplier-form] [data-reservation-qr]{position:absolute;top:0;right:0}}'}</style></head><body${voucher ? '' : ' data-supplier-form'}>${voucher ? content + appendices : `<table class="pagination"><tbody><tr><td>${content}</td></tr></tbody><tfoot><tr><td>&nbsp;</td></tr></tfoot></table>${supplierFooter}`}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><title>${escape(data.request)}</title><style>${css}\n@page{size:A4;margin:0}html,body{margin:0;padding:0}.page{margin:0;break-after:page}.page:last-child{break-after:auto}${voucher ? '' : '@page reservationSupplier{size:A4;margin:8.5mm;@bottom-right{content:counter(page) " / " counter(pages);font:8pt Arial}}[data-supplier-form]{page:reservationSupplier}@media print{[data-supplier-form] .page{padding:0;min-height:0;width:auto;break-after:auto}[data-supplier-form] .footer{position:fixed;height:26mm;display:block;bottom:0;left:0;right:0;margin:0;padding-top:2mm;font:9px Arial;break-inside:auto;z-index:10;background:white}.pagination{width:100%;border-collapse:collapse}.pagination>tbody>tr>td{padding:0}.pagination>tfoot{display:table-footer-group}.pagination>tbody>tr{break-inside:auto}.pagination>tfoot tr{break-inside:avoid}.pagination>tfoot td{height:30mm;padding:0}[data-supplier-form] .footer>[data-reservation-footer]{position:absolute;top:2mm;left:0;right:0;height:24mm;display:block}[data-supplier-form] [data-reservation-contact]{position:absolute;top:4mm;left:0;line-height:1.3;display:block}[data-supplier-form] [data-reservation-qr]{position:absolute;top:0;right:0}}'}</style></head><body${voucher ? '' : ' data-supplier-form'}>${voucher ? content + appendices : `<table class="pagination"><tbody><tr><td>${content}</td></tr></tbody><tfoot><tr><td>&nbsp;</td></tr></tfoot></table>${supplierFooter}`}</body></html>`;
 }
