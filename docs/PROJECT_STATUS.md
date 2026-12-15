@@ -54,6 +54,10 @@ The Procurement flight workspace opens a dedicated list of registered prices, wi
 
 The first Sales contract step checks remaining seats for the selected flights as the passenger count changes. Adults and children use seats. The form keeps the selected flights visible when their capacity is insufficient, and final confirmation still allocates seats atomically.
 
+## PACKAGE-CHILD-ADJUST-1215 / PC-A
+
+Child-with-bed bulk pricing supports an optional adult share before a fixed or percentage increase or decrease. Direct sale entry stays independent. No data migration.
+
 ## Atomic sales contract submission (PC-A, 2026-12-14)
 
 The new contract form commits the contract, number, flight allocation and reservation request together. After a capacity rejection, sellers can choose another flight and retry. The draft and confirm endpoints remain available for existing workflows.
