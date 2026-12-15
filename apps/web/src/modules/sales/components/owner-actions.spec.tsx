@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import type * as Access from '@/modules/iam/access-context';
+let permissions: string[] = ['sales.contracts.create'];
 vi.mock('@/modules/iam/access-context', async (original) => ({
   ...(await original<typeof Access>()),
-  useAccessPermissions: () => ['sales.contracts.create'],
+  useAccessPermissions: () => permissions,
   useAccessActor: () => ({
     userId: 'owner',
     branchIds: ['branch'],
@@ -12,7 +13,19 @@ vi.mock('@/modules/iam/access-context', async (original) => ({
   useRouteAccess: () => () => true,
 }));
 import { ContractOutputButton } from './contract-output';
+import { ContractPriceCorrection } from './contract-price-correction';
 import { PassengerCorrectionButton } from './passenger-correction';
+it('mounts the total correction form only with Finance workspace access', () => {
+  const props = { contractId: 'synthetic', onSaved: () => undefined };
+  expect(ContractPriceCorrection(props)).toBeNull();
+  permissions = ['finance.read'];
+  try {
+    expect(ContractPriceCorrection(props)).not.toBeNull();
+  } finally {
+    permissions = ['sales.contracts.create'];
+  }
+});
+
 it('exposes contract output and amendment to a creator without separate action grants', () => {
   const output = renderToStaticMarkup(
     <ContractOutputButton contractId="synthetic" />,

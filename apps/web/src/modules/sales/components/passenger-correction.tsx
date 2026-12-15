@@ -1,5 +1,8 @@
 'use client';
-import { canSelfServeSalesContract } from '@nora/contracts';
+import {
+  canSelfServeSalesContract,
+  financePermissionMatrix,
+} from '@nora/contracts';
 import { ContractPriceCorrection } from './contract-price-correction';
 import { PassengerCompletion } from './passenger-completion';
 import { useEffect, useRef, useState } from 'react';
@@ -278,20 +281,23 @@ export function PassengerCorrectionButton({
   const selfService = Boolean(
     actor && canSelfServeSalesContract(actor, { ownerUserId, branchId }),
   );
+  const canCorrectPassengers =
+    selfService ||
+    permissions?.some(
+      (p) =>
+        p === 'sales.contracts.update.branch' ||
+        p === 'sales.contracts.update.own',
+    );
+  const canCorrectPrice = permissions?.includes(
+    financePermissionMatrix['workspace.read'],
+  );
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   if (
     !['CONFIRMED', 'SENT_TO_RESERVATIONS', 'IN_PROGRESS', 'COMPLETED'].includes(
       status,
     ) ||
-    (!selfService &&
-      !permissions?.some(
-        (p) =>
-          p === 'sales.contracts.update.branch' ||
-          p === 'sales.contracts.update.own' ||
-          p === 'finance.read' ||
-          p === 'sales.contracts.read.all',
-      ))
+    (!canCorrectPassengers && !canCorrectPrice)
   )
     return null;
   return (
@@ -316,13 +322,7 @@ export function PassengerCorrectionButton({
           className="max-h-[90vh] max-w-4xl overflow-y-auto"
         >
           <DialogTitle>اصلاح مشخصات مسافران قرارداد</DialogTitle>
-          {open &&
-          !selfService &&
-          !permissions?.some(
-            (p) =>
-              p === 'sales.contracts.update.branch' ||
-              p === 'sales.contracts.update.own',
-          ) ? (
+          {open && !canCorrectPassengers ? (
             <ContractPriceCorrection
               contractId={contractId}
               onSaved={onSaved}
