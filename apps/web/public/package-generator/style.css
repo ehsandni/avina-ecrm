@@ -99,7 +99,9 @@
 .package-page:is(.antalya-niyayesh,.antalya-jahan) .data-table { border-collapse: collapse; }
 .package-page:is(.antalya-niyayesh,.antalya-jahan) .data-table td { border-radius: 0; color: #080808; padding: 0 7px; }
 .package-page:is(.antalya-niyayesh,.antalya-jahan) .data-table .editable { background: transparent; }
+.package-page.antalya-niyayesh .data-table tr { height: var(--poster-row-height); }
 .package-page.antalya-niyayesh .data-table td { background: #fff; }
+.package-page.antalya-niyayesh .data-table [contenteditable] { min-height: 0; overflow: hidden; }
 .package-page.antalya-niyayesh .data-table tr:nth-child(even) td { background: #e7e7e7; border-right: 1px solid #fff; }
 .package-page.antalya-niyayesh .data-table .hotel { font-weight: 500; }
 .package-page.antalya-jahan .data-table td { background: #fff; border-right: 1px solid #abbbce; font-weight: 800; }
