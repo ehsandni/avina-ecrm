@@ -100,7 +100,7 @@ function columnName(index: number) {
   return name;
 }
 
-type XlsxOptions = { layout?: 'hotel-rates' };
+type XlsxOptions = { layout?: 'hotel-rates' | 'flight-purchases' };
 export const hotelRateColumnColors = [
   ['1D4ED8', 'EFF6FF'],
   ['0F766E', 'F0FDFA'],
@@ -111,12 +111,12 @@ export const hotelRateColumnColors = [
   ['15803D', 'F0FDF4'],
   ['0E7490', 'ECFEFF'],
 ] as const;
-function hotelStylesXml() {
+function stylesXml(columnColors: readonly (readonly [string, string])[]) {
   const fills = [
     '<fill><patternFill patternType="none"/></fill>',
     '<fill><patternFill patternType="gray125"/></fill>',
     ...[1, 0].flatMap((shade) =>
-      hotelRateColumnColors.map(
+      columnColors.map(
         (colors) =>
           `<fill><patternFill patternType="solid"><fgColor rgb="FF${colors[shade]!}"/><bgColor indexed="64"/></patternFill></fill>`,
       ),
@@ -125,9 +125,9 @@ function hotelStylesXml() {
   const xfs = [
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
     ...[0, 1].flatMap((header) =>
-      hotelRateColumnColors.map(
+      columnColors.map(
         (_, index) =>
-          `<xf numFmtId="0" fontId="${header}" fillId="${2 + header * 8 + index}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" readingOrder="1"${header ? ' wrapText="1"' : ''}/></xf>`,
+          `<xf numFmtId="0" fontId="${header}" fillId="${2 + header * columnColors.length + index}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center"${columnColors.length > 1 ? ' readingOrder="1"' : ''}${header ? ' wrapText="1"' : ''}/></xf>`,
       ),
     ),
   ];
@@ -138,6 +138,7 @@ function worksheetXml(
   options: XlsxOptions,
 ) {
   const hotel = options.layout === 'hotel-rates';
+  const flights = options.layout === 'flight-purchases';
   const displayRows =
     hotel && rows.length === 1
       ? [...rows, ...Array.from({ length: 30 }, () => rows[0]!.map(() => ''))]
@@ -145,10 +146,10 @@ function worksheetXml(
   const body = displayRows
     .map(
       (row, rowIndex) =>
-        `<row r="${rowIndex + 1}"${hotel ? ` ht="${rowIndex === 0 ? 32 : 22}" customHeight="1"` : ''}>${row
+        `<row r="${rowIndex + 1}"${hotel || flights ? ` ht="${rowIndex === 0 ? 32 : 22}" customHeight="1"` : ''}>${row
           .map(
             (value, columnIndex) =>
-              `<c r="${columnName(columnIndex)}${rowIndex + 1}"${hotel ? ` s="${1 + (columnIndex % 8) + (rowIndex === 0 ? 8 : 0)}"` : ''} t="inlineStr"><is><t>${escapeXml(rowIndex === 0 && !hotel ? translateUiText(value, browserDisplayLanguage()) : value)}</t></is></c>`,
+              `<c r="${columnName(columnIndex)}${rowIndex + 1}"${hotel ? ` s="${1 + (columnIndex % 8) + (rowIndex === 0 ? 8 : 0)}"` : flights && rowIndex === 0 ? ' s="2"' : ''} t="inlineStr"><is><t>${escapeXml(rowIndex === 0 && !hotel ? translateUiText(value, browserDisplayLanguage()) : value)}</t></is></c>`,
           )
           .join('')}</row>`,
     )
@@ -169,11 +170,16 @@ export function createReservationXlsx(
   rows: readonly (readonly string[])[],
   options: XlsxOptions = {},
 ) {
-  const hotel = options.layout === 'hotel-rates';
+  const columnColors =
+    options.layout === 'hotel-rates'
+      ? hotelRateColumnColors
+      : options.layout === 'flight-purchases'
+        ? [hotelRateColumnColors[0]]
+        : undefined;
   return zipStored([
     {
       name: '[Content_Types].xml',
-      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${hotel ? '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' : ''}</Types>`,
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${columnColors ? '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' : ''}</Types>`,
     },
     {
       name: '_rels/.rels',
@@ -187,9 +193,11 @@ export function createReservationXlsx(
     },
     {
       name: 'xl/_rels/workbook.xml.rels',
-      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>${hotel ? '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' : ''}</Relationships>`,
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>${columnColors ? '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' : ''}</Relationships>`,
     },
     { name: 'xl/worksheets/sheet1.xml', content: worksheetXml(rows, options) },
-    ...(hotel ? [{ name: 'xl/styles.xml', content: hotelStylesXml() }] : []),
+    ...(columnColors
+      ? [{ name: 'xl/styles.xml', content: stylesXml(columnColors) }]
+      : []),
   ]);
 }
