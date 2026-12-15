@@ -7,6 +7,8 @@ export const contractHeadings = {
   number: 'شماره',
   customer: 'مشتری',
   seller: 'فروشنده',
+  forecast: 'پیش‌بینی سود',
+  actual: 'سود',
   phone: 'شماره تلفن مشتری',
   route: 'مسیر',
   created: 'تاریخ بستن قرارداد',
@@ -20,6 +22,12 @@ export const contractHeadings = {
   updated: 'آخرین تغییر',
   actions: 'عملیات',
 } as const;
+
+export function visibleContractHeadings(showProfit: boolean) {
+  return Object.entries(contractHeadings)
+    .filter(([key]) => showProfit || (key !== 'forecast' && key !== 'actual'))
+    .map(([, heading]) => heading);
+}
 
 export function ContractCell({
   column,
