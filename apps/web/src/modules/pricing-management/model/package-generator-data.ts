@@ -168,6 +168,9 @@ export function packageGeneratorData(
         hotels: [
           {
             hotel: row.hotelName,
+            ...(publication.hotelEvent?.hotelRateIds.includes(row.id)
+              ? { eventKind: publication.hotelEvent.kind }
+              : {}),
             room: types,
             service: boards,
             ...(template === 'kuala-niyayesh' && row.starRating
@@ -190,7 +193,12 @@ function compositionGeneratorData(
   const groups = new Map<
     string,
     {
-      hotels: { hotel: string; room: string; service: string }[];
+      hotels: {
+        hotel: string;
+        eventKind?: 'CHRISTMAS' | 'HALLOWEEN';
+        room: string;
+        service: string;
+      }[];
       prices: Record<
         string,
         { parts: { amount: string; currencyCode: string }[] }
@@ -214,6 +222,9 @@ function compositionGeneratorData(
         hotels: [
           {
             hotel: row.hotelName,
+            ...(publication.hotelEvent?.hotelRateIds.includes(row.id)
+              ? { eventKind: publication.hotelEvent.kind }
+              : {}),
             room: price.roomTypeName ?? '',
             service: roomService(row, price),
           },

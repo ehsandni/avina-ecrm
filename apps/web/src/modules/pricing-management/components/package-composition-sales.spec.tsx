@@ -25,6 +25,7 @@ vi.mock('react', async (original) => ({
     ];
   },
 }));
+let hotelEvent: Parameters<typeof PackageCompositionSales>[0]['hotelEvent'];
 let overrides: PackageRoomSaleOverrideV1[] = [];
 let selectedRoomKeys: string[] = [];
 const rows: PackageSaleRow[] = ['a', 'b'].map((id) => ({
@@ -117,6 +118,10 @@ function render() {
   hooks.index = 0;
   return nodes(
     PackageCompositionSales({
+      hotelEvent: hotelEvent ?? null,
+      onEventChange: (value) => {
+        hotelEvent = value;
+      },
       selectedRoomKeys,
       onSelect: (value) => {
         selectedRoomKeys = value;
@@ -174,6 +179,7 @@ function input(label: string, value: string) {
   (node.props.onChange as (e: unknown) => void)({ target: { value } });
 }
 beforeEach(() => {
+  hotelEvent = null;
   hooks.states = [];
   overrides = [];
   selectedRoomKeys = rows.flatMap((r) =>
@@ -492,4 +498,21 @@ it('labels a multi-child room total explicitly instead of presenting it as one p
   expect(
     tree.filter((node) => node.props.children === 'جمع این ترکیب'),
   ).toHaveLength(2);
+});
+
+it('adjusts only marked hotels and tracks removal in the event group', () => {
+  hotelEvent = { kind: 'CHRISTMAS', hotelRateIds: [] };
+  const toggle = (checked: boolean) => {
+    const node = render().find((n) => n.props['aria-label'] === 'ایونتی a')!;
+    (node.props.onChange as (e: unknown) => void)({ target: { checked } });
+  };
+  toggle(true);
+  input('انتخاب بر اساس ترکیب', 'ایونتی‌ها');
+  input('مقدار تغییر قیمت فروش', '10');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(overrides.map((r) => [r.hotelRateId, r.amount])).toEqual([
+    ['a', '220.00'],
+  ]);
+  toggle(false);
+  expect(selectedRoomKeys).toEqual([]);
 });

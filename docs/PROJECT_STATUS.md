@@ -1,3 +1,6 @@
+## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
+
+Hotel-rate creation now presents a single native radio group for standard, combined and total packages. Standard remains selected initially; existing package editors and save guards are reused. Browser preview verified three equal desktop cards, stacked mobile rows and keyboard selection. All 174 hotel-rate and translation tests passed. Local review uses sample data at http://127.0.0.1:3275/; production approval remains pending.
 ## Hotel purchase validity windows (PC-A, 2026-12-15)
 
 Reservations offers «تاریخ دلخواه در بازه» for per-person total and combined purchases. One or more windows can cover departures of the specified length. Both ticket dates must fit one window, including checkout on the final day. Combined purchases use the sum of destination nights. Sales selects one matching source and quotes the actual stay once. Existing rates retain their prior rules. Apply the additive 20261215094500_flexible_hotel_stays migration before the new API. Local checks used temporary PostgreSQL tables and focused API, contracts and Web tests. No production changes.
@@ -140,9 +143,9 @@ The flight capacity workspace offers viewing, edits, capacity holds and activati
 
 Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
 
-## Double-room purchase order (PC-A, 2026-12-15)
+## PACKAGE-HOTEL-EVENTS-1215 / PC-A
 
-Package pricing cards are ordered by per-person double-room hotel purchase prices within each currency. Cards without a double rate follow priced cards.
+PC-A completed and released Pricing draft and publication, contracts, Web pricing and poster export, schema and migration 20261215141500 on codex/pc-a-package-events-1215. Pricing accepts optional hotelEvent (CHRISTMAS or HALLOWEEN and selected hotel rate IDs from the active batch). Web reads this optional value and forwards only the event kind per marked hotel to the generator. Draft and publication each store nullable JSON. Older records have no event. No new dependency or change to financial calculations.
 
 ## Service status page (PC-A, 2026-12-14)
 
@@ -11546,6 +11549,10 @@ Successful single and multi-range hotel rate saves show their confirmation below
 ## CONTRACT-PACKAGE-PASSENGER-1214 - PC-A
 
 Sales snapshots verified published package fares by passenger and currency, keeping the final agreement total separately. Unknown old splits are not displayed as first-passenger prices. Tour selection resets stale transfer assignments, and output regressions cover selected transfers, city tour, guide, visa and insurance.
+
+## Double-room purchase order (PC-A, 2026-12-15)
+
+Package pricing cards are ordered by per-person double-room hotel purchase prices within each currency. Cards without a double rate follow priced cards.
 
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 

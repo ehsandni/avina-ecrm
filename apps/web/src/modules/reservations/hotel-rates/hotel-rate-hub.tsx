@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, FileSpreadsheet, FolderPen, Plus } from 'lucide-react';
 import { HotelRatePacksWorkspace } from './packs-workspace';
+import type { HotelPackageType } from './hotel-package-type-selector';
 import { HotelRateMode } from './hotel-rate-mode';
 import styles from './hotel-rate-hub.module.css';
 
@@ -37,7 +38,10 @@ export function HotelRateHub() {
   const busy = regularBusy || combinedBusy;
   const [confirmExit, setConfirmExit] = useState(false);
   const [exitPage, setExitPage] = useState(false);
-  const [newPackTotalMode, setNewPackTotalMode] = useState(false);
+  const [packageMode, setPackageMode] = useState<{
+    selected: HotelPackageType;
+    totalDraft: boolean;
+  }>({ selected: 'regular', totalDraft: false });
   const goBack = () => {
     if (window.history.length > 1) router.back();
     else router.push('/reservations');
@@ -107,23 +111,21 @@ export function HotelRateHub() {
             <HotelRateMode
               disabled={busy}
               onBusyChange={setCombinedBusy}
-              totalControl={
-                <label className="flex items-center gap-2 rounded-xl border bg-surface px-4 py-3 font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={newPackTotalMode}
-                    disabled={busy}
-                    onChange={(event) =>
-                      setNewPackTotalMode(event.target.checked)
-                    }
-                  />
-                  بسته توتال
-                </label>
-              }
+              packageType={{
+                value: packageMode.selected,
+                onChange: (selected) =>
+                  setPackageMode((previous) => ({
+                    selected,
+                    totalDraft:
+                      selected === 'combined'
+                        ? previous.totalDraft
+                        : selected === 'total',
+                  })),
+              }}
             >
               <HotelRatePacksWorkspace
                 initialMode="manual"
-                newPackTotalMode={newPackTotalMode}
+                newPackTotalMode={packageMode.totalDraft}
                 onBusyChange={setBusy}
               />
             </HotelRateMode>
@@ -149,7 +151,7 @@ export function HotelRateHub() {
                 className={styles.card}
                 data-section={id}
                 onClick={() => {
-                  setNewPackTotalMode(false);
+                  setPackageMode({ selected: 'regular', totalDraft: false });
                   setSection(id);
                 }}
               >

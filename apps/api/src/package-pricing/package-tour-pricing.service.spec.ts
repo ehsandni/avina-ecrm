@@ -331,6 +331,7 @@ it('persists dynamic fields, canonicalizes deleted defaults, and reads them back
     {
       ...saveInput,
       priceFields,
+      hotelEvent: { kind: 'HALLOWEEN', hotelRateIds: ['rate-1'] },
       selectedHotelRateIds: ['rate-1'],
       roomSaleOverrides: [
         {
@@ -356,6 +357,21 @@ it('persists dynamic fields, canonicalizes deleted defaults, and reads them back
     actor,
   );
   expect(legacySave.roomSaleOverrides).toEqual(saved.roomSaleOverrides);
+  expect(legacySave.hotelEvent).toEqual({
+    kind: 'HALLOWEEN',
+    hotelRateIds: ['rate-1'],
+  });
+  await expect(
+    service.save(
+      {
+        ...saveInput,
+        expectedVersion: 2,
+        selectedHotelRateIds: ['rate-1'],
+        hotelEvent: { kind: 'CHRISTMAS', hotelRateIds: ['other'] },
+      },
+      actor,
+    ),
+  ).rejects.toThrow();
   expect(legacySave.priceFields).toEqual(priceFields);
   expect(legacySave.selectedHotelRateIds).toEqual(['rate-1']);
   expect(legacySave.adultFlightSale).toBe('0');
@@ -369,6 +385,7 @@ it('persists dynamic fields, canonicalizes deleted defaults, and reads them back
     actor,
   );
   expect(empty.priceFields).toEqual([]);
+  expect(empty.hotelEvent?.hotelRateIds).toEqual([]);
   expect(empty.selectedHotelRateIds).toEqual([]);
   expect(tourPriceFields(empty)).toEqual([]);
   const quotes = vi
@@ -481,6 +498,7 @@ it.each([
       updatedByUserId: 'other',
       currencyCode: 'EUR',
       selectedHotelRateIds: ['rate-1'],
+      hotelEvent: { kind: 'CHRISTMAS', hotelRateIds: ['rate-1'] },
       ...(footerOnly
         ? {
             selectedRoomKeys: ['single', 'double', 'doubleChild'].map((code) =>
@@ -582,6 +600,7 @@ it.each([
           ),
         ),
       ).toBe(true);
+    expect(result.hotelEvent).toEqual(draft.hotelEvent);
     expect(result.selectedHotelRateIds).toEqual(['rate-1']);
     expect(result.roomPrices).toHaveLength(3);
     expect(
