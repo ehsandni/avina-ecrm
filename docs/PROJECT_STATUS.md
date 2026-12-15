@@ -94,6 +94,10 @@ The website payments table shows the latest 15 transactions with previous and ne
 
 The contract total correction form and endpoints require the Finance and Accounting workspace permission, with existing contract branch checks.
 
+## Flight capacity workspace actions (PC-A, 2026-12-15)
+
+The flight capacity workspace offers viewing, edits, capacity holds and activation controls for selected offers.
+
 ## Service status page (PC-A, 2026-12-14)
 
 The public status page reports web availability and verifies the API health response. It shows the last check, response details and distinct timeout, network and HTTP failure messages.
