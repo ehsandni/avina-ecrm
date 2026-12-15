@@ -81,16 +81,14 @@ it('loads same-city packages, then automatically copies hotel IDs without saving
       : pack,
   );
   render();
-  click('کپی از بستهٔ دیگر');
+  click('کپی از پکیج دیگر');
   await vi.waitFor(() =>
     expect(
-      render().some(
-        (node) => node.props.label === 'بستهٔ مبدأ برای کپی هتل‌ها',
-      ),
+      render().some((node) => node.props.label === 'پکیج مبدأ برای کپی هتل‌ها'),
     ).toBe(true),
   );
   const picker = render().find(
-    (node) => node.props.label === 'بستهٔ مبدأ برای کپی هتل‌ها',
+    (node) => node.props.label === 'پکیج مبدأ برای کپی هتل‌ها',
   )!;
   expect(
     (picker.props.options as { value: string }[]).map((o) => o.value),
@@ -101,7 +99,7 @@ it('loads same-city packages, then automatically copies hotel IDs without saving
     render().some(
       (node) =>
         node.props.role === 'status' &&
-        String(node.props.children).includes('هتل از بسته انتخاب شد'),
+        String(node.props.children).includes('هتل از پکیج انتخاب شد'),
     ),
   ).toBe(true);
   expect(hooks.request.mock.calls.every((call) => call.length === 1)).toBe(
@@ -120,16 +118,14 @@ it('ignores a pending response after closing the dialog', async () => {
         }),
   );
   render();
-  click('کپی از بستهٔ دیگر');
+  click('کپی از پکیج دیگر');
   await vi.waitFor(() =>
     expect(
-      render().some(
-        (node) => node.props.label === 'بستهٔ مبدأ برای کپی هتل‌ها',
-      ),
+      render().some((node) => node.props.label === 'پکیج مبدأ برای کپی هتل‌ها'),
     ).toBe(true),
   );
   const picker = render().find(
-    (node) => node.props.label === 'بستهٔ مبدأ برای کپی هتل‌ها',
+    (node) => node.props.label === 'پکیج مبدأ برای کپی هتل‌ها',
   )!;
   (picker.props.onValueChange as (id: string) => void)('pack-1');
   click('بستن');
@@ -142,7 +138,7 @@ it('ignores a pending response after closing the dialog', async () => {
 it('does not load packages without editing access', () => {
   const button = render(true).find(
     (node) =>
-      node.type === 'button' && node.props.children === 'کپی از بستهٔ دیگر',
+      node.type === 'button' && node.props.children === 'کپی از پکیج دیگر',
   )!;
   expect(button.props.disabled).toBe(true);
   (button.props.onClick as () => void)();

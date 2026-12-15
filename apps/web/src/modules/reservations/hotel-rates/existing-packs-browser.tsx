@@ -36,7 +36,7 @@ export function SavedPackHotelPrices({
 }) {
   const visible = visiblePackHotels(pack, search);
   return (
-    <div className="space-y-4" aria-label="هتل‌های بستهٔ ذخیره‌شده">
+    <div className="space-y-4" aria-label="هتل‌های پکیج ذخیره‌شده">
       <p>
         {visible.length.toLocaleString('fa-IR')} هتل از{' '}
         {pack.rows.length.toLocaleString('fa-IR')} هتل · جست‌وجو اطلاعات سایر
@@ -63,7 +63,7 @@ export function SavedPackHotelPrices({
             <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3">
               <div className="min-w-0">
                 <h3 className="break-words font-bold">
-                  <bdi>{row.hotelName}</bdi>
+                  <bdi>{row.hotelName.toUpperCase()}</bdi>
                 </h3>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <bdi className="rounded-md border bg-surface px-2 py-0.5">
@@ -98,7 +98,7 @@ export function SavedPackHotelPrices({
               {!exact && (
                 <p>
                   جدول و ضرایب دستی قدیمی کنار گذاشته شده‌اند؛ برای تعیین قیمت
-                  معتبر، این بسته را در پنل جدید هتل باز کنید.
+                  معتبر، این پکیج را در پنل جدید هتل باز کنید.
                 </p>
               )}
               {exact && !manual && !total && (
@@ -107,7 +107,7 @@ export function SavedPackHotelPrices({
                     ? 'پایهٔ سازگاری نرخ قدیمی (نه قیمت ترکیب)'
                     : 'قیمت پایهٔ هر نفر / هر شب'}
                   <input
-                    aria-label={`قیمت پایهٔ ${row.hotelName}`}
+                    aria-label={`قیمت پایهٔ ${row.hotelName.toUpperCase()}`}
                     dir="ltr"
                     className="w-40 rounded border p-2"
                     inputMode="decimal"
@@ -312,7 +312,7 @@ export function ExistingPacksBrowser({
       } catch (e) {
         if (active) {
           setPacks([]);
-          setError(e instanceof Error ? e.message : 'بسته‌ها دریافت نشدند.');
+          setError(e instanceof Error ? e.message : 'پکیج‌ها دریافت نشدند.');
         }
       } finally {
         if (active) setLoading(false);
@@ -341,7 +341,7 @@ export function ExistingPacksBrowser({
           item.branchId !== branchId ||
           item.cityId !== cityId
         )
-          throw new Error('بسته با شهر یا شعبهٔ انتخاب‌شده مطابقت ندارد.');
+          throw new Error('پکیج با شهر یا شعبهٔ انتخاب‌شده مطابقت ندارد.');
         if (active) {
           setDetail(item);
           original.current = item;
@@ -350,7 +350,7 @@ export function ExistingPacksBrowser({
       } catch (e) {
         if (active) {
           setDetail(null);
-          setError(e instanceof Error ? e.message : 'بسته باز نشد.');
+          setError(e instanceof Error ? e.message : 'پکیج باز نشد.');
         }
       } finally {
         if (active) setDetailLoading(false);
@@ -404,10 +404,10 @@ export function ExistingPacksBrowser({
       setDetail(null);
       original.current = null;
       setConfirmDelete(false);
-      setMessage('بسته حذف شد.');
+      setMessage('پکیج حذف شد.');
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'حذف بسته انجام نشد.');
+      setError(e instanceof Error ? e.message : 'حذف پکیج انجام نشد.');
     } finally {
       saveInFlight.current = false;
       setBusy(false);
@@ -453,7 +453,7 @@ export function ExistingPacksBrowser({
       aria-labelledby="existing-packs-title"
     >
       <div className={styles.toolbar}>
-        <h2 id="existing-packs-title">بسته‌های موجود · شهر، تاریخ و هتل</h2>
+        <h2 id="existing-packs-title">پکیج‌های موجود · شهر، تاریخ و هتل</h2>
         <button
           type="button"
           disabled={busy || dirty || loading || Boolean(combined)}
@@ -462,12 +462,12 @@ export function ExistingPacksBrowser({
             setReload((value) => value + 1);
           }}
         >
-          تازه‌سازی بسته‌ها
+          تازه‌سازی پکیج‌ها
         </button>
       </div>
-      {loading && <p role="status">در حال دریافت فهرست کامل بسته‌ها…</p>}
+      {loading && <p role="status">در حال دریافت فهرست کامل پکیج‌ها…</p>}
       {!loading && !packs.length && !error && (
-        <p>در این شعبه هنوز بسته‌ای ثبت نشده است.</p>
+        <p>در این شعبه هنوز پکیج‌ای ثبت نشده است.</p>
       )}
       <div className="grid gap-2">
         <label htmlFor={`${fieldId}-city`} className="text-sm font-semibold">
@@ -475,7 +475,7 @@ export function ExistingPacksBrowser({
         </label>
         <SearchCombobox
           id={`${fieldId}-city`}
-          label="شهر بسته‌های موجود"
+          label="شهر پکیج‌های موجود"
           value={cityId}
           options={packCities(packs)}
           disabled={busy || loading || Boolean(combined)}
@@ -490,13 +490,13 @@ export function ExistingPacksBrowser({
       </div>
       <div className="grid gap-2">
         <label htmlFor={`${fieldId}-pack`} className="text-sm font-semibold">
-          بسته
+          پکیج
         </label>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <SearchCombobox
               id={`${fieldId}-pack`}
-              label="تاریخ بسته‌های شهر"
+              label="تاریخ پکیج‌های شهر"
               value={packId}
               options={packsForCity(packs, cityId)}
               disabled={
@@ -511,8 +511,8 @@ export function ExistingPacksBrowser({
           </div>
           <button
             type="button"
-            aria-label="حذف بسته"
-            title="حذف بسته"
+            aria-label="حذف پکیج"
+            title="حذف پکیج"
             className="shrink-0 rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"
             disabled={
               !canWrite ||
@@ -532,8 +532,8 @@ export function ExistingPacksBrowser({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>
-              {visiblePacks.length.toLocaleString('fa-IR')} بسته ·{' '}
-              {packs.length.toLocaleString('fa-IR')} بسته در شعبه
+              {visiblePacks.length.toLocaleString('fa-IR')} پکیج ·{' '}
+              {packs.length.toLocaleString('fa-IR')} پکیج در شعبه
             </span>
             {cityId && (
               <button
@@ -635,13 +635,13 @@ export function ExistingPacksBrowser({
           role="alert"
           className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
         >
-          <p>این بسته حذف شود؟</p>
+          <p>این پکیج حذف شود؟</p>
           <button
             type="button"
             disabled={busy || combinedBusy}
             onClick={() => void removePack()}
           >
-            حذف بسته
+            حذف پکیج
           </button>
           <button
             type="button"
@@ -669,7 +669,7 @@ export function ExistingPacksBrowser({
           }
         />
       )}
-      {detailLoading && <p role="status">در حال دریافت هتل‌های بسته…</p>}
+      {detailLoading && <p role="status">در حال دریافت هتل‌های پکیج…</p>}
       {opened && (
         <>
           <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border bg-muted/40 p-3">
@@ -689,10 +689,10 @@ export function ExistingPacksBrowser({
               </p>
             </div>
             <label className="grid w-full gap-1 text-sm sm:w-72">
-              جست‌وجو در هتل‌های این بسته
+              جست‌وجو در هتل‌های این پکیج
               <input
                 className="w-full rounded-lg border bg-surface p-2"
-                aria-label="جست‌وجوی هتل‌های بستهٔ موجود"
+                aria-label="جست‌وجوی هتل‌های پکیج موجود"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />

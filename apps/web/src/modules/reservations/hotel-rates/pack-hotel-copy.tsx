@@ -64,7 +64,7 @@ export function PackHotelCopy({
         setError(
           error instanceof Error
             ? error.message
-            : 'دریافت بسته‌ها انجام نشد؛ دوباره تلاش کنید.',
+            : 'دریافت پکیج‌ها انجام نشد؛ دوباره تلاش کنید.',
         );
     } finally {
       if (version === generation.current) setLoading(false);
@@ -86,7 +86,7 @@ export function PackHotelCopy({
       if (version !== generation.current) return;
       onCopy(result.hotelIds);
       setMessage(
-        `${result.hotelIds.length.toLocaleString('fa-IR')} هتل از بسته انتخاب شد.${result.skipped ? ` ${result.skipped.toLocaleString('fa-IR')} هتل دیگر قابل انتخاب نیست.` : ''}`,
+        `${result.hotelIds.length.toLocaleString('fa-IR')} هتل از پکیج انتخاب شد.${result.skipped ? ` ${result.skipped.toLocaleString('fa-IR')} هتل دیگر قابل انتخاب نیست.` : ''}`,
       );
       close();
     } catch (error) {
@@ -107,7 +107,7 @@ export function PackHotelCopy({
         disabled={disabled || !branchId || !cityId}
         onClick={() => void show()}
       >
-        کپی از بستهٔ دیگر
+        کپی از پکیج دیگر
       </button>
       {message && <p role="status">{message}</p>}
       <Dialog
@@ -117,23 +117,23 @@ export function PackHotelCopy({
         }}
       >
         <DialogContent>
-          <DialogTitle>کپی انتخاب هتل‌ها از بستهٔ دیگر</DialogTitle>
+          <DialogTitle>کپی انتخاب هتل‌ها از پکیج دیگر</DialogTitle>
           <DialogDescription>
-            بسته‌های همین شهر و شعبه نمایش داده می‌شوند. هتل‌ها به انتخاب‌های
-            فعلی اضافه می‌شوند؛ نرخ و تاریخ بسته تغییر نمی‌کند.
+            پکیج‌های همین شهر و شعبه نمایش داده می‌شوند. هتل‌ها به انتخاب‌های
+            فعلی اضافه می‌شوند؛ نرخ و تاریخ پکیج تغییر نمی‌کند.
           </DialogDescription>
           {loading ? (
-            <p role="status">در حال دریافت اطلاعات بسته…</p>
+            <p role="status">در حال دریافت اطلاعات پکیج…</p>
           ) : packs.length ? (
             <SearchCombobox
-              label="بستهٔ مبدأ برای کپی هتل‌ها"
+              label="پکیج مبدأ برای کپی هتل‌ها"
               value=""
               options={packsForCity(packs, cityId)}
               disabled={disabled}
               onValueChange={(id) => void choose(id)}
             />
           ) : (
-            !error && <p>بستهٔ دیگری برای این شهر ثبت نشده است.</p>
+            !error && <p>پکیج دیگری برای این شهر ثبت نشده است.</p>
           )}
           {error && <p role="alert">{error}</p>}
           <div className="flex gap-2">

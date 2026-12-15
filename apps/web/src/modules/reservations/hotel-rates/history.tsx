@@ -130,7 +130,7 @@ export function RateHistory({ revision }: { revision: number }) {
               <tbody>
                 {history.map((r) => (
                   <tr key={r.id}>
-                    <td dir="ltr">{r.hotelName}</td>
+                    <td dir="ltr">{r.hotelName.toUpperCase()}</td>
                     <td dir="ltr">
                       {r.batch.checkIn.slice(0, 10)}
                       <br />

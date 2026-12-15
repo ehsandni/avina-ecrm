@@ -127,7 +127,7 @@ it('fails closed on ambiguous existing duplicate packages', () => {
       [incoming()],
       [stored(), { ...stored(), id: 'duplicate' }],
     ),
-  ).toThrow('چند بسته');
+  ).toThrow('چند پکیج');
 });
 
 it('extends the same matrix pack when a later upload adds another hotel in another currency', () => {

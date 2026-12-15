@@ -108,8 +108,8 @@ async function open() {
     ),
   );
   await vi.waitFor(() => expect(harness.states[5]).toBe(false));
-  choose('شهر بسته‌های موجود', 'city-1');
-  choose('تاریخ بسته‌های شهر', 'pack-1');
+  choose('شهر پکیج‌های موجود', 'city-1');
+  choose('تاریخ پکیج‌های شهر', 'pack-1');
   await vi.waitFor(() =>
     expect(prices()?.props.pack).toMatchObject({ id: 'pack-1' }),
   );
@@ -166,32 +166,32 @@ it('finds a combined package by its second destination and archives it from the 
     const city = nodes(render()).find(
       (item) =>
         item.type === SearchCombobox &&
-        item.props.label === 'شهر بسته‌های موجود',
+        item.props.label === 'شهر پکیج‌های موجود',
     );
     expect(city?.props.options).toContainEqual({
       value: 'city-2',
       label: 'Second',
     });
   });
-  choose('شهر بسته‌های موجود', 'city-2');
+  choose('شهر پکیج‌های موجود', 'city-2');
   const selector = nodes(render()).find(
     (item) =>
-      item.type === SearchCombobox && item.props.label === 'تاریخ بسته‌های شهر',
+      item.type === SearchCombobox && item.props.label === 'تاریخ پکیج‌های شهر',
   );
   expect(selector?.props.options).toEqual([
     { value: combined.id, label: expect.stringContaining('ترکیبی') },
   ]);
-  choose('تاریخ بسته‌های شهر', combined.id);
+  choose('تاریخ پکیج‌های شهر', combined.id);
   expect(
     nodes(render()).find((item) => item.type === CombinedHotelRateEditor)?.props
       .existingPackId,
   ).toBe(combined.id);
   const trash = nodes(render()).find(
-    (item) => item.props['aria-label'] === 'حذف بسته',
+    (item) => item.props['aria-label'] === 'حذف پکیج',
   );
   expect(trash?.props.disabled).toBe(false);
   (trash?.props.onClick as () => void)();
-  (button('حذف بسته').props.onClick as () => void)();
+  (button('حذف پکیج').props.onClick as () => void)();
   await vi.waitFor(() => expect(callbacks.onSaved).toHaveBeenCalledOnce());
   expect(harness.request).toHaveBeenCalledWith(
     '/combined-packs/combined-1/archive',
@@ -211,7 +211,7 @@ it('guards unsaved city/date navigation, preserves the draft and supports explic
   pack.rows[1]!.base = '99.99';
   (prices()!.props.onChange as (value: typeof pack) => void)(pack);
   expect(callbacks.onLockChange).toHaveBeenLastCalledWith(true);
-  choose('تاریخ بسته‌های شهر', 'pack-2');
+  choose('تاریخ پکیج‌های شهر', 'pack-2');
   expect(prices()?.props.pack).toMatchObject({
     id: 'pack-1',
     rows: [{}, { base: '99.99' }],
@@ -242,10 +242,10 @@ it('ignores an old detail response after selecting a different date pack', async
   });
   render();
   await vi.waitFor(() => expect(harness.states[5]).toBe(false));
-  choose('شهر بسته‌های موجود', 'city-1');
-  choose('تاریخ بسته‌های شهر', 'pack-1');
+  choose('شهر پکیج‌های موجود', 'city-1');
+  choose('تاریخ پکیج‌های شهر', 'pack-1');
   await vi.waitFor(() => expect(resolveOld).toBeTypeOf('function'));
-  choose('تاریخ بسته‌های شهر', 'pack-2');
+  choose('تاریخ پکیج‌های شهر', 'pack-2');
   await vi.waitFor(() => expect(resolveNew).toBeTypeOf('function'));
   resolveNew({ ...savedPack(), id: 'pack-2' });
   await vi.waitFor(() =>
@@ -286,7 +286,7 @@ it('deletes the opened package only after confirmation using its version', async
   await open();
   const expectedVersion = (prices()!.props.pack as { version: number }).version;
   const trash = nodes(render()).find(
-    (n) => n.props['aria-label'] === 'حذف بسته',
+    (n) => n.props['aria-label'] === 'حذف پکیج',
   )!;
   expect(trash.props.disabled).toBe(false);
   (trash.props.onClick as () => void)();
@@ -294,7 +294,7 @@ it('deletes the opened package only after confirmation using its version', async
     expect.stringContaining('/archive'),
     expect.anything(),
   );
-  await (button('حذف بسته').props.onClick as () => Promise<void>)();
+  await (button('حذف پکیج').props.onClick as () => Promise<void>)();
   await vi.waitFor(() =>
     expect(harness.request).toHaveBeenCalledWith('/packs/pack-1/archive', {
       method: 'POST',

@@ -34,14 +34,14 @@ export async function loadCopiedHotelIds(
     pack.archivedAt
   )
     throw new Error(
-      'بسته با شهر و شعبهٔ فعلی مطابقت ندارد؛ فهرست را دوباره باز کنید.',
+      'پکیج با شهر و شعبهٔ فعلی مطابقت ندارد؛ فهرست را دوباره باز کنید.',
     );
   const available = new Set(availableHotelIds);
   const source = [...new Set(pack.rows.map((row) => row.hotelId))];
   const hotelIds = source.filter((id) => available.has(id));
   if (!hotelIds.length)
     throw new Error(
-      'هیچ‌یک از هتل‌های این بسته در فهرست هتل‌های قابل انتخاب شهر موجود نیست.',
+      'هیچ‌یک از هتل‌های این پکیج در فهرست هتل‌های قابل انتخاب شهر موجود نیست.',
     );
   return { hotelIds, skipped: source.length - hotelIds.length };
 }
