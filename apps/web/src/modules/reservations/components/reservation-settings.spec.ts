@@ -129,3 +129,29 @@ it('shows a server rendering/send failure without claiming that an email was sen
     vi.unstubAllGlobals();
   }
 });
+
+it('does not report success for a login page, an empty body or a stale acknowledgement', async () => {
+  const send = vi.fn();
+  vi.stubGlobal('fetch', send);
+  try {
+    for (const response of [
+      new Response('<html>login</html>'),
+      new Response(null, { status: 204 }),
+      Response.json({ data: { version: 5 } }),
+    ]) {
+      send.mockResolvedValueOnce(response);
+      await expect(
+        sendSavedReservationForm('r', {
+          version: 5,
+          supplierFormSettings: { brokerId: 'b' },
+        } as never),
+      ).rejects.toThrow();
+    }
+    expect(send).toHaveBeenCalledWith(
+      '/reservations/requests/r/pdf',
+      expect.objectContaining({ redirect: 'error' }),
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -207,7 +207,7 @@ it('applies an unsaved selected broker immediately without adding a manual suppl
   expect(html).toContain('SELECTED BROKER');
   expect(html).not.toContain('reservation-supplier-name');
   expect(html.match(/data-reservation-form-page/g)).toHaveLength(1);
-  expect(html).toContain('Reservation@niyayehseir.com');
+  expect(html).toContain('erp@niyayeshseir.com');
 });
 
 it('renders brokerless reservation forms and leaderless issued vouchers for contracts without transfer', () => {
@@ -297,7 +297,7 @@ it.each([false, true])(
     expect(html).toContain('jahanLogo');
     expect(html).toContain('Jahan Bastan');
     expect(html).not.toContain('نیایش');
-    expect(html).not.toContain('niyayehseir.com');
+    expect(html).not.toContain('niyayeshseir.com');
   },
 );
 
@@ -388,7 +388,7 @@ it.each([false, true])(
     expect(html).toContain('ghesatiLogo');
 
     expect(html).not.toContain('نیایش');
-    expect(html).not.toContain('niyayehseir.com');
+    expect(html).not.toContain('niyayeshseir.com');
   },
 );
 
