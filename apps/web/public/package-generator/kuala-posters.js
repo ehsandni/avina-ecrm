@@ -188,7 +188,7 @@
     title: penangNiayesh.title, label: 'کوالالامپور + پنانگ · جهان باستان', style: penangTemplates[1],
     image: 'assets/kuala-penang-jahan-paired-reference.png', width: 1076, height: 1462,
     body: [143, 332, 916, 599], headerBox: [143, 289, 916, 43], titleBox: [388, 13, 382, 95],
-    date: [238, 181, 133, 41], servicesBox: [594, 1200, 390, 142],
+    date: [238, 181, 133, 41], servicesBox: [577, 1202, 410, 148],
     columns: widths([407, 89, 96, 104, 106, 114]),
     referenceColumns: ['hotelPair', 'starsPair', ...prices],
     columnFonts: { hotelPair: 13.5, starsPair: 13.5 },

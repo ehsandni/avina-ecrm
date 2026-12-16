@@ -235,7 +235,10 @@ function makePage(ids,num,total){
  for(const slot of p.charterFooter?[]:p.cardSlots){if(!state.data&&!window.PackageEditor?.needs('value_'+slot.key)&&!window.PackageEditor?.needs('unit_'+slot.key))continue;const c=state.cards[slot.key]||{},value=p.style.startsWith('thailand-')&&slot.key==='flightDays'?String(c.value||'').replace(/سه\s*شنبه\s*ها?\s*و\s*پنج\s*شنبه\s*ها?/,'سه‌شنبه و پنج‌شنبه').replace(/سه\s*شنبه\s*هر\s*هفته/,'هر سه‌شنبه'):moneyText(c.value);html+=place('value-slot value-'+slot.key,cardValueBox(p,slot),`${p.azarPoster&&!window.PackageCards?.active?`<span class="azar-card-label" data-section="label_${slot.key}">${esc(window.PackageCards?.title(slot)??slot.label)}</span>`:''}<b>${esc(p.style.startsWith('spain-')?prettyFa(moneyText(c.value)):value)}</b>${!unavailable(c.value)?`<small>${esc(window.PackageEditor?.hasText('unit_'+slot.key)?(c.unit??''):(c.unit??'تومان'))}</small>`:''}`);}
  if(p.charterFooter&&state.data)html+=p.footer(state.cards,$('date').value,$('adjustments').value,state.data);
  html+=thailandSchedule(p);
- if(p.servicesBox&&servicesText())html+=place('services-slot',p.servicesBox,esc(servicesText().replace(/\s*\n\s*/g,' · ')));
+ if(p.servicesBox&&servicesText()){
+  const copy=servicesText().replace(/\s*\n\s*/g,' · ');
+  html+=place('services-slot',p.servicesBox,esc(p.style.endsWith('-jahan')?copy.replace(/\s+·\s+/g,'، '):copy));
+ }
  if(p.notesBox&&state.data)html+=place('notes-slot',p.notesBox,esc($('notes').value||'—'));
  if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))html+=place('adjustments-slot',p.adjustmentsBox,esc(prettyFa($('adjustments').value)||(p.azarPoster?prettyFa($('stays').value):'')||'—'));
  if(state.data&&(!p.pairedTemplates||p.style.startsWith('antalya-'))&&(p.azarPoster||(p.referenceColumns?cols.map(c=>c.key).join()!==p.referenceColumns.join():cols.length!==p.columns.length)||window.PackageEditor?.customHeader()))html+=(p.headerBoxes||[headerBox()]).map(box=>place('custom-header',box,cols.map(c=>`<span data-section="header_${c.key}" style="width:${c.width}%">${esc(window.PackageEditor?.text('header_'+c.key,c.label)??c.label)}</span>`).join(''))).join('');
@@ -262,23 +265,26 @@ function fitText(page){
   const region=el.closest('.data-region'),table=region.querySelector('table'),rowCount=table.rows.length||1,tableStyle=getComputedStyle(table),spacing=tableStyle.borderCollapse==='collapse'?0:parseFloat(tableStyle.borderSpacing.split(' ').at(-1)||0),rowHeight=(region.clientHeight-spacing*(rowCount+1))/rowCount;
   let size=Number(el.dataset.editorSize||profile().columnFonts?.[el.closest('td').className]||$('fontSize').value);if(el.closest('.room')&&!el.dataset.editorSize&&!profile().pairedTemplates)size=Math.min(size,12);el.style.fontSize=size+'px';
   const cell=el.closest('td'),style=getComputedStyle(cell),lineRatio=parseFloat(getComputedStyle(el).lineHeight)/size||1.16,note=cell.querySelector('.city-note');
-  const available=rowHeight*cell.rowSpan-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)-(note?.offsetHeight||0);
+  const lines=el.closest('.poster-stacked')?.querySelectorAll('.editable').length||1;
+  const available=(rowHeight*cell.rowSpan-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)-(note?.offsetHeight||0))/lines;
   if(fixedRows)el.style.maxHeight=Math.max(0,Math.floor(available))+'px';
-  size=Math.max(minSize,Math.min(size,Math.floor(available/lineRatio*4)/4));el.style.fontSize=size+'px';
+  size=Math.min(size,Math.max(minSize,Math.floor(available/lineRatio*4)/4));el.style.fontSize=size+'px';
   for(let n=0;n<160&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>available+1)&&size>minSize;n++){size=Math.max(minSize,size-.25);el.style.fontSize=size+'px';}
  }
  const penangHotelPairs = [...page.querySelectorAll('.kuala-penang-jahan .hotelPair .poster-stacked')];
  for(const pair of penangHotelPairs){
   const names = [...pair.querySelectorAll('.editable')];
-  let size = Math.min(profile().columnFonts.hotelPair, ...names.map(el=>Number(el.dataset.editorSize || profile().columnFonts.hotelPair)));
+  const region = pair.closest('.data-region'), rows = region.querySelector('table').rows.length;
+  const height = region.clientHeight / rows;
+  let size = Math.min(...names.map(el=>Number(el.dataset.editorSize || profile().columnFonts.hotelPair)));
   const setSize = () => names.forEach(el=>{el.style.fontSize=size+'px';});
   setSize();
-  while(size>minSize && names.some(el=>el.scrollWidth>el.clientWidth+1)){
+  while(size>minSize && (pair.offsetHeight>height+1 || names.some(el=>el.scrollWidth>el.clientWidth+1))){
    size=Math.max(minSize,size-.25);
    setSize();
   }
  }
- for(const el of page.querySelectorAll('.title-slot,.date-slot,.duration-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot b,.value-slot small,.editor-text,.custom-header span,.thai-rate-slot,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays')){let size=parseFloat(getComputedStyle(el).fontSize);for(let n=0;n<65&&(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)&&size>9;n++){size-=1;el.style.fontSize=size+'px';}}
+ for(const el of page.querySelectorAll('.title-slot,.date-slot,.duration-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot b,.value-slot small,.editor-text,.custom-header span,.thai-rate-slot,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays')){let size=parseFloat(getComputedStyle(el).fontSize);for(let n=0;n<140&&(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)&&size>9;n++){size-=1;el.style.fontSize=size+'px';}}
  for(const el of page.querySelectorAll('.poster-money b')) {
   let size=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&size>12){size--;el.style.fontSize=size+'px';}
@@ -333,6 +339,7 @@ function syncPosterDownloadButtons(){
 function render(){return ScrollPosition.keep(()=>renderContents());}
  function renderContents(){
  syncPosterDownloadButtons();
+ if(state.reference)window.PackageColumns.sync(null);
  if(profile().gallery){window.PackageGallery?.render();return;}window.PackageGallery?.leave();
  $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();const scale=Math.min(1,Math.max(1,host.clientWidth-4)/p.width);
  $('reference').disabled=!!p.azarPoster;if(!p.azarPoster&&(state.reference||(!state.data&&!window.PackageEditor))){const img=document.createElement('img');img.src=p.image;img.className='reference-image';img.alt='مرجع '+p.label;img.style.maxWidth=p.width+'px';host.append(img);if(!state.data)$('summary').textContent='نمایش مرجع؛ برای جایگزینی قیمت‌ها اکسل یا Word را وارد کن.';updateWarnings();return;}
@@ -372,7 +379,10 @@ function commitEdit(el){
  if(el.dataset.price){const c=g.prices[el.dataset.price]??=(profile().pairedTemplates?{parts:[]}:{value:'',currency:''});if(c.parts&&profile().charterFooter){try{const parts=window.CharterPackageInput.money({value:t});if(parts.length)c.parts=parts;}catch(error){message(error.message,true);}return;}if(c.parts){const tokens=latin(t).split('+').map(part=>part.trim().replace(/[,٬]/g,'').match(/^(0|[1-9]\d{0,23})(\.\d{1,2})?\s+([A-Z]{3})$/));if(tokens.every(Boolean)){c.parts=tokens.map(match=>({amount:match[1]+(match[2]||''),currencyCode:match[3]}));}return;}const currency=t.match(/€|\$|تومان|ریال|یورو|دلار/)?.[0]||'',spain=profile().style.startsWith('spain-');if(spain)c.suffix=/نرخ\s*پرواز/.test(t)?'+ نرخ پرواز':'';const clean=latin(spain?t.replace(/\+?\s*نرخ\s*پرواز/g,''):t).replace(/€|\$|تومان|ریال|یورو|دلار/g,'').replace(/[,٬]/g,'').replace(/٫/g,'.').trim();c.value=/^-?\d+(\.\d+)?$/.test(clean)?Number(clean):clean;c.currency=currency.replace('یورو','€').replace('دلار','$');if(c.decimals===0&&/\.\d/.test(clean))c.decimals=2;}
  else{const h=g.hotels[Number(el.dataset.hotel)];if(el.hasAttribute('data-star-room')){const rating=/^([1-5]\*)\s*\/\s*/.exec(t);h.stars=rating?.[1]||'';h.room=t.slice(rating?.[0].length||0);}else h[el.dataset.key]=t;if(el.dataset.key==='service'&&profile().style!=='spain-combined')h.stars='';}
 }
-$('pages').addEventListener('focusout',e=>{if(e.target.matches('[contenteditable]')){if(e.target.dataset.section&&window.PackageEditor?.commitInline(e.target))return;commitEdit(e.target);render();}});$('pages').addEventListener('keydown',e=>{if(e.target.matches('[contenteditable]')&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.blur();}});$('pages').addEventListener('paste',e=>{if(e.target.matches('[contenteditable]')){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));}});
+// Formatting a column must not round-trip an untouched display price through the parser.
+$('pages').addEventListener('input',e=>{if(e.target.matches('.data-table .editable'))e.target.dataset.edited='true';});
+$('pages').addEventListener('focusout',e=>{if(e.target.matches('[contenteditable]')){
+ if(e.target.matches('.data-table .editable')&&!e.target.dataset.edited)return;if(e.target.dataset.section&&window.PackageEditor?.commitInline(e.target))return;commitEdit(e.target);render();}});$('pages').addEventListener('keydown',e=>{if(e.target.matches('[contenteditable]')&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.blur();}});$('pages').addEventListener('paste',e=>{if(e.target.matches('[contenteditable]')){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));}});
 $('cards').addEventListener('input',e=>{
  const titleKey=e.target.dataset.cardTitle;if(titleKey){window.PackageEditor?.setCardText('label_'+titleKey,e.target.value);}
  else{const key=e.target.dataset.card||e.target.dataset.cardUnit;if(!key)return;const field=e.target.dataset.card?'value':'unit';state.cards[key]||={value:'',unit:'تومان'};state.cards[key][field]=e.target.value;window.PackageEditor?.setCardText(field+'_'+key,e.target.value);}
@@ -422,7 +432,7 @@ async function exportPackage(type,publish=false,brand){
  const name=($('title').value+' '+$('date').value).replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').trim().slice(0,100)||'package';
  const stage=document.createElement('div');stage.style.cssText='position:absolute;left:0;top:0;z-index:-5;direction:ltr';document.body.append(stage);
  state.busy=true;updateWarnings();
- const controls=[...document.querySelectorAll('.controls input,.controls textarea,.controls select,.controls button,#reference,#downloadUnit,#downloadFixLayout')],disabledBefore=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
+ const controls=[...document.querySelectorAll('.controls input,.controls textarea,.controls select,.controls button,#columnBar,#reference,#downloadUnit,#downloadFixLayout')],disabledBefore=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
  try{
   await window.PackageEditor?.ready();await document.fonts.ready;
   const files={};

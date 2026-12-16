@@ -1,3 +1,7 @@
+## POSTER-COLUMN-STYLES-1216 / PC-A
+
+Completed the package generator table editor, Jahan poster service layout, tourism banner editor, Web cache key, English UI catalog entries for these controls, focused checks and status notes on codex/pc-a-poster-column-styles. User authorizes develop merge. No data or dependency changes.
+
 ## CONTRACT-PROFIT-COMPARISON-1216 / PC-D
 
 Completed on codex/pc-d-contract-profit-comparison-1216. Updated finance contract-profit UI, Sales profit detail projection, focused tests and additive SalesContractProfitV1 fields in packages/contracts/src/sales/index.ts. Sales produces the optional comparison for Finance; existing totals and consumers stay compatible. Reuse scoped Pricing and Reservations reads. Added internal optional cutoff for Finance ticket revisions, Reservations insurance quotation and branch insurance settings via System Management, with tests. No public settings API changes. No schema, migration or dependency lock.

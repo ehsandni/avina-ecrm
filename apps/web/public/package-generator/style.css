@@ -240,4 +240,58 @@
 
 .package-page:is(.antalya-niyayesh,.antalya-jahan) :is([data-price="child"],[data-price="small"]){white-space:pre-line}
 
+/* Allow the service list to use the height of the box below the heading. */
+.package-page:is(.antalya-jahan,.kuala-jahan,.kuala-singapore-jahan,.kuala-penang-jahan,.kus,.bodrum,.combined,.antalya-airtour,.malaysia-singapore-azar) .services-slot {
+  font-size: 30px;
+  font-weight: 800;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.15;
+  text-align: center;
+}
+.column-bar:not([hidden]) {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:end;
+  gap:8px;
+  position:sticky;
+  top:8px;
+  z-index:12;
+  min-width:0;
+  margin:12px 0;
+  padding:10px 12px;
+  color:#183b63;
+  background:#fff;
+  border:1px solid #c7d9ed;
+  border-radius:14px;
+  box-shadow:0 4px 14px #153b6414;
+}
+.column-bar label { display:grid; gap:4px; margin:0; flex:1 1 105px; min-width:0; font-size:13px; font-weight:700; }
+.column-bar label:has([id$="columnSize"]) { flex:0 0 74px; }
+.column-bar :is(select,input,button) {
+  font:inherit;
+  font-size:14px;
+  min-width:0;
+  height:38px;
+  margin:0;
+  padding:4px 8px;
+  border-radius:8px;
+  border:1px solid #c8d8ec;
+  color:#17385b;
+  background:#f6f9ff;
+}
+.column-bar :is(select,input) { width:100%; }
+.column-bar .column-tools { display:flex; gap:3px; direction:ltr; }
+.column-bar .column-tools > * { width:36px; font:18px Georgia,serif; cursor:pointer; }
+.column-bar button[aria-pressed=true] { background:#155abb; color:white; border-color:#155abb; }
+.column-bar :disabled { opacity:.55; cursor:default; }
+.column-bar small { flex:1 0 100%; color:#476282; line-height:1.55; }
+:is(#pages,#bannerPages) .column-selected { outline:2px solid #1987df; outline-offset:-2px; }
+@media(max-width:600px) {
+  .column-bar:not([hidden]) { gap:6px; padding:8px; top:0; }
+  .column-bar label { flex-basis:90px; }
+  .column-bar small { display:none; }
+}
+
 .package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .poster-airline-mark{background:linear-gradient(#fdfdfd,#e2f5fc)}
