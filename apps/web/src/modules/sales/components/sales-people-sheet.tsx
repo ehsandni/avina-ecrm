@@ -39,6 +39,7 @@ import {
   peopleRow,
   emptyPeopleValues,
   selectedPeopleRow,
+  selectedBuyerContact,
   refreshPeopleRow,
   saveSalesPeopleDraft,
   normalizeSalesPeopleDraft,
@@ -189,25 +190,9 @@ export function SalesPeopleSheet({
         (draft.mode === 'person' && key === 'primary') ||
         (draft.mode === 'first-passenger' && key === 'p0')
       ) {
-        const phone = selectedPeopleRow(detail).values.phone;
         next = {
           ...next,
-          buyerContact: {
-            name: detail.displayName,
-            phone: phone.includes('*') ? '' : phone,
-            address:
-              detail.addresses?.find((address) => address.isPrimary)?.label ??
-              '',
-            postalCode: '',
-            landline:
-              detail.contacts?.find(
-                (contact) =>
-                  contact.type === 'phone' &&
-                  contact.value &&
-                  !contact.value.includes('*') &&
-                  !/^(\+98|0)?9/.test(contact.value),
-              )?.value ?? '',
-          },
+          buyerContact: selectedBuyerContact(detail),
         };
       }
       change(next);

@@ -12669,6 +12669,7 @@
   "کد ملی ۱۰رقمی": "10-digit national code",
   "کد ملی باید دقیقاً ۱۰ رقم باشد.": "The national code must be exactly 10 digits.",
   "کد ملی باید ده‌رقمی و دارای رقم کنترل معتبر باشد.": "The national code must be ten digits and have a valid control digit.",
+  "کد ملی پرونده تغییر کرده است. اطلاعات مسافر را دوباره بررسی کنید.": "The national ID on this profile has changed. Check the passenger details again.",
   "کد ملی تکراری است؛ هر مسافر باید یک ردیف مستقل داشته باشد.": "The national code is repetitive; Each passenger must have an independent row.",
   "کد ملی ده‌رقمی معتبر الزامی است.": "A valid 10-digit national code is required.",
   "کد ملی فقط برای اشخاص حقیقی ثبت می‌شود.": "National code is registered only for natural persons.",

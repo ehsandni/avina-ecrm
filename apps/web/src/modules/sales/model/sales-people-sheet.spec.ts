@@ -618,6 +618,243 @@ describe('fixed Sales people-entry slots', () => {
       expect.objectContaining({ matchByNationalId: true }),
     );
   });
+  it('applies edits to the owner of the corrected national ID on the first confirmation', async () => {
+    const previous: CustomerDetail = {
+      ...savedPerson(),
+      passportNumber: 'OLD12345',
+      contacts: [
+        {
+          id: 'phone',
+          type: 'phone',
+          label: null,
+          maskedValue: '***',
+          value: '00000000001',
+          isPrimary: true,
+          verifiedAt: null,
+          createdAt: '2026-01-01',
+        },
+      ],
+    };
+    const owner = {
+      ...savedPerson(filled().rows.p1!.values),
+      id: 'owner',
+      firstName: 'Owner',
+      passportNumber: 'NEW12345',
+      version: 8,
+      roles: ['passenger'],
+    } as CustomerDetail;
+    const row = selectedPeopleRow(previous);
+    row.values.nationalId = owner.nationalId!.replace(/0/g, '۰');
+    row.values.lastName = 'Corrected';
+    const draft: SalesPeopleDraft = {
+      ...filled(),
+      rows: { p0: row },
+      buyerContact: {
+        name: previous.displayName,
+        phone: '00000000001',
+        address: '',
+        postalCode: '',
+      },
+    };
+    const api = {
+      registrationLookup: vi.fn().mockResolvedValue({ data: owner }),
+      create: vi.fn(),
+      addContact: vi.fn(),
+      update: vi.fn(async (id: string, input: CustomerMutationRequest) => {
+        if (id === previous.id)
+          throw new CustomersApiError(
+            'duplicate',
+            409,
+            'CUSTOMER_NATIONAL_ID_EXISTS',
+          );
+        return { data: { ...owner, ...input, version: 9 } as CustomerDetail };
+      }),
+    };
+    const travel: SalesFormState = {
+      ...one,
+      passengerFlightDirections: { saved: ['RETURN'] },
+      passengerTransferDirections: { saved: [] },
+      passengerHotelStays: {
+        saved: {
+          different: true,
+          checkIn: '2026-10-02',
+          checkOut: '2026-10-06',
+        },
+      },
+      passengerHotelPrices: { saved: [{ amount: '10', currencyCode: 'USD' }] },
+    };
+    const result = await saveSalesPeopleDraft(travel, draft, vi.fn(), api);
+    expect(api.registrationLookup).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        nationalId: owner.nationalId,
+        matchByNationalId: true,
+      }),
+    );
+    expect(api.update).toHaveBeenCalledExactlyOnceWith(
+      'owner',
+      expect.objectContaining({
+        firstName: 'Owner',
+        lastName: 'Corrected',
+        version: 8,
+        roles: expect.arrayContaining(['customer', 'passenger']),
+      }),
+    );
+    const input = api.update.mock.calls[0]![1];
+    expect(input).not.toHaveProperty('nationalId');
+    expect(input).not.toHaveProperty('passportNumber');
+    expect(input).not.toHaveProperty('birthDate');
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.addContact).not.toHaveBeenCalled();
+    expect(result.patch).toMatchObject({
+      customerId: 'owner',
+      customerName: 'Owner Corrected',
+      buyerContact: { phone: '' },
+      passengers: [{ customerId: 'owner', birthDate: owner.birthDate }],
+      passengerFlightDirections: { owner: ['RETURN'] },
+      passengerTransferDirections: { owner: [] },
+      passengerHotelStays: { owner: travel.passengerHotelStays!.saved },
+      passengerHotelPrices: { owner: travel.passengerHotelPrices!.saved },
+    });
+    expect(result.draft.rows.primary).toBe(result.draft.rows.p0);
+    expect(result.draft.rows.p0?.values.passportNumber).toBe('NEW12345');
+    await saveSalesPeopleDraft(travel, result.draft, vi.fn(), api);
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(api.registrationLookup).toHaveBeenCalledTimes(1);
+  });
+
+  it('rechecks a concurrent ID claim and saves the passport edit for the matched passenger only', async () => {
+    const travel: SalesFormState = {
+      ...one,
+      serviceKinds: ['FLIGHT', 'HOTEL'],
+      originCountryCode: 'IRN',
+      destinationCountryCode: 'MYS',
+    };
+    const previous = savedPerson({
+      ...filled().rows.p0!.values,
+      passportFirstName: 'OLD',
+      passportLastName: 'PERSON',
+      gender: 'F',
+    });
+    const owner = {
+      ...savedPerson({
+        ...filled().rows.p1!.values,
+        passportFirstName: 'REAL',
+        passportLastName: 'OWNER',
+        gender: 'F',
+      }),
+      id: 'target',
+      version: 5,
+    };
+    const row = selectedPeopleRow(previous);
+    row.values.nationalId = owner.nationalId!;
+    row.values.passportFirstName = 'Updated';
+    const draft: SalesPeopleDraft = {
+      ...filled(),
+      mode: 'organization',
+      organization: {
+        id: 'agency',
+        displayName: 'Agency',
+        organizationId: 'org',
+      },
+      rows: { p0: row },
+    };
+    const api = {
+      create: vi.fn(),
+      addContact: vi.fn(),
+      registrationLookup: vi
+        .fn()
+        .mockResolvedValueOnce({ data: null })
+        .mockResolvedValueOnce({ data: owner }),
+      update: vi
+        .fn()
+        .mockRejectedValueOnce(
+          new CustomersApiError(
+            'duplicate',
+            409,
+            'CUSTOMER_NATIONAL_ID_EXISTS',
+          ),
+        )
+        .mockResolvedValueOnce({
+          data: { ...owner, passportFirstName: 'UPDATED', version: 6 },
+        }),
+    };
+    const result = await saveSalesPeopleDraft(travel, draft, vi.fn(), api);
+    expect(api.update).toHaveBeenCalledTimes(2);
+    expect(api.update).toHaveBeenLastCalledWith(
+      'target',
+      expect.objectContaining({ passportFirstName: 'UPDATED', version: 5 }),
+    );
+    expect(api.create).not.toHaveBeenCalled();
+    expect(result.patch).toMatchObject({
+      customerId: 'agency',
+      passengers: [{ customerId: 'target', displayName: 'UPDATED OWNER' }],
+    });
+  });
+
+  it('stops before any mutation when lookup of the corrected ID is denied', async () => {
+    const row = selectedPeopleRow(savedPerson());
+    row.values.nationalId = national('009000009');
+    const api = {
+      create: vi.fn(),
+      update: vi.fn(),
+      addContact: vi.fn(),
+      registrationLookup: vi
+        .fn()
+        .mockRejectedValue(
+          new CustomersApiError('forbidden', 403, 'FORBIDDEN'),
+        ),
+    };
+    await expect(
+      saveSalesPeopleDraft(
+        one,
+        { ...filled(), rows: { p0: row } },
+        vi.fn(),
+        api,
+      ),
+    ).rejects.toThrow('forbidden');
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.addContact).not.toHaveBeenCalled();
+  });
+
+  it('allows an unclaimed national ID correction on the selected person', async () => {
+    const row = selectedPeopleRow(savedPerson());
+    const nationalId = national('009000009');
+    row.values.nationalId = nationalId;
+    const api = {
+      create: vi.fn(),
+      update: vi.fn().mockResolvedValue({
+        data: { ...savedPerson(), nationalId, version: 2 },
+      }),
+      addContact: vi.fn(),
+      registrationLookup: vi.fn().mockResolvedValue({ data: null }),
+    };
+    const result = await saveSalesPeopleDraft(
+      one,
+      { ...filled(), rows: { p0: row } },
+      vi.fn(),
+      api,
+    );
+    expect(api.update).toHaveBeenCalledExactlyOnceWith(
+      'saved',
+      expect.objectContaining({ nationalId, version: 1 }),
+    );
+    expect(result.patch.customerId).toBe('saved');
+  });
+
+  it('blocks duplicate IDs across new and selected passenger rows before writes', async () => {
+    const draft = filled();
+    draft.rows.p0 = selectedPeopleRow(savedPerson());
+    draft.rows.p1!.values.nationalId = draft.rows.p0.values.nationalId;
+    draft.rows.p0.values.firstName = 'Changed';
+    const api = { create: vi.fn(), update: vi.fn(), addContact: vi.fn() };
+    await expect(
+      saveSalesPeopleDraft(state, draft, vi.fn(), api),
+    ).rejects.toThrow('تکراری');
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
   it('does not loop or recreate when a duplicate is outside accessible scope', async () => {
     const api = {
       create: vi

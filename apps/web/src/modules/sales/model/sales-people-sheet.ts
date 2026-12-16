@@ -16,6 +16,7 @@ import {
   type EntryField,
 } from '@/modules/customers/public/entry';
 import {
+  salesDirections,
   salesPassengerCompositionMatches,
   salesPassengerCounts,
   salesRequiresPassportIdentity,
@@ -33,6 +34,7 @@ export interface PeopleRow {
   pendingNationalId?: string;
   pendingRegistration?: { key: string; input: CustomerMutationRequest };
   previousRegistrationRetained?: boolean;
+  replacedPersonId?: string;
   profile?: CustomerDetail;
   savedPassportNumber?: string;
   savedValues?: PeopleValues;
@@ -239,11 +241,34 @@ export function existingPeopleBaseline(row: PeopleRow): PeopleValues {
     (row.profile ? selectedPeopleRow(row.profile).values : row.values)
   );
 }
+export function selectedBuyerContact(
+  profile: CustomerDetail,
+): SalesBuyerContactV1 {
+  const phone = selectedPeopleRow(profile).values.phone;
+  return {
+    name: profile.displayName,
+    phone: phone.includes('*') ? '' : phone,
+    address:
+      profile.addresses?.find((address) => address.isPrimary)?.label ?? '',
+    postalCode: '',
+    landline:
+      profile.contacts?.find(
+        (contact) =>
+          contact.type === 'phone' &&
+          contact.value &&
+          !contact.value.includes('*') &&
+          !/^(\+98|0)?9/.test(contact.value),
+      )?.value ?? '',
+  };
+}
 export function refreshPeopleRow(
   row: PeopleRow,
   profile: CustomerDetail,
 ): PeopleRow {
   const next = selectedPeopleRow(profile);
+  if (row.replacedPersonId) next.replacedPersonId = row.replacedPersonId;
+  if (row.previousRegistrationRetained)
+    next.previousRegistrationRetained = true;
   const baseline = existingPeopleBaseline(row);
   for (const field of Object.keys(row.values) as (keyof PeopleValues)[]) {
     if (row.values[field] !== baseline[field])
@@ -557,12 +582,14 @@ export function validateSalesPeopleDraft(
             (reason instanceof Error ? reason.message : 'اطلاعات ناقص است.'),
         );
       }
-      const nationalId = normalizeNationalId(row.values.nationalId);
-      if (nationalId && nationalIds.has(nationalId))
+    }
+    const nationalId = normalizeNationalId(row.values.nationalId);
+    if (/^\d{10}$/.test(nationalId) && (key !== 'primary' || !row.person)) {
+      if (nationalIds.has(nationalId))
         throw new Error(
           'کد ملی تکراری است؛ هر مسافر باید یک ردیف مستقل داشته باشد.',
         );
-      if (nationalId) nationalIds.add(nationalId);
+      nationalIds.add(nationalId);
     }
   }
   const passengers = keys.map((key) => ({
@@ -615,6 +642,44 @@ function adoptRegisteredPerson(
   };
 }
 
+// Keep explicit edits, never copy the previous person's untouched identity or contacts.
+function replaceSelectedPerson(
+  draft: SalesPeopleDraft,
+  key: string,
+  owner: CustomerDetail,
+) {
+  const row = peopleRow(draft, key);
+  const next = refreshPeopleRow(row, owner);
+  next.values.nationalId = existingPeopleBaseline(next).nationalId;
+  next.previousRegistrationRetained = true;
+  next.replacedPersonId = row.replacedPersonId ?? row.person!.id;
+  const result = editPeopleRow(draft, key, next);
+  const buyer = draft.buyerContact;
+  if (
+    buyer &&
+    row.profile &&
+    ((draft.mode === 'person' && key === 'primary') ||
+      (draft.mode === 'first-passenger' && key === 'p0'))
+  ) {
+    const original = selectedBuyerContact(row.profile);
+    const replacement = selectedBuyerContact(owner);
+    result.buyerContact = {
+      ...buyer,
+      name: buyer.name === original.name ? '' : buyer.name,
+      phone: buyer.phone === original.phone ? replacement.phone : buyer.phone,
+      landline:
+        (buyer.landline === original.landline
+          ? replacement.landline
+          : buyer.landline) ?? '',
+      address:
+        buyer.address === original.address
+          ? replacement.address
+          : buyer.address,
+    };
+  }
+  return result;
+}
+
 export async function saveSalesPeopleDraft(
   state: SalesFormState,
   draft: SalesPeopleDraft,
@@ -638,10 +703,34 @@ export async function saveSalesPeopleDraft(
   let current = { ...draft, rows: { ...draft.rows } };
   const keys = passengerSlotKeys(state);
   const passportIdentity = salesRequiresPassportIdentity(state);
-  for (const key of [
-    ...(draft.mode === 'person' ? ['primary'] : []),
-    ...keys,
-  ]) {
+  const peopleKeys = [...(draft.mode === 'person' ? ['primary'] : []), ...keys];
+  const resolveEditedId = async (key: string) => {
+    const row = peopleRow(current, key);
+    if (!row.person || !row.profile || !api.registrationLookup) return false;
+    const nationalId = normalizeNationalId(row.values.nationalId);
+    if (
+      nationalId ===
+        normalizeNationalId(existingPeopleBaseline(row).nationalId) ||
+      !isValidIranianNationalId(nationalId)
+    )
+      return false;
+    const { data: owner } = await api.registrationLookup({
+      nationalId,
+      matchByNationalId: true,
+      ...registrationNames(row, passportIdentity && key !== 'primary'),
+    });
+    if (!owner || owner.id === row.person.id) return false;
+    if (
+      owner.nationalId &&
+      normalizeNationalId(owner.nationalId) !== nationalId
+    )
+      throw new Error(
+        'کد ملی پرونده تغییر کرده است. اطلاعات مسافر را دوباره بررسی کنید.',
+      );
+    current = replaceSelectedPerson(current, key, owner);
+    return true;
+  };
+  for (const key of peopleKeys) {
     let row = peopleRow(current, key);
     if (!row.reviewRequired && !(row.person && !row.profile)) continue;
     if (
@@ -710,11 +799,12 @@ export async function saveSalesPeopleDraft(
     current = editPeopleRow(current, key, next);
     onProgress(current);
   }
+  // Resolve all corrected identities before validating the party or writing any profile.
+  const beforeLookup = current;
+  for (const key of peopleKeys) await resolveEditedId(key);
   validateSalesPeopleDraft(state, current);
-  for (const key of [
-    ...(draft.mode === 'person' ? ['primary'] : []),
-    ...keys,
-  ]) {
+  if (current !== beforeLookup) onProgress(current);
+  for (const key of peopleKeys) {
     const row = peopleRow(current, key);
     if (row.person) {
       const customerRole =
@@ -839,6 +929,17 @@ export async function saveSalesPeopleDraft(
             })
           ).data;
         } catch (error) {
+          // Another session may have registered the ID since the lookup.
+          if (
+            error instanceof CustomersApiError &&
+            error.status === 409 &&
+            error.code === 'CUSTOMER_NATIONAL_ID_EXISTS' &&
+            (await resolveEditedId(key))
+          ) {
+            validateSalesPeopleDraft(state, current);
+            onProgress(current);
+            return saveSalesPeopleDraft(state, current, onProgress, api);
+          }
           current = editPeopleRow(current, key, {
             ...row,
             reviewRequired: mutationNeedsReview(error),
@@ -1060,6 +1161,18 @@ export async function saveSalesPeopleDraft(
       ? draft.organization!
       : peopleRow(current, draft.mode === 'person' ? 'primary' : 'p0').person!;
   const buyer = current.buyerContact;
+  const assignment = <T>(
+    entries: Record<string, T> | undefined,
+    key: string,
+    id: string,
+  ) => {
+    const previous = peopleRow(current, key).replacedPersonId;
+    return (
+      entries?.[id] ??
+      (previous ? entries?.[previous] : undefined) ??
+      entries?.[key]
+    );
+  };
   const buyerContact = buyer
     ? {
         name: buyer.name.trim() || customer.displayName,
@@ -1087,20 +1200,31 @@ export async function saveSalesPeopleDraft(
           ? (draft.organization?.organizationId ?? '')
           : '',
       firstPassengerIsCustomer: draft.mode === 'first-passenger',
+      passengerFlightDirections: Object.fromEntries(
+        keys.map((key, index) => {
+          const id = passengers[index]!.customerId;
+          return [
+            id,
+            assignment(state.passengerFlightDirections, key, id) ??
+              salesDirections(state, 'FLIGHT'),
+          ];
+        }),
+      ),
       passengerTransferDirections: Object.fromEntries(
         keys.flatMap((key, index) => {
           const id = passengers[index]!.customerId;
-          const directions =
-            state.passengerTransferDirections?.[id] ??
-            state.passengerTransferDirections?.[key];
+          const directions = assignment(
+            state.passengerTransferDirections,
+            key,
+            id,
+          );
           return directions ? [[id, directions]] : [];
         }),
       ),
       passengerHotelStays: Object.fromEntries(
         keys.flatMap((key, index) => {
           const id = passengers[index]!.customerId;
-          const stay =
-            state.passengerHotelStays?.[id] ?? state.passengerHotelStays?.[key];
+          const stay = assignment(state.passengerHotelStays, key, id);
           return stay ? [[id, stay]] : [];
         }),
       ),
@@ -1109,9 +1233,11 @@ export async function saveSalesPeopleDraft(
             passengerHotelPrices: Object.fromEntries(
               keys.map((key, index) => [
                 passengers[index]!.customerId,
-                state.passengerHotelPrices?.[passengers[index]!.customerId] ??
-                  state.passengerHotelPrices?.[key] ??
-                  [],
+                assignment(
+                  state.passengerHotelPrices,
+                  key,
+                  passengers[index]!.customerId,
+                ) ?? [],
               ]),
             ),
           }
@@ -1119,17 +1245,24 @@ export async function saveSalesPeopleDraft(
       hotel: {
         ...state.hotel,
         guestCustomerIds: passengers
-          .filter((person, index) =>
-            usesRoomDrivenGuests(state)
-              ? !(state.flightOnlyPassengers ?? []).some(
-                  (p) => p.key === keys[index],
-                )
-              : !state.passengers.some(
-                  (old) => old.customerId === person.customerId,
-                ) ||
-                state.hotel.guestCustomerIds === undefined ||
-                state.hotel.guestCustomerIds.includes(person.customerId),
-          )
+          .filter((person, index) => {
+            const key = keys[index]!;
+            if (usesRoomDrivenGuests(state))
+              return !(state.flightOnlyPassengers ?? []).some(
+                (p) => p.key === key,
+              );
+            const previous = peopleRow(current, key).replacedPersonId;
+            const id =
+              previous &&
+              !state.passengers.some((p) => p.customerId === person.customerId)
+                ? previous
+                : person.customerId;
+            return (
+              !state.passengers.some((old) => old.customerId === id) ||
+              state.hotel.guestCustomerIds === undefined ||
+              state.hotel.guestCustomerIds.includes(id)
+            );
+          })
           .map((person) => person.customerId),
       },
     },
