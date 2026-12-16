@@ -1,3 +1,9 @@
+## Package poster column formatting (PC-A, 2026-12-16)
+
+The package preview now supports column selection by cell or menu, with font, size, weight, italic, underline, color, alignment and reset. The same toolbar formats repeated hotel fields in tourism banners and editable gallery layouts. Changes are per template for the current editing session. Exports keep the typography and omit the selection marker. Unchanged prices no longer pass through the inline text parser on blur.
+
+Jahan service lists use larger, balanced lines within the artwork. Local browser checks covered paired Penang PNG downloads with 18 hotel combinations, hotel card formatting, the winter workbook, independent price styling and a narrow viewport. Pricing (174 tests), English coverage (3 tests) and both inventory checks passed. No pricing, API, database or production changes.
+
 ## Contract profit comparison (PC-D, 2026-12-16)
 
 Finance request details now show the initial and actual profit, margin on positive net sales and signed variance per currency. The optional comparison in SalesContractProfitV1 uses the contract's net sales after discounts for both views. The initial estimate uses the linked published room and transfer cost, ticket revisions and branch insurance tariff at confirmation (creation for an unconfirmed contract). It is reconstructed on read using the contract's current components and service selections. No later invoice substitutes for a missing quote. Standalone hotels without a publication, flights without an original purchase cost and other unpriced services can leave the estimate unavailable. Actual profit still requires complete recorded costs. No FX conversion, no new journal entries and no changes to the Sales list forecast.

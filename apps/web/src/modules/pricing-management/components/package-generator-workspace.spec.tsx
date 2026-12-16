@@ -49,7 +49,7 @@ describe('package generator workspace', () => {
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-penang-1216',
+      '/package-generator/index.html?v=rubi-columns-1216',
     );
   });
 
@@ -88,7 +88,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-penang-1216"',
+      'src="/package-generator/index.html?v=rubi-columns-1216"',
     );
   });
 
@@ -98,7 +98,7 @@ describe('package generator workspace', () => {
     const loader = readFileSync(resolve(publicRoot, 'mode-loader.js'), 'utf8');
 
     expect(html).toContain(
-      '<script defer src="mode-loader.js?v=event-note-1215"></script>',
+      '<script defer src="mode-loader.js?v=columns-1216"></script>',
     );
     expect(html).not.toContain('<script defer src="installment-assets.js">');
     expect(html).not.toContain('<script defer src="sticker-assets.js">');
