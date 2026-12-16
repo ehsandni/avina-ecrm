@@ -5,17 +5,16 @@ import {
   changePackageSale,
   hotelStayPriceChildAges,
   hotelStayPriceKinds,
-  moneyDecimal,
-  moneyUnits,
   registeredCombinedHotelDefinitions,
   type CombinedHotelPackageV1,
   type HotelStayPriceKind,
   type PackageTourHotelPurchaseBatchV1,
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
-import { formatSalesMoney, MoneyInput } from '@/components/ui/money-input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { HotelPriceDifference } from './hotel-price-difference';
 
 const compositionLabels: Record<HotelStayPriceKind, string> = {
   DBL: 'دو تخته',
@@ -24,32 +23,6 @@ const compositionLabels: Record<HotelStayPriceKind, string> = {
   'CHD WB': 'کودک با تخت',
   'CHD NB': 'کودک بدون تخت',
 };
-
-function priceDifference(purchase: string, sale: string, currency: string) {
-  try {
-    const base = moneyUnits(purchase);
-    const difference = moneyUnits(sale) - base;
-    if (difference === 0n)
-      return { text: 'بدون تغییر', tone: 'text-muted-foreground' };
-    const increase = difference > 0n;
-    const magnitude = increase ? difference : -difference;
-    const amount = formatSalesMoney(moneyDecimal(magnitude));
-    const percent = base > 0n ? (magnitude * 10_000n + base / 2n) / base : null;
-    return {
-      text:
-        `${increase ? '+' : '−'}${amount} ${currencySymbol(currency)}` +
-        (percent === null
-          ? ''
-          : ` (${percent === 0n ? '<0.01' : formatSalesMoney(moneyDecimal(percent * 100n))}%)`),
-      tone: increase
-        ? 'text-emerald-700 dark:text-emerald-300'
-        : 'text-red-700 dark:text-red-300',
-    };
-  } catch {
-    // MoneyInput also accepts incomplete values while the operator is typing.
-    return undefined;
-  }
-}
 
 export function RegisteredCombinedHotelPrices({
   batch,
@@ -333,11 +306,6 @@ export function RegisteredCombinedHotelPrices({
                           batch.registeredHotelRates!.version,
                     )?.sales?.[0]?.amount ??
                     rate.total;
-                  const difference = priceDifference(
-                    rate.total,
-                    sale,
-                    rate.currencyCode,
-                  );
                   const title = rate.kind
                     ? compositionLabels[rate.kind]
                     : 'جمع این ترکیب';
@@ -378,17 +346,11 @@ export function RegisteredCombinedHotelPrices({
                           <bdi dir="ltr" className="shrink-0">
                             {currencySymbol(rate.currencyCode)} {rate.total}
                           </bdi>
-                          {difference && (
-                            <span className="w-0 min-w-0 flex-1 ps-2 text-end">
-                              <bdi
-                                dir="ltr"
-                                title={difference.text}
-                                className={`inline-block max-w-full truncate align-middle text-xs font-medium tabular-nums ${difference.tone}`}
-                              >
-                                {difference.text}
-                              </bdi>
-                            </span>
-                          )}
+                          <HotelPriceDifference
+                            purchase={rate.total}
+                            sale={sale}
+                            currency={rate.currencyCode}
+                          />
                         </div>
                       </td>
                       <td className="min-w-40 px-3 py-2">
