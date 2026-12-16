@@ -11600,3 +11600,5 @@ PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, up
 The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.
 
 PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
+
+PC-A COMBINED-HOTEL-PRICE-DELTA-1216: Show the net amount and percentage difference between purchase and sale in the existing combined hotel fare rows. User authorizes develop merge.
