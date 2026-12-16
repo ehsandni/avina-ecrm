@@ -14482,3 +14482,7 @@ PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel
 ## CONTRACT-PRINT-DETAILS-1216 / PC-A
 
 Scope: Sales contract print and review projection for visa counts, hotel references, published passenger fares and recorded commissions. Share the existing package fare calculation with the preview.
+
+## CONTRACT-HOTEL-DATE-ALIGNMENT-1216 / PC-A
+
+Scope: Center hotel check-in and checkout in the shared Sales contract document, with its existing print regression.

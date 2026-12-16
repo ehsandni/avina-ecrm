@@ -11604,3 +11604,7 @@ PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel
 ## Sales contract print details (PC-A, 2026-12-16)
 
 The Sales review and contract document show visa applicant counts on the services line, resolve hotel details per stay, use published rates for named passengers, and show recorded contract-level package commission in the financial summary.
+
+## Contract hotel date alignment (PC-A, 2026-12-16)
+
+Hotel check-in and checkout are centered in the shared Sales contract preview and PDF, including the hotel sections and passenger service rows.
