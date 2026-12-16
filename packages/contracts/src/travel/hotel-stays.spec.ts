@@ -66,6 +66,16 @@ it('projects each canonical stay and its own dates/rooms without mutating the so
     'hotel-transfer:2:second',
   ]);
 });
+it('does not create transfer purchase keys for any stay in a hotel-only contract', () => {
+  const hotelOnly = {
+    ...snapshot,
+    serviceSelections: snapshot.serviceSelections.filter(
+      (s) => s.kind !== 'TRANSFER',
+    ),
+  };
+  for (const stay of reservationHotelStays(hotelOnly))
+    expect(reservationHotelTransferKeys(hotelOnly, stay.key)).toEqual([]);
+});
 it('prices each room by P.P × dimensionless ratio × its own stay nights, rounding exactly', () => {
   expect(
     hotelRoomQuotationTotal(

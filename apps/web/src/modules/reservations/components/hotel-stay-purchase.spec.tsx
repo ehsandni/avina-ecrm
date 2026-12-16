@@ -59,6 +59,32 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { defaultVoucherSettings } from '../model/voucher-settings';
 import type { ReservationFormIntake } from '../model/reservation-form';
 
+it('hides transfer pricing for a hotel-only contract', () => {
+  const tree = nodes(
+    HotelRoomQuotationEditor({
+      draft: defaultVoucherSettings(request, {}),
+      requestId: 'test',
+      update: vi.fn(),
+      currencies: [],
+      busy: false,
+      nights: 3,
+      hasTransfer: false,
+    }),
+  );
+  expect(
+    tree.some(
+      (node) =>
+        node.type === 'legend' && node.props.children === 'ترانسفر این هتل',
+    ),
+  ).toBe(false);
+  expect(
+    tree.some(
+      (node) =>
+        node.type === MoneyInput && node.props['aria-label'] === 'Ratio اتاق 1',
+    ),
+  ).toBe(true);
+});
+
 it('defaults new room ratios to two and persists editable overrides without resetting saved ratios', () => {
   const draft = defaultVoucherSettings(request, {});
   delete draft.hotelRoomPrices;

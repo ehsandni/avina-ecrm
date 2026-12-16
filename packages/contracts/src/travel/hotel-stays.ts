@@ -164,7 +164,8 @@ export function reservationHotelTransferKeys(
   const original = snapshot.serviceSelections
     .filter((service) => service.kind === 'TRANSFER')
     .map((service) => service.clientKey);
-  return stay.ordinal === 1 && original.length
+  if (!original.length) return [];
+  return stay.ordinal === 1
     ? original
     : ['hotel-transfer:' + stay.ordinal + ':' + stay.hotel.hotelId];
 }
