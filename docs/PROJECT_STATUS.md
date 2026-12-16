@@ -1,5 +1,8 @@
 ## Finance inbox broker ledger (PC-D, 2026-12-16)
 
+## COMBINED-COMPANIONS-1216
+Combined hotel sale catalog supports a no-bed child alongside a bed child and adds the frozen package infant fare. Each generated composition preserves all hotel stays and currencies. Tests cover grouped selector transitions, immutable totals and authoritative contract validation.
+
 BROKER-LEDGER-LAYOUT-1216 separates broker lookup, selection and transfer filtering. The read-only panel groups balances by currency, retains receipt and source links and uses a desktop table or narrow-screen cards. Empty results hide the table header and single pages hide the pager. No API, data, dependency or migration changes.
 Verified 19 tests across five suites, targeted ESLint and Prettier, web typecheck after rebuilding stale local contracts and Next.js webpack build. Local browser checks used synthetic data for filtering, paging, reset, selection, balances, empty and denied states, including 960px panel and 375px viewport. No production rollout.
 
@@ -11605,5 +11608,6 @@ PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel
 
 The Sales review and contract document show visa applicant counts on the services line, resolve hotel details per stay, use published rates for named passengers, and show recorded contract-level package commission in the financial summary.
 
-## COMBINED-COMPANIONS-1216
-Combined hotel sale catalog supports a no-bed child alongside a bed child and adds the frozen package infant fare. Each generated composition preserves all hotel stays and currencies. Tests cover grouped selector transitions, immutable totals and authoritative contract validation.
+## Contract hotel date alignment (PC-A, 2026-12-16)
+
+Hotel check-in and checkout are centered in the shared Sales contract preview and PDF, including the hotel sections and passenger service rows.

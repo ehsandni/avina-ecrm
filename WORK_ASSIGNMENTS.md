@@ -1,5 +1,9 @@
 ## BROKER-LEDGER-LAYOUT-1216 / PC-D
 
+## PC-A COMBINED-COMPANIONS-1216
+
+COMPUTER_ID=PC-A. Reserve sale-catalog combined companion projection and regression tests. User authorizes develop merge. Add one no-bed child alongside a bed child and use frozen package infant fare. Preserve itinerary, currencies and contract validation.
+
 Completed and released Finance inbox BrokerLedger presentation and focused checks (19 tests, scoped lint, typecheck, webpack build and local desktop/mobile preview passed) on codex/pc-d-broker-ledger-layout-1216 from 966c1fd4f. No schema, API, dependency, runtime or data changes.
 
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
@@ -14483,6 +14487,6 @@ PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel
 
 Scope: Sales contract print and review projection for visa counts, hotel references, published passenger fares and recorded commissions. Share the existing package fare calculation with the preview.
 
-## PC-A COMBINED-COMPANIONS-1216
+## CONTRACT-HOTEL-DATE-ALIGNMENT-1216 / PC-A
 
-COMPUTER_ID=PC-A. Reserve sale-catalog combined companion projection and regression tests. User authorizes develop merge. Add one no-bed child alongside a bed child and use frozen package infant fare. Preserve itinerary, currencies and contract validation.
+Scope: Center hotel check-in and checkout in the shared Sales contract document, with its existing print regression.
