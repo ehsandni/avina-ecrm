@@ -339,7 +339,18 @@ it('prices a registered five-night stay within a six-night ticket range using th
     }),
   );
   const saved = await service.save(
-    { ...input, batchId: batch.id, hotelCombinations },
+    {
+      ...input,
+      batchId: batch.id,
+      hotelCombinations,
+      priceFields: input.priceFields.map((field) =>
+        field.kind === 'infantFlight'
+          ? { ...field, amount: '7' }
+          : field.kind === 'childNoBed'
+            ? { ...field, amount: '999' }
+            : field,
+      ),
+    },
     actor,
   );
   const pub = await service.publish(
@@ -364,7 +375,7 @@ it('prices a registered five-night stay within a six-night ticket range using th
   grid.purchaseBatches = [];
   const { data } = await service.saleCatalog('tour', actor);
   expect(
-    data.map((row) => {
+    data.slice(0, 5).map((row) => {
       const identity = packageRoomIdentity(row.roomCode)!;
       return [
         identity.adults,
@@ -379,9 +390,84 @@ it('prices a registered five-night stay within a six-night ticket range using th
     [2, 'WITH_BED', '295.00'],
     [2, 'WITHOUT_BED', '255.00'],
   ]);
-  expect(new Set(data.map((row) => row.roomCode)).size).toBe(5);
+  expect(new Set(data.map((row) => row.roomCode)).size).toBe(data.length);
+  const mixed = data.find((row) => {
+    const room = packageRoomIdentity(row.roomCode)!;
+    return (
+      room.adults === 2 &&
+      room.childAges.length === 2 &&
+      room.childAges.every((age) => age.min >= 2)
+    );
+  })!;
+  expect(mixed.prices).toEqual([{ currencyCode: 'EUR', amount: '310.00' }]);
+  const all = data.find((row) => {
+    const room = packageRoomIdentity(row.roomCode)!;
+    return room.adults === 2 && room.childAges.length === 3;
+  })!;
+  expect(all.prices).toEqual([{ currencyCode: 'EUR', amount: '317.00' }]);
+  expect(all.stays?.map((stay) => packageRoomIdentity(stay.roomCode))).toEqual(
+    [0, 1].map((i) => ({
+      ...packageRoomIdentity(all.roomCode)!,
+      roomTypeId: 'room-' + i,
+    })),
+  );
+  expect((await service.saleCatalog('tour', actor)).data).toEqual(data);
+  const selectedRoom = packageRoomIdentity(all.roomCode)!;
+  const room = (stay: NonNullable<typeof all.stays>[number]) => ({
+    roomTypeId: stay.roomTypeId,
+    adults: selectedRoom.adults,
+    childAges: selectedRoom.childAges.map((band) => band.min),
+  });
+  const quote = {
+    tourDepartureId: 'tour',
+    items: [{ publicationId: all.publicationId, roomCode: all.roomCode }],
+    prices: all.prices,
+  };
+  const request = {
+    passengers: [],
+    services: [
+      {
+        metadata: {
+          tourDepartureId: 'tour',
+          packagePublishedSale: JSON.stringify(quote),
+        },
+      },
+    ],
+    hotelSelection: {
+      hotelId: all.hotelId,
+      checkInDate: all.checkIn,
+      checkOutDate: all.checkOut,
+      rooms: [room(all.stays![0]!)],
+      additionalStays: all.stays!.slice(1).map((stay) => ({
+        hotelId: stay.hotelId,
+        checkInDate: stay.checkIn,
+        checkOutDate: stay.checkOut,
+        rooms: [room(stay)],
+      })),
+    },
+    priceComponents: all.prices.map((price) => ({ ...price, type: 'BASE' })),
+  } as unknown as SalesContractCreateRequest;
+  await expect(service.validateContractSale(request, actor)).resolves.toBe(
+    all.hotelId,
+  );
+  const tampered = {
+    ...request,
+    services: request.services.map((service) => ({
+      ...service,
+      metadata: {
+        ...service.metadata,
+        packagePublishedSale: JSON.stringify({
+          ...quote,
+          prices: [{ currencyCode: 'EUR', amount: '1' }],
+        }),
+      },
+    })),
+  };
+  await expect(service.validateContractSale(tampered, actor)).rejects.toThrow(
+    'قیمت فروش معتبر نیست.',
+  );
   expect(data[0]?.stays?.at(-1)?.checkOut).toBe('2030-01-06');
-  for (const row of data.slice(-2))
+  for (const row of data.slice(3, 5))
     expect(
       row.stays?.map((stay) => packageRoomIdentity(stay.roomCode)?.adults),
     ).toEqual([2, 2]);

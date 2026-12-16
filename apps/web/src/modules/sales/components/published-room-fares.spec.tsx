@@ -106,3 +106,39 @@ it('adds and removes mixed companion classes independently within one double roo
   });
   expect(roomFareTransition([all], all, 'childBed', 2)).toBeUndefined();
 });
+
+it('keeps a bed child while adding a no-bed child and the published infant supplement', () => {
+  const bed = rate(2, [{ min: 7, maxExclusive: 8 }], 'کودک با تخت');
+  const both = rate(
+    2,
+    [
+      { min: 2, maxExclusive: 6 },
+      { min: 7, maxExclusive: 8 },
+    ],
+    'کودک با تخت + کودک بدون تخت',
+  );
+  const all = rate(
+    2,
+    [
+      { min: 0, maxExclusive: 2 },
+      { min: 2, maxExclusive: 6 },
+      { min: 7, maxExclusive: 8 },
+    ],
+    'کودک با تخت + کودک بدون تخت',
+  );
+  const infant = rate(2, [{ min: 0, maxExclusive: 2 }], 'نوزاد');
+  const rates = [rate(2), bed, both, all, infant];
+  expect(roomFareTransition(rates, bed, 'childNoBed', 1)).toBe(both);
+  expect(roomFareTransition(rates, both, 'infant', 1)).toBe(all);
+  expect(roomFareTransition(rates, all, 'infant', 0)).toBe(both);
+  expect(roomFareTransition(rates, both, 'childNoBed', 0)).toBe(bed);
+  expect(roomFareCounts(all)).toMatchObject({
+    childBed: 1,
+    childNoBed: 1,
+    infant: 1,
+  });
+  const html = renderToStaticMarkup(
+    <PublishedRoomFares rates={rates} current={both} onPick={() => {}} />,
+  );
+  expect(html).toMatch(/aria-label="افزودن نوزاد"(?![^>]*disabled)/);
+});
