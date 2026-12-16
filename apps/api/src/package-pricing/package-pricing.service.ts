@@ -1,3 +1,5 @@
+import { commonPriceGrids, periodDetails } from './multi-period-pricing';
+import type { PackageTourCostGridV1, TourDepartureV1 } from '@nora/contracts';
 import { registeredCombinedHotelBatch } from './registered-combined-hotel-rates';
 import { CombinedHotelRatePacksService } from '../reservations/combined-hotel-rate-packs';
 import { ticketCalendarDate, tourStayPeriods } from '@nora/contracts';
@@ -218,14 +220,69 @@ export class PackagePricingService {
   }
 
   async pricingTourDepartures(actor: AuthenticatedActor) {
-    return this.tours.pricingDepartures(actor.branchIds);
+    const result = await this.tours.pricingDepartures(actor.branchIds);
+    const groups = new Map<string, TourDepartureV1[]>();
+    for (const tour of result.data) {
+      if (!tour.priceGroupId) continue;
+      const group = groups.get(tour.priceGroupId) ?? [];
+      group.push(tour);
+      groups.set(tour.priceGroupId, group);
+    }
+    return {
+      ...result,
+      data: result.data.map((tour) =>
+        tour.priceGroupId
+          ? {
+              ...tour,
+              pricePeriods: periodDetails(groups.get(tour.priceGroupId)!),
+            }
+          : tour,
+      ),
+    };
   }
 
-  async tourCostGrid(tourDepartureId: string, actor: AuthenticatedActor) {
+  async createPeriods(
+    body: unknown,
+    actor: AuthenticatedActor,
+    branch?: string,
+    key?: string,
+  ) {
+    return this.tours.createDeparture(
+      body,
+      actor,
+      branch,
+      key,
+      async (tours) => {
+        commonPriceGrids(
+          await Promise.all(tours.map((tour) => this.singleGrid(tour, true))),
+        );
+      },
+    );
+  }
+
+  async tourCostGrid(
+    tourDepartureId: string,
+    actor: AuthenticatedActor,
+    peers?: PackageTourCostGridV1[],
+    saleOnly = false,
+  ): Promise<PackageTourCostGridV1> {
     const tour = await this.tours.pricingDeparture(
       tourDepartureId,
       actor.branchIds,
     );
+    if (!tour.priceGroupId || saleOnly) return this.singleGrid(tour);
+    const members = await this.tours.pricingGroup(tour);
+    const grids = commonPriceGrids(
+      await Promise.all(members.map((item) => this.singleGrid(item))),
+    );
+    peers?.push(...grids.filter((g) => g.tour.id !== tour.id));
+    return grids.find((g) => g.tour.id === tour.id)!;
+  }
+
+  private async singleGrid(
+    tour: TourDepartureV1,
+    hotelOnly = false,
+  ): Promise<PackageTourCostGridV1> {
     const offerIds = [tour.outboundOfferId, tour.returnOfferId].filter(
       (id): id is string => !!id,
     );
@@ -268,7 +325,9 @@ export class PackagePricingService {
               true,
               true,
             ),
-        this.flightCosts.paidCostsForOffers(offerIds, tour.branchId),
+        hotelOnly
+          ? []
+          : this.flightCosts.paidCostsForOffers(offerIds, tour.branchId),
         tour.package.details?.isCombined && this.combinedRates
           ? this.combinedRates?.forPricing(
               tour.branchId,

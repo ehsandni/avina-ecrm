@@ -1,3 +1,4 @@
+import { posterDates } from './period-label';
 import {
   hotelChildBed,
   packageRoomIdentity,
@@ -6,7 +7,7 @@ import {
   type PackageTourPublicationV1,
 } from '@nora/contracts';
 import {
-  antalyaFlightSchedule,
+  posterFlightSchedule,
   posterNoBedRate,
   posterPassengerPrice,
 } from './antalya-generator-data';
@@ -166,7 +167,7 @@ export function kualaPairGeneratorData(
     template: pair.template,
     sourceId: publication.id,
     title: pair.title,
-    date: `${grid.tour.startsOn} — ${grid.tour.endsOn}`,
+    date: posterDates(grid.tour),
     duration: kualaPairDuration(
       nights[order[0]]!.nights ?? 0,
       nights[order[1]]!.nights ?? 0,
@@ -177,7 +178,7 @@ export function kualaPairGeneratorData(
       grid.tour.outbound.carrierName ||
       grid.tour.package.details?.airlineName ||
       '',
-    adjustments: antalyaFlightSchedule(grid.tour.outbound, grid.tour.returning),
+    adjustments: posterFlightSchedule(grid.tour),
     priceFields: fields.filter((field) =>
       ['adultFlight', 'childFlight', 'infantFlight', 'commission'].includes(
         field.kind,

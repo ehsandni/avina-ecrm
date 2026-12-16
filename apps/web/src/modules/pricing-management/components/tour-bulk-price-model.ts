@@ -73,16 +73,23 @@ export function describeDeparture(tour: TourDepartureV1) {
 }
 
 export function departuresInPriceRange<
-  T extends Pick<TourDepartureV1, 'startsOn' | 'isDeleted' | 'isActive'>,
+  T extends Pick<
+    TourDepartureV1,
+    'startsOn' | 'isDeleted' | 'isActive' | 'pricePeriods'
+  >,
 >(departures: readonly T[], from: string, to: string) {
   if (!from || !to || from > to) return [];
   return departures.filter((departure) => {
-    const day = departure.startsOn.slice(0, 10);
+    const periods = departure.pricePeriods?.length
+      ? departure.pricePeriods
+      : [departure];
     return (
       !departure.isDeleted &&
       departure.isActive !== false &&
-      day >= from &&
-      day <= to
+      periods.some(
+        ({ startsOn }) =>
+          startsOn.slice(0, 10) >= from && startsOn.slice(0, 10) <= to,
+      )
     );
   });
 }

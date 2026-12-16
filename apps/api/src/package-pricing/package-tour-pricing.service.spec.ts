@@ -183,6 +183,65 @@ describe('PackageTourPricingService', () => {
     expect(result.roomPrices).toHaveLength(1);
     expect(result.familyChildren).toBe(1);
     expect(result.priceFields).toEqual(priceFields);
+    // A group publishes with each date's own cost revision, without a partial write on a stale sibling.
+    const groupDraft = { ...draft, priceSetKey: 'set' };
+    const other = { ...groupDraft, id: 'draft-2', tourDepartureId: 'tour-2' };
+    const peer = {
+      ...fullGrid,
+      tour: {
+        ...fullGrid.tour,
+        id: 'tour-2',
+        startsOn: '2026-10-12',
+        endsOn: '2026-10-18',
+        outboundOfferId: 'second-out',
+        returnOfferId: 'second-back',
+      },
+      flightPurchaseCosts: fullGrid.flightPurchaseCosts.map((cost) => ({
+        ...cost,
+        offerId: 'second-' + cost.offerId,
+        costRevisionId: 'second-' + cost.costRevisionId,
+      })),
+    };
+    const groupedPricing = {
+      tourCostGrid: vi.fn(async (_id, _actor, peers) => {
+        peers.push(peer);
+        return {
+          ...fullGrid,
+          tour: { ...fullGrid.tour, priceGroupId: 'tour-1' },
+        };
+      }),
+    } as unknown as PackagePricingService;
+    const find = vi
+      .fn()
+      .mockResolvedValueOnce(groupDraft)
+      .mockResolvedValueOnce(other)
+      .mockResolvedValueOnce(groupDraft)
+      .mockResolvedValueOnce({ ...other, priceSetKey: 'stale' });
+    const grouped = new PackageTourPricingService(
+      {
+        client: {
+          $transaction: database.client.$transaction,
+          packagePricingTourDraft: { findFirst: find },
+        },
+      } as unknown as DatabaseService,
+      groupedPricing,
+    );
+    const command = {
+      version: 1 as const,
+      expectedDraftVersion: 1,
+      reason: 'group test',
+    };
+    await grouped.publish('draft-1', command, actor);
+    expect(
+      create.mock.calls
+        .slice(-2)
+        .map(([{ data }]) => [data.draftId, data.outboundCostRevisionId]),
+    ).toEqual([
+      ['draft-1', 'out-cost'],
+      ['draft-2', 'second-out-cost'],
+    ]);
+    await expect(grouped.publish('draft-1', command, actor)).rejects.toThrow();
+    expect(create).toHaveBeenCalledTimes(3);
     Object.assign(draft, {
       rialConversion: { IRR: '1', EUR: '100', GBP: '200' },
     });
@@ -718,4 +777,68 @@ it('lists current charter Excel prices alongside native website publication cand
       }),
     }),
   );
+});
+
+it('saves one flight rate and the same room sale for different source IDs in one transaction', async () => {
+  const peer = {
+    ...grid,
+    tour: { ...grid.tour, id: 'tour-2', priceGroupId: 'tour-1' },
+    purchaseBatches: [
+      {
+        ...grid.purchaseBatches[0],
+        id: 'batch-2',
+        rows: [{ id: 'rate-2', hotelId: 'hotel-1' }],
+      },
+    ],
+  };
+  const pricing = {
+    tourCostGrid: vi.fn(async (_id, _actor, peers) => {
+      peers.push(peer);
+      return { ...grid, tour: { ...grid.tour, priceGroupId: 'tour-1' } };
+    }),
+  } as unknown as PackagePricingService;
+  let saved: unknown;
+  const create = vi.fn(
+    async ({ data }) =>
+      (saved = { ...data, version: 1, adjustments: [], updatedAt: new Date() }),
+  );
+  const tx = {
+    $queryRaw: vi.fn(),
+    packagePricingTourDraft: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      create,
+      findUniqueOrThrow: vi.fn(async () => saved),
+    },
+    packagePricingTourAdjustment: { deleteMany: vi.fn() },
+  };
+  const transaction = vi.fn(async (run) => run(tx));
+  const service = new PackageTourPricingService(
+    { client: { $transaction: transaction } } as unknown as DatabaseService,
+    pricing,
+  );
+  await service.save(
+    {
+      ...saveInput,
+      roomSaleOverrides: [
+        {
+          hotelRateId: 'rate-1',
+          roomCode: 'double',
+          currencyCode: 'EUR',
+          amount: '420',
+        },
+      ],
+    },
+    actor,
+  );
+  expect(transaction).toHaveBeenCalledTimes(1);
+  expect(create).toHaveBeenCalledTimes(2);
+  const [one, two] = create.mock.calls.map(([{ data }]) => data);
+  expect(one.priceSetKey).toBeTruthy();
+  expect(two).toMatchObject({
+    priceSetKey: one.priceSetKey,
+    tourDepartureId: 'tour-2',
+    batchId: 'batch-2',
+    roomSaleOverrides: [{ hotelRateId: 'rate-2', amount: '420.00' }],
+  });
+  expect(two.adultFlightSale.toString()).toBe('250');
 });

@@ -282,7 +282,13 @@ function fitText(page){
    setSize();
   }
  }
- for(const el of page.querySelectorAll('.title-slot,.date-slot,.duration-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot b,.value-slot small,.editor-text,.custom-header span,.thai-rate-slot,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays')){let size=parseFloat(getComputedStyle(el).fontSize);for(let n=0;n<140&&(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)&&size>9;n++){size-=1;el.style.fontSize=size+'px';}}
+ const datesSlot=page.querySelector('.date-slot');
+ if(datesSlot && /،| و /.test(datesSlot.textContent)){
+  datesSlot.style.whiteSpace='normal';
+  datesSlot.style.textWrap='balance';
+  datesSlot.style.lineHeight='1.25';
+ }
+ for(const el of page.querySelectorAll('.poster-flight,.title-slot,.date-slot,.duration-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot b,.value-slot small,.editor-text,.custom-header span,.thai-rate-slot,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays')){let size=parseFloat(getComputedStyle(el).fontSize);for(let n=0;n<140&&(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)&&size>9;n++){size-=1;el.style.fontSize=size+'px';}}
  for(const el of page.querySelectorAll('.poster-money b')) {
   let size=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&size>12){size--;el.style.fontSize=size+'px';}

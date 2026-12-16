@@ -4,9 +4,19 @@ import { PublishedRoomFares } from './published-room-fares';
 import { canonicalTestTree } from '@/i18n/test-tree';
 import { PassengerAgeField } from './passenger-age-field';
 import { packageRoomCode } from '@nora/contracts';
-import { emptySalesForm, type SalesFormState } from '../model/sales-form';
+import {
+  emptySalesForm,
+  salesHotelValidationError,
+  salesFlightsValid,
+  salesPayload,
+  withSalesHotelDates,
+  type SalesFormState,
+} from '../model/sales-form';
 import { PublishedPackageSale } from './published-package-sale';
-import { CombinedPublishedPicker } from './combined-published-picker';
+import {
+  CombinedPublishedPicker,
+  applyCombinedPublishedSale,
+} from './combined-published-picker';
 import { Input } from '@/components/ui/form-controls';
 const hooks = vi.hoisted(() => ({
   states: [] as unknown[],
@@ -459,3 +469,168 @@ it('synchronizes combined-stay room types and occupants for the selected room on
     { currencyCode: 'IRR', amount: '2000' },
   ]);
 });
+
+it.each([false, true])(
+  'uses the second departure’s published stay and tickets without standalone pricing (combined %s)',
+  async (combined) => {
+    const checkIn = '2099-12-01',
+      checkOut = '2099-12-08';
+    const outbound = {
+      id: 'out-2',
+      status: 'ACTIVE',
+      serviceNumber: 'A2',
+      carrierName: 'Test',
+      departureAt: '2099-12-01T20:00:00Z',
+      arrivalAt: '2099-12-02T03:00:00Z',
+      remainingCapacity: 6,
+    };
+    const returning = {
+      ...outbound,
+      id: 'back-2',
+      serviceNumber: 'B2',
+      departureAt: '2099-12-08T10:00:00Z',
+      arrivalAt: '2099-12-08T14:00:00Z',
+    };
+    const tour = {
+      id: 'tour-2',
+      priceGroupId: 'tour-1',
+      version: 1,
+      startsOn: checkIn,
+      endsOn: checkOut,
+      outbound,
+      returning,
+      package: {
+        name: 'Group',
+        hotelIds: [],
+        details: { isCombined: combined },
+      },
+    } as unknown as NonNullable<SalesFormState['tour']>;
+    const roomTypeId = '11111111-1111-4111-8111-111111111111';
+    const roomCode = packageRoomCode({
+      roomTypeId,
+      adults: 2,
+      childAges: [],
+      board: 'BB',
+    });
+    const stays = [
+      {
+        ...price,
+        cityId: 'city',
+        roomTypeId,
+        roomCode,
+        checkIn,
+        checkOut: '2099-12-05',
+      },
+      {
+        ...price,
+        cityId: 'city-2',
+        roomTypeId,
+        roomCode,
+        hotelId: 'hotel-2',
+        checkIn: '2099-12-05',
+        checkOut,
+      },
+    ];
+    const second = {
+      ...price,
+      roomCode,
+      publicationId: 'published-2',
+      checkIn,
+      checkOut: combined ? '2099-12-05' : checkOut,
+      ...(combined ? { stays } : {}),
+    };
+    hooks.fetch.mockResolvedValue({ data: [second] });
+    state = withSalesHotelDates(state, {
+      ...state,
+      tour,
+      tripType: 'ROUND_TRIP',
+      serviceKinds: ['FLIGHT', 'HOTEL'],
+      serviceDirections: { FLIGHT: ['OUTBOUND', 'RETURN'] },
+      departureDate: checkIn,
+      returnDate: checkOut,
+      originId: 'origin',
+      destinationId: 'city',
+      outboundOffer: tour.outbound,
+      returnOffer: tour.returning,
+      roomDrivenGuests: true,
+      priceEntryMode: 'CONTRACT_TOTAL',
+      ticket: {
+        ...state.ticket,
+        amount: '9999',
+        outboundOfferId: outbound.id,
+        outboundDepartureAt: outbound.departureAt,
+        outboundArrivalAt: outbound.arrivalAt,
+        outboundNumber: 'A2',
+        returnOfferId: returning.id,
+        returnDepartureAt: returning.departureAt,
+        returnArrivalAt: returning.arrivalAt,
+        returnNumber: 'B2',
+      },
+      passengers: ['one', 'two'].map((customerId) => ({
+        customerId,
+        displayName: customerId,
+        birthDate: '2070-01-01',
+      })) as SalesFormState['passengers'],
+      hotel: {
+        ...state.hotel,
+        roomTypeId,
+        rooms: state.hotel.rooms!.map((r) => ({ ...r, roomTypeId })),
+        roomCount: 1,
+        doubleRoomCount: 1,
+        singleRoomCount: 0,
+        extraBedCount: 0,
+        occupancy: 2,
+        cityId: 'city',
+        name: 'Hotel',
+      },
+      passengerFlightPrices: { old: [] },
+      passengerHotelPrices: { old: [] },
+      passengerTotalPricing: true,
+    });
+    render();
+    await Promise.resolve();
+    if (combined) state = applyCombinedPublishedSale(state, second);
+    render();
+    render();
+    expect(hooks.fetch).toHaveBeenCalledWith('tour-2');
+    expect(state.packageSaleQuote).toMatchObject({
+      tourDepartureId: 'tour-2',
+      items: [{ publicationId: 'published-2' }],
+    });
+    expect(state.passengerHotelPrices).toBeUndefined();
+    expect(state.passengerFlightPrices).toBeUndefined();
+    expect(salesHotelValidationError(state)).toBeNull();
+    expect(salesFlightsValid(state)).toBe(true);
+    const payload = salesPayload({
+      ...state,
+      contractPrices: [
+        { currencyCode: 'EUR', amount: '185.00' },
+        { currencyCode: 'IRR', amount: '1000' },
+      ],
+      packageSaleCommission: { EUR: '10' },
+    });
+    expect(payload.services[0]?.metadata).toMatchObject({
+      tourDepartureId: 'tour-2',
+      packagePublishedSale: JSON.stringify(state.packageSaleQuote),
+    });
+    expect(payload.passengers).toHaveLength(2);
+    expect(payload.ticketSelections?.map((ticket) => ticket.offerId)).toEqual([
+      'out-2',
+      'back-2',
+    ]);
+    expect(
+      payload.ticketSelections?.every((ticket) => !ticket.quotedPrice),
+    ).toBe(true);
+    expect(payload.hotelSelection?.checkInDate).toBe(checkIn);
+    expect(
+      payload.hotelSelection?.additionalStays?.[0]?.checkOutDate ??
+        payload.hotelSelection?.checkOutDate,
+    ).toBe(checkOut);
+    expect(
+      payload.priceComponents
+        .filter((p) => p.type === 'DISCOUNT')
+        .map((p) => Number(p.amount))
+        .sort((a, b) => a - b),
+    ).toEqual([5, 10]);
+  },
+);

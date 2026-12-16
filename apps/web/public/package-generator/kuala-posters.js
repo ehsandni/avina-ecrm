@@ -96,7 +96,7 @@
   niyayesh.posterServices = withServiceLabel;
   const flight = (leg, box, title) => place('poster-flight kuala-flight', box,
     '<strong>' + title + '</strong> <bdi>' + esc(leg.day || '—') +
-    '</bdi> <bdi dir="ltr">' + esc(prettyFa(leg.clock) || '—') + '</bdi>');
+    '</bdi>' + (leg.grouped ? '' : ' <bdi dir="ltr">' + esc(prettyFa(leg.clock) || '—') + '</bdi>'));
   niyayesh.footer = (values, date, schedule, data) =>
     place('kuala-airline', nAirline, esc(data.airline || '—')) +
     Object.entries(nMoney).map(([key, box]) => money(values, key, box, ',')).join('') +

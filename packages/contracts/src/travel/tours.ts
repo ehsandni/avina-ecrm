@@ -117,7 +117,18 @@ export interface TourDepartureInputV1 {
   returnOfferId?: string;
 }
 
+export type TourPeriodV1 = Omit<
+  TourDepartureInputV1,
+  'packageId' | 'packageVersion'
+> & { returnOfferId: string };
 export interface TourDepartureV1 extends TourDepartureInputV1 {
+  priceGroupId?: string;
+  pricePeriods?: readonly (TourPeriodV1 & {
+    id: string;
+    remainingCapacity: number;
+    outboundService: string;
+    returnService: string;
+  })[];
   isActive?: boolean;
   salesVersion?: number;
   isDeleted?: boolean;

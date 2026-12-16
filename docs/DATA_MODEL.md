@@ -1155,3 +1155,9 @@ WebsitePublication.salesStopped separates visible paused listings from removed l
 ## Website payment-stage capacity leases (PAYMENT-HOLD-1117)
 
 WebsiteCheckoutSession is an operational Site Commerce record keyed by siteCode, bound branchId and external checkout identity. It references the authenticated integration user and branch, stores the immutable quote/composition hash and first ten-minute expiry, and has a nullable real SalesContract FK populated only after bank verification. It does not create an ERP Customer or SalesContract before payment. Native TicketOfferCapacityHold references the checkout session with a real FK; the optional post-bank checkoutContractId links native allocation conversion. Pending bank attempt identity is immutable and retains capacity beyond normal expiry until an authenticated final outcome. CONSUMED is a completed hold converted to allocation atomically; released/expired/consumed records remain audit history. Buyer name/phone and site order reference are visible only in branch-authorized ticket management, never the public catalogue. Full protocol and tests: docs/tasks/PAYMENT-HOLD-1117.md.
+
+### Tour departure price groups
+
+TourDeparture.priceGroupId is a nullable self-reference. A grouped round trip points at the first departure, including that departure itself. Each member keeps its own offers, sales identity, hotel source references, price revisions and capacity checks. All members share the package, branch, route and stay length. Deleted departures remain historical records. A null reference preserves independent pricing.
+
+PackagePricingTourDraft.priceSetKey is a nullable correlation UUID regenerated on each grouped save. Publication verifies that all source-specific drafts came from the same atomic edit.

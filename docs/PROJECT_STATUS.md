@@ -4,6 +4,12 @@ The four paired routes now preview either agency independently. The separate PNG
 
 Local browser checks covered eight PNG downloads, the mobile controls, switching out of reference view, a different airline and the unpaired export controls. After integration with the shared airline logo helper, 185 pricing and localization tests passed. Web build, type checking, targeted lint and inventory checks also passed locally. No API, schema, pricing or production changes.
 
+## Shared pricing across departure dates (PC-A, 2026-12-16)
+
+Pricing management accepts groups of equal-duration round trips. Each date keeps its own charter offers, inventory and published version. Common whole-stay or registered combined tariffs are checked at creation, draft save and publication. A shared save key and one transaction protect group publication. Posters group the Persian dates by month and year. Sales binds each contract to the chosen departure’s flights, publication and hotel nights, including overnight outbound flights. Single-date tours keep the existing flow.
+
+Apply additive migration 20261216160000_departure_price_groups before the API, then ship Web with its generator assets. No historical backfill is required.
+
 ## Package poster column formatting (PC-A, 2026-12-16)
 
 The package preview now supports column selection by cell or menu, with font, size, weight, italic, underline, color, alignment and reset. The same toolbar formats repeated hotel fields in tourism banners and editable gallery layouts. Changes are per template for the current editing session. Exports keep the typography and omit the selection marker. Unchanged prices no longer pass through the inline text parser on blur.
