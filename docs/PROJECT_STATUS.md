@@ -12,6 +12,10 @@ Combined hotel sale catalog supports a no-bed child alongside a bed child and ad
 BROKER-LEDGER-LAYOUT-1216 separates broker lookup, selection and transfer filtering. The read-only panel groups balances by currency, retains receipt and source links and uses a desktop table or narrow-screen cards. Empty results hide the table header and single pages hide the pager. No API, data, dependency or migration changes.
 Verified 19 tests across five suites, targeted ESLint and Prettier, web typecheck after rebuilding stale local contracts and Next.js webpack build. Local browser checks used synthetic data for filtering, paging, reset, selection, balances, empty and denied states, including 960px panel and 375px viewport. No production rollout.
 
+## Published combined hotel rates (PC-A, 2026-12-15)
+
+Published combined hotel rates now appear in an occupancy table grouped by uploaded hotel combination. Scope is limited to the Sales pricing preview.
+
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
 Hotel-rate creation now presents a single native radio group for standard, combined and total packages. Standard remains selected initially; existing package editors and save guards are reused. Browser preview verified three equal desktop cards, stacked mobile rows and keyboard selection. All 174 hotel-rate and translation tests passed. Local review uses sample data at http://127.0.0.1:3275/; production approval remains pending.

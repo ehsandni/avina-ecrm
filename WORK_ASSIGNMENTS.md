@@ -12,6 +12,10 @@ COMPUTER_ID=PC-A. Reserve sale-catalog combined companion projection and regress
 
 Completed and released Finance inbox BrokerLedger presentation and focused checks (19 tests, scoped lint, typecheck, webpack build and local desktop/mobile preview passed) on codex/pc-d-broker-ledger-layout-1216 from 966c1fd4f. No schema, API, dependency, runtime or data changes.
 
+## PUBLISHED-COMBINED-RATES-TABLE / PC-A
+
+Published combined hotel rates now appear in an occupancy table grouped by uploaded hotel combination. Scope is limited to the Sales pricing preview.
+
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
 Reserve only the Reservations hotel-rate hub package selector, its styles, focused interaction checks and own status entries. Preview on an isolated localhost port for owner review. Preserve all rate forms, permissions and pricing behavior. No release, dependency, schema or data changes.

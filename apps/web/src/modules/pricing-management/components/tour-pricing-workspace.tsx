@@ -1,4 +1,5 @@
 'use client';
+import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
 import { tourDepartureOptions } from '../model/tour-departure-options';
 import { MatchingHotelPurchases } from './matching-hotel-purchases';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
@@ -1585,17 +1586,11 @@ export function TourPricingWorkspace() {
               ))}
             </NativeSearchSelect>
           </label>
-          {publication?.hotelCombinations?.map((q) => (
-            <div key={q.definition.id} className="rounded-xl border p-3">
-              <strong>{q.stays.map((s) => s.hotelName).join(' + ')}</strong>
-              <p>{q.kind ?? packageRoomTitle(q.roomCode)}</p>
-              <p>
-                {(q.personSale ?? q.prices)
-                  .map((p) => p.amount + ' ' + p.currencyCode)
-                  .join(' + ')}
-              </p>
-            </div>
-          ))}
+          {publication?.hotelCombinations?.length ? (
+            <PublishedCombinedHotelRates
+              quotes={publication.hotelCombinations}
+            />
+          ) : null}
           {publication ? (
             <>
               <div className="flex flex-wrap gap-2 text-xs">
