@@ -6,6 +6,10 @@ Implemented on codex/pc-a-reservation-latest-pdf for reservation form saving, la
 
 Implemented on codex/pc-a-sale-selected-hotels. Refreshed the sales form workflow fingerprint. Show the selected hotel or ordered stays in the sales contract tour summary, with focused Web tests and status notes. User authorizes merging into develop. No pricing, API, database or dependency changes.
 
+## COMBINED-CONTRACT-HOTEL-1216 / PC-A
+
+Implemented Sales composite stay validation, Package Pricing validation handoff, localized errors and regression tests on codex/pc-a-combined-contract-hotel-1216. User requests develop merge and production release. No migration or dependency changes.
+
 ## POSTER-BRAND-PREVIEWS-1216 / PC-A
 
 Completed on codex/pc-a-poster-brand-previews for package-generator paired preview and PNG actions, logo and Jahan layout, web iframe cache key, related catalog strings, tests and status notes. User requests merge into develop.
