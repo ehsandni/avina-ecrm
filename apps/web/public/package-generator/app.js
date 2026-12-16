@@ -62,7 +62,7 @@ const LAYER_GEOMETRY={
  'kuala-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1344,989,78]},
  'kuala-jahan':{agency:[180,6,171,150],airline:[777,4,217,183],footer:[0,1366,1086,82]},
  'kuala-singapore-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1387,989,79]},
- 'kuala-singapore-jahan':{agency:[180,6,171,150],airline:[780,4,225,172],footer:[0,1379,1072,88]},
+ 'kuala-singapore-jahan':{agency:[180,6,171,150],airline:[780,4,225,172],footer:[0,1379,1072,61]},
  'kuala-penang-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1347,989,81]},
  'kuala-penang-jahan':{agency:[180,6,171,150],airline:[794,4,211,167],footer:[0,1378,1076,84]},
  'antalya-airtour':{agency:[158,32,170,92],airline:[838,32,170,92]},
@@ -93,10 +93,8 @@ function cardValueBox(p,slot){
 function posterAirlineBox(p){
  const data=state.data;
  if(!data?.sourceId)return;
- const carrier=String(data.airline||'').normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/[^\p{L}\p{N}]/gu,'');
- // The Penang artwork already has the Iran Airtour mark fitted to each brand.
- const referenceAirtour = /^(?:(?:شرکتهواپیمایی|هواپیمایی)?ایرانایرتور|iranairtour(?:airlines?)?|b9|irb)$/.test(carrier);
- if(referenceAirtour&&p.style.startsWith('kuala-penang-'))return;
+ // The paired designs include the Airtour mark on the original background.
+ if(p.pairedTemplates&&window.PackageAirlineLogo.isAirtour(data.airline))return;
  return LAYER_GEOMETRY[p.style]?.airline;
 }
 function staticArt(){
@@ -320,7 +318,7 @@ function updateWarnings(){
  const warnings=[...(state.data?.warnings||[])],unknown=unmarkedPrices();
 
  const missing=state.data&&!state.data.saleTableOnly?profile().cardSlots.filter(s=>unavailable(state.cards[s.key]?.value)).map(s=>window.PackageCards?.title(s)??s.label):[];if(missing.length)warnings.push('این مبالغ در شیت منبع نبودند و با «—» نمایش داده می‌شوند: '+missing.join('، '));if(state.layoutError)warnings.push('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
- $('warnings').replaceChildren(...warnings.map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));const blocked=!state.data||state.busy||window.PackageEditor?.pending||state.layoutError||unknown&&!$('unit').value;$('png').disabled=blocked;$('pdf').disabled=blocked;$('png-niyayesh').disabled=blocked;$('png-jahan').disabled=blocked;updateDownloadNotice();
+ $('warnings').replaceChildren(...warnings.map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));const blocked=!state.data||state.busy||window.PackageEditor?.pending||state.layoutError||unknown&&!$('unit').value;$('png').disabled=blocked;$('pdf').disabled=blocked;for(const button of brandButtons)button.disabled=state.busy;updateDownloadNotice();
 }
 function drawCards(){return ScrollPosition.keep(()=>drawCardsContents());}
  function drawCardsContents(){
@@ -333,8 +331,36 @@ function drawCards(){return ScrollPosition.keep(()=>drawCardsContents());}
  }
  window.PackageCards?.syncTitles();
 }
+const brandButtons=[...$('paired-png').querySelectorAll('[data-brand]')];
 function syncPosterDownloadButtons(){
- const showPaired=!!profile().pairedTemplates; $('png').hidden=$('pdf').hidden=showPaired; $('paired-png').hidden=!showPaired;
+ const current=profile(),paired=!!current.pairedTemplates;
+ $('pdf').hidden=paired;
+ $('paired-png').hidden=!paired;
+ $('png').classList.toggle('primary',paired);
+ const label=paired?'دانلود PNG':'PNG';
+ if($('png').textContent!==label)$('png').textContent=label;
+ for(const button of brandButtons){
+  button.setAttribute('aria-pressed',String(paired&&!state.reference&&current.style.endsWith('-'+button.dataset.brand)));
+ }
+}
+function previewBrand(brand){
+ if(state.busy)return;
+ const target=profile().pairedTemplates?.find(id=>id.endsWith('-'+brand));
+ if(!target)return;
+ document.activeElement?.blur();
+ state.reference=false;
+ $('reference').textContent='نمایش مرجع';
+ const current=profile();
+ if(current.style!==target){
+  const defaultFont=Number($('fontSize').value)===current.font;
+  const defaultColor=$('tableColor').value===current.color;
+  syncTemplateCountry(target);
+  if(defaultFont)$('fontSize').value=profile().font;
+  if(defaultColor)$('tableColor').value=profile().color;
+  if(!state.data)$('title').value=profile().title;
+  drawCards();
+ }
+ render();
 }
 function render(){return ScrollPosition.keep(()=>renderContents());}
  function renderContents(){
@@ -422,13 +448,11 @@ async function capturePackage(type, stage, name, scale, publish) {
  else if(pdf)files[name+'.pdf']=new Uint8Array(pdf.output('arraybuffer'));
  return files;
 }
-async function exportPackage(type,publish=false,brand){
+async function exportPackage(type,publish=false){
  if(state.busy)return;
  if(profile().gallery){if(publish)return;document.activeElement?.blur();return window.PackageGallery.exportFile(type);}
  document.activeElement?.blur();state.reference=false;$('reference').textContent='نمایش مرجع';render();if($(type).disabled)return;
- const template=brand ? profile().pairedTemplates?.find((id)=>id.endsWith('-'+brand)) : undefined;
- if(brand&&!template)return;
- const initial={template:$('template').value,font:$('fontSize').value,color:$('tableColor').value};
+ const template=type==='png'&&profile().pairedTemplates ? $('template').value : undefined;
  const name=($('title').value+' '+$('date').value).replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').trim().slice(0,100)||'package';
  const stage=document.createElement('div');stage.style.cssText='position:absolute;left:0;top:0;z-index:-5;direction:ltr';document.body.append(stage);
  state.busy=true;updateWarnings();
@@ -436,12 +460,6 @@ async function exportPackage(type,publish=false,brand){
  try{
   await window.PackageEditor?.ready();await document.fonts.ready;
   const files={};
-  if(template){
-   syncTemplateCountry(template);
-   $('fontSize').value=profile().font;$('tableColor').value=profile().color;
-   render();
-   if(state.layoutError)throw Error('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
-  }
   Object.assign(files,await capturePackage(type,stage,template||name,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
@@ -459,12 +477,11 @@ async function exportPackage(type,publish=false,brand){
  }catch(e){message('خروجی ساخته نشد: '+e.message,true);}
  finally{
   stage.remove();
-  if(template){syncTemplateCountry(initial.template);$('fontSize').value=initial.font;$('tableColor').value=initial.color;render();}
   state.busy=false;controls.forEach((c,i)=>c.disabled=disabledBefore[i]);updateWarnings();
  }
 }
 $('downloadUnit').addEventListener('change',()=>{if(state.busy)return;$('unit').value=$('downloadUnit').value;render();});$('downloadFixLayout').addEventListener('click',showLayoutIssue);
-for(const brand of ['niyayesh','jahan'])$('png-'+brand).addEventListener('click',()=>exportPackage('png',false,brand));
+for(const button of brandButtons)button.addEventListener('click',()=>previewBrand(button.dataset.brand));
 $('png').addEventListener('click',()=>exportPackage('png'));$('pdf').addEventListener('click',()=>exportPackage('pdf'));syncTemplateOptions($('templateCountry').value,$('template').value);drawCards();render();
 
 window.PackageDailyPublisher?.register('png',()=>exportPackage('pdf',true));

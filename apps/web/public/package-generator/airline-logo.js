@@ -33,12 +33,16 @@
     })().catch(() => src));
     return cache.get(src);
   }
+  function isAirtour(name) {
+    const carrier = String(name || '').normalize('NFKC').toLowerCase().replace(/ي/g, 'ی').replace(/[^\p{L}\p{N}]/gu, '');
+    return /^(?:b9|irb)$/.test(carrier) ||
+      /^(?:(?:شرکتهواپیمایی|هواپیمایی)?ایرانایرتور|iranairtour(?:airlines?)?)$/.test(carrier.replace(/^(?:b9|irb)|(?:b9|irb)$/g, ''));
+  }
   async function prepare(data) {
     if (!data.template?.startsWith('kuala-')) return data;
-    const carrier = String(data.airline || '').normalize('NFKC').toLowerCase().replace(/ي/g, 'ی').replace(/[^\p{L}\p{N}]/gu, '');
-    const airtour = /^(?:(?:شرکتهواپیمایی|هواپیمایی)?ایرانایرتور|iranairtour(?:airlines?)?|b9|irb)$/.test(carrier);
+    const airtour = isAirtour(data.airline);
     const src = data.airlineLogo || (airtour ? 'assets/iran-airtour.png' : '');
     return src ? { ...data, airlineLogo: await transparent(src) } : data;
   }
-  window.PackageAirlineLogo = { prepare, clearBackground };
+  window.PackageAirlineLogo = { prepare, clearBackground, isAirtour };
 })();

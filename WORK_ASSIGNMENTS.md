@@ -1,3 +1,7 @@
+## POSTER-BRAND-PREVIEWS-1216 / PC-A
+
+Completed on codex/pc-a-poster-brand-previews for package-generator paired preview and PNG actions, logo and Jahan layout, web iframe cache key, related catalog strings, tests and status notes. User requests merge into develop.
+
 ## POSTER-COLUMN-STYLES-1216 / PC-A
 
 Completed the package generator table editor, Jahan poster service layout, tourism banner editor, Web cache key, English UI catalog entries for these controls, focused checks and status notes on codex/pc-a-poster-column-styles. User authorizes develop merge. No data or dependency changes.
