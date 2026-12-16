@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-columns-1216';
+  '/package-generator/index.html?v=rubi-previews-1216';
 
 export function SourcePackageGenerator({
   importData,

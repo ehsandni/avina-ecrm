@@ -9,7 +9,7 @@ window.PackageEditor=(()=>{
   'kuala-niyayesh':{phone:[96,1359,202,45],address:[704,1353,288,54],duration:[750,296,213,59],labelOffset:35},
   'kuala-jahan':{subtitle:[401,164,338,28],phone:[91,1381,161,39],address:[725,1371,345,60],serviceLabel:[863,1176,118,27],duration:[226,1094,596,60],labelOffset:32},
   'kuala-singapore-niyayesh':{phone:[98,1404,201,45],address:[706,1398,281,55],duration:[651,311,319,56],labelOffset:34},
-  'kuala-singapore-jahan':{subtitle:[404,152,336,31],phone:[87,1388,157,40],address:[714,1389,347,55],serviceLabel:[845,1212,117,30],duration:[225,1124,610,59],labelOffset:30},
+  'kuala-singapore-jahan':{subtitle:[404,152,336,31],phone:[87,1388,157,40],address:[714,1386,347,49],serviceLabel:[845,1212,117,30],duration:[225,1124,610,59],labelOffset:30},
   'kuala-penang-niyayesh':{phone:[98,1362,201,45],address:[706,1359,281,55],duration:[653,319,318,42],labelOffset:34},
   'kuala-penang-jahan':{subtitle:[403,117,344,33],phone:[77,1399,161,39],address:[701,1390,357,55],serviceLabel:[857,1167,118,32],duration:[380,237,383,34],labelOffset:30},
   'antalya-airtour':{subtitle:[333,112,474,24],phone:[254,1230,218,42],address:[478,1230,530,42],serviceLabel:[880,1108,105,24],duration:[385,129,470,59],labelOffset:24},
@@ -65,7 +65,7 @@ window.PackageEditor=(()=>{
   );}
   list.push(
    {id:'serviceLabel',label:'عنوان بخش خدمات',kind:'static',value:'خدمات:',box:geo.serviceLabel,size:21},
-   {id:'services',label:'متن خدمات',kind:'core',box:p.servicesBox,size:p.style.endsWith('-jahan')?30:21},
+   {id:'services',label:'متن خدمات',kind:'core',box:p.servicesBox,size:p.style.endsWith('-jahan')?36:21},
    {id:'phone',label:'تلفن فوتر',kind:'static',value:'021-72075000',box:p.footerShift?[geo.phone[0],geo.phone[1]-p.footerShift,...geo.phone.slice(2)]:geo.phone,size:p.azarPoster?20:31,color:'#ffffff',direction:'ltr',background:'footer'},
    {id:'address',label:'آدرس فوتر',kind:'static',value:address,box:p.footerShift?[geo.address[0],geo.address[1]-p.footerShift,...geo.address.slice(2)]:geo.address,size:p.azarPoster?16:21,color:'#ffffff',background:'footer'},
    ...m.extras.map(e=>({id:e.id,label:'متن دلخواه '+e.number,kind:'extra',box:e.box,value:e.text,size:24,...e}))

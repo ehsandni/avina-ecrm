@@ -1,3 +1,9 @@
+## Package banner previews (PC-A, 2026-12-16)
+
+The four paired routes now preview either agency independently. The separate PNG button exports the selected preview with its edits. Matching Iran Airtour flights use the logo in the artwork. Jahan service text has more room, and the Kuala Lumpur–Singapore poster keeps its contact details while dropping 27 pixels of empty footer space.
+
+Local browser checks covered eight PNG downloads, the mobile controls, switching out of reference view, a different airline and the unpaired export controls. All 182 pricing and localization tests passed along with Web build, type checking, targeted lint and inventory checks. No API, schema, pricing or production changes.
+
 ## Package poster column formatting (PC-A, 2026-12-16)
 
 The package preview now supports column selection by cell or menu, with font, size, weight, italic, underline, color, alignment and reset. The same toolbar formats repeated hotel fields in tourism banners and editable gallery layouts. Changes are per template for the current editing session. Exports keep the typography and omit the selection marker. Unchanged prices no longer pass through the inline text parser on blur.
