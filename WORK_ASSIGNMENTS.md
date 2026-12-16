@@ -14476,3 +14476,7 @@ Scope: User-requested hotel-rate page terminology, uppercase hotel display and l
 ## COMBINED-HOTEL-SEARCH-1216 / PC-A
 
 Scope: Hotel-name search in the combined published package picker for new sales contracts.
+
+## CONTRACT-PRINT-DETAILS-1216 / PC-A
+
+Scope: Sales contract print and review projection for visa counts, hotel references, published passenger fares and recorded commissions. Share the existing package fare calculation with the preview.

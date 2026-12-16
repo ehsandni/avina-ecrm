@@ -1,7 +1,11 @@
 import {
+  contractPassengerFares,
+  matchingPublishedRooms,
   moneyDecimal,
   moneyUnits,
   type SalesContractOutputV1,
+  type SalesContractCreateRequest,
+  type PackagePublishedSaleV1,
 } from '@nora/contracts';
 import {
   salesPayload,
@@ -9,13 +13,63 @@ import {
   type SalesFormState,
 } from './sales-form';
 
+export interface PublishedPackageCatalog {
+  tourDepartureId: string;
+  rates: readonly PackagePublishedSaleV1[];
+}
+
+function previewPassengerFares(
+  quote: SalesFormState['packageSaleQuote'],
+  payload: SalesContractCreateRequest,
+  catalog?: PublishedPackageCatalog,
+) {
+  const hotel = payload.hotelSelection;
+  if (
+    !quote ||
+    catalog?.tourDepartureId !== quote.tourDepartureId ||
+    !hotel?.rooms
+  )
+    return undefined;
+  const stays = [hotel, ...(hotel.additionalStays ?? [])];
+  const selected = hotel.rooms.map((room, index) =>
+    matchingPublishedRooms(catalog.rates, {
+      ...room,
+      hotelId: hotel.hotelId,
+      checkIn: hotel.checkInDate,
+      checkOut: hotel.checkOutDate,
+    }).find(
+      (rate) =>
+        rate.publicationId === quote.items[index]?.publicationId &&
+        rate.roomCode === quote.items[index]?.roomCode &&
+        (rate.stays
+          ? rate.stays.length === stays.length &&
+            rate.stays.every(
+              (stay, i) =>
+                stay.hotelId === stays[i]?.hotelId &&
+                stay.checkIn === stays[i]?.checkInDate &&
+                stay.checkOut === stays[i]?.checkOutDate &&
+                stay.roomTypeId === stays[i]?.rooms?.[index]?.roomTypeId,
+            )
+          : stays.length === 1),
+    ),
+  );
+  if (selected.some((rate) => rate === undefined)) return undefined;
+  return contractPassengerFares(
+    payload,
+    selected.filter((rate) => rate !== undefined),
+    catalog.rates,
+  );
+}
+
 /** Read-only projection of the exact submit payload; never allocates a contract number. */
 export function contractReviewOutput(
   state: SalesFormState,
   company: SalesContractOutputV1['company'],
   now: string,
+  catalog?: PublishedPackageCatalog,
 ): SalesContractOutputV1 {
   const payload = salesPayload(state);
+  const fares = previewPassengerFares(state.packageSaleQuote, payload, catalog);
   const totals = new Map<string, bigint>();
   for (const price of payload.priceComponents)
     totals.set(
@@ -64,7 +118,19 @@ export function contractReviewOutput(
       updatedAt: now,
       tripType: payload.tripType,
       payerCustomerId: payload.payerCustomerId ?? payload.customerId,
-      servicesDetail: payload.services,
+      servicesDetail: fares
+        ? payload.services.map((service) =>
+            service.metadata?.packagePublishedSale
+              ? {
+                  ...service,
+                  metadata: {
+                    ...service.metadata,
+                    publishedPassengerFaresV1: JSON.stringify(fares),
+                  },
+                }
+              : service,
+          )
+        : payload.services,
       passengersDetail: payload.passengers.map((p, i) => ({
         ...p,
         id: 'preview-' + i,

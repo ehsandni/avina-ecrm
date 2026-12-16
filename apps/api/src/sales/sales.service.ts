@@ -25,7 +25,7 @@ import {
 } from './sales-financial-settlement';
 import { financialDate } from '../finance/accounting/financial-event.public';
 import { PackageTourPricingService } from '../package-pricing/package-tour-pricing.service';
-import type { contractPassengerFares } from '../package-pricing/contract-passenger-fares';
+import type { contractPassengerFares } from '@nora/contracts';
 import { SalesListProfitService } from './sales-list-profit.service';
 import { canViewRoute, isOptionalOperationReason } from '@nora/contracts';
 import { salesHotelRoomSummary, salesRoomCategories } from '@nora/contracts';

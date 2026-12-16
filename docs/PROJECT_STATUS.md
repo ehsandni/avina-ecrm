@@ -11598,3 +11598,7 @@ PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, up
 ## Combined package hotel search (PC-A, 2026-12-16)
 
 The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.
+
+## Sales contract print details (PC-A, 2026-12-16)
+
+The Sales review and contract document show visa applicant counts on the services line, resolve hotel details per stay, use published rates for named passengers, and show recorded contract-level package commission in the financial summary.

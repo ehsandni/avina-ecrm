@@ -14,6 +14,7 @@ import {
   publishedSaleTotals,
   type PackagePublishedSaleV1,
 } from '@nora/contracts';
+import type { PublishedPackageCatalog } from '../model/contract-review';
 import { salesApi } from '../api/client';
 import {
   salesOutboundHotelCheckIn,
@@ -33,9 +34,11 @@ const tariffKey = (
 export function PublishedPackageSale({
   state,
   onChange,
+  onCatalog,
 }: {
   state: SalesFormState;
   onChange: Dispatch<SetStateAction<SalesFormState>>;
+  onCatalog?: (catalog: PublishedPackageCatalog) => void;
 }) {
   const [catalog, setCatalog] = useState<readonly PackagePublishedSaleV1[]>([]);
   const [loadedTourId, setLoadedTourId] = useState('');
@@ -51,6 +54,7 @@ export function PublishedPackageSale({
       .then((r) => {
         if (alive) {
           setCatalog(r.data);
+          onCatalog?.({ tourDepartureId: tourId, rates: r.data });
           setLoadedTourId(tourId);
           setError('');
           onChange((current) =>
@@ -96,7 +100,7 @@ export function PublishedPackageSale({
     return () => {
       alive = false;
     };
-  }, [tourId, onChange]);
+  }, [tourId, onChange, onCatalog]);
   const rooms = state.hotel.rooms ?? [];
   const availableRates =
     loadedTourId === tourId
@@ -206,6 +210,9 @@ export function PublishedPackageSale({
           publicationId: r!.publicationId,
           roomCode: r!.roomCode,
           prices: [...r!.prices],
+          ...(r!.stays
+            ? { stayRoomCodes: r!.stays.map((stay) => stay.roomCode) }
+            : {}),
         })),
         prices: publishedSaleTotals(selected as PackagePublishedSaleV1[]),
       }
@@ -218,6 +225,23 @@ export function PublishedPackageSale({
       if (JSON.stringify(current.packageSaleQuote) === signature)
         return current;
       if (!snapshot) return { ...current, packageSaleQuote: undefined };
+      const previous = current.packageSaleQuote;
+      if (
+        previous &&
+        previous.selectionKey === snapshot.selectionKey &&
+        JSON.stringify(previous.prices) === JSON.stringify(snapshot.prices) &&
+        previous.items.length === snapshot.items.length &&
+        previous.items.every((item, index) => {
+          const next = snapshot.items[index];
+          return (
+            next &&
+            item.publicationId === next.publicationId &&
+            item.roomCode === next.roomCode &&
+            JSON.stringify(item.prices) === JSON.stringify(next.prices)
+          );
+        })
+      )
+        return { ...current, packageSaleQuote: snapshot };
       const next: SalesFormState = {
         ...current,
         packageSaleQuote: snapshot,
