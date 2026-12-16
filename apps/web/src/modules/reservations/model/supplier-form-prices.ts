@@ -154,12 +154,10 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
     }
     if (isTotal)
       return {
-        headers: [
-          'ROOM',
-          'ROOM TYPE / SERVICE',
-          'NIGHTS',
-          'STAY / SERVICE TOTAL',
-        ],
+        headers:
+          trf && intake.supplierDocumentKind !== 'HOTEL'
+            ? ['ROOM', 'ROOM TYPE / SERVICE', 'NIGHTS', 'STAY / SERVICE TOTAL']
+            : ['ROOM', 'ROOM TYPE', 'NIGHTS', 'ROOM TOTAL'],
         values: rows[0] ?? [],
         rows: [...rows, ...totalRows(4)],
       };
@@ -304,12 +302,26 @@ export function normalizeSupplierDraftPrices(
   );
 }
 
-/** Price-table save preserves saved identity, passenger and document fields. */
+/** Only save the quotation and its selected broker, leaving unrelated edits alone. */
 export function supplierPriceDraft(
   saved: VoucherSettingsV1,
   draft: VoucherSettingsV1,
 ): VoucherSettingsV1 {
   const result = { ...saved };
+  if (
+    draft.brokerId &&
+    draft.brokerId !== saved.brokerId &&
+    draft.text.broker.trim()
+  ) {
+    result.brokerId = draft.brokerId;
+    result.text = {
+      ...saved.text,
+      broker: draft.text.broker,
+      leaderName: '',
+      leaderPhone: '',
+    };
+    delete result.leaderId;
+  }
   for (const key of [
     'hotelRoomPrices',
     'hotelPurchasePrices',
