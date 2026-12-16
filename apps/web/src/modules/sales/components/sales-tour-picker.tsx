@@ -26,7 +26,8 @@ export function tourContractServices(
     serviceKinds: [
       'FLIGHT',
       ...(tour.package.hotelIds.length ||
-      (!legacyContract && tour.package.details?.isCombined)
+      (!legacyContract &&
+        (tour.priceGroupId || tour.package.details?.isCombined))
         ? ['HOTEL' as const]
         : []),
       ...(hasInsurance ? ['INSURANCE' as const] : []),
@@ -154,6 +155,13 @@ export function SalesTourPicker({
         withSalesHotelDates(state, {
           ...state,
           tour,
+          ...(tour.priceGroupId && !state.legacyContract
+            ? {
+                passengerFlightDirections: {},
+                contractPrices: [],
+                hotelArrivesNextDay: false,
+              }
+            : {}),
           roomDrivenGuests: true,
           hotelChildAssignments: {},
           packageSaleQuote: undefined,
@@ -187,6 +195,7 @@ export function SalesTourPicker({
           insuranceAutomaticIssue: Boolean(insurance),
           ticket: {
             ...state.ticket,
+            ...(tour.priceGroupId ? { amount: '' } : {}),
             outboundOfferId: tour.outbound.id,
             outboundDepartureAt: tour.outbound.departureAt,
             outboundArrivalAt: tour.outbound.arrivalAt,
@@ -200,6 +209,9 @@ export function SalesTourPicker({
           },
           hotel: {
             ...state.hotel,
+            ...(tour.priceGroupId
+              ? { cityId: tour.package.destinationId }
+              : {}),
             hotelId: hotel?.id ?? '',
             name: hotel?.name ?? '',
             rooms: [],
@@ -305,6 +317,12 @@ export function salesTourOptions(
         row.startsOn +
         ' تا ' +
         row.endsOn +
+        (row.priceGroupId
+          ? ' · ' +
+            row.outbound.serviceNumber +
+            ' / ' +
+            row.returning?.serviceNumber
+          : '') +
         ' · ' +
         row.remainingCapacity +
         ' صندلی',
@@ -312,6 +330,8 @@ export function salesTourOptions(
         row.package.name.replace(/آ/g, 'ا'),
         row.package.details?.airlineName,
         row.outbound.carrierName,
+        row.outbound.serviceNumber,
+        row.returning?.serviceNumber,
       ]
         .filter(Boolean)
         .join(' '),

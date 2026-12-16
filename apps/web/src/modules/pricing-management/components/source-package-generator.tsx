@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-langkawi-1216';
+  '/package-generator/index.html?v=rubi-periods-1216';
 
 export function SourcePackageGenerator({
   importData,
@@ -100,7 +100,8 @@ export function SourcePackageGenerator({
                           (await response.json()).data?.attributes?.starRating,
                         )
                       : undefined;
-                    return Number.isInteger(rating) &&
+                    return rating !== undefined &&
+                      Number.isInteger(rating) &&
                       rating >= 1 &&
                       rating <= 5
                       ? [[id, rating] as const]

@@ -1,3 +1,4 @@
+import { periodLabel } from './period-label';
 import { packageRoomIdentity, packageRoomTitle } from '@nora/contracts';
 import type {
   LoginResponse,
@@ -29,6 +30,7 @@ export interface PackageBannerViewModel {
   packageName: string;
   destination: string;
   route: string;
+  periodLabel?: string;
   startsOn: string;
   endsOn: string;
   flight: string;
@@ -213,6 +215,7 @@ export function buildPackageBannerViewModel(input: {
       packageName: tour.package.name,
       destination: route.destination,
       route: `${route.origin} ← ${route.destination}`,
+      ...(tour.pricePeriods?.length ? { periodLabel: periodLabel(tour) } : {}),
       startsOn: tour.startsOn,
       endsOn: tour.endsOn,
       flight: `${tour.outbound.carrierName} · ${tour.outbound.serviceNumber}`,

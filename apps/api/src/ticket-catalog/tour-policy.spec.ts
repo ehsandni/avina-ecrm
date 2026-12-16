@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { validateTourDeparture, validateTourPackage } from './tour-policy';
+import {
+  validatePricePeriods,
+  validateTourDeparture,
+  validateTourPackage,
+} from './tour-policy';
 const id = '00000000-0000-4000-8000-000000000001';
 const second = '00000000-0000-4000-8000-000000000002';
 const pack = {
@@ -233,4 +237,25 @@ it('ignores legacy fixed durations while preserving independently dated departur
   expect(
     validateTourDeparture({ ...departure, endsOn: '2099-10-15' }).endsOn,
   ).toBe('2099-10-15');
+});
+
+it('keeps a unique ticket pair for every equal-length departure', () => {
+  const next = {
+    ...departure,
+    startsOn: '2099-12-01',
+    endsOn: '2099-12-08',
+    outboundOfferId: '00000000-0000-4000-8000-000000000003',
+    returnOfferId: '00000000-0000-4000-8000-000000000004',
+  };
+  expect(validatePricePeriods([next, departure])).toEqual([departure, next]);
+  for (const rows of [
+    [departure],
+    [departure, departure],
+    [departure, { ...next, returnOfferId: second }],
+    [departure, { ...next, packageId: second }],
+    [departure, { ...next, endsOn: '2099-12-09' }],
+    [departure, { ...next, returnOfferId: undefined }],
+  ]) {
+    expect(() => validatePricePeriods(rows)).toThrow();
+  }
 });

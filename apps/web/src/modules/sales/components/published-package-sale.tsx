@@ -222,6 +222,7 @@ export function PublishedPackageSale({
   useEffect(() => {
     if (!catalogReady) return;
     onChange((current) => {
+      if (current.tour?.id !== state.tour?.id) return current;
       if (JSON.stringify(current.packageSaleQuote) === signature)
         return current;
       if (!snapshot) return { ...current, packageSaleQuote: undefined };
@@ -267,7 +268,7 @@ export function PublishedPackageSale({
     });
     // Snapshot contains every quote input; selection changes reset the manual discount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, onChange, catalogReady]);
+  }, [signature, onChange, catalogReady, tourId]);
   if (!tourId) return null;
   return (
     <section className="grid gap-2 rounded-xl border p-3">

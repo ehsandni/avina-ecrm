@@ -254,3 +254,32 @@ export function validateTourDeparture(
     );
   return value;
 }
+
+/** Dates remain attached to their own pair of offers, including during retries. */
+export function validatePricePeriods(raw: unknown) {
+  if (!Array.isArray(raw) || raw.length < 2 || raw.length > 50)
+    throw new BadRequestException('برای قیمت مشترک، ۲ تا ۵۰ بازه انتخاب کنید.');
+  const rows = raw.map((item) =>
+    validateTourDeparture(item, new Date('1900-01-01T00:00:00Z')),
+  );
+  const first = rows[0]!;
+  const length = (r: TourDepartureInputV1) =>
+    Date.parse(r.endsOn) - Date.parse(r.startsOn);
+  if (
+    length(first) <= 0 ||
+    rows.some(
+      (r) =>
+        !r.returnOfferId ||
+        r.packageId !== first.packageId ||
+        r.packageVersion !== first.packageVersion ||
+        length(r) !== length(first),
+    ) ||
+    new Set(rows.map((r) => r.startsOn)).size !== rows.length ||
+    new Set(rows.flatMap((r) => [r.outboundOfferId, r.returnOfferId])).size !==
+      2 * rows.length
+  )
+    throw new BadRequestException(
+      'تاریخ‌های رفت باید متفاوت و تعداد شب‌ها یکسان باشد. برای هر بازه بلیت رفت و برگشت جدا انتخاب کنید.',
+    );
+  return rows.sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+}

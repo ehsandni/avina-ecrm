@@ -1,5 +1,6 @@
 'use client';
 
+import { periodLabel } from '../model/period-label';
 import { useRef, useState } from 'react';
 import {
   packageTourSelectionBatch,
@@ -35,7 +36,8 @@ type PlannedDeparture = {
   error?: string;
 };
 
-const label = (tour: TourDepartureV1) => tour.startsOn + ' تا ' + tour.endsOn;
+const label = (tour: TourDepartureV1) =>
+  periodLabel(tour) || tour.startsOn + ' تا ' + tour.endsOn;
 
 type RuleForm = DeparturePriceRule & { id: number };
 const fields = Object.keys(bulkPriceFieldLabels) as BulkPriceField[];
@@ -65,6 +67,7 @@ async function planDeparture(
   session: LoginResponse,
 ): Promise<PlannedDeparture> {
   const charter =
+    !tour.priceGroupId &&
     !tour.package.details?.isFloating &&
     tour.outbound.supplyType === 'COMPANY' &&
     (!tour.returnOfferId || tour.returning?.supplyType === 'COMPANY');
@@ -426,6 +429,12 @@ export function TourBulkPriceRange({
               {matched.length} نوبت در بازه
             </p>
           )}
+          {matched.some((tour) => tour.priceGroupId) && (
+            <p className="rounded-lg bg-primary/5 p-2 text-sm">
+              برای نوبت چندبازه‌ای، تغییر قیمت به همه تاریخ‌های آن نوبت اعمال
+              می‌شود.
+            </p>
+          )}
           {matched.length > 0 && (
             <div className="max-h-72 overflow-auto rounded-xl border">
               <table className="w-full min-w-[35rem] text-sm">
@@ -481,8 +490,7 @@ export function TourBulkPriceRange({
                               rowSpan={entries.length}
                               className="p-2 text-start align-top font-medium"
                             >
-                              <bdi>{tour.startsOn}</bdi> تا{' '}
-                              <bdi>{tour.endsOn}</bdi>
+                              {label(tour)}
                               <div className="text-xs text-muted-foreground">
                                 {describeDeparture(tour)}
                               </div>

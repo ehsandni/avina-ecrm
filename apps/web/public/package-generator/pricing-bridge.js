@@ -28,7 +28,7 @@ window.PackagePricingBridge = {
       cards[key] = { label, value: field.amount, unit: field.mode === 'percent' ? '٪' : ({IRR:'ریال',EUR:'€',USD:'$'}[field.currencyCode] || field.currencyCode) };
     }
     const data = {
-      sourceId: text(input.sourceId, 100), title: text(input.title), date: text(input.date), duration: text(input.duration),
+      sourceId: text(input.sourceId, 100), title: text(input.title), date: text(input.date, 1200), duration: text(input.duration),
       sheetName: 'قیمت منتشرشده پکیج', priceKeys, hasRoom: true, saleTableOnly: excelMode,
       tableOutput: ['antalya-niyayesh', 'kuala-niyayesh', 'kuala-singapore-niyayesh', 'kuala-penang-niyayesh'].includes(input.template),
       bannerPriceKey: excelMode && priceKeys.includes(input.bannerPriceKey) ? input.bannerPriceKey : priceKeys[0],
@@ -38,7 +38,7 @@ window.PackagePricingBridge = {
       airline: text(input.airline || '', 120),
       airlineLogo: typeof input.airlineLogo === 'string' && input.airlineLogo.length <= 6700000 &&
         /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(input.airlineLogo) ? input.airlineLogo : '',
-      cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: text(input.adjustments || '',240), services: text(input.services || '',2000), warnings: [],
+      cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: text(input.adjustments || '',2500), services: text(input.services || '',2000), warnings: [],
       groups: input.groups.map(group => {
         if (!Array.isArray(group.hotels) || (excelMode ? !group.hotels.length || group.hotels.length > 10 : group.hotels.length !== 1)) throw Error('Invalid hotel');
         return {

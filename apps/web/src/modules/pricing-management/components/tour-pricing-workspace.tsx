@@ -1,4 +1,5 @@
 'use client';
+import { periodLabel } from '../model/period-label';
 import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
 import { tourDepartureOptions } from '../model/tour-departure-options';
 import { MatchingHotelPurchases } from './matching-hotel-purchases';
@@ -977,7 +978,28 @@ export function TourPricingWorkspace() {
         </DialogContent>
       </Dialog>
       {notice ? <Alert title="وضعیت قیمت‌گذاری" description={notice} /> : null}
-      <TourWorkspace mode="departures" compact />
+      <TourWorkspace
+        mode="departures"
+        compact
+        {...(session?.user.permissions.includes('package_pricing.period.manage')
+          ? {
+              createPeriods: async (items, branch, key) => {
+                const { data } = await packagePricingApi.createPeriods(
+                  items,
+                  branch,
+                  key,
+                  session,
+                );
+                const tours = await packagePricingApi.tours(session);
+                setTours(tours.data);
+                if (!unsaved || !grid) {
+                  setTourPackageId(data.packageId);
+                  await selectDeparture(data.id, session);
+                }
+              },
+            }
+          : {})}
+      />
 
       <Card className="grid gap-4 border-s-4 border-s-emerald-500 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1050,43 +1072,90 @@ export function TourPricingWorkspace() {
                   </option>
                   {departuresForPackage.map((tour) => (
                     <option key={tour.id} value={tour.id}>
-                      {tour.startsOn} تا {tour.endsOn} ·{' '}
-                      {describeDeparture(tour)} · ظرفیت {tour.remainingCapacity}
+                      {tour.priceGroupId
+                        ? (periodLabel(tour) || tour.startsOn) +
+                          ' · ' +
+                          tour.pricePeriods?.length +
+                          ' بازه'
+                        : tour.startsOn +
+                          ' تا ' +
+                          tour.endsOn +
+                          ' · ' +
+                          describeDeparture(tour) +
+                          ' · ظرفیت ' +
+                          tour.remainingCapacity}
                     </option>
                   ))}
                 </NativeSearchSelect>
               </label>
-              {canDeleteDeparture && selectedDeparture && (
-                <SiteDeleteDialog
-                  key={selectedDeparture.id}
-                  trigger={
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      aria-label="حذف بازه"
-                      title="حذف بازه"
-                      className="h-11 shrink-0 text-destructive"
-                      disabled={saving || loadingCosts || deletingDeparture}
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </Button>
-                  }
-                  title="حذف بازه"
-                  description="این بازه از انتخاب‌های جدید حذف می‌شود؛ سوابق قراردادها و قیمت‌های قبلی حفظ می‌شوند."
-                  loadSites={() =>
-                    toursApi.deletionSites(
-                      'tour',
-                      selectedDeparture.id,
-                      selectedDeparture.branchId,
-                    )
-                  }
-                  onConfirm={(sites) =>
-                    deleteDeparture(selectedDeparture, sites)
-                  }
-                />
-              )}
+              {canDeleteDeparture &&
+                selectedDeparture &&
+                !selectedDeparture.priceGroupId && (
+                  <SiteDeleteDialog
+                    key={selectedDeparture.id}
+                    trigger={
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        aria-label="حذف بازه"
+                        title="حذف بازه"
+                        className="h-11 shrink-0 text-destructive"
+                        disabled={saving || loadingCosts || deletingDeparture}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                    title="حذف بازه"
+                    description="این بازه از انتخاب‌های جدید حذف می‌شود؛ سوابق قراردادها و قیمت‌های قبلی حفظ می‌شوند."
+                    loadSites={() =>
+                      toursApi.deletionSites(
+                        'tour',
+                        selectedDeparture.id,
+                        selectedDeparture.branchId,
+                      )
+                    }
+                    onConfirm={(sites) =>
+                      deleteDeparture(selectedDeparture, sites)
+                    }
+                  />
+                )}
             </div>
+            {grid?.tour.pricePeriods?.length ? (
+              <div className="grid gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3 sm:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-sm text-primary">
+                    نوبت چندبازه‌ای · {grid.nights} شب
+                  </strong>
+                  <span className="text-sm font-bold">
+                    {periodLabel(grid.tour)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {grid.tour.pricePeriods.map((period) => (
+                    <div
+                      key={period.id}
+                      className="flex flex-wrap items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-xs"
+                    >
+                      <bdi dir="ltr">
+                        {period.startsOn} — {period.endsOn}
+                      </bdi>
+                      <span>
+                        رفت <bdi>{period.outboundService}</bdi> · برگشت{' '}
+                        <bdi>{period.returnService}</bdi>
+                      </span>
+                      <span className="text-muted-foreground">
+                        {period.remainingCapacity} صندلی
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs">
+                  تغییر قیمت هتل، پرواز و کمیسیون با ذخیره و انتشار به همه
+                  بازه‌ها اعمال می‌شود. ظرفیت هر بازه مستقل است.
+                </p>
+              </div>
+            ) : null}
             {session &&
               tourPackageId &&
               departuresForPackage.length > 0 &&
@@ -1209,6 +1278,7 @@ export function TourPricingWorkspace() {
 
       {session &&
         grid?.tour.id === tourId &&
+        !grid.tour.priceGroupId &&
         !grid.tour.package.details?.isFloating &&
         grid.tour.outbound.supplyType === 'COMPANY' &&
         (!grid.tour.returnOfferId ||

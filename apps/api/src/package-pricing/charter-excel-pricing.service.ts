@@ -207,6 +207,7 @@ export class CharterExcelPricingService {
     const grid = await this.pricing.tourCostGrid(id, actor);
     const { tour } = grid;
     if (
+      tour.priceGroupId ||
       tour.isDeleted ||
       tour.isActive === false ||
       tour.package.publicationStatus === 'DRAFT' ||

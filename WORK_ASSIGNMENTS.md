@@ -6,6 +6,10 @@ Completed on codex/pc-a-poster-brand-previews for package-generator paired previ
 
 Completed the package generator table editor, Jahan poster service layout, tourism banner editor, Web cache key, English UI catalog entries for these controls, focused checks and status notes on codex/pc-a-poster-column-styles. User authorizes develop merge. No data or dependency changes.
 
+## MULTI-DEPARTURE-PRICING / PC-A
+
+Implemented on codex/pc-a-multi-departure-pricing. Ticket Catalog creates real round trips in one price group. Pricing validates common hotel sources, saves and publishes the group atomically. Web consumes optional group metadata and sends additional periods to Pricing. Existing ungrouped tours retain the same contract. Scope includes shared travel contracts, schema and additive migration 20261216160000, DATA_MODEL, pricing and generator UI, grouped Sales contract selection and quote checks, English catalogs, inventories and tests. No dependency changes. User authorized develop merge.
+
 ## RESERVATION-ROOM-TOTAL / PC-A
 
 Implemented on codex/pc-a-reservation-room-total. Reservations owns supplier quotations and hotel purchases. Web and API share optional per-room nights and a TOTAL variant in packages/contracts/src/travel, persisted in existing JSON snapshots. Old rows retain date-based nights and ratio. Scope includes editor, supplier output, purchase validation, English overrides, tests and status. User authorized develop merge. No schema or dependency changes.
