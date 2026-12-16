@@ -95,7 +95,7 @@ it('shows hotel purchase even when flight purchase is unavailable', () => {
   const previous = price.currencyAmounts[0]!.purchase;
   price.currencyAmounts[0]!.purchase = null;
   try {
-    const cells = render().filter((node) => node.type === 'td');
+    const cells = render().filter((node) => node.type === 'span');
     expect(
       cells.some(
         (node) =>
@@ -158,7 +158,7 @@ it('shows the registered hotel purchase when full flight purchase and profit are
   expect(
     tree.some(
       (n) =>
-        n.type === 'td' &&
+        n.type === 'span' &&
         Array.isArray(n.props.children) &&
         n.props.children.includes('100'),
     ),
@@ -186,6 +186,54 @@ beforeEach(() => {
     r.prices.map((p) => compositionSelectionKey(r.id, p.roomCode)),
   );
 });
+it('shows the signed per-person difference using the current sale in the purchase currency', () => {
+  const hotel = rows[0]!;
+  const price = hotel.prices[0]!;
+  const roomCode = JSON.stringify([2, 'standard', 2, [], 'BB']);
+  const html = renderToStaticMarkup(
+    <PackageCompositionSales
+      rows={[
+        {
+          ...hotel,
+          prices: [
+            {
+              ...price,
+              roomCode,
+              hotelPurchase: '920',
+              currencyCode: 'USD',
+              currencyAmounts: [
+                {
+                  ...price.currencyAmounts[0]!,
+                  currencyCode: 'IRR',
+                  sale: '1000000',
+                },
+                {
+                  ...price.currencyAmounts[0]!,
+                  currencyCode: 'USD',
+                  sale: '920',
+                },
+              ],
+            },
+          ],
+        },
+      ]}
+      selectedRoomKeys={[]}
+      overrides={[
+        {
+          hotelRateId: hotel.id,
+          roomCode,
+          currencyCode: 'USD',
+          amount: '994.98',
+        },
+      ]}
+      onChange={vi.fn()}
+      onSelect={vi.fn()}
+    />,
+  );
+  expect(html).toContain('title="+37.49 $ (8.15%)"');
+  expect(html.match(/<bdi[^>]* title=/g)).toHaveLength(1);
+});
+
 it('selects priced cells by default, applies changes repeatedly and restricts explicit selection', () => {
   input('مقدار تغییر قیمت فروش', '10');
   click('اعمال روی ترکیب‌های منتخب');
@@ -235,7 +283,7 @@ it('groups fixed adjustments and hotel prices while applying the exact amounts',
     expect(
       tree.some(
         (node) =>
-          node.type === 'td' &&
+          node.type === 'span' &&
           Array.isArray(node.props.children) &&
           node.props.children.includes('2,160.00'),
       ),

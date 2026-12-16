@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/form-controls';
 import { formatSalesMoney, MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { HotelPriceDifference } from './hotel-price-difference';
 
 const normalizePercent = (input: string) =>
   input
@@ -320,6 +321,7 @@ export function PackageCompositionSales({
           }
           return [...groups].map(([roomKey, prices]) => ({
             ...row,
+            sourceRow: row,
             roomKey,
             prices: [...prices].sort(
               (left, right) =>
@@ -389,9 +391,10 @@ export function PackageCompositionSales({
                     !!identity.childAges.length &&
                     !(identity.adults === 2 && identity.childAges.length === 1);
                   let purchaseAmount = price.hotelPurchase;
+                  let comparablePurchase = true;
                   try {
                     purchaseAmount = compositionPersonAmount(
-                      row,
+                      row.sourceRow,
                       price,
                       price.hotelPurchase,
                       price.currencyCode,
@@ -399,7 +402,35 @@ export function PackageCompositionSales({
                     );
                   } catch {
                     totalComposition = true;
+                    comparablePurchase = false;
                   }
+                  const sales = price.currencyAmounts.map((part) => {
+                    const cell = {
+                      hotelRateId: row.id,
+                      roomCode: price.roomCode,
+                      currencyCode: part.currencyCode,
+                      amount: part.sale,
+                    };
+                    try {
+                      const sale = compositionPersonSale(
+                        row.sourceRow,
+                        price,
+                        cell,
+                        overrides,
+                      );
+                      return { cell, sale, comparable: true };
+                    } catch {
+                      return {
+                        cell,
+                        sale: compositionStoredSale(cell, overrides),
+                        comparable: false,
+                      };
+                    }
+                  });
+                  const matchingSale = sales.find(
+                    ({ cell, comparable }) =>
+                      comparable && cell.currencyCode === price.currencyCode,
+                  );
                   return (
                     <tr key={key} className="border-t">
                       <td className="p-3">
@@ -442,8 +473,19 @@ export function PackageCompositionSales({
                         {totalComposition && (
                           <small className="block">جمع این ترکیب</small>
                         )}
-                        {formatSalesMoney(purchaseAmount)}{' '}
-                        {currencySymbol(price.currencyCode)}
+                        <div className="flex items-center">
+                          <span className="shrink-0">
+                            {formatSalesMoney(purchaseAmount)}{' '}
+                            {currencySymbol(price.currencyCode)}
+                          </span>
+                          {comparablePurchase && matchingSale && (
+                            <HotelPriceDifference
+                              purchase={purchaseAmount}
+                              sale={matchingSale.sale}
+                              currency={price.currencyCode}
+                            />
+                          )}
+                        </div>
                       </td>
                       <td className="p-2">
                         {totalComposition && (
@@ -454,30 +496,15 @@ export function PackageCompositionSales({
                             سهم یک نفر در تخت اضافه
                           </small>
                         )}
-                        {price.currencyAmounts.map((p) => {
-                          const cell = {
-                            hotelRateId: row.id,
-                            roomCode: price.roomCode,
-                            currencyCode: p.currencyCode,
-                            amount: p.sale,
-                          };
+                        {sales.map(({ cell, sale }) => {
                           return (
-                            <div key={p.currencyCode}>
+                            <div key={cell.currencyCode}>
                               <label className="flex gap-2">
                                 <MoneyInput
                                   className="w-40"
-                                  aria-label={`قیمت فروش ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)} ${p.currencyCode}`}
+                                  aria-label={`قیمت فروش ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)} ${cell.currencyCode}`}
                                   disabled={disabled}
-                                  value={(() => {
-                                    try {
-                                      return current(cell);
-                                    } catch {
-                                      return compositionStoredSale(
-                                        cell,
-                                        overrides,
-                                      );
-                                    }
-                                  })()}
+                                  value={sale}
                                   maxWholeDigits={20}
                                   onValueChange={(amount) => {
                                     try {
@@ -514,7 +541,7 @@ export function PackageCompositionSales({
                                     }
                                   }}
                                 />
-                                {currencySymbol(p.currencyCode)}
+                                {currencySymbol(cell.currencyCode)}
                               </label>
                             </div>
                           );
