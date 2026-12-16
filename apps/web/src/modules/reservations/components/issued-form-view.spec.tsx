@@ -49,7 +49,7 @@ beforeEach(() => {
     undefined,
   ];
 });
-it('opens the issued form rather than its editable settings and uses the sent snapshot', () => {
+it('opens the compact download view with the latest saved settings', () => {
   const tree = nodes(
     TravelWorkflowForm({ id: 'request', action: 'رزرواسیون' }),
   );
@@ -58,7 +58,7 @@ it('opens the issued form rather than its editable settings and uses the sent sn
   expect(document?.props.historical).not.toBe(true);
   expect(document?.props.intake).toHaveProperty(
     'workflow.supplierFormSettings',
-    sent,
+    { brokerId: 'new-draft' },
   );
   expect(tree.some((n) => n.type === ReservationSettings)).toBe(false);
   expect(tree.filter((n) => n.type === Button)).toHaveLength(1);
@@ -89,6 +89,10 @@ it('historical form viewing has no mutation controls', () => {
     TravelWorkflowForm({ id: 'request', action: 'رزرواسیون', readOnly: true }),
   );
   expect(tree[0]?.type).toBe(TravelDocument);
+  expect(tree[0]?.props.intake).toHaveProperty(
+    'workflow.supplierFormSettings',
+    sent,
+  );
   expect(tree.some((n) => n.props.onClick || n.props.onChange)).toBe(false);
 });
 

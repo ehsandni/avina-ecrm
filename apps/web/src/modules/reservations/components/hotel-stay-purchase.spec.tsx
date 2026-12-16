@@ -220,7 +220,8 @@ beforeEach(() => {
   request.workflow.supplierFormSettings = settings;
 });
 it('prefills the supplier proposal and makes no request until explicit purchase registration, allowing price correction first', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((node) => node.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   expect(draft.hotelRoomPrices!.rooms[0]!.baseAmount).toBe('90');
@@ -232,7 +233,7 @@ it('prefills the supplier proposal and makes no request until explicit purchase 
       rooms: [{ roomOrdinal: 1, baseAmount: '100', factor: '2' }],
     },
   });
-  tree = render();
+  tree = render(input);
   expect(fetch).not.toHaveBeenCalled();
   const save = tree.find(
     (node) =>
@@ -252,7 +253,7 @@ it('prefills the supplier proposal and makes no request until explicit purchase 
     amount: '600',
     currencyCode: 'EUR',
   });
-  expect(body.purchases).toHaveLength(1);
+  expect(body.purchases[1]).toMatchObject({ amount: '0', currencyCode: 'IRR' });
   expect(
     request.workflow.supplierFormSettings!.hotelRoomPrices!.rooms[0]!
       .baseAmount,
@@ -261,7 +262,6 @@ it('prefills the supplier proposal and makes no request until explicit purchase 
 
 function requestWithTransfers() {
   const input = structuredClone(request);
-  input.snapshot.passengerIds = ['a', 'b'];
   input.snapshot.serviceSelections = [
     ...input.snapshot.serviceSelections,
     {
@@ -282,6 +282,7 @@ function requestWithTransfers() {
 
 it('fills contract transfer counts despite an old zero supplier draft and preserves subsequent manual edits', () => {
   const input = requestWithTransfers();
+  input.snapshot.passengerIds = ['a', 'b'];
   input.snapshot.passengerAssignments = [
     { customerId: 'a', ageCategory: 'ADT', serviceClientKeys: ['out', 'back'] },
     { customerId: 'b', ageCategory: 'CHD', serviceClientKeys: ['out'] },

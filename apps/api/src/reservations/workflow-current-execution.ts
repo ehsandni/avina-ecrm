@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   reservationHotelStays,
   scopeReservationHotel,
@@ -23,7 +24,9 @@ export function refreshWorkflowExecution(
       void _price;
       return room;
     });
+  // JSONB can reorder room fields between saving and reading the form.
   const hotelChanged =
+    !isDeepStrictEqual(rooms(oldHotel), rooms(hotel)) ||
     signature([
       oldHotel?.hotelId,
       oldHotel?.checkInDate,
@@ -35,21 +38,19 @@ export function refreshWorkflowExecution(
       oldHotel?.extraBedCount,
       oldHotel?.cityId,
       oldHotel?.mealServiceId,
-      rooms(oldHotel),
     ]) !==
-    signature([
-      hotel?.hotelId,
-      hotel?.checkInDate,
-      hotel?.checkOutDate,
-      hotel?.roomTypeId,
-      hotel?.roomCount,
-      hotel?.singleRoomCount,
-      hotel?.doubleRoomCount,
-      hotel?.extraBedCount,
-      hotel?.cityId,
-      hotel?.mealServiceId,
-      rooms(hotel),
-    ]);
+      signature([
+        hotel?.hotelId,
+        hotel?.checkInDate,
+        hotel?.checkOutDate,
+        hotel?.roomTypeId,
+        hotel?.roomCount,
+        hotel?.singleRoomCount,
+        hotel?.doubleRoomCount,
+        hotel?.extraBedCount,
+        hotel?.cityId,
+        hotel?.mealServiceId,
+      ]);
   const oldFlights = salesContractFlights(
     before.serviceSelections,
     before.ticketSelections ?? [],

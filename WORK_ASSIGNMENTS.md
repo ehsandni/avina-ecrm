@@ -1,3 +1,7 @@
+## RESERVATION-LATEST-PDF-1216 / PC-A
+
+Implemented on codex/pc-a-reservation-latest-pdf for reservation form saving, latest PDF download, total rate layout, tests and status notes. User requests merge into develop.
+
 ## SALE-SELECTED-HOTELS-1216 / PC-A
 
 Implemented on codex/pc-a-sale-selected-hotels. Refreshed the sales form workflow fingerprint. Show the selected hotel or ordered stays in the sales contract tour summary, with focused Web tests and status notes. User authorizes merging into develop. No pricing, API, database or dependency changes.

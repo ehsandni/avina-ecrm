@@ -1,3 +1,7 @@
+## Reservation form room totals (PC-A, 2026-12-16)
+
+Current reservation previews and downloads use the saved supplier and room quotation. JSON field order changes no longer discard quotes. Changing the stay still invalidates outdated prices. Total mode shows one amount per room for the whole stay, with nights for reference and a currency subtotal. Historical sent copies remain unchanged. Verified with synthetic PDF output for six nights at 500 EUR. No migration.
+
 ## Selected hotels in the sales contract (PC-A, 2026-12-16)
 
 The selected tour summary shows the current hotel or the names of all stays in itinerary order. Hotel names update with the selection, remain visible while entering room details, and clear with the selection. This is a display change only. No pricing, payload, API or database changes.
