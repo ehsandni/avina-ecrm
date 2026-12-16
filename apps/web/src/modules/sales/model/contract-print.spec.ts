@@ -1074,7 +1074,9 @@ it('prints the visa applicant count in the saved contract', () => {
         ? { ...service, metadata: { applicantCount: 2 } }
         : service,
   );
-  expect(contractPrintHtml(output, printReferences)).toContain(
-    'تعداد متقاضیان ویزا 2 نفر',
+  const html = contractPrintHtml(output, printReferences);
+  expect(html).toMatch(
+    /<div class="wide">خدمات: [^<]+ویزا \(2 متقاضی\)[^<]*<\/div>/,
   );
+  expect(html.match(/2 متقاضی/g)).toHaveLength(1);
 });
