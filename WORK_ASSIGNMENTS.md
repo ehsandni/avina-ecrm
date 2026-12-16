@@ -14483,6 +14483,8 @@ Scope: Hotel-name search in the combined published package picker for new sales 
 
 PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
 
+PC-A COMBINED-HOTEL-PRICE-DELTA-1216: Show the net amount and percentage difference between purchase and sale in the existing combined hotel fare rows. User authorizes develop merge.
+
 ## CONTRACT-PRINT-DETAILS-1216 / PC-A
 
 Scope: Sales contract print and review projection for visa counts, hotel references, published passenger fares and recorded commissions. Share the existing package fare calculation with the preview.
