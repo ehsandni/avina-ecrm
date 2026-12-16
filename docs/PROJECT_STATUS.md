@@ -1,3 +1,7 @@
+## Selected hotels in the sales contract (PC-A, 2026-12-16)
+
+The selected tour summary shows the current hotel or the names of all stays in itinerary order. Hotel names update with the selection, remain visible while entering room details, and clear with the selection. This is a display change only. No pricing, payload, API or database changes.
+
 ## Package banner previews (PC-A, 2026-12-16)
 
 The four paired routes now preview either agency independently. The separate PNG button exports the selected preview with its edits. Matching Iran Airtour flights use the logo in the artwork. Jahan service text has more room, and the Kuala Lumpur–Singapore poster keeps its contact details while dropping 27 pixels of empty footer space.
