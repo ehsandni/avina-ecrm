@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import {
+  contractPassengerFares,
   packageRoomCode,
   type PackagePublishedSaleV1,
   type SalesContractCreateRequest,
 } from '@nora/contracts';
-import { contractPassengerFares } from './contract-passenger-fares';
 
 const stay = {
   hotelId: 'hotel',

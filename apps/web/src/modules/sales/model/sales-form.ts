@@ -169,6 +169,7 @@ export interface SalesFormState {
           publicationId: string;
           roomCode: string;
           prices?: SalesMoney[];
+          stayRoomCodes?: string[];
         }[];
         prices: SalesMoney[];
       }

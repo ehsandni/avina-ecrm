@@ -5,6 +5,7 @@ import type { TicketDocumentFacts } from '@/modules/ticket-catalog/public/docume
 import { readPassengerTotalPrices } from '@nora/contracts';
 import { readPassengerHotelStays } from '@nora/contracts';
 import { salesRoomDisplayName } from '@nora/contracts';
+import { packageRoomIdentity } from '@nora/contracts';
 import { readAgencyCommission } from '@nora/contracts';
 import { hotelAgeOn } from '@nora/contracts';
 import { readPassengerFlightPrices } from '@nora/contracts';
@@ -30,7 +31,13 @@ import { contractPendingQrHtml } from './contract-pending-qr';
 export interface ContractPrintReferences {
   hotels?: Record<
     string,
-    { name: string; city?: string; grade?: string; website?: string }
+    {
+      name: string;
+      city?: string;
+      grade?: string;
+      website?: string;
+      mealService?: string;
+    }
   >;
   publicDocumentUrl?: string;
   names: Record<string, string>;
@@ -310,6 +317,21 @@ export function contractPrintHtml(
         0,
       )
     : (hotel?.occupancy ?? 0);
+  const publishedPackage = c.servicesDetail.find(
+    (service) => service.metadata?.packagePublishedSale,
+  );
+  const publishedRoomItems = (() => {
+    const quote = publishedPackage?.metadata?.packagePublishedSale;
+    if (typeof quote !== 'string') return [];
+    try {
+      const items = (JSON.parse(quote) as { items?: unknown } | null)?.items;
+      return Array.isArray(items)
+        ? (items as { roomCode?: unknown; stayRoomCodes?: unknown }[])
+        : [];
+    } catch {
+      return [];
+    }
+  })();
   const hotelSection = (stay: SalesHotelStayInput, index: number) => {
     const reference = refs.hotels?.[stay.hotelId];
     const rooms: readonly SalesHotelRoomV1[] =
@@ -327,12 +349,30 @@ export function contractPrintHtml(
             }))
           : (stay.rooms ?? []);
     const mixed = new Set(rooms.map((r) => r.roomTypeId)).size > 1;
-    const fallbackCity = refs.names[stay.cityId];
-    const city =
-      reference?.city ??
-      (fallbackCity && !/[\u0600-\u06ff]/.test(fallbackCity)
-        ? fallbackCity
-        : '—');
+    const city = reference?.city ?? refs.names[stay.cityId];
+    const publishedMeals = [
+      ...new Set(
+        publishedRoomItems.flatMap((item) => {
+          const stayCodes = item?.stayRoomCodes;
+          const code = Array.isArray(stayCodes)
+            ? stayCodes[index]
+            : index === 0
+              ? item?.roomCode
+              : undefined;
+          const meal =
+            typeof code === 'string'
+              ? packageRoomIdentity(code)?.board.split(' · ')[0]?.trim()
+              : undefined;
+          return meal ? [meal] : [];
+        }),
+      ),
+    ];
+    const selectedMeal =
+      index === 0 && hotel?.mealServiceId
+        ? refs.names[hotel.mealServiceId]
+        : undefined;
+    const mealService =
+      selectedMeal || publishedMeals.join('، ') || reference?.mealService;
     const title =
       index === 0
         ? 'اطلاعات هتل'
@@ -350,7 +390,7 @@ export function contractPrintHtml(
       reference?.grade ?? (index === 0 ? refs.hotelGrade : undefined);
     const website =
       reference?.website ?? (index === 0 ? refs.hotelWebsite : undefined);
-    return `<section class="hotel-stay" data-stay="${index + 1}">${index === 0 ? heading(5, 'HOTEL INFORMATION', title) : `<h3>${e(title)}</h3>`}<table><thead><tr><th style="width:30%">نام هتل</th><th>شهر</th><th>درجه</th><th>خدمات</th><th>ورود</th><th>خروج</th>${mixed ? '' : '<th>نوع اتاق</th>'}</tr></thead><tbody><tr><td><bdi>${e(hotelName)}</bdi><small><bdi>${e(website ?? 'وب‌سایت ثبت نشده')}</bdi></small></td><td><bdi dir="ltr">${e(city)}</bdi></td><td>${e(grade)}</td><td>${e(name(hotel?.mealServiceId))}</td><td class="stay-date-cell"><bdi class="stay-date" dir="ltr">${e(stayDate(stay.checkInDate))}</bdi></td><td class="stay-date-cell"><bdi class="stay-date" dir="ltr">${e(stayDate(stay.checkOutDate))}</bdi></td>${mixed ? '' : `<td class="room-type"><bdi>${e(rooms[0]?.roomTypeNameSnapshot ?? room)}</bdi></td>`}</tr></tbody></table><div class="hotel-room-summary"><span>تعداد اتاق‌ها: <b>${e(summary.roomCount)}</b></span><span>مجموع مهمانان هتل: <b>${e(summary.occupancy)}</b></span></div><table class="hotel-rooms"><thead><tr><th>اتاق</th><th>شهر</th><th>نوع و دسته‌بندی اتاق</th><th>بزرگسال</th><th>کودکان ۲ تا ۶ سال</th><th>کودکان ۶ تا ۱۲ سال</th><th>تعداد نفرات اتاق</th></tr></thead><tbody>${rooms.length ? rooms.map((r) => `<tr><td>${e(r.ordinal)}</td><td><bdi dir="ltr">${e(city)}</bdi></td><td class="room-type"><bdi>${e(salesRoomDisplayName(r))}</bdi></td><td>${e(r.adults)}</td><td>${e(r.childAges.filter((age) => age >= 2 && age < 6).length)}</td><td>${e(r.childAges.filter((age) => age >= 6 && age < 12).length)}</td><td>${e(r.adults + r.childAges.length)}</td></tr>`).join('') : `<tr><td colspan="7">${e(room)}</td></tr>`}</tbody></table></section>`;
+    return `<section class="hotel-stay" data-stay="${index + 1}">${index === 0 ? heading(5, 'HOTEL INFORMATION', title) : `<h3>${e(title)}</h3>`}<table><thead><tr><th style="width:30%">نام هتل</th><th>شهر</th><th>درجه</th><th>خدمات</th><th>ورود</th><th>خروج</th>${mixed ? '' : '<th>نوع اتاق</th>'}</tr></thead><tbody><tr><td><bdi>${e(hotelName)}</bdi><small><bdi>${e(website ?? 'وب‌سایت ثبت نشده')}</bdi></small></td><td><bdi>${e(city)}</bdi></td><td>${e(grade)}</td><td>${e(mealService)}</td><td class="stay-date-cell"><bdi class="stay-date" dir="ltr">${e(stayDate(stay.checkInDate))}</bdi></td><td class="stay-date-cell"><bdi class="stay-date" dir="ltr">${e(stayDate(stay.checkOutDate))}</bdi></td>${mixed ? '' : `<td class="room-type"><bdi>${e(rooms[0]?.roomTypeNameSnapshot ?? room)}</bdi></td>`}</tr></tbody></table><div class="hotel-room-summary"><span>تعداد اتاق‌ها: <b>${e(summary.roomCount)}</b></span><span>مجموع مهمانان هتل: <b>${e(summary.occupancy)}</b></span></div><table class="hotel-rooms"><thead><tr><th>اتاق</th><th>شهر</th><th>نوع و دسته‌بندی اتاق</th><th>بزرگسال</th><th>کودکان ۲ تا ۶ سال</th><th>کودکان ۶ تا ۱۲ سال</th><th>تعداد نفرات اتاق</th></tr></thead><tbody>${rooms.length ? rooms.map((r) => `<tr><td>${e(r.ordinal)}</td><td><bdi>${e(city)}</bdi></td><td class="room-type"><bdi>${e(salesRoomDisplayName(r))}</bdi></td><td>${e(r.adults)}</td><td>${e(r.childAges.filter((age) => age >= 2 && age < 6).length)}</td><td>${e(r.childAges.filter((age) => age >= 6 && age < 12).length)}</td><td>${e(r.adults + r.childAges.length)}</td></tr>`).join('') : `<tr><td colspan="7">${e(room)}</td></tr>`}</tbody></table></section>`;
   };
   const totalPrices = readPassengerTotalPrices(
     c.servicesDetail,
@@ -363,9 +403,6 @@ export function contractPrintHtml(
     c.servicesDetail.every(
       (s) => s.metadata?.contractPackagePricingVersion === 1,
     );
-  const publishedPackage = c.servicesDetail.find(
-    (service) => service.metadata?.packagePublishedSale,
-  );
   const publishedFares = (() => {
     const snapshot = publishedPackage?.metadata?.publishedPassengerFaresV1;
     if (typeof snapshot !== 'string') return {};
@@ -380,6 +417,20 @@ export function contractPrintHtml(
       return {};
     }
   })();
+  const packageCommission = publishedPackage
+    ? c.priceComponents
+        .filter(
+          (part) =>
+            part.type === 'DISCOUNT' &&
+            part.title === 'کمیسیون فروش' &&
+            moneyUnits(part.amount) > 0n,
+        )
+        .map(
+          (part) =>
+            `<div class="agreement-amount"><bdi>${contractMoney(part.amount)}</bdi><span class="agreement-currency">${contractCurrency(part.currencyCode)}</span></div>`,
+        )
+        .join('')
+    : '';
   const servicePriceFallback =
     !totalPrices && !completePrices && !contractPackagePricing;
   const flightPrices = servicePriceFallback
@@ -487,6 +538,11 @@ export function contractPrintHtml(
       service.kind === 'VISA' &&
       typeof service.metadata?.applicantCount === 'number',
   )?.metadata?.applicantCount;
+  const serviceLabels = c.services.map((service) =>
+    service === 'VISA' && typeof visaCount === 'number'
+      ? kind(service) + ' (' + [visaCount, 'متقاضی'].join(' ') + ')'
+      : kind(service),
+  );
   const serviceRows = c.passengersDetail
     .map((p, i) => {
       const allocated = c.servicesDetail.filter((service) =>
@@ -652,7 +708,7 @@ export function contractPrintHtml(
   ${options.savedDraft ? '<p class="note"><b>پیش‌نویس قرارداد · در انتظار تأیید نهایی</b></p>' : ''}
   ${options.draft ? '<p class="note"><b>پیش‌نمایش قرارداد — هنوز ثبت و به رزرواسیون ارسال نشده است.</b></p>' : ''}
   <div class="meta"><div>شماره قرارداد<strong><bdi>${e(c.contractNumber)}</bdi></strong></div><div>${options.draft ? 'تاریخ پیش‌نمایش' : 'تاریخ ثبت'}<strong>${e(date(c.createdAt))}</strong></div><div>ساعت<strong>${e(time(c.createdAt))}</strong></div><div>مسئول فروش<strong>${e(output.ownerName)}</strong></div></div>
-  <section>${heading(1, 'CONTRACT PARTIES', 'طرفین قرارداد')}<div class="fields"><div>دفتر خریدار / مشتری: <b>${e(contractPartyName)}</b></div><div>شماره مشتری: <bdi>${e(output.customer.phone)}</bdi></div><div>تلفن ثابت: <bdi>${e(output.customer.landline || '—')}</bdi></div><div>نشانی: ${e(output.customer.address)}</div><div>کد پستی: <bdi>${e(output.customer.postalCode)}</bdi></div><div>مقصد: ${e(destinationLabel)}</div><div>تعداد: ${partyCount} نفر</div><div>درخواست‌کننده: ${e(contractPartyName)}</div><div class="wide">خدمات: ${e(c.services.map(kind).join('، '))}</div>${typeof visaCount === 'number' ? `<div>${e('تعداد متقاضیان ویزا')} ${e(String(visaCount))} ${e('نفر')}</div>` : ''}</div></section>
+  <section>${heading(1, 'CONTRACT PARTIES', 'طرفین قرارداد')}<div class="fields"><div>دفتر خریدار / مشتری: <b>${e(contractPartyName)}</b></div><div>شماره مشتری: <bdi>${e(output.customer.phone)}</bdi></div><div>تلفن ثابت: <bdi>${e(output.customer.landline || '—')}</bdi></div><div>نشانی: ${e(output.customer.address)}</div><div>کد پستی: <bdi>${e(output.customer.postalCode)}</bdi></div><div>مقصد: ${e(destinationLabel)}</div><div>تعداد: ${partyCount} نفر</div><div>درخواست‌کننده: ${e(contractPartyName)}</div><div class="wide">خدمات: ${e(serviceLabels.join('، '))}</div></div></section>
 ${
   legacyParties
     ? `<section><table><thead><tr><th>خدمت</th><th>بزرگسال</th><th>کودک</th><th>نوزاد</th></tr></thead><tbody>${c.servicesDetail
@@ -662,7 +718,7 @@ ${
         })
         .join('')}</tbody></table></section>`
     : `<section class="passengers passenger-services">${heading(2, 'PASSENGER SERVICES', 'خدمات هر مسافر')}<table><colgroup><col width="4%"><col width="19%"><col width="10%"><col width="6%"><col width="6%"><col width="12%"><col width="12%"><col width="7%"><col width="7%"><col width="17%"></colgroup><thead><tr><th>ردیف</th><th>نام مسافر</th><th>رده سنی</th><th>بلیط رفت</th><th>بلیط برگشت</th><th>ورود هتل</th><th>خروج هتل</th><th>ترانسفر رفت</th><th>ترانسفر برگشت</th><th>سایر خدمات</th></tr></thead><tbody>${serviceRows}</tbody></table></section>
-<section class="passengers passenger-prices">${heading(3, 'PASSENGERS & PRICING', 'قیمت هر مسافر')}<table><colgroup>${passengerColumns}</colgroup><thead><tr><th>ردیف</th><th>نام مسافر</th><th>رده سنی</th><th>قیمت ریالی</th><th>قیمت ارزی</th>${showDiscount ? '<th>تخفیف</th>' : ''}${showCommission ? '<th>کمیسیون</th>' : ''}<th>توضیحات</th></tr></thead><tbody>${rows}</tbody></table><div class="financial-summary"><div class="summary-grid"><div class="summary-card"><b>قیمت توافق‌شده قرارداد</b><div class="summary-value">${c.paymentTerms?.mode === 'CHECK' || c.servicesDetail.some((s) => s.metadata?.automaticFlightRoomTotalV1 === true) ? moneyRows('amount') : (agreementTotal ?? moneyRows('amount'))}</div></div></div>${chequeTerms}${agreedTerms}</div></section>
+<section class="passengers passenger-prices">${heading(3, 'PASSENGERS & PRICING', 'قیمت هر مسافر')}<table><colgroup>${passengerColumns}</colgroup><thead><tr><th>ردیف</th><th>نام مسافر</th><th>رده سنی</th><th>قیمت ریالی</th><th>قیمت ارزی</th>${showDiscount ? '<th>تخفیف</th>' : ''}${showCommission ? '<th>کمیسیون</th>' : ''}<th>توضیحات</th></tr></thead><tbody>${rows}</tbody></table><div class="financial-summary"><div class="summary-grid"><div class="summary-card"><b>قیمت توافق‌شده قرارداد</b><div class="summary-value">${publishedPackage || c.paymentTerms?.mode === 'CHECK' || c.servicesDetail.some((s) => s.metadata?.automaticFlightRoomTotalV1 === true) ? moneyRows('amount') : (agreementTotal ?? moneyRows('amount'))}</div></div>${packageCommission ? `<div class="summary-card"><b>کمیسیون فروش</b><div class="summary-value">${packageCommission}</div></div>` : ''}</div>${chequeTerms}${agreedTerms}</div></section>
   `
 }
 <section>${heading(4, 'FLIGHT INFORMATION', 'اطلاعات پرواز')}<table><thead><tr><th>مسیر</th><th>ایرلاین</th><th>شماره</th><th>تاریخ</th><th>ساعت</th><th>کلاس</th></tr></thead><tbody>${flights || '<tr><td colspan="6">پرواز در این قرارداد انتخاب نشده است.</td></tr>'}</tbody></table></section>

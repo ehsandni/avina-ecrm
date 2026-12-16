@@ -72,6 +72,7 @@ import { moneyDecimal, moneyUnits, passengerOverSixty } from '@nora/contracts';
 import { PassengerCountField } from './passenger-count-field';
 import { PassengerAgeField } from './passenger-age-field';
 import { ContractOutputButton } from './contract-output';
+import type { PublishedPackageCatalog } from '../model/contract-review';
 import { ContractReviewPreview } from './contract-review-preview';
 
 import {
@@ -267,6 +268,8 @@ export function SalesContractForm() {
     useState<PreparedTicketSearch>();
   const [futureFrom, setFutureFrom] = useState(() => new Date().toISOString());
   const [draftState, setState] = useState<SalesFormState>(freshSalesDraft);
+  const [packageCatalog, setPackageCatalog] =
+    useState<PublishedPackageCatalog>();
   const state = useMemo<SalesFormState>(() => {
     if (draftState.legacyContract)
       return withRoomDrivenGuests({
@@ -2051,7 +2054,11 @@ export function SalesContractForm() {
                     rates={hotelRoomRates}
                   />
                 )}
-                <PublishedPackageSale state={state} onChange={setState} />
+                <PublishedPackageSale
+                  state={state}
+                  onChange={setState}
+                  onCatalog={setPackageCatalog}
+                />
                 {!showPassengerCounts && ticketCapacityNotice}
                 {step === 0 &&
                 !state.tour &&
@@ -2955,6 +2962,7 @@ export function SalesContractForm() {
             <InsuranceExtraSummary state={state} />
             <ContractReviewPreview
               state={pricedState}
+              catalog={packageCatalog}
               references={references}
             />
             <ContractTotalPrices
