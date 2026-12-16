@@ -220,7 +220,8 @@ beforeEach(() => {
   request.workflow.supplierFormSettings = settings;
 });
 it('prefills the supplier proposal and makes no request until explicit purchase registration, allowing price correction first', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((node) => node.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   expect(draft.hotelRoomPrices!.rooms[0]!.baseAmount).toBe('90');
@@ -232,7 +233,7 @@ it('prefills the supplier proposal and makes no request until explicit purchase 
       rooms: [{ roomOrdinal: 1, baseAmount: '100', factor: '2' }],
     },
   });
-  tree = render();
+  tree = render(input);
   expect(fetch).not.toHaveBeenCalled();
   const save = tree.find(
     (node) =>
@@ -259,9 +260,8 @@ it('prefills the supplier proposal and makes no request until explicit purchase 
   ).toBe('90');
 });
 
-it('fills contract transfer counts despite an old zero supplier draft and preserves subsequent manual edits', () => {
+function requestWithTransfers() {
   const input = structuredClone(request);
-  input.snapshot.passengerIds = ['a', 'b'];
   input.snapshot.serviceSelections = [
     ...input.snapshot.serviceSelections,
     {
@@ -277,6 +277,12 @@ it('fills contract transfer counts despite an old zero supplier draft and preser
       metadata: { direction: 'RETURN' },
     },
   ];
+  return input;
+}
+
+it('fills contract transfer counts despite an old zero supplier draft and preserves subsequent manual edits', () => {
+  const input = requestWithTransfers();
+  input.snapshot.passengerIds = ['a', 'b'];
   input.snapshot.passengerAssignments = [
     { customerId: 'a', ageCategory: 'ADT', serviceClientKeys: ['out', 'back'] },
     { customerId: 'b', ageCategory: 'CHD', serviceClientKeys: ['out'] },
@@ -354,7 +360,8 @@ it('routes canonical rooms to hotel purchases and keeps roomless historical purc
 });
 
 it('uses the hotel broker in combined mode even when an old separate broker remains in the draft', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((node) => node.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   (editor.props.update as (next: typeof draft) => void)({
@@ -365,7 +372,7 @@ it('uses the hotel broker in combined mode even when an old separate broker rema
     hotelTransferCounts: { outbound: 2, returning: 1 },
     supplierFormPrices: { transferPp: { amount: '10', currencyCode: 'IRR' } },
   });
-  tree = render();
+  tree = render(input);
   const save = tree.find(
     (node) =>
       node.type === Button &&
@@ -384,7 +391,8 @@ it('uses the hotel broker in combined mode even when an old separate broker rema
 });
 
 it('submits distinct transfer brokers and prices per direction in the same atomic hotel batch', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((node) => node.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   (editor.props.update as (next: typeof draft) => void)({
@@ -403,7 +411,7 @@ it('submits distinct transfer brokers and prices per direction in the same atomi
       brokerName: 'BACK',
     },
   });
-  tree = render();
+  tree = render(input);
   const save = tree.find(
     (node) =>
       node.type === Button &&
@@ -600,7 +608,8 @@ it.each(['missing', 'network'])(
 );
 
 it('registers one combined round-trip price without doubling the passenger count', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((n) => n.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   (editor.props.update as (next: typeof draft) => void)({
@@ -610,7 +619,7 @@ it('registers one combined round-trip price without doubling the passenger count
     hotelTransferCounts: { outbound: 2, returning: 2 },
     supplierFormPrices: { transferPp: { amount: '20', currencyCode: 'IRR' } },
   });
-  tree = render();
+  tree = render(input);
   await (
     tree.find(
       (n) =>
