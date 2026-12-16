@@ -11599,5 +11599,7 @@ PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, up
 
 The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.
 
+PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
+
 ## COMBINED-COMPANIONS-1216
 Combined hotel sale catalog supports a no-bed child alongside a bed child and adds the frozen package infant fare. Each generated composition preserves all hotel stays and currencies. Tests cover grouped selector transitions, immutable totals and authoritative contract validation.

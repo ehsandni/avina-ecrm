@@ -1,4 +1,24 @@
 {
+  "برای این دوره مالی حواله‌ای ثبت نشده است.": "No remittances have been registered for this fiscal period.",
+  "بررسی حواله‌ها، رسیدها و مانده هر کارگزار به تفکیک ارز": "Review each broker's remittances, receipts and balance by currency",
+  "به تفکیک ارز": "By currency",
+  "تاریخ و شماره حواله": "Remittance date and number",
+  "جستجو در حواله‌ها": "Search remittances",
+  "حواله‌ای با این فیلترها پیدا نشد.": "No remittances match these filters.",
+  "حواله‌ها و مانده خرید کارگزاران": "Broker remittances and purchase balances",
+  "خلاصه کل گردش": "Total activity summary",
+  "خلاصه مانده کارگزار": "Broker balance summary",
+  "در انتظار رسید": "Awaiting receipt",
+  "در این صفحه حواله‌ای وجود ندارد.": "There are no remittances on this page.",
+  "در حال دریافت گردش کارگزاران…": "Loading broker activity…",
+  "دریافت گردش کارگزاران انجام نشد.": "Failed to load broker activity.",
+  "شماره قرارداد یا نام کارگزار": "Contract number or broker name",
+  "فیلتر فهرست با نام کارگزار": "Filter the list by broker name",
+  "کارگزار و قرارداد": "Broker and contract",
+  "کارگزاری پیدا نشد": "No brokers found",
+  "مشاهده رسید": "View receipt",
+  "مشاهده گردش کارگزاران در این دفتر مجاز نیست.": "Viewing broker activity is not permitted in this office.",
+  "وصول تأییدشده": "Confirmed receipt",
   "هتل‌های علامت‌دار برنامهٔ کریسمس دارند": "Marked hotels offer a Christmas program",
   "هتل‌های علامت‌دار برنامهٔ هالووین دارند": "Marked hotels offer a Halloween program",
   "قیمت فروش ترکیب‌های ثبت‌شده در رزرو": "Sale prices for hotel combinations from Reservations",
@@ -7792,5 +7812,6 @@
   "نرخ · کل اتاق / هر شب · ذخیره با دکمهٔ ثبت پکیج": "Rate · Whole room / per night · Save with the save button",
   "نرخ هم‌پوشان با تاریخ پکیج و ارز": "Overlapping rate with closing date and currency",
   "نوع اتاق جدید در اطلاعات پایه تعریف و به این هتل وصل می‌شود. بعد می‌توانید ظرفیت و نرخ آن را در همین پکیج ثبت کنید.": "The new room type will be created in Master Data and linked to this hotel. Then you can enter its capacity and rate in this pack.",
-  "هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود. نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند پکیج انجام می‌شود؛ در خطا، ثبت‌های موفق باقی می‌مانند.": "The hotel and room type was not available, it will be created and connected in the selected destination. Obscure names or auto-disabled items are not changed. Registration is done in several packages; On error, successful registrations remain."
+  "هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود. نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند پکیج انجام می‌شود؛ در خطا، ثبت‌های موفق باقی می‌مانند.": "The hotel and room type was not available, it will be created and connected in the selected destination. Obscure names or auto-disabled items are not changed. Registration is done in several packages; On error, successful registrations remain.",
+  "اقامت اضافه در پکیج منتشرشده وجود ندارد.": "The additional stay is not included in the published package."
 }
