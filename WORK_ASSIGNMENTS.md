@@ -1,3 +1,7 @@
+## BROKER-LEDGER-LAYOUT-1216 / PC-D
+
+Completed and released Finance inbox BrokerLedger presentation and focused checks (19 tests, scoped lint, typecheck, webpack build and local desktop/mobile preview passed) on codex/pc-d-broker-ledger-layout-1216 from 966c1fd4f. No schema, API, dependency, runtime or data changes.
+
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
 Reserve only the Reservations hotel-rate hub package selector, its styles, focused interaction checks and own status entries. Preview on an isolated localhost port for owner review. Preserve all rate forms, permissions and pricing behavior. No release, dependency, schema or data changes.
