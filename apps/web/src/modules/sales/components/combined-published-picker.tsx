@@ -5,8 +5,10 @@ import {
   salesHotelRoomSummary,
   type PackagePublishedSaleV1,
 } from '@nora/contracts';
-import type { Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { SalesFormState } from '../model/sales-form';
+import { Input } from '@/components/ui/form-controls';
+import { normalizeOptionSearch } from '@/components/ui/search-combobox';
 import { formatSalesMoney } from '@/components/ui/money-input';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { Check } from 'lucide-react';
@@ -90,18 +92,40 @@ export function CombinedPublishedPicker({
   onChange: Dispatch<SetStateAction<SalesFormState>>;
   onSelect?: () => void;
 }) {
+  const [hotelSearch, setHotelSearch] = useState('');
   const groups = combinedHotelSaleOptions(catalog);
   if (!groups.size) return null;
+
+  const search = normalizeOptionSearch(hotelSearch);
+  const choices = [...groups].flatMap(([key, rates]) => {
+    const price = defaultCombinedSale(rates)!;
+    const matches = price.stays!.some((stay) =>
+      normalizeOptionSearch(stay.hotelName).includes(search),
+    );
+    return matches ? [{ key, price }] : [];
+  });
   return (
     <div className="grid gap-3">
       <strong>انتخاب هتل‌های تور ترکیبی</strong>
+      <label className="grid gap-1 text-sm">
+        جست‌وجوی هتل
+        <Input
+          type="search"
+          value={hotelSearch}
+          onChange={(event) => setHotelSearch(event.target.value)}
+        />
+      </label>
+      {!choices.length && (
+        <p role="status" className="text-sm text-muted-foreground">
+          بستهٔ ترکیبی پیدا نشد.
+        </p>
+      )}
       <div
         role="group"
         aria-label="پکیج هتل‌های تور ترکیبی"
         className="grid max-h-80 gap-3 overflow-y-auto p-1 sm:grid-cols-2"
       >
-        {[...groups].map(([key, rates]) => {
-          const price = defaultCombinedSale(rates)!;
+        {choices.map(({ key, price }) => {
           const selected = combinedSaleMatchesState(price, state);
           return (
             <button

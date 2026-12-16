@@ -14473,5 +14473,9 @@ Scope: User-requested hotel-rate page terminology, uppercase hotel display and l
 
 - Scope: Penang poster rendering and ERP reference enrichment for the two paired brand templates. No migrations or dependency changes.
 
+## COMBINED-HOTEL-SEARCH-1216 / PC-A
+
+Scope: Hotel-name search in the combined published package picker for new sales contracts.
+
 ## PC-A COMBINED-COMPANIONS-1216
 COMPUTER_ID=PC-A. Reserve sale-catalog combined companion projection and regression tests. User authorizes develop merge. Add one no-bed child alongside a bed child and use frozen package infant fare. Preserve itinerary, currencies and contract validation.

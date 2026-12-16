@@ -11595,5 +11595,9 @@ PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, up
 
 - MALAYSIA-BANNER-1215: Both Penang poster downloads fit multiline services, show the selected airline mark and use the registered rating of each hotel. Verified both PNG downloads with 18 pairs.
 
+## Combined package hotel search (PC-A, 2026-12-16)
+
+The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.
+
 ## COMBINED-COMPANIONS-1216
 Combined hotel sale catalog supports a no-bed child alongside a bed child and adds the frozen package infant fare. Each generated composition preserves all hotel stays and currencies. Tests cover grouped selector transitions, immutable totals and authoritative contract validation.
