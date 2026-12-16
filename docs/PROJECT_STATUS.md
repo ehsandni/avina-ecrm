@@ -1,8 +1,14 @@
+## Package poster column formatting (PC-A, 2026-12-16)
+
+The package preview now supports column selection by cell or menu, with font, size, weight, italic, underline, color, alignment and reset. The same toolbar formats repeated hotel fields in tourism banners and editable gallery layouts. Changes are per template for the current editing session. Exports keep the typography and omit the selection marker. Unchanged prices no longer pass through the inline text parser on blur.
+
+Jahan service lists use larger, balanced lines within the artwork. Local browser checks covered paired Penang PNG downloads with 18 hotel combinations, hotel card formatting, the winter workbook, independent price styling and a narrow viewport. Pricing (174 tests), English coverage (3 tests) and both inventory checks passed. No pricing, API, database or production changes.
+
 ## Reservation room totals (PC-A, 2026-12-16)
 
 Hotel quotations and room purchases support nightly rates with an editable night count or a full-stay total per room. Each hotel keeps one currency. The total mode omits ratios, counts nights for display only, and keeps transfer amounts separate. Browser sheets and PDFs include mixed hotel modes. Booking dates and previously saved quotations are unchanged. Ship the API before the Web client so existing JSON readers accept the new fields.
 
-Local checks passed for 6 contract tests, 36 API tests, 830 Web tests (5 skipped), targeted reruns, Web type checking and scoped lint. No schema or dependency changes. No deployment.
+Local checks passed for 6 contract tests, 36 API tests, 830 Web tests (5 skipped), targeted reruns, Web and API type checking and scoped lint. No schema or dependency changes. No deployment.
 
 ## Contract profit comparison (PC-D, 2026-12-16)
 

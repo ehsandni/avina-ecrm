@@ -53,7 +53,7 @@ window.PackageEditor=(()=>{
    {id:'duration',label:'مدت سفر',box:geo.duration,kind:'core',size:p.style==='antalya'?12:16},
    {id:'subtitle',label:'نام انگلیسی آژانس',box:geo.subtitle,kind:'static',value:(p.style==='nss'||p.style==='antalya-niyayesh')?'Niayesh Seir tour & travel Agency':'Jahan Bastan tour & travel Agency',size:23,color:'#8b8b8b',direction:'ltr'},
    {id:'table',label:'همهٔ متن‌های جدول',kind:'column',size:Number($('fontSize').value),color:$('tableColor').value},
-   ...cols.map(c=>({id:'column_'+c.key,label:'متن ستون '+titles[c.key],kind:'column',size:c.key==='room'?12:Number($('fontSize').value),color:$('tableColor').value})),
+   ...cols.map(c=>({id:'column_'+c.key,price:c.price||state.data?.priceKeys.includes(c.key),label:'متن ستون '+(c.label||titles[c.key]||c.key),kind:'column',size:p.columnFonts?.[c.key]||(c.key==='room'?12:Number($('fontSize').value)),color:$('tableColor').value})),
    ...(p.pairedTemplates?[]:cols).map(c=>({id:'header_'+c.key,label:'تیتر ستون '+titles[c.key],kind:'header',value:c.label||titles[c.key],size:16,color:'#ffffff'}))
   ];
   if(p.adjustmentsBox)list.push({id:'adjustments',label:'تاریخ‌ها و افزایش نرخ',box:p.adjustmentsBox,kind:'core',size:15});
@@ -65,7 +65,7 @@ window.PackageEditor=(()=>{
   );}
   list.push(
    {id:'serviceLabel',label:'عنوان بخش خدمات',kind:'static',value:'خدمات:',box:geo.serviceLabel,size:21},
-   {id:'services',label:'متن خدمات',kind:'core',box:p.servicesBox,size:21},
+   {id:'services',label:'متن خدمات',kind:'core',box:p.servicesBox,size:p.style.endsWith('-jahan')?30:21},
    {id:'phone',label:'تلفن فوتر',kind:'static',value:'021-72075000',box:p.footerShift?[geo.phone[0],geo.phone[1]-p.footerShift,...geo.phone.slice(2)]:geo.phone,size:p.azarPoster?20:31,color:'#ffffff',direction:'ltr',background:'footer'},
    {id:'address',label:'آدرس فوتر',kind:'static',value:address,box:p.footerShift?[geo.address[0],geo.address[1]-p.footerShift,...geo.address.slice(2)]:geo.address,size:p.azarPoster?16:21,color:'#ffffff',background:'footer'},
    ...m.extras.map(e=>({id:e.id,label:'متن دلخواه '+e.number,kind:'extra',box:e.box,value:e.text,size:24,...e}))
@@ -134,7 +134,7 @@ window.PackageEditor=(()=>{
   if(d.id==='title')selector='.title-slot';if(d.id==='date')selector='.date-slot';
   if(d.id==='duration')selector='.duration-slot,[data-section="duration"]';
   if(d.id==='table')selector='.data-table .editable';
-  if(d.id.startsWith('column_')){const k=d.id.slice(7);selector=state.data?.priceKeys.includes(k)?`[data-price="${k}"]`:`td.${k} .editable`;}
+  if(d.id.startsWith('column_')){const k=d.id.slice(7);selector=d.price?`[data-price="${k}"]`:`td.${k} .editable`;}
   if(d.id.startsWith('value_'))selector='.value-'+d.id.slice(6)+' b';
   if(d.id.startsWith('unit_'))selector='.value-'+d.id.slice(5)+' small';
   return page.querySelectorAll(selector);
@@ -148,11 +148,12 @@ window.PackageEditor=(()=>{
      if(d.kind!=='core'&&d.kind!=='column'){el.dataset.section=d.id;el.dir=d.direction||'rtl';}
      if(d.kind==='core')el.dataset.section=d.id;
      if(['static','core','header'].includes(d.kind)){el.contentEditable='true';el.setAttribute('role','textbox');el.tabIndex=0;el.spellcheck=false;el.title='برای ویرایش کلیک کن';}
+    if(d.id.startsWith('column_'))el.closest('td').dataset.column=d.id;
     if(!needs(d.id)&&d.kind!=='extra'&&!(d.id.startsWith('column_')&&m.styles.table))continue;
     const font=style.font||all;if(font)el.style.setProperty('font-family',`"${font}",Tahoma,Arial,sans-serif`,'important');
     if(merged.size){el.style.setProperty('font-size',merged.size+'px','important');if(isColumn)el.dataset.editorSize=merged.size;}
     if(merged.color)el.style.setProperty('color',merged.color,'important');
-    if(merged.weight)el.style.fontWeight=merged.weight;
+    window.PackageColumns.applyEmphasis(el,merged);
     const align=style.align||(/^infant(?:Label|Value|Unit)$/.test(d.id)?'':m.align);if(align)TextAlignment.apply(el,align);
    }
   }
@@ -172,8 +173,31 @@ window.PackageEditor=(()=>{
   $('extraPosition').hidden=d.kind!=='extra';
   if(d.kind==='extra'){const p=profile();for(const [id,n,dim] of [['extraX',0,p.width],['extraY',1,p.height],['extraWidth',2,p.width],['extraHeight',3,p.height]])$(id).value=d.box[n]/dim*100;}
  }
+ function syncColumns(){
+  if(!state.data||state.reference)return window.PackageColumns.sync(null);
+  const p=profile(),m=model();
+  const items=columns().map(c=>{
+   const key='column_'+c.key;
+   const cell=$('pages').querySelector('[data-column="'+key+'"] .editable');
+   const css=cell&&getComputedStyle(cell);
+   const rgb=css?.color.match(/\d+/g);
+   const color=rgb?'#'+rgb.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):$('tableColor').value;
+   return {key,label:c.label||c.key,style:{
+    color,weight:css?.fontWeight,size:p.columnFonts?.[c.key]||(c.key==='room'?12:Number($('fontSize').value)),
+    ...m.styles.table,...m.styles[key]
+   }};
+  });
+  window.PackageColumns.sync({id:p.style,items,update(key,patch){
+   if(state.busy)return;
+   if(patch)m.styles[key]={...m.styles[key],...patch};
+   else delete m.styles[key];
+   selectInline(key);
+   refresh();
+  }});
+ }
  function sync(){
   prepareSelectedPaper();
+  syncColumns();
   window.PackageCards?.syncTitles();
   $('globalAlign').value=model().align||'';
   const defs=definitions(),sig=$('template').value+defs.map(d=>d.id+':'+d.label).join('|');

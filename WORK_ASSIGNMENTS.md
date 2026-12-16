@@ -1,3 +1,7 @@
+## POSTER-COLUMN-STYLES-1216 / PC-A
+
+Completed the package generator table editor, Jahan poster service layout, tourism banner editor, Web cache key, English UI catalog entries for these controls, focused checks and status notes on codex/pc-a-poster-column-styles. User authorizes develop merge. No data or dependency changes.
+
 ## RESERVATION-ROOM-TOTAL / PC-A
 
 Implemented on codex/pc-a-reservation-room-total. Reservations owns supplier quotations and hotel purchases. Web and API share optional per-room nights and a TOTAL variant in packages/contracts/src/travel, persisted in existing JSON snapshots. Old rows retain date-based nights and ratio. Scope includes editor, supplier output, purchase validation, English overrides, tests and status. User authorized develop merge. No schema or dependency changes.
