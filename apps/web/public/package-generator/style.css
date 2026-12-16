@@ -215,20 +215,25 @@
 .package-page.kuala-penang-jahan .poster-date-fill { background: linear-gradient(#073976,#022554); }
 .package-page.kuala-penang-jahan .poster-band { font-size: 34px; background: linear-gradient(#06417f,#052852); }
 .package-page.kuala-penang-jahan .services-slot { font-size: 23px; }
-.kuala-penang-airline,.kuala-penang-nights,.kuala-penang-stays,.kuala-penang-day { position: absolute; z-index: 1; display: flex; justify-content: center; align-items: center; text-align: center; direction: rtl; color: #0a214f; font-size: 25px; font-weight: bold; white-space: nowrap; }
+.kuala-penang-airline,.kuala-penang-nights,.kuala-penang-stays { position: absolute; z-index: 1; display: flex; justify-content: center; align-items: center; text-align: center; direction: rtl; color: #0a214f; font-size: 25px; font-weight: bold; white-space: nowrap; }
 .kuala-penang-airline { color: white; font-size: 25px; }
 .kuala-penang-nights { font-size: 30px; }
-.kuala-penang-day { font-size: 16px; background: #edf4fb; }
+.package-page.kuala-penang-jahan .poster-stacked .editable { line-height: 1.04; }
+.package-page.kuala-penang-jahan .hotelPair .poster-stacked { direction: ltr; text-align: left; }
+.package-page.kuala-penang-jahan .poster-flight.penang-flight-card { box-sizing: border-box; display: grid; grid-template-columns: 63px minmax(0,1fr); gap: 12px; padding: 8px 18px; border: 1.5px solid #163b6a; border-radius: 14px; background: #fff; color: #0a214f; font-size: 25px; }
+.penang-flight-icon { width: 52px; height: 42px; background: url('assets/kuala-penang-jahan-paired-reference.png') -174px -1169px / 1076px 1462px no-repeat; }
+.penang-flight-detail { text-align: center; line-height: 1.1; }
+.penang-flight-detail div { display: flex; justify-content: center; align-items: baseline; gap: 13px; margin-top: 6px; white-space: nowrap; }
 .poster-hotel-pair { display: flex; align-items: center; justify-content: flex-start; gap: 4px; white-space: nowrap; }
 .poster-hotel-pair .editable { width: auto; flex: 0 1 auto; min-width: 0; }
 
-.package-page.kuala-penang-niyayesh .hotelSingapore .editable { white-space: nowrap; }
+.package-page.kuala-penang-niyayesh :is(.hotelKuala,.hotelSingapore) .editable { white-space: normal; line-height: 1.06; }
 
 #paired-png[hidden] { display: none; }
 
 @font-face{font-family:PosterNazanin;src:url('../fonts/b-nazanin.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 .package-page .services-slot,.package-page .data-table .service{white-space:nowrap!important}
-.package-page :is(.services-slot,.notes-slot,.adjustments-slot,.duration-slot,.value-slot,.poster-money,.poster-schedule,.poster-flight,.poster-infant-fare,.poster-band,.poster-supplements,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays,.kuala-penang-day){font-family:PosterNazanin,Tahoma,sans-serif!important}
+.package-page :is(.services-slot,.notes-slot,.adjustments-slot,.duration-slot,.value-slot,.poster-money,.poster-schedule,.poster-flight,.poster-infant-fare,.poster-band,.poster-supplements,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays){font-family:PosterNazanin,Tahoma,sans-serif!important}
 .package-page:is(.kuala-penang-jahan,.kuala-penang-niyayesh) .services-slot { white-space: normal !important; overflow-wrap: anywhere; }
 .poster-airline-mark{position:absolute;z-index:2;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-family:PosterNazanin,Tahoma,sans-serif;font-weight:bold;color:#10294d;overflow:hidden}
 .poster-airline-mark img{display:block;flex:none;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}

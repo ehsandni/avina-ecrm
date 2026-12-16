@@ -181,22 +181,24 @@
     image: 'assets/kuala-penang-niyayesh-paired-reference.png',
     secondDestination: 'پنانگ', body: [24, 438, 977, 650],
     date: [135, 319, 161, 41], durationBox: [653, 319, 318, 42], servicesBox: [152, 1272, 840, 44],
+    columnFonts: { hotelKuala: 14, hotelSingapore: 14, starsPair: 19 },
   };
   const penangJahan = {
-    ...common, pairedTemplates: penangTemplates, rows: 21, pairRows: true,
+    ...common, pairedTemplates: penangTemplates, rows: 21, pairRows: true, stackedHotels: true,
     title: penangNiayesh.title, label: 'کوالالامپور + پنانگ · جهان باستان', style: penangTemplates[1],
     image: 'assets/kuala-penang-jahan-paired-reference.png', width: 1076, height: 1462,
     body: [143, 332, 916, 599], headerBox: [143, 289, 916, 43], titleBox: [388, 13, 382, 95],
     date: [238, 181, 133, 41], servicesBox: [594, 1200, 390, 142],
     columns: widths([407, 89, 96, 104, 106, 114]),
     referenceColumns: ['hotelPair', 'starsPair', ...prices],
-    columnFonts: { hotelPair: 19, starsPair: 19 },
+    columnFonts: { hotelPair: 13.5, starsPair: 13.5 },
   };
   const pnAirline = [400, 317, 149, 46];
   const pjAirline = [778, 182, 146, 39], pjNights = [475, 184, 187, 37];
   const pjStays = [380, 237, 383, 34], pjBand = [213, 1091, 663, 52];
-  const pjTimes = [[350, 1184, 125, 34], [356, 1253, 125, 33]];
-  const pjDays = [[411, 1316, 65, 33], [195, 1316, 95, 33]];
+  const pjFlightArea = [149, 1158, 407, 202];
+  const pjFlights = [[151, 1160, 403, 95], [151, 1263, 403, 95]];
+  const pjFlightLabels = ['پرواز رفت', 'پرواز برگشت'];
   const pnMoney = { commission: [32, 1176, 212, 62], infant: [284, 1176, 201, 62], childFlight: [526, 1176, 213, 62], adult: [772, 1176, 224, 62] };
   const pjMoney = { adult: [157, 1003, 221, 59], infant: [402, 1003, 180, 59], childFlight: [610, 1003, 211, 59], commission: [849, 1003, 202, 59] };
   penangNiayesh.artworkLayers = ({ title, edits, airlineBox }) => withPaper(penangNiayesh, [
@@ -211,7 +213,7 @@
     Object.entries(pnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
   penangJahan.artworkLayers = ({ title, edits, airlineBox }) => crops(penangJahan, [
     penangJahan.body, penangJahan.date, pjAirline, pjNights, pjStays, pjBand,
-    ...pjTimes, ...pjDays, ...Object.values(pjMoney), penangJahan.servicesBox,
+    pjFlightArea, ...Object.values(pjMoney), penangJahan.servicesBox,
     ...(title ? [penangJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ]);
   penangJahan.footer = (values, date, schedule, data) => {
@@ -225,8 +227,9 @@
       place('kuala-penang-stays', pjStays, esc(prettyFa(duration))) +
       Object.entries(pjMoney).map(([key, box]) => money(values, key, box, ',', prettyFa)).join('') +
       place('poster-band', pjBand, esc([$('title').value, dateSlot(date), airline].filter(Boolean).join(' - '))) +
-      flights.map((leg, index) => place('poster-flight', pjTimes[index], esc(leg.clock || '–')) +
-        place('kuala-penang-day', pjDays[index], esc(leg.day || '–'))).join('');
+      flights.map((leg, index) => place('poster-flight penang-flight-card', pjFlights[index],
+        `<span class="penang-flight-icon" aria-hidden="true"></span><div class="penang-flight-detail" dir="rtl"><strong>${pjFlightLabels[index]}</strong><div><bdi>${esc(leg.day || '–')}</bdi><span aria-hidden="true">·</span><bdi dir="ltr">${esc(prettyFa(leg.clock) || '–')}</bdi></div></div>`,
+      )).join('');
   };
 
   for (const [poster, moneyBoxes] of [[niyayesh, nMoney], [jahan, jMoney], [combinedNiayesh, cnMoney], [combinedJahan, cjMoney], [penangNiayesh, pnMoney], [penangJahan, pjMoney]]) {

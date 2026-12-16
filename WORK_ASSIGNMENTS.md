@@ -14502,3 +14502,7 @@ Scope: Sales contract print and review projection for visa counts, hotel referen
 ## CONTRACT-HOTEL-DATE-ALIGNMENT-1216 / PC-A
 
 Scope: Center hotel check-in and checkout in the shared Sales contract document, with its existing print regression.
+
+## PENANG-POSTER-POLISH-1216 / PC-A
+
+Scope: Kuala Lumpur–Penang Jahan Bastan hotel names and flight details, and Iran Airtour branding on the matching Niayesh Seir poster. User authorizes develop merge.
