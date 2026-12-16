@@ -1,3 +1,9 @@
+## Contract profit comparison (PC-D, 2026-12-16)
+
+Finance request details now show the initial and actual profit, margin on positive net sales and signed variance per currency. The optional comparison in SalesContractProfitV1 uses the contract's net sales after discounts for both views. The initial estimate uses the linked published room and transfer cost, ticket revisions and branch insurance tariff at confirmation (creation for an unconfirmed contract). It is reconstructed on read using the contract's current components and service selections. No later invoice substitutes for a missing quote. Standalone hotels without a publication, flights without an original purchase cost and other unpriced services can leave the estimate unavailable. Actual profit still requires complete recorded costs. No FX conversion, no new journal entries and no changes to the Sales list forecast.
+
+Local checks passed for 62 API tests, 45 UI tests, 1,192 independent Decimal comparisons, targeted lint, type checks, API and web builds and synthetic desktop/mobile previews. No migration or deployment.
+
 ## Finance inbox broker ledger (PC-D, 2026-12-16)
 
 ## COMBINED-COMPANIONS-1216

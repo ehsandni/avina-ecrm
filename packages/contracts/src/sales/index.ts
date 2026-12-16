@@ -593,6 +593,14 @@ export interface SalesContractProfitV1 {
     salesAmount: string;
     purchaseAmount: string;
     profitAmount: string | null;
+    /** Margin percentages use net sales in the same currency. Null means unavailable. */
+    comparison?: {
+      initialPurchaseAmount: string | null;
+      initialProfitAmount: string | null;
+      initialMarginPercent: string | null;
+      actualMarginPercent: string | null;
+      profitDifference: string | null;
+    };
   }[];
   costs: readonly {
     serviceClientKeys: readonly string[];

@@ -5,6 +5,8 @@ import {
   type ReservationIntakeV1,
   type AuthenticatedActor,
 } from '@nora/contracts';
+import { SalesProfitService } from './sales-profit.service';
+import { compareProfit } from './compare-profit';
 import { contractProfit } from './sales-profit';
 import {
   listProfit,
@@ -462,5 +464,129 @@ describe('frozen hotel costs', () => {
       ],
     ]);
     expect(publishedHotelCosts(quote, map)).toEqual([usd('42.1234'), usd('8')]);
+  });
+});
+
+describe('finance contract profit comparison', () => {
+  const cutoff = new Date('2026-01-15T10:00:00Z');
+  const actor = {
+    permissions: ['finance.read'],
+    branchIds: ['b1'],
+  } as unknown as AuthenticatedActor;
+  const recordedCostContext = vi.fn(async () => ({
+    originalCosts: [ticket],
+    costs: [{ ...ticket, unitCost: '45' }],
+    companyIds: ['offer'],
+  }));
+  const insuranceCosts = vi.fn(
+    async () =>
+      new Map([
+        [tour.id, contractInsuranceCosts(tour, plan as never, [issued], false)],
+      ]),
+  );
+  const read = async (purchase: ReservationIntakeV1 | null) =>
+    (
+      await new SalesProfitService(
+        {
+          detailForProfit: async () => ({
+            data: {
+              ...tour,
+              createdAt: '2026-01-01',
+              confirmedAt: cutoff.toISOString(),
+            },
+          }),
+        } as never,
+        {
+          contractPurchaseContext: async () => purchase,
+          insuranceCosts,
+        } as never,
+        { recordedCostContext } as never,
+        {
+          contractHotelCosts: async () => new Map([[tour.id, [usd('80')]]]),
+        } as never,
+      ).detail(tour.id, actor)
+    ).data;
+
+  it('keeps the original margin before and after a cheaper reservation and ticket revision', async () => {
+    const pending = await read(null);
+    expect(recordedCostContext).toHaveBeenCalledWith(['offer'], 'b1', cutoff);
+    expect(insuranceCosts).toHaveBeenCalledWith(
+      expect.any(Array),
+      'b1',
+      cutoff,
+    );
+    expect(pending.totals[0]).toMatchObject({
+      salesAmount: '200',
+      profitAmount: null,
+      comparison: {
+        initialPurchaseAmount: '135',
+        initialProfitAmount: '65',
+        initialMarginPercent: '32.5',
+        actualMarginPercent: null,
+        profitDifference: null,
+      },
+    });
+    const result = await read(intake(['HOTEL', '55'], ['TRANSFER', '5']));
+    expect(result.totals[0]).toMatchObject({
+      purchaseAmount: '111',
+      profitAmount: '89',
+      comparison: {
+        initialProfitAmount: '65',
+        actualMarginPercent: '44.5',
+        profitDifference: '24',
+      },
+    });
+  });
+  it('never substitutes an issued premium for an unknown original tariff', () => {
+    const policy = contractInsuranceCosts(tour, undefined, [issued], false).get(
+      'INSURANCE',
+    );
+    expect(policy?.issued).toHaveLength(1);
+    expect(policy?.quoted).toEqual([]);
+  });
+  it('keeps losses, large values and cost-only currencies separate and refuses undefined margins', () => {
+    const result = compareProfit(
+      {
+        ...contractProfit(flight, null, [ticket]),
+        totals: [
+          {
+            currencyCode: 'USD',
+            salesAmount: '32',
+            purchaseAmount: '33',
+            profitAmount: '-1',
+          },
+          {
+            currencyCode: 'IRR',
+            salesAmount: '9007199254740993.0001',
+            purchaseAmount: '0',
+            profitAmount: '9007199254740993.0001',
+          },
+        ],
+      },
+      [
+        usd('1'),
+        { currencyCode: 'EUR', amount: '-4' },
+        { currencyCode: 'IRR', amount: '9007199254740993' },
+      ],
+    );
+    expect(result.totals[0]?.comparison).toMatchObject({
+      initialMarginPercent: '3.13',
+      actualMarginPercent: '-3.13',
+      profitDifference: '-2',
+    });
+    expect(result.totals[1]?.comparison?.profitDifference).toBe('0.0001');
+    expect(result.totals[2]).toMatchObject({
+      currencyCode: 'EUR',
+      comparison: {
+        initialPurchaseAmount: '4',
+        initialMarginPercent: null,
+        actualMarginPercent: null,
+      },
+    });
+    expect(compareProfit(result, null).totals[0]?.comparison).toMatchObject({
+      initialProfitAmount: null,
+      profitDifference: null,
+      actualMarginPercent: '-3.13',
+    });
   });
 });

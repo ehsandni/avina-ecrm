@@ -39,8 +39,10 @@ const value: SalesContractProfitV1 = {
 it('frames separate currencies and isolates numeric direction without inventing incomplete profit', () => {
   const html = renderToStaticMarkup(<ContractProfitDetails value={value} />);
   expect(html).toContain('dir="rtl"');
-  expect(html.match(/scope="col"/g)).toHaveLength(4);
-  expect(html.match(/scope="row"/g)).toHaveLength(2);
+  expect(html.match(/سود اولیه/g)).toHaveLength(2);
+  expect(html.match(/aria-label="سود قرارداد به /g)).toHaveLength(2);
+  expect(html.match(/هزینهٔ اولیه در دسترس نیست/g)).toHaveLength(2);
+  expect(html).not.toContain('٪');
   expect(html).toContain(`<bdi dir="ltr"`);
   expect(html).toContain(formatSalesMoney('450000000'));
   expect(html).toContain('IRR');
@@ -85,13 +87,60 @@ it('shows an always-open titled section while loading financial data', () => {
   expect(html).not.toContain('<table');
 });
 
-it('contains narrow-screen overflow within the table frame and spaces every cell', () => {
+it('stacks tiles inside narrow dialogs and isolates long numbers', () => {
   const css = readFileSync(
     new URL('./contract-profit.module.css', import.meta.url),
     'utf8',
   );
-  expect(css).toContain('overflow-x: auto');
-  expect(css).toContain('table-layout: auto');
+  expect(css).toContain('overflow-wrap: anywhere');
+  expect(css).toContain('@container');
   expect(css).toContain('font-variant-numeric: tabular-nums');
-  expect(css).toContain('border-inline-end: 1px solid var(--border)');
+  expect(css).toContain('container-type: inline-size');
 });
+
+it.each([
+  ['89', '44.5', '24', 'افزایش سود', '+24'],
+  ['-20', '-10', '-85', 'کاهش سود', '-85'],
+  ['65', '32.5', '0', 'تغییری نکرده', '0'],
+  [null, null, null, 'در انتظار تکمیل هزینه‌ها', ''],
+] as const)(
+  'shows initial and actual margins with signed variance for %s',
+  (profitAmount, actualMarginPercent, profitDifference, label, amount) => {
+    const html = renderToStaticMarkup(
+      <ContractProfitDetails
+        value={{
+          ...value,
+          complete: profitAmount !== null,
+          totals: [
+            {
+              currencyCode: 'EUR',
+              salesAmount: '200',
+              purchaseAmount:
+                profitAmount === null
+                  ? '0'
+                  : String(200 - Number(profitAmount)),
+              profitAmount,
+              comparison: {
+                initialPurchaseAmount: '135',
+                initialProfitAmount: '65',
+                initialMarginPercent: '32.5',
+                actualMarginPercent,
+                profitDifference,
+              },
+            },
+          ],
+        }}
+      />,
+    );
+    expect(html).toContain('سود ثانویه (واقعی)');
+    expect(html).toContain('32.5٪');
+    expect(html).toContain('135');
+    expect(html).toContain(label);
+    if (actualMarginPercent === null)
+      expect(html).not.toContain('data-direction');
+    else {
+      expect(html).toContain(actualMarginPercent + '٪');
+      expect(html).toContain('>' + amount + '</bdi>');
+    }
+  },
+);
