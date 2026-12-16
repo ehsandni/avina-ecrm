@@ -63,7 +63,7 @@
     headerBox: [149, 218, 913, 41],
     titleBox: [341, 24, 451, 121],
     date: [208, 169, 116, 37],
-    servicesBox: [561, 1204, 420, 97],
+    servicesBox: [553, 1202, 428, 104],
     columns: widths([281, 179, 101, 100, 112, 140]),
     referenceColumns: ['hotel', 'starRoom', ...prices],
     redrawHeader: true,
@@ -140,12 +140,12 @@
     label: 'کوالالامپور + سنگاپور · جهان باستان',
     style: combinedTemplates[1],
     image: 'assets/kuala-singapore-jahan-paired-reference.png',
-    width: 1072, height: 1467, rows: 23,
+    width: 1072, height: 1440, artworkHeight: 1467, rows: 23,
     body: [147, 242, 902, 733],
     headerBox: [147, 209, 902, 33],
     titleBox: [358, 15, 412, 90],
     date: [205, 157, 125, 38],
-    servicesBox: [167, 1221, 684, 78],
+    servicesBox: [159, 1212, 685, 134],
     columns: widths([292, 79, 128, 130, 123, 150]),
     referenceColumns: ['hotelPair', 'starsPair', 'single', 'double', 'child', 'small'],
     pairRows: true,
@@ -165,11 +165,14 @@
     'kuala-money-paper': Object.values(cnMoney),
     'kuala-services-paper': [combinedNiayesh.servicesBox],
   });
-  combinedJahan.artworkLayers = ({ title, edits, airlineBox }) => crops(combinedJahan, [
+  combinedJahan.artworkLayers = ({ title, edits, airlineBox }) => withPaper(combinedJahan, [
     combinedJahan.body, combinedJahan.date, cjBand, ...Object.values(cjMoney),
     combinedJahan.servicesBox,
     ...(title ? [combinedJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
-  ]);
+  ], {
+    // Extend the service frame into the unused space above the contact strip.
+    'singapore-services-base': [[149, 1280, 900, 74]],
+  });
   combinedNiayesh.footer = (values, _date, _schedule, data) =>
     place('kuala-airline', cnAirline, esc(data.airline || '—')) +
     Object.entries(cnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
@@ -191,7 +194,7 @@
     title: penangNiayesh.title, label: 'کوالالامپور + پنانگ · جهان باستان', style: penangTemplates[1],
     image: 'assets/kuala-penang-jahan-paired-reference.png', width: 1076, height: 1462,
     body: [143, 332, 916, 599], headerBox: [143, 289, 916, 43], titleBox: [388, 13, 382, 95],
-    date: [238, 181, 133, 41], servicesBox: [577, 1202, 410, 148],
+    date: [238, 181, 133, 41], servicesBox: [572, 1198, 413, 155],
     columns: widths([407, 89, 96, 104, 106, 114]),
     referenceColumns: ['hotelPair', 'starsPair', ...prices],
     columnFonts: { hotelPair: 13.5, starsPair: 13.5 },
