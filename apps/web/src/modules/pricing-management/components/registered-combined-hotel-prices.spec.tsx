@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { HotelPriceDifference } from './hotel-price-difference';
 import type * as ReactModule from 'react';
 import {
   hotelStayPriceKinds,
@@ -129,11 +131,13 @@ it('shows each hotel pair once with its own bookable fare rows', () => {
 
 it('applies pricing to the selected kind and retains edits across deselection', () => {
   const differences = () =>
-    render().flatMap((node) =>
-      node.type === 'bdi' && typeof node.props.title === 'string'
-        ? [node.props.title]
-        : [],
-    );
+    render()
+      .filter((node) => node.type === HotelPriceDifference)
+      .flatMap((node) =>
+        [...renderToStaticMarkup(node).matchAll(/title="([^"]+)"/g)].map(
+          (match) => match[1],
+        ),
+      );
   expect(differences()).toEqual(Array(7).fill('بدون تغییر'));
   change('انتخاب بر اساس ترکیب', 'CHD WB');
   expect(value.map((item) => item.id)).toEqual(['firstDBL', 'firstCHD WB']);

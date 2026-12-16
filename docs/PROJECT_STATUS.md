@@ -4,6 +4,9 @@ Finance request details now show the initial and actual profit, margin on positi
 
 Local checks passed for 62 API tests, 45 UI tests, 1,192 independent Decimal comparisons, targeted lint, type checks, API and web builds and synthetic desktop/mobile previews. No migration or deployment.
 
+
+PC-A SINGLE-HOTEL-PRICE-DELTA-1216: Reuse the compact combined hotel price difference in single-hotel rate rows, using comparable per-person amounts in the purchase currency.
+
 ## Finance inbox broker ledger (PC-D, 2026-12-16)
 
 ## COMBINED-COMPANIONS-1216
