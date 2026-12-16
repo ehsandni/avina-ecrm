@@ -3,6 +3,9 @@ import type { AuthenticatedActor } from '@nora/contracts';
 import { SalesService } from './sales.service';
 import { ReservationsPublicService } from '../reservations/reservations-public.service';
 import { FinanceTicketCostService } from '../finance/ticket-cost/finance-ticket-cost.service';
+import { PackageTourPricingService } from '../package-pricing/package-tour-pricing.service';
+import { listProfit } from './sales-list-profit.service';
+import { compareProfit } from './compare-profit';
 import { contractProfit } from './sales-profit';
 
 @Injectable()
@@ -13,6 +16,8 @@ export class SalesProfitService {
     private readonly reservations: ReservationsPublicService,
     @Inject(FinanceTicketCostService)
     private readonly finance: FinanceTicketCostService,
+    @Inject(PackageTourPricingService)
+    private readonly pricing: PackageTourPricingService,
   ) {}
   async detail(id: string, actor: AuthenticatedActor) {
     if (!actor.permissions.includes('finance.read'))
@@ -22,26 +27,39 @@ export class SalesProfitService {
     const { data: contract } = await this.sales.detailForProfit(id, actor);
     if (!actor.branchIds.includes(contract.branchId))
       throw new ForbiddenException('شعبه قرارداد در دسترس نیست.');
-    const [intake, tickets, companyOffers, insurance] = await Promise.all([
-      this.reservations.contractPurchaseContext(id, contract.branchId),
-      this.finance.recordedCostsForOffers(
+    const cutoff = new Date(contract.confirmedAt ?? contract.createdAt);
+    const { branchId } = contract;
+    const [intake, tickets, hotels, insurance] = await Promise.all([
+      this.reservations.contractPurchaseContext(id, branchId),
+      this.finance.recordedCostContext(
         contract.ticketSelections.map((s) => s.offerId),
-        contract.branchId,
+        branchId,
+        cutoff,
       ),
-      this.finance.companyCapacityOfferIds?.(
-        contract.ticketSelections.map((selection) => selection.offerId),
-        contract.branchId,
-      ) ?? Promise.resolve([]),
-      this.reservations.insuranceCosts?.([contract], contract.branchId),
+      this.pricing.contractHotelCosts([contract], branchId),
+      this.reservations.insuranceCosts([contract], branchId, cutoff),
     ]);
-    return {
-      data: contractProfit(
-        contract,
-        intake,
-        tickets,
-        companyOffers,
-        insurance?.get(id),
-      ),
-    };
+    const policies = insurance.get(id);
+    const actual = contractProfit(
+      contract,
+      intake,
+      tickets.costs,
+      tickets.companyIds,
+      policies,
+    );
+    // Never let an invoice or a later ticket revision fill a gap in the original quote.
+    const original = contractProfit(
+      contract,
+      null,
+      tickets.originalCosts,
+      tickets.companyIds,
+    );
+    const { forecast } = listProfit(
+      contract,
+      original,
+      hotels.get(id),
+      policies,
+    );
+    return { data: compareProfit(actual, forecast) };
   }
 }

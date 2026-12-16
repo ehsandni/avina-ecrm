@@ -1342,7 +1342,12 @@ export class SalesService {
     const row = await this.repository.findById(id);
     if (!row) throw new NotFoundException('قرارداد یافت نشد.');
     if (!actor.branchIds.includes(row.branchId)) throw new ForbiddenException();
-    return { data: presentSalesContract(row, undefined, this.buyerCrypto) };
+    return {
+      data: {
+        ...presentSalesContract(row, undefined, this.buyerCrypto),
+        confirmedAt: row.confirmedAt?.toISOString() ?? null,
+      },
+    };
   }
 
   async paymentReceiptScope(

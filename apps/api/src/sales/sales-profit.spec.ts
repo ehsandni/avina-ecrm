@@ -5,6 +5,7 @@ import { contractProfit } from './sales-profit';
 import { SalesProfitService } from './sales-profit.service';
 const contract = {
   id: 'contract',
+  createdAt: '2026-01-01T00:00:00Z',
   branchId: 'branch',
   servicesDetail: [
     'flight',
@@ -226,12 +227,22 @@ describe('actual contract package margin', () => {
   });
   it('requires financial permission and an authorized Sales contract before public cost queries', async () => {
     const sales = { detailForProfit: vi.fn(async () => ({ data: contract })) };
-    const reservations = { contractPurchaseContext: vi.fn(async () => intake) };
-    const finance = { recordedCostsForOffers: vi.fn(async () => [ticket]) };
+    const reservations = {
+      insuranceCosts: async () => new Map(),
+      contractPurchaseContext: vi.fn(async () => intake),
+    };
+    const finance = {
+      recordedCostContext: vi.fn(async () => ({
+        costs: [ticket],
+        companyIds: [],
+        originalCosts: [],
+      })),
+    };
     const service = new SalesProfitService(
       sales as never,
       reservations as never,
       finance as never,
+      { contractHotelCosts: async () => new Map() } as never,
     );
     await expect(
       service.detail('contract', {
@@ -246,7 +257,7 @@ describe('actual contract package margin', () => {
         branchIds: ['other'],
       } as never),
     ).rejects.toThrow();
-    expect(finance.recordedCostsForOffers).not.toHaveBeenCalled();
+    expect(finance.recordedCostContext).not.toHaveBeenCalled();
     await expect(
       service.detail('contract', {
         permissions: ['finance.read'],
@@ -257,9 +268,10 @@ describe('actual contract package margin', () => {
       'contract',
       'branch',
     );
-    expect(finance.recordedCostsForOffers).toHaveBeenCalledWith(
+    expect(finance.recordedCostContext).toHaveBeenCalledWith(
       ['offer'],
       'branch',
+      new Date(contract.createdAt),
     );
   });
 });

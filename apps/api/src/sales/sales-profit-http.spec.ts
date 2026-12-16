@@ -15,6 +15,7 @@ import { IamService } from '../iam/iam.service';
 const id = '11111111-1111-4111-8111-111111111111';
 let app: INestApplication;
 const contract = {
+  createdAt: '2026-01-01T00:00:00Z',
   id,
   balances: [
     {
@@ -32,8 +33,17 @@ const contract = {
   ticketSelections: [],
   hotelSelection: null,
 };
-const reservations = { contractPurchaseContext: vi.fn(async () => null) };
-const finance = { recordedCostsForOffers: vi.fn(async () => []) };
+const reservations = {
+  insuranceCosts: async () => new Map(),
+  contractPurchaseContext: vi.fn(async () => null),
+};
+const finance = {
+  recordedCostContext: vi.fn(async () => ({
+    costs: [],
+    companyIds: [],
+    originalCosts: [],
+  })),
+};
 const sales = {
   submissionStatus: vi.fn(async () => ({ data: null })),
   detailForProfit: vi.fn(
@@ -55,6 +65,7 @@ beforeAll(async () => {
           sales as never,
           reservations as never,
           finance as never,
+          { contractHotelCosts: async () => new Map() } as never,
         ),
       },
       { provide: SalesService, useValue: sales },

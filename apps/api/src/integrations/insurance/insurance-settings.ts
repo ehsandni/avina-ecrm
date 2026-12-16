@@ -144,7 +144,18 @@ export class InsuranceSettingsService {
     };
   }
   /** Internal worker port: branch identity comes from the persisted intake. */
-  async automationConfig(branchId: string) {
+  async automationConfig(branchId: string, cutoff?: Date) {
+    if (cutoff) {
+      const value = await this.settings.branchSettingValueAt(
+        'operations',
+        'insurance-issuance',
+        branchId,
+        cutoff,
+      );
+      return value
+        ? insuranceConfiguration(value)
+        : { schemaVersion: 1 as const, countries: [] };
+    }
     const row = await this.settings.resolveSetting({
       namespace: 'operations',
       key: 'insurance-issuance',

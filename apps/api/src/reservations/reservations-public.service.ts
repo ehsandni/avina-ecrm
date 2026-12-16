@@ -639,6 +639,7 @@ export class ReservationsPublicService {
   async insuranceCosts(
     contracts: readonly SalesContractDetail[],
     branchId: string,
+    quoteAt?: Date,
   ) {
     const insured = contracts.filter(
       (c) =>
@@ -676,7 +677,7 @@ export class ReservationsPublicService {
         },
         select: { id: true, countryId: true },
       }),
-      this.insuranceSettings?.automationConfig(branchId),
+      this.insuranceSettings?.automationConfig(branchId, quoteAt),
     ]);
     const countryIds = new Map(cities.map((city) => [city.id, city.countryId]));
     const byContract = new Map<string, typeof policies>();
@@ -697,6 +698,7 @@ export class ReservationsPublicService {
               country.countryId === countryIds.get(c.destinationId),
           ),
           byContract.get(c.id) ?? [],
+          !quoteAt,
         ),
       ]),
     );

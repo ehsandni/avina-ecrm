@@ -296,6 +296,31 @@ export class SystemManagementService {
     });
   }
 
+  /** Internal branch history, without falling back to another scope or a newer version. */
+  async branchSettingValueAt(
+    namespace: string,
+    key: string,
+    branchId: string,
+    cutoff: Date,
+  ) {
+    const row = await this.database.client.systemSettingVersion.findFirst({
+      where: {
+        setting: {
+          namespace,
+          key,
+          scope: 'BRANCH',
+          scopeId: branchId,
+          scopeKey: scopeKey('BRANCH', branchId),
+          status: SystemRecordStatus.ACTIVE,
+        },
+        createdAt: { lte: cutoff },
+      },
+      orderBy: { version: 'desc' },
+      select: { value: true },
+    });
+    return row?.value;
+  }
+
   async resolveSetting(
     query: SystemSettingResolveQueryV1,
   ): Promise<SystemSettingV1 | null> {
