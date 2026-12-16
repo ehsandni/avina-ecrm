@@ -134,10 +134,7 @@ import {
   readSelectedFlightCapacity,
   salesFlightCapacityTargets,
 } from '../model/sales-flight-capacity';
-import {
-  passengerSlotKeys,
-  type SalesPeopleDraft,
-} from '../model/sales-people-sheet';
+import type { SalesPeopleDraft } from '../model/sales-people-sheet';
 import { type FlightDateRange } from './flight-date-range';
 import {
   emptySalesForm,
@@ -2631,17 +2628,6 @@ export function SalesContractForm() {
               });
             }}
             onConfirmed={(patch) => {
-              if (patch.passengers)
-                patch.passengerFlightDirections = Object.fromEntries(
-                  patch.passengers.map((p, i) => [
-                    p.customerId,
-                    state.passengerFlightDirections?.[p.customerId] ??
-                      state.passengerFlightDirections?.[
-                        passengerSlotKeys(state)[i]!
-                      ] ??
-                      salesDirections(state, 'FLIGHT'),
-                  ]),
-                );
               patchState(patch);
               setPeopleDirty(false);
             }}

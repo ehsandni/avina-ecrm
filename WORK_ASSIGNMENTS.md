@@ -1,3 +1,7 @@
+## SALE-PASSENGER-NATIONAL-ID-1216 / PC-A
+
+Implemented on codex/pc-a-sale-passenger-national-id from 46b4534ab. Sales people sheet model and tests, buyer and flight selection wiring in the sales form, workflow fingerprints and scoped status notes. On confirmation, resolve an edited national ID against authorized active passenger records and apply corrections to its owner. User requests merge into develop. No schema, dependency or API changes.
+
 ## SALE-SELECTED-HOTELS-1216 / PC-A
 
 Implemented on codex/pc-a-sale-selected-hotels. Refreshed the sales form workflow fingerprint. Show the selected hotel or ordered stays in the sales contract tour summary, with focused Web tests and status notes. User authorizes merging into develop. No pricing, API, database or dependency changes.
