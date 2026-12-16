@@ -1,4 +1,12 @@
 {
+  "انتخاب ستون…": "Choose a column…",
+  "بازنشانی ستون": "Reset column",
+  "روی یکی از خانه‌ها بزن یا ستون را از فهرست انتخاب کن. اندازهٔ متن بلند برای جا شدن در خانه کاهش می‌یابد.": "Click a cell or select a column from the list. Long text shrinks to fit its cell.",
+  "زیرخط": "Underline",
+  "قالب‌بندی ستون": "Column formatting",
+  "قیمت دو شب": "Two-night price",
+  "قیمت سه شب": "Three-night price",
+  "مورب": "Italic",
   "· تاریخ دلخواه در بازه ·": "· Choose dates within range ·",
   "(خروج)": "(check-out)",
   "استفاده از نرخ این بسته": "Use this package rate",

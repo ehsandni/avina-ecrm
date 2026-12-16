@@ -14,11 +14,39 @@ window.PackageGallery = (() => {
   const template = () => workbookTemplates.get(get('template').value) || PackageGalleryTemplates[get('template').value];
   const model = () => {
     const id = get('template').value;
-    if (!models.has(id)) models.set(id, { fields: {}, selected: template().fields[0].id });
+    if (!models.has(id)) models.set(id, { fields: {}, columns: {}, selected: template().fields[0].id });
     return models.get(id);
   };
   const definition = () => template().fields.find(f => f.id === selected);
-  const value = f => ({ ...f, ...(template().commissionVariant && f.id === 'detail-5' && model().commission === '8000000' ? {text:'8,000,000'} : {}), ...model().fields[f.id] });
+  function columnKey(f) {
+    const cell = /^(cell|rate)-\d+-(\d+)$/.exec(f.id);
+    if (cell) return cell[1] + '-' + cell[2];
+    return /^(hotel(?:-city|-service|-stars|-room)?|stars|rate(?:-dollar|-toman|-label)?|price(?:-two|-three)?|service|stay-two|stay-three)-\d+$/.exec(f.id)?.[1];
+  }
+  function columnLabel(f) {
+    const key = columnKey(f);
+    if (key.startsWith('cell-')) return f.label.split(' · ')[0];
+    if (key.startsWith('rate-') && f.label.includes(' / ')) return f.label.split(' / ')[1];
+    return ({'price-two':'قیمت دو شب','price-three':'قیمت سه شب',price:'قیمت',rate:'قیمت',
+      'rate-dollar':'نرخ دلاری','rate-toman':'نرخ تومانی'})[key] || f.label.replace(/\s+\d+$/, '');
+  }
+  function syncColumns() {
+    const current = model(), items = new Map();
+    for (const f of template().fields) {
+      const key = columnKey(f);
+      if (!key || items.has(key)) continue;
+      items.set(key, {key, label:columnLabel(f), style:{size:f.size,color:f.color,weight:'700',...current.columns[key]}});
+    }
+    window.PackageColumns.sync(state.reference ? null : {
+      id:get('template').value,items:[...items.values()],busy:loading || exporting,
+      update(key,patch) {
+        if (patch) current.columns[key] = {...current.columns[key], ...patch};
+        else delete current.columns[key];
+        syncPanel(); render();
+      }
+    });
+  }
+  const value = f => ({ ...f, ...model().columns[columnKey(f)], ...(template().commissionVariant && f.id === 'detail-5' && model().commission === '8000000' ? {text:'8,000,000'} : {}), ...model().fields[f.id] });
   const position = box => `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px;`;
   const panel = document.createElement('section');
   panel.id = 'packageGalleryControls';
@@ -166,7 +194,7 @@ window.PackageGallery = (() => {
     page.append(background);
     if (reference) return page;
     for (const f of p.fields) {
-      const current = value(f), changed = model().fields[f.id];
+      const current = value(f), column = columnKey(f), changed = model().fields[f.id] || model().columns[column];
       if (f.airlineName !== undefined) {
         const node = document.createElement('div');
         node.className = 'poster-airline-mark gallery-airline-mark';
@@ -191,6 +219,7 @@ window.PackageGallery = (() => {
           node.style.fontSize = current.size + 'px';
           node.style.fontFamily = current.font || 'Vazirmatn Variable';
           node.style.color = current.color;
+          window.PackageColumns.applyEmphasis(node,current);
           node.style.background = f.background;
           node.style.textAlign = current.align;
           node.style.direction = f.ltr ? 'ltr' : 'rtl';
@@ -200,6 +229,7 @@ window.PackageGallery = (() => {
       const hit = document.createElement('button');
       hit.type = 'button'; hit.className = 'gallery-hit';
       hit.dataset.galleryHit = f.id;
+      if (column) hit.dataset.column = column;
       hit.setAttribute('aria-label', 'ویرایش ' + f.label);
       hit.title = 'ویرایش ' + f.label;
       hit.style.cssText = position(f.box) + `border-radius:${f.radius || 0}px`;
@@ -215,6 +245,7 @@ window.PackageGallery = (() => {
     zoom.className = 'page-scale'; zoom.style.transform = `scale(${scale})`;
     zoom.append(page); wrap.append(zoom); host.replaceChildren(wrap);
     state.layoutError = !fit(page);
+    syncColumns();
     get('summary').textContent = p.label + ' • روی متن‌ها و عکس‌ها بزن و ویرایش کن.';
     get('warnings').textContent = state.layoutError ? 'متن در کادر جا نمی‌شود؛ متن را کوتاه‌تر کن.' : '';
     get('png').disabled = get('pdf').disabled = loading || exporting || state.layoutError;
@@ -232,6 +263,8 @@ window.PackageGallery = (() => {
     node.setAttribute('aria-label', f.label); node.setAttribute('aria-multiline', 'true');
     node.textContent = current.text;
     node.style.cssText = position(f.box) + `font-size:${current.size}px;color:${current.color};background:${f.background};text-align:${current.align};direction:${f.ltr ? 'ltr' : 'rtl'};border-radius:${f.radius || 0}px;`;
+    node.style.fontFamily = current.font || 'Vazirmatn Variable';
+    window.PackageColumns.applyEmphasis(node,current);
     page.append(node); fit(page); editing = true; node.focus({ preventScroll: true });
     const range = document.createRange(); range.selectNodeContents(node);
     const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
