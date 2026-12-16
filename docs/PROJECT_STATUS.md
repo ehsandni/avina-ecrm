@@ -11594,3 +11594,7 @@ New Visa contracts store an applicant count as contract information, defaulting 
 PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, uppercase hotel display and local, atomic combination-add feedback with the current draft count. 174 hotel-rate and translation tests and scoped ESLint passed. Repeated-add and remove feedback covered. Full build and exact-head CI gate the owner-authorized merge and ERP publication.
 
 - MALAYSIA-BANNER-1215: Both Penang poster downloads fit multiline services, show the selected airline mark and use the registered rating of each hotel. Verified both PNG downloads with 18 pairs.
+
+## Combined package hotel search (PC-A, 2026-12-16)
+
+The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.

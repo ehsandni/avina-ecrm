@@ -14472,3 +14472,7 @@ Scope: User-requested hotel-rate page terminology, uppercase hotel display and l
 ### MALAYSIA-BANNER-1215 · PC-A
 
 - Scope: Penang poster rendering and ERP reference enrichment for the two paired brand templates. No migrations or dependency changes.
+
+## COMBINED-HOTEL-SEARCH-1216 / PC-A
+
+Scope: Hotel-name search in the combined published package picker for new sales contracts.

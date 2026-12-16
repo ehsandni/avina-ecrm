@@ -389,16 +389,50 @@ it('synchronizes combined-stay room types and occupants for the selected room on
   };
   render();
   await Promise.resolve();
-  const tree = canonicalTestTree(
-    CombinedPublishedPicker({
-      catalog: [combined],
-      state,
-      onChange,
-    }),
-  );
-  const choice = allElements(tree).find(
-    (node) => node.props['aria-pressed'] === false,
+  const other = {
+    ...combined,
+    stays: combined.stays.map((stay, index) => ({
+      ...stay,
+      hotelId: `other-${index}`,
+      hotelName: `Other ${index}`,
+    })),
+  };
+  const renderPicker = () => {
+    hooks.index = pickerHookIndex;
+    return allElements(
+      canonicalTestTree(
+        CombinedPublishedPicker({
+          catalog: [combined, other],
+          state,
+          onChange,
+        }),
+      ),
+    );
+  };
+  const pickerHookIndex = hooks.index;
+  const search = renderPicker().find(
+    (node) => node.type === Input && node.props.type === 'search',
   )!;
+  const setSearch = (value: string) => {
+    (search.props.onChange as (event: { target: { value: string } }) => void)({
+      target: { value },
+    });
+    return renderPicker();
+  };
+  const cards = (nodes: ReturnType<typeof renderPicker>) =>
+    nodes.filter((node) => typeof node.props['aria-pressed'] === 'boolean');
+  expect(cards(setSearch('')).length).toBe(2);
+  expect(cards(setSearch('hotel')).length).toBe(1);
+  const noMatches = setSearch('missing');
+  expect(cards(noMatches)).toHaveLength(0);
+  expect(noMatches.some((node) => node.props.role === 'status')).toBe(true);
+  const [choice] = cards(setSearch('  sEcOnD  '));
+  expect(choice?.props['aria-pressed']).toBe(false);
+  expect(cards(renderPicker())).toHaveLength(1);
+  expect(state.hotel.additionalStays?.[0]?.rooms?.[0]?.roomTypeId).toBe(
+    'old-type',
+  );
+  expect(cards(setSearch(''))).toHaveLength(2);
   (choice.props.onClick as () => void)();
   render();
   expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('pub');
