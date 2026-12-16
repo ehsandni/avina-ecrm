@@ -26,6 +26,7 @@ it('validates itinerary hotels through the Master Data owner without rewriting s
     assertAdditionalHotelStays(
       input: SalesContractCreateRequest,
       existing?: SalesContractCreateRequest['hotelSelection'],
+      validatedPublishedHotelId?: string,
     ): Promise<void>;
   };
   const hotelSelection = {
@@ -52,6 +53,22 @@ it('validates itinerary hotels through the Master Data owner without rewriting s
   await service.assertAdditionalHotelStays(input);
   expect(detail).toHaveBeenCalledTimes(2);
   expect(input).toEqual(before);
+  const published = {
+    ...input,
+    services: [
+      { metadata: { tourDepartureId: 'tour', packagePublishedSale: '{}' } },
+    ],
+  } as unknown as SalesContractCreateRequest;
+  await expect(service.assertAdditionalHotelStays(published)).rejects.toThrow(
+    'Composite itinerary',
+  );
+  await expect(
+    service.assertAdditionalHotelStays(published, undefined, 'different'),
+  ).rejects.toThrow('Composite itinerary');
+  await expect(
+    service.assertAdditionalHotelStays(published, undefined, 'first'),
+  ).resolves.toBeUndefined();
+
   detail.mockClear();
   await service.assertAdditionalHotelStays(input, input.hotelSelection);
   expect(detail).not.toHaveBeenCalled();
