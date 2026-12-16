@@ -426,8 +426,8 @@ it('synchronizes combined-stay room types and occupants for the selected room on
   const noMatches = setSearch('missing');
   expect(cards(noMatches)).toHaveLength(0);
   expect(noMatches.some((node) => node.props.role === 'status')).toBe(true);
-  const [choice] = cards(setSearch('  sEcOnD  '));
-  expect(choice?.props['aria-pressed']).toBe(false);
+  const choice = cards(setSearch('  sEcOnD  '))[0]!;
+  expect(choice.props['aria-pressed']).toBe(false);
   expect(cards(renderPicker())).toHaveLength(1);
   expect(state.hotel.additionalStays?.[0]?.rooms?.[0]?.roomTypeId).toBe(
     'old-type',
