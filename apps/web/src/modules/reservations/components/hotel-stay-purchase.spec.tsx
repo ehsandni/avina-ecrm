@@ -910,3 +910,65 @@ it('inherits hotel currency until the transfer currency is manually selected', (
   });
   expect(draft.hotelTransferRoundTrip).toBe(false);
 });
+
+it('switches modes without reusing a nightly rate as a total, and accepts typed Persian nights', () => {
+  let draft = defaultVoucherSettings(request, {});
+  draft.hotelRoomPrices = {
+    currencyCode: 'EUR',
+    rooms: [{ roomOrdinal: 1, baseAmount: '50', factor: '2' }],
+  };
+  const controls = () => {
+    h.ref = 0;
+    return nodes(
+      HotelRoomQuotationEditor({
+        draft,
+        requestId: 'test',
+        busy: false,
+        nights: 6,
+        currencies: [],
+        update: (next) => {
+          draft = next;
+        },
+      }),
+    );
+  };
+  const toggle = (label: string) =>
+    (
+      controls().find((n) => n.type === 'button' && n.props.children === label)!
+        .props.onClick as () => void
+    )();
+  const editNights = (value: string) =>
+    (
+      controls().find((n) => n.props['aria-label'] === 'تعداد شب اتاق 1')!.props
+        .onChange as (e: unknown) => void
+    )({ target: { value } });
+  editNights('۴');
+  toggle('توتال');
+  expect(draft.hotelRoomPrices!.rooms[0]).toEqual({
+    mode: 'TOTAL',
+    roomOrdinal: 1,
+    baseAmount: '400',
+    nights: 4,
+  });
+  expect(controls().some((n) => n.props['aria-label'] === 'Ratio اتاق 1')).toBe(
+    false,
+  );
+  (
+    controls().find((n) => n.props['aria-label'] === 'مبلغ کل اتاق 1')!.props
+      .onValueChange as (value: string) => void
+  )('385.25');
+  editNights('۸');
+  expect(draft.hotelRoomPrices!.rooms[0]).toMatchObject({
+    baseAmount: '385.25',
+    nights: 8,
+  });
+  toggle('شبانه با ضریب');
+  expect(draft.hotelRoomPrices!.rooms[0]).toEqual({
+    roomOrdinal: 1,
+    baseAmount: '50',
+    factor: '2',
+    nights: 8,
+  });
+  toggle('توتال');
+  expect(draft.hotelRoomPrices!.rooms[0]!.baseAmount).toBe('385.25');
+});

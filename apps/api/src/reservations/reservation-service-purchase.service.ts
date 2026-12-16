@@ -25,6 +25,7 @@ import {
   reservationTransferPassengerLimit,
   hotelTransferChargeableCount,
   hotelRoomQuotationTotal,
+  hotelRoomLineTotal,
   reservationHotelStays,
   reservationHotelTransferLegKeys,
   reservationHotelTransferCounts,
@@ -668,9 +669,8 @@ export class ReservationServicePurchaseService {
                   roomTypeNameSnapshot: rooms.find(
                     (saved) => saved.ordinal === room.roomOrdinal,
                   )!.roomTypeNameSnapshot,
-                  totalAmount: reservationServicePurchaseTotal(
-                    room.baseAmount,
-                    room.factor,
+                  totalAmount: hotelRoomLineTotal(
+                    room,
                     hotelNights(
                       stay.hotel.checkInDate,
                       stay.hotel.checkOutDate,

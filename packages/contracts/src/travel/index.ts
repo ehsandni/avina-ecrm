@@ -741,11 +741,12 @@ export const voucherFlagKeys = [
   'excursion',
   'specialRoom',
 ] as const;
-export interface ReservationRoomPriceV1 {
+export type ReservationRoomPriceV1 = {
   roomOrdinal: number;
   baseAmount: string;
-  factor: string;
-}
+  /** Optional quoted nights, independent of the booked dates. */
+  nights?: number;
+} & ({ mode?: 'NIGHTLY'; factor: string } | { mode: 'TOTAL'; factor?: never });
 export interface VoucherSettingsV1 {
   /** Supplier output only: primary stay groups all hotels under one registered broker. */
   sharedHotelBroker?: boolean;

@@ -1,23 +1,175 @@
+.editor {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.toolbar,
+.currency,
+.options,
+.amount,
+.sum,
+.transferSum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar,
+.options {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.toolbar,
+.sum,
+.transferSum {
+  justify-content: space-between;
+}
+.currency {
+  flex: 1 1 15rem;
+  max-width: 22rem;
+  min-width: 0;
+}
+.currency > div {
+  flex: 1;
+}
+.modes {
+  display: flex;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  padding: 3px;
+  border-radius: 10px;
+}
+.modes button {
+  padding: 5px 16px;
+  border-radius: 7px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.modes button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.modes button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.hint {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.editor input:not([type='checkbox'], [type='hidden']) {
+  height: 2.125rem;
+  min-height: 2.125rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  box-shadow: none;
+}
+.editor input[aria-invalid='true'] {
+  border-color: var(--destructive);
+}
 .quotation {
   container-type: inline-size;
   min-width: 0;
   overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
 }
 .quotation table {
-  min-width: 38rem;
+  width: 100%;
+  font-size: 0.8125rem;
+  text-align: center;
 }
 .quotation :is(th, td) {
-  padding: 6px;
+  padding: 4px 7px;
   overflow-wrap: anywhere;
+}
+.quotation th {
+  background: var(--secondary);
+  padding-block: 7px;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+.quotation td {
+  border-top: 1px solid var(--border);
+}
+.quotation tr:hover {
+  background: color-mix(in srgb, var(--primary) 4%, var(--surface));
+}
+.quotation :is(th, td):nth-child(2) {
+  text-align: start;
+}
+.quotation td:last-child {
+  color: var(--primary);
+  font-weight: 600;
 }
 .quotation td > span[aria-hidden='true'] {
   display: none;
 }
+.quotation input {
+  text-align: center;
+  padding-inline: 5px;
+}
 .quotation td:has(input) {
+  width: 21%;
   min-width: 7rem;
 }
-
-@container (width < 38rem) {
+.quotation td.short:has(input) {
+  width: 10%;
+  min-width: 4rem;
+}
+.sum {
+  background: var(--secondary);
+  border-radius: 8px;
+  padding: 7px 12px;
+  color: var(--primary);
+  font-weight: 700;
+}
+.transfer {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 6px 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.transfer legend {
+  font-weight: 700;
+  padding-inline: 5px;
+}
+.editor .options label {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 6px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.editor .options input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 8px;
+  align-items: end;
+  min-width: 0;
+}
+.fields > :is(label, div) {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 0.75rem;
+}
+.transferSum {
+  font-weight: 600;
+}
+.transfer p:empty {
+  display: none;
+}
+@container (width < 41rem) {
   .quotation table,
   .quotation tbody {
     display: block;
@@ -33,17 +185,19 @@
   .quotation tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px;
+    gap: 6px 10px;
     align-items: start;
     border-radius: 12px;
-    padding: 12px;
+    padding: 8px;
     background: var(--muted);
     border: 1px solid var(--border);
   }
   .quotation tr + tr {
     margin-top: 10px;
   }
-  .quotation tbody tr td {
+  .quotation tbody tr td,
+  .quotation tbody tr td:has(input) {
+    width: auto;
     min-width: 0;
     padding: 0;
     white-space: normal;
@@ -53,7 +207,7 @@
   .quotation tbody tr td:nth-child(2) {
     grid-area: 2 / 1 / 3 / -1;
   }
-  .quotation tbody tr td:nth-child(5) {
+  .quotation tbody tr td:nth-last-child(2) {
     grid-area: 1 / 2;
   }
   .quotation tbody tr td:last-child {
@@ -70,7 +224,7 @@
   }
 }
 @container (width < 23rem) {
-  .quotation tbody tr td:has(input) {
+  .quotation tbody tr td:has(input):not(:nth-last-child(2)) {
     grid-column: 1 / -1;
   }
 }

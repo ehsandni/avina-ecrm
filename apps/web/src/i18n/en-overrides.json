@@ -7825,5 +7825,13 @@
   "نرخ هم‌پوشان با تاریخ پکیج و ارز": "Overlapping rate with closing date and currency",
   "نوع اتاق جدید در اطلاعات پایه تعریف و به این هتل وصل می‌شود. بعد می‌توانید ظرفیت و نرخ آن را در همین پکیج ثبت کنید.": "The new room type will be created in Master Data and linked to this hotel. Then you can enter its capacity and rate in this pack.",
   "هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود. نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند پکیج انجام می‌شود؛ در خطا، ثبت‌های موفق باقی می‌مانند.": "The hotel and room type was not available, it will be created and connected in the selected destination. Obscure names or auto-disabled items are not changed. Registration is done in several packages; On error, successful registrations remain.",
-  "اقامت اضافه در پکیج منتشرشده وجود ندارد.": "The additional stay is not included in the published package."
+  "اقامت اضافه در پکیج منتشرشده وجود ندارد.": "The additional stay is not included in the published package.",
+  "روش محاسبه هتل": "Hotel pricing method",
+  "شبانه با ضریب": "Nightly with ratio",
+  "مبلغ کل اقامت هر اتاق را وارد کنید. تعداد شب فقط برای نمایش است.": "Enter the full stay price for each room. Night counts are for display only.",
+  "خرید هر اتاق = نرخ هر نفر در شب × ضریب × تعداد شب": "Room purchase = nightly rate per person × ratio × nights",
+  "کل اقامت اتاق": "Room stay total",
+  "مبلغ کل اتاق": "Room total",
+  "تعداد شب اتاق": "Room nights",
+  "ارز خرید هتل را انتخاب کنید.": "Select a hotel purchase currency."
 }

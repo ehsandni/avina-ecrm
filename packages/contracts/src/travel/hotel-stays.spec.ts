@@ -161,3 +161,43 @@ it('uses contract age bands when room occupancy is unavailable', () => {
   } as unknown as SalesReservationRequestV1;
   expect(reservationTransferPassengerLimit(source)).toBe(2);
 });
+
+it('uses quoted nights for nightly rows and sums each full stay exactly once', () => {
+  const nightly = {
+    roomOrdinal: 1,
+    baseAmount: '15.25',
+    factor: '2',
+    nights: 4,
+  };
+  expect(hotelRoomQuotationTotal([nightly], 6, [1])).toBe('122');
+  const first = {
+    roomOrdinal: 1,
+    baseAmount: '9007199254740993.25',
+    mode: 'TOTAL' as const,
+    nights: 4,
+  };
+  const second = {
+    roomOrdinal: 2,
+    baseAmount: '0.0001',
+    mode: 'TOTAL' as const,
+  };
+  expect(hotelRoomQuotationTotal([first, second], 6, [1, 2])).toBe(
+    '9007199254740993.2501',
+  );
+  expect(() => hotelRoomQuotationTotal([nightly, second], 6, [1, 2])).toThrow();
+  for (const patch of [
+    { factor: '2' },
+    { mode: 'OTHER' },
+    { nights: 0 },
+    { nights: null },
+    { nights: '5' },
+    { nights: 1.5 },
+    { nights: -1 },
+    { baseAmount: '-5' },
+    { baseAmount: '' },
+  ]) {
+    expect(() =>
+      hotelRoomQuotationTotal([{ ...first, ...patch } as never], 6, [1]),
+    ).toThrow();
+  }
+});
