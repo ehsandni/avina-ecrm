@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-malaysia-1215';
+  '/package-generator/index.html?v=rubi-kuala-export-1216';
 
 export function SourcePackageGenerator({
   importData,
