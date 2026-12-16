@@ -15,7 +15,33 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-columns-1216';
+  '/package-generator/index.html?v=rubi-langkawi-1216';
+
+async function transparentPosterLogo(source: string | undefined) {
+  if (!source) return source;
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(
+    1,
+    512 / Math.max(image.naturalWidth, image.naturalHeight),
+  );
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  if (!context) return source;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    if (
+      Math.min(pixels.data[i]!, pixels.data[i + 1]!, pixels.data[i + 2]!) >= 247
+    )
+      pixels.data[i + 3] = 0;
+  }
+  context.putImageData(pixels, 0, 0);
+  return canvas.toDataURL('image/png');
+}
 
 export function SourcePackageGenerator({
   importData,
@@ -74,7 +100,12 @@ export function SourcePackageGenerator({
                 ),
               ),
             )
-            .then((marks) => marks[airline]?.logoDataUrl)
+            .then((marks) => {
+              const source = marks[airline]?.logoDataUrl;
+              return /ایر\s*تور|air\s*tour/i.test(airline)
+                ? transparentPosterLogo(source).catch(() => source)
+                : source;
+            })
             .catch(() => undefined)
         : Promise.resolve(undefined);
     const rates = session
@@ -96,7 +127,9 @@ export function SourcePackageGenerator({
                       },
                     );
                     const rating = response.ok
-                      ? (await response.json()).data?.attributes?.starRating
+                      ? Number(
+                          (await response.json()).data?.attributes?.starRating,
+                        )
                       : undefined;
                     return Number.isInteger(rating) &&
                       rating >= 1 &&

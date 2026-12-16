@@ -8,6 +8,7 @@ import { kualaPairGeneratorData } from './kuala-singapore-generator-data';
 
 it.each([
   ['Singapore', 'سنگاپور', 'kuala-singapore-niyayesh'],
+  ['Langkawi', 'لنکاوی', 'kuala-niyayesh'],
   ['Penang', 'پنانگ', 'kuala-penang-niyayesh'],
 ])('formats saved Kuala Lumpur hotel pairs with %s', (city, name, template) => {
   const grid = {
@@ -22,6 +23,7 @@ it.each([
         carrierName: 'ایران ایرتور',
         departureAt: '2027-01-02T03:45:00Z',
       },
+      returning: { departureAt: '2027-01-09T14:30:00Z' },
       package: {
         name: 'Custom package',
         details: { services: 'ترانسفر فرودگاهی' },
@@ -90,6 +92,9 @@ it.each([
   const result = kualaPairGeneratorData(grid, publication)!;
   expect(result.duration).toBe(`4 شب کوالالامپور + 3 شب ${name}`);
   expect(result.template).toBe(template);
+  expect(result.adjustments).toBe('2027-01-02 07:15\n2027-01-09 18:00');
+  expect(result.services).toBe('ترانسفر فرودگاهی');
+  expect(result.groups[0]?.hotels[0]?.room).toBe('STANDARD');
   expect(result.airline).toBe('ایران ایرتور');
   expect(
     result.groups.map((group) =>
@@ -134,8 +139,26 @@ it.each([
   };
   const poster = kualaPairGeneratorData(grid, {
     ...publication,
-    hotelCombinations: [registered],
+    hotelCombinations: [
+      {
+        ...registered,
+        kind: 'DBL',
+        personSale: [{ amount: '760.00', currencyCode: 'USD' }],
+      },
+      {
+        ...registered,
+        kind: 'CHD WB',
+        personSale: [{ amount: '770.00', currencyCode: 'USD' }],
+      },
+      {
+        ...registered,
+        kind: 'CHD NB',
+        personSale: [{ amount: '0', currencyCode: 'USD' }],
+      },
+    ],
   });
+  expect(poster?.groups[0]?.prices.child?.parts[0]?.amount).toBe('770.00');
+  expect(poster?.groups[0]?.prices.small?.parts[0]?.amount).toBe('0');
   expect(poster?.duration).toBe(result.duration);
   expect(poster?.groups[0]?.prices.double?.parts[0]?.amount).toBe('760.00');
 });

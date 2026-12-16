@@ -101,7 +101,7 @@ function posterAirlineBox(p){
 }
 function staticArt(){
  const p=profile(),airlineBox=posterAirlineBox(p);
- if(p.artworkLayers)return p.artworkLayers({footerShift:p.footerShift,data:state.data,airlineBox,title:hasCustomTitle(),header:!!state.data&&(columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
+ if(p.artworkLayers)return p.artworkLayers({footerShift:p.footerShift,data:state.data,airlineBox,title:hasCustomTitle(),header:!!state.data&&(p.redrawHeader||columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
  if(p.azarPoster)return [];
  const holes=state.data?[p.body,p.date,...p.cardSlots.map(s=>cardValueBox(p,s))]:[];if(state.data&&p.rateLegendBox)holes.push(p.rateLegendBox);holes.push(...(window.PackageEditor?.holes()||[]),...(window.PackageCards?.holes()||[]));if(p.style==='combined'&&(state.data||$('stays').value||['stays','infant','infantLabel','infantValue','infantUnit'].some(k=>window.PackageEditor?.needs(k))))holes.push(p.staysBox,p.infantBox);if(hasCustomTitle())holes.push(p.titleBox);if(p.durationBox&&state.data)holes.push(p.durationHole||p.durationBox);if(servicesText())holes.push(p.servicesBox);if(p.notesBox&&state.data)holes.push(p.notesBox);if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))holes.push(p.adjustmentsBox);if(state.data&&(columns().length!==p.columns.length||window.PackageEditor?.customHeader()))holes.push(headerBox());
  if(p.externalImage && p.style.startsWith('malaysia-') && airlineBox)holes.push(airlineBox);
@@ -241,7 +241,7 @@ function makePage(ids,num,total){
  }
  if(p.notesBox&&state.data)html+=place('notes-slot',p.notesBox,esc($('notes').value||'—'));
  if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))html+=place('adjustments-slot',p.adjustmentsBox,esc(prettyFa($('adjustments').value)||(p.azarPoster?prettyFa($('stays').value):'')||'—'));
- if(state.data&&(!p.pairedTemplates||p.style.startsWith('antalya-'))&&(p.azarPoster||(p.referenceColumns?cols.map(c=>c.key).join()!==p.referenceColumns.join():cols.length!==p.columns.length)||window.PackageEditor?.customHeader()))html+=(p.headerBoxes||[headerBox()]).map(box=>place('custom-header',box,cols.map(c=>`<span data-section="header_${c.key}" style="width:${c.width}%">${esc(window.PackageEditor?.text('header_'+c.key,c.label)??c.label)}</span>`).join(''))).join('');
+ if(state.data&&(!p.pairedTemplates||p.redrawHeader||p.style.startsWith('antalya-'))&&(p.azarPoster||p.redrawHeader||(p.referenceColumns?cols.map(c=>c.key).join()!==p.referenceColumns.join():cols.length!==p.columns.length)||window.PackageEditor?.customHeader()))html+=(p.headerBoxes||[headerBox()]).map(box=>place('custom-header',box,cols.map(c=>`<span data-section="header_${c.key}" style="width:${c.width}%">${esc(window.PackageEditor?.text('header_'+c.key,c.label)??c.label)}</span>`).join(''))).join('');
  if(p.azarPoster)html+=`<div class="azar-footer"><span>jahanbastan.ir　|　@jahanbastan.co</span></div>`;
  if(total>1)html+=`<div class="page-stamp">${fa(num)} / ${fa(total)}</div>`;page.innerHTML=html+(window.PackageEditor?.overlays()||'');let pageEvent;
  for(const el of page.querySelectorAll('[data-key="hotel"][data-group][data-hotel]')){
@@ -442,18 +442,17 @@ async function exportPackage(type,publish=false,brand){
    render();
    if(state.layoutError)throw Error('بخشی از متن در فضای قالب جا نمی‌شود؛ اندازهٔ متن یا تعداد گزینه‌ها را کاهش بده.');
   }
-  Object.assign(files,await capturePackage(type,stage,template||name,template?1:2,publish));
+  const outputName=template?name+'-'+brand:name;
+  Object.assign(files,await capturePackage(type,stage,outputName,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
    const gallery=type==='png' && entries.length>1 && window.RubiMobileOutput?.available() &&
     window.RubiMobileOutput.open(entries.map(([name,bytes])=>({name,blob:new Blob([bytes],{type:'image/png'})})));
    if(gallery) { message('خروجی آماده شد.'); return; }
-   if(template){
-    for(const [filename,bytes] of entries)download(new Blob([bytes],{type:'image/png'}),filename);
-   }else if(entries.length===1){
+   if(entries.length===1){
     const [[filename,bytes]]=entries;
     download(new Blob([bytes],{type:type==='png'?'image/png':'application/pdf'}),filename);
-   }else download(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),name+'-'+type.toUpperCase()+'.zip');
+   }else download(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),outputName+'-'+type.toUpperCase()+'.zip');
   }
   message(publish?'پکیج به پکیج‌های روز ارسال شد.':'خروجی آماده شد.');
  }catch(e){message('خروجی ساخته نشد: '+e.message,true);}

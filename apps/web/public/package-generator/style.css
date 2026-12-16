@@ -293,3 +293,9 @@
   .column-bar label { flex-basis:90px; }
   .column-bar small { display:none; }
 }
+
+.package-page:is(.kuala-niyayesh,.kuala-jahan) .title-slot { white-space: nowrap; font-size: 41px; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.hotel,.room,.starRoom) .editable { font-weight: 500; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.room,.starRoom) .editable { text-transform: uppercase; }
+.package-page.kuala-niyayesh .poster-airline-mark img { mix-blend-mode: multiply; }
+.kuala-flight { display: flex; gap: .35em; justify-content: center; align-items: center; background: #fff; white-space: nowrap; font-size: 21px; }
