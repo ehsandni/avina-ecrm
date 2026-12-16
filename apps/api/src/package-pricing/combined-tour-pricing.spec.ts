@@ -450,14 +450,22 @@ it('prices a registered five-night stay within a six-night ticket range using th
   await expect(service.validateContractSale(request, actor)).resolves.toBe(
     all.hotelId,
   );
-  request.services[0]!.metadata!.packagePublishedSale = JSON.stringify({
-    ...quote,
-    prices: [{ currencyCode: 'EUR', amount: '1' }],
-  });
-  await expect(service.validateContractSale(request, actor)).rejects.toThrow(
+  const tampered = {
+    ...request,
+    services: request.services.map((service) => ({
+      ...service,
+      metadata: {
+        ...service.metadata,
+        packagePublishedSale: JSON.stringify({
+          ...quote,
+          prices: [{ currencyCode: 'EUR', amount: '1' }],
+        }),
+      },
+    })),
+  };
+  await expect(service.validateContractSale(tampered, actor)).rejects.toThrow(
     'قیمت فروش معتبر نیست.',
   );
-
   expect(data[0]?.stays?.at(-1)?.checkOut).toBe('2030-01-06');
   for (const row of data.slice(3, 5))
     expect(
