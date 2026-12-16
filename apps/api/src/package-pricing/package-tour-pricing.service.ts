@@ -1,5 +1,6 @@
 import { combinedSaleCompanions } from './combined-sale-companions';
 import {
+  contractPassengerFares,
   quoteCombinedHotels,
   type CombinedHotelPackageV1,
   type CombinedHotelQuoteV1,
@@ -63,7 +64,6 @@ import {
 import { contractRoomQuote, publishedHotelCosts } from './contract-hotel-cost';
 import type { SalesContractDetail, SalesMoney } from '@nora/contracts';
 import { charterPassengerRates } from './charter-passenger-rates';
-import { contractPassengerFares } from './contract-passenger-fares';
 import { PackagePricingService } from './package-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
