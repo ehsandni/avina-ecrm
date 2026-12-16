@@ -24,6 +24,9 @@ it('resolves the English city through each actual hotel instead of the contract 
             ? {
                 cityId: id === 'second' ? 'izmir' : 'antalya',
                 englishName: id === 'second' ? 'Second Hotel' : 'First Hotel',
+                starRating: id === 'second' ? 4 : 5,
+                mealServiceNames:
+                  id === 'second' ? 'Breakfast' : 'All inclusive',
               }
             : { englishName: id === 'izmir' ? 'IZMIR' : 'ANTALYA' },
       }) as unknown as MasterDataRecord,
@@ -33,6 +36,8 @@ it('resolves the English city through each actual hotel instead of the contract 
   expect(refs.hotels!.second).toMatchObject({
     name: 'Second Hotel',
     city: 'IZMIR',
+    grade: '4',
+    mealService: 'Breakfast',
   });
   expect(read).not.toHaveBeenCalledWith('cities', 'wrong-city');
   expect(output.contract.hotelSelection!.additionalStays[0]!.cityId).toBe(

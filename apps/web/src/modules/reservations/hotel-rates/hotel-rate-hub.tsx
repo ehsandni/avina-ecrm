@@ -12,19 +12,19 @@ const sections = [
   {
     id: 'excel',
     title: 'ورودی اکسل نرخ‌ها',
-    description: 'دریافت فایل، بررسی نرخ‌ها و ثبت بستهٔ هتل',
+    description: 'دریافت فایل، بررسی نرخ‌ها و ثبت پکیج هتل',
     icon: FileSpreadsheet,
   },
   {
     id: 'manual',
-    title: 'بستهٔ جدید',
+    title: 'پکیج جدید',
     description: 'انتخاب هتل، بازهٔ سفر و ثبت قیمت خرید',
     icon: Plus,
   },
   {
     id: 'existing',
-    title: 'بسته‌های موجود',
-    description: 'جست‌وجوی بسته‌ها، مشاهده و ویرایش نرخ‌ها',
+    title: 'پکیج‌های موجود',
+    description: 'جست‌وجوی پکیج‌ها، مشاهده و ویرایش نرخ‌ها',
     icon: FolderPen,
   },
 ] as const;

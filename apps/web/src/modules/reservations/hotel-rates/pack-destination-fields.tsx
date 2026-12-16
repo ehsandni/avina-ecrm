@@ -30,7 +30,7 @@ export function PackDestinationFields({
       <div className={styles.destinationField}>
         <span>کشور</span>
         <SearchCombobox
-          label="کشور بستهٔ هتل"
+          label="کشور پکیج هتل"
           placeholder="انتخاب کشور"
           value={countryId}
           disabled={disabled}
@@ -44,7 +44,7 @@ export function PackDestinationFields({
       <div className={styles.destinationField}>
         <span>شهر</span>
         <SearchCombobox
-          label="شهر بستهٔ هتل"
+          label="شهر پکیج هتل"
           placeholder={countryId ? 'انتخاب شهر' : 'ابتدا کشور را انتخاب کنید'}
           value={cityId}
           disabled={disabled || !countryId}

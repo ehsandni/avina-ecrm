@@ -1,3 +1,17 @@
+## Contract profit comparison (PC-D, 2026-12-16)
+
+Finance request details now show the initial and actual profit, margin on positive net sales and signed variance per currency. The optional comparison in SalesContractProfitV1 uses the contract's net sales after discounts for both views. The initial estimate uses the linked published room and transfer cost, ticket revisions and branch insurance tariff at confirmation (creation for an unconfirmed contract). It is reconstructed on read using the contract's current components and service selections. No later invoice substitutes for a missing quote. Standalone hotels without a publication, flights without an original purchase cost and other unpriced services can leave the estimate unavailable. Actual profit still requires complete recorded costs. No FX conversion, no new journal entries and no changes to the Sales list forecast.
+
+Local checks passed for 62 API tests, 45 UI tests, 1,192 independent Decimal comparisons, targeted lint, type checks, API and web builds and synthetic desktop/mobile previews. No migration or deployment.
+
+## Finance inbox broker ledger (PC-D, 2026-12-16)
+
+## COMBINED-COMPANIONS-1216
+Combined hotel sale catalog supports a no-bed child alongside a bed child and adds the frozen package infant fare. Each generated composition preserves all hotel stays and currencies. Tests cover grouped selector transitions, immutable totals and authoritative contract validation.
+
+BROKER-LEDGER-LAYOUT-1216 separates broker lookup, selection and transfer filtering. The read-only panel groups balances by currency, retains receipt and source links and uses a desktop table or narrow-screen cards. Empty results hide the table header and single pages hide the pager. No API, data, dependency or migration changes.
+Verified 19 tests across five suites, targeted ESLint and Prettier, web typecheck after rebuilding stale local contracts and Next.js webpack build. Local browser checks used synthetic data for filtering, paging, reset, selection, balances, empty and denied states, including 960px panel and 375px viewport. No production rollout.
+
 ## Published combined hotel rates (PC-A, 2026-12-15)
 
 Published combined hotel rates now appear in an occupancy table grouped by uploaded hotel combination. Scope is limited to the Sales pricing preview.
@@ -146,6 +160,10 @@ The flight capacity workspace offers viewing, edits, capacity holds and activati
 ## Departure deletion in package pricing (PC-A, 2026-12-15)
 
 Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
+
+## SALES-REGISTERED-COMBINATIONS-1215 / PC-A
+
+Combined tour pricing now uses registered hotel packs from Reservations. Sales shows guidance when no pack matches and no longer offers manual composition. All 18 focused tests passed. No migration or deployment.
 
 ## COMBINED-EXTRA-LAST-1215 / PC-A
 
@@ -11585,3 +11603,23 @@ Sales flight pricing reads optional FLIGHT_PRICING_HIDDEN_OFFER_IDS from the web
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 New Visa contracts store an applicant count as contract information, defaulting to the party size without per-passenger allocation or reservation action.
+
+PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, uppercase hotel display and local, atomic combination-add feedback with the current draft count. 174 hotel-rate and translation tests and scoped ESLint passed. Repeated-add and remove feedback covered. Full build and exact-head CI gate the owner-authorized merge and ERP publication.
+
+- MALAYSIA-BANNER-1215: Both Penang poster downloads fit multiline services, show the selected airline mark and use the registered rating of each hotel. Verified both PNG downloads with 18 pairs.
+
+## Combined package hotel search (PC-A, 2026-12-16)
+
+The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.
+
+PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
+
+PC-A COMBINED-HOTEL-PRICE-DELTA-1216: Show the net amount and percentage difference between purchase and sale in the existing combined hotel fare rows. User authorizes develop merge.
+
+## Sales contract print details (PC-A, 2026-12-16)
+
+The Sales review and contract document show visa applicant counts on the services line, resolve hotel details per stay, use published rates for named passengers, and show recorded contract-level package commission in the financial summary.
+
+## Contract hotel date alignment (PC-A, 2026-12-16)
+
+Hotel check-in and checkout are centered in the shared Sales contract preview and PDF, including the hotel sections and passenger service rows.

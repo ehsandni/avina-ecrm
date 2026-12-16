@@ -562,6 +562,8 @@ export interface PackagePublishedSaleV1 {
   prices: readonly { currencyCode: string; amount: string }[];
 }
 
+export { contractPassengerFares } from './contract-passenger-fares';
+
 export {
   matchingPublishedRooms,
   publishedSaleTotals,

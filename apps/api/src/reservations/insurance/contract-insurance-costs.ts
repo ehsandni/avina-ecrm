@@ -18,6 +18,7 @@ export function contractInsuranceCosts(
   contract: SalesContractDetail,
   country: InsuranceCountryMappingV1 | undefined,
   policies: readonly Policy[],
+  allowIssuedQuoteFallback = true,
 ) {
   const { departureDate, durationDays } = insuranceContractTrip(
     {
@@ -81,7 +82,7 @@ export function contractInsuranceCosts(
       if (cost) issued.push(cost);
       if (rate)
         quoted.push({ amount: rate.amount, currencyCode: rate.currencyCode });
-      else if (cost) quoted.push(cost);
+      else if (cost && allowIssuedQuoteFallback) quoted.push(cost);
     }
     result.set(service.clientKey, {
       quoted: quoted.length === people.length ? quoted : [],

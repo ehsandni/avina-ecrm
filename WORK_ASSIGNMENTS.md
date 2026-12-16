@@ -1,3 +1,17 @@
+## CONTRACT-PROFIT-COMPARISON-1216 / PC-D
+
+Completed on codex/pc-d-contract-profit-comparison-1216. Updated finance contract-profit UI, Sales profit detail projection, focused tests and additive SalesContractProfitV1 fields in packages/contracts/src/sales/index.ts. Sales produces the optional comparison for Finance; existing totals and consumers stay compatible. Reuse scoped Pricing and Reservations reads. Added internal optional cutoff for Finance ticket revisions, Reservations insurance quotation and branch insurance settings via System Management, with tests. No public settings API changes. No schema, migration or dependency lock.
+
+Released after API and web builds and 107 targeted tests. No production changes.
+
+## BROKER-LEDGER-LAYOUT-1216 / PC-D
+
+## PC-A COMBINED-COMPANIONS-1216
+
+COMPUTER_ID=PC-A. Reserve sale-catalog combined companion projection and regression tests. User authorizes develop merge. Add one no-bed child alongside a bed child and use frozen package infant fare. Preserve itinerary, currencies and contract validation.
+
+Completed and released Finance inbox BrokerLedger presentation and focused checks (19 tests, scoped lint, typecheck, webpack build and local desktop/mobile preview passed) on codex/pc-d-broker-ledger-layout-1216 from 966c1fd4f. No schema, API, dependency, runtime or data changes.
+
 ## PUBLISHED-COMBINED-RATES-TABLE / PC-A
 
 Published combined hotel rates now appear in an occupancy table grouped by uploaded hotel combination. Scope is limited to the Sales pricing preview.
@@ -177,6 +191,10 @@ Reserve manual coefficient room/night defaults, copied-default normalization, la
 ## HOTEL-COEFFICIENT-COPY-1213 / PC-A / READY FOR CI
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, branch/hotel/room default service and controller, additive coefficient contract, MasterTravelDirectory active-room validation and focused tests. Reserve schema.prisma, DATA_MODEL and additive migration 20261213070000; no dependency lock. Refresh only dependent generated workflow/atlas fingerprints. Explicit Copy saves composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested. Schema lock releases after merge. Reserve the existing Sales four-page SSR navigation regression timeout only: repeated local/CI runs exceed the default 5-second harness limit, while all original assertions pass in 7.6 seconds with a bounded diagnostic. Preserve every assertion and production behavior. The final merge retains develop's identical 15-second fix.
+
+## SALES-REGISTERED-COMBINATIONS-1215 / PC-A
+
+Completed and released Sales tour pricing workspace and source selection tests on codex/pc-a-registered-combinations-1215. No schema or contract changes.
 
 ## COMBINED-EXTRA-LAST-1215 / PC-A
 
@@ -14460,3 +14478,27 @@ Scope: Limit configured offer visibility to the Sales flight pricing workspace.
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 Scope: A single editable applicant count for Visa in Sales contracts, printed in the saved agreement and excluded from reservation actions.
+
+## HOTEL-PACKAGE-COPY-FEEDBACK-1215 / PC-C
+
+Scope: User-requested hotel-rate page terminology, uppercase hotel display and local combination-add feedback. Reserve apps/web/src/modules/reservations/hotel-rates, scoped i18n additions and tests. No API, schema, dependency or operational-data changes.
+
+### MALAYSIA-BANNER-1215 · PC-A
+
+- Scope: Penang poster rendering and ERP reference enrichment for the two paired brand templates. No migrations or dependency changes.
+
+## COMBINED-HOTEL-SEARCH-1216 / PC-A
+
+Scope: Hotel-name search in the combined published package picker for new sales contracts.
+
+PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
+
+PC-A COMBINED-HOTEL-PRICE-DELTA-1216: Show the net amount and percentage difference between purchase and sale in the existing combined hotel fare rows. User authorizes develop merge.
+
+## CONTRACT-PRINT-DETAILS-1216 / PC-A
+
+Scope: Sales contract print and review projection for visa counts, hotel references, published passenger fares and recorded commissions. Share the existing package fare calculation with the preview.
+
+## CONTRACT-HOTEL-DATE-ALIGNMENT-1216 / PC-A
+
+Scope: Center hotel check-in and checkout in the shared Sales contract document, with its existing print regression.

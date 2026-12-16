@@ -244,6 +244,7 @@ it('reads latest recorded ticket costs independently of payment, within the exac
   const findMany = vi.fn().mockResolvedValue([
     {
       id: 'new',
+      createdAt: new Date('2026-03-02'),
       offerId: 'offer',
       currencyCode: 'IRR',
       adultUnitCost: new Prisma.Decimal('10.0001'),
@@ -252,6 +253,7 @@ it('reads latest recorded ticket costs independently of payment, within the exac
     },
     {
       id: 'old',
+      createdAt: new Date('2026-03-01'),
       offerId: 'offer',
       currencyCode: 'IRR',
       adultUnitCost: new Prisma.Decimal('99'),
@@ -277,6 +279,22 @@ it('reads latest recorded ticket costs independently of payment, within the exac
       invoiceAmount: null,
     },
   ]);
+  const history = await service.recordedCostContext(
+    ['offer'],
+    'branch',
+    new Date('2026-03-01'),
+  );
+  expect(history.costs.map((c) => c.id)).toEqual(['new']);
+  expect(history.originalCosts.map((c) => c.id)).toEqual(['old']);
+  expect(
+    (
+      await service.recordedCostContext(
+        ['offer'],
+        'branch',
+        new Date('2026-02-28'),
+      )
+    ).originalCosts,
+  ).toEqual([]);
   expect(findMany).toHaveBeenCalledWith(
     expect.objectContaining({
       where: { offerId: { in: ['offer'] }, branchId: 'branch' },

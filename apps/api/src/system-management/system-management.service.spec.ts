@@ -362,3 +362,36 @@ describe('SystemManagementService', () => {
     );
   });
 });
+
+it('limits historical insurance rates to the requested branch and timestamp', async () => {
+  const cutoff = new Date('2026-03-10');
+  const findFirst = vi.fn().mockResolvedValue(null);
+  const service: SystemManagementService = Object.assign(
+    Object.create(SystemManagementService.prototype),
+    { database: { client: { systemSettingVersion: { findFirst } } } },
+  );
+  const branch = actor.branchIds[0]!;
+  expect(
+    await service.branchSettingValueAt(
+      'operations',
+      'insurance-issuance',
+      branch,
+      cutoff,
+    ),
+  ).toBeUndefined();
+  expect(findFirst).toHaveBeenCalledWith({
+    where: {
+      setting: {
+        namespace: 'operations',
+        key: 'insurance-issuance',
+        scope: 'BRANCH',
+        scopeId: branch,
+        scopeKey: 'BRANCH:' + branch,
+        status: 'ACTIVE',
+      },
+      createdAt: { lte: cutoff },
+    },
+    orderBy: { version: 'desc' },
+    select: { value: true },
+  });
+});

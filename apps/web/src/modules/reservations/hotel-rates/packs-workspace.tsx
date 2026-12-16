@@ -164,7 +164,7 @@ export function HotelRatePackTable({
   onDraftFocus: () => void;
 }) {
   return (
-    <table aria-label="جدول بسته‌های نرخ هتل" className={styles.packTable}>
+    <table aria-label="جدول پکیج‌های نرخ هتل" className={styles.packTable}>
       <thead>
         <tr>
           <th scope="col">شهر</th>
@@ -228,7 +228,7 @@ export function HotelRatePackTable({
         {!packs.length && !draft && (
           <tr>
             <td colSpan={8}>
-              هنوز بسته‌ای ثبت نشده است؛ «بستهٔ جدید» را بزنید.
+              هنوز پکیج‌ای ثبت نشده است؛ «پکیج جدید» را بزنید.
             </td>
           </tr>
         )}
@@ -560,7 +560,7 @@ export function HotelRatePacksWorkspace({
     )
       return;
     if (browserLocked) {
-      setError('ابتدا تغییرات قیمت بستهٔ موجود را ذخیره یا کنار بگذارید.');
+      setError('ابتدا تغییرات قیمت پکیج موجود را ذخیره یا کنار بگذارید.');
       return;
     }
     setEditing(null);
@@ -682,14 +682,14 @@ export function HotelRatePacksWorkspace({
       const item = await rateRequest<PackDetail>(`/packs/${id}`);
       if (item.tourDepartureId)
         throw new Error(
-          'این بسته به تور متصل است؛ ویرایش آن را در مدیریت قیمت پکیج انجام دهید.',
+          'این پکیج به تور متصل است؛ ویرایش آن را در مدیریت قیمت پکیج انجام دهید.',
         );
       const destination = await rateRequest<{ data: DestinationChoice[] }>(
         `/pack-options?kind=cities&cityId=${encodeURIComponent(item.cityId)}`,
       );
       const city = destination.data.find((option) => option.id === item.cityId);
       if (!city?.countryId)
-        throw new Error('کشور شهر این بسته در اطلاعات پایه مشخص نیست.');
+        throw new Error('کشور شهر این پکیج در اطلاعات پایه مشخص نیست.');
       setCountryId(city.countryId);
       setEditing({
         id: item.id,
@@ -773,10 +773,10 @@ export function HotelRatePacksWorkspace({
         })),
       );
       setMessage(
-        `بستهٔ ${item.cityName}، نسخهٔ ${item.version.toLocaleString('fa-IR')} برای ویرایش باز شد.`,
+        `پکیج ${item.cityName}، نسخهٔ ${item.version.toLocaleString('fa-IR')} برای ویرایش باز شد.`,
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'بسته باز نشد.');
+      setError(e instanceof Error ? e.message : 'پکیج باز نشد.');
     } finally {
       setOpening(false);
     }
@@ -903,7 +903,7 @@ export function HotelRatePacksWorkspace({
     );
     if (new TextEncoder().encode(body).byteLength > 1900000) {
       setError(
-        'حجم بسته زیاد است؛ بازه یا تعداد هتل‌ها را کمتر کنید. چیزی ثبت نشده است.',
+        'حجم پکیج زیاد است؛ بازه یا تعداد هتل‌ها را کمتر کنید. چیزی ثبت نشده است.',
       );
       return;
     }
@@ -934,7 +934,7 @@ export function HotelRatePacksWorkspace({
         afterSave: true,
         text: additionalRanges.length
           ? 'نرخ هتل‌ها برای همهٔ بازه‌ها ثبت شد.'
-          : `بستهٔ ${cities.find((city) => city.id === cityId)?.name ?? 'شهر'} با ${selected.length.toLocaleString('fa-IR')} هتل و نسخهٔ ${result.version.toLocaleString('fa-IR')} ذخیره شد.`,
+          : `پکیج ${cities.find((city) => city.id === cityId)?.name ?? 'شهر'} با ${selected.length.toLocaleString('fa-IR')} هتل و نسخهٔ ${result.version.toLocaleString('fa-IR')} ذخیره شد.`,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ذخیره انجام نشد.');
@@ -982,7 +982,7 @@ export function HotelRatePacksWorkspace({
             onClick={newPack}
             disabled={!canWrite || busy || browserLocked || opening}
           >
-            + بستهٔ جدید
+            + پکیج جدید
           </button>
         )}
       </header>
@@ -1120,7 +1120,7 @@ export function HotelRatePacksWorkspace({
             <div
               ref={editorRef}
               className={styles.editor}
-              aria-label="ویرایش دستی بستهٔ نرخ"
+              aria-label="ویرایش دستی پکیج نرخ"
             >
               <form onSubmit={(event) => void save(event)}>
                 <fieldset
@@ -1155,7 +1155,7 @@ export function HotelRatePacksWorkspace({
                             setEditTotalMode(event.target.checked)
                           }
                         />
-                        بسته توتال
+                        پکیج توتال
                       </label>
                     )}
                     {totalMode && (
@@ -1392,7 +1392,7 @@ export function HotelRatePacksWorkspace({
                           ? 'در حال ذخیره…'
                           : editing
                             ? 'ذخیرهٔ نسخهٔ جدید'
-                            : 'ثبت بستهٔ نرخ'}
+                            : 'ثبت پکیج نرخ'}
                       </button>
                     </div>
                   </div>
@@ -1425,13 +1425,13 @@ export function HotelRatePacksWorkspace({
       )}
       {!canWrite && (
         <p role="alert">
-          مجوز ثبت نرخ خرید ندارید؛ مشاهدهٔ بسته‌ها در دسترس است.
+          مجوز ثبت نرخ خرید ندارید؛ مشاهدهٔ پکیج‌ها در دسترس است.
         </p>
       )}
       {(initialMode === 'existing' ||
         (initialMode === 'excel' && revision > 0)) && (
         <details className={styles.savedPackages} open>
-          <summary>بسته‌های ثبت‌شده و ویرایش نرخ</summary>
+          <summary>پکیج‌های ثبت‌شده و ویرایش نرخ</summary>
           <ExistingPacksBrowser
             key={branch}
             initialCityId={initialMode === 'excel' ? cityId : ''}

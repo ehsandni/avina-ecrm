@@ -1,4 +1,6 @@
+import { combinedSaleCompanions } from './combined-sale-companions';
 import {
+  contractPassengerFares,
   quoteCombinedHotels,
   type CombinedHotelPackageV1,
   type CombinedHotelQuoteV1,
@@ -62,7 +64,6 @@ import {
 import { contractRoomQuote, publishedHotelCosts } from './contract-hotel-cost';
 import type { SalesContractDetail, SalesMoney } from '@nora/contracts';
 import { charterPassengerRates } from './charter-passenger-rates';
-import { contractPassengerFares } from './contract-passenger-fares';
 import { PackagePricingService } from './package-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
@@ -259,7 +260,13 @@ export class PackageTourPricingService {
     )
       throw new BadRequestException('قیمت فروش معتبر نیست.');
     for (const [roomIndex, price] of selected.entries()) {
-      if (!price?.stays) continue;
+      if (!price?.stays) {
+        if (hotel.additionalStays?.length)
+          throw new BadRequestException(
+            'اقامت اضافه در پکیج منتشرشده وجود ندارد.',
+          );
+        continue;
+      }
       const actual = [
         {
           hotelId: hotel.hotelId,
@@ -578,6 +585,12 @@ export class PackageTourPricingService {
           identity.adults === 0
             ? childTariffBaseBoard(identity.board)
             : identity.board,
+          combination?.stays.map((stay) => [
+            stay.hotelId,
+            stay.roomTypeId,
+            stay.checkIn,
+            stay.checkOut,
+          ]),
         ]);
         let prices = amounts.map((p) => ({
           currencyCode: p.currencyCode,
@@ -853,6 +866,8 @@ export class PackageTourPricingService {
           }
         }
       }
+      for (const rows of groupSales.values())
+        data.push(...combinedSaleCompanions(rows, fields ?? []));
       const doubles = new Map(
         pricedRooms
           .filter(

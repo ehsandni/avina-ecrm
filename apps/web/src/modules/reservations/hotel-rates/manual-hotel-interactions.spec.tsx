@@ -120,7 +120,7 @@ it('copies coefficients including zero, reloads in a new package and permits ind
   const button = nodes(render()).find(
     (n) =>
       n.type === 'button' &&
-      n.props.title === 'ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی',
+      n.props.title === 'ذخیرهٔ ضرایب این هتل و نوع اتاق برای پکیج‌های بعدی',
   )!;
   (button.props.onClick as () => void)();
   await Promise.resolve();
@@ -217,7 +217,7 @@ it('shows copy failure and permits a retry', async () => {
         (n) =>
           n.type === 'button' &&
           n.props.title ===
-            'ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی',
+            'ذخیرهٔ ضرایب این هتل و نوع اتاق برای پکیج‌های بعدی',
       )!.props.onClick as () => void
     )();
   click();
@@ -389,7 +389,7 @@ it('searches hotels without losing selected rows and supports checkbox removal',
     tree.filter((n) => n.type === 'input' && n.props.type === 'checkbox'),
   ).toHaveLength(1);
   expect(
-    tree.some((n) => n.type === 'bdi' && n.props.children === 'Synthetic'),
+    tree.some((n) => n.type === 'bdi' && n.props.children === 'SYNTHETIC'),
   ).toBe(true);
 });
 it('marks duplicate composition or invalid child range unsavable instead of keeping stale prices', () => {
