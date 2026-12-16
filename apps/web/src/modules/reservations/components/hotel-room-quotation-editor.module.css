@@ -106,6 +106,14 @@
 .quotation td > span[aria-hidden='true'] {
   display: none;
 }
+.amount input {
+  flex: 1;
+  min-width: 0;
+}
+.amount bdi {
+  flex: none;
+  white-space: nowrap;
+}
 .quotation input {
   text-align: center;
   padding-inline: 5px;
