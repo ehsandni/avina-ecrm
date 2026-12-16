@@ -61,11 +61,12 @@
     width: 1086, height: 1448,
     body: [149, 259, 913, 692],
     headerBox: [149, 218, 913, 41],
-    titleBox: [374, 11, 385, 137],
+    titleBox: [341, 24, 451, 121],
     date: [208, 169, 116, 37],
     servicesBox: [553, 1202, 428, 104],
     columns: widths([281, 179, 101, 100, 112, 140]),
     referenceColumns: ['hotel', 'starRoom', ...prices],
+    redrawHeader: true,
     columnFonts: { hotel: 19, starRoom: 18 },
   };
 
@@ -74,8 +75,8 @@
   const jMoney = { infant: [157, 1008, 201, 60], adult: [386, 1008, 194, 60], childFlight: [614, 1008, 198, 60], commission: [838, 1008, 209, 60] };
   const jDate = [204, 169, 122, 38];
   const jBand = [226, 1094, 596, 60];
-  const jOut = [232, 1197, 263, 35];
-  const jBack = [232, 1272, 263, 35];
+  const jOut = [219, 1175, 304, 57];
+  const jBack = [219, 1249, 304, 57];
 
   niyayesh.artworkLayers = ({ title, edits, airlineBox }) => withPaper(niyayesh, [
     niyayesh.body,
@@ -86,26 +87,28 @@
     'kuala-services-paper': [niyayesh.servicesBox],
   });
   jahan.artworkLayers = ({ title, edits, airlineBox }) => crops(jahan, [
-    jahan.body, jDate, jBand, jOut, jBack, ...Object.values(jMoney),
+    jahan.body, jahan.headerBox, jDate, jBand, [211, 1174, 313, 59], [211, 1248, 313, 61], ...Object.values(jMoney),
     [555, 1203, 428, 32], [555, 1235, 499, 67],
     ...(title ? [jahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ]);
 
   const withServiceLabel = (value) => value ? 'خدمات: ' + value : '';
   niyayesh.posterServices = withServiceLabel;
-  niyayesh.footer = (values, _date, _schedule, data) =>
+  const flight = (leg, box, title) => place('poster-flight kuala-flight', box,
+    '<strong>' + title + '</strong> <bdi>' + esc(leg.day || '—') +
+    '</bdi> <bdi dir="ltr">' + esc(prettyFa(leg.clock) || '—') + '</bdi>');
+  niyayesh.footer = (values, date, schedule, data) =>
     place('kuala-airline', nAirline, esc(data.airline || '—')) +
-    Object.entries(nMoney).map(([key, box]) => money(values, key, box, ',')).join('');
+    Object.entries(nMoney).map(([key, box]) => money(values, key, box, ',')).join('') +
+    legs(date, schedule).map((leg, index) =>
+      flight(leg, [25 + index * 493, 1425, 480, 50], index ? 'برگشت' : 'رفت')).join('');
 
   jahan.footer = (values, date, schedule) => {
     const [outbound, returning] = legs(date, schedule);
-    const flight = (leg, box) => place('poster-flight', box, leg.clock
-      ? `<bdi>${esc(leg.day)}</bdi> <bdi dir="ltr">${esc(leg.clock)}</bdi>`
-      : '–');
     return place('poster-date-fill', jDate, '') +
       Object.entries(jMoney).map(([key, box]) => money(values, key, box)).join('') +
       place('poster-band', jBand, esc($('title').value + ' ' + nightsAndDays($('duration').value))) +
-      flight(outbound, jOut) + flight(returning, jBack);
+      flight(outbound, jOut, 'رفت') + flight(returning, jBack, 'برگشت');
   };
 
   const combinedNiayesh = {
