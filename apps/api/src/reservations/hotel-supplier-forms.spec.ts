@@ -286,3 +286,28 @@ it('rejects incomplete or different-broker groups without partially sending any 
     expect(state).toEqual(before);
   }
 });
+
+it('persists total mode and manual nights in the hotel supplier revision without a ratio', () => {
+  const draft = settings('11111111-1111-4111-8111-111111111111');
+  draft.hotelRoomPrices!.rooms = [
+    { roomOrdinal: 1, mode: 'TOTAL', baseAmount: '395.75', nights: 6 },
+  ];
+  const state = initialTravelWorkflow();
+  const saved = transitionTravelWorkflow(
+    state,
+    {
+      action: 'SUPPLIER_FORM_SETTINGS',
+      expectedVersion: state.version,
+      note: '',
+      hotelStayKey: 'h',
+      voucherSettings: draft,
+    },
+    ['p'],
+    [],
+    false,
+    ['h'],
+  );
+  expect(saved.hotelSupplierForms!.h!.settings!.hotelRoomPrices).toEqual(
+    draft.hotelRoomPrices,
+  );
+});

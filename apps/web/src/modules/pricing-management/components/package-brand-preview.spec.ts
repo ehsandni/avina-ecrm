@@ -64,15 +64,17 @@ it('uses the embedded Airtour logo only for matching paired artwork', () => {
   const data = { sourceId: 'sample', airline: 'Iran Airtour Airlines' };
   const id = 'kuala-singapore-niyayesh';
   const box = [180, 4, 152, 145];
+  const window = {};
+  runInNewContext(script('airline-logo'), { window });
   const airlineBox = runInNewContext(
     app.slice(
       app.indexOf('function posterAirlineBox('),
       app.indexOf('function staticArt('),
     ) + '\nposterAirlineBox',
-    { state: { data }, LAYER_GEOMETRY: { [id]: { airline: box } } },
+    { window, state: { data }, LAYER_GEOMETRY: { [id]: { airline: box } } },
   ) as (profile: object) => number[] | undefined;
   expect(airlineBox(templates[id]!)).toBeUndefined();
-  data.airline = 'ایران ایر تور';
+  data.airline = 'ایران ایر تور (B9)';
   expect(airlineBox(templates[id]!)).toBeUndefined();
   data.airline = 'Iran Air';
   expect(airlineBox(templates[id]!)).toEqual(box);

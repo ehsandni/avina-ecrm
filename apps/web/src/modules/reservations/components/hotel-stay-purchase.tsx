@@ -296,6 +296,7 @@ export function HotelStayPurchase({
   } catch {
     /* Validated on save. */
   }
+  const totalOnly = purchase?.roomPurchase?.rooms[0]?.mode === 'TOTAL';
   async function save() {
     if (busy) return;
     setBusy(true);
@@ -558,10 +559,14 @@ export function HotelStayPurchase({
               <tr>
                 <th>اتاق</th>
                 <th>نوع اتاق</th>
-                <th>Hotel P.P</th>
-                <th>Ratio</th>
+                {!totalOnly && (
+                  <>
+                    <th>Hotel P.P</th>
+                    <th>Ratio</th>
+                  </>
+                )}
                 <th>شب</th>
-                <th>خرید ثبت‌شده</th>
+                <th>{totalOnly ? 'کل اقامت اتاق' : 'خرید ثبت‌شده'}</th>
               </tr>
             </thead>
             <tbody>
@@ -569,9 +574,13 @@ export function HotelStayPurchase({
                 <tr key={room.roomOrdinal}>
                   <td>{room.roomOrdinal}</td>
                   <td>{room.roomTypeNameSnapshot}</td>
-                  <td>{room.baseAmount}</td>
-                  <td>{room.factor}</td>
-                  <td>{purchase.roomPurchase!.nights}</td>
+                  {!totalOnly && (
+                    <>
+                      <td>{room.baseAmount}</td>
+                      <td>{room.factor}</td>
+                    </>
+                  )}
+                  <td>{room.nights ?? purchase.roomPurchase!.nights}</td>
                   <td>
                     <bdi>
                       {room.totalAmount} {purchase.currencyCode}

@@ -2,13 +2,19 @@
 
 The four paired routes now preview either agency independently. The separate PNG button exports the selected preview with its edits. Matching Iran Airtour flights use the logo in the artwork. Jahan service text has more room, and the Kuala Lumpur–Singapore poster keeps its contact details while dropping 27 pixels of empty footer space.
 
-Local browser checks covered eight PNG downloads, the mobile controls, switching out of reference view, a different airline and the unpaired export controls. All 182 pricing and localization tests passed along with Web build, type checking, targeted lint and inventory checks. No API, schema, pricing or production changes.
+Local browser checks covered eight PNG downloads, the mobile controls, switching out of reference view, a different airline and the unpaired export controls. After integration with the shared airline logo helper, 185 pricing and localization tests passed. Web build, type checking, targeted lint and inventory checks also passed locally. No API, schema, pricing or production changes.
 
 ## Package poster column formatting (PC-A, 2026-12-16)
 
 The package preview now supports column selection by cell or menu, with font, size, weight, italic, underline, color, alignment and reset. The same toolbar formats repeated hotel fields in tourism banners and editable gallery layouts. Changes are per template for the current editing session. Exports keep the typography and omit the selection marker. Unchanged prices no longer pass through the inline text parser on blur.
 
 Jahan service lists use larger, balanced lines within the artwork. Local browser checks covered paired Penang PNG downloads with 18 hotel combinations, hotel card formatting, the winter workbook, independent price styling and a narrow viewport. Pricing (174 tests), English coverage (3 tests) and both inventory checks passed. No pricing, API, database or production changes.
+
+## Reservation room totals (PC-A, 2026-12-16)
+
+Hotel quotations and room purchases support nightly rates with an editable night count or a full-stay total per room. Each hotel keeps one currency. The total mode omits ratios, counts nights for display only, and keeps transfer amounts separate. Browser sheets and PDFs include mixed hotel modes. Booking dates and previously saved quotations are unchanged. Ship the API before the Web client so existing JSON readers accept the new fields.
+
+Local checks passed for 6 contract tests, 36 API tests, 830 Web tests (5 skipped), targeted reruns, Web and API type checking and scoped lint. No schema or dependency changes. No deployment.
 
 ## Contract profit comparison (PC-D, 2026-12-16)
 

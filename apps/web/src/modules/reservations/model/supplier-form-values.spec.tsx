@@ -227,3 +227,44 @@ it('shows the contract tour guide in top services, removes the other-services co
     supplierFormData(supplierDocumentScope(intake, 'TRANSFER'), refs).services,
   ).not.toContain('TOUR LEADER');
 });
+
+it('renders a stay total with informational nights and separate transfer currency in preview and PDF', () => {
+  const { intake, refs } = voucherServiceFixture();
+  const settings = defaultSupplierFormSettings(intake, refs);
+  settings.hotelRoomPrices = {
+    currencyCode: 'EUR',
+    rooms: [
+      { roomOrdinal: 1, mode: 'TOTAL', nights: 7, baseAmount: '432.15' },
+      { roomOrdinal: 2, mode: 'TOTAL', baseAmount: '105' },
+    ],
+  };
+  settings.hotelTransferRoundTrip = true;
+  settings.hotelTransferCounts = { outbound: 2, returning: 2 };
+  settings.supplierFormPrices = {
+    transferPp: { amount: '12', currencyCode: 'USD' },
+  };
+  intake.workflow.supplierFormSettings = settings;
+  const table = supplierPriceTableData(intake);
+  expect(table.rows[0]!.slice(-2)).toEqual(['7', '432.15 EUR']);
+  expect(table.rows[1]!.slice(-2)).toEqual(['3', '105 EUR']);
+  expect(table.rows.every((r) => r.length === table.headers.length)).toBe(true);
+  for (const html of [
+    renderToStaticMarkup(
+      <ReservationFormSheet intake={intake} references={refs} logo="" />,
+    ),
+    reservationPdfHtml(intake, refs, 'data:image/png;base64,AAAA', ''),
+  ]) {
+    expect(html).toContain('STAY / SERVICE TOTAL');
+    expect(html).toContain('537.15 EUR');
+    expect(html).toContain('24 USD');
+    expect(html).not.toContain('Hotel P.P');
+    expect(html).not.toContain('Ratio');
+  }
+  settings.hotelRoomPrices.rooms = [
+    { roomOrdinal: 1, baseAmount: '10', factor: '1.5', nights: 7 },
+  ];
+  expect(supplierPriceTableData(intake).rows[0]!.slice(-2)).toEqual([
+    '7',
+    '105 EUR',
+  ]);
+});

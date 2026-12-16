@@ -4,7 +4,7 @@ import { sharedHotelSupplierTables } from '../model/shared-hotel-supplier-tables
 import { sharedHotelSupplierScopes } from '../model/shared-hotel-supplier-form';
 import {
   supplierPassengerWidths,
-  supplierRoomPriceWidths,
+  supplierPriceWidths,
 } from '../model/supplier-form-layout';
 import { supplierPriceTableData } from '../model/supplier-form-prices';
 import { voucherPdfHtml } from './voucher-pdf-html';
@@ -94,15 +94,7 @@ export function reservationPdfHtml(
   };
   const priceTable = (source: ReservationFormIntake) => {
     const { headers, rows } = supplierPriceTableData(source);
-    return table(
-      headers,
-      rows,
-      '',
-      [],
-      headers.length === supplierRoomPriceWidths.length
-        ? supplierRoomPriceWidths
-        : [],
-    );
+    return table(headers, rows, '', [], supplierPriceWidths(headers.length));
   };
   const roomAppendices =
     voucher && (!settings || settings.flags.hotel)
