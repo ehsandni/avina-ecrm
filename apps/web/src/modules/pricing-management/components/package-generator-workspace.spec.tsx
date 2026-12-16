@@ -49,7 +49,7 @@ describe('package generator workspace', () => {
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-malaysia-1215',
+      '/package-generator/index.html?v=rubi-penang-1216',
     );
   });
 
@@ -88,7 +88,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-malaysia-1215"',
+      'src="/package-generator/index.html?v=rubi-penang-1216"',
     );
   });
 

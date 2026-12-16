@@ -11623,3 +11623,7 @@ The Sales review and contract document show visa applicant counts on the service
 ## Contract hotel date alignment (PC-A, 2026-12-16)
 
 Hotel check-in and checkout are centered in the shared Sales contract preview and PDF, including the hotel sections and passenger service rows.
+
+## Kuala Lumpur–Penang poster polish (PC-A, 2026-12-16)
+
+The Jahan Bastan PNG prints the two hotel names on separate, consistently sized lines and places the date and time together for each flight. The Niayesh Seir poster wraps hotel names by word. Both retain the artwork's Iran Airtour mark when the selected carrier matches.
