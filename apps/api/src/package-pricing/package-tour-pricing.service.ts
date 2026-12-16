@@ -1,3 +1,4 @@
+import { combinedSaleCompanions } from './combined-sale-companions';
 import {
   quoteCombinedHotels,
   type CombinedHotelPackageV1,
@@ -578,6 +579,12 @@ export class PackageTourPricingService {
           identity.adults === 0
             ? childTariffBaseBoard(identity.board)
             : identity.board,
+          combination?.stays.map((stay) => [
+            stay.hotelId,
+            stay.roomTypeId,
+            stay.checkIn,
+            stay.checkOut,
+          ]),
         ]);
         let prices = amounts.map((p) => ({
           currencyCode: p.currencyCode,
@@ -853,6 +860,8 @@ export class PackageTourPricingService {
           }
         }
       }
+      for (const rows of groupSales.values())
+        data.push(...combinedSaleCompanions(rows, fields ?? []));
       const doubles = new Map(
         pricedRooms
           .filter(
