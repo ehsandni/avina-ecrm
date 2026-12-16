@@ -801,6 +801,19 @@ it.each([false, true])(
     current.text.broker = 'LATEST SAVED SUPPLIER';
     current.text.checkIn = '2026-11-12';
     const sent = structuredClone(current);
+    current.text.checkOut = '2026-11-18';
+    current.rooms = [
+      {
+        ordinal: 1,
+        roomTypeNameSnapshot: 'STANDARD ROOM',
+        adults: 2,
+        childAges: [],
+      },
+    ];
+    current.hotelRoomPrices = {
+      currencyCode: 'EUR',
+      rooms: [{ roomOrdinal: 1, mode: 'TOTAL', baseAmount: '500' }],
+    };
     sent.text.remarks = 'PREVIOUS SENT NOTICE';
     sent.text.broker = 'PREVIOUS SENT SUPPLIER';
     sent.text.checkIn = '2026-11-01';
@@ -857,6 +870,13 @@ it.each([false, true])(
       '2026-11-12',
     );
     expect(html).not.toContain('PREVIOUS SENT NOTICE');
+    expect(html).toContain('ROOM TOTAL');
+    expect(html).toMatch(
+      /STANDARD ROOM<\/td><td dir="auto">6<\/td><td dir="auto">500 EUR<\/td>/,
+    );
+    expect(html).not.toContain('3000 EUR');
+    expect(html).not.toContain('Hotel P.P');
+    expect(html).not.toContain('Ratio');
     expect(output.workflow.sentSupplierFormSettings).toEqual(sent);
     expect(output.workflow.sentSupplierFormVersion).toBe(2);
     expect(value.workflow).toEqual(original);

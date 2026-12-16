@@ -280,29 +280,26 @@ export function SupplierHotelDocuments(
 ) {
   const stays = reservationHotelStays(props.intake.snapshot);
   if (!stays.length) return <TravelDocument {...props} />;
-  const primary = hotelFormScope(props.intake, stays[0]!.key);
-  if (primary.workflow.sentSupplierFormSettings)
-    primary.workflow.supplierFormSettings =
-      primary.workflow.sentSupplierFormSettings;
-  const grouped = sharedHotelSupplierScopes(primary).length > 1;
+  const documents = stays.map((stay) => {
+    const intake = hotelFormScope(props.intake, stay.key);
+    const { workflow } = intake;
+    if (props.historical && workflow.sentSupplierFormSettings)
+      workflow.supplierFormSettings = workflow.sentSupplierFormSettings;
+    return { stay, intake };
+  });
+  const grouped = sharedHotelSupplierScopes(documents[0]!.intake).length > 1;
   return (
     <div className="grid gap-4">
-      {stays
+      {documents
         .filter(
-          (stay, index) =>
+          ({ intake }, index) =>
             !index ||
             !grouped ||
-            supplierDocumentKinds(
-              props.intake.workflow.hotelSupplierForms?.[stay.key]
-                ?.sentSettings ??
-                props.intake.workflow.hotelSupplierForms?.[stay.key]?.settings,
-            ).some((kind) => kind !== 'HOTEL'),
+            supplierDocumentKinds(intake.workflow.supplierFormSettings).some(
+              (kind) => kind !== 'HOTEL',
+            ),
         )
-        .map((stay) => {
-          const intake = hotelFormScope(props.intake, stay.key);
-          if (intake.workflow.sentSupplierFormSettings)
-            intake.workflow.supplierFormSettings =
-              intake.workflow.sentSupplierFormSettings;
+        .map(({ stay, intake }) => {
           return (
             <section key={stay.key} className="grid gap-2">
               <h3>{stay.hotel.hotelNameSnapshot}</h3>
