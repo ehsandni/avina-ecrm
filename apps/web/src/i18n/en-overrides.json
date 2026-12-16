@@ -7812,5 +7812,6 @@
   "نرخ · کل اتاق / هر شب · ذخیره با دکمهٔ ثبت پکیج": "Rate · Whole room / per night · Save with the save button",
   "نرخ هم‌پوشان با تاریخ پکیج و ارز": "Overlapping rate with closing date and currency",
   "نوع اتاق جدید در اطلاعات پایه تعریف و به این هتل وصل می‌شود. بعد می‌توانید ظرفیت و نرخ آن را در همین پکیج ثبت کنید.": "The new room type will be created in Master Data and linked to this hotel. Then you can enter its capacity and rate in this pack.",
-  "هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود. نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند پکیج انجام می‌شود؛ در خطا، ثبت‌های موفق باقی می‌مانند.": "The hotel and room type was not available, it will be created and connected in the selected destination. Obscure names or auto-disabled items are not changed. Registration is done in several packages; On error, successful registrations remain."
+  "هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود. نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند پکیج انجام می‌شود؛ در خطا، ثبت‌های موفق باقی می‌مانند.": "The hotel and room type was not available, it will be created and connected in the selected destination. Obscure names or auto-disabled items are not changed. Registration is done in several packages; On error, successful registrations remain.",
+  "اقامت اضافه در پکیج منتشرشده وجود ندارد.": "The additional stay is not included in the published package."
 }

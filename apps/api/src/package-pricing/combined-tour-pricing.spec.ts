@@ -591,6 +591,11 @@ it('saves independent sources, freezes one shared sale and adds airfare once acr
   await expect(
     service.validateContractSale(request, actor, 'branch'),
   ).resolves.toBe('hotel-0');
+  const singleHotelQuote = { ...p };
+  delete singleHotelQuote.stays;
+  await expect(
+    service.validateContractSale(request, actor, 'branch', [singleHotelQuote]),
+  ).rejects.toThrow('اقامت اضافه');
   request.hotelSelection!.additionalStays![0]!.hotelId = 'forged';
   await expect(
     service.validateContractSale(request, actor, 'branch'),

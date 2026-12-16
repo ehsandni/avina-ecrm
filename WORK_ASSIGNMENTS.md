@@ -14476,3 +14476,5 @@ Scope: User-requested hotel-rate page terminology, uppercase hotel display and l
 ## COMBINED-HOTEL-SEARCH-1216 / PC-A
 
 Scope: Hotel-name search in the combined published package picker for new sales contracts.
+
+PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
