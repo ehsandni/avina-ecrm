@@ -1,3 +1,7 @@
+## SALE-SELECTED-HOTELS-1216 / PC-A
+
+Implemented on codex/pc-a-sale-selected-hotels. Refreshed the sales form workflow fingerprint. Show the selected hotel or ordered stays in the sales contract tour summary, with focused Web tests and status notes. User authorizes merging into develop. No pricing, API, database or dependency changes.
+
 ## COMBINED-CONTRACT-HOTEL-1216 / PC-A
 
 Implemented Sales composite stay validation, Package Pricing validation handoff, localized errors and regression tests on codex/pc-a-combined-contract-hotel-1216. User requests develop merge and production release. No migration or dependency changes.

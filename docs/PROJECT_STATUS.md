@@ -1,3 +1,7 @@
+## Selected hotels in the sales contract (PC-A, 2026-12-16)
+
+The selected tour summary shows the current hotel or the names of all stays in itinerary order. Hotel names update with the selection, remain visible while entering room details, and clear with the selection. This is a display change only. No pricing, payload, API or database changes.
+
 ## Combined contract hotel names (PC-A, 2026-12-16)
 
 Sales now accepts the current primary or English hotel name and the exact name at the corresponding stop of a server-validated publication. Creation and amendments keep the submitted snapshot. City, availability for sale, room links and pricing checks remain in place. The regression test reproduced the old failure in an isolated copy of the running release. The corrected local sales and pricing suites passed 87 tests.

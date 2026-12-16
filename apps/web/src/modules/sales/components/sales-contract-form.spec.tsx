@@ -401,6 +401,58 @@ it('keeps hotel room and composition selection available inside a selected tour'
   }
 });
 
+it('shows only the current hotel itinerary beside the selected tour, in stay order', () => {
+  const draft = combinedHotelDraft();
+  const tour = {
+    id: 'tour',
+    startsOn: '2099-01-01',
+    endsOn: '2099-01-09',
+    package: {
+      name: 'Kuala Lumpur + Penang',
+      hotelIds: [],
+      details: { isCombined: true },
+    },
+  } as unknown as SalesFormState['tour'];
+  const summary = () => {
+    const html = renderToStaticMarkup(<SalesContractForm />);
+    const start = html.indexOf('تور انتخاب‌شده');
+    expect(start).toBeGreaterThan(-1);
+    const end = html.indexOf('حذف تور', start);
+    expect(end).toBeGreaterThan(start);
+    return html.slice(start, end);
+  };
+  fixture.step = 0;
+  fixture.ticketDraft = { ...draft, tour, roomDrivenGuests: true };
+  try {
+    const selected = summary();
+    expect(selected).toContain('هتل‌های انتخاب‌شده');
+    expect(selected).toMatch(/First.*Second/);
+    fixture.ticketDraft = {
+      ...fixture.ticketDraft,
+      hotel: {
+        ...draft.hotel,
+        additionalStays: draft.hotel.additionalStays!.map((stay) => ({
+          ...stay,
+          hotelId: 'replacement',
+          hotelNameSnapshot: 'G Hotel Gurney',
+        })),
+      },
+    };
+    const changed = summary();
+    expect(changed).toMatch(/First.*G Hotel Gurney/);
+    expect(changed).not.toContain('Second');
+    fixture.ticketDraft = {
+      ...fixture.ticketDraft,
+      hotel: emptySalesForm.hotel,
+    };
+    const cleared = summary();
+    expect(cleared).not.toContain('هتل‌های انتخاب‌شده');
+    expect(cleared).not.toContain('G Hotel Gurney');
+  } finally {
+    fixture.ticketDraft = null;
+  }
+});
+
 it('keeps tour selection inline without an unrelated standalone flight search calendar', () => {
   fixture.step = 0;
   fixture.firstDetail = true;
@@ -724,6 +776,9 @@ it.each([false, true])(
     fixture.step = 0;
     try {
       const html = renderToStaticMarkup(<SalesContractForm />);
+      expect(html).toMatch(
+        /تور انتخاب‌شده.*هتل انتخاب‌شده.*Synthetic Hotel.*حذف تور/,
+      );
       expect(html.match(/هتل و ترکیب هر اتاق/g)).toHaveLength(1);
       expect(html).toContain('تعداد اتاق');
       expect(html).not.toContain('کل اتاق‌های درخواستی');
