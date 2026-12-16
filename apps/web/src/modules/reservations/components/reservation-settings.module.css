@@ -134,11 +134,21 @@
 }
 
 .amountCard {
-  background: linear-gradient(140deg, var(--surface), var(--secondary));
+  min-width: 0;
+  background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
-  padding: 20px;
-  gap: 16px;
+  padding: 12px;
+  gap: 10px;
   box-shadow: 0 3px 12px #143e6b08;
+}
+.quoteBlock {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.quoteBlock + .quoteBlock {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
 }
 .amountCard h4 {
   font-size: 16px;

@@ -1,6 +1,6 @@
 import type { ReservationFormIntake } from '../model/reservation-form';
 import { supplierPriceTableData } from '../model/supplier-form-prices';
-import { supplierRoomPriceWidths } from '../model/supplier-form-layout';
+import { supplierPriceWidths } from '../model/supplier-form-layout';
 import styles from './reservation-form-sheet.module.css';
 export function SupplierPriceTable({
   intake,
@@ -8,6 +8,7 @@ export function SupplierPriceTable({
   intake: ReservationFormIntake;
 }) {
   const data = supplierPriceTableData(intake);
+  const widths = supplierPriceWidths(data.headers.length);
   return (
     <>
       <div className={styles.heading}>
@@ -16,9 +17,9 @@ export function SupplierPriceTable({
         <span>Supplier quotation</span>
       </div>
       <table className={styles.table}>
-        {data.headers.length === supplierRoomPriceWidths.length && (
+        {widths.length > 0 && (
           <colgroup>
-            {supplierRoomPriceWidths.map((width, i) => (
+            {widths.map((width, i) => (
               <col key={i} style={{ width: `${width}%` }} />
             ))}
           </colgroup>

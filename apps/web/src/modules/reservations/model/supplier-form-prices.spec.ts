@@ -209,3 +209,24 @@ it('saves the price-table amounts without overwriting saved hotel, passenger or 
   expect(supplierPriceTableData(intake).values).toContain('123.50 EUR');
   expect(saved.supplierFormPrices).not.toEqual(draft.supplierFormPrices);
 });
+
+it('allows a hotel-only quote with the auto-filled transfer currency while preserving explicit zero', () => {
+  const draft = defaultVoucherSettings(fixture(), {});
+  draft.hotelRoomPrices = {
+    currencyCode: 'USD',
+    rooms: [{ roomOrdinal: 1, baseAmount: '150', mode: 'TOTAL', nights: 4 }],
+  };
+  draft.supplierFormPrices = {
+    transferPp: { currencyCode: 'USD', amount: '' },
+  };
+  expect(normalizeSupplierDraftPrices(draft, [{ code: 'USD' }])).toEqual({});
+  expect(() =>
+    normalizeSupplierDraftPrices({ ...draft, hotelTransferSeparate: true }, [
+      { code: 'USD' },
+    ]),
+  ).toThrow();
+  draft.supplierFormPrices.transferPp!.amount = '0';
+  expect(normalizeSupplierDraftPrices(draft, [{ code: 'USD' }])).toEqual(
+    draft.supplierFormPrices,
+  );
+});
