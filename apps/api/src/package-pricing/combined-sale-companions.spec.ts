@@ -82,6 +82,19 @@ it('adds the published no-bed and configured infant amounts once across the enti
   const rows = [double, localBed, noBed];
   const before = JSON.stringify(rows);
   const added = combinedSaleCompanions(rows, fields);
+  const infants = added.filter((row) => {
+    const room = packageRoomIdentity(row.roomCode)!;
+    return (
+      room.adults === 2 &&
+      room.childAges.length === 1 &&
+      room.childAges[0]!.maxExclusive <= 2
+    );
+  });
+  expect(infants).toHaveLength(1);
+  expect(infants[0]!.prices).toEqual([
+    { currencyCode: 'IRR', amount: '1850000' },
+    { currencyCode: 'USD', amount: '443.10' },
+  ]);
   const mixed = added.find(
     (row) => packageRoomIdentity(row.roomCode)?.childAges.length === 3,
   )!;

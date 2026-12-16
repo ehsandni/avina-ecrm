@@ -127,6 +127,7 @@ export function combinedSaleCompanions(
       const shape = packageRoomIdentity(room.roomCode)!;
       if (
         shape.adults < 2 ||
+        (shape.adults === 2 && !shape.childAges.length) ||
         shape.childAges.some((age) => age.maxExclusive <= 2)
       )
         continue;
