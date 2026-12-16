@@ -409,7 +409,7 @@ export function ReservationSettingsForm({
     )
       return;
     try {
-      if (draft.hotelTransferCounts)
+      if (reservationHasTransfer(intake.snapshot) && draft.hotelTransferCounts)
         assertReservationTransferCounts(
           draft.hotelTransferCounts,
           reservationTransferPassengerLimit(intake.snapshot),
@@ -847,6 +847,9 @@ export function ReservationSettingsForm({
                       quotation.intake.snapshot,
                     )}
                     requestId={quotation.intake.id}
+                    hasTransfer={reservationHasTransfer(
+                      quotation.intake.snapshot,
+                    )}
                     canSplitTransfers={
                       (quotation.intake.hotelStayOrdinal ?? 1) > 1 ||
                       quotation.intake.snapshot.serviceSelections.filter(
