@@ -1,3 +1,7 @@
+## Combined contract hotel names (PC-A, 2026-12-16)
+
+Sales now accepts the current primary or English hotel name and the exact name at the corresponding stop of a server-validated publication. Creation and amendments keep the submitted snapshot. City, availability for sale, room links and pricing checks remain in place. The regression test reproduced the old failure in an isolated copy of the running release. The corrected local sales and pricing suites passed 87 tests.
+
 ## Package banner previews (PC-A, 2026-12-16)
 
 The four paired routes now preview either agency independently. The separate PNG button exports the selected preview with its edits. Matching Iran Airtour flights use the logo in the artwork. Jahan service text has more room, and the Kuala Lumpur–Singapore poster keeps its contact details while dropping 27 pixels of empty footer space.

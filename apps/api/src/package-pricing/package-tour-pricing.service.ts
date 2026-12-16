@@ -175,8 +175,9 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
     branchId: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
-    onPassengerFares?: (
+    onValidatedSale?: (
       fares: ReturnType<typeof contractPassengerFares>,
+      stays: PackagePublishedSaleV1['stays'],
     ) => void,
   ) {
     if (input.services.some((s) => s.metadata?.packagePublishedSale))
@@ -185,7 +186,7 @@ export class PackageTourPricingService {
         actor,
         branchId,
         frozenPackageSales,
-        onPassengerFares,
+        onValidatedSale,
       );
     const tourId = input.services.find(
       (s) => typeof s.metadata?.tourDepartureId === 'string',
@@ -203,8 +204,9 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
     branchId?: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
-    onPassengerFares?: (
+    onValidatedSale?: (
       fares: ReturnType<typeof contractPassengerFares>,
+      stays: PackagePublishedSaleV1['stays'],
     ) => void,
   ) {
     const values = input.services
@@ -315,12 +317,13 @@ export class PackageTourPricingService {
       });
     }
     this.validateContractAmounts(input, quote.prices);
-    onPassengerFares?.(
+    onValidatedSale?.(
       contractPassengerFares(
         input,
         selected as PackagePublishedSaleV1[],
         catalog.data,
       ),
+      selected[0]?.stays,
     );
     return hotel.hotelId;
   }

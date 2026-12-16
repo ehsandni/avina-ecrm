@@ -1,3 +1,7 @@
+## COMBINED-CONTRACT-HOTEL-1216 / PC-A
+
+Implemented Sales composite stay validation, Package Pricing validation handoff, localized errors and regression tests on codex/pc-a-combined-contract-hotel-1216. User requests develop merge and production release. No migration or dependency changes.
+
 ## POSTER-BRAND-PREVIEWS-1216 / PC-A
 
 Completed on codex/pc-a-poster-brand-previews for package-generator paired preview and PNG actions, logo and Jahan layout, web iframe cache key, related catalog strings, tests and status notes. User requests merge into develop.
