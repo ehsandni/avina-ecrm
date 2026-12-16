@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { finalizedHotels } from './sales-finalized-hotels';
 import {
   isContractVisaCount,
@@ -633,10 +634,12 @@ export class SalesService {
   private async assertAdditionalHotelStays(
     input: SalesContractCreateRequest,
     existing?: SalesContractDetail['hotelSelection'],
+    validatedPublishedHotelId?: string,
   ) {
     const hotel = input.hotelSelection;
     if (!hotel?.additionalStays?.length) return;
     if (
+      validatedPublishedHotelId !== hotel.hotelId &&
       input.services.some(
         (service) =>
           service.metadata?.packagePublishedSale ||
@@ -1539,7 +1542,11 @@ export class SalesService {
       publishedFares && JSON.stringify(publishedFares),
     );
     await this.assertTour(input, branchId, validatedPublishedHotelId);
-    await this.assertAdditionalHotelStays(input);
+    await this.assertAdditionalHotelStays(
+      input,
+      undefined,
+      validatedPublishedHotelId,
+    );
     await this.assertHotelRoomCapacity(input, branchId);
     const customer = await this.customers.resolveSnapshot(
       input.customerId,
@@ -1879,6 +1886,10 @@ export class SalesService {
         )?.tourDepartureId ===
           input.services.find((s) => s.metadata?.tourDepartureId)?.metadata
             ?.tourDepartureId &&
+        isDeepStrictEqual(
+          previousJourneyContract.hotelSelection?.additionalStays ?? [],
+          nextHotel.additionalStays ?? [],
+        ) &&
         oldHotel.hotelId === nextHotel.hotelId &&
         oldHotel.checkInDate.toISOString().slice(0, 10) ===
           nextHotel.checkInDate &&
@@ -1930,6 +1941,7 @@ export class SalesService {
     await this.assertAdditionalHotelStays(
       input,
       presentSalesContract(row, undefined, this.buyerCrypto).hotelSelection,
+      validatedPublishedHotelId,
     );
     await this.assertHotelRoomCapacity(input, row.branchId);
     for (const passenger of row.passengers) {

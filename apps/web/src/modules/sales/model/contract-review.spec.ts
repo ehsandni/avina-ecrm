@@ -312,5 +312,5 @@ it('prints the published double and child fares by name before saving a combined
   expect(html).toContain('<bdi>640</bdi>');
   expect(html).toContain('<bdi>کوالالامپور</bdi></td><td>3</td><td>BB</td>');
   expect(html).toContain('<bdi>پنانگ</bdi></td><td>4</td><td>RO</td>');
-  expect(html).toContain('خدمات: هتل، ویزا (تعداد متقاضیان ویزا 3 نفر)</div>');
+  expect(html).toContain('خدمات: هتل، ویزا (3 متقاضی)</div>');
 });

@@ -1076,7 +1076,7 @@ it('prints the visa applicant count in the saved contract', () => {
   );
   const html = contractPrintHtml(output, printReferences);
   expect(html).toMatch(
-    /<div class="wide">خدمات: [^<]+ویزا \(تعداد متقاضیان ویزا 2 نفر\)[^<]*<\/div>/,
+    /<div class="wide">خدمات: [^<]+ویزا \(2 متقاضی\)[^<]*<\/div>/,
   );
-  expect(html.match(/تعداد متقاضیان ویزا/g)).toHaveLength(1);
+  expect(html.match(/2 متقاضی/g)).toHaveLength(1);
 });

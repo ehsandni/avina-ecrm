@@ -259,7 +259,13 @@ export class PackageTourPricingService {
     )
       throw new BadRequestException('قیمت فروش معتبر نیست.');
     for (const [roomIndex, price] of selected.entries()) {
-      if (!price?.stays) continue;
+      if (!price?.stays) {
+        if (hotel.additionalStays?.length)
+          throw new BadRequestException(
+            'اقامت اضافه در پکیج منتشرشده وجود ندارد.',
+          );
+        continue;
+      }
       const actual = [
         {
           hotelId: hotel.hotelId,

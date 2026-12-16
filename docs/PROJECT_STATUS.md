@@ -11599,6 +11599,8 @@ PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, up
 
 The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.
 
+PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
+
 ## Sales contract print details (PC-A, 2026-12-16)
 
 The Sales review and contract document show visa applicant counts on the services line, resolve hotel details per stay, use published rates for named passengers, and show recorded contract-level package commission in the financial summary.

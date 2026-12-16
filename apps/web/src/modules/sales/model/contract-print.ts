@@ -540,7 +540,7 @@ export function contractPrintHtml(
   )?.metadata?.applicantCount;
   const serviceLabels = c.services.map((service) =>
     service === 'VISA' && typeof visaCount === 'number'
-      ? `ویزا (تعداد متقاضیان ویزا ${visaCount} نفر)`
+      ? kind(service) + ' (' + [visaCount, 'متقاضی'].join(' ') + ')'
       : kind(service),
   );
   const serviceRows = c.passengersDetail

@@ -6,6 +6,7 @@ import {
   salesFlightSelection,
   salesHotelGuestIds,
   salesInternationalTravel,
+  salesVisaApplicantCount,
 } from '../model/sales-form';
 
 const labels: Record<string, string> = {
@@ -126,6 +127,12 @@ export function ContractServiceSummary({
                 `${state.tour?.package.name ?? 'تور انتخاب‌شده'} · ${date(state.tour?.startsOn)} تا ${date(state.tour?.endsOn)}`
               ) : (
                 <>
+                  {kind === 'VISA' && (
+                    <p>
+                      <span>تعداد متقاضیان ویزا</span>:{' '}
+                      {salesVisaApplicantCount(state)} نفر
+                    </p>
+                  )}
                   {state.serviceDetails?.[kind]?.date
                     ? date(state.serviceDetails[kind]!.date)
                     : 'انتخاب‌شده در قرارداد'}{' '}
