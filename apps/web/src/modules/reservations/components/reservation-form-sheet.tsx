@@ -484,7 +484,10 @@ export function ReservationFormSheet({
                       </table>
                       {!voucher &&
                         sharedHotelSupplierScopes(intake).length > 1 && (
-                          <SupplierPriceTable intake={hotelIntake} number={number('06')} />
+                          <SupplierPriceTable
+                            intake={hotelIntake}
+                            number={number('06')}
+                          />
                         )}
                     </div>
                   );
