@@ -2,6 +2,10 @@
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.
 
+## JAHAN-KUALA-HOTEL-TABLE-1217 / PC-A
+
+Completed on codex/pc-a-jahan-kuala-hotel-table-1217 from be6cdfaec, synchronized with e4bb00e64. Scope covers paired Jahan Bastan hotel and star rows in the Web package generator, Langkawi routing, iframe asset versions, focused tests and status notes. User requests merge into develop. No API, schema or dependency changes.
+
 ## RESERVATION-LATEST-PDF-1216 / PC-A
 
 Implemented on codex/pc-a-reservation-latest-pdf for reservation form saving, latest PDF download, total rate layout, tests and status notes. User requests merge into develop.

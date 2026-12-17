@@ -90,6 +90,7 @@ const bridge = () => {
 it.each([
   ['Singapore', 'سنگاپور', 'kuala-singapore-niyayesh'],
   ['Penang', 'پنانگ', 'kuala-penang-niyayesh'],
+  ['لنکاوی', 'لنکاوی', 'kuala-langkawi-niyayesh'],
 ])(
   'keeps Kuala Lumpur first in the paired poster for %s',
   (city, name, template) => {

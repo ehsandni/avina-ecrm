@@ -16,11 +16,11 @@ export function kualaPairRoute(route: string) {
   const kuala = route.search(/کوالا|kuala/i);
   const singapore = route.search(/سنگاپور|singapore/i);
   const penang = route.search(/پنان[گک]|penang/i);
-  const langkawi = route.search(/لن(?:گ|ک)اوی|langkawi/i);
+  const langkawi = route.search(/لن(?:گک?|ک)اوی|langkawi/i);
   const matches = [
     { index: singapore, name: 'سنگاپور', template: 'kuala-singapore-niyayesh' },
     { index: penang, name: 'پنانگ', template: 'kuala-penang-niyayesh' },
-    { index: langkawi, name: 'لنکاوی', template: 'kuala-niyayesh' },
+    { index: langkawi, name: 'لنکاوی', template: 'kuala-langkawi-niyayesh' },
   ].filter(({ index }) => index >= 0);
   const destination = matches[0];
   if (kuala < 0 || matches.length !== 1 || !destination) return null;
