@@ -97,14 +97,16 @@
   const flight = (leg, box, title) => place('poster-flight kuala-flight', box,
     '<strong>' + title + '</strong> <bdi>' + esc(leg.day || '—') +
     '</bdi>' + (leg.grouped ? '' : ' <bdi dir="ltr">' + esc(prettyFa(leg.clock) || '—') + '</bdi>'));
+  const niyayeshFlights = (date, schedule, box) =>
+    place('kuala-flight-panel', box, legs(date, schedule).map((leg, index) =>
+      '<div class="kuala-flight-leg"><strong>' + (index ? 'برگشت' : 'رفت') +
+      '</strong><bdi class="kuala-flight-day">' + esc(leg.day || '—') + '</bdi>' +
+      (leg.clock ? '<bdi class="kuala-flight-clock" dir="ltr">' + esc(prettyFa(leg.clock)) + '</bdi>' : '') +
+      '</div>').join(''));
   niyayesh.footer = (values, date, schedule, data) =>
     place('kuala-airline', nAirline, esc(data.airline || '—')) +
     Object.entries(nMoney).map(([key, box]) => money(values, key, box, ',')).join('') +
-    place('kuala-flight-panel', [22, 1427, 979, 52], legs(date, schedule).map((leg, index) =>
-      '<div class="kuala-flight-leg"><strong>' + (index ? 'برگشت' : 'رفت') +
-      '</strong><bdi class="kuala-flight-day">' + esc(leg.day || '—') + '</bdi>' +
-      (leg.grouped ? '' : '<bdi class="kuala-flight-clock" dir="ltr">' + esc(prettyFa(leg.clock) || '—') + '</bdi>') +
-      '</div>').join(''));
+    niyayeshFlights(date, schedule, [22, 1427, 979, 52]);
 
   jahan.footer = (values, date, schedule) => {
     const [outbound, returning] = legs(date, schedule);
@@ -121,7 +123,7 @@
     label: 'کوالالامپور + سنگاپور · نیایش سیر',
     style: combinedTemplates[0],
     image: 'assets/kuala-singapore-niyayesh-paired-reference.png',
-    width: 1023, height: 1500, rows: 23,
+    width: 1023, height: 1554, artworkHeight: 1500, rows: 23,
     body: [23, 438, 978, 699],
     headerBox: [23, 394, 978, 44],
     titleBox: [237, 177, 530, 96],
@@ -182,9 +184,10 @@
     // Extend the service frame into the unused space above the contact strip.
     'singapore-services-base': [[149, 1280, 900, 74]],
   });
-  combinedNiayesh.footer = (values, _date, _schedule, data) =>
+  combinedNiayesh.footer = (values, date, schedule, data) =>
     place('kuala-airline', cnAirline, esc(data.airline || '—')) +
-    Object.entries(cnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
+    Object.entries(cnMoney).map(([key, box]) => money(values, key, box, ',')).join('') +
+    niyayeshFlights(date, schedule, [22, 1491, 979, 52]);
   combinedJahan.footer = (values) => place('poster-date-fill', combinedJahan.date, '') +
     Object.entries(cjMoney).map(([key, box]) => money(values, key, box)).join('') +
     place('poster-band', cjBand, esc(nightsAndDays($('duration').value)));
@@ -194,7 +197,7 @@
     ...combinedNiayesh, pairedTemplates: penangTemplates, rows: 21,
     title: 'کوالالامپور + پنانگ', label: 'کوالالامپور + پنانگ · نیایش سیر', style: penangTemplates[0],
     image: 'assets/kuala-penang-niyayesh-paired-reference.png',
-    secondDestination: 'پنانگ', body: [24, 438, 977, 650],
+    height: 1500, secondDestination: 'پنانگ', body: [24, 438, 977, 650],
     date: [135, 319, 161, 41], durationBox: [653, 319, 318, 42], servicesBox: [152, 1272, 840, 44],
     columnFonts: { hotelKuala: 14, hotelSingapore: 14, starsPair: 19 },
   };
@@ -224,9 +227,10 @@
     'kuala-money-paper': Object.values(pnMoney),
     'kuala-services-paper': [penangNiayesh.servicesBox],
   });
-  penangNiayesh.footer = (values, _date, _schedule, data) =>
+  penangNiayesh.footer = (values, date, schedule, data) =>
     place('kuala-airline', pnAirline, esc(data.airline || '—')) +
-    Object.entries(pnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
+    Object.entries(pnMoney).map(([key, box]) => money(values, key, box, ',')).join('') +
+    niyayeshFlights(date, schedule, [22, 1435, 979, 52]);
   penangJahan.artworkLayers = ({ title, edits, airlineBox }) => {
     // Remove the complete printed badges, table and ribbon, including their rounded edges.
     // Keep the destination strip and the flight/service panels in their original positions.
