@@ -601,6 +601,11 @@ it('keeps six regular passengers on one supplier form page', () => {
   );
   expect(html.match(/<article class="page"/g)).toHaveLength(1);
   expect(html).toContain('06</td>');
+  const sections = [...html.matchAll(/<div class="heading"><b>(\d+)<\/b>/g)];
+  expect(sections.length).toBeGreaterThan(1);
+  expect(sections.map((section) => section[1])).toEqual(
+    sections.map((_, index) => String(index + 1).padStart(2, '0')),
+  );
   expect(html).toContain('counter(pages)');
   expect(html).not.toContain('<th>LEG</th>');
   expect(html).not.toContain('<span>TOUR LEADER</span>');

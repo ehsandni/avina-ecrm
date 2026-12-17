@@ -4,15 +4,17 @@ import { supplierPriceWidths } from '../model/supplier-form-layout';
 import styles from './reservation-form-sheet.module.css';
 export function SupplierPriceTable({
   intake,
+  number = '06',
 }: {
   intake: ReservationFormIntake;
+  number?: string;
 }) {
   const data = supplierPriceTableData(intake);
   const widths = supplierPriceWidths(data.headers.length);
   return (
     <>
       <div className={styles.heading}>
-        <b>06</b>
+        <b>{number}</b>
         <strong>PRICES</strong>
         <span>Supplier quotation</span>
       </div>
