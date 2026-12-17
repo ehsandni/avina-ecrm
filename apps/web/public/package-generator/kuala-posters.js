@@ -78,8 +78,9 @@
   const jOut = [219, 1175, 304, 57];
   const jBack = [219, 1249, 304, 57];
 
-  niyayesh.artworkLayers = ({ title, edits, airlineBox }) => withPaper(niyayesh, [
+  niyayesh.artworkLayers = ({ title, edits, airlineBox, header }) => withPaper(niyayesh, [
     niyayesh.body,
+    ...(header ? [niyayesh.headerBox] : []),
     ...(title ? [niyayesh.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ], {
     'kuala-top-paper': [niyayesh.date, [185, 353, 106, 5], niyayesh.durationBox, nAirline],
@@ -278,6 +279,10 @@
   const langkawi = { pairedTemplates: langkawiTemplates, title: 'کوالالامپور + لنکاوی', redrawTitle: true };
   window.TEMPLATES[langkawiTemplates[0]] = {
     ...niyayesh, ...langkawi, label: langkawi.title + ' · نیایش سیر',
+    pairRows: true, redrawHeader: true, rows: penangNiayesh.rows,
+    columns: penangNiayesh.columns, referenceColumns: penangNiayesh.referenceColumns,
+    columnFonts: penangNiayesh.columnFonts,
+    columnLabels: { hotelKuala: 'KUALA LUMPUR', hotelSingapore: 'LANGKAWI', starsPair: 'STAR', double: 'DBL', single: 'SNG', child: 'CHD WB', small: 'CHD NB' },
   };
   window.TEMPLATES[langkawiTemplates[1]] = {
     ...penangJahan, ...langkawi, label: langkawi.title + ' · جهان باستان',
