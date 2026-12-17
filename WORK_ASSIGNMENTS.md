@@ -14540,3 +14540,7 @@ Scope: Center hotel check-in and checkout in the shared Sales contract document,
 ## PENANG-POSTER-POLISH-1216 / PC-A
 
 Scope: Kuala Lumpur–Penang Jahan Bastan hotel names and flight details, and Iran Airtour branding on the matching Niayesh Seir poster. User authorizes develop merge.
+
+### KUALA-FLIGHT-BOX-1217 · PC-A
+
+- Scope: Kuala Lumpur Niayesh flight schedule styling and PNG verification.

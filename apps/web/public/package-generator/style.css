@@ -316,4 +316,37 @@
 .package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.hotel,.room,.starRoom) .editable { font-weight: 500; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.room,.starRoom) .editable { text-transform: uppercase; }
 .package-page.kuala-niyayesh .poster-airline-mark img { mix-blend-mode: multiply; }
-.kuala-flight { display: flex; gap: .35em; justify-content: center; align-items: center; background: #fff; white-space: nowrap; font-size: 21px; }
+.kuala-flight { display: flex; gap: .35em; justify-content: center; align-items: center; background: #fff; white-space: nowrap; font-size: 21px; }
+
+.package-page.kuala-niyayesh .kuala-flight-panel {
+  position: absolute;
+  box-sizing: border-box;
+  direction: rtl;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  border: 1px solid #53b9b2;
+  border-radius: 16px;
+  background: #f4fcff;
+  color: #0a2b48;
+  font-size: 19px;
+  line-height: 1.25;
+}
+.kuala-flight-panel .kuala-flight-leg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-inline: 8px;
+  min-width: 0;
+}
+.kuala-flight-panel .kuala-flight-leg + .kuala-flight-leg { border-inline-start: 1px solid #a7d8d6; }
+.kuala-flight-panel strong {
+  padding: 3px 12px;
+  border-radius: 8px;
+  background: #006d68;
+  color: #fff;
+  white-space: nowrap;
+}
+.kuala-flight-panel .kuala-flight-day { text-align: center; }
+.kuala-flight-panel .kuala-flight-clock { font-weight: 800; white-space: nowrap; }

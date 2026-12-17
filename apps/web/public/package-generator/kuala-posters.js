@@ -100,8 +100,11 @@
   niyayesh.footer = (values, date, schedule, data) =>
     place('kuala-airline', nAirline, esc(data.airline || '—')) +
     Object.entries(nMoney).map(([key, box]) => money(values, key, box, ',')).join('') +
-    legs(date, schedule).map((leg, index) =>
-      flight(leg, [25 + index * 493, 1425, 480, 50], index ? 'برگشت' : 'رفت')).join('');
+    place('kuala-flight-panel', [22, 1427, 979, 52], legs(date, schedule).map((leg, index) =>
+      '<div class="kuala-flight-leg"><strong>' + (index ? 'برگشت' : 'رفت') +
+      '</strong><bdi class="kuala-flight-day">' + esc(leg.day || '—') + '</bdi>' +
+      (leg.grouped ? '' : '<bdi class="kuala-flight-clock" dir="ltr">' + esc(prettyFa(leg.clock) || '—') + '</bdi>') +
+      '</div>').join(''));
 
   jahan.footer = (values, date, schedule) => {
     const [outbound, returning] = legs(date, schedule);
