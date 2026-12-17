@@ -7868,5 +7868,13 @@
   "اعلان جست‌وجوی مشتری": "Customer search notification",
   "مشتری پیدا نشد": "Customer not found",
   "مشتری‌ای با این نام ثبت نشده است. نام را بررسی کنید یا مشخصات مشتری جدید را در فرم وارد کنید.": "No customer is registered with this name. Check the name or enter the new customer’s details in the form.",
-  "بستن اعلان": "Dismiss notification"
+  "بستن اعلان": "Dismiss notification",
+  "{count} خدمت انتخاب‌شده": "{count} services selected",
+  "پکیج تور": "Tour package",
+  "پرواز و خدمات یکپارچهٔ پکیج": "Flights and services in one package",
+  "خدمات پکیج خودکار انتخاب می‌شوند. برای انتخاب خدمات مستقل، گزینهٔ تور را بردارید.": "Package services are selected automatically. Deselect Tour to choose individual services.",
+  "تور آماده انتخاب کنید یا خدمات دلخواه را با هم ترکیب کنید.": "Choose a tour package or combine the services you need.",
+  "رفت‌وآمد و اقامت": "Transport and accommodation",
+  "خدمات تکمیلی": "Additional services",
+  "مسیر پرواز": "Flight directions"
 }

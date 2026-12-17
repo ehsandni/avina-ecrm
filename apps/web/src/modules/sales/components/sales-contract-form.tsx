@@ -1,21 +1,15 @@
 'use client';
 import { ContractHotelPicker } from './contract-hotel-picker';
-import serviceStyles from './contract-service-cards.module.css';
+import { ContractServiceSelector } from './contract-service-selector';
+import {
+  clearTourServiceSelection,
+  isTourServiceSelection,
+  toggleContractAdditionalService,
+  toggleContractService,
+} from '../model/contract-service-selection';
 import { withAutomaticReturn } from '../model/automatic-return';
 import { LegacyContractPrices } from './legacy-contract-prices';
-import {
-  Plane,
-  Building2,
-  CarFront,
-  UsersRound,
-  ShieldCheck,
-  MapPinned,
-  Armchair,
-  BusFront,
-  TrainFront,
-  Ellipsis,
-  BookOpen,
-} from 'lucide-react';
+
 import { restoreContractDraft } from '../model/restore-contract-draft';
 import { useAccessActor } from '@/modules/iam/access-context';
 import { contractDraftScope } from '../model/contract-draft-scope';
@@ -145,7 +139,6 @@ import {
   salesSelectedFlightsReady,
   patchContractFlight,
   salesPayload,
-  salesAdditionalServices,
   salesSteps,
   salesFlightSeats,
   salesPassengerAgeLabel,
@@ -164,7 +157,6 @@ import {
   salesHotelValidationError,
   salesDetailSteps,
   withSalesRouteDefaults,
-  toggleSalesDirectionalService,
   type SalesFormState,
 } from '../model/sales-form';
 
@@ -662,27 +654,13 @@ export function SalesContractForm() {
     referenceRefresh.revision,
   ]);
   const toggleService = (kind: SalesServiceKind) => {
-    patchState({
-      ...(kind === 'HOTEL'
-        ? {
-            hotel: {
-              ...state.hotel,
-              rooms: [],
-              roomTypeId: '',
-              guestCustomerIds: undefined,
-            },
-          }
-        : {}),
-      ...(kind === 'VISA' ? { visaApplicantCount: undefined } : {}),
-      serviceKinds: state.serviceKinds.includes(kind)
-        ? state.serviceKinds.filter((item) => item !== kind)
-        : [...state.serviceKinds, kind],
-    });
+    patchState((current) => toggleContractService(current, kind));
   };
   const toggleDirection = (
     kind: 'FLIGHT' | 'TRANSFER',
     direction: 'OUTBOUND' | 'RETURN',
   ) => {
+    if (isTourServiceSelection(state)) return;
     const previous = salesDirections(state, kind);
     const next = previous.includes(direction)
       ? previous.filter((item) => item !== direction)
@@ -1699,236 +1677,16 @@ export function SalesContractForm() {
                   </div>
                 ) : null}
                 {step === 0 ? (
-                  <div className="mt-6 grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-                    <h2
-                      tabIndex={-1}
-                      id="nora-contract-services"
-                      className="text-sm font-bold"
-                    >
-                      خدمات قرارداد
-                    </h2>
-                    {state.tour ? (
-                      <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">
-                        خدمات این قرارداد از پکیج تور انتخاب‌شده می‌آیند و بلیط،
-                        هتل، ترانسفر یا خدمت اضافه به‌صورت جداگانه قابل تغییر
-                        نیست.
-                      </p>
-                    ) : (
-                      <div className={serviceStyles.services}>
-                        <div className="contents">
-                          {(['FLIGHT', 'TRANSFER'] as const).map((kind) => (
-                            <fieldset
-                              key={kind}
-                              className={`${serviceStyles.card} ${serviceStyles.primary} ${serviceStyles.directional} ${serviceStyles[kind.toLowerCase()]} ${state.serviceKinds.includes(kind) ? serviceStyles.selected : ''}`}
-                            >
-                              <label className="flex cursor-pointer items-center justify-between gap-3 font-bold">
-                                <span className={serviceStyles.label}>
-                                  {kind === 'FLIGHT' ? (
-                                    <Plane
-                                      className={serviceStyles.icon}
-                                      aria-hidden="true"
-                                    />
-                                  ) : (
-                                    <CarFront
-                                      className={serviceStyles.icon}
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                  {kind === 'FLIGHT' ? 'بلیط پرواز' : 'ترانسفر'}
-                                </span>
-                                <input
-                                  type="checkbox"
-                                  className="size-5 shrink-0 cursor-pointer accent-primary"
-                                  checked={state.serviceKinds.includes(kind)}
-                                  aria-controls={
-                                    kind === 'FLIGHT'
-                                      ? `sales-directions-${kind}`
-                                      : undefined
-                                  }
-                                  aria-expanded={
-                                    kind === 'FLIGHT'
-                                      ? state.serviceKinds.includes(kind)
-                                      : undefined
-                                  }
-                                  onChange={() =>
-                                    patchState(
-                                      toggleSalesDirectionalService(
-                                        state,
-                                        kind,
-                                      ),
-                                    )
-                                  }
-                                />
-                              </label>
-                              {kind === 'FLIGHT' &&
-                              state.serviceKinds.includes(kind) ? (
-                                <div
-                                  id={`sales-directions-${kind}`}
-                                  className="mt-4 flex flex-wrap gap-2"
-                                >
-                                  {(['OUTBOUND', 'RETURN'] as const).map(
-                                    (direction) => (
-                                      <label
-                                        key={direction}
-                                        className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 ${salesDirections(state, kind).includes(direction) ? 'border-primary bg-primary/10 text-primary' : 'border-border'}`}
-                                      >
-                                        <input
-                                          type="checkbox"
-                                          className="size-5 shrink-0 cursor-pointer accent-primary"
-                                          checked={salesDirections(
-                                            state,
-                                            kind,
-                                          ).includes(direction)}
-                                          onChange={() =>
-                                            toggleDirection(kind, direction)
-                                          }
-                                        />
-                                        {direction === 'OUTBOUND'
-                                          ? 'رفت'
-                                          : 'برگشت'}
-                                      </label>
-                                    ),
-                                  )}
-                                </div>
-                              ) : null}
-                            </fieldset>
-                          ))}
-                        </div>
-                        <div className="contents">
-                          {serviceOptions
-                            .filter(
-                              ([kind]) =>
-                                kind !== 'FLIGHT' &&
-                                kind !== 'TRANSFER' &&
-                                kind !== 'CIP',
-                            )
-                            .map(([kind, label]) => (
-                              <button
-                                className={`${serviceStyles.card} ${serviceStyles[kind.toLowerCase()]} ${kind === 'HOTEL' ? serviceStyles.primary : ''} ${state.serviceKinds.includes(kind) ? serviceStyles.selected : ''}`}
-                                key={kind}
-                                role="checkbox"
-                                aria-checked={state.serviceKinds.includes(kind)}
-                                onClick={() => toggleService(kind)}
-                                disabled={
-                                  state.serviceKinds.includes('FLIGHT') &&
-                                  (kind === 'BUS' || kind === 'TRAIN')
-                                }
-                                type="button"
-                              >
-                                <span className={serviceStyles.label}>
-                                  {(() => {
-                                    const Icon = {
-                                      HOTEL: Building2,
-                                      VISA: BookOpen,
-                                      INSURANCE: ShieldCheck,
-                                      TOUR: MapPinned,
-                                      CIP: Armchair,
-                                      BUS: BusFront,
-                                      TRAIN: TrainFront,
-                                      OTHER: Ellipsis,
-                                      FLIGHT: Plane,
-                                      TRANSFER: CarFront,
-                                    }[kind];
-                                    return (
-                                      <Icon
-                                        className={serviceStyles.icon}
-                                        aria-hidden="true"
-                                      />
-                                    );
-                                  })()}
-                                  {label}
-                                </span>
-                                <span
-                                  className={serviceStyles.check}
-                                  aria-hidden="true"
-                                >
-                                  {state.serviceKinds.includes(kind) ? (
-                                    <Check className="size-4" />
-                                  ) : null}
-                                </span>
-                              </button>
-                            ))}
-                        </div>
-                        {!state.legacyContract &&
-                          (
-                            Object.entries(salesAdditionalServices) as [
-                              keyof typeof salesAdditionalServices,
-                              string,
-                            ][]
-                          ).map(([role, label]) => {
-                            const selected =
-                              state.additionalServices?.includes(role) ?? false;
-                            const Icon =
-                              role === 'CITY_TOUR' ? MapPinned : UsersRound;
-                            return (
-                              <button
-                                key={role}
-                                type="button"
-                                role="checkbox"
-                                aria-checked={selected}
-                                className={`${serviceStyles.card} ${role === 'CITY_TOUR' ? serviceStyles.cityTour : serviceStyles.tourGuide} ${selected ? serviceStyles.selected : ''}`}
-                                onClick={() =>
-                                  patchState((current) => ({
-                                    additionalServices:
-                                      current.additionalServices?.includes(role)
-                                        ? current.additionalServices.filter(
-                                            (item) => item !== role,
-                                          )
-                                        : [
-                                            ...(current.additionalServices ??
-                                              []),
-                                            role,
-                                          ],
-                                  }))
-                                }
-                              >
-                                <span className={serviceStyles.label}>
-                                  <Icon
-                                    className={serviceStyles.icon}
-                                    aria-hidden="true"
-                                  />
-                                  {label}
-                                </span>
-                                <span
-                                  className={serviceStyles.check}
-                                  aria-hidden="true"
-                                >
-                                  {selected ? (
-                                    <Check className="size-4" />
-                                  ) : null}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        <div
-                          className={serviceStyles.summary}
-                          aria-live="polite"
-                        >
-                          <Check
-                            className="size-5 shrink-0 text-primary"
-                            aria-hidden="true"
-                          />
-                          <span className="font-bold">
-                            {state.serviceKinds.length +
-                              (state.additionalServices?.length ?? 0)}
-                          </span>
-                          <span>
-                            {serviceOptions
-                              .filter(([kind]) =>
-                                state.serviceKinds.includes(kind),
-                              )
-                              .map(([, label]) => label)
-                              .concat(
-                                (state.additionalServices ?? []).map(
-                                  (role) => salesAdditionalServices[role],
-                                ),
-                              )
-                              .join(' · ')}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <ContractServiceSelector
+                    state={state}
+                    onToggle={toggleService}
+                    onToggleAdditional={(role) =>
+                      patchState((current) =>
+                        toggleContractAdditionalService(current, role),
+                      )
+                    }
+                    onToggleDirection={toggleDirection}
+                  />
                 ) : null}
                 {step === 0 &&
                   (state.tour || state.serviceKinds.includes('TOUR')) && (
@@ -2224,19 +1982,9 @@ export function SalesContractForm() {
                                 variant="outline"
                                 className="shrink-0"
                                 onClick={() =>
-                                  patchState({
-                                    tour: undefined,
-                                    serviceKinds: [],
-                                    serviceDirections: {},
-                                    outboundOffer: undefined,
-                                    returnOffer: undefined,
-                                    contractFlights: {},
-                                    ticket: {
-                                      ...state.ticket,
-                                      outboundOfferId: '',
-                                      returnOfferId: '',
-                                    },
-                                  })
+                                  patchState((current) =>
+                                    clearTourServiceSelection(current),
+                                  )
                                 }
                               >
                                 حذف تور

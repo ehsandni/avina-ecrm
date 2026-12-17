@@ -564,11 +564,13 @@ it('keeps only the service toggle in the transfer card and moves leg choices to 
   try {
     const html = renderToStaticMarkup(<SalesContractForm />);
     const card =
-      [...html.matchAll(/<fieldset[^>]*>[\s\S]*?<\/fieldset>/g)].find((m) =>
-        m[0].includes('ترانسفر'),
+      [...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)].find((m) =>
+        m[0].includes('aria-label="ترانسفر"'),
       )?.[0] ?? '';
     expect(card).toContain('ترانسفر');
-    expect(card.match(/<input/g)).toHaveLength(1);
+    expect(card).toContain('role="checkbox"');
+    expect(card).toContain('aria-checked="true"');
+    expect(card).not.toContain('<input');
     expect(card).not.toContain('تعداد مسافران ترانسفر');
     expect(card).not.toContain('sales-directions-TRANSFER');
     expect(html).toContain('ترانسفر رفت');

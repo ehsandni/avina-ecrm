@@ -1,3 +1,8 @@
+## Contract services local preview (PC-C, 2026-12-17)
+
+The contract service selector stays visible after selecting a tour departure. Its compact choices group transport/stays and extras. Tour immediately disables all ten independent choices and remains removable. Exiting a tour clears package provenance and dependent quotes while retaining buyer and passenger identity. The old Remove Tour action shares the reset.
+
+58 related tests, scoped lint, Web typecheck and production Web build pass. Authenticated desktop and 390 px mobile checks passed using a synthetic local tour, including changing services after entry. The broad English coverage check still reports 31 pre-existing Finance/banner labels; the affected source trees match develop. See [CONTRACT-SERVICES-UX-1217](tasks/CONTRACT-SERVICES-UX-1217.md) for references and acceptance. Available on port 3277 for local owner review.
 ## Contract customer search preview (PC-C, 2026-12-17)
 
 Latest develop e4bb00e64 runs in the isolated local preview on port 3277. The
