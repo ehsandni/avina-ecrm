@@ -14552,3 +14552,7 @@ Scope: Kuala Lumpur–Penang Jahan Bastan hotel names and flight details, and Ir
 ### KUALA-FLIGHT-BOX-1217 · PC-A
 
 - Scope: Kuala Lumpur Niayesh flight schedule styling and PNG verification.
+
+### SHARED-BROKER-PDF-1217 · PC-A
+
+- Scope: Shared supplier label restoration for reservation PDF and barcode, and quotation save.
