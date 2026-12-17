@@ -11629,6 +11629,10 @@ Package pricing cards are ordered by per-person double-room hotel purchase price
 
 Changing a purchase currency preserves entered amounts and the per-person or legacy total entry mode.
 
+## Room type for later contract stays (PC-A, 2026-12-17)
+
+The later-stay room picker is available after selecting its hotel. The choice carries into the first room when the guest composition is set.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.
