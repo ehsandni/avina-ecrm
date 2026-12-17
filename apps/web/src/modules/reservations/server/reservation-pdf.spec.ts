@@ -1166,7 +1166,9 @@ it('uses the saved shared broker ID when its name is missing in PDF and barcode 
   const shared = structuredClone(intake);
   shared.snapshot = {
     ...shared.snapshot,
-    serviceSelections: [{ kind: 'TRANSFER' }],
+    serviceSelections: [
+      { kind: 'TRANSFER', clientKey: 'transfer-1', titleSnapshot: 'Transfer' },
+    ],
   };
   shared.workflow.supplierFormSettings!.sharedHotelBroker = true;
   shared.workflow.supplierFormSettings!.text.broker = '';
