@@ -129,6 +129,7 @@ export function replaceAmendmentFlight(
           'flightCarrierName',
           'flightNumber',
           'flightCabinClass',
+          'flightBaggageKg',
           'flightOriginAirportV1',
           'flightDestinationAirportV1',
         ].includes(key),
@@ -189,6 +190,7 @@ export function manualAmendmentFlights(
         ...(f.destinationAirport
           ? { destinationAirport: f.destinationAirport }
           : {}),
+        ...(f.baggageKg ? { baggageKg: f.baggageKg } : {}),
         cabinClassCode:
           f.cabinClassCode as ContractFlightDraft['cabinClassCode'],
       },
@@ -383,6 +385,7 @@ export function applyManualAmendmentFlights(
                   carrierNameSnapshot: f.carrierName,
                   serviceNumberSnapshot: f.serviceNumber,
                   cabinClassCode: f.cabinClassCode,
+                  ...(f.baggageKg ? { baggageKg: f.baggageKg } : {}),
                   ...(f.originAirport
                     ? { originAirport: f.originAirport }
                     : {}),

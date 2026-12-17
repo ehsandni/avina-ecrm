@@ -440,6 +440,7 @@
   "محدوده اسناد": "Journal scope",
   "مسیر گزارش": "Report path",
   "نمایش مانده در خط": "Show running balance",
+  "بار مجاز باید بین ۰ تا ۹۹۹۹ کیلوگرم و حداکثر با دو رقم اعشار باشد.": "Baggage allowance must be between 0 and 9999 kg with up to two decimal places.",
   "اطلاعات رویداد با دریافت قطعی درگاه مطابقت ندارد.": "The event details do not match the confirmed gateway receipt.",
   "· جهان باستان": "· Jahan Bastan",
   "· حسابی با این انتخاب وجود ندارد.": "· No accounts match this selection.",

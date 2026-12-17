@@ -1,4 +1,6 @@
 'use client';
+import { latinDigits } from '@/i18n/translate';
+import { validFlightBaggageKg } from '@nora/contracts';
 import type { MasterDataRecord } from '@nora/contracts';
 import { SearchCombobox } from '@/components/ui/search-combobox';
 import { Button } from '@/components/ui/button';
@@ -203,6 +205,27 @@ export function ContractFlightEditor({
             value={value.destinationAirport}
             onChange={(destinationAirport) => patch({ destinationAirport })}
           />
+        </FormField>
+        <FormField label="بار مجاز (کیلوگرم)">
+          <Input
+            inputMode="decimal"
+            dir="ltr"
+            aria-invalid={Boolean(
+              value.baggageKg && !validFlightBaggageKg(value.baggageKg),
+            )}
+            aria-label="بار مجاز (کیلوگرم)"
+            value={value.baggageKg ?? ''}
+            onChange={(e) =>
+              patch({
+                baggageKg: latinDigits(e.target.value.trim()).replace('٫', '.'),
+              })
+            }
+          />
+          {value.baggageKg && !validFlightBaggageKg(value.baggageKg) && (
+            <span role="alert" className="text-sm text-destructive">
+              بار مجاز باید بین ۰ تا ۹۹۹۹ کیلوگرم و حداکثر با دو رقم اعشار باشد.
+            </span>
+          )}
         </FormField>
       </div>
       <Button

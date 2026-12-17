@@ -56,6 +56,7 @@ export function reservationTickets(
             ticket.offerId,
           ),
           contractOnly: ticket.source === 'CONTRACT_ONLY',
+          ...(ticket.baggageKg ? { baggageKg: ticket.baggageKg } : {}),
           ...(ticket.originAirport
             ? { originAirport: ticket.originAirport }
             : {}),
