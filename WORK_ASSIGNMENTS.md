@@ -1,3 +1,9 @@
+## CONTRACT-ROUTE-ARROW-1217 / PC-C — LOCAL PREVIEW
+
+Reserve the journey route endpoint alignment and requested inline multi-currency amount presentation in contract-form-design.module.css, contract-journey-summary.tsx, its existing regression test and own status notes. Center the arrow horizontally between city names and vertically on their row for outbound/return, preserving current data and local review. No API, dependency, migration or release. Develop fetched at 1610b1663; retain the reviewed local changes.
+
+Completed for local review. Outbound/return arrows share the city-name row and the exact midpoint. Contract totals display grouped amounts and currency symbols inline with plus separators; values are unchanged. Five summary regressions, scoped lint, Web build/typecheck and authenticated desktop/mobile checks pass. No release.
+
 ## CONTRACT-SERVICE-DETAILS-1217 / PC-C — LOCAL OWNER REVIEW
 
 Reserve the contract form's conditional service-detail layout, scoped detail panel styles, ServiceParties presentation split (optional, backward compatible), existing flight/hotel/insurance/tour presentation hooks where needed, read-only journey route, the acquaintance placeholder and desktop-only progress text alignment. Preserve the prior accepted local preview, all service selections, validation, pricing, APIs and user-entered drafts. Research public travel references, group each selected service's related fields, and test desktop/mobile locally on 3277. No production release, dependencies, shared API, schema or migration changes. Develop fetched at a871c0f89; continue the owner-reviewed local branch based on merged 2612cdc1e. No active ownership collision in these files.

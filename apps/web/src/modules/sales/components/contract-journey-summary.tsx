@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useDisplayLanguage, useUiTranslation } from '@/i18n/locale-context';
 import { Button } from '@/components/ui/button';
+import { formatSalesMoney } from '@/components/ui/money-input';
 import { currencySymbol } from '@/lib/currency-symbol';
 import {
   salesAdditionalServices,
@@ -70,6 +71,8 @@ export function ContractJourneySummary({
   const date = state.serviceKinds.length
     ? state.tour?.startsOn || salesTravelDate(state)
     : '';
+  const prices =
+    state.contractPrices?.filter((price) => price.amount.trim()) ?? [];
   const body = (
     <>
       <div className={styles.journeyRoute}>
@@ -134,15 +137,21 @@ export function ContractJourneySummary({
       </div>
       <div className={styles.summaryPrice}>
         <h3>مبالغ قرارداد</h3>
-        {state.contractPrices?.some((price) => price.amount.trim()) ? (
-          state.contractPrices
-            .filter((price) => price.amount.trim())
-            .map((price, index) => (
-              <p key={index}>
-                <bdi>{price.amount}</bdi>
-                <span>{currencySymbol(price.currencyCode)}</span>
-              </p>
-            ))
+        {prices.length ? (
+          <p className={styles.summaryAmounts} dir="ltr">
+            {prices.map((price, index) => (
+              <span className={styles.priceTerm} key={index}>
+                {index > 0 ? <span className={styles.pricePlus}>+</span> : null}
+                <bdi>{formatSalesMoney(price.amount)}</bdi>
+                <span
+                  className={styles.priceCurrency}
+                  title={price.currencyCode}
+                >
+                  {currencySymbol(price.currencyCode)}
+                </span>
+              </span>
+            ))}
+          </p>
         ) : (
           <p className={styles.pricePending}>
             در مرحلهٔ قیمت و پرداخت تکمیل می‌شود.

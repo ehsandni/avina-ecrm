@@ -55,11 +55,16 @@ it('displays each entered currency separately and never submits or requests data
     const html = render({
       ...emptySalesForm,
       contractPrices: [
+        { amount: '1000000', currencyCode: 'IRR' },
         { amount: '125.50', currencyCode: 'USD' },
         { amount: '75', currencyCode: 'EUR' },
         { amount: '', currencyCode: 'IRR' },
       ],
     });
+    expect(html).toContain('<bdi>1,000,000</bdi>');
+    expect(html).toContain('title="IRR">﷼</span>');
+    expect(html).toContain('title="USD">$</span>');
+    expect(html.match(/>\+<\/span>/g)).toHaveLength(4);
     expect(html).toContain('<bdi>125.50</bdi>');
     expect(html).toContain('<bdi>75</bdi>');
     expect(html).not.toContain('200.5');
