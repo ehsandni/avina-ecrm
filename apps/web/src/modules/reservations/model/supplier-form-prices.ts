@@ -22,7 +22,10 @@ export function supplierTransferCounts(intake: ReservationFormIntake) {
     return { outbound: 0, returning: 0 };
   return reservationTransferCounts(intake, supplierFormData(intake).passengers);
 }
-export function supplierPriceTableData(intake: ReservationFormIntake) {
+export function supplierPriceTableData(
+  intake: ReservationFormIntake,
+  layout: 'default' | 'expanded' = 'default',
+) {
   if (intake.supplierDocumentKind && intake.supplierDocumentKind !== 'HOTEL') {
     const settings = intake.workflow.supplierFormSettings;
     const price = settings?.supplierFormPrices?.transferPp;
@@ -91,6 +94,7 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
       /* Never guess invalid stay length. */
     }
     const isTotal = quotation.rooms[0]?.mode === 'TOTAL';
+    const compact = isTotal && layout === 'default';
     const rows = quotation.rooms.map((price) => {
       let amount = '-';
       try {
@@ -104,12 +108,14 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
         String(price.roomOrdinal),
         settings.rooms?.find((room) => room.ordinal === price.roomOrdinal)
           ?.roomTypeNameSnapshot ?? '-',
-        ...(isTotal
+        ...(compact
           ? []
-          : [
-              price.baseAmount + ' ' + quotation.currencyCode,
-              price.factor ?? '-',
-            ]),
+          : isTotal
+            ? ['', '']
+            : [
+                price.baseAmount + ' ' + quotation.currencyCode,
+                price.factor ?? '-',
+              ]),
         String((price.nights ?? nights) || '-'),
         amount + ' ' + quotation.currencyCode,
       ];
@@ -148,13 +154,13 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
           transferCounts.outbound +
           ' / DEPARTURE: ' +
           transferCounts.returning +
-          (isTotal ? ' · ' + transferRate + ' × ' + count : ''),
-        ...(isTotal ? [] : [transferRate, String(count)]),
+          (compact ? ' · ' + transferRate + ' × ' + count : ''),
+        ...(compact ? [] : [transferRate, String(count)]),
         '-',
         trf ? total + ' ' + trf.currencyCode : '-',
       ]);
     }
-    if (isTotal)
+    if (compact)
       return {
         headers: includesTransfer
           ? ['ROOM / SERVICE', 'DETAILS', 'NIGHTS', 'STAY / SERVICE TOTAL']
