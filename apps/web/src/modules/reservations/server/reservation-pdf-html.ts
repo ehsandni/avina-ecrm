@@ -61,8 +61,9 @@ export function reservationPdfHtml(
           : 10,
       )
     : [data.passengers];
+  let sectionNumber = 0;
   const heading = (n: string, title: string, note: string) =>
-    `<div class="heading"><b>${n}</b><strong>${title}</strong><span>${note}</span></div>`;
+    `<div class="heading"><b>${voucher ? n : String(++sectionNumber).padStart(2, '0')}</b><strong>${title}</strong><span>${note}</span></div>`;
   const fields = (items: unknown[][], cls: string) =>
     `<div class="${cls}">${items.map(([k, v]) => `<div${k === 'ROOMS / NIGHTS' ? ' class="roomsNights"' : ''}><span>${escape(k)}</span><b dir="auto">${escape(v)}</b></div>`).join('')}</div>`;
   const table = (
