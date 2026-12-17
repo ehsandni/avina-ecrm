@@ -109,6 +109,55 @@ beforeEach(() => {
   fixture.ages = [];
   fixture.categories = [];
 });
+it('lets the later stay choose its room before guests are assigned', () => {
+  const patch = vi.fn();
+  const draft = {
+    ...state,
+    hotel: {
+      ...state.hotel,
+      additionalStays: [{ ...state.hotel.additionalStays[0]!, rooms: [] }],
+    },
+  };
+  const render = (source: SalesFormState) =>
+    renderToStaticMarkup(
+      <AdditionalHotelStays
+        state={source}
+        patch={patch}
+        hotels={hotels}
+        roomTypes={roomTypes}
+      />,
+    );
+  render(draft);
+  const picker = fixture.choices.find((choice) => choice.label === 'نوع اتاق')!;
+  expect(picker.options.map((room) => room.id)).toEqual(['room-second']);
+  picker.onChange('room-second');
+  const draftHotel = patch.mock.calls[0]![0].hotel as SalesFormState['hotel'];
+  expect(draftHotel.additionalStays?.[0]?.rooms?.[0]?.roomTypeId).toBe(
+    'room-second',
+  );
+
+  fixture.choices = [];
+  render({
+    ...draft,
+    hotel: {
+      ...draftHotel,
+      rooms: [
+        {
+          ordinal: 1,
+          roomTypeId: 'room-first',
+          roomTypeNameSnapshot: 'Single',
+          adults: 1,
+          childAges: [],
+        },
+      ],
+    },
+  });
+  const selected = fixture.choices.find(
+    (choice) => choice.label === 'نوع اتاق',
+  );
+  expect(selected).toMatchObject({ value: 'room-second' });
+});
+
 it('only offers hotels in the selected city without a duplicate guest editor', () => {
   const patch = vi.fn();
   const html = renderToStaticMarkup(

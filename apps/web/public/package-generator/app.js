@@ -450,7 +450,7 @@ async function capturePackage(type, stage, name, scale, publish) {
    }
   }finally{canvas.width=0;canvas.height=0;}
  }
- if(pdf&&publish)await window.PackageDailyPublisher.publish(pdf.output('blob'),name);
+ if(publish)await window.PackageDailyPublisher.publishPages(Object.values(files),name);
  else if(pdf)files[name+'.pdf']=new Uint8Array(pdf.output('arraybuffer'));
  return files;
 }
@@ -466,7 +466,8 @@ async function exportPackage(type,publish=false){
  try{
   await window.PackageEditor?.ready();await document.fonts.ready;
   const files={};
-  const outputName=template?name+'-'+brand:name;
+  const brand=template?.match(/-(niyayesh|jahan)$/)?.[1];
+  const outputName=brand ? name+'-'+brand : name;
   Object.assign(files,await capturePackage(type,stage,outputName,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
@@ -489,5 +490,5 @@ $('downloadUnit').addEventListener('change',()=>{if(state.busy)return;$('unit').
 for(const button of brandButtons)button.addEventListener('click',()=>previewBrand(button.dataset.brand));
 $('png').addEventListener('click',()=>exportPackage('png'));$('pdf').addEventListener('click',()=>exportPackage('pdf'));syncTemplateOptions($('templateCountry').value,$('template').value);drawCards();render();
 
-window.PackageDailyPublisher?.register('png',()=>exportPackage('pdf',true));
+window.PackageDailyPublisher?.register('png',()=>exportPackage('png',true));
 window.PackagePricingBridge?.connect(d=>{const importId=++state.importId;window.PackageAirlineLogo.prepare(d).then(data=>{if(importId!==state.importId)return;applyData(data);window.BannerEditor?.importPricing(data);if(data.saleTableOnly&&!data.tableOutput)void window.PackageGeneratorModeLoader?.showBanner();});},error=>{state.importId++;state.data=null;state.cards={};state.reference=false;render();message(error.message||'فایل قابل خواندن نیست.',true);});

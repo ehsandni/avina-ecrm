@@ -122,8 +122,8 @@ export function GeneratorDailyPackagePublisher({
       await workbenchPersonalApi.publishDailyPackage({
         branchId,
         title: title.trim(),
-        file: new File([pending.blob], 'daily-package.pdf', {
-          type: 'application/pdf',
+        file: new File([pending.blob], 'daily-package.png', {
+          type: 'image/png',
         }),
         signal: AbortSignal.timeout(120_000),
       });

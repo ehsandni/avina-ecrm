@@ -11633,6 +11633,10 @@ Package pricing cards are ordered by per-person double-room hotel purchase price
 
 Changing a purchase currency preserves entered amounts and the per-person or legacy total entry mode.
 
+## Room type for later contract stays (PC-A, 2026-12-17)
+
+The later-stay room picker is available after selecting its hotel. The choice carries into the first room when the guest composition is set.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Package pricing prioritizes the rate that covers more tour nights and prices the selected hotel stay using its actual dates.
@@ -11676,3 +11680,5 @@ Hotel check-in and checkout are centered in the shared Sales contract preview an
 ## Kuala Lumpur–Penang poster polish (PC-A, 2026-12-16)
 
 The Jahan Bastan PNG prints the two hotel names on separate, consistently sized lines and places the date and time together for each flight. The Niayesh Seir poster wraps hotel names by word. Both retain the artwork's Iran Airtour mark when the selected carrier matches.
+
+- KUALA-FLIGHT-BOX-1217: The Kuala Lumpur Niayesh poster groups the outbound and return schedule in one panel.

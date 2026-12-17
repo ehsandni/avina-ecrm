@@ -14497,6 +14497,10 @@ Scope: Sort package rate cards by per-person double-room purchase price within e
 
 Scope: Preserve entered combined hotel rates when changing the currency of a row. Owner authorizes develop merge.
 
+## LATER-STAY-ROOMS-1217 / PC-A
+
+Scope: Allow room type selection for an additional contract stay before the first stay has a guest composition. Owner authorizes develop merge.
+
 ## PACKAGE-STAY-COVERAGE-1214 / PC-A
 
 Scope: rank compatible hotel purchase stays for single-destination package pricing and use the selected hotel dates through publication.
@@ -14544,3 +14548,7 @@ Scope: Center hotel check-in and checkout in the shared Sales contract document,
 ## PENANG-POSTER-POLISH-1216 / PC-A
 
 Scope: Kuala Lumpur–Penang Jahan Bastan hotel names and flight details, and Iran Airtour branding on the matching Niayesh Seir poster. User authorizes develop merge.
+
+### KUALA-FLIGHT-BOX-1217 · PC-A
+
+- Scope: Kuala Lumpur Niayesh flight schedule styling and PNG verification.
