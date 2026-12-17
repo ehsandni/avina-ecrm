@@ -1,3 +1,40 @@
+## Contract route and currency summary preview (PC-C, 2026-12-17)
+
+Centered outbound/return arrows between the city names. The read-only contract summary now shows each amount with its currency symbol, thousands grouping and plus separators on one line when space permits. Decimal strings are preserved. Verified the existing Malaysia demo at desktop 1610x901 and mobile 390x844 with 1,000,000 IRR plus 690.00 USD. Five focused summary tests, scoped lint, Web typecheck and production build pass. Local preview remains on port 3277; no release.
+
+## Contract service details and Malaysia local preview (PC-C, 2026-12-17)
+
+Selected services now group their existing date, count, plan, stay and note fields under named panels. The acquaintance placeholder is short; route direction labels and the desktop-only progress alignment are explicit. Earlier contract preview changes remain available on port 3277.
+
+Recovered the local preview after a power outage by restoring its backup and replacing empty tmpfs database storage with a persistent Docker volume. Imported the owner-requested Malaysia catalog: 48 Kuala Lumpur, 17 Penang and 20 Langkawi hotels, four active tour options and their rates, flight and insurance references. Verified hotel selection, room creation, tour selection and the published double-room total with the local demo. The data survive database restart. Production was read-only. Focused tests, scoped lint, typecheck and final Web build pass, including the corrected overnight-tour summary date. See [CONTRACT-SERVICE-DETAILS-1217](tasks/CONTRACT-SERVICE-DETAILS-1217.md).
+
+## Contract form redesign preview (PC-C, 2026-12-17)
+
+The complete three-stage contract page has a refreshed header, revisitable completed stages, distinct working sections and a read-only trip summary. Desktop keeps the summary beside the form; mobile uses a collapsed disclosure. Visa now uses a passport-cover-style icon. The preceding customer search, service/tour restrictions and independent flight directions remain available.
+
+59 focused tests including English coverage, scoped lint and Web typecheck pass. Authenticated desktop 1610x901 and mobile 390x844 checks pass without page overflow. Production Web build passes. Base develop 2612cdc1e is merged with the earlier local preview. See [CONTRACT-FORM-DESIGN-1217](tasks/CONTRACT-FORM-DESIGN-1217.md). Preview remains on port 3277 for local owner review; no production release.
+
+## Contract services local preview (PC-C, 2026-12-17)
+
+The contract service selector stays visible after selecting a tour departure. Its compact choices group transport/stays and extras. Tour immediately disables all ten independent choices and remains removable. Exiting a tour clears package provenance and dependent quotes while retaining buyer and passenger identity. The old Remove Tour action shares the reset.
+
+58 related tests, scoped lint, Web typecheck and production Web build pass. Authenticated desktop and 390 px mobile checks passed using a synthetic local tour, including changing services after entry. The broad English coverage check still reports 31 pre-existing Finance/banner labels; the affected source trees match develop. See [CONTRACT-SERVICES-UX-1217](tasks/CONTRACT-SERVICES-UX-1217.md) for references and acceptance. Available on port 3277 for local owner review.
+## Contract customer search preview (PC-C, 2026-12-17)
+
+Latest develop e4bb00e64 runs in the isolated local preview on port 3277. The
+customer labels and explicit search action are updated. Results no longer occupy
+input-grid cells. Successful empty searches use a ten-second dismissible notice
+with a circular countdown below the header beside the sidebar. Call Center source
+choices are added through the Master Data owner API, retaining IDs and avoiding a
+duplicate SMS entry. Scope, acceptance and runtime details are recorded in
+[CONTRACT-CUSTOMER-UX-1217](tasks/CONTRACT-CUSTOMER-UX-1217.md).
+
+The user-requested local demo has all 369 permissions. Browser login, Nora's direct
+contract guide and its two links, twelve source choices, fixed search geometry,
+ten-second dismissal, close control and mobile overflow checks passed. Scoped
+lint, Web typecheck, API build and 25 targeted tests passed. Web production build
+is completing. This unit is for local owner review; no production release.
+
 ## FLOATING-BAGGAGE-1217 / PC-A
 
 Optional per-leg baggage in floating flight service metadata, Sales editor, amendments and reservation ticket output. No inventory or schema changes.

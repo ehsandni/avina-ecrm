@@ -1,3 +1,39 @@
+## CONTRACT-RELEASE-1217 / PC-C — ACTIVE
+
+Owner authorizes push, PR2247, CI repair, merge and final develop deployment. Reserve generated Nora workflow/atlas inventory refresh for reviewed contract changes and the existing develop voucher-label change, plus own release notes, additive missing Finance English labels, the saved-room output fixture numbering assertion and Sales reference-refresh locale mock exposed by full CI. Preserve concurrent server overlays via existing three-way release tooling. No new dependency or migration authored.
+
+## CONTRACT-ROUTE-ARROW-1217 / PC-C — LOCAL PREVIEW
+
+Reserve the journey route endpoint alignment and requested inline multi-currency amount presentation in contract-form-design.module.css, contract-journey-summary.tsx, its existing regression test and own status notes. Center the arrow horizontally between city names and vertically on their row for outbound/return, preserving current data and local review. No API, dependency, migration or release. Develop fetched at 1610b1663; retain the reviewed local changes.
+
+Completed for local review. Outbound/return arrows share the city-name row and the exact midpoint. Contract totals display grouped amounts and currency symbols inline with plus separators; values are unchanged. Five summary regressions, scoped lint, Web build/typecheck and authenticated desktop/mobile checks pass. No release.
+
+## CONTRACT-SERVICE-DETAILS-1217 / PC-C — LOCAL OWNER REVIEW
+
+Reserve the contract form's conditional service-detail layout, scoped detail panel styles, ServiceParties presentation split (optional, backward compatible), existing flight/hotel/insurance/tour presentation hooks where needed, read-only journey route, the acquaintance placeholder and desktop-only progress text alignment. Preserve the prior accepted local preview, all service selections, validation, pricing, APIs and user-entered drafts. Research public travel references, group each selected service's related fields, and test desktop/mobile locally on 3277. No production release, dependencies, shared API, schema or migration changes. Develop fetched at a871c0f89; continue the owner-reviewed local branch based on merged 2612cdc1e. No active ownership collision in these files.
+
+Implementation and authenticated desktop/mobile acceptance completed. Malaysia catalog and rates are imported into the isolated persistent preview database after outage recovery. 75 targeted regressions plus one new overnight-date regression, scoped lint, Web typecheck and initial production build pass. Final corrected-date production Web build passes. See docs/tasks/CONTRACT-SERVICE-DETAILS-1217.md. Local review only; no release.
+
+## CONTRACT-FORM-DESIGN-1217 / PC-C — LOCAL OWNER REVIEW
+
+Base develop 2612cdc1e with previous local contract previews retained. Reserve SalesContractForm layout, scoped form design styles and read-only journey summary, SalesPeopleSheet presentation hooks and scoped styles, the visa icon in the service selector, additive English labels, focused UI tests and own status notes. Research travel booking flows and redesign the complete three-stage contract page for authenticated desktop/mobile local review. Preserve all business validation, pricing, permissions, source records and the accepted service selection behavior. No dependencies, migration, production deployment or real contract submission.
+
+Implementation completed for local owner review. Authenticated desktop/mobile checks, 59 focused tests including English coverage, scoped lint, Web typecheck and production Web build pass. See docs/tasks/CONTRACT-FORM-DESIGN-1217.md.
+
+## CONTRACT-FLIGHT-DIRECTIONS-1217 / PC-C — LOCAL PREVIEW
+
+Reserve the contract service selector direction styles for a compact, accessible local-only flight direction control. Preserve independent outbound/return selection and existing workflow.
+
+## CONTRACT-SERVICES-UX-1217 / PC-C — LOCAL OWNER REVIEW
+
+Base develop 58dbec3f9 plus the preceding contract customer preview. Reserve SalesContractForm service selection wiring, the scoped contract service selector and styles, its pure selection model and focused tests, additive English overrides, and own status notes. Keep the service selector visible after tour selection, make tour mutually exclusive with manual services, preserve package provenance and versioned prices, and permit explicit exit from a tour to independent services. Owner requests research-informed desktop/mobile localhost review. No production release, dependencies, API contracts or new migration. Existing develop migrations may run only on the isolated preview database.
+Implementation and authenticated desktop/mobile acceptance completed. 58 targeted tests, scoped lint, typecheck and Web build pass. Global coverage has 31 baseline Finance/banner translation gaps, with those source trees unchanged. See docs/tasks/CONTRACT-SERVICES-UX-1217.md. No production release.
+
+## CONTRACT-CUSTOMER-UX-1217 / PC-C — LOCAL OWNER REVIEW
+
+Base origin/develop e4bb00e64. User assigns the contract customer labels, explicit stable customer search action, non-displacing no-match notification with a ten-second close countdown, and union of existing acquaintance sources without duplicate SMS. Reserve SalesPeopleSheet, SalesPersonSearch, their scoped styles/tests, the Sales acquaintance directory adapter, required reference-source seed/adapter if necessary, additive English overrides, and own status notes. Read Call Center source labels without changing its approved UI. Local authenticated preview only. Preserve existing source IDs, permissions and concurrent work. No dependency, schema, production deployment or real customer writes.
+Local implementation and authenticated desktop/mobile acceptance completed. Full demo access and Nora direct guidance verified. Scoped lint, Web typecheck, API build, Web production build and 25 targeted tests passed. No release. See docs/tasks/CONTRACT-CUSTOMER-UX-1217.md.
+
 ## FLOATING-BAGGAGE-1217 / PC-A
 
 Optional per-leg baggage in floating flight service metadata, Sales editor, amendments and reservation ticket output. No inventory or schema changes.

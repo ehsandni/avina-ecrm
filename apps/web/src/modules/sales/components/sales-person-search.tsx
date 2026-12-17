@@ -5,6 +5,7 @@ import { salesPeopleApi as customersApi } from '@/modules/customers/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { Alert } from '@/components/ui/surfaces';
+import { LoaderCircle, X } from 'lucide-react';
 
 export function salesPersonSearchQuery(
   search: string,
@@ -34,9 +35,11 @@ export function SalesPersonSearch({
   onSelect,
   onCancel,
   query,
+  onEmpty,
 }: {
   purpose: 'customer' | 'passenger';
   query?: string;
+  onEmpty?: () => void;
   selectedIds: readonly string[];
   onSelect: (person: CustomerSummary) => void;
   onCancel: () => void;
@@ -94,6 +97,7 @@ export function SalesPersonSearch({
           setPage(1);
           setSubmitted(query);
           setSearched(true);
+          if (!result.data.length) onEmpty?.();
         })
         .catch((reason) => {
           if (active) {
@@ -111,13 +115,16 @@ export function SalesPersonSearch({
       active = false;
       clearTimeout(timer);
     };
-  }, [query, purpose]);
+  }, [query, purpose, onEmpty]);
   return (
     <section
-      className="grid gap-3 rounded-xl border border-border bg-muted/20 p-3"
+      className="grid gap-3 rounded-xl border border-border bg-surface p-3 shadow-lg"
       aria-label={purpose === 'customer' ? 'جست‌وجوی مشتری' : 'جست‌وجوی مسافر'}
     >
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold">
+          {purpose === 'customer' ? 'مشتریان ثبت‌شده' : 'جست‌وجوی مسافر'}
+        </p>
         {query === undefined ? (
           <Input
             className="min-w-40 flex-1"
@@ -143,14 +150,33 @@ export function SalesPersonSearch({
             جست‌وجو
           </Button>
         ) : null}
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          بستن
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 min-h-11 shrink-0"
+          aria-label="بستن جست‌وجو"
+          onClick={onCancel}
+        >
+          <X aria-hidden="true" className="size-4" />
         </Button>
       </div>
+      {busy || (query !== undefined && query !== submitted) ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 animate-spin motion-reduce:animate-none"
+          />
+          در حال جست‌وجوی مشتری…
+        </p>
+      ) : null}
       {error ? (
         <Alert tone="error" title="جست‌وجو ناموفق بود" description={error} />
       ) : null}
-      {!busy && searched && !error && !items.length ? (
+      {!busy && searched && !error && !items.length && !onEmpty ? (
         <p role="status" className="text-sm text-muted-foreground">
           موردی پیدا نشد؛ می‌توانید فرد جدید ثبت کنید.
         </p>

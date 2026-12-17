@@ -68,7 +68,7 @@ it('prints the edited room composition and child ages from the saved supplier re
   expect(html).toContain('Ratio');
   expect(html).toContain('Transfer P.P');
   expect(html.indexOf('PRICES')).toBeLessThan(html.indexOf('NOTICE'));
-  expect(html).toMatch(/07<\/b><strong>NOTICE/);
+  expect(html).toMatch(/05<\/b><strong>NOTICE/);
   expect(html).not.toContain('HOTEL TOTAL');
   intake.workflow.voucherSettings = settings;
   const voucherHtml = renderToStaticMarkup(

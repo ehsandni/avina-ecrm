@@ -564,11 +564,13 @@ it('keeps only the service toggle in the transfer card and moves leg choices to 
   try {
     const html = renderToStaticMarkup(<SalesContractForm />);
     const card =
-      [...html.matchAll(/<fieldset[^>]*>[\s\S]*?<\/fieldset>/g)].find((m) =>
-        m[0].includes('ترانسفر'),
+      [...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)].find((m) =>
+        m[0].includes('aria-label="ترانسفر"'),
       )?.[0] ?? '';
     expect(card).toContain('ترانسفر');
-    expect(card.match(/<input/g)).toHaveLength(1);
+    expect(card).toContain('role="checkbox"');
+    expect(card).toContain('aria-checked="true"');
+    expect(card).not.toContain('<input');
     expect(card).not.toContain('تعداد مسافران ترانسفر');
     expect(card).not.toContain('sales-directions-TRANSFER');
     expect(html).toContain('ترانسفر رفت');
@@ -645,7 +647,12 @@ it('legacy flow keeps services and age counts but still requires complete travel
     const html = renderToStaticMarkup(<SalesContractForm />);
     expect(html).toContain('قرارداد قدیمی');
     expect(html).toContain('مسیر سفر');
-    expect(html).not.toContain('تاریخ سفر');
+    // The read-only journey summary may show a date; legacy entry still has no generic date input.
+    const entry = html.replace(
+      /<aside[\s\S]*?<\/aside>|<details[\s\S]*?<\/details>/g,
+      '',
+    );
+    expect(entry).not.toContain('تاریخ سفر');
     expect(html).not.toContain('تاریخ شروع سفر');
     expect(html).toContain('تعداد مسافران');
     expect(html).not.toContain('<table');

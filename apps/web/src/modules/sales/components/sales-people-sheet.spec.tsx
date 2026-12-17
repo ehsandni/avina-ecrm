@@ -358,5 +358,7 @@ it('legacy contracts show customer controls without passenger spreadsheet or com
   expect(html).not.toContain('<table');
   expect(html).not.toContain('مشتری طرف حساب همان مسافر اول است');
   expect(html).not.toContain('ردیف مسافر');
-  expect(html).toContain('نام مشتری');
+  expect(html).toContain('نام و نام خانوادگی مشتری');
+  expect(html).toContain('شماره تلفن مشتری');
+  expect(html).toContain('جست‌وجو در مشتریان ثبت‌شده');
 });

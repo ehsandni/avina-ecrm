@@ -1,7 +1,14 @@
 'use client';
 import { PassportScan } from '@/components/passport-scan';
+import { SearchCombobox } from '@/components/ui/search-combobox';
 import peopleStyles from './sales-people-sheet.module.css';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { transferDirectionColumns } from './transfer-direction-columns';
 import { guestStayColumns } from './guest-stay-columns';
 import { usesRoomDrivenGuests } from '../model/contract-guest-stays';
@@ -20,7 +27,7 @@ import {
 } from '@/modules/customers/public/entry';
 import { SalesOrganizationCustomer } from './sales-organization-customer';
 import { SalesPersonSearch } from './sales-person-search';
-import { SalesThemedSelect } from './sales-themed-select';
+import { SalesCustomerNotice } from './sales-customer-notice';
 import { loadSalesAcquaintanceMethods } from '../api/acquaintance-methods';
 import {
   salesPassengerFlightDirections,
@@ -82,6 +89,11 @@ export function SalesPeopleSheet({
   const [calendar, setCalendar] = useState<CustomerCalendarMode>('gregorian');
   const [lookup, setLookup] = useState<string | null>(null);
   const [lookupInRow, setLookupInRow] = useState(false);
+  const [customerNotice, setCustomerNotice] = useState(0);
+  const notifyCustomerNotFound = useCallback(() => {
+    setLookup(null);
+    setCustomerNotice((revision) => revision + 1);
+  }, []);
   const [clearKey, setClearKey] = useState<string | null>(null);
   const [acquaintanceMethods, setAcquaintanceMethods] = useState<
     MasterDataRecord[]
@@ -508,8 +520,15 @@ export function SalesPeopleSheet({
   });
   return (
     <>
+      {customerNotice > 0 ? (
+        <SalesCustomerNotice
+          key={customerNotice}
+          onDismiss={() => setCustomerNotice(0)}
+        />
+      ) : null}
       <section
         className={`${peopleStyles.buyer} mb-5`}
+        id="nora-contract-buyer"
         aria-label="مشخصات مشتری طرف حساب"
       >
         <h3 className="font-bold sm:col-span-2">مشتری و طرف حساب قرارداد</h3>
@@ -620,58 +639,91 @@ export function SalesPeopleSheet({
             مشتری طرف حساب همان مسافر اول است
           </label>
         ) : null}
-        <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
           <FormField
-            label="نام مشتری"
+            label="نام و نام خانوادگی مشتری"
             id="sales-buyer-name"
             required={draft.mode === 'person' && !buyerRow.person}
           >
-            <div className="relative">
-              <Input
-                id="sales-buyer-name"
-                className={draft.mode === 'organization' ? undefined : 'pl-12'}
-                value={buyerContact.name}
-                maxLength={200}
-                disabled={busy}
-                onChange={(event) => changeBuyer('name', event.target.value)}
-              />
-              {draft.mode !== 'organization' ? (
-                <button
-                  type="button"
-                  aria-label="جست‌وجوی نام مشتری"
-                  className="absolute left-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-primary focus-visible:ring-2 focus-visible:ring-ring"
+            <div className={peopleStyles.customerSearch}>
+              <div className={peopleStyles.customerSearchControl}>
+                <Input
+                  id="sales-buyer-name"
+                  value={buyerContact.name}
+                  maxLength={200}
                   disabled={busy}
-                  onClick={() => {
+                  placeholder="نام و نام خانوادگی"
+                  onChange={(event) => changeBuyer('name', event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || draft.mode === 'organization')
+                      return;
+                    event.preventDefault();
+                    if (
+                      event.nativeEvent.isComposing ||
+                      event.nativeEvent.keyCode === 229 ||
+                      !buyerContact.name.trim()
+                    )
+                      return;
                     setLookupInRow(false);
                     setLookup(buyerKey);
                   }}
+                />
+                {draft.mode !== 'organization' ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={peopleStyles.customerSearchButton}
+                    aria-label="جست‌وجو در مشتریان ثبت‌شده"
+                    aria-expanded={lookup === buyerKey && !lookupInRow}
+                    aria-controls={
+                      lookup === buyerKey && !lookupInRow
+                        ? 'sales-buyer-search-results'
+                        : undefined
+                    }
+                    disabled={busy || !buyerContact.name.trim()}
+                    onClick={() => {
+                      setLookupInRow(false);
+                      setLookup(buyerKey);
+                    }}
+                  >
+                    <Search aria-hidden="true" className="size-4 shrink-0" />
+                    جست‌وجو
+                  </Button>
+                ) : null}
+              </div>
+              {lookup && !lookupInRow ? (
+                <div
+                  id="sales-buyer-search-results"
+                  className={peopleStyles.customerSearchResults}
                 >
-                  <Search className="size-5" />
-                </button>
+                  <SalesPersonSearch
+                    {...(lookup === buyerKey
+                      ? {
+                          query: buyerContact.name,
+                          onEmpty: notifyCustomerNotFound,
+                        }
+                      : {})}
+                    purpose={
+                      lookup === buyerKey && draft.mode !== 'organization'
+                        ? 'customer'
+                        : 'passenger'
+                    }
+                    selectedIds={keys
+                      .filter((key) => key !== lookup)
+                      .flatMap((key) =>
+                        peopleRow(draft, key).person?.id
+                          ? [peopleRow(draft, key).person!.id]
+                          : [],
+                      )}
+                    onCancel={() => setLookup(null)}
+                    onSelect={(person) => void choose(person)}
+                  />
+                </div>
               ) : null}
             </div>
           </FormField>
-          {lookup && !lookupInRow ? (
-            <SalesPersonSearch
-              {...(lookup === buyerKey ? { query: buyerContact.name } : {})}
-              purpose={
-                lookup === buyerKey && draft.mode !== 'organization'
-                  ? 'customer'
-                  : 'passenger'
-              }
-              selectedIds={keys
-                .filter((key) => key !== lookup)
-                .flatMap((key) =>
-                  peopleRow(draft, key).person?.id
-                    ? [peopleRow(draft, key).person!.id]
-                    : [],
-                )}
-              onCancel={() => setLookup(null)}
-              onSelect={(person) => void choose(person)}
-            />
-          ) : null}
 
-          <FormField label="شماره مشتری" id="sales-buyer-phone">
+          <FormField label="شماره تلفن مشتری" id="sales-buyer-phone">
             <Input
               id="sales-buyer-phone"
               type="tel"
@@ -693,7 +745,8 @@ export function SalesPeopleSheet({
           </FormField>
           {showAcquaintance ? (
             <FormField label="نحوه آشنایی با ما" required>
-              <SalesThemedSelect
+              <SearchCombobox
+                placeholder="انتخاب منبع"
                 label="نحوه آشنایی برای کل قرارداد"
                 value={
                   draft.acquaintanceMethodId ??
@@ -707,7 +760,7 @@ export function SalesPeopleSheet({
                   !acquaintanceMethods.length
                 }
                 options={[
-                  { value: '', label: 'انتخاب نحوه آشنایی' },
+                  { value: '', label: 'انتخاب کنید' },
                   ...acquaintanceMethods.map((item) => ({
                     value: item.id,
                     label: item.name,
@@ -753,6 +806,7 @@ export function SalesPeopleSheet({
       {beforePassengers}
       <section
         className={peopleStyles.workspace}
+        id="nora-contract-passengers"
         aria-label="ورود یکجای مشتری و مسافران"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
