@@ -124,7 +124,7 @@
     label: 'کوالالامپور + سنگاپور · نیایش سیر',
     style: combinedTemplates[0],
     image: 'assets/kuala-singapore-niyayesh-paired-reference.png',
-    width: 1023, height: 1554, artworkHeight: 1500, rows: 23,
+    width: 1023, height: 1554, artworkHeight: 1500, rows: 24, tallTable: true,
     body: [23, 438, 978, 699],
     headerBox: [23, 394, 978, 44],
     titleBox: [237, 177, 530, 96],
@@ -157,7 +157,7 @@
     label: 'کوالالامپور + سنگاپور · جهان باستان',
     style: combinedTemplates[1],
     image: 'assets/kuala-singapore-jahan-paired-reference.png',
-    width: 1072, height: 1440, artworkHeight: 1467, rows: 23,
+    width: 1072, height: 1440, artworkHeight: 1467, rows: 24, tallTable: true,
     body: [147, 242, 902, 733],
     headerBox: [147, 209, 902, 33],
     titleBox: [358, 15, 412, 90],
@@ -195,7 +195,7 @@
 
   const penangTemplates = ['kuala-penang-niyayesh', 'kuala-penang-jahan'];
   const penangNiayesh = {
-    ...combinedNiayesh, pairedTemplates: penangTemplates, rows: 21,
+    ...combinedNiayesh, pairedTemplates: penangTemplates, rows: 24, tallTable: true,
     title: 'کوالالامپور + پنانگ', label: 'کوالالامپور + پنانگ · نیایش سیر', style: penangTemplates[0],
     image: 'assets/kuala-penang-niyayesh-paired-reference.png',
     height: 1500, secondDestination: 'پنانگ', body: [24, 438, 977, 650],
@@ -203,7 +203,7 @@
     columnFonts: { hotelKuala: 14, hotelSingapore: 14, starsPair: 19 },
   };
   const penangJahan = {
-    ...jahanPair, pairedTemplates: penangTemplates, rows: 21,
+    ...jahanPair, pairedTemplates: penangTemplates, rows: 24, tallTable: true,
     title: penangNiayesh.title, label: 'کوالالامپور + پنانگ · جهان باستان', style: penangTemplates[1],
     image: 'assets/kuala-penang-jahan-paired-reference.png', width: 1076, height: 1462,
     redrawTitle: true, titleBox: [388, 13, 382, 95],
@@ -281,13 +281,13 @@
     ...niyayesh, ...langkawi, label: langkawi.title + ' · نیایش سیر',
     titleBox: [220, 156, 574, 109], titleClass: 'langkawi-title',
     artworkLayers: (options) => niyayesh.artworkLayers({ ...options, title: false }),
-    pairRows: true, redrawHeader: true, rows: penangNiayesh.rows,
+    pairRows: true, redrawHeader: true, rows: 21, tallTable: false,
     columns: penangNiayesh.columns, referenceColumns: penangNiayesh.referenceColumns,
     columnFonts: penangNiayesh.columnFonts,
     columnLabels: { hotelKuala: 'KUALA LUMPUR', hotelSingapore: 'LANGKAWI', starsPair: 'STAR', double: 'DBL', single: 'SNG', child: 'CHD WB', small: 'CHD NB' },
   };
   window.TEMPLATES[langkawiTemplates[1]] = {
-    ...penangJahan, ...langkawi, label: langkawi.title + ' · جهان باستان',
+    ...penangJahan, ...langkawi, rows: 21, tallTable: false, label: langkawi.title + ' · جهان باستان',
     referenceImage: 'malaysia-langkawi.jpg',
     artworkLayers: (options) => [
       ...penangJahan.artworkLayers({ ...options, edits: [...options.edits, [0, 620, 139, 758]] }),
