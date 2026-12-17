@@ -41,6 +41,7 @@ export function WorkbenchDailyPackages() {
   const [preview, setPreview] = useState<{
     item: WorkbenchDailyPackageV1;
     url: string;
+    image: boolean;
   } | null>(null);
   const generation = useRef(0);
   const previewGeneration = useRef(0);
@@ -121,7 +122,11 @@ export function WorkbenchDailyPackages() {
       if (request !== previewGeneration.current) return;
       if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
       previewUrl.current = URL.createObjectURL(blob);
-      setPreview({ item, url: previewUrl.current });
+      setPreview({
+        item,
+        url: previewUrl.current,
+        image: blob.type === 'image/png',
+      });
     } catch (reason) {
       if (request === previewGeneration.current)
         setError(
@@ -278,14 +283,19 @@ export function WorkbenchDailyPackages() {
           <DialogDescription>خروجی نهایی پکیج</DialogDescription>
           {preview && (
             <>
-              <iframe
-                src={preview.url}
-                title={preview.item.title}
-                className="h-[65vh] w-full rounded-lg border border-border"
-              />
+              {preview.image && (
+                <div className="max-h-[65vh] overflow-auto">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={preview.url}
+                    alt={preview.item.title}
+                    className="mx-auto h-auto max-w-full rounded-lg"
+                  />
+                </div>
+              )}
               <a
                 href={preview.url}
-                download={`${preview.item.title.replace(/[\\/:*?"<>|]/g, '-')}.pdf`}
+                download={`${preview.item.title.replace(/[\\/:*?"<>|]/g, '-')}.${preview.image ? 'png' : 'pdf'}`}
                 className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-primary-foreground"
               >
                 <Download className="size-4" aria-hidden="true" />

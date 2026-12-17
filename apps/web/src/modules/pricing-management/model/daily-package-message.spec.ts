@@ -12,11 +12,11 @@ const payload = () => ({
   type: 'rubi-daily-package-publish',
   requestId,
   title: 'پکیج تست',
-  blob: new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+  blob: new Blob(['PNG fixture'], { type: 'image/png' }),
 });
 
 describe('package generator daily publish bridge', () => {
-  it('requires the exact frame and same origin before accepting a PDF', () => {
+  it('requires the exact frame and same origin before accepting a PNG', () => {
     const frame = {} as Window;
     const event = {
       origin: 'https://crm.test',
@@ -42,14 +42,14 @@ describe('package generator daily publish bridge', () => {
   it.each([
     { title: '' },
     { title: 'x'.repeat(201) },
-    { blob: new Blob([], { type: 'application/pdf' }) },
+    { blob: new Blob([], { type: 'image/png' }) },
     { blob: new Blob(['html'], { type: 'text/html' }) },
     { requestId: 'invalid' },
   ])('rejects malformed output %j', (change) => {
     expect(dailyPackageMessage({ ...payload(), ...change })).toBeNull();
   });
   it.each(['secure', 'lan'] as const)(
-    'sends the generated PDF on %s and waits for a matching host result',
+    'sends the generated PNG on %s and waits for a matching host result',
     async (context) => {
       let listener: (event: unknown) => void = () => {};
       const postMessage = vi.fn();
