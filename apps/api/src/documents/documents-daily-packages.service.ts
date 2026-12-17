@@ -118,8 +118,8 @@ export class DocumentsDailyPackagesService {
     this.assertBranch(input.branchId, actor);
     if (!input.title.trim())
       throw new BadRequestException('عنوان پکیج الزامی است.');
-    if (!file || file.mimetype !== 'application/pdf')
-      throw new BadRequestException('خروجی پکیج باید PDF باشد.');
+    if (!file || file.mimetype !== 'image/png')
+      throw new BadRequestException('خروجی پکیج باید PNG باشد.');
     if (file.size < 1 || file.size > 25 * 1024 * 1024)
       throw new BadRequestException('حجم پکیج باید حداکثر ۲۵ مگابایت باشد.');
     const values = await this.repository.options([input.branchId], ['BRAND']);
@@ -172,10 +172,12 @@ export class DocumentsDailyPackagesService {
       row.documentType.code !== 'BRAND_ASSET_TEMPLATE' ||
       row.confidentialAccessCodeHash ||
       row.requiresStepUpVerification ||
-      row.currentVersion?.detectedMimeType !== 'application/pdf'
+      !['image/png', 'application/pdf'].includes(
+        row.currentVersion?.detectedMimeType ?? '',
+      )
     )
       throw new NotFoundException('پکیج پیدا نشد.');
-    // Source-scoped PDF delivery permits pending scans; known blocked files stay denied.
+    // Source-scoped package delivery permits pending scans; known blocked files stay denied.
     return this.documents.download(id, packageActor(actor), metadata, {
       sourceModule,
       sourceEntityType,

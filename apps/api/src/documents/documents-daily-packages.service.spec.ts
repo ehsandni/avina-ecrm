@@ -20,9 +20,9 @@ const actor: AuthenticatedActor = {
   permissions: [],
 };
 const file = {
-  buffer: Buffer.from('%PDF-1.4 test'),
-  mimetype: 'application/pdf',
-  originalname: 'package.pdf',
+  buffer: Buffer.from('PNG fixture'),
+  mimetype: 'image/png',
+  originalname: 'package.png',
   size: 13,
 };
 const options = {
@@ -103,11 +103,12 @@ describe('daily packages authorization and persistence', () => {
     );
     expect(actor.permissions).toEqual([]);
   });
-  it('rejects missing, non-PDF and oversized files', async () => {
+  it('rejects missing, non-PNG and oversized files', async () => {
     const { service, documents } = setup();
     for (const invalid of [
       undefined,
       { ...file, mimetype: 'text/html' },
+      { ...file, mimetype: 'application/pdf' },
       { ...file, size: 26 * 1024 * 1024 },
     ])
       await expect(

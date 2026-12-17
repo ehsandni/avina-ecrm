@@ -25,7 +25,9 @@ export class DocumentsDailyPackagesRepository {
       confidentialAccessCodeHash: null,
       requiresStepUpVerification: false,
       archiveStatus: 'ACTIVE',
-      currentVersion: { detectedMimeType: 'application/pdf' },
+      currentVersion: {
+        detectedMimeType: { in: ['image/png', 'application/pdf'] },
+      },
       createdAt: { gte: input.from, lt: input.to },
     };
     const [rows, total] = await this.database.client.$transaction([
