@@ -330,6 +330,11 @@ it('keeps the price grid aligned for mixed and total-only multi-hotel forms', ()
       refs,
     )[2]!;
     expect(table.headers).toHaveLength(index ? 5 : 7);
+    expect(table.headers.slice(0, 3)).toEqual([
+      'HOTEL #',
+      'ROOM / SERVICE',
+      'DETAILS',
+    ]);
     expect(table.rows.every((row) => row.length === table.headers.length)).toBe(
       true,
     );

@@ -138,17 +138,17 @@ export function sharedHotelSupplierTables(
       headers: totalOnly
         ? [
             'HOTEL #',
-            'ROOM',
-            'ROOM TYPE / SERVICE',
+            'ROOM / SERVICE',
+            'DETAILS',
             'NIGHTS',
             'STAY / SERVICE TOTAL',
           ]
         : [
             'HOTEL #',
-            'ROOM',
-            'ROOM TYPE / SERVICE',
-            'Hotel P.P / Transfer P.P',
-            'Ratio / COUNT',
+            'ROOM / SERVICE',
+            'DETAILS',
+            'RATE PER PERSON',
+            'RATIO / PAX',
             'NIGHTS',
             'PROPOSED PURCHASE',
           ],

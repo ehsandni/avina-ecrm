@@ -138,7 +138,9 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
         totals.set(trf.currencyCode, null);
       /* Unavailable quote. */
     }
-    if (intake.supplierDocumentKind !== 'HOTEL' && (!isTotal || trf)) {
+    const includesTransfer =
+      intake.supplierDocumentKind !== 'HOTEL' && (!isTotal || Boolean(trf));
+    if (includesTransfer) {
       const transferRate = trf ? trf.amount + ' ' + trf.currencyCode : '-';
       rows.push([
         settings.hotelTransferRoundTrip ? 'TRANSFER ROUND TRIP' : 'TRANSFER',
@@ -154,21 +156,18 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
     }
     if (isTotal)
       return {
-        headers:
-          trf && intake.supplierDocumentKind !== 'HOTEL'
-            ? ['ROOM', 'ROOM TYPE / SERVICE', 'NIGHTS', 'STAY / SERVICE TOTAL']
-            : ['ROOM', 'ROOM TYPE', 'NIGHTS', 'ROOM TOTAL'],
+        headers: includesTransfer
+          ? ['ROOM / SERVICE', 'DETAILS', 'NIGHTS', 'STAY / SERVICE TOTAL']
+          : ['ROOM', 'ROOM TYPE', 'NIGHTS', 'ROOM TOTAL'],
         values: rows[0] ?? [],
         rows: [...rows, ...totalRows(4)],
       };
     return {
       headers: [
-        'ROOM',
-        'ROOM TYPE',
-        intake.supplierDocumentKind === 'HOTEL'
-          ? 'Hotel P.P'
-          : 'Hotel P.P / Transfer P.P',
-        intake.supplierDocumentKind === 'HOTEL' ? 'Ratio' : 'Ratio / COUNT',
+        includesTransfer ? 'ROOM / SERVICE' : 'ROOM',
+        includesTransfer ? 'DETAILS' : 'ROOM TYPE',
+        includesTransfer ? 'RATE PER PERSON' : 'Hotel P.P',
+        includesTransfer ? 'RATIO / PAX' : 'Ratio',
         'NIGHTS',
         'PROPOSED PURCHASE',
       ],
