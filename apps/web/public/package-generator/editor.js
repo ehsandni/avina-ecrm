@@ -11,7 +11,7 @@ window.PackageEditor=(()=>{
   'kuala-singapore-niyayesh':{phone:[98,1404,201,45],address:[706,1398,281,55],duration:[651,311,319,56],labelOffset:34},
   'kuala-singapore-jahan':{subtitle:[404,152,336,31],phone:[87,1388,157,40],address:[714,1386,347,49],serviceLabel:[845,1212,117,30],duration:[225,1124,610,59],labelOffset:30},
   'kuala-penang-niyayesh':{phone:[98,1362,201,45],address:[706,1359,281,55],duration:[653,319,318,42],labelOffset:34},
-  'kuala-penang-jahan':{subtitle:[403,117,344,33],phone:[77,1399,161,39],address:[701,1390,357,55],serviceLabel:[857,1167,118,32],duration:[380,237,383,34],labelOffset:30},
+  'kuala-penang-jahan':{subtitle:[403,117,344,33],phone:[77,1399,161,39],address:[701,1390,357,55],serviceLabel:[857,1167,118,32],labelOffset:30},
   'antalya-airtour':{subtitle:[333,112,474,24],phone:[254,1230,218,42],address:[478,1230,530,42],serviceLabel:[880,1108,105,24],duration:[385,129,470,59],labelOffset:24},
   'malaysia-singapore-azar':{subtitle:[333,112,474,24],phone:[254,1230,218,42],address:[478,1230,530,42],serviceLabel:[880,1108,105,24],duration:[385,129,470,59],labelOffset:24},
 
@@ -49,8 +49,8 @@ window.PackageEditor=(()=>{
   const titles={starRoom:'نوع اتاق',hotelPair:'نام هتل',starsPair:'ستاره',hotelKuala:'کوالالامپور',hotelSingapore:p.secondDestination||'سنگاپور',city:'شهر',hotel:'نام هتل',stars:'ستاره',room:'نوع اتاق',service:'خدمات',double:'دوتخته',single:'یک تخت',extra:'اضافه',child:'کودک با تخت',small:p.pairedTemplates||p.style.startsWith('malaysia-')||p.style.startsWith('thailand-')?'کودک بدون تخت':'کودک ۲–۶ سال'};
   const list=[
    {id:'title',label:'عنوان شهر',box:p.titleBox,kind:'core',size:p.azarPoster?48:({combined:66,kus:108,antalya:120,bodrum:92,nss:120})[p.style]||86},
-   {id:'date',label:'تاریخ حرکت',box:p.date,kind:'core',size:26,color:'#ffffff'},
-   {id:'duration',label:'مدت سفر',box:geo.duration,kind:'core',size:p.style==='antalya'?12:16},
+   {id:'date',label:'تاریخ حرکت',box:p.date,kind:'core',size:26,color:p.style==='kuala-penang-jahan'?'#092b56':'#ffffff'},
+   {id:'duration',label:'مدت سفر',box:geo.duration||p.durationBox,kind:'core',size:p.style==='antalya'?12:16},
    {id:'subtitle',label:'نام انگلیسی آژانس',box:geo.subtitle,kind:'static',value:(p.style==='nss'||p.style==='antalya-niyayesh')?'Niayesh Seir tour & travel Agency':'Jahan Bastan tour & travel Agency',size:23,color:'#8b8b8b',direction:'ltr'},
    {id:'table',label:'همهٔ متن‌های جدول',kind:'column',size:Number($('fontSize').value),color:$('tableColor').value},
    ...cols.map(c=>({id:'column_'+c.key,price:c.price||state.data?.priceKeys.includes(c.key),label:'متن ستون '+(c.label||titles[c.key]||c.key),kind:'column',size:p.columnFonts?.[c.key]||(c.key==='room'?12:Number($('fontSize').value)),color:$('tableColor').value})),
