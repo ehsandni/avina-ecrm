@@ -92,3 +92,66 @@ it('preserves a separate genuine infant rate and ignores base rates from differe
     contractPassengerFares(request(false), [withChild], [withChild]),
   ).toEqual({});
 });
+
+it('matches a representative room age within the same tariff, even for an adolescent adult', () => {
+  const input = request(false);
+  const updated = {
+    ...input,
+    passengers: input.passengers.map((p, i) => ({
+      ...p,
+      birthDate: ['2020-08-01', '2016-01-01', '1980-01-01'][i]!,
+    })),
+  };
+  expect(
+    contractPassengerFares(updated, [withChild], [adult, withChild]),
+  ).toEqual({
+    adult1: money('40', '2000'),
+    adult2: money('40', '2000'),
+    child: money('23.4', '1200'),
+  });
+  const narrow = sale(money('103.40', '5200'), [{ min: 6, maxExclusive: 9 }]);
+  expect(contractPassengerFares(updated, [narrow], [adult, narrow])).toEqual(
+    {},
+  );
+});
+
+it('uses booked child bands without a birth date when younger and older children are reversed', () => {
+  const input = request(false);
+  const young = sale(
+    money('95', '4500'),
+    [{ min: 2, maxExclusive: 6 }],
+    'BB · کودک بدون تخت',
+  );
+  const family = sale(
+    money('118.4', '5700'),
+    [{ min: 2, maxExclusive: 6 }, band],
+    'BB · کودک با تخت + کودک بدون تخت',
+  );
+  const people = input.passengers.map((p) =>
+    p.customerId === 'child'
+      ? {
+          ...p,
+          birthDate: '',
+          ageCategory: 'CHD' as const,
+          childAgeBand: 'AGE_6_12' as const,
+        }
+      : p,
+  );
+  const fares = contractPassengerFares(
+    {
+      ...input,
+      hotelSelection: {
+        ...input.hotelSelection!,
+        rooms: [{ ...input.hotelSelection!.rooms![0]!, childAges: [4, 8] }],
+      },
+      passengers: [
+        ...people,
+        { ...people[0]!, customerId: 'younger', childAgeBand: 'AGE_2_6' },
+      ],
+    },
+    [family],
+    [adult, withChild, young, family],
+  );
+  expect(fares.child).toEqual(money('23.4', '1200'));
+  expect(fares.younger).toEqual(money('15', '500'));
+});

@@ -436,6 +436,50 @@ export class PackageTourPricingService {
     return { data: [...ids] };
   }
 
+  /** Resolve only the saved quote for an already authorized document. */
+  async documentPassengerFares(
+    input: SalesContractCreateRequest,
+    actor: AuthenticatedActor,
+    branchId: string,
+  ) {
+    if (
+      !actor.permissions.includes('sales.export') ||
+      !actor.branchIds.includes(branchId)
+    )
+      throw new ForbiddenException();
+    const raw = input.services.find((s) => s.metadata?.packagePublishedSale)
+      ?.metadata?.packagePublishedSale;
+    if (typeof raw !== 'string' || raw.length > 100000) return;
+    const quote = JSON.parse(raw) as {
+      tourDepartureId: string;
+      items: { publicationId: string }[];
+    };
+    const tourId = input.services.find((s) => s.metadata?.tourDepartureId)
+      ?.metadata?.tourDepartureId;
+    if (
+      typeof tourId !== 'string' ||
+      quote?.tourDepartureId !== tourId ||
+      !Array.isArray(quote.items) ||
+      !quote.items.length ||
+      quote.items.length !== input.hotelSelection?.rooms?.length ||
+      !quote.items.every((item) => typeof item?.publicationId === 'string')
+    )
+      return;
+    const ids = [...new Set(quote.items.map((item) => item.publicationId))];
+    const { data } = await this.readSaleCatalog(
+      tourId,
+      actor,
+      branchId,
+      false,
+      ids,
+    );
+    let fares: ReturnType<typeof contractPassengerFares> | undefined;
+    await this.validateContractSale(input, actor, branchId, data, (result) => {
+      fares = result;
+    });
+    return fares;
+  }
+
   async saleCatalog(
     tourId: string,
     actor: AuthenticatedActor,
@@ -447,6 +491,16 @@ export class PackageTourPricingService {
   }> {
     if (!actor.permissions.includes('sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
+    return this.readSaleCatalog(tourId, actor, branchId, includePassengerRates);
+  }
+
+  private async readSaleCatalog(
+    tourId: string,
+    actor: AuthenticatedActor,
+    branchId: string | undefined,
+    includePassengerRates: boolean,
+    publicationIds?: string[],
+  ) {
     const grid = await this.pricing.tourCostGrid(
       tourId,
       actor,
@@ -455,13 +509,18 @@ export class PackageTourPricingService {
     );
     if (branchId && grid.tour.branchId !== branchId)
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
-    if (grid.tour.isActive === false || grid.tour.isDeleted === true)
+    if (
+      !publicationIds &&
+      (grid.tour.isActive === false || grid.tour.isDeleted === true)
+    )
       return { data: [] };
     const drafts = await this.database.client.packagePricingTourDraft.findMany({
       where: { tourDepartureId: tourId, branchId: grid.tour.branchId },
       include: {
         publications: {
-          where: { tourVersion: grid.tour.version },
+          where: publicationIds
+            ? { id: { in: publicationIds } }
+            : { tourVersion: grid.tour.version },
           orderBy: { version: 'desc' },
           take: 1,
           include: { roomPrices: true },
@@ -950,8 +1009,24 @@ export class PackageTourPricingService {
           });
       }
     }
+    if (publicationIds && !data.length) {
+      const versions =
+        await this.database.client.packagePricingCharterExcelVersion.findMany({
+          where: { tourDepartureId: tourId, id: { in: publicationIds } },
+          select: { id: true, rows: true },
+        });
+      for (const version of versions) {
+        const saved = (
+          version.rows as unknown as { sales?: PackagePublishedSaleV1[] }
+        )?.sales;
+        if (Array.isArray(saved))
+          data.push(
+            ...saved.map((sale) => ({ ...sale, publicationId: version.id })),
+          );
+      }
+    }
     const catalog =
-      data.length || !this.charterExcel
+      publicationIds || data.length || !this.charterExcel
         ? data
         : await this.charterExcel.catalog(grid.tour);
     return includePassengerRates

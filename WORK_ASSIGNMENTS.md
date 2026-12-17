@@ -6,6 +6,10 @@ Implemented on codex/pc-a-reservation-latest-pdf for reservation form saving, la
 
 Implemented on codex/pc-a-sale-passenger-national-id from 46b4534ab. Sales people sheet model and tests, buyer and flight selection wiring in the sales form, workflow fingerprints, one passenger message in the Web English catalog and scoped status notes. On confirmation, resolve an edited national ID against authorized active passenger records and apply corrections to its owner. User requests merge into develop. No schema, dependency or API changes.
 
+## TOUR-PASSENGER-PRINT-1217 / PC-A
+
+Implemented and released Sales output, Package Pricing historical lookup and shared passenger fare matching with tests on codex/pc-a-tour-passenger-print-1217. No schema changes.
+
 ## SALE-SELECTED-HOTELS-1216 / PC-A
 
 Implemented on codex/pc-a-sale-selected-hotels. Refreshed the sales form workflow fingerprint. Show the selected hotel or ordered stays in the sales contract tour summary, with focused Web tests and status notes. User authorizes merging into develop. No pricing, API, database or dependency changes.
