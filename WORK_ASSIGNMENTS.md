@@ -6,6 +6,10 @@ Update headings for mixed room and transfer rows in supplier quotation preview a
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.
 
+## JAHAN-DATE-PENANG-SPACING-1217 / PC-A
+
+Completed on codex/pc-a-jahan-date-penang-spacing-1217 for Penang and Langkawi date labels, Penang table and lower band spacing, asset versions, web tests and status notes. User requests merge into develop. No API, schema or dependency changes.
+
 ## JAHAN-KUALA-HOTEL-TABLE-1217 / PC-A
 
 Completed on codex/pc-a-jahan-kuala-hotel-table-1217 from be6cdfaec, synchronized with e4bb00e64. Scope covers paired Jahan Bastan hotel and star rows in the Web package generator, Langkawi routing, iframe asset versions, focused tests and status notes. User requests merge into develop. No API, schema or dependency changes.

@@ -210,12 +210,34 @@
 .package-page.kuala-singapore-jahan .poster-band { background: linear-gradient(#063874,#002e68 55%,#032354); }
 
 .package-page.kuala-penang-niyayesh .duration-slot { font-size: 23px; }
-.package-page.kuala-penang-jahan .poster-date-fill { background: linear-gradient(#073976,#022554); }
-.package-page.kuala-penang-jahan .poster-band { font-size: 34px; background: linear-gradient(#06417f,#052852); }
+/* These two island itineraries use one live trip summary above the hotel table. */
+.package-page.kuala-penang-jahan :is(.date-slot,.duration-slot,.kuala-penang-nights,.kuala-penang-airline) {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+  text-align: center;
+  white-space: nowrap;
+  padding-inline: 8px;
+  background: transparent;
+  color: #092b56;
+  border: 1.5px solid #264e78;
+  border-radius: 12px;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.package-page.kuala-penang-jahan .date-slot { font-size: 29px; }
+.package-page.kuala-penang-jahan :is(.duration-slot,.kuala-penang-nights) { font-size: 23px; }
+.package-page.kuala-penang-jahan .data-region {
+  border: 1px solid #91a8bf;
+  border-top: 0;
+}
+.package-page.kuala-penang-jahan .data-table td.hotelPair { padding-block: 3px; }
+.package-page.kuala-penang-jahan .poster-hotel-pair { line-height: 1.05; }
 .package-page.kuala-penang-jahan .services-slot { font-size: 23px; }
-.kuala-penang-airline,.kuala-penang-nights,.kuala-penang-stays { position: absolute; z-index: 1; display: flex; justify-content: center; align-items: center; text-align: center; direction: rtl; color: #0a214f; font-size: 25px; font-weight: bold; white-space: nowrap; }
-.kuala-penang-airline { color: white; font-size: 25px; }
-.kuala-penang-nights { font-size: 30px; }
 .package-page.kuala-penang-jahan .poster-flight.penang-flight-card { box-sizing: border-box; display: grid; grid-template-columns: 63px minmax(0,1fr); gap: 12px; padding: 8px 18px; border: 1.5px solid #163b6a; border-radius: 14px; background: #fff; color: #0a214f; font-size: 25px; }
 .penang-flight-icon { width: 52px; height: 42px; background: url('assets/kuala-penang-jahan-paired-reference.png') -174px -1169px / 1076px 1462px no-repeat; }
 .penang-flight-detail { text-align: center; line-height: 1.1; }
