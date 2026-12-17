@@ -7934,5 +7934,8 @@
   "مرحله {step} از {total}": "Step {step} of {total}",
   "تاریخ و بلیط پرواز": "Flight dates and tickets",
   "تاریخ رفت و برگشت و بلیط هر مسیر را انتخاب کنید.": "Choose departure and return dates and the ticket for each direction.",
-  "انتخاب منبع": "Select source"
+  "انتخاب منبع": "Select source",
+  "اجرای خودکار هر شب ساعت ۲۳:۳۰ به وقت تهران است. پس از راه‌اندازی مجدد، نوبت‌های جامانده بررسی می‌شوند.": "Automatic processing runs every night at 23:30 Tehran time. Missed runs are checked after a restart.",
+  "این تنظیم زمان سررسید عملیات دفتر را تعیین می‌کند. اگر سررسید بعد از ساعت ۲۳:۳۰ تهران باشد، عملیات در اجرای شب بعد بررسی می‌شود.": "This setting determines when book operations become due. Operations due after 23:30 Tehran time are checked in the following nightly run.",
+  "به‌روزرسانی کارتابل": "Refresh inbox"
 }

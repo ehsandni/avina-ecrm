@@ -1,6 +1,6 @@
 ## CONTRACT-RELEASE-1217 / PC-C — ACTIVE
 
-Owner authorizes push, PR2247, CI repair, merge and final develop deployment. Reserve generated Nora workflow/atlas inventory refresh for reviewed contract changes and the existing develop voucher-label change, plus own release notes. Preserve concurrent server overlays via existing three-way release tooling. No new dependency or migration authored.
+Owner authorizes push, PR2247, CI repair, merge and final develop deployment. Reserve generated Nora workflow/atlas inventory refresh for reviewed contract changes and the existing develop voucher-label change, plus own release notes, additive missing Finance English labels, the saved-room output fixture numbering assertion and Sales reference-refresh locale mock exposed by full CI. Preserve concurrent server overlays via existing three-way release tooling. No new dependency or migration authored.
 
 ## CONTRACT-ROUTE-ARROW-1217 / PC-C — LOCAL PREVIEW
 
