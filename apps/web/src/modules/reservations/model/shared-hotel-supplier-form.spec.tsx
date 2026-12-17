@@ -332,6 +332,7 @@ it('keeps the price grid aligned for mixed and total-only multi-hotel forms', ()
       refs,
     )[2]!;
     expect(table.headers).toHaveLength(index ? 6 : 9);
+    expect(table.headers.slice(0, 3)).toEqual(['HOTEL #', 'SERVICE', 'ROOM']);
     expect(table.rows.every((row) => row.length === table.headers.length)).toBe(
       true,
     );
@@ -366,7 +367,7 @@ it('separates room factors from transfer quantities and subtotals in both output
     'SERVICE',
     'ROOM',
     'DETAILS',
-    'UNIT PRICE',
+    'RATE PER PERSON',
     'RATIO',
     'QTY',
     'NIGHTS',

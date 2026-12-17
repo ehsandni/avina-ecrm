@@ -144,6 +144,11 @@ export function TravelDocument({
     salesContractId,
   );
   const savedSupplier = state.supplierFormSettings?.text.broker?.trim() ?? '';
+  const supplierSettings = previewSettings ?? state.supplierFormSettings;
+  const sharedBroker =
+    supplierSettings?.sharedHotelBroker && supplierSettings.brokerId
+      ? formReferences.references['brokers:' + supplierSettings.brokerId]
+      : undefined;
   const supplierReady =
     !reservationHasTransfer(intake.snapshot) ||
     historical ||
@@ -154,7 +159,9 @@ export function TravelDocument({
         !!(
           (
             previewSettings ?? state.supplierFormSettings
-          )?.text.broker?.trim() || savedSupplier
+          )?.text.broker?.trim() ||
+          savedSupplier ||
+          sharedBroker?.name?.trim()
         ));
   const enabled =
     ((voucher && unbranded) ||

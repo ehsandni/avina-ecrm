@@ -136,8 +136,19 @@
     posterServices: withServiceLabel,
     columnFonts: { hotelKuala: 19, hotelSingapore: 19, starsPair: 19 },
   };
-  const combinedJahan = {
+  // One line for short hotel pairs, with the whole table height available for longer names.
+  const jahanPair = {
     ...common,
+    pairRows: true,
+    minRows: 1,
+    redrawHeader: true,
+    columns: widths([440, 100, 100, 100, 125, 135]),
+    referenceColumns: ['hotelPair', 'starsPair', ...prices],
+    columnFonts: { hotelPair: 19, starsPair: 21 },
+    columnLabels: { hotelPair: 'هتل', starsPair: 'خدمات', double: 'دو تخته', single: 'تک نفره' },
+  };
+  const combinedJahan = {
+    ...jahanPair,
     pairedTemplates: combinedTemplates,
     title: combinedNiayesh.title,
     label: 'کوالالامپور + سنگاپور · جهان باستان',
@@ -149,11 +160,6 @@
     titleBox: [358, 15, 412, 90],
     date: [205, 157, 125, 38],
     servicesBox: [159, 1212, 685, 134],
-    columns: widths([292, 79, 128, 130, 123, 150]),
-    referenceColumns: ['hotelPair', 'starsPair', 'single', 'double', 'child', 'small'],
-    pairRows: true,
-    stackedHotels: true,
-    columnFonts: { hotelPair: 15, starsPair: 15 },
   };
   const cnAirline = [400, 317, 150, 46];
   const cnMoney = { commission: [32, 1223, 212, 59], infant: [284, 1223, 201, 59], childFlight: [526, 1223, 213, 59], adult: [772, 1223, 224, 59] };
@@ -169,7 +175,7 @@
     'kuala-services-paper': [combinedNiayesh.servicesBox],
   });
   combinedJahan.artworkLayers = ({ title, edits, airlineBox }) => withPaper(combinedJahan, [
-    combinedJahan.body, combinedJahan.date, cjBand, ...Object.values(cjMoney),
+    combinedJahan.body, combinedJahan.headerBox, combinedJahan.date, cjBand, ...Object.values(cjMoney),
     combinedJahan.servicesBox,
     ...(title ? [combinedJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ], {
@@ -193,14 +199,11 @@
     columnFonts: { hotelKuala: 14, hotelSingapore: 14, starsPair: 19 },
   };
   const penangJahan = {
-    ...common, pairedTemplates: penangTemplates, rows: 21, pairRows: true, stackedHotels: true,
+    ...jahanPair, pairedTemplates: penangTemplates, rows: 21,
     title: penangNiayesh.title, label: 'کوالالامپور + پنانگ · جهان باستان', style: penangTemplates[1],
     image: 'assets/kuala-penang-jahan-paired-reference.png', width: 1076, height: 1462,
-    body: [143, 332, 916, 599], headerBox: [143, 289, 916, 43], titleBox: [388, 13, 382, 95],
+    body: [143, 332, 916, 605], headerBox: [143, 289, 916, 43], titleBox: [388, 13, 382, 95],
     date: [238, 181, 133, 41], servicesBox: [572, 1198, 413, 155],
-    columns: widths([407, 89, 96, 104, 106, 114]),
-    referenceColumns: ['hotelPair', 'starsPair', ...prices],
-    columnFonts: { hotelPair: 13.5, starsPair: 13.5 },
   };
   const pnAirline = [400, 317, 149, 46];
   const pjAirline = [778, 182, 146, 39], pjNights = [475, 184, 187, 37];
@@ -221,7 +224,7 @@
     place('kuala-airline', pnAirline, esc(data.airline || '—')) +
     Object.entries(pnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
   penangJahan.artworkLayers = ({ title, edits, airlineBox }) => crops(penangJahan, [
-    penangJahan.body, penangJahan.date, pjAirline, pjNights, pjStays, pjBand,
+    penangJahan.body, penangJahan.headerBox, penangJahan.date, pjAirline, pjNights, pjStays, pjBand,
     pjFlightArea, ...Object.values(pjMoney), penangJahan.servicesBox,
     ...(title ? [penangJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ]);
@@ -245,4 +248,19 @@
     poster.cardSlots = Object.entries(moneyBoxes).map(([key, box]) => ({ key, box, label: cards[key] }));
     window.TEMPLATES[poster.style] = poster;
   }
+  // Reuse the existing brand frames (including their editable logo and footer coordinates).
+  // Langkawi has its own destination strip and title, independent of the frame artwork.
+  const langkawiTemplates = ['kuala-langkawi-niyayesh', 'kuala-langkawi-jahan'];
+  const langkawi = { pairedTemplates: langkawiTemplates, title: 'کوالالامپور + لنکاوی', redrawTitle: true };
+  window.TEMPLATES[langkawiTemplates[0]] = {
+    ...niyayesh, ...langkawi, label: langkawi.title + ' · نیایش سیر',
+  };
+  window.TEMPLATES[langkawiTemplates[1]] = {
+    ...penangJahan, ...langkawi, label: langkawi.title + ' · جهان باستان',
+    referenceImage: 'malaysia-langkawi.jpg',
+    artworkLayers: (options) => [
+      ...penangJahan.artworkLayers({ ...options, edits: [...options.edits, [0, 620, 139, 758]] }),
+      { box: [0, 620, 139, 758], paper: 'langkawi-side' },
+    ],
+  };
 })();

@@ -142,16 +142,6 @@ async function buildPdf(
         !intake.workflow.voucherSettings?.leaderId)
     )
       return fail('ابتدا کارگزار و تورلیدر واچر را انتخاب کنید.', 409);
-    if (
-      !voucher &&
-      reservationHasTransfer(intake.snapshot) &&
-      (!intake.workflow.supplierFormSettings?.brokerId ||
-        !intake.workflow.supplierFormSettings?.text.broker?.trim())
-    )
-      return fail(
-        'پیش از صدور فرم رزرواسیون، نام کارگزار گیرنده را ثبت کنید.',
-        409,
-      );
     const branding = intake.workflow.branding;
     if (!branding) return fail('ابتدا سربرگ فرم را ثبت کنید.', 400);
     if (intake.workflow.supplierStatus === 'CANCELLED')
@@ -218,6 +208,40 @@ async function buildPdf(
       },
       id,
     );
+    const settings = intake.workflow.supplierFormSettings;
+    if (
+      !voucher &&
+      settings?.sharedHotelBroker &&
+      settings.brokerId &&
+      !settings.text.broker?.trim()
+    ) {
+      const broker = refs['brokers:' + settings.brokerId];
+      const englishName = broker?.attributes.englishName;
+      const name =
+        (typeof englishName === 'string' && englishName.trim()) ||
+        broker?.name.trim();
+      if (name)
+        intake = {
+          ...intake,
+          workflow: {
+            ...intake.workflow,
+            supplierFormSettings: {
+              ...settings,
+              text: { ...settings.text, broker: name },
+            },
+          },
+        };
+    }
+    if (
+      !voucher &&
+      reservationHasTransfer(intake.snapshot) &&
+      (!intake.workflow.supplierFormSettings?.brokerId ||
+        !intake.workflow.supplierFormSettings?.text.broker?.trim())
+    )
+      return fail(
+        'پیش از صدور فرم رزرواسیون، نام کارگزار گیرنده را ثبت کنید.',
+        409,
+      );
     const referenceSnapshot =
       intake.workflow.supplierFormSettings?.sharedHotelBroker === true
         ? (intake.supplierHotelSourceSnapshot ?? intake.snapshot)

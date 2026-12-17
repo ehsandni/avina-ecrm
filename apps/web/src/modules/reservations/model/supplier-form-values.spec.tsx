@@ -199,6 +199,11 @@ it('shows the contract tour guide in top services, removes the other-services co
     currencyCode: 'EUR',
     rooms: [{ roomOrdinal: 1, baseAmount: '123.4567', factor: '2.5' }],
   };
+  settings.hotelTransferCounts = { outbound: 2, returning: 2 };
+  settings.hotelTransferRoundTrip = true;
+  settings.supplierFormPrices = {
+    transferPp: { amount: '10', currencyCode: 'EUR' },
+  };
   intake.workflow.supplierFormSettings = settings;
   expect(supplierFormData(intake, refs).services).toContain('TOUR LEADER');
   for (const html of [
@@ -218,6 +223,11 @@ it('shows the contract tour guide in top services, removes the other-services co
       ),
     ).toContain('TOUR LEADER');
     expect(html).not.toContain('OTHER SERVICES');
+    expect(html).toContain('>ROOM / SERVICE</th>');
+    expect(html).toContain('>DETAILS</th>');
+    expect(html).toContain('>RATE PER PERSON</th>');
+    expect(html).toContain('>RATIO / PAX</th>');
+    expect(html).toContain('TRANSFER ROUND TRIP');
     expect(html).toContain('123.4567 EUR');
     expect(html).toMatch(/>2\.5<\/td>/);
     expect(html).toContain('925.9253 EUR');
@@ -254,6 +264,8 @@ it('renders a stay total with informational nights and separate transfer currenc
     ),
     reservationPdfHtml(intake, refs, 'data:image/png;base64,AAAA', ''),
   ]) {
+    expect(html).toContain('>ROOM / SERVICE</th>');
+    expect(html).toContain('>DETAILS</th>');
     expect(html).toContain('STAY / SERVICE TOTAL');
     expect(html).toContain('537.15 EUR');
     expect(html).toContain('24 USD');

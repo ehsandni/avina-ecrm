@@ -166,7 +166,7 @@ export function sharedHotelSupplierTables(
         'SERVICE',
         'ROOM',
         totalOnly ? 'ROOM TYPE' : 'DETAILS',
-        ...(totalOnly ? [] : ['UNIT PRICE', 'RATIO', 'QTY']),
+        ...(totalOnly ? [] : ['RATE PER PERSON', 'RATIO', 'QTY']),
         'NIGHTS',
         'TOTAL',
       ],

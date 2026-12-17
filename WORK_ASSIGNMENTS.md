@@ -2,9 +2,17 @@
 
 Reserve shared hotel purchase table, quotation formatting and preview/PDF tests on codex/pc-a-reservation-price-table-1217. Develop merge requested. No migration.
 
+## SUPPLIER-QUOTATION-HEADINGS-1217 / PC-A
+
+Update headings for mixed room and transfer rows in supplier quotation preview and PDF. Scope covers the shared presentation model and regression tests. User requests merge into develop.
+
 ## LINKED-TOUR-TICKET-SYNC-1215 / PC-A
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.
+
+## JAHAN-KUALA-HOTEL-TABLE-1217 / PC-A
+
+Completed on codex/pc-a-jahan-kuala-hotel-table-1217 from be6cdfaec, synchronized with e4bb00e64. Scope covers paired Jahan Bastan hotel and star rows in the Web package generator, Langkawi routing, iframe asset versions, focused tests and status notes. User requests merge into develop. No API, schema or dependency changes.
 
 ## RESERVATION-LATEST-PDF-1216 / PC-A
 
@@ -13,6 +21,10 @@ Implemented on codex/pc-a-reservation-latest-pdf for reservation form saving, la
 ## SALE-PASSENGER-NATIONAL-ID-1216 / PC-A
 
 Implemented on codex/pc-a-sale-passenger-national-id from 46b4534ab. Sales people sheet model and tests, buyer and flight selection wiring in the sales form, workflow fingerprints, one passenger message in the Web English catalog and scoped status notes. On confirmation, resolve an edited national ID against authorized active passenger records and apply corrections to its owner. User requests merge into develop. No schema, dependency or API changes.
+
+## TOUR-PASSENGER-PRINT-1217 / PC-A
+
+Implemented and released Sales output, Package Pricing historical lookup and shared passenger fare matching with tests on codex/pc-a-tour-passenger-print-1217. Sync the stale workflow inventory and offline banner version assertion inherited from develop. No schema changes.
 
 ## SALE-SELECTED-HOTELS-1216 / PC-A
 
@@ -14556,3 +14568,11 @@ Scope: Kuala Lumpur–Penang Jahan Bastan hotel names and flight details, and Ir
 ### KUALA-FLIGHT-BOX-1217 · PC-A
 
 - Scope: Kuala Lumpur Niayesh flight schedule styling and PNG verification.
+
+### SHARED-BROKER-PDF-1217 · PC-A
+
+- Scope: Shared supplier label restoration for reservation PDF and barcode, and quotation save.
+
+## COMPANY-BOOKS-1217 / PC-D
+
+Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), Accounting (PC-B) integration for company-owned purchases, fiscal routing and authorized consolidated read view. Includes scoped API/Web, tests and status notes. Preserve source branch, permissions, approvals and history. PC-D completed migration 20261217103000_company_event_books for the two event guards and company ownership predicate. No dependency change. No server changes. Lock released after isolated migration and routing checks.
