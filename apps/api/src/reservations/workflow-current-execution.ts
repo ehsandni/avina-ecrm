@@ -123,6 +123,12 @@ export function refreshWorkflowExecution(
     };
     if (hotelChanged) {
       delete next.hotelRoomPrices;
+      delete next.hotelPurchasePrices;
+      if (next.supplierFormPrices) {
+        next.supplierFormPrices = { ...next.supplierFormPrices };
+        delete next.supplierFormPrices.pp;
+        delete next.supplierFormPrices.ratio;
+      }
       delete next.hotelTransferCounts;
       next.text.hotel = hotel?.hotelNameSnapshot ?? '';
       if (oldHotel?.mealServiceId !== hotel?.mealServiceId) next.text.meal = '';

@@ -86,8 +86,12 @@ describe.skipIf(!enabled)(
         },
       });
       methodId = method.id;
+      const owner = await db.legalEntity.create({
+        data: { code: randomUUID(), persianName: 'Synthetic exchange company' },
+      });
       const book = await db.accountingBook.create({
         data: {
+          legalEntityId: owner.id,
           branchId: branch.id,
           code: 'EX',
           title: 'Exchange test book',
@@ -123,9 +127,9 @@ describe.skipIf(!enabled)(
       };
       scope = {
         actorId: user.id,
-        issuerCompanyId: null,
-        company: null,
-        companySelection: branch.id,
+        issuerCompanyId: owner.id,
+        company: { id: owner.id, code: owner.code, title: owner.persianName },
+        companySelection: owner.code,
         isAggregate: false,
         bookId: book.id,
         bookVersion: book.version,

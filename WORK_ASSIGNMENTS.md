@@ -20,6 +20,12 @@ Reserve shared hotel purchase table, quotation formatting and preview/PDF tests 
 
 Update headings for mixed room and transfer rows in supplier quotation preview and PDF. Scope covers the shared presentation model and regression tests. User requests merge into develop.
 
+## RESERVATION-QUOTE-LOAD-1217 / PC-A
+
+- User-approved CI scope: accounting workflow test fixtures and missing English translations only. No financial logic changes.
+
+Implemented reservation purchase form quote loading, workflow, translations and tests on codex/pc-a-reservation-quote-load-1217.
+
 ## FIN-AUTO-POST-1217 / PC-D
 
 Completed on codex/pc-d-finance-auto-post-1217. Finance daily scheduler, activation grants, gateway evidence checks and isolated regression suite. Sales supplies additional internal payment fields to Finance without changing the public API. Added read-only recovery assessment. No new migration, dependency, rule, production configuration or historical replay.

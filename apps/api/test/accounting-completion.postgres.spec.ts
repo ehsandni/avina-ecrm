@@ -75,8 +75,12 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
           passwordHash: 'not-a-login-credential',
         },
       });
+    const parent = await db.legalEntity.findUniqueOrThrow({
+      where: { code: 'JAHAN_BASTAN' },
+    });
     const book = await db.accountingBook.create({
       data: {
+        legalEntityId: parent.id,
         branchId,
         code: randomUUID().slice(0, 16),
         title: 'Synthetic completion book',

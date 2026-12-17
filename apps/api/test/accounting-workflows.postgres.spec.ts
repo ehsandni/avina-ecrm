@@ -37,6 +37,7 @@ describe.skipIf(!url)(
       debitId: string,
       creditId: string,
       profitLossId: string;
+    const issuerId = randomUUID();
     const branchId = randomUUID(),
       makerId = randomUUID(),
       checkerId = randomUUID();
@@ -138,6 +139,17 @@ describe.skipIf(!url)(
           maker,
         )
       ).id;
+      await db.legalEntity.create({
+        data: {
+          id: issuerId,
+          code: randomUUID(),
+          persianName: 'Synthetic issuer',
+        },
+      });
+      await db.accountingBook.update({
+        where: { id: bookId },
+        data: { legalEntityId: issuerId },
+      });
       const year = await command('save-configuration', {
         kind: 'fiscal-years',
         code: '2026',
@@ -241,6 +253,7 @@ describe.skipIf(!url)(
       return db.salesContract.create({
         data: {
           contractNumber: randomUUID(),
+          legalEntityId: issuerId,
           branchId,
           ownerUserId: makerId,
           customerId,
@@ -1385,6 +1398,97 @@ describe.skipIf(!url)(
         from: '2026-03-01',
         to: '2026-03-31',
       };
+      // Company-owned sources need a traceable issuer or a ticket cost in the test book.
+      async function sourceIds(
+        source: string,
+        amount: string,
+        occurredAt: Date,
+      ) {
+        if (source === 'SALES') {
+          const sale = await contract();
+          const receipt = await db.salesContractPaymentEntry.create({
+            data: {
+              contractId: sale.id,
+              amount,
+              currencyCode: 'IRR',
+              dueAt: occurredAt,
+              method: 'BANK_TRANSFER',
+              status: 'FINANCE_CONFIRMED',
+              financeConfirmedAt: occurredAt,
+              financeConfirmedByRef: randomUUID(),
+              createdByUserId: makerId,
+              idempotencyKey: randomUUID(),
+              requestFingerprint: 'b'.repeat(64),
+            },
+          });
+          return { recordId: receipt.id, requestId: sale.id };
+        }
+        if (source === 'RESERVATIONS') {
+          const sale = await contract();
+          const intake = await db.reservationIntake.create({
+            data: {
+              requestId: randomUUID(),
+              contractId: sale.id,
+              contractVersion: 1,
+              branchId,
+              fingerprint: 'a'.repeat(64),
+              snapshot: {},
+            },
+          });
+          const broker = await db.masterBroker.create({
+            data: {
+              code: randomUUID().slice(0, 8),
+              name: 'Synthetic broker',
+              createdByUserId: makerId,
+              updatedByUserId: makerId,
+            },
+          });
+          const purchase = await db.reservationServicePurchase.create({
+            data: {
+              intakeId: intake.id,
+              serviceClientKey: 'hotel',
+              serviceKind: 'HOTEL',
+              serviceTitleSnapshot: 'Synthetic stay',
+              supplierBrokerId: broker.id,
+              supplierNameSnapshot: broker.name,
+              version: 1,
+              amount,
+              currencyCode: 'IRR',
+              actorUserId: makerId,
+              idempotencyKey: randomUUID(),
+              fingerprint: 'c'.repeat(64),
+            },
+          });
+          return { recordId: purchase.id, requestId: purchase.id };
+        }
+        if (source === 'TICKET') {
+          const request = await db.procurementTicketPurchaseRequest.create({
+            data: {
+              branchId,
+              catalogProductReference: randomUUID(),
+              title: 'Synthetic ticket',
+              createdByUserId: makerId,
+              createKey: randomUUID(),
+              fingerprint: 'd'.repeat(64),
+            },
+          });
+          const cost = await db.financeTicketPurchaseCostRevision.create({
+            data: {
+              requestId: request.id,
+              branchId,
+              bookId,
+              version: 1,
+              adultUnitCost: amount,
+              childUnitCost: amount,
+              invoiceAmount: amount,
+              currencyCode: 'IRR',
+              actorUserId: makerId,
+            },
+          });
+          return { recordId: cost.id, requestId: request.id };
+        }
+        return { recordId: randomUUID(), requestId: randomUUID() };
+      }
       const cases = [
         ['OPERATIONAL', 'PETTY_CASH_ADVANCE_PAYMENT', '20', '2026-02-01'],
         ['SALES', 'CUSTOMER_RECEIPT', '100', '2026-03-01'],
@@ -1396,6 +1500,8 @@ describe.skipIf(!url)(
       ] as const;
       const postedIds: string[] = [];
       for (const [source, kind, amount, date] of cases) {
+        const occurredAt = new Date(date + 'T09:00:00Z');
+        const ids = await sourceIds(source, amount, occurredAt);
         const eventId = await db.$transaction((tx) =>
           recordFinancialEvent(tx, {
             source,
@@ -1404,9 +1510,8 @@ describe.skipIf(!url)(
             currency: 'IRR',
             actorId: makerId,
             branchId,
-            recordId: randomUUID(),
-            requestId: randomUUID(),
-            occurredAt: new Date(date + 'T09:00:00Z'),
+            ...ids,
+            occurredAt,
           }),
         );
         const isOutgoing =
