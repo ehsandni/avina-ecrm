@@ -10,6 +10,12 @@ Preview and supplier PDF now distinguish the service from the room number, and t
 
 Mixed hotel and transfer quotations use shared service and detail headings in the reservation preview and PDF. Hotel-only quotations retain their room headings.
 
+## Finance automatic posting and recovery checks (PC-D, 2026-12-17)
+
+The daily worker resumes due effects from enabled books at startup and polls every 30 seconds. Enabling automatic finalization requires the operator's creation, approval and posting grants. Existing approval controls remain in force. Gateway events require confirmed matching source payments. Sales still require their own Finance decision. The read-only psql report in `scripts/operations/finance-event-preflight.sql` groups historical events by source evidence, prior claims and reasons for review. It does not enqueue records or authorize a replay.
+
+The isolated cross-branch test uses 19 synthetic sales and 19 receipts with test-only rules and explicit approval settings. Repeated callbacks, decisions and posting runs produce two balanced journals and zero customer balance. Local checks covered 173 tests, API typecheck, targeted lint and API build. Production requires the company routing migration from develop, approved mappings and a per-book policy set by an authorized operator. Leave automatic finalization disabled where independent approval is required.
+
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.

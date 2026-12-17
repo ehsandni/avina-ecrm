@@ -661,27 +661,54 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       data: { currencyCode: 'IRR', amount: '300' },
     });
     await review(thirdSale.id, { ...approve, operationId: randomUUID() });
+    const gatewayAccount = await db.financeSettlementAccount.create({
+      data: {
+        branchId: branch,
+        title: randomUUID(),
+        kind: 'BANK',
+        currencyCode: 'IRR',
+        createdByUserId: user,
+      },
+    });
     const online = await db.salesContractPaymentEntry.update({
       where: { id: (await receipt('1000')).id },
-      data: { method: 'ONLINE_GATEWAY', financeConfirmedAt: new Date() },
+      data: {
+        method: 'ONLINE_GATEWAY',
+        financeConfirmedAt: new Date(),
+        financeReceiptAccountId: gatewayAccount.id,
+      },
     });
-    const event = await db.$transaction((tx) =>
-      recordFinancialEvent(
-        tx,
-        {
-          source: 'SALES',
-          kind: 'CUSTOMER_RECEIPT',
-          recordId: online.id,
-          requestId: sale.id,
-          occurredAt: online.financeConfirmedAt!,
-          currency: 'IRR',
-          amount: '1000',
-          branchId: branch,
-          actorId: user,
-        },
-        true,
-      ),
-    );
+    const captureOnline = () =>
+      db.$transaction((tx) =>
+        recordFinancialEvent(
+          tx,
+          {
+            source: 'SALES',
+            kind: 'CUSTOMER_RECEIPT',
+            recordId: online.id,
+            settlementAccountId: gatewayAccount.id,
+            requestId: sale.id,
+            occurredAt: online.financeConfirmedAt!,
+            currency: 'IRR',
+            amount: '1000',
+            branchId: branch,
+            actorId: user,
+          },
+          true,
+        ),
+      );
+    await expect(captureOnline()).rejects.toThrow('دریافت قطعی درگاه');
+    expect(
+      await db.financeAccountingEvent.count({ where: { recordId: online.id } }),
+    ).toBe(0);
+    await db.salesContractPaymentEntry.update({
+      where: { id: online.id },
+      data: {
+        status: 'FINANCE_CONFIRMED',
+        financeConfirmedByRef: randomUUID(),
+      },
+    });
+    const event = await captureOnline();
     expect(
       await db.accountingPostingEffect.findUnique({
         where: { eventId: event },

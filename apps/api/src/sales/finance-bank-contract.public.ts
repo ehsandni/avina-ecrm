@@ -46,12 +46,16 @@ export function salesReceiptPostingOwner(
     select: {
       contractId: true,
       method: true,
+      status: true,
+      amount: true,
+      currencyCode: true,
+      financeReceiptAccountId: true,
       financeConfirmedAt: true,
       contract: {
         select: {
           customerId: true,
           legalEntityId: true,
-          legalEntity: { select: { code: true } },
+          legalEntity: { select: { code: true, isActive: true } },
           websiteOrder: { select: { siteCode: true } },
         },
       },

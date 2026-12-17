@@ -32,10 +32,17 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
     @Inject(IamFinanceDirectory) private readonly iam: IamFinanceDirectory,
   ) {}
   onModuleInit() {
-    this.timer = setInterval(() => {
+    if (this.timer) return;
+    const runDue = () => {
       void this.tickDaily().catch(() =>
         this.logger.warn('Daily ledger queue could not be read.'),
       );
+    };
+    // Resume due work immediately after a restart. Historical events stay
+    // with the legacy dispatcher unless explicitly claimed by their owner.
+    runDue();
+    this.timer = setInterval(() => {
+      runDue();
       void this.tick().catch(() =>
         this.logger.warn(
           'Financial event dispatch failed; durable sources retained.',
@@ -46,6 +53,7 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
   }
   onModuleDestroy() {
     if (this.timer) clearInterval(this.timer);
+    delete this.timer;
   }
   async tickDaily(bookId?: string) {
     if (this.runningDaily) return;
@@ -56,16 +64,17 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
           bookId: string;
           branchId: string;
           actorId: string;
+          policyVersion: number;
           date: string;
           category: string;
         }[]
       >`
-        SELECT e."bookId",b."branchId",p."actorId",coalesce(e."nextDate",e."targetDate") AS date,e.category
+        SELECT e."bookId",b."branchId",p."actorId",p.version AS "policyVersion",coalesce(e."nextDate",e."targetDate") AS date,e.category
         FROM accounting_posting_effects e JOIN accounting_books b ON b.id=e."bookId"
         JOIN accounting_posting_policies p ON p."bookId"=b.id
         WHERE p.enabled AND e.state='READY' AND coalesce(e."nextDueAt",e."dueAt")<=now()
         AND (${bookId ?? null}::uuid IS NULL OR e."bookId"=${bookId ?? null}::uuid)
-        GROUP BY e."bookId",b."branchId",p."actorId",date,e.category ORDER BY date,e."bookId",e.category`;
+        GROUP BY e."bookId",b."branchId",p."actorId",p.version,date,e.category ORDER BY date,e."bookId",e.category`;
       for (const row of slots) {
         try {
           const actor = await this.iam.reminderPrincipal(
@@ -103,10 +112,20 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
                 state: 'READY',
                 category: row.category,
                 OR: [
-                  { nextDate: row.date },
-                  { nextDate: null, targetDate: row.date },
+                  { nextDate: row.date, nextDueAt: { lte: new Date() } },
+                  {
+                    nextDate: null,
+                    targetDate: row.date,
+                    dueAt: { lte: new Date() },
+                  },
                 ],
-                book: { postingPolicy: { actorId: row.actorId } },
+                book: {
+                  postingPolicy: {
+                    actorId: row.actorId,
+                    enabled: true,
+                    version: row.policyVersion,
+                  },
+                },
               },
               data: {
                 state: 'BLOCKED',
