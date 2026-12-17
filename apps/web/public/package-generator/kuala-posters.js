@@ -202,17 +202,21 @@
     ...jahanPair, pairedTemplates: penangTemplates, rows: 21,
     title: penangNiayesh.title, label: 'کوالالامپور + پنانگ · جهان باستان', style: penangTemplates[1],
     image: 'assets/kuala-penang-jahan-paired-reference.png', width: 1076, height: 1462,
-    body: [143, 332, 916, 605], headerBox: [143, 289, 916, 43], titleBox: [388, 13, 382, 95],
-    date: [238, 181, 133, 41], servicesBox: [572, 1198, 413, 155],
+    redrawTitle: true, titleBox: [388, 13, 382, 95],
+    body: [145, 283, 914, 746], headerBox: [145, 241, 914, 42],
+    columns: widths([460, 100, 92, 96, 120, 132]),
+    date: [145, 177, 161, 52], durationBox: [498, 177, 382, 52], posterDuration: (value) => prettyFa(value),
+    servicesBox: [572, 1198, 413, 155],
   };
   const pnAirline = [400, 317, 149, 46];
-  const pjAirline = [778, 182, 146, 39], pjNights = [475, 184, 187, 37];
-  const pjStays = [380, 237, 383, 34], pjBand = [213, 1091, 663, 52];
+  const pjAirline = [890, 177, 169, 52], pjNights = [316, 177, 172, 52];
   const pjFlightArea = [149, 1158, 407, 202];
   const pjFlights = [[151, 1160, 403, 95], [151, 1263, 403, 95]];
   const pjFlightLabels = ['پرواز رفت', 'پرواز برگشت'];
   const pnMoney = { commission: [32, 1176, 212, 62], infant: [284, 1176, 201, 62], childFlight: [526, 1176, 213, 62], adult: [772, 1176, 224, 62] };
-  const pjMoney = { adult: [157, 1003, 221, 59], infant: [402, 1003, 180, 59], childFlight: [610, 1003, 211, 59], commission: [849, 1003, 202, 59] };
+  // Reuse the artwork's fare cards in the space freed by the duplicate blue itinerary band.
+  const pjCardShift = 78;
+  const pjMoney = { adult: [157, 1003 + pjCardShift, 221, 59], infant: [402, 1003 + pjCardShift, 180, 59], childFlight: [610, 1003 + pjCardShift, 211, 59], commission: [849, 1003 + pjCardShift, 202, 59] };
   penangNiayesh.artworkLayers = ({ title, edits, airlineBox }) => withPaper(penangNiayesh, [
     penangNiayesh.body, ...(title ? [penangNiayesh.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
   ], {
@@ -223,22 +227,38 @@
   penangNiayesh.footer = (values, _date, _schedule, data) =>
     place('kuala-airline', pnAirline, esc(data.airline || '—')) +
     Object.entries(pnMoney).map(([key, box]) => money(values, key, box, ',')).join('');
-  penangJahan.artworkLayers = ({ title, edits, airlineBox }) => crops(penangJahan, [
-    penangJahan.body, penangJahan.headerBox, penangJahan.date, pjAirline, pjNights, pjStays, pjBand,
-    pjFlightArea, ...Object.values(pjMoney), penangJahan.servicesBox,
-    ...(title ? [penangJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...edits.filter(Array.isArray),
-  ]);
+  penangJahan.artworkLayers = ({ title, edits, airlineBox }) => {
+    // Remove the complete printed badges, table and ribbon, including their rounded edges.
+    // Keep the destination strip and the flight/service panels in their original positions.
+    const cardLeft = 145, cardTop = 959, cardEnd = 1073;
+    const sourceBox = ([x, y, w, h]) => [x, y - pjCardShift, w, h];
+    const holes = edits.filter(Array.isArray);
+    const layers = crops(penangJahan, [
+      [145, 171, penangJahan.width - 145, 109], [138, 280, penangJahan.width - 138, cardTop - 280],
+      [cardLeft, cardTop, penangJahan.width - cardLeft, 1158 - cardTop],
+      pjFlightArea, penangJahan.servicesBox,
+      ...(title ? [penangJahan.titleBox] : []), ...(airlineBox ? [airlineBox] : []), ...holes,
+    ]);
+    const cards = crops(penangJahan, [
+      [0, 0, penangJahan.width, cardTop], [0, cardTop, cardLeft, cardEnd - cardTop],
+      [0, cardEnd, penangJahan.width, penangJahan.height - cardEnd],
+      ...Object.values(pjMoney).map(sourceBox),
+      ...holes.filter(([, y, , h]) => y + h > cardTop + pjCardShift && y < cardEnd + pjCardShift).map(sourceBox),
+    ]);
+    for (const layer of cards) {
+      layer.sourceY = layer.box[1];
+      layer.box[1] += pjCardShift;
+    }
+    return [...layers, ...cards];
+  };
   penangJahan.footer = (values, date, schedule, data) => {
     const duration = $('duration').value;
     const nights = [...latin(duration).matchAll(/(\d+)\s*شب/g)].map((match) => Number(match[1]));
     const airline = data.airline || '—';
     const flights = legs(date, schedule);
-    return place('poster-date-fill', penangJahan.date, '') +
-      place('poster-date-fill', pjAirline, '') + place('kuala-penang-airline', pjAirline, esc(airline)) +
+    return place('kuala-penang-airline', pjAirline, esc(airline)) +
       place('kuala-penang-nights', pjNights, esc(nights.length ? nightsAndDays(nights.reduce((sum, n) => sum + n, 0) + ' شب') : '—')) +
-      place('kuala-penang-stays', pjStays, esc(prettyFa(duration))) +
       Object.entries(pjMoney).map(([key, box]) => money(values, key, box, ',', prettyFa)).join('') +
-      place('poster-band', pjBand, esc([$('title').value, dateSlot(date), airline].filter(Boolean).join(' - '))) +
       flights.map((leg, index) => place('poster-flight penang-flight-card', pjFlights[index],
         `<span class="penang-flight-icon" aria-hidden="true"></span><div class="penang-flight-detail" dir="rtl"><strong>${pjFlightLabels[index]}</strong><div><bdi>${esc(leg.day || '–')}</bdi><span aria-hidden="true">·</span><bdi dir="ltr">${esc(prettyFa(leg.clock) || '–')}</bdi></div></div>`,
       )).join('');

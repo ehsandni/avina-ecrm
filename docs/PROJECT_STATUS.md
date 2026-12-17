@@ -2,6 +2,10 @@
 
 Purchase drafts load the selected stay’s supplier quotation. Legacy nightly ratios or whole-stay totals can fill a single room. A saved draft wins over a sent copy. Loading a transfer alone preserves room edits. Saving a purchase remains explicit.
 
+## Shared hotel reservation quotation (PC-A, 2026-12-17)
+
+Preview and supplier PDF now distinguish the service from the room number, and the room factor from transfer quantity. Subtotals remain per hotel and currency. No pricing, persistence or migration changes. Tested with nightly and whole-stay rates plus both transfer modes.
+
 ## Supplier quotation headings (PC-A, 2026-12-17)
 
 Mixed hotel and transfer quotations use shared service and detail headings in the reservation preview and PDF. Hotel-only quotations retain their room headings.
@@ -9,6 +13,10 @@ Mixed hotel and transfer quotations use shared service and detail headings in th
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
+
+## Jahan Bastan Penang and Langkawi banner spacing (PC-A, 2026-12-17)
+
+Both island itineraries now show a live title and a single row of outlined travel details. The duplicate blue itinerary band has been removed. The hotel table gains 141 pixels in height, with room between hotel pairs. Browser checks verified single and multiple dates, 18-row PNG downloads, manual edits and 36-row pagination. The pricing suite passed 193 tests. No API, database or pricing changes.
 
 ## Jahan Bastan combined Kuala Lumpur banners (PC-A, 2026-12-17)
 
