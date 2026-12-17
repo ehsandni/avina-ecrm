@@ -41,6 +41,7 @@ export function ServiceParties({
   roomTypes,
   rates,
   refreshRevision = 0,
+  section,
 }: {
   state: SalesFormState;
   patch: (value: Partial<SalesFormState>) => void;
@@ -49,6 +50,7 @@ export function ServiceParties({
     Partial<MasterDataRecord>)[];
   rates: readonly HotelRoomRateV1[];
   refreshRevision?: number;
+  section?: 'HOTEL' | 'VISA';
 }) {
   const state = syncHotelChildSelections(
     sourceState,
@@ -185,8 +187,8 @@ export function ServiceParties({
     });
   };
   return (
-    <div className="mt-4 grid gap-4">
-      {state.serviceKinds.includes('VISA') && (
+    <div className="mt-4 grid gap-4" data-service-parties="">
+      {section !== 'HOTEL' && state.serviceKinds.includes('VISA') && (
         <section className="rounded-xl border p-4">
           <label className="grid gap-1">
             تعداد متقاضیان ویزا
@@ -208,7 +210,7 @@ export function ServiceParties({
           </label>
         </section>
       )}
-      {showHotel && (
+      {section !== 'VISA' && showHotel && (
         <section className="grid gap-3 rounded-xl border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold">هتل و ترکیب هر اتاق</h3>
@@ -374,6 +376,7 @@ export function ServiceParties({
                 <div
                   className="grid gap-2 rounded-xl border p-3"
                   key={r.ordinal}
+                  data-room-ordinal={r.ordinal}
                 >
                   <b>اتاق {i + 1}</b>
                   <div className="grid gap-2 sm:grid-cols-2">

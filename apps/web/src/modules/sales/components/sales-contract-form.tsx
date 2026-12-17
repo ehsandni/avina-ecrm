@@ -1,6 +1,9 @@
 'use client';
 import { ContractHotelPicker } from './contract-hotel-picker';
+import { useUiTranslation } from '@/i18n/locale-context';
 import formDesign from './contract-form-design.module.css';
+import detailDesign from './contract-service-details.module.css';
+import { ContractServiceDetailPanel } from './contract-service-detail-panel';
 import { ContractJourneySummary } from './contract-journey-summary';
 import {
   FilePenLine,
@@ -237,6 +240,7 @@ function freshSalesDraft(): SalesFormState {
   };
 }
 export function SalesContractForm() {
+  const t = useUiTranslation();
   const router = useRouter();
   const actor = useAccessActor();
   const [draftScope, setDraftScope] = useState(() =>
@@ -1138,7 +1142,6 @@ export function SalesContractForm() {
 
   const flightDetails = (
     <section className="grid gap-4 rounded-xl border p-4">
-      <h3 className="font-bold">انتخاب بلیط پرواز</h3>
       <label className="flex items-center gap-3 rounded-xl bg-primary/5 p-3">
         <input
           type="checkbox"
@@ -1153,7 +1156,7 @@ export function SalesContractForm() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         {flightDirections.includes('OUTBOUND') &&
         salesFlightSeats(state, 'OUTBOUND') > 0 ? (
-          <section className="grid gap-3 min-w-0">
+          <section className="grid gap-3 min-w-0" data-flight-leg="OUTBOUND">
             <h3 className="font-bold">بلیط رفت</h3>
             <ContractFlightEditor
               flightDate={flightRange.from}
@@ -1272,7 +1275,7 @@ export function SalesContractForm() {
         ) : null}
         {flightDirections.includes('RETURN') &&
         salesFlightSeats(state, 'RETURN') > 0 ? (
-          <section className="grid gap-3 min-w-0">
+          <section className="grid gap-3 min-w-0" data-flight-leg="RETURN">
             <h3 className="font-bold">بلیط برگشت</h3>
             {!salesReturnRequiresInventory(state) && (
               <ContractFlightEditor
@@ -1597,8 +1600,19 @@ export function SalesContractForm() {
                   )}
                 </span>
                 <span className={formDesign.stepText}>
-                  <small dir="ltr">
+                  <small dir="ltr" className={formDesign.mobileStepNumber}>
                     {index + 1} / {salesSteps.length}
+                  </small>
+                  <small dir="rtl" className={formDesign.desktopStepNumber}>
+                    {t('مرحله {step} از {total}')
+                      .replace(
+                        '{step}',
+                        String(index + 1).replace(
+                          /\d/g,
+                          (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]!,
+                        ),
+                      )
+                      .replace('{total}', '۳')}
                   </small>
                   <strong>{label}</strong>
                 </span>
@@ -1739,19 +1753,26 @@ export function SalesContractForm() {
                   ) : null}
                   {step === 0 &&
                     (state.tour || state.serviceKinds.includes('TOUR')) && (
-                      <SalesTourPicker
-                        refreshRevision={referenceRefresh.revision}
-                        state={state}
-                        countries={references.countries}
-                        cities={references.cities}
-                        hotels={references.hotels}
-                        onChange={(next) => {
-                          setState(next);
-                        }}
-                      />
+                      <ContractServiceDetailPanel
+                        service="TOUR"
+                        title="انتخاب تور و نوبت"
+                        description="پکیج و نوبت حرکت را انتخاب کنید؛ خدمات از همان پکیج خوانده می‌شوند."
+                      >
+                        {' '}
+                        <SalesTourPicker
+                          refreshRevision={referenceRefresh.revision}
+                          state={state}
+                          countries={references.countries}
+                          cities={references.cities}
+                          hotels={references.hotels}
+                          onChange={(next) => {
+                            setState(next);
+                          }}
+                        />
+                      </ContractServiceDetailPanel>
                     )}
                   {showPassengerCounts ? (
-                    <section className="mt-5 grid gap-3 border-t border-border pt-4">
+                    <section className={`${detailDesign.counts} grid gap-3`}>
                       <div className="flex flex-wrap items-end justify-between gap-3">
                         <div>
                           <h2 className="text-sm font-bold">تعداد مسافران</h2>
@@ -1852,16 +1873,6 @@ export function SalesContractForm() {
                       </div>
                     </section>
                   ) : null}
-                  {step === 0 && (
-                    <ServiceParties
-                      refreshRevision={referenceRefresh.revision}
-                      state={state}
-                      patch={patchState}
-                      hotels={selectableHotels}
-                      roomTypes={selectableHotelRoomTypes}
-                      rates={hotelRoomRates}
-                    />
-                  )}
                   <PublishedPackageSale
                     state={state}
                     onChange={setState}
@@ -1871,9 +1882,11 @@ export function SalesContractForm() {
                   {step === 0 &&
                   !state.tour &&
                   state.serviceKinds.includes('FLIGHT') ? (
-                    <section
-                      aria-label="انتخاب تاریخ بلیط رفت و برگشت"
-                      className="mt-5 border-t border-border pt-4"
+                    <ContractServiceDetailPanel
+                      service="FLIGHT"
+                      title="تاریخ و بلیط پرواز"
+                      ariaLabel="انتخاب تاریخ بلیط رفت و برگشت"
+                      description="تاریخ رفت و برگشت و بلیط هر مسیر را انتخاب کنید."
                     >
                       <FlightTripDates
                         calendarSystems={{
@@ -1976,16 +1989,62 @@ export function SalesContractForm() {
                       state.contractFlights?.RETURN ? (
                         <div className="mt-4">{flightDetails}</div>
                       ) : null}
-                    </section>
+                    </ContractServiceDetailPanel>
                   ) : null}
                   {step === 0 &&
-                    salesStandaloneDateServiceKeys(state).length > 0 && (
-                      <section className="mt-4 grid gap-3 sm:grid-cols-2">
-                        {salesStandaloneDateServiceKeys(state).map((key) => (
-                          <div key={key} className="rounded-xl border p-3">
-                            <h3 className="mb-2 text-sm font-bold">
-                              {detailLabel(key)}
-                            </h3>
+                    [
+                      ...new Set([
+                        ...salesStandaloneDateServiceKeys(state),
+                        ...detailSteps.filter(
+                          (key) => !['FLIGHT', 'HOTEL', 'TOUR'].includes(key),
+                        ),
+                        ...(state.serviceKinds.includes('VISA')
+                          ? ['VISA']
+                          : []),
+                        ...(!state.tour
+                          ? (state.additionalServices ?? [])
+                          : []),
+                        ...(!state.tour &&
+                        state.serviceKinds.includes('TRANSFER') &&
+                        !salesStandaloneDateServiceKeys(state).some((key) =>
+                          key.startsWith('TRANSFER-'),
+                        )
+                          ? ['TRANSFER']
+                          : []),
+                      ]),
+                    ].map((key) => (
+                      <ContractServiceDetailPanel
+                        key={key}
+                        service={key}
+                        title={
+                          key === 'CITY_TOUR'
+                            ? 'گشت شهری'
+                            : key === 'TOUR_GUIDE'
+                              ? 'راهنما'
+                              : detailLabel(key)
+                        }
+                        description={
+                          key === 'VISA'
+                            ? 'تعداد متقاضیان و تاریخ مرتبط با درخواست را بررسی کنید.'
+                            : key === 'INSURANCE'
+                              ? 'طرح پوشش و نحوهٔ صدور بیمه را مشخص کنید.'
+                              : undefined
+                        }
+                      >
+                        {key === 'VISA' ? (
+                          <ServiceParties
+                            section="VISA"
+                            refreshRevision={referenceRefresh.revision}
+                            state={state}
+                            patch={patchState}
+                            hotels={selectableHotels}
+                            roomTypes={selectableHotelRoomTypes}
+                            rates={hotelRoomRates}
+                          />
+                        ) : null}
+                        {salesStandaloneDateServiceKeys(state).includes(key) ? (
+                          <div className={detailDesign.dateField}>
+                            {' '}
                             <FormField label="تاریخ" required>
                               <SalesDatePicker
                                 value={state.serviceDetails?.[key]?.date ?? ''}
@@ -2003,25 +2062,377 @@ export function SalesContractForm() {
                               />
                             </FormField>
                           </div>
-                        ))}
-                      </section>
-                    )}
+                        ) : null}
+                        {key === 'INSURANCE' && detailSteps.includes(key) ? (
+                          <SalesInsurancePicker
+                            refreshRevision={referenceRefresh.revision}
+                            value={state.insurancePlan}
+                            automaticIssue={
+                              state.insuranceAutomaticIssue === true
+                            }
+                            onAutomaticIssueChange={(insuranceAutomaticIssue) =>
+                              patchState({ insuranceAutomaticIssue })
+                            }
+                            onChange={(insurancePlan) =>
+                              patchState({ insurancePlan })
+                            }
+                            onReady={setInsuranceReady}
+                          />
+                        ) : null}
+                        {detailSteps.includes(key) &&
+                        !key.startsWith('TRANSFER-') &&
+                        !['VISA', 'INSURANCE', 'TRANSFER'].includes(key) ? (
+                          <FormField label="توضیحات و نیازهای مشتری">
+                            <Textarea
+                              value={state.serviceDetails?.[key]?.notes ?? ''}
+                              onChange={(event) =>
+                                patchState({
+                                  serviceDetails: {
+                                    ...state.serviceDetails,
+                                    [key]: {
+                                      ...state.serviceDetails?.[key],
+                                      notes: event.target.value,
+                                    },
+                                  },
+                                })
+                              }
+                            />
+                          </FormField>
+                        ) : null}
+                        {['TRANSFER', 'CITY_TOUR', 'TOUR_GUIDE'].includes(
+                          key,
+                        ) ? (
+                          <p className={detailDesign.inherited}>
+                            این خدمت برای مسافران قرارداد به رزرواسیون ارسال
+                            می‌شود.
+                          </p>
+                        ) : null}
+                      </ContractServiceDetailPanel>
+                    ))}
                   {step === 0 &&
-                    state.serviceKinds.includes('HOTEL') &&
-                    !usesPublishedCombinedHotels(state) && (
-                      <>
-                        <HotelStayDates state={state} patchState={patchState} />
-                        <AdditionalHotelStays
-                          state={state}
-                          patch={patchState}
-                          hotels={references.hotels}
-                          cities={references.cities}
-                          countries={references.countries}
-                          airlines={references.airlines}
-                          roomTypes={references.roomTypes}
-                        />
-                      </>
-                    )}
+                  state.serviceKinds.includes('HOTEL') &&
+                  !usesPublishedCombinedHotels(state) ? (
+                    <ContractServiceDetailPanel
+                      service="HOTEL"
+                      title="اقامت و اتاق‌ها"
+                      description="هتل، ترکیب مهمانان هر اتاق و تاریخ اقامت را مشخص کنید."
+                    >
+                      <ServiceParties
+                        section="HOTEL"
+                        refreshRevision={referenceRefresh.revision}
+                        state={state}
+                        patch={patchState}
+                        hotels={selectableHotels}
+                        roomTypes={selectableHotelRoomTypes}
+                        rates={hotelRoomRates}
+                      />
+                      <HotelStayDates state={state} patchState={patchState} />
+                      <AdditionalHotelStays
+                        state={state}
+                        patch={patchState}
+                        hotels={references.hotels}
+                        cities={references.cities}
+                        countries={references.countries}
+                        airlines={references.airlines}
+                        roomTypes={references.roomTypes}
+                      />
+                      {!usesRoomDrivenGuests(state) &&
+                      detailSteps.some(
+                        (key) =>
+                          key === 'HOTEL' ||
+                          (key === 'TOUR' &&
+                            state.serviceKinds.includes('HOTEL')),
+                      ) ? (
+                        <section className="grid gap-4 rounded-xl border p-4">
+                          <div className="grid gap-4 md:grid-cols-3">
+                            {!state.hotel.rooms ? (
+                              <>
+                                <ContractHotelPicker
+                                  refreshRevision={referenceRefresh.revision}
+                                  state={state}
+                                  patch={patchState}
+                                  hotels={selectableHotels}
+                                  onHotelChange={(hotelId) =>
+                                    patchState({
+                                      hotel: {
+                                        ...state.hotel,
+                                        hotelId,
+                                        roomTypeId: '',
+                                        name:
+                                          references.hotels.find(
+                                            ({ id }) => id === hotelId,
+                                          )?.name ?? '',
+                                      },
+                                    })
+                                  }
+                                />
+                                <ReferenceSelect
+                                  label="نوع اتاق"
+                                  value={state.hotel.roomTypeId}
+                                  options={selectableHotelRoomTypes}
+                                  onChange={(roomTypeId) =>
+                                    patchState({
+                                      hotel: {
+                                        ...state.hotel,
+                                        roomTypeId,
+                                      },
+                                    })
+                                  }
+                                />
+                              </>
+                            ) : (
+                              <div className="md:col-span-3">
+                                <b>{state.hotel.name}</b>
+                                <p className="text-sm">
+                                  {state.hotel.rooms
+                                    .map(
+                                      (r) =>
+                                        `اتاق ${r.ordinal}: ${r.roomTypeNameSnapshot} · ${r.adults} بزرگسال · ${r.childAges.length} کودک`,
+                                    )
+                                    .join(' | ')}
+                                </p>
+                              </div>
+                            )}
+                            <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs text-muted-foreground md:col-span-3">
+                              <div className="grid gap-2 sm:grid-cols-2">
+                                {hotelRoomRates.map((room) => (
+                                  <HotelRoomCapacity
+                                    key={room.roomTypeId}
+                                    room={room}
+                                  />
+                                ))}
+                              </div>
+                              {hotelRoomRates
+                                .filter((room) => room.occupancyRates)
+                                .map((room) => {
+                                  const quote = salesHotelOccupancyQuote(
+                                    state,
+                                    room,
+                                    hotelRoomRates,
+                                  );
+                                  return (
+                                    <p key={room.roomTypeId}>
+                                      {room.roomTypeName}:{' '}
+                                      {quote
+                                        ? `قیمت پایهٔ کل ${state.hotel.roomCount} اتاق برای تمام شب‌ها: ${quote.amount} ${currencySymbol(quote.currencyCode)}`
+                                        : 'برای ترکیب/سن/تاریخ فعلی نرخ ندارد'}
+                                    </p>
+                                  );
+                                })}
+                              {(() => {
+                                const room = hotelRoomRates.find(
+                                  (rate) =>
+                                    rate.roomTypeId === state.hotel.roomTypeId,
+                                );
+                                const quote = room
+                                  ? salesHotelOccupancyQuote(state, room)
+                                  : null;
+                                return quote ? (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                      patchState({
+                                        servicePricing: {
+                                          ...state.servicePricing,
+                                          hotel: [
+                                            {
+                                              version: 1,
+                                              currencyCode: quote.currencyCode,
+                                              daySale: {
+                                                basis: 'TOTAL',
+                                                amount: quote.amount,
+                                              },
+                                              agreed: {
+                                                basis: 'TOTAL',
+                                                amount: quote.amount,
+                                              },
+                                            },
+                                          ],
+                                        },
+                                      })
+                                    }
+                                  >
+                                    اعمال قیمت پایهٔ هتل به توافق اولیه
+                                  </Button>
+                                ) : null;
+                              })()}
+                              {!hotelRoomRates.length &&
+                                (selectableHotelRoomTypes.length
+                                  ? 'نوع اتاق‌های متصل به هتل قابل انتخاب‌اند؛ نبود ضریب فعال مانع ثبت قرارداد نیست.'
+                                  : 'نوع اتاقی در اطلاعات پایه به این هتل متصل نشده است.')}
+                            </div>{' '}
+                            {hotelCapacityError ? (
+                              <div className="md:col-span-3">
+                                <Alert
+                                  tone="error"
+                                  title={hotelCapacityError}
+                                />
+                              </div>
+                            ) : null}
+                            {!state.hotel.rooms ? (
+                              <>
+                                <HotelCountField
+                                  label="تعداد اتاق"
+                                  hint="کل اتاق‌های درخواستی"
+                                  unit="باب"
+                                  min={1}
+                                  value={state.hotel.roomCount}
+                                  onChange={(roomCount) =>
+                                    patchState({
+                                      hotel: {
+                                        ...state.hotel,
+                                        roomCount: Math.max(1, roomCount),
+                                        singleRoomCount: Math.min(
+                                          state.hotel.singleRoomCount,
+                                          Math.max(1, roomCount),
+                                        ),
+                                        doubleRoomCount: Math.min(
+                                          state.hotel.doubleRoomCount,
+                                          Math.max(
+                                            0,
+                                            Math.max(1, roomCount) -
+                                              state.hotel.singleRoomCount,
+                                          ),
+                                        ),
+                                      },
+                                    })
+                                  }
+                                />
+                                <HotelCountField
+                                  label="یک‌تخته"
+                                  hint="تعداد اتاق یک‌نفره"
+                                  unit="باب"
+                                  value={state.hotel.singleRoomCount}
+                                  onChange={(singleRoomCount) =>
+                                    patchState({
+                                      hotel: {
+                                        ...state.hotel,
+                                        singleRoomCount: Math.min(
+                                          singleRoomCount,
+                                          state.hotel.roomCount,
+                                        ),
+                                        doubleRoomCount: Math.min(
+                                          state.hotel.doubleRoomCount,
+                                          Math.max(
+                                            0,
+                                            state.hotel.roomCount -
+                                              singleRoomCount,
+                                          ),
+                                        ),
+                                      },
+                                    })
+                                  }
+                                />
+                                <HotelCountField
+                                  label="دوتخته"
+                                  hint="تعداد اتاق دونفره"
+                                  unit="باب"
+                                  value={state.hotel.doubleRoomCount}
+                                  onChange={(doubleRoomCount) =>
+                                    patchState({
+                                      hotel: {
+                                        ...state.hotel,
+                                        doubleRoomCount: Math.min(
+                                          doubleRoomCount,
+                                          Math.max(
+                                            0,
+                                            state.hotel.roomCount -
+                                              state.hotel.singleRoomCount,
+                                          ),
+                                        ),
+                                      },
+                                    })
+                                  }
+                                />
+                                <HotelCountField
+                                  label="تخت اضافه"
+                                  hint="نفر اضافه هتل"
+                                  unit="نفر"
+                                  value={state.hotel.extraBedCount}
+                                  onChange={(extraBedCount) =>
+                                    patchState({
+                                      hotel: {
+                                        ...state.hotel,
+                                        extraBedCount,
+                                      },
+                                    })
+                                  }
+                                />
+                              </>
+                            ) : null}
+                            <div className="rounded-xl border border-border bg-muted/30 p-3 sm:col-span-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-bold">ترکیب مسافران</p>
+                                <Badge>
+                                  مجموع{' '}
+                                  {passengerCounts.total.toLocaleString(
+                                    'fa-IR',
+                                  )}{' '}
+                                  نفر
+                                </Badge>
+                              </div>
+                              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
+                                <span className="rounded-lg bg-surface px-2 py-2">
+                                  بزرگسال:{' '}
+                                  <strong>
+                                    {passengerCounts.adults.toLocaleString(
+                                      'fa-IR',
+                                    )}
+                                  </strong>
+                                </span>
+                                <span className="rounded-lg bg-surface px-2 py-2">
+                                  کودک:{' '}
+                                  <strong>
+                                    {passengerCounts.children.toLocaleString(
+                                      'fa-IR',
+                                    )}
+                                  </strong>
+                                </span>
+                                <span className="rounded-lg bg-surface px-2 py-2">
+                                  نوزاد:{' '}
+                                  <strong>
+                                    {passengerCounts.infants.toLocaleString(
+                                      'fa-IR',
+                                    )}
+                                  </strong>
+                                </span>
+                              </div>
+                              <p className="mt-2 text-xs text-muted-foreground">
+                                نوزاد در ظرفیت صندلی بلیط شمرده نمی‌شود.
+                              </p>
+                            </div>
+                          </div>
+                          {state.hotel.checkIn &&
+                          state.hotel.checkOut &&
+                          state.hotel.checkOut <= state.hotel.checkIn ? (
+                            <Alert
+                              tone="warning"
+                              title="تاریخ خروج باید بعد از ورود باشد؛ تاریخ‌های اقامت را اصلاح کنید."
+                            />
+                          ) : null}
+                          {state.serviceKinds.includes('FLIGHT') ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="justify-self-start"
+                              onClick={() =>
+                                patchState({
+                                  hotel: {
+                                    ...state.hotel,
+                                    checkInManual: false,
+                                    checkOutManual: false,
+                                  },
+                                })
+                              }
+                            >
+                              تنظیم دوباره تاریخ‌ها از بلیط
+                            </Button>
+                          ) : null}
+                        </section>
+                      ) : null}
+                    </ContractServiceDetailPanel>
+                  ) : null}
                   {step === 0
                     ? detailSteps
                         .filter((key) => key !== 'FLIGHT')
@@ -2050,357 +2461,6 @@ export function SalesContractForm() {
                                 </Button>
                               </div>
                             )}
-                            {activeDetail === 'INSURANCE' ? (
-                              <SalesInsurancePicker
-                                refreshRevision={referenceRefresh.revision}
-                                value={state.insurancePlan}
-                                automaticIssue={
-                                  state.insuranceAutomaticIssue === true
-                                }
-                                onAutomaticIssueChange={(
-                                  insuranceAutomaticIssue,
-                                ) => patchState({ insuranceAutomaticIssue })}
-                                onChange={(insurancePlan) =>
-                                  patchState({ insurancePlan })
-                                }
-                                onReady={setInsuranceReady}
-                              />
-                            ) : null}
-                            {activeDetail &&
-                            activeDetail !== 'FLIGHT' &&
-                            !activeDetail.startsWith('TRANSFER-') &&
-                            !['HOTEL', 'VISA', 'INSURANCE', 'TOUR'].includes(
-                              activeDetail,
-                            ) ? (
-                              <section className="grid gap-4 rounded-2xl border border-border p-4">
-                                <h3 className="font-bold">
-                                  {detailLabel(activeDetail)}
-                                </h3>
-                                <p className="text-sm text-muted-foreground">
-                                  این خدمت برای مسافران قرارداد به رزرواسیون
-                                  ارسال می‌شود.
-                                </p>
-                                <FormField label="توضیحات و نیازهای مشتری">
-                                  <Textarea
-                                    value={
-                                      state.serviceDetails?.[activeDetail]
-                                        ?.notes ?? ''
-                                    }
-                                    onChange={(event) =>
-                                      patchState({
-                                        serviceDetails: {
-                                          ...state.serviceDetails,
-                                          [activeDetail]: {
-                                            ...state.serviceDetails?.[
-                                              activeDetail
-                                            ],
-                                            notes: event.target.value,
-                                          },
-                                        },
-                                      })
-                                    }
-                                  />
-                                </FormField>
-                              </section>
-                            ) : null}
-                            {!usesRoomDrivenGuests(state) &&
-                            (activeDetail === 'HOTEL' ||
-                              (activeDetail === 'TOUR' &&
-                                state.serviceKinds.includes('HOTEL')) ||
-                              (activeDetail === 'FLIGHT' &&
-                                state.serviceKinds.includes('HOTEL'))) ? (
-                              <section className="grid gap-4 rounded-xl border p-4">
-                                <div className="grid gap-4 md:grid-cols-3">
-                                  {!state.hotel.rooms ? (
-                                    <>
-                                      <ContractHotelPicker
-                                        refreshRevision={
-                                          referenceRefresh.revision
-                                        }
-                                        state={state}
-                                        patch={patchState}
-                                        hotels={selectableHotels}
-                                        onHotelChange={(hotelId) =>
-                                          patchState({
-                                            hotel: {
-                                              ...state.hotel,
-                                              hotelId,
-                                              roomTypeId: '',
-                                              name:
-                                                references.hotels.find(
-                                                  ({ id }) => id === hotelId,
-                                                )?.name ?? '',
-                                            },
-                                          })
-                                        }
-                                      />
-                                      <ReferenceSelect
-                                        label="نوع اتاق"
-                                        value={state.hotel.roomTypeId}
-                                        options={selectableHotelRoomTypes}
-                                        onChange={(roomTypeId) =>
-                                          patchState({
-                                            hotel: {
-                                              ...state.hotel,
-                                              roomTypeId,
-                                            },
-                                          })
-                                        }
-                                      />
-                                    </>
-                                  ) : (
-                                    <div className="md:col-span-3">
-                                      <b>{state.hotel.name}</b>
-                                      <p className="text-sm">
-                                        {state.hotel.rooms
-                                          .map(
-                                            (r) =>
-                                              `اتاق ${r.ordinal}: ${r.roomTypeNameSnapshot} · ${r.adults} بزرگسال · ${r.childAges.length} کودک`,
-                                          )
-                                          .join(' | ')}
-                                      </p>
-                                    </div>
-                                  )}
-                                  <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs text-muted-foreground md:col-span-3">
-                                    <div className="grid gap-2 sm:grid-cols-2">
-                                      {hotelRoomRates.map((room) => (
-                                        <HotelRoomCapacity
-                                          key={room.roomTypeId}
-                                          room={room}
-                                        />
-                                      ))}
-                                    </div>
-                                    {hotelRoomRates
-                                      .filter((room) => room.occupancyRates)
-                                      .map((room) => {
-                                        const quote = salesHotelOccupancyQuote(
-                                          state,
-                                          room,
-                                          hotelRoomRates,
-                                        );
-                                        return (
-                                          <p key={room.roomTypeId}>
-                                            {room.roomTypeName}:{' '}
-                                            {quote
-                                              ? `قیمت پایهٔ کل ${state.hotel.roomCount} اتاق برای تمام شب‌ها: ${quote.amount} ${currencySymbol(quote.currencyCode)}`
-                                              : 'برای ترکیب/سن/تاریخ فعلی نرخ ندارد'}
-                                          </p>
-                                        );
-                                      })}
-                                    {(() => {
-                                      const room = hotelRoomRates.find(
-                                        (rate) =>
-                                          rate.roomTypeId ===
-                                          state.hotel.roomTypeId,
-                                      );
-                                      const quote = room
-                                        ? salesHotelOccupancyQuote(state, room)
-                                        : null;
-                                      return quote ? (
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          onClick={() =>
-                                            patchState({
-                                              servicePricing: {
-                                                ...state.servicePricing,
-                                                hotel: [
-                                                  {
-                                                    version: 1,
-                                                    currencyCode:
-                                                      quote.currencyCode,
-                                                    daySale: {
-                                                      basis: 'TOTAL',
-                                                      amount: quote.amount,
-                                                    },
-                                                    agreed: {
-                                                      basis: 'TOTAL',
-                                                      amount: quote.amount,
-                                                    },
-                                                  },
-                                                ],
-                                              },
-                                            })
-                                          }
-                                        >
-                                          اعمال قیمت پایهٔ هتل به توافق اولیه
-                                        </Button>
-                                      ) : null;
-                                    })()}
-                                    {!hotelRoomRates.length &&
-                                      (selectableHotelRoomTypes.length
-                                        ? 'نوع اتاق‌های متصل به هتل قابل انتخاب‌اند؛ نبود ضریب فعال مانع ثبت قرارداد نیست.'
-                                        : 'نوع اتاقی در اطلاعات پایه به این هتل متصل نشده است.')}
-                                  </div>{' '}
-                                  {hotelCapacityError ? (
-                                    <div className="md:col-span-3">
-                                      <Alert
-                                        tone="error"
-                                        title={hotelCapacityError}
-                                      />
-                                    </div>
-                                  ) : null}
-                                  {!state.hotel.rooms ? (
-                                    <>
-                                      <HotelCountField
-                                        label="تعداد اتاق"
-                                        hint="کل اتاق‌های درخواستی"
-                                        unit="باب"
-                                        min={1}
-                                        value={state.hotel.roomCount}
-                                        onChange={(roomCount) =>
-                                          patchState({
-                                            hotel: {
-                                              ...state.hotel,
-                                              roomCount: Math.max(1, roomCount),
-                                              singleRoomCount: Math.min(
-                                                state.hotel.singleRoomCount,
-                                                Math.max(1, roomCount),
-                                              ),
-                                              doubleRoomCount: Math.min(
-                                                state.hotel.doubleRoomCount,
-                                                Math.max(
-                                                  0,
-                                                  Math.max(1, roomCount) -
-                                                    state.hotel.singleRoomCount,
-                                                ),
-                                              ),
-                                            },
-                                          })
-                                        }
-                                      />
-                                      <HotelCountField
-                                        label="یک‌تخته"
-                                        hint="تعداد اتاق یک‌نفره"
-                                        unit="باب"
-                                        value={state.hotel.singleRoomCount}
-                                        onChange={(singleRoomCount) =>
-                                          patchState({
-                                            hotel: {
-                                              ...state.hotel,
-                                              singleRoomCount: Math.min(
-                                                singleRoomCount,
-                                                state.hotel.roomCount,
-                                              ),
-                                              doubleRoomCount: Math.min(
-                                                state.hotel.doubleRoomCount,
-                                                Math.max(
-                                                  0,
-                                                  state.hotel.roomCount -
-                                                    singleRoomCount,
-                                                ),
-                                              ),
-                                            },
-                                          })
-                                        }
-                                      />
-                                      <HotelCountField
-                                        label="دوتخته"
-                                        hint="تعداد اتاق دونفره"
-                                        unit="باب"
-                                        value={state.hotel.doubleRoomCount}
-                                        onChange={(doubleRoomCount) =>
-                                          patchState({
-                                            hotel: {
-                                              ...state.hotel,
-                                              doubleRoomCount: Math.min(
-                                                doubleRoomCount,
-                                                Math.max(
-                                                  0,
-                                                  state.hotel.roomCount -
-                                                    state.hotel.singleRoomCount,
-                                                ),
-                                              ),
-                                            },
-                                          })
-                                        }
-                                      />
-                                      <HotelCountField
-                                        label="تخت اضافه"
-                                        hint="نفر اضافه هتل"
-                                        unit="نفر"
-                                        value={state.hotel.extraBedCount}
-                                        onChange={(extraBedCount) =>
-                                          patchState({
-                                            hotel: {
-                                              ...state.hotel,
-                                              extraBedCount,
-                                            },
-                                          })
-                                        }
-                                      />
-                                    </>
-                                  ) : null}
-                                  <div className="rounded-xl border border-border bg-muted/30 p-3 sm:col-span-2">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <p className="font-bold">ترکیب مسافران</p>
-                                      <Badge>
-                                        مجموع{' '}
-                                        {passengerCounts.total.toLocaleString(
-                                          'fa-IR',
-                                        )}{' '}
-                                        نفر
-                                      </Badge>
-                                    </div>
-                                    <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
-                                      <span className="rounded-lg bg-surface px-2 py-2">
-                                        بزرگسال:{' '}
-                                        <strong>
-                                          {passengerCounts.adults.toLocaleString(
-                                            'fa-IR',
-                                          )}
-                                        </strong>
-                                      </span>
-                                      <span className="rounded-lg bg-surface px-2 py-2">
-                                        کودک:{' '}
-                                        <strong>
-                                          {passengerCounts.children.toLocaleString(
-                                            'fa-IR',
-                                          )}
-                                        </strong>
-                                      </span>
-                                      <span className="rounded-lg bg-surface px-2 py-2">
-                                        نوزاد:{' '}
-                                        <strong>
-                                          {passengerCounts.infants.toLocaleString(
-                                            'fa-IR',
-                                          )}
-                                        </strong>
-                                      </span>
-                                    </div>
-                                    <p className="mt-2 text-xs text-muted-foreground">
-                                      نوزاد در ظرفیت صندلی بلیط شمرده نمی‌شود.
-                                    </p>
-                                  </div>
-                                </div>
-                                {state.hotel.checkIn &&
-                                state.hotel.checkOut &&
-                                state.hotel.checkOut <= state.hotel.checkIn ? (
-                                  <Alert
-                                    tone="warning"
-                                    title="تاریخ خروج باید بعد از ورود باشد؛ تاریخ‌های اقامت را اصلاح کنید."
-                                  />
-                                ) : null}
-                                {state.serviceKinds.includes('FLIGHT') ? (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="justify-self-start"
-                                    onClick={() =>
-                                      patchState({
-                                        hotel: {
-                                          ...state.hotel,
-                                          checkInManual: false,
-                                          checkOutManual: false,
-                                        },
-                                      })
-                                    }
-                                  >
-                                    تنظیم دوباره تاریخ‌ها از بلیط
-                                  </Button>
-                                ) : null}
-                              </section>
-                            ) : null}
                           </div>
                         ))
                     : null}

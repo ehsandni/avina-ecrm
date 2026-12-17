@@ -7922,5 +7922,16 @@
   "در مرحلهٔ قیمت و پرداخت تکمیل می‌شود.": "Completed in the pricing and payment step.",
   "ویرایش مسیر و خدمات": "Edit itinerary and services",
   "خلاصه با تغییر اطلاعات فرم به‌روز می‌شود.": "This summary updates as you edit the form.",
-  "اطلاعات این مرحله را بررسی و ادامه دهید.": "Review this step and continue."
+  "اطلاعات این مرحله را بررسی و ادامه دهید.": "Review this step and continue.",
+  "مرحله {step} از ۳": "Step {step} of 3",
+  "ابتدا تاریخ سفر و سپس بلیط هر مسیر را انتخاب کنید.": "Choose your travel dates, then the ticket for each direction.",
+  "تعداد متقاضیان و تاریخ مرتبط با درخواست را بررسی کنید.": "Review the applicant count and the date for this request.",
+  "طرح پوشش و نحوهٔ صدور بیمه را مشخص کنید.": "Choose the insurance plan and issuance method.",
+  "اقامت و اتاق‌ها": "Stay and rooms",
+  "هتل، ترکیب مهمانان هر اتاق و تاریخ اقامت را مشخص کنید.": "Choose the hotel, guests in each room and stay dates.",
+  "پکیج و نوبت حرکت را انتخاب کنید؛ خدمات از همان پکیج خوانده می‌شوند.": "Choose a package and departure. Services come from that package.",
+  "مرحله {step} از {total}": "Step {step} of {total}",
+  "تاریخ و بلیط پرواز": "Flight dates and tickets",
+  "تاریخ رفت و برگشت و بلیط هر مسیر را انتخاب کنید.": "Choose departure and return dates and the ticket for each direction.",
+  "انتخاب منبع": "Select source"
 }

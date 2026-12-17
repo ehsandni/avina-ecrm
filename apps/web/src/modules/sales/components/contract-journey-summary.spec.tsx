@@ -78,3 +78,18 @@ it('offers return to route editing only in later stages and disables it while bu
   );
   expect(busy).not.toContain('type="submit"');
 });
+
+it('uses the approved tour start date when its overnight flight leaves on the previous UTC day', () => {
+  const state: SalesFormState = {
+    ...emptySalesForm,
+    serviceKinds: ['TOUR'],
+    departureDate: '2026-12-19',
+    tour: {
+      startsOn: '2026-12-20',
+      package: { name: 'Synthetic tour' },
+    } as NonNullable<SalesFormState['tour']>,
+  };
+  const html = render(state);
+  expect(html).toContain('<bdi>2026-12-20</bdi>');
+  expect(html).not.toContain('2026-12-19');
+});

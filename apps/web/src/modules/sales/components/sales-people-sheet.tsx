@@ -1,5 +1,6 @@
 'use client';
 import { PassportScan } from '@/components/passport-scan';
+import { SearchCombobox } from '@/components/ui/search-combobox';
 import peopleStyles from './sales-people-sheet.module.css';
 import {
   useCallback,
@@ -27,7 +28,6 @@ import {
 import { SalesOrganizationCustomer } from './sales-organization-customer';
 import { SalesPersonSearch } from './sales-person-search';
 import { SalesCustomerNotice } from './sales-customer-notice';
-import { SalesThemedSelect } from './sales-themed-select';
 import { loadSalesAcquaintanceMethods } from '../api/acquaintance-methods';
 import {
   salesPassengerFlightDirections,
@@ -745,7 +745,8 @@ export function SalesPeopleSheet({
           </FormField>
           {showAcquaintance ? (
             <FormField label="نحوه آشنایی با ما" required>
-              <SalesThemedSelect
+              <SearchCombobox
+                placeholder="انتخاب منبع"
                 label="نحوه آشنایی برای کل قرارداد"
                 value={
                   draft.acquaintanceMethodId ??
@@ -759,7 +760,7 @@ export function SalesPeopleSheet({
                   !acquaintanceMethods.length
                 }
                 options={[
-                  { value: '', label: 'انتخاب نحوه آشنایی' },
+                  { value: '', label: 'انتخاب کنید' },
                   ...acquaintanceMethods.map((item) => ({
                     value: item.id,
                     label: item.name,

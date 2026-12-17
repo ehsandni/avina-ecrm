@@ -2,8 +2,7 @@
 
 import {
   ChevronDown,
-  MapPin,
-  Plane,
+  ArrowLeft,
   UsersRound,
   PencilLine,
   ClipboardList,
@@ -13,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { currencySymbol } from '@/lib/currency-symbol';
 import {
   salesAdditionalServices,
+  salesDirections,
   salesPassengerCounts,
   salesTravelDate,
   type SalesFormState,
@@ -67,19 +67,37 @@ export function ContractJourneySummary({
       (role) => salesAdditionalServices[role],
     ),
   ];
-  const date = state.serviceKinds.length ? salesTravelDate(state) : '';
+  const date = state.serviceKinds.length
+    ? state.tour?.startsOn || salesTravelDate(state)
+    : '';
   const body = (
     <>
       <div className={styles.journeyRoute}>
-        <MapPin aria-hidden="true" size={17} />
-        <div>
-          <span>{origin}</span>
-          <div className={styles.routeConnector}>
-            <i />
-            <Plane aria-hidden="true" size={16} />
+        {(state.serviceKinds.includes('FLIGHT')
+          ? salesDirections(state, 'FLIGHT')
+          : ['OUTBOUND']
+        ).map((direction) => (
+          <div className={styles.routeLeg} key={direction}>
+            <span className={styles.routeDirection}>
+              {state.serviceKinds.includes('FLIGHT')
+                ? direction === 'RETURN'
+                  ? 'برگشت'
+                  : 'رفت'
+                : 'مسیر سفر'}
+            </span>
+            <div className={styles.routeEndpoints}>
+              <div>
+                <small>مبدأ</small>
+                <strong>{direction === 'RETURN' ? destination : origin}</strong>
+              </div>
+              <ArrowLeft size={17} aria-hidden="true" />
+              <div>
+                <small>مقصد</small>
+                <strong>{direction === 'RETURN' ? origin : destination}</strong>
+              </div>
+            </div>
           </div>
-          <strong>{destination}</strong>
-        </div>
+        ))}
       </div>
       <dl className={styles.facts}>
         <div>

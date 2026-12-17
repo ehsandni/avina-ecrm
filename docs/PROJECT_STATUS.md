@@ -1,3 +1,9 @@
+## Contract service details and Malaysia local preview (PC-C, 2026-12-17)
+
+Selected services now group their existing date, count, plan, stay and note fields under named panels. The acquaintance placeholder is short; route direction labels and the desktop-only progress alignment are explicit. Earlier contract preview changes remain available on port 3277.
+
+Recovered the local preview after a power outage by restoring its backup and replacing empty tmpfs database storage with a persistent Docker volume. Imported the owner-requested Malaysia catalog: 48 Kuala Lumpur, 17 Penang and 20 Langkawi hotels, four active tour options and their rates, flight and insurance references. Verified hotel selection, room creation, tour selection and the published double-room total with the local demo. The data survive database restart. Production was read-only. Focused tests, scoped lint, typecheck and final Web build pass, including the corrected overnight-tour summary date. See [CONTRACT-SERVICE-DETAILS-1217](tasks/CONTRACT-SERVICE-DETAILS-1217.md).
+
 ## Contract form redesign preview (PC-C, 2026-12-17)
 
 The complete three-stage contract page has a refreshed header, revisitable completed stages, distinct working sections and a read-only trip summary. Desktop keeps the summary beside the form; mobile uses a collapsed disclosure. Visa now uses a passport-cover-style icon. The preceding customer search, service/tour restrictions and independent flight directions remain available.

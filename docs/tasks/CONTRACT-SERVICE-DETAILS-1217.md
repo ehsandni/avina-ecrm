@@ -1,0 +1,23 @@
+# CONTRACT-SERVICE-DETAILS-1217
+
+PC-C. Local owner review on branch codex/pc-c-contract-service-details-1217, retaining the preceding contract redesign, customer notice/search, persistent service selector and flight direction preview. Develop fetched at a871c0f89; source baseline remains the reviewed local branch with merged 2612cdc1e.
+
+## Design and references
+
+Reviewed the public Expedia destination/date/traveler controls (https://www.expedia.com/), Booking's check-in/check-out and occupancy grouping (https://www.booking.com/), and Trip.com's separation of passenger entry and optional services (https://us.trip.com/ask/questions/trip.com-flight-booking-process.html). The ERP adaptation groups only existing fields, preserves mandatory steps and does not introduce consumer checkout business rules.
+
+Each selected service gets a named panel and a short contextual explanation. Flight dates and existing outbound/return ticket editors share one area. Hotel, room composition and stay dates share a panel; combined stays retain their existing controls. Visa applicant counts and independently required dates are grouped. Insurance retains its plan, automatic issue and error handling; a bundled tour still has no extra hidden insurance picker. Other independently dated services keep their existing date/notes keys and callbacks. City tour, guide and inherited transfers retain their existing reservation handoff behavior. No fields are collapsed automatically or cleared by the redesign.
+
+The acquaintance control uses the short placeholder «انتخاب منبع». The summary route has explicit origin/destination labels, a right-to-left arrow and separate correctly reversed return direction. Desktop progress uses right-aligned «مرحله ... از ...»; the previous mobile progress display is preserved at widths below 1024px.
+
+## Requested local data and outage recovery
+
+The owner explicitly requests Malaysia/Kuala Lumpur data for local review. A read-only catalog export from Avina contains Malaysia's three cities, 85 hotels, 7 packages, 8 departures, 9 flight offers, 22 hotel group rates and their room rows, plus related published pricing and catalog dependencies. No customers, sales contracts, production credentials, IAM accounts or financial transactions are copied. Source files and import receipts remain private and ignored. Branch/user references are mapped to the existing local HQ/demo; public catalog code matches retain existing local IDs. Optional production document/broker/cost links are omitted locally. Sale values and currencies are preserved.
+
+The power outage erased the previous preview's tmpfs PostgreSQL storage. Restored the existing local backup, reapplied the one already existing develop migration (305 total), retained the previously authorized demo, and replaced only the verified-empty preview container with named persistent storage and restart-unless-stopped. Imported catalog data into the guarded 127.0.0.1:55437/contract_preview database and created a new local backup. Production is read-only throughout; no schema or dependency changes are authored.
+
+## Verification
+
+The initial seven-file focused run passes all 75 tests, including English coverage, service parties, flight search, the parent three-stage form, people entry, tour rooms and the read-only summary. Scoped lint, Web typecheck and the final production build pass, including the tour-date display correction. The added overnight-tour regression passes (76 focused assertions/tests in total across the final targeted runs). Authenticated 1610x901 desktop and 390x844 mobile checks pass without page-width overflow. Desktop steps read right-to-left while the mobile 1 / 3 display is unchanged. Visa/insurance/hotel panels and direction labels were checked. Malaysia, Kuala Lumpur, Dorsett hotel and room entry are selectable. Tour selection and the published Dorsett room prices were verified; selecting a double room shows separate rial and dollar totals. No contract was submitted. Preview Web 3277, API 4197, isolated database 55437. No production deployment or real contract submission is part of this unit.
+
+The requested data are available through the normal local APIs after a persistent-database restart: 48 Kuala Lumpur hotels, 17 Penang hotels and 20 Langkawi hotels. Four active Malaysia departures return published sale catalogs (211, 186, 126 and 194 rows). The linked insurer, insurance plan, coverage and currency dependencies were included after browser selection exposed the missing JSON reference. Availability is local preview availability; customer bookings were not copied. The summary uses the approved tour start date for overnight flights rather than the previous UTC day.

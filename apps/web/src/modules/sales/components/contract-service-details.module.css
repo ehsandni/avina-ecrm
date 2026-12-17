@@ -1,0 +1,132 @@
+.panel {
+  min-width: 0;
+  margin-block-start: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  scroll-margin-block-start: 5rem;
+}
+.heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.125rem 1.25rem;
+  border-block-end: 1px solid var(--border);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: var(--muted);
+  color: var(--primary);
+}
+.heading h3 {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  line-height: 1.7;
+}
+.heading p {
+  max-width: 65ch;
+  margin-block-start: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.8;
+  color: var(--muted-foreground);
+}
+.body {
+  display: grid;
+  min-width: 0;
+  gap: 1.125rem;
+  padding: 1.25rem;
+}
+.body > :global(section),
+.body > :global([data-service-parties]) > section {
+  margin-block-start: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.body > :global([data-service-parties]) {
+  margin-block-start: 0;
+}
+.body > :global([data-service-parties]) + section {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border);
+}
+.body :global([data-room-ordinal]) {
+  gap: 0.875rem;
+  padding: 1rem;
+  background: var(--muted);
+  border-color: var(--border);
+}
+.body :global([data-flight-leg]) {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+.body :global([data-flight-leg]) > h3 {
+  color: var(--primary);
+  font-size: 0.875rem;
+}
+.body :global(label) {
+  min-width: 0;
+}
+.body :global(input:not([type='checkbox']):not([type='radio'])),
+.body :global(textarea) {
+  min-width: 0;
+}
+.body :global(textarea) {
+  min-height: 6rem;
+  resize: vertical;
+}
+.body :global(button) {
+  min-height: 2.75rem;
+}
+.body :global(input[type='checkbox']) {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+.dateField {
+  max-width: 23rem;
+  min-width: 0;
+}
+.counts {
+  margin-block-start: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.inherited {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.9;
+}
+@media (max-width: 640px) {
+  .heading {
+    padding: 1rem;
+  }
+  .body {
+    padding: 1rem;
+    gap: 1rem;
+  }
+  .counts {
+    padding: 1rem;
+  }
+  .dateField {
+    max-width: none;
+  }
+  .body :global([data-flight-leg]) {
+    padding: 0.875rem;
+  }
+}
+
+.panel[data-contract-service='TOUR'] .body > section > h3:first-child,
+.panel[data-contract-service='INSURANCE'] .body > section > h3:first-child {
+  display: none;
+}
