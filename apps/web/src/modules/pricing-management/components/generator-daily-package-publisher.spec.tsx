@@ -76,7 +76,7 @@ async function open() {
       type: 'rubi-daily-package-publish',
       requestId: branchId,
       title: 'پکیج آزمایشی',
-      blob: new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+      blob: new Blob(['PNG fixture'], { type: 'image/png' }),
     },
   });
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -106,7 +106,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('clicking confirmation submits the PDF directly once and acknowledges only server success', async () => {
+it('clicking confirmation submits the PNG directly once and acknowledges only server success', async () => {
   await open();
   let resolve!: (value: unknown) => void;
   hooks.publish.mockImplementation(
@@ -123,8 +123,8 @@ it('clicking confirmation submits the PDF directly once and acknowledges only se
   expect(hooks.publish).toHaveBeenCalledTimes(1);
   const input = hooks.publish.mock.calls[0]![0];
   expect(input.branchId).toBe(branchId);
-  expect(input.file.type).toBe('application/pdf');
-  expect(await input.file.text()).toBe('%PDF-1.4');
+  expect(input.file.type).toBe('image/png');
+  expect(await input.file.text()).toBe('PNG fixture');
   expect(input.signal).toBeInstanceOf(AbortSignal);
   expect(sendButton().props.loading).toBe(true);
   expect(postMessage).not.toHaveBeenCalledWith(

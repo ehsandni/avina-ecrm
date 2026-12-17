@@ -42,8 +42,36 @@ window.PackageDailyPublisher = (() => {
       new MutationObserver(sync).observe(exportButton, { attributes: true, attributeFilter: ['disabled'] });
       button.addEventListener('click', action); sync();
     },
+    async publishPages(pages, title) {
+      if (!pages.length) throw Error('ساخت تصویر ناموفق بود.');
+      const asImage = bytes => new Blob([bytes], { type: 'image/png' });
+      if (pages.length === 1) return this.publish(asImage(pages[0]), title);
+      const first = await createImageBitmap(asImage(pages[0]));
+      const { width, height } = first;
+      first.close();
+      const scale = Math.min(1, 8192 / (height * pages.length), 8192 / width);
+      const canvas = document.createElement('canvas');
+      const pageHeight = Math.max(1, Math.floor(height * scale));
+      canvas.width = Math.max(1, Math.floor(width * scale));
+      canvas.height = pageHeight * pages.length;
+      try {
+        const context = canvas.getContext('2d');
+        for (const [index, bytes] of pages.entries()) {
+          const image = await createImageBitmap(asImage(bytes));
+          try {
+            context.drawImage(image, 0, index * pageHeight, canvas.width, pageHeight);
+          } finally {
+            image.close();
+          }
+        }
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        return await this.publish(blob, title);
+      } finally {
+        canvas.width = canvas.height = 0;
+      }
+    },
     publish(blob, title) {
-      if (!enabled || !(blob instanceof Blob) || blob.type !== 'application/pdf' || blob.size < 1 || blob.size > 25 * 1024 * 1024)
+      if (!enabled || !(blob instanceof Blob) || blob.type !== 'image/png' || blob.size < 1 || blob.size > 25 * 1024 * 1024)
         return Promise.reject(new Error('خروجی پکیج برای ارسال معتبر نیست.'));
       return new Promise((resolve, reject) => {
         const id = requestId();

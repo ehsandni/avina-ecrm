@@ -3489,6 +3489,7 @@
   "تاریخ پکیج معتبر نیست.": "The package date is invalid.",
   "حجم پکیج باید حداکثر ۲۵ مگابایت باشد.": "The package must be no larger than 25 MB.",
   "خروجی پک جنریتور برای پکیج‌های روز": "Package Generator output for daily packages",
+  "خروجی پکیج باید PNG باشد.": "The package output must be a PNG.",
   "خروجی پکیج باید PDF باشد.": "The package output must be a PDF.",
   "خروجی پکیج برای ارسال معتبر نیست.": "The package output is not valid for submission.",
   "خروجی نهایی برای کاربران مجاز شعبه انتخاب‌شده قابل مشاهده خواهد بود.": "The final output will be visible to authorized users in the selected branch.",

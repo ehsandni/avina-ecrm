@@ -18,7 +18,7 @@ export function dailyPackageMessage(
     !data.title.trim() ||
     data.title.length > 200 ||
     !(data.blob instanceof Blob) ||
-    data.blob.type !== 'application/pdf' ||
+    data.blob.type !== 'image/png' ||
     data.blob.size < 1 ||
     data.blob.size > 25 * 1024 * 1024
   )
