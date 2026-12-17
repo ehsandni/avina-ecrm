@@ -1084,7 +1084,7 @@ Readonly accountingCode uses shared company sequence 3000001+ for organizations/
 
 ## TOUR-PERIODS-GRID-1103 lifecycle
 
-TourDeparture travel facts remain immutable. Reuse canonical isActive/salesVersion (default true/version1) for stop/resume CAS; add only isDeleted=false and restrictive FK TourDepartureLifecycleRevision audit rows. Deletion is terminal and forces isActive=false. Catalog owns lifecycle writes; Sales validates availability through its existing public boundary; Pricing lists active periods while historical detail remains readable.
+A validated linked ticket revision may update the travel dates and version of a non-deleted TourDeparture. Existing offer IDs, creation fingerprint, lifecycle, capacity references and historical prices are preserved. Reuse canonical isActive/salesVersion (default true/version1) for stop/resume CAS; add only isDeleted=false and restrictive FK TourDepartureLifecycleRevision audit rows. Deletion is terminal and forces isActive=false. Catalog owns lifecycle writes; Sales validates availability through its existing public boundary; Pricing lists active periods while historical detail remains readable.
 
 ## Tour departure sales state — TOUR-TICKET-SELECTION-1103
 

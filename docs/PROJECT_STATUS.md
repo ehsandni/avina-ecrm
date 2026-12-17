@@ -1,3 +1,6 @@
+## Linked flight edits in tour departures (PC-A, 2026-12-15)
+
+Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
 ## Reservation form room totals (PC-A, 2026-12-16)
 
 Current reservation previews and downloads use the saved supplier and room quotation. JSON field order changes no longer discard quotes. Changing the stay still invalidates outdated prices. Total mode shows one amount per room for the whole stay, with nights for reference and a currency subtotal. Historical sent copies remain unchanged. Verified with synthetic PDF output for six nights at 500 EUR. No migration.

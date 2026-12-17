@@ -455,16 +455,129 @@ describe.skipIf(!url)(
           where: { offerId: flight.id },
         }),
       ).toMatchObject({ offerVersion: flight.version, seatCount: 4 });
+      const rescheduled = {
+        ...offer,
+        departureAt: '2099-12-01T22:00:00.000Z',
+        arrivalAt: '2099-12-02T01:00:00.000Z',
+        serviceNumber: 'SHARED-2',
+        economyBaggageKg: '30',
+        totalCapacity: 3,
+      };
+      const revision = await tickets.revise(
+        flight.id,
+        {
+          expectedVersion: flight.version + 1,
+          offer: rescheduled,
+        },
+        actor,
+      );
+      for (const tour of [first, second]) {
+        expect(
+          await tours.pricingDeparture(tour.id, [branch.id]),
+        ).toMatchObject({
+          id: tour.id,
+          outboundOfferId: flight.id,
+          version: tour.version + 1,
+          startsOn: '2099-12-02',
+          endsOn: '2099-12-02',
+          remainingCapacity: 3,
+          outbound: {
+            departureAt: rescheduled.departureAt,
+            serviceNumber: 'SHARED-2',
+            economyBaggageKg: '30',
+          },
+        });
+      }
+      const returning = {
+        ...offer,
+        originId: offer.destinationId,
+        destinationId: offer.originId,
+        serviceNumber: 'SHARED-BACK',
+        departureAt: '2099-12-09T08:00:00.000Z',
+        arrivalAt: '2099-12-09T10:00:00.000Z',
+      };
+      const { data: back } = await tickets.publish(
+        returning,
+        actor,
+        branch.id,
+        randomUUID(),
+      );
+      const { data: roundTrip } = await tours.createDeparture(
+        {
+          packageId: first.packageId,
+          packageVersion: first.packageVersion,
+          startsOn: '2099-12-02',
+          endsOn: '2099-12-09',
+          outboundOfferId: flight.id,
+          returnOfferId: back.id,
+        },
+        actor,
+        branch.id,
+        randomUUID(),
+      );
+      await expect(
+        tickets.revise(
+          back.id,
+          {
+            expectedVersion: back.version,
+            offer: {
+              ...returning,
+              departureAt: offer.departureAt,
+              arrivalAt: offer.arrivalAt,
+            },
+          },
+          actor,
+        ),
+      ).rejects.toThrow('با تور متصل سازگار نیست');
+      expect(
+        (
+          await client.ticketPublishedOffer.findUniqueOrThrow({
+            where: { id: back.id },
+          })
+        ).version,
+      ).toBe(back.version);
+      await tickets.reviseBatch(
+        {
+          items: [
+            {
+              id: flight.id,
+              expectedVersion: revision.data.version,
+              offer: {
+                ...rescheduled,
+                departureAt: '2099-12-10T08:00:00.000Z',
+                arrivalAt: '2099-12-10T10:00:00.000Z',
+              },
+            },
+            {
+              id: back.id,
+              expectedVersion: back.version,
+              offer: {
+                ...returning,
+                departureAt: '2099-12-17T08:00:00.000Z',
+                arrivalAt: '2099-12-17T10:00:00.000Z',
+              },
+            },
+          ],
+        },
+        actor,
+      );
+      expect(
+        await tours.pricingDeparture(roundTrip.id, [branch.id]),
+      ).toMatchObject({
+        startsOn: '2099-12-10',
+        endsOn: '2099-12-17',
+        version: roundTrip.version + 1,
+      });
       const selection = {
         serviceClientKey: 'out',
         direction: 'OUTBOUND' as const,
         offerId: flight.id,
         originId: offer.originId,
         destinationId: offer.destinationId,
-        departureAt: offer.departureAt,
-        arrivalAt: offer.arrivalAt,
-        carrierNameSnapshot: offer.carrierName,
-        serviceNumberSnapshot: offer.serviceNumber,
+        departureAt: '2099-12-10T08:00:00.000Z',
+        arrivalAt: '2099-12-10T10:00:00.000Z',
+        carrierNameSnapshot: rescheduled.carrierName,
+        serviceNumberSnapshot: rescheduled.serviceNumber,
         cabinClassCode: offer.cabinClassCode,
       };
       const results = await Promise.all(
