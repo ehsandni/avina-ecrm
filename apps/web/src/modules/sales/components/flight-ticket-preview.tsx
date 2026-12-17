@@ -82,6 +82,7 @@ export function FlightTicketDocument({
             serviceNumber: flight.serviceNumberSnapshot,
             cabinClassCode: flight.cabinClassCode,
             contractOnly: flight.source === 'CONTRACT_ONLY',
+            ...(flight.baggageKg ? { baggageKg: flight.baggageKg } : {}),
             ...(flight.originAirport
               ? { originAirport: flight.originAirport }
               : {}),

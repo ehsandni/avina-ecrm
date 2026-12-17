@@ -1,3 +1,7 @@
+## FLOATING-BAGGAGE-1217 / PC-A
+
+Optional per-leg baggage in floating flight service metadata, Sales editor, amendments and reservation ticket output. No inventory or schema changes.
+
 ## RESERVATION-PRICE-TABLE-1217 / PC-A
 
 Reserve shared hotel purchase table, quotation formatting and preview/PDF tests on codex/pc-a-reservation-price-table-1217. Develop merge requested. No migration.

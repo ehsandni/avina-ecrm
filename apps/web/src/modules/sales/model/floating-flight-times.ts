@@ -1,3 +1,4 @@
+import { validFlightBaggageKg } from '@nora/contracts';
 import type { ContractFlightDraft } from './sales-form';
 
 /** The Sales calendar provides the civil date; clocks are Tehran local time. */
@@ -57,6 +58,7 @@ export function confirmFloatingFlight(
     normalized.carrierName.trim().length <= 160 &&
     normalized.serviceNumber.trim().length > 0 &&
     normalized.serviceNumber.trim().length <= 80 &&
+    (!normalized.baggageKg || validFlightBaggageKg(normalized.baggageKg)) &&
     ['ECONOMY', 'BUSINESS', 'FIRST'].includes(normalized.cabinClassCode) &&
     Boolean(normalized.departureAt && normalized.arrivalAt) &&
     Date.parse(normalized.arrivalAt + '+03:30') >

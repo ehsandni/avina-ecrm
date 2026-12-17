@@ -1,3 +1,7 @@
+## FLOATING-BAGGAGE-1217 / PC-A
+
+Optional per-leg baggage in floating flight service metadata, Sales editor, amendments and reservation ticket output. No inventory or schema changes.
+
 ## Reservation purchase proposal loading (PC-A, 2026-12-17)
 
 Purchase drafts load the selected stay’s supplier quotation. Legacy nightly ratios or whole-stay totals can fill a single room. A saved draft wins over a sent copy. Loading a transfer alone preserves room edits. Saving a purchase remains explicit.

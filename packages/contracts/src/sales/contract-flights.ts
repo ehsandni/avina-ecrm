@@ -19,6 +19,7 @@ export interface SalesContractOnlyFlightV1 {
   carrierNameSnapshot: string;
   serviceNumberSnapshot: string;
   cabinClassCode: string;
+  baggageKg?: string;
   originAirport?: SalesFlightAirportV1;
   destinationAirport?: SalesFlightAirportV1;
 }
@@ -26,6 +27,7 @@ export interface SalesFlightSnapshotV1 extends Omit<
   SalesTicketSelectionInput,
   'offerId'
 > {
+  baggageKg?: string;
   source: 'CATALOG' | 'CONTRACT_ONLY';
   offerId?: string;
   originAirport?: SalesFlightAirportV1;
@@ -44,6 +46,7 @@ export function contractFlightMetadata(
     flightCarrierName: flight.carrierNameSnapshot,
     flightNumber: flight.serviceNumberSnapshot,
     flightCabinClass: flight.cabinClassCode,
+    ...(flight.baggageKg ? { flightBaggageKg: flight.baggageKg } : {}),
     ...(flight.originAirport
       ? { flightOriginAirportV1: JSON.stringify(flight.originAirport) }
       : {}),
@@ -61,6 +64,7 @@ const flightKeys = [
   'flightCarrierName',
   'flightNumber',
   'flightCabinClass',
+  'flightBaggageKg',
   'flightOriginAirportV1',
   'flightDestinationAirportV1',
 ];
@@ -76,6 +80,14 @@ const instant = (value: unknown): value is string =>
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value) &&
   Number.isFinite(Date.parse(value)) &&
   new Date(value).toISOString().slice(0, 19) === value.slice(0, 19);
+
+export function validFlightBaggageKg(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{1,4}(?:\.\d{1,2})?$/.test(value) &&
+    Number(value) <= 9999
+  );
+}
 
 export function salesContractOnlyFlights(
   services: readonly SalesServiceInput[],
@@ -155,6 +167,8 @@ export function salesContractOnlyFlights(
       Date.parse(m.flightArrivalAt) <= Date.parse(m.flightDepartureAt) ||
       !text(m.flightCarrierName, 160) ||
       !text(m.flightNumber, 80) ||
+      (m.flightBaggageKg !== undefined &&
+        !validFlightBaggageKg(m.flightBaggageKg)) ||
       !['ECONOMY', 'BUSINESS', 'FIRST'].includes(String(m.flightCabinClass))
     )
       throw new Error(
@@ -172,6 +186,9 @@ export function salesContractOnlyFlights(
         carrierNameSnapshot: m.flightCarrierName,
         serviceNumberSnapshot: m.flightNumber,
         cabinClassCode: String(m.flightCabinClass),
+        ...(m.flightBaggageKg !== undefined
+          ? { baggageKg: m.flightBaggageKg }
+          : {}),
         ...(originAirport ? { originAirport } : {}),
         ...(destinationAirport ? { destinationAirport } : {}),
       },
