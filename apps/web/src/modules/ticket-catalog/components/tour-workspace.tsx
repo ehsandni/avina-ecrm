@@ -13,6 +13,7 @@ import type {
   MasterDataResource,
   TicketOfferV1,
   TourDepartureV1,
+  TourDepartureInputV1,
   TourPackageInputV1,
   TourPackageV1,
 } from '@nora/contracts';
@@ -126,9 +127,15 @@ const timeLabel = (offer: TicketOfferV1) =>
 export function TourWorkspace({
   mode = 'definition',
   compact = false,
+  createPeriods,
 }: {
   mode?: 'definition' | 'departures';
   compact?: boolean;
+  createPeriods?: (
+    periods: TourDepartureInputV1[],
+    branch: string,
+    key: string,
+  ) => Promise<void>;
 }) {
   const router = useRouter();
   const permissions = useAccessPermissions();
@@ -190,6 +197,10 @@ export function TourWorkspace({
     out: string[];
     back: string[];
   }>({ out: [], back: [] });
+  const [multi, setMulti] = useState(false);
+  const [periods, setPeriods] = useState<
+    { input: TourDepartureInputV1; out: string; back: string }[]
+  >([]);
   const attempts = useRef(new Map<string, string>());
   const pack = packages.find((item) => item.id === selected);
   const keyFor = (kind: string, payload: unknown) => {
@@ -333,7 +344,11 @@ export function TourWorkspace({
       setBusy(false);
     }
   };
-  const resetTickets = () => {
+  const resetTickets = (keepPeriods = false) => {
+    if (!keepPeriods) {
+      setPeriods([]);
+      setMulti(false);
+    }
     setCalendarDays({ out: [], back: [] });
     setOutCalendar(undefined);
     setBackCalendar(undefined);
@@ -342,6 +357,42 @@ export function TourWorkspace({
     setOffers({ out: [], back: [] });
     setDates({ start: '', end: '' });
   };
+  const activePeriod =
+    pack && dates.start && dates.end && outbound && returning
+      ? {
+          input: {
+            packageId: pack.id,
+            packageVersion: pack.version,
+            startsOn: dates.start,
+            endsOn: dates.end,
+            outboundOfferId: outbound,
+            returnOfferId: returning,
+          },
+          out: offers.out
+            .filter((o) => o.id === outbound)
+            .map(timeLabel)
+            .join(''),
+          back: offers.back
+            .filter((o) => o.id === returning)
+            .map(timeLabel)
+            .join(''),
+        }
+      : null;
+  const hasPartial = !!(dates.start || dates.end || outbound || returning);
+  const periodNights = (period: TourDepartureInputV1) =>
+    (Date.parse(period.endsOn) - Date.parse(period.startsOn)) / 86400000;
+  const periodError =
+    multi &&
+    activePeriod &&
+    (periods.some((p) => p.input.startsOn === dates.start)
+      ? 'این تاریخ رفت قبلاً اضافه شده است.'
+      : periodNights(activePeriod.input) < 1 ||
+          (periods[0] &&
+            periodNights(activePeriod.input) !== periodNights(periods[0].input))
+        ? 'تعداد شب همه بازه‌ها باید یکسان و بیشتر از صفر باشد.'
+        : '');
+  const ready =
+    !!activePeriod && !periodError && activePeriod.out && activePeriod.back;
   const changeDate = (direction: 'out' | 'back', day: string) => {
     const next = changeTourTicketDate(
       { dates, outbound, returning },
@@ -1055,17 +1106,101 @@ export function TourWorkspace({
                       )}
                     </details>
                   )}
-                  <label className="flex gap-2">
-                    <input
-                      type="checkbox"
-                      checked={roundtrip}
-                      onChange={(event) => {
-                        setRoundtrip(event.target.checked);
-                        resetTickets();
-                      }}
-                    />
-                    تور بلیط برگشت هم دارد
-                  </label>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        disabled={multi}
+                        checked={roundtrip}
+                        onChange={(event) => {
+                          setRoundtrip(event.target.checked);
+                          resetTickets();
+                        }}
+                      />
+                      تور بلیط برگشت هم دارد
+                    </label>
+                    {createPeriods && !pack.details?.isFloating && (
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-bold text-primary">
+                        <input
+                          type="checkbox"
+                          checked={multi}
+                          onChange={(event) => {
+                            setMulti(event.target.checked);
+                            if (event.target.checked && !roundtrip) {
+                              setRoundtrip(true);
+                              resetTickets(true);
+                            }
+                          }}
+                        />
+                        چندبازه‌ای
+                      </label>
+                    )}
+                  </div>
+                  {multi && (
+                    <div className="grid gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong>نرخ مشترک هتل و پرواز</strong>
+                        {periods[0] && (
+                          <span className="rounded-full bg-primary px-3 py-1 text-primary-foreground">
+                            {periods.length} بازه ·{' '}
+                            {periodNights(periods[0].input)} شب
+                          </span>
+                        )}
+                      </div>
+                      <p>
+                        برای هر بازه بلیت رفت و برگشت را انتخاب کنید. فقط
+                        نرخ‌های توتال یا ترکیبی یکسان و معتبر در تمام بازه‌ها
+                        قابل انتخاب‌اند.
+                      </p>
+                      {periods.map((row, index) => (
+                        <div
+                          key={row.input.startsOn}
+                          className="grid items-center gap-2 rounded-lg border bg-surface p-3 sm:grid-cols-[auto_1fr_auto]"
+                        >
+                          <bdi dir="ltr" className="font-bold tabular-nums">
+                            {row.input.startsOn} — {row.input.endsOn}
+                          </bdi>
+                          <div className="grid gap-1 text-xs">
+                            <span>رفت · {row.out}</span>
+                            <span>برگشت · {row.back}</span>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={hasPartial}
+                              onClick={() => {
+                                setDates({
+                                  start: row.input.startsOn,
+                                  end: row.input.endsOn,
+                                });
+                                setOutbound(row.input.outboundOfferId);
+                                setReturning(row.input.returnOfferId!);
+                                setPeriods(
+                                  periods.filter((_, i) => i !== index),
+                                );
+                              }}
+                            >
+                              ویرایش
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setPeriods(
+                                  periods.filter((_, i) => i !== index),
+                                )
+                              }
+                            >
+                              حذف
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="grid gap-4 sm:grid-cols-2">
                     {(
                       ['out', ...(roundtrip ? ['back'] : [])] as (
@@ -1179,12 +1314,51 @@ export function TourWorkspace({
                     ظرفیت تور از بلیط‌ها محاسبه می‌شود؛ ثبت نوبت به‌تنهایی صندلی
                     را رزرو نمی‌کند. فروش تکی و تور از همان موجودی کم می‌شوند.
                   </p>
+                  {periodError && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {periodError}
+                    </p>
+                  )}
+                  {multi && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={!ready || periods.length >= 50}
+                        onClick={() => {
+                          if (!activePeriod) return;
+                          setPeriods([...periods, activePeriod]);
+                          resetTickets(true);
+                        }}
+                      >
+                        + افزودن بازه
+                      </Button>
+                      {hasPartial && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => resetTickets(true)}
+                        >
+                          پاک کردن انتخاب جاری
+                        </Button>
+                      )}
+                      {activePeriod && (
+                        <span className="text-sm">
+                          {periodNights(activePeriod.input)} شب
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <Button
                     disabled={
-                      !outbound ||
-                      (roundtrip && !returning) ||
-                      !dates.start ||
-                      !dates.end
+                      multi
+                        ? (hasPartial && !ready) ||
+                          periods.length + Number(!!ready) < 2 ||
+                          periods.length + Number(!!ready) > 50
+                        : !outbound ||
+                          (roundtrip && !returning) ||
+                          !dates.start ||
+                          !dates.end
                     }
                     onClick={() =>
                       void run(async () => {
@@ -1196,17 +1370,26 @@ export function TourWorkspace({
                           outboundOfferId: outbound,
                           ...(roundtrip ? { returnOfferId: returning } : {}),
                         };
-                        await toursApi.createDeparture(
-                          input,
-                          pack.branchId,
-                          keyFor('departure', input),
-                        );
+                        if (multi && createPeriods) {
+                          const items = periods.map((row) => row.input);
+                          if (activePeriod) items.push(activePeriod.input);
+                          await createPeriods(
+                            items,
+                            pack.branchId,
+                            keyFor('periods', items),
+                          );
+                        } else
+                          await toursApi.createDeparture(
+                            input,
+                            pack.branchId,
+                            keyFor('departure', input),
+                          );
                         setNotice('نوبت تور ثبت شد.');
                         resetTickets();
                       })
                     }
                   >
-                    ثبت نوبت برگزاری
+                    {multi ? 'ثبت نوبت چندبازه‌ای' : 'ثبت نوبت برگزاری'}
                   </Button>
                   {compact && notice === 'نوبت تور ثبت شد.' && (
                     <p

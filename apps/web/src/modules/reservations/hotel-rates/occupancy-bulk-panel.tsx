@@ -116,7 +116,7 @@ export function OccupancyBulkPanel({
       setDone(true);
       onDirtyChange?.(false);
       setMessage(
-        `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} بسته جدید، ${result.updated} بسته به‌روزرسانی و ${result.unchanged} بسته بدون تغییر. از کارت «بسته‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
+        `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} پکیج جدید، ${result.updated} پکیج به‌روزرسانی و ${result.unchanged} پکیج بدون تغییر. از کارت «پکیج‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ثبت ناموفق بود.');
@@ -180,7 +180,7 @@ export function OccupancyBulkPanel({
           <OccupancyImportPreview {...preview} />
           <p>
             هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود.
-            نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند بسته
+            نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند پکیج
             انجام می‌شود؛ در خطا، ثبت‌های موفق باقی می‌مانند.
           </p>
           {preview.issues.length > 0 && (

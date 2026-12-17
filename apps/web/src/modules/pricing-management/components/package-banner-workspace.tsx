@@ -239,7 +239,8 @@ function BannerPreview({
                 <CalendarDays className="size-4" /> تاریخ سفر
               </div>
               <p className="mt-2 font-black">
-                {faDate(model.startsOn)} تا {faDate(model.endsOn)}
+                {model.periodLabel ||
+                  faDate(model.startsOn) + ' تا ' + faDate(model.endsOn)}
               </p>
             </div>
           ) : null}
@@ -585,8 +586,10 @@ export function PackageBannerWorkspace({
                       <strong className="block text-foreground">
                         {validation.value.route}
                       </strong>
-                      {faDate(validation.value.startsOn)} تا{' '}
-                      {faDate(validation.value.endsOn)}
+                      {validation.value.periodLabel ||
+                        faDate(validation.value.startsOn) +
+                          ' تا ' +
+                          faDate(validation.value.endsOn)}
                     </div>
                   </div>
                 </details>
@@ -813,8 +816,10 @@ export function PackageBannerWorkspace({
                 <div>
                   <p className="text-xs text-muted-foreground">بازه سفر</p>
                   <strong>
-                    {faDate(validation.value.startsOn)} تا{' '}
-                    {faDate(validation.value.endsOn)}
+                    {validation.value.periodLabel ||
+                      faDate(validation.value.startsOn) +
+                        ' تا ' +
+                        faDate(validation.value.endsOn)}
                   </strong>
                 </div>
                 <div>

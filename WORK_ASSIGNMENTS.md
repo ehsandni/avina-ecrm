@@ -1,6 +1,55 @@
 ## LINKED-TOUR-TICKET-SYNC-1215 / PC-A
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.
+## RESERVATION-LATEST-PDF-1216 / PC-A
+
+Implemented on codex/pc-a-reservation-latest-pdf for reservation form saving, latest PDF download, total rate layout, tests and status notes. User requests merge into develop.
+
+## SALE-PASSENGER-NATIONAL-ID-1216 / PC-A
+
+Implemented on codex/pc-a-sale-passenger-national-id from 46b4534ab. Sales people sheet model and tests, buyer and flight selection wiring in the sales form, workflow fingerprints, one passenger message in the Web English catalog and scoped status notes. On confirmation, resolve an edited national ID against authorized active passenger records and apply corrections to its owner. User requests merge into develop. No schema, dependency or API changes.
+
+## SALE-SELECTED-HOTELS-1216 / PC-A
+
+Implemented on codex/pc-a-sale-selected-hotels. Refreshed the sales form workflow fingerprint. Show the selected hotel or ordered stays in the sales contract tour summary, with focused Web tests and status notes. User authorizes merging into develop. No pricing, API, database or dependency changes.
+
+## COMBINED-CONTRACT-HOTEL-1216 / PC-A
+
+Implemented Sales composite stay validation, Package Pricing validation handoff, localized errors and regression tests on codex/pc-a-combined-contract-hotel-1216. User requests develop merge and production release. No migration or dependency changes.
+
+## POSTER-BRAND-PREVIEWS-1216 / PC-A
+
+Completed on codex/pc-a-poster-brand-previews for package-generator paired preview and PNG actions, logo and Jahan layout, web iframe cache key, related catalog strings, tests and status notes. User requests merge into develop.
+
+## POSTER-COLUMN-STYLES-1216 / PC-A
+
+Completed the package generator table editor, Jahan poster service layout, tourism banner editor, Web cache key, English UI catalog entries for these controls, focused checks and status notes on codex/pc-a-poster-column-styles. User authorizes develop merge. No data or dependency changes.
+
+## MULTI-DEPARTURE-PRICING / PC-A
+
+Implemented on codex/pc-a-multi-departure-pricing. Ticket Catalog creates real round trips in one price group. Pricing validates common hotel sources, saves and publishes the group atomically. Web consumes optional group metadata and sends additional periods to Pricing. Existing ungrouped tours retain the same contract. Scope includes shared travel contracts, schema and additive migration 20261216160000, DATA_MODEL, pricing and generator UI, grouped Sales contract selection and quote checks, English catalogs, inventories and tests. No dependency changes. User authorized develop merge.
+
+## RESERVATION-ROOM-TOTAL / PC-A
+
+Implemented on codex/pc-a-reservation-room-total. Reservations owns supplier quotations and hotel purchases. Web and API share optional per-room nights and a TOTAL variant in packages/contracts/src/travel, persisted in existing JSON snapshots. Old rows retain date-based nights and ratio. Scope includes editor, supplier output, purchase validation, English overrides, tests and status. User authorized develop merge. No schema or dependency changes.
+
+## CONTRACT-PROFIT-COMPARISON-1216 / PC-D
+
+Completed on codex/pc-d-contract-profit-comparison-1216. Updated finance contract-profit UI, Sales profit detail projection, focused tests and additive SalesContractProfitV1 fields in packages/contracts/src/sales/index.ts. Sales produces the optional comparison for Finance; existing totals and consumers stay compatible. Reuse scoped Pricing and Reservations reads. Added internal optional cutoff for Finance ticket revisions, Reservations insurance quotation and branch insurance settings via System Management, with tests. No public settings API changes. No schema, migration or dependency lock.
+
+Released after API and web builds and 107 targeted tests. No production changes.
+
+## BROKER-LEDGER-LAYOUT-1216 / PC-D
+
+## PC-A COMBINED-COMPANIONS-1216
+
+COMPUTER_ID=PC-A. Reserve sale-catalog combined companion projection and regression tests. User authorizes develop merge. Add one no-bed child alongside a bed child and use frozen package infant fare. Preserve itinerary, currencies and contract validation.
+
+Completed and released Finance inbox BrokerLedger presentation and focused checks (19 tests, scoped lint, typecheck, webpack build and local desktop/mobile preview passed) on codex/pc-d-broker-ledger-layout-1216 from 966c1fd4f. No schema, API, dependency, runtime or data changes.
+
+## PUBLISHED-COMBINED-RATES-TABLE / PC-A
+
+Published combined hotel rates now appear in an occupancy table grouped by uploaded hotel combination. Scope is limited to the Sales pricing preview.
 
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
@@ -177,6 +226,10 @@ Reserve manual coefficient room/night defaults, copied-default normalization, la
 ## HOTEL-COEFFICIENT-COPY-1213 / PC-A / READY FOR CI
 
 Base develop 916aa04ff; branch codex/pc-a-hotel-coefficient-copy-1213. Reserve the Reservations manual coefficient editor, branch/hotel/room default service and controller, additive coefficient contract, MasterTravelDirectory active-room validation and focused tests. Reserve schema.prisma, DATA_MODEL and additive migration 20261213070000; no dependency lock. Refresh only dependent generated workflow/atlas fingerprints. Explicit Copy saves composition/coefficient defaults, never prices, dates or existing package rates. User authorizes develop merge after checks; no production deployment requested. Schema lock releases after merge. Reserve the existing Sales four-page SSR navigation regression timeout only: repeated local/CI runs exceed the default 5-second harness limit, while all original assertions pass in 7.6 seconds with a bounded diagnostic. Preserve every assertion and production behavior. The final merge retains develop's identical 15-second fix.
+
+## SALES-REGISTERED-COMBINATIONS-1215 / PC-A
+
+Completed and released Sales tour pricing workspace and source selection tests on codex/pc-a-registered-combinations-1215. No schema or contract changes.
 
 ## COMBINED-EXTRA-LAST-1215 / PC-A
 
@@ -970,6 +1023,8 @@ Owner assigns the bounded flight-date picker in reservation-sales-amendment.tsx 
 Base origin/develop; codex/pc-c-report-filters-1109. Reserve Reporting native result/filter projection, optional additive filter-definition metadata with Web consumer, filter form/state/export labels and focused tests. Existing owning-domain projections retain all authorization and query bounds; no owner-table access, schema, dependency or migration changes. User requests comprehensive real-output filters for limited executable reports. Prior PC-C reporting scopes are merged/frozen. Bounded additive common ReportSource.filterOptions metadata and Reservations-owned status options are reserved for this task; existing status predicates and module authority remain unchanged. 166 scoped API tests and 81 Web report tests pass; scoped lint passes. Read-only production filter/XLSX verification passes for all 18 reports permitted to the verification account; calendar permission is preserved. Full local bootstrap lacks nodemailer in shared dependencies; clean CI is required. No deployment or automatic merge.
 
 Base 68b538c9f. Reserve Sales receipt void status, additive migration, Finance receipt command and accounting source guard, inbox action and regressions. Additive contracts preserve existing clients. Local API and Web builds and targeted regressions passed. Existing journal reversal workflow is required for posted receipts. No production deployment or data change.
+
+PC-A SINGLE-HOTEL-PRICE-DELTA-1216: Reuse the compact combined hotel price difference in single-hotel rate rows, using comparable per-person amounts in the purchase currency.
 
 # RESERVATION-SERVICE-LABELS-1109 — PC-A — READY_FOR_CI
 
@@ -14460,3 +14515,31 @@ Scope: Limit configured offer visibility to the Sales flight pricing workspace.
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 Scope: A single editable applicant count for Visa in Sales contracts, printed in the saved agreement and excluded from reservation actions.
+
+## HOTEL-PACKAGE-COPY-FEEDBACK-1215 / PC-C
+
+Scope: User-requested hotel-rate page terminology, uppercase hotel display and local combination-add feedback. Reserve apps/web/src/modules/reservations/hotel-rates, scoped i18n additions and tests. No API, schema, dependency or operational-data changes.
+
+### MALAYSIA-BANNER-1215 · PC-A
+
+- Scope: Penang poster rendering and ERP reference enrichment for the two paired brand templates. No migrations or dependency changes.
+
+## COMBINED-HOTEL-SEARCH-1216 / PC-A
+
+Scope: Hotel-name search in the combined published package picker for new sales contracts.
+
+PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
+
+PC-A COMBINED-HOTEL-PRICE-DELTA-1216: Show the net amount and percentage difference between purchase and sale in the existing combined hotel fare rows. User authorizes develop merge.
+
+## CONTRACT-PRINT-DETAILS-1216 / PC-A
+
+Scope: Sales contract print and review projection for visa counts, hotel references, published passenger fares and recorded commissions. Share the existing package fare calculation with the preview.
+
+## CONTRACT-HOTEL-DATE-ALIGNMENT-1216 / PC-A
+
+Scope: Center hotel check-in and checkout in the shared Sales contract document, with its existing print regression.
+
+## PENANG-POSTER-POLISH-1216 / PC-A
+
+Scope: Kuala Lumpur–Penang Jahan Bastan hotel names and flight details, and Iran Airtour branding on the matching Niayesh Seir poster. User authorizes develop merge.

@@ -1,13 +1,8 @@
-import {
-  childTariffBaseBoard,
-  moneyDecimal,
-  moneyUnits,
-  packageRoomIdentity,
-  salesHotelGuestAges,
-  type PackagePublishedSaleV1,
-  type SalesContractCreateRequest,
-  type SalesMoney,
-} from '@nora/contracts';
+import { moneyDecimal, moneyUnits } from '../sales/pricing';
+import { salesHotelGuestAges } from '../sales/passenger-age';
+import type { SalesContractCreateRequest, SalesMoney } from '../sales';
+import type { PackagePublishedSaleV1 } from './index';
+import { childTariffBaseBoard, packageRoomIdentity } from './room-compositions';
 
 type Fare = readonly SalesMoney[];
 type Sale = PackagePublishedSaleV1;

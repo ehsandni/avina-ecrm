@@ -54,7 +54,7 @@ export function OccupancyRateEditor({
       </label>
       <p>
         {visible.length.toLocaleString('fa-IR')} نرخ · کل اتاق / هر شب · ذخیره
-        با دکمهٔ ثبت بسته
+        با دکمهٔ ثبت پکیج
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -282,7 +282,7 @@ export function OccupancyImportPanel({
           'این انتخاب بزرگ است؛ بازهٔ کوتاه‌تر انتخاب کنید تا ثبت اتمیک و امن بماند.',
         );
       onApply(hotel.id, roomRates);
-      setMessage('نرخ‌ها به پیش‌نویس بسته افزوده شدند؛ ثبت بسته را بزنید.');
+      setMessage('نرخ‌ها به پیش‌نویس پکیج افزوده شدند؛ ثبت پکیج را بزنید.');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'نگاشت انجام نشد.');
     }
@@ -327,7 +327,7 @@ export function OccupancyImportPanel({
       </button>
       {disabled && (
         <p>
-          ابتدا بستهٔ جدید را باز کنید و شهر آن را انتخاب کنید؛ سپس فایل اکسل را
+          ابتدا پکیج جدید را باز کنید و شهر آن را انتخاب کنید؛ سپس فایل اکسل را
           انتخاب کنید.
         </p>
       )}
@@ -364,11 +364,11 @@ export function OccupancyImportPanel({
             onValueChange={setBoard}
           />
           <SearchCombobox
-            label="هتل موجود در شهر بسته"
+            label="هتل موجود در شهر پکیج"
             value={hotelId}
             options={hotels.map((h) => ({
               value: h.id,
-              label: h.englishName || h.name,
+              label: (h.englishName || h.name).toUpperCase(),
             }))}
             onValueChange={(id) => {
               setHotelId(id);
@@ -376,7 +376,7 @@ export function OccupancyImportPanel({
             }}
           />
           <p>
-            {chosen.length.toLocaleString('fa-IR')} نرخ هم‌پوشان با تاریخ بسته و
+            {chosen.length.toLocaleString('fa-IR')} نرخ هم‌پوشان با تاریخ پکیج و
             ارز {currencySymbol(currency)}
           </p>
           {sourceRooms.map((room) => (

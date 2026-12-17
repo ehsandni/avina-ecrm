@@ -1,5 +1,6 @@
+import { posterDates } from './period-label';
 import {
-  antalyaFlightSchedule,
+  posterFlightSchedule,
   antalyaGeneratorData,
 } from './antalya-generator-data';
 import { kualaPairGeneratorData } from './kuala-singapore-generator-data';
@@ -97,10 +98,7 @@ export function packageGeneratorData(
           template,
           priceKeys: ['double', 'single', 'child'],
           bannerPriceKey: 'double',
-          adjustments: antalyaFlightSchedule(
-            grid.tour.outbound,
-            grid.tour.returning,
-          ),
+          adjustments: posterFlightSchedule(grid.tour),
         }
       : {}),
     priceFields: tourPriceFields(publication),
@@ -113,7 +111,7 @@ export function packageGeneratorData(
       template === 'kuala-niyayesh'
         ? 'کوالالامپور'
         : (grid.destinationName ?? grid.tour.package.name),
-    date: grid.tour.startsOn + ' — ' + grid.tour.endsOn,
+    date: posterDates(grid.tour),
     duration: String(grid.nights) + ' شب',
     services:
       grid.tour.package.details?.services ||
@@ -278,7 +276,7 @@ function compositionGeneratorData(
       '',
     sourceId: publication.id,
     title: grid.destinationName ?? grid.tour.package.name,
-    date: grid.tour.startsOn + ' — ' + grid.tour.endsOn,
+    date: posterDates(grid.tour),
     duration: String(grid.nights) + ' شب',
     services: grid.tour.package.details?.services ?? '',
     groups: [...groups.values()],

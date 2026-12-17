@@ -59,6 +59,32 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { defaultVoucherSettings } from '../model/voucher-settings';
 import type { ReservationFormIntake } from '../model/reservation-form';
 
+it('hides transfer pricing for a hotel-only contract', () => {
+  const tree = nodes(
+    HotelRoomQuotationEditor({
+      draft: defaultVoucherSettings(request, {}),
+      requestId: 'test',
+      update: vi.fn(),
+      currencies: [],
+      busy: false,
+      nights: 3,
+      hasTransfer: false,
+    }),
+  );
+  expect(
+    tree.some(
+      (node) =>
+        node.type === 'legend' && node.props.children === 'ترانسفر این هتل',
+    ),
+  ).toBe(false);
+  expect(
+    tree.some(
+      (node) =>
+        node.type === MoneyInput && node.props['aria-label'] === 'Ratio اتاق 1',
+    ),
+  ).toBe(true);
+});
+
 it('defaults new room ratios to two and persists editable overrides without resetting saved ratios', () => {
   const draft = defaultVoucherSettings(request, {});
   delete draft.hotelRoomPrices;
@@ -194,7 +220,8 @@ beforeEach(() => {
   request.workflow.supplierFormSettings = settings;
 });
 it('prefills the supplier proposal and makes no request until explicit purchase registration, allowing price correction first', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((node) => node.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   expect(draft.hotelRoomPrices!.rooms[0]!.baseAmount).toBe('90');
@@ -206,7 +233,7 @@ it('prefills the supplier proposal and makes no request until explicit purchase 
       rooms: [{ roomOrdinal: 1, baseAmount: '100', factor: '2' }],
     },
   });
-  tree = render();
+  tree = render(input);
   expect(fetch).not.toHaveBeenCalled();
   const save = tree.find(
     (node) =>
@@ -233,9 +260,8 @@ it('prefills the supplier proposal and makes no request until explicit purchase 
   ).toBe('90');
 });
 
-it('fills contract transfer counts despite an old zero supplier draft and preserves subsequent manual edits', () => {
+function requestWithTransfers() {
   const input = structuredClone(request);
-  input.snapshot.passengerIds = ['a', 'b'];
   input.snapshot.serviceSelections = [
     ...input.snapshot.serviceSelections,
     {
@@ -251,6 +277,12 @@ it('fills contract transfer counts despite an old zero supplier draft and preser
       metadata: { direction: 'RETURN' },
     },
   ];
+  return input;
+}
+
+it('fills contract transfer counts despite an old zero supplier draft and preserves subsequent manual edits', () => {
+  const input = requestWithTransfers();
+  input.snapshot.passengerIds = ['a', 'b'];
   input.snapshot.passengerAssignments = [
     { customerId: 'a', ageCategory: 'ADT', serviceClientKeys: ['out', 'back'] },
     { customerId: 'b', ageCategory: 'CHD', serviceClientKeys: ['out'] },
@@ -328,7 +360,8 @@ it('routes canonical rooms to hotel purchases and keeps roomless historical purc
 });
 
 it('uses the hotel broker in combined mode even when an old separate broker remains in the draft', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((node) => node.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   (editor.props.update as (next: typeof draft) => void)({
@@ -339,7 +372,7 @@ it('uses the hotel broker in combined mode even when an old separate broker rema
     hotelTransferCounts: { outbound: 2, returning: 1 },
     supplierFormPrices: { transferPp: { amount: '10', currencyCode: 'IRR' } },
   });
-  tree = render();
+  tree = render(input);
   const save = tree.find(
     (node) =>
       node.type === Button &&
@@ -358,7 +391,8 @@ it('uses the hotel broker in combined mode even when an old separate broker rema
 });
 
 it('submits distinct transfer brokers and prices per direction in the same atomic hotel batch', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((node) => node.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   (editor.props.update as (next: typeof draft) => void)({
@@ -377,7 +411,7 @@ it('submits distinct transfer brokers and prices per direction in the same atomi
       brokerName: 'BACK',
     },
   });
-  tree = render();
+  tree = render(input);
   const save = tree.find(
     (node) =>
       node.type === Button &&
@@ -574,7 +608,8 @@ it.each(['missing', 'network'])(
 );
 
 it('registers one combined round-trip price without doubling the passenger count', async () => {
-  let tree = render();
+  const input = requestWithTransfers();
+  let tree = render(input);
   const editor = tree.find((n) => n.type === HotelRoomQuotationEditor)!;
   const draft = editor.props.draft as ReturnType<typeof defaultVoucherSettings>;
   (editor.props.update as (next: typeof draft) => void)({
@@ -584,7 +619,7 @@ it('registers one combined round-trip price without doubling the passenger count
     hotelTransferCounts: { outbound: 2, returning: 2 },
     supplierFormPrices: { transferPp: { amount: '20', currencyCode: 'IRR' } },
   });
-  tree = render();
+  tree = render(input);
   await (
     tree.find(
       (n) =>
@@ -909,4 +944,66 @@ it('inherits hotel currency until the transfer currency is manually selected', (
     target: { checked: true },
   });
   expect(draft.hotelTransferRoundTrip).toBe(false);
+});
+
+it('switches modes without reusing a nightly rate as a total, and accepts typed Persian nights', () => {
+  let draft = defaultVoucherSettings(request, {});
+  draft.hotelRoomPrices = {
+    currencyCode: 'EUR',
+    rooms: [{ roomOrdinal: 1, baseAmount: '50', factor: '2' }],
+  };
+  const controls = () => {
+    h.ref = 0;
+    return nodes(
+      HotelRoomQuotationEditor({
+        draft,
+        requestId: 'test',
+        busy: false,
+        nights: 6,
+        currencies: [],
+        update: (next) => {
+          draft = next;
+        },
+      }),
+    );
+  };
+  const toggle = (label: string) =>
+    (
+      controls().find((n) => n.type === 'button' && n.props.children === label)!
+        .props.onClick as () => void
+    )();
+  const editNights = (value: string) =>
+    (
+      controls().find((n) => n.props['aria-label'] === 'تعداد شب اتاق 1')!.props
+        .onChange as (e: unknown) => void
+    )({ target: { value } });
+  editNights('۴');
+  toggle('توتال');
+  expect(draft.hotelRoomPrices!.rooms[0]).toEqual({
+    mode: 'TOTAL',
+    roomOrdinal: 1,
+    baseAmount: '400',
+    nights: 4,
+  });
+  expect(controls().some((n) => n.props['aria-label'] === 'Ratio اتاق 1')).toBe(
+    false,
+  );
+  (
+    controls().find((n) => n.props['aria-label'] === 'مبلغ کل اتاق 1')!.props
+      .onValueChange as (value: string) => void
+  )('385.25');
+  editNights('۸');
+  expect(draft.hotelRoomPrices!.rooms[0]).toMatchObject({
+    baseAmount: '385.25',
+    nights: 8,
+  });
+  toggle('شبانه با ضریب');
+  expect(draft.hotelRoomPrices!.rooms[0]).toEqual({
+    roomOrdinal: 1,
+    baseAmount: '50',
+    factor: '2',
+    nights: 8,
+  });
+  toggle('توتال');
+  expect(draft.hotelRoomPrices!.rooms[0]!.baseAmount).toBe('385.25');
 });

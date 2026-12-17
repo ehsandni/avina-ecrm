@@ -162,7 +162,7 @@ describe('whole-pack price updates', () => {
       { length: 18000 },
       () => ({ ...rate }),
     );
-    await expect(saver.save(pack, request(fn))).rejects.toThrow('حجم بسته');
+    await expect(saver.save(pack, request(fn))).rejects.toThrow('حجم پکیج');
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });

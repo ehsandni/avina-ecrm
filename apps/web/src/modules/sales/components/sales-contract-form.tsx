@@ -72,6 +72,7 @@ import { moneyDecimal, moneyUnits, passengerOverSixty } from '@nora/contracts';
 import { PassengerCountField } from './passenger-count-field';
 import { PassengerAgeField } from './passenger-age-field';
 import { ContractOutputButton } from './contract-output';
+import type { PublishedPackageCatalog } from '../model/contract-review';
 import { ContractReviewPreview } from './contract-review-preview';
 
 import {
@@ -133,10 +134,7 @@ import {
   readSelectedFlightCapacity,
   salesFlightCapacityTargets,
 } from '../model/sales-flight-capacity';
-import {
-  passengerSlotKeys,
-  type SalesPeopleDraft,
-} from '../model/sales-people-sheet';
+import type { SalesPeopleDraft } from '../model/sales-people-sheet';
 import { type FlightDateRange } from './flight-date-range';
 import {
   emptySalesForm,
@@ -267,6 +265,8 @@ export function SalesContractForm() {
     useState<PreparedTicketSearch>();
   const [futureFrom, setFutureFrom] = useState(() => new Date().toISOString());
   const [draftState, setState] = useState<SalesFormState>(freshSalesDraft);
+  const [packageCatalog, setPackageCatalog] =
+    useState<PublishedPackageCatalog>();
   const state = useMemo<SalesFormState>(() => {
     if (draftState.legacyContract)
       return withRoomDrivenGuests({
@@ -2051,7 +2051,11 @@ export function SalesContractForm() {
                     rates={hotelRoomRates}
                   />
                 )}
-                <PublishedPackageSale state={state} onChange={setState} />
+                <PublishedPackageSale
+                  state={state}
+                  onChange={setState}
+                  onCatalog={setPackageCatalog}
+                />
                 {!showPassengerCounts && ticketCapacityNotice}
                 {step === 0 &&
                 !state.tour &&
@@ -2208,13 +2212,17 @@ export function SalesContractForm() {
                         <div key={activeDetail} className="grid gap-6">
                           {state.tour && (
                             <div className="flex items-center justify-between gap-2 rounded-xl bg-primary/10 p-3">
-                              <span>
-                                تور انتخاب‌شده: {state.tour.package.name} ·{' '}
-                                {state.tour.startsOn} تا {state.tour.endsOn}
-                              </span>
+                              <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 [overflow-wrap:anywhere]">
+                                <span>
+                                  تور انتخاب‌شده: {state.tour.package.name} ·{' '}
+                                  {state.tour.startsOn} تا {state.tour.endsOn}
+                                </span>
+                                <SelectedTourHotels state={state} />
+                              </div>
                               <Button
                                 type="button"
                                 variant="outline"
+                                className="shrink-0"
                                 onClick={() =>
                                   patchState({
                                     tour: undefined,
@@ -2620,17 +2628,6 @@ export function SalesContractForm() {
               });
             }}
             onConfirmed={(patch) => {
-              if (patch.passengers)
-                patch.passengerFlightDirections = Object.fromEntries(
-                  patch.passengers.map((p, i) => [
-                    p.customerId,
-                    state.passengerFlightDirections?.[p.customerId] ??
-                      state.passengerFlightDirections?.[
-                        passengerSlotKeys(state)[i]!
-                      ] ??
-                      salesDirections(state, 'FLIGHT'),
-                  ]),
-                );
               patchState(patch);
               setPeopleDirty(false);
             }}
@@ -2955,6 +2952,7 @@ export function SalesContractForm() {
             <InsuranceExtraSummary state={state} />
             <ContractReviewPreview
               state={pricedState}
+              catalog={packageCatalog}
               references={references}
             />
             <ContractTotalPrices
@@ -3041,6 +3039,40 @@ export function SalesContractForm() {
         Secret، CVV و تصویر چک در این فرم پذیرفته نمی‌شود.
       </p>
     </form>
+  );
+}
+
+function SelectedTourHotels({ state }: { state: SalesFormState }) {
+  const { hotel } = state;
+  if (
+    !state.serviceKinds.includes('HOTEL') ||
+    !hotel.hotelId ||
+    !hotel.name.trim()
+  )
+    return null;
+  const stays = hotel.additionalStays ?? [];
+  const names = [
+    hotel.name,
+    ...stays
+      .filter((stay) => stay.hotelId && stay.hotelNameSnapshot.trim())
+      .map((stay) => stay.hotelNameSnapshot),
+  ];
+  if (usesPublishedCombinedHotels(state) && names.length < 2) return null;
+  return (
+    <div
+      className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm"
+      aria-live="polite"
+    >
+      <span>{names.length > 1 ? 'هتل‌های انتخاب‌شده' : 'هتل انتخاب‌شده'}</span>
+      {names.map((name, index) => (
+        <bdi
+          key={index}
+          className="min-w-0 rounded-md bg-surface px-2 py-0.5 font-semibold"
+        >
+          {name}
+        </bdi>
+      ))}
+    </div>
   );
 }
 

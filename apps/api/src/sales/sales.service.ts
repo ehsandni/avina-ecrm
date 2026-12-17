@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { finalizedHotels } from './sales-finalized-hotels';
 import {
   isContractVisaCount,
@@ -25,7 +26,7 @@ import {
 } from './sales-financial-settlement';
 import { financialDate } from '../finance/accounting/financial-event.public';
 import { PackageTourPricingService } from '../package-pricing/package-tour-pricing.service';
-import type { contractPassengerFares } from '../package-pricing/contract-passenger-fares';
+import type { contractPassengerFares } from '@nora/contracts';
 import { SalesListProfitService } from './sales-list-profit.service';
 import { canViewRoute, isOptionalOperationReason } from '@nora/contracts';
 import { salesHotelRoomSummary, salesRoomCategories } from '@nora/contracts';
@@ -633,10 +634,13 @@ export class SalesService {
   private async assertAdditionalHotelStays(
     input: SalesContractCreateRequest,
     existing?: SalesContractDetail['hotelSelection'],
+    validatedPublishedHotelId?: string,
+    publishedStays?: PackagePublishedSaleV1['stays'],
   ) {
     const hotel = input.hotelSelection;
     if (!hotel?.additionalStays?.length) return;
     if (
+      validatedPublishedHotelId !== hotel.hotelId &&
       input.services.some(
         (service) =>
           service.metadata?.packagePublishedSale ||
@@ -648,7 +652,7 @@ export class SalesService {
       );
     if (!this.references)
       throw new BadRequestException('Hotel reference service unavailable');
-    for (const stay of [hotel, ...hotel.additionalStays]) {
+    for (const [index, stay] of [hotel, ...hotel.additionalStays].entries()) {
       const previous =
         existing &&
         [existing, ...(existing.additionalStays ?? [])].find(
@@ -670,9 +674,23 @@ export class SalesService {
         reference.attributes.isSaleableReference === false
       )
         throw new BadRequestException('Invalid hotel itinerary reference');
-      if (stay.hotelNameSnapshot !== reference.name)
+      // Pricing freezes display names at publication. Only the server-validated
+      // itinerary can vouch for a previous name at this exact stop.
+      const published = publishedStays?.[index];
+      if (
+        stay.hotelNameSnapshot !== reference.name &&
+        !(
+          reference.attributes.englishName &&
+          stay.hotelNameSnapshot === reference.attributes.englishName
+        ) &&
+        !(
+          published?.hotelId === stay.hotelId &&
+          published.cityId === stay.cityId &&
+          published.hotelName === stay.hotelNameSnapshot
+        )
+      )
         throw new BadRequestException(
-          'Hotel reference changed; refresh the selection',
+          'نام هتل با اطلاعات اقامت مطابقت ندارد. هتل را دوباره انتخاب کنید.',
         );
       if (stay !== hotel && stay.rooms?.length) {
         const linked = String(reference.attributes.roomTypeIds ?? '')
@@ -1339,7 +1357,12 @@ export class SalesService {
     const row = await this.repository.findById(id);
     if (!row) throw new NotFoundException('قرارداد یافت نشد.');
     if (!actor.branchIds.includes(row.branchId)) throw new ForbiddenException();
-    return { data: presentSalesContract(row, undefined, this.buyerCrypto) };
+    return {
+      data: {
+        ...presentSalesContract(row, undefined, this.buyerCrypto),
+        confirmedAt: row.confirmedAt?.toISOString() ?? null,
+      },
+    };
   }
 
   async paymentReceiptScope(
@@ -1519,6 +1542,7 @@ export class SalesService {
       throw new BadRequestException('قیمت فروش معتبر نیست.');
     let validatedPublishedHotelId: string | undefined;
     let publishedFares: ReturnType<typeof contractPassengerFares> | undefined;
+    let publishedStays: PackagePublishedSaleV1['stays'];
     if (
       this.packageQuotes &&
       input.services.some((s) => s.metadata?.tourDepartureId)
@@ -1528,8 +1552,9 @@ export class SalesService {
         actor,
         branchId,
         frozenPackageSales,
-        (fares) => {
+        (fares, stays) => {
           publishedFares = fares;
+          publishedStays = stays;
         },
       );
     } else if (input.services.some((s) => s.metadata?.packagePublishedSale))
@@ -1539,7 +1564,12 @@ export class SalesService {
       publishedFares && JSON.stringify(publishedFares),
     );
     await this.assertTour(input, branchId, validatedPublishedHotelId);
-    await this.assertAdditionalHotelStays(input);
+    await this.assertAdditionalHotelStays(
+      input,
+      undefined,
+      validatedPublishedHotelId,
+      publishedStays,
+    );
     await this.assertHotelRoomCapacity(input, branchId);
     const customer = await this.customers.resolveSnapshot(
       input.customerId,
@@ -1855,6 +1885,7 @@ export class SalesService {
     });
     let validatedPublishedHotelId: string | undefined;
     let storedFares: string | undefined;
+    let publishedStays: PackagePublishedSaleV1['stays'];
     if (input.services.some((s) => s.metadata?.packagePublishedSale)) {
       if (!this.packageQuotes)
         throw new BadRequestException('قیمت فروش معتبر نیست.');
@@ -1879,6 +1910,10 @@ export class SalesService {
         )?.tourDepartureId ===
           input.services.find((s) => s.metadata?.tourDepartureId)?.metadata
             ?.tourDepartureId &&
+        isDeepStrictEqual(
+          previousJourneyContract.hotelSelection?.additionalStays ?? [],
+          nextHotel.additionalStays ?? [],
+        ) &&
         oldHotel.hotelId === nextHotel.hotelId &&
         oldHotel.checkInDate.toISOString().slice(0, 10) ===
           nextHotel.checkInDate &&
@@ -1920,8 +1955,9 @@ export class SalesService {
             actor,
             row.branchId,
             undefined,
-            (fares) => {
+            (fares, stays) => {
               storedFares = JSON.stringify(fares);
+              publishedStays = stays;
             },
           );
     }
@@ -1930,6 +1966,8 @@ export class SalesService {
     await this.assertAdditionalHotelStays(
       input,
       presentSalesContract(row, undefined, this.buyerCrypto).hotelSelection,
+      validatedPublishedHotelId,
+      publishedStays,
     );
     await this.assertHotelRoomCapacity(input, row.branchId);
     for (const passenger of row.passengers) {

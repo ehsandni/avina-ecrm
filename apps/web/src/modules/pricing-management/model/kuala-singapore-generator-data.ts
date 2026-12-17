@@ -1,3 +1,4 @@
+import { posterDates } from './period-label';
 import {
   hotelChildBed,
   packageRoomIdentity,
@@ -6,7 +7,7 @@ import {
   type PackageTourPublicationV1,
 } from '@nora/contracts';
 import {
-  antalyaFlightSchedule,
+  posterFlightSchedule,
   posterNoBedRate,
   posterPassengerPrice,
 } from './antalya-generator-data';
@@ -15,17 +16,19 @@ export function kualaPairRoute(route: string) {
   const kuala = route.search(/کوالا|kuala/i);
   const singapore = route.search(/سنگاپور|singapore/i);
   const penang = route.search(/پنان[گک]|penang/i);
-  if (kuala < 0 || singapore < 0 === penang < 0) return null;
-  const second = penang >= 0 ? 'پنانگ' : 'سنگاپور';
+  const langkawi = route.search(/لن(?:گ|ک)اوی|langkawi/i);
+  const matches = [
+    { index: singapore, name: 'سنگاپور', template: 'kuala-singapore-niyayesh' },
+    { index: penang, name: 'پنانگ', template: 'kuala-penang-niyayesh' },
+    { index: langkawi, name: 'لنکاوی', template: 'kuala-niyayesh' },
+  ].filter(({ index }) => index >= 0);
+  const destination = matches[0];
+  if (kuala < 0 || matches.length !== 1 || !destination) return null;
   return {
-    order:
-      kuala < (penang >= 0 ? penang : singapore)
-        ? ([0, 1] as const)
-        : ([1, 0] as const),
-    template:
-      penang >= 0 ? 'kuala-penang-niyayesh' : 'kuala-singapore-niyayesh',
-    title: penang >= 0 ? 'کوالالامپور + پنانگ' : 'کوالالامپور + سنگاپور',
-    second,
+    order: kuala < destination.index ? ([0, 1] as const) : ([1, 0] as const),
+    template: destination.template,
+    title: 'کوالالامپور + ' + destination.name,
+    second: destination.name,
   };
 }
 
@@ -51,9 +54,10 @@ export function kualaPairGeneratorData(
       }))
     : grid.destinationStays;
   if (route && route.length !== 2) return null;
-  const pair = kualaPairRoute(
-    route?.map((stay) => stay.name).join(' / ') ?? grid.tour.package.name,
-  );
+  const pair =
+    kualaPairRoute(
+      route?.map((stay) => stay.name).join(' / ') ?? grid.tour.package.name,
+    ) ?? kualaPairRoute(grid.tour.package.name);
   const nights = route ?? grid.tour.package.details?.destinations;
   if (!pair || nights?.length !== 2 || !publication.hotelCombinations?.length)
     return null;
@@ -86,6 +90,7 @@ export function kualaPairGeneratorData(
     string,
     {
       hotels: {
+        hotelId: string;
         hotel: string;
         room: string;
         service: string;
@@ -102,7 +107,17 @@ export function kualaPairGeneratorData(
     const { adults, childAges } = identity;
     const double = doubles.get(rowKey);
     let key: string, parts: ReturnType<typeof posterPassengerPrice>;
-    if (!childAges.length && (adults === 1 || adults === 2)) {
+    if (quote.kind && quote.kind !== 'EXT ADL') {
+      key = {
+        DBL: 'double',
+        SNG: 'single',
+        'CHD WB': 'child',
+        'CHD NB': 'small',
+      }[quote.kind];
+      parts =
+        quote.personSale ??
+        posterPassengerPrice(quote.prices, quote.kind === 'DBL' ? 2 : 1);
+    } else if (!childAges.length && (adults === 1 || adults === 2)) {
       key = adults === 2 ? 'double' : 'single';
       parts = posterPassengerPrice(quote.prices, adults);
     } else if (
@@ -118,10 +133,15 @@ export function kualaPairGeneratorData(
     const group = groups.get(rowKey) ?? {
       hotels: stays.map((stay, index) => {
         const rateId = quote.definition.rooms[order[index]!]?.rateId;
-        const rating = rateId ? rates.get(rateId)?.starRating : undefined;
+        const rating =
+          (rateId ? rates.get(rateId)?.starRating : undefined) ??
+          [...rates.values()].find(
+            (rate) => rate.hotelId === stay.hotelId && rate.starRating,
+          )?.starRating;
         return {
+          hotelId: stay.hotelId,
           hotel: stay.hotelName,
-          room: stay.roomTypeName,
+          room: stay.roomTypeName.toUpperCase(),
           service: '',
           city: stay.cityId,
           stars: rating ? `${rating}*` : '',
@@ -147,7 +167,7 @@ export function kualaPairGeneratorData(
     template: pair.template,
     sourceId: publication.id,
     title: pair.title,
-    date: `${grid.tour.startsOn} — ${grid.tour.endsOn}`,
+    date: posterDates(grid.tour),
     duration: kualaPairDuration(
       nights[order[0]]!.nights ?? 0,
       nights[order[1]]!.nights ?? 0,
@@ -158,7 +178,7 @@ export function kualaPairGeneratorData(
       grid.tour.outbound.carrierName ||
       grid.tour.package.details?.airlineName ||
       '',
-    adjustments: antalyaFlightSchedule(grid.tour.outbound, grid.tour.returning),
+    adjustments: posterFlightSchedule(grid.tour),
     priceFields: fields.filter((field) =>
       ['adultFlight', 'childFlight', 'infantFlight', 'commission'].includes(
         field.kind,

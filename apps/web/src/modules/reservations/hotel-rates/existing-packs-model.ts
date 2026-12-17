@@ -21,19 +21,19 @@ export async function loadPackDirectory(branchId: string, request: Request) {
       result.data.length > 50 ||
       result.data.some((pack) => pack.branchId !== branchId || ids.has(pack.id))
     )
-      throw new Error('فهرست بسته‌ها تغییر کرده یا کامل نیست؛ تازه‌سازی کنید.');
+      throw new Error('فهرست پکیج‌ها تغییر کرده یا کامل نیست؛ تازه‌سازی کنید.');
     expected = result.total;
     for (const pack of result.data) {
       if (ids.has(pack.id))
-        throw new Error('بستهٔ تکراری؛ فهرست را تازه‌سازی کنید.');
+        throw new Error('پکیج تکراری؛ فهرست را تازه‌سازی کنید.');
       ids.add(pack.id);
       packs.push(pack);
     }
     if (packs.length === expected) return packs;
     if (!result.data.length || packs.length > expected)
-      throw new Error('فهرست بسته‌ها کامل دریافت نشد؛ تازه‌سازی کنید.');
+      throw new Error('فهرست پکیج‌ها کامل دریافت نشد؛ تازه‌سازی کنید.');
   }
-  throw new Error('فهرست بسته‌ها بسیار بزرگ است؛ نمایش کامل ممکن نشد.');
+  throw new Error('فهرست پکیج‌ها بسیار بزرگ است؛ نمایش کامل ممکن نشد.');
 }
 
 type CombinedDirectoryEntry = Pick<
@@ -86,7 +86,7 @@ export async function loadCombinedDirectory(
     for (const pack of result.data) {
       if (pack.branchId !== branchId || ids.has(pack.id))
         throw new Error(
-          'فهرست بسته‌ها تغییر کرده یا کامل نیست؛ تازه‌سازی کنید.',
+          'فهرست پکیج‌ها تغییر کرده یا کامل نیست؛ تازه‌سازی کنید.',
         );
       ids.add(pack.id);
       const destinations = pack.destinations?.map(({ cityId, name }) => ({
@@ -112,7 +112,7 @@ export async function loadCombinedDirectory(
     }
     if (!result.hasMore) return packs;
   }
-  throw new Error('فهرست بسته‌ها بسیار بزرگ است؛ نمایش کامل ممکن نشد.');
+  throw new Error('فهرست پکیج‌ها بسیار بزرگ است؛ نمایش کامل ممکن نشد.');
 }
 
 export function packCities(packs: readonly DirectoryPack[]) {
@@ -188,7 +188,7 @@ export class PackPriceSave {
     if (this.saving) throw new Error('ثبت قبلی هنوز در حال انجام است.');
     const body = packPriceUpdateBody(pack);
     if (new TextEncoder().encode(body).byteLength > 1900000)
-      throw new Error('حجم بسته زیاد است؛ هیچ تغییری ثبت نشده است.');
+      throw new Error('حجم پکیج زیاد است؛ هیچ تغییری ثبت نشده است.');
     const route = `/packs/${encodeURIComponent(pack.id)}`;
     if (this.pending?.route !== route || this.pending.body !== body)
       this.pending = { route, body, key: createKey() };

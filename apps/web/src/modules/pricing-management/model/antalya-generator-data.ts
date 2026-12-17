@@ -1,3 +1,4 @@
+import { periodLabel, posterDates } from './period-label';
 import {
   packageRoomIdentity,
   childTariffBaseBoard,
@@ -72,6 +73,13 @@ export function posterPassengerPrice(
         (precision ? '.' + String(n % scale).padStart(precision, '0') : ''),
     };
   });
+}
+
+export function posterFlightSchedule(tour: PackageTourCostGridV1['tour']) {
+  const outbound = periodLabel(tour);
+  return outbound
+    ? outbound + '\n' + periodLabel(tour, 'endsOn')
+    : antalyaFlightSchedule(tour.outbound, tour.returning);
 }
 
 export function antalyaFlightSchedule(
@@ -333,7 +341,7 @@ export function antalyaGeneratorData(
       : kuala
         ? 'کوالالامپور'
         : (grid.destinationName ?? grid.tour.package.name),
-    date: grid.tour.startsOn + ' — ' + grid.tour.endsOn,
+    date: posterDates(grid.tour),
     duration: grid.nights + ' شب',
     services: grid.tour.package.details?.services ?? '',
     notes:
@@ -347,7 +355,7 @@ export function antalyaGeneratorData(
           ]
             .filter(Boolean)
             .join('\n'),
-    adjustments: antalyaFlightSchedule(grid.tour.outbound, grid.tour.returning),
+    adjustments: posterFlightSchedule(grid.tour),
     airline:
       grid.tour.outbound?.carrierName ||
       grid.tour.package.details?.airlineName ||

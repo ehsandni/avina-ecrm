@@ -11,6 +11,7 @@ import {
   type CombinedHotelRatePackV1,
   type LoginResponse,
 } from '@nora/contracts';
+import { CircleCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { StayTiming, ValidityEnd } from './stay-timing';
@@ -105,6 +106,7 @@ export function CombinedHotelRateEditor({
     cityId: string;
   }>();
   const [addedRooms, setAddedRooms] = useState<Record<string, RoomType[]>>({});
+  const [lastAddedKey, setLastAddedKey] = useState('');
   const routeKey = destinations.map(({ cityId }) => cityId).join(':');
   const {
     hotels,
@@ -198,6 +200,7 @@ export function CombinedHotelRateEditor({
     setValidUntil(null);
     setAdditionalStays([]);
     setRows([]);
+    setLastAddedKey('');
     setNotice('');
     setError('');
   }
@@ -242,7 +245,7 @@ export function CombinedHotelRateEditor({
         (row) => row.hotelIds.some(Boolean) || row.total,
       );
       if (existing.length + added.length > 100)
-        throw Error('حداکثر ۱۰۰ ترکیب در یک بسته قابل ثبت است.');
+        throw Error('حداکثر ۱۰۰ ترکیب در یک پکیج قابل ثبت است.');
       if (added.length)
         setRows([
           ...existing,
@@ -265,7 +268,7 @@ export function CombinedHotelRateEditor({
       );
       setError(
         available.length < rates.length
-          ? 'بعضی از هتل‌های بستهٔ مبدأ در فهرست مقصد قابل انتخاب نیستند.'
+          ? 'بعضی از هتل‌های پکیج مبدأ در فهرست مقصد قابل انتخاب نیستند.'
           : '',
       );
       return;
@@ -294,7 +297,7 @@ export function CombinedHotelRateEditor({
     setNotice(
       pack.itinerary
         ? ''
-        : 'برای تکمیل بستهٔ قبلی، تعداد شب هر مقصد را وارد کنید.',
+        : 'برای تکمیل پکیج قبلی، تعداد شب هر مقصد را وارد کنید.',
     );
     setError('');
   }
@@ -355,7 +358,7 @@ export function CombinedHotelRateEditor({
       new Set(rates.map(({ hotelIds }) => hotelIds.join(':'))).size !==
       rates.length
     ) {
-      setError('هر ترکیب هتل فقط یک‌بار در این بسته ثبت می‌شود.');
+      setError('هر ترکیب هتل فقط یک‌بار در این پکیج ثبت می‌شود.');
       return;
     }
     const extra = additionalStays.map(({ id, checkIn, validUntil }) => ({
@@ -426,7 +429,7 @@ export function CombinedHotelRateEditor({
       ];
       const savedNotice = additionalStays.length
         ? t('نرخ هتل‌ها برای همهٔ بازه‌ها ثبت شد.')
-        : t('نرخ‌های بستهٔ ترکیبی ذخیره شدند.');
+        : t('نرخ‌های پکیج ترکیبی ذخیره شدند.');
       const roomNotice = pendingHotels.length
         ? t(
             'برای قیمت‌گذاری تور، نوع اتاق را برای {hotels} اضافه کنید.',
@@ -468,7 +471,7 @@ export function CombinedHotelRateEditor({
   }, [existingPackId, session]);
 
   if (session === undefined)
-    return <p role="status">در حال دریافت اطلاعات بسته…</p>;
+    return <p role="status">در حال دریافت اطلاعات پکیج…</p>;
   if (!session?.user.permissions.includes('reservations.read'))
     return <p role="alert">{error || 'مجوز مشاهدهٔ رزرواسیون ندارید.'}</p>;
 
@@ -477,11 +480,11 @@ export function CombinedHotelRateEditor({
       <div className="flex items-center gap-3">
         <p role="alert">{error}</p>
         <Button type="button" variant="outline" onClick={onCloseExisting}>
-          بازگشت به بسته‌ها
+          بازگشت به پکیج‌ها
         </Button>
       </div>
     ) : (
-      <p role="status">در حال دریافت اطلاعات بسته…</p>
+      <p role="status">در حال دریافت اطلاعات پکیج…</p>
     );
 
   if (existingBranchId && !saved)
@@ -520,7 +523,7 @@ export function CombinedHotelRateEditor({
                 }
               }}
             >
-              بازگشت به بسته‌ها
+              بازگشت به پکیج‌ها
             </Button>
           ) : (
             <>
@@ -530,7 +533,7 @@ export function CombinedHotelRateEditor({
                 disabled={busy || !branchId}
                 onClick={() => setPicker('open')}
               >
-                بسته‌های ترکیبی ثبت‌شده
+                پکیج‌های ترکیبی ثبت‌شده
               </Button>
               <Button
                 type="button"
@@ -538,7 +541,7 @@ export function CombinedHotelRateEditor({
                 disabled={disabled}
                 onClick={reset}
               >
-                بستهٔ جدید
+                پکیج جدید
               </Button>
             </>
           )}
@@ -786,17 +789,16 @@ export function CombinedHotelRateEditor({
             type="button"
             variant="outline"
             disabled={disabled || !canAdd || !currencyCode}
-            onClick={() =>
-              setRows((previous) => [
-                ...previous,
-                withKey({
-                  hotelIds: destinations.map(() => ''),
-                  currencyCode,
-                  total: '',
-                  personPrices: {},
-                }),
-              ])
-            }
+            onClick={() => {
+              const row = withKey({
+                hotelIds: destinations.map(() => ''),
+                currencyCode,
+                total: '',
+                personPrices: {},
+              });
+              setRows((previous) => [...previous, row]);
+              setLastAddedKey(row.key);
+            }}
           >
             افزودن ترکیب هتل
           </Button>
@@ -806,8 +808,23 @@ export function CombinedHotelRateEditor({
             disabled={disabled || !canAdd}
             onClick={() => setPicker('copy')}
           >
-            انتخاب از بستهٔ دیگر
+            انتخاب از پکیج دیگر
           </Button>
+        </div>
+        <div role="status" aria-live="polite" aria-atomic="true">
+          {rows.some((row) => row.key === lastAddedKey) && (
+            <p className="flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-3 text-sm leading-6 text-foreground">
+              <CircleCheck
+                className="mt-0.5 size-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <span>
+                {t(
+                  'ترکیب هتل اضافه شد. اکنون {count} ترکیب هتل در این پکیج دارید.',
+                ).replace('{count}', rows.length.toLocaleString('fa-IR'))}
+              </span>
+            </p>
+          )}
         </div>
         {rows.map((row, rowIndex) => {
           const update = (patch: Partial<RateInput>) =>
@@ -858,7 +875,7 @@ export function CombinedHotelRateEditor({
                         <option value="">انتخاب هتل</option>
                         {hotels[index]?.map(({ id, name, englishName }) => (
                           <option key={id} value={id}>
-                            {englishName || name}
+                            {(englishName || name).toUpperCase()}
                           </option>
                         ))}
                       </NativeSearchSelect>
@@ -899,7 +916,9 @@ export function CombinedHotelRateEditor({
                                 setRoomTarget({
                                   rowKey: row.key,
                                   hotelId,
-                                  hotelName: hotel.englishName || hotel.name,
+                                  hotelName: (
+                                    hotel.englishName || hotel.name
+                                  ).toUpperCase(),
                                   cityId: destinations[index]!.cityId,
                                 })
                               }
@@ -1002,7 +1021,7 @@ export function CombinedHotelRateEditor({
             type="submit"
             disabled={disabled || loadingHotels || !rows.length || !checkOut}
           >
-            ذخیرهٔ نرخ بستهٔ ترکیبی
+            ذخیرهٔ نرخ پکیج ترکیبی
           </Button>
         </div>
       </form>

@@ -1,6 +1,7 @@
 import { liveCapacityHolds } from './live-capacity-holds';
 import { tourDestinationIds } from '@nora/contracts';
-import { createHash } from 'node:crypto';
+import { validatePricePeriods } from './tour-policy';
+import { createHash, randomUUID } from 'node:crypto';
 import { canSelectForWorkflow } from '../common/workflow-selection.policy';
 import { eligibleTicketReturn } from '@nora/contracts';
 import {
@@ -108,6 +109,7 @@ function departureView(row: DepartureRow): TourDepartureV1 {
   const outbound = offerView(row.outboundOffer);
   const returning = row.returnOffer ? offerView(row.returnOffer) : undefined;
   return {
+    ...(row.priceGroupId ? { priceGroupId: row.priceGroupId } : {}),
     isActive: row.isActive !== false,
     isDeleted: row.isDeleted === true,
     salesVersion: row.salesVersion ?? 1,
@@ -247,6 +249,12 @@ export class TourPublicService {
         'بلیت‌های قرارداد باید همان بلیت‌های نوبت تور باشند؛ برای فروش مستقل انتخاب تور را بردارید.',
       );
     if (
+      tour.priceGroupId &&
+      (!input.hotelSelection ||
+        validatedPublishedHotelId !== input.hotelSelection.hotelId)
+    )
+      throw new BadRequestException('قیمت فروش معتبر نیست.');
+    if (
       tour.package.hotelIds.length &&
       (!input.hotelSelection ||
         (!tour.package.hotelIds.includes(input.hotelSelection.hotelId) &&
@@ -309,21 +317,15 @@ export class TourPublicService {
       if (!canSelectForWorkflow(actor, 'package-management'))
         this.authorize(actor, true);
     } else if (!canSelectForWorkflow(actor, 'sales')) this.authorize(actor);
-    const rows = await this.database.client.tourDeparture.findMany({
-      where: {
-        branchId: { in: actor.branchIds },
-        isDeleted: false,
-        ...(management ? {} : { isActive: true }),
-        ...(management && includePast
-          ? {}
-          : {
-              endsOn: { gte: new Date(new Date().toISOString().slice(0, 10)) },
-            }),
-      },
-      include: included(),
-      orderBy: { startsOn: management && includePast ? 'desc' : 'asc' },
-      take: 200,
-    });
+    const where = {
+      branchId: { in: actor.branchIds },
+      isDeleted: false,
+      ...(management ? {} : { isActive: true }),
+      ...(management && includePast
+        ? {}
+        : { endsOn: { gte: new Date(new Date().toISOString().slice(0, 10)) } }),
+    };
+    const rows = await this.listDepartureRows(where, management && includePast);
     return {
       version: 1 as const,
       data: rows
@@ -336,20 +338,66 @@ export class TourPublicService {
   /** Public pricing boundary; the consumer authorizes its own permission and branches. */
   async pricingDepartures(branchIds: readonly string[]) {
     if (!branchIds.length) return { version: 1 as const, data: [] };
-    const rows = await this.database.client.tourDeparture.findMany({
-      where: {
-        branchId: { in: [...branchIds] },
-        isDeleted: false,
-        isActive: true,
-        endsOn: { gte: new Date(new Date().toISOString().slice(0, 10)) },
-      },
-      include: included(),
-      orderBy: [{ startsOn: 'asc' }, { id: 'asc' }],
-      take: 200,
-    });
+    const where = {
+      branchId: { in: [...branchIds] },
+      isDeleted: false,
+      isActive: true,
+      endsOn: { gte: new Date(new Date().toISOString().slice(0, 10)) },
+    };
+    const rows = await this.listDepartureRows(where);
     return { version: 1 as const, data: rows.map(departureView) };
   }
 
+  private async listDepartureRows(
+    where: Prisma.TourDepartureWhereInput,
+    descending = false,
+  ) {
+    const orderBy: Prisma.TourDepartureOrderByWithRelationInput[] = [
+      { startsOn: descending ? 'desc' : 'asc' },
+      { id: 'asc' },
+    ];
+    const rows = await this.database.client.tourDeparture.findMany({
+      where,
+      include: included(),
+      orderBy,
+      take: 200,
+    });
+    // The limit must not truncate the calendar of a group shown in the selector.
+    const groups = [
+      ...new Set(rows.flatMap((r) => (r.priceGroupId ? [r.priceGroupId] : []))),
+    ];
+    if (rows.length === 200 && groups.length) {
+      rows.push(
+        ...(await this.database.client.tourDeparture.findMany({
+          where: {
+            ...where,
+            priceGroupId: { in: groups },
+            id: { notIn: rows.map((r) => r.id) },
+          },
+          include: included(),
+          orderBy,
+        })),
+      );
+    }
+    return rows;
+  }
+  async pricingGroup(tour: TourDepartureV1) {
+    if (!tour.priceGroupId) return [tour];
+    const rows = await this.database.client.tourDeparture.findMany({
+      where: {
+        priceGroupId: tour.priceGroupId,
+        packageId: tour.packageId,
+        branchId: tour.branchId,
+        isDeleted: false,
+        endsOn: { gte: new Date(new Date().toISOString().slice(0, 10)) },
+      },
+      include: included(),
+      orderBy: { startsOn: 'asc' },
+    });
+    if (!rows.some((row) => row.id === tour.id))
+      throw new NotFoundException('نوبت تور در شعبه مجاز پیدا نشد.');
+    return rows.map(departureView);
+  }
   async pricingDeparture(id: string, branchIds: readonly string[]) {
     const row = await this.database.client.tourDeparture.findFirst({
       where: { id, branchId: { in: [...branchIds] } },
@@ -786,10 +834,14 @@ export class TourPublicService {
     actor: AuthenticatedActor,
     branchId?: string,
     key?: string,
+    verifyRates?: (tours: TourDepartureV1[]) => Promise<void>,
   ) {
     this.command(actor, branchId, key, true);
-    const input = validateTourDeparture(raw, new Date('1900-01-01T00:00:00Z'));
-    const hash = fingerprint(branchId, input);
+    const inputs = verifyRates
+      ? validatePricePeriods(raw)
+      : [validateTourDeparture(raw, new Date('1900-01-01T00:00:00Z'))];
+    const input = inputs[0]!;
+    const hash = fingerprint(branchId, verifyRates ? inputs : input);
     const where = {
       createdByUserId_createKey: {
         createdByUserId: actor.userId,
@@ -803,120 +855,173 @@ export class TourPublicService {
     if (previous) {
       if (previous.fingerprint !== hash)
         throw new ConflictException('شناسه درخواست قبلاً استفاده شده است.');
-      return { data: departureView(previous) };
-    }
-    validateTourDeparture(input);
-    const row = await this.database.client
-      .$transaction(async (tx) => {
-        await tx.tourPackage.updateMany({
-          where: { id: input.packageId, branchId, archivedAt: null },
-          data: { version: { increment: 0 } },
-        });
-        const pack = await tx.tourPackage.findFirst({
-          where: { id: input.packageId, branchId, archivedAt: null },
-        });
-        if (!pack) throw new NotFoundException('تور یافت نشد.');
-        if (pack.version !== input.packageVersion)
-          throw new ConflictException('نسخه تعریف تور تغییر کرده است.');
-        const definition = packageView(pack);
-        if (!definition.originId || !definition.destinationId)
-          throw new BadRequestException(
-            'پیش از ثبت نوبت، شهر مبدأ و مقصد تور را تکمیل کنید.',
-          );
-        const offerIds = [
-          input.outboundOfferId,
-          ...(input.returnOfferId ? [input.returnOfferId] : []),
-        ];
-        // Serialize a new tour link with revisions of either ticket.
-        await tx.$queryRaw(Prisma.sql`
-          SELECT "id" FROM "TicketPublishedOffer"
-          WHERE "id" IN (${Prisma.join(offerIds.map((id) => Prisma.sql`${id}::uuid`))})
-          ORDER BY "id" FOR UPDATE`);
-        const outbound = await tx.ticketPublishedOffer.findFirst({
-          where: { id: input.outboundOfferId, branchId, status: 'ACTIVE' },
-        });
-        const returning = input.returnOfferId
-          ? await tx.ticketPublishedOffer.findFirst({
-              where: { id: input.returnOfferId, branchId, status: 'ACTIVE' },
-            })
-          : null;
-        if (
-          [outbound, returning].some(
-            (offer) =>
-              offer?.supplyType != null && offer.supplyType !== 'COMPANY',
-          )
-        )
-          throw new BadRequestException(
-            'برای ثبت نوبت پکیج، بلیت چارتر انتخاب کنید.',
-          );
-
-        const day = (date: Date) =>
-          new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Asia/Tehran',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-          }).format(date);
-        if (
-          !outbound ||
-          outbound.originId !== definition.originId ||
-          !tourDestinationIds(definition).includes(outbound.destinationId) ||
-          day(outbound.departureAt) !== input.startsOn ||
-          outbound.departureAt <= new Date() ||
-          day(outbound.arrivalAt) > input.endsOn
-        )
-          throw new BadRequestException(
-            'بلیت رفت باید با مسیر و روز شروع تور مطابقت داشته باشد.',
-          );
-        if (
-          input.returnOfferId &&
-          (!returning ||
-            returning.originId !== outbound.destinationId ||
-            returning.destinationId !== definition.originId ||
-            day(returning.departureAt) !== input.endsOn ||
-            returning.departureAt <= outbound.arrivalAt ||
-            !eligibleTicketReturn(outbound, returning))
-        )
-          throw new BadRequestException(
-            'بلیت برگشت باید از مقصد و در روز پایان تور باشد.',
-          );
-        // The package row lock also serializes distinct request keys/users.
-        // A request key prevents retries; it is not the identity of a departure.
-        const duplicate = await tx.tourDeparture.findFirst({
-          where: {
-            branchId,
-            packageId: input.packageId,
-            startsOn: new Date(input.startsOn),
-            endsOn: new Date(input.endsOn),
-            outboundOfferId: input.outboundOfferId,
-            returnOfferId: input.returnOfferId ?? null,
-            isDeleted: false,
-            OR: [
-              { createdByUserId: { not: actor.userId } },
-              { createKey: { not: key! } },
-            ],
-          },
-          select: { id: true },
-        });
-        if (duplicate)
-          throw new ConflictException(
-            'این نوبت تور با همین تاریخ و بلیت‌ها قبلاً ثبت شده است.',
-          );
-        return tx.tourDeparture.upsert({
-          where,
-          update: {},
-          create: {
-            ...input,
-            startsOn: new Date(input.startsOn),
-            endsOn: new Date(input.endsOn),
-            branchId,
-            createdByUserId: actor.userId,
-            createKey: key!,
-            fingerprint: hash,
-          },
+      if (verifyRates && previous.priceGroupId) {
+        const members = await this.database.client.tourDeparture.findMany({
+          where: { priceGroupId: previous.priceGroupId, branchId },
           include: included(),
         });
-      })
+        await this.ensurePurchases(members);
+      }
+      return { data: departureView(previous) };
+    }
+    inputs.forEach((item) => validateTourDeparture(item));
+    const rows = await this.database.client
+      .$transaction(
+        async (tx) => {
+          await tx.tourPackage.updateMany({
+            where: { id: input.packageId, branchId, archivedAt: null },
+            data: { version: { increment: 0 } },
+          });
+          const pack = await tx.tourPackage.findFirst({
+            where: { id: input.packageId, branchId, archivedAt: null },
+          });
+          if (!pack) throw new NotFoundException('تور یافت نشد.');
+          if (pack.version !== input.packageVersion)
+            throw new ConflictException('نسخه تعریف تور تغییر کرده است.');
+          const definition = packageView(pack);
+          if (!definition.originId || !definition.destinationId)
+            throw new BadRequestException(
+              'پیش از ثبت نوبت، شهر مبدأ و مقصد تور را تکمیل کنید.',
+            );
+          const rows: DepartureRow[] = [];
+          const groupId = verifyRates ? randomUUID() : undefined;
+          const offerIds = [
+            ...new Set(
+              inputs.flatMap((item) => [
+                item.outboundOfferId,
+                ...(item.returnOfferId ? [item.returnOfferId] : []),
+              ]),
+            ),
+          ];
+          // Serialize all new links with concurrent ticket revisions.
+          await tx.$queryRaw(Prisma.sql`
+            SELECT "id" FROM "TicketPublishedOffer"
+            WHERE "id" IN (${Prisma.join(offerIds.map((id) => Prisma.sql`${id}::uuid`))})
+            ORDER BY "id" FOR UPDATE`);
+          for (const [index, input] of inputs.entries()) {
+            const createKey = index
+              ? 'period:' + fingerprint(branchId, [key, index])
+              : key!;
+            const outbound = await tx.ticketPublishedOffer.findFirst({
+              where: { id: input.outboundOfferId, branchId, status: 'ACTIVE' },
+            });
+            const returning = input.returnOfferId
+              ? await tx.ticketPublishedOffer.findFirst({
+                  where: {
+                    id: input.returnOfferId,
+                    branchId,
+                    status: 'ACTIVE',
+                  },
+                })
+              : null;
+            if (
+              [outbound, returning].some(
+                (offer) =>
+                  offer?.supplyType != null && offer.supplyType !== 'COMPANY',
+              )
+            )
+              throw new BadRequestException(
+                'برای ثبت نوبت پکیج، بلیت چارتر انتخاب کنید.',
+              );
+
+            const day = (date: Date) =>
+              new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Tehran',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+              }).format(date);
+            if (
+              !outbound ||
+              outbound.originId !== definition.originId ||
+              !tourDestinationIds(definition).includes(
+                outbound.destinationId,
+              ) ||
+              day(outbound.departureAt) !== input.startsOn ||
+              outbound.departureAt <= new Date() ||
+              day(outbound.arrivalAt) > input.endsOn
+            )
+              throw new BadRequestException(
+                'بلیت رفت باید با مسیر و روز شروع تور مطابقت داشته باشد.',
+              );
+            if (
+              input.returnOfferId &&
+              (!returning ||
+                returning.originId !== outbound.destinationId ||
+                returning.destinationId !== definition.originId ||
+                day(returning.departureAt) !== input.endsOn ||
+                returning.departureAt <= outbound.arrivalAt ||
+                !eligibleTicketReturn(outbound, returning))
+            )
+              throw new BadRequestException(
+                'بلیت برگشت باید از مقصد و در روز پایان تور باشد.',
+              );
+            // The package row lock also serializes distinct request keys/users.
+            // A request key prevents retries; it is not the identity of a departure.
+            const duplicate = await tx.tourDeparture.findFirst({
+              where: {
+                branchId,
+                packageId: input.packageId,
+                startsOn: new Date(input.startsOn),
+                endsOn: new Date(input.endsOn),
+                outboundOfferId: input.outboundOfferId,
+                returnOfferId: input.returnOfferId ?? null,
+                isDeleted: false,
+                OR: [
+                  { createdByUserId: { not: actor.userId } },
+                  { createKey: { not: createKey } },
+                ],
+              },
+              select: { id: true },
+            });
+            if (duplicate)
+              throw new ConflictException(
+                'این نوبت تور با همین تاریخ و بلیت‌ها قبلاً ثبت شده است.',
+              );
+            const member = await tx.tourDeparture.upsert({
+              where: index
+                ? {
+                    createdByUserId_createKey: {
+                      createdByUserId: actor.userId,
+                      createKey,
+                    },
+                  }
+                : where,
+              update: {},
+              create: {
+                ...input,
+                ...(groupId
+                  ? {
+                      priceGroupId: rows[0]?.id ?? groupId,
+                      ...(!index ? { id: groupId } : {}),
+                    }
+                  : {}),
+                startsOn: new Date(input.startsOn),
+                endsOn: new Date(input.endsOn),
+                branchId,
+                createdByUserId: actor.userId,
+                createKey,
+                fingerprint: index
+                  ? fingerprint(branchId, [hash, index])
+                  : hash,
+              },
+              include: included(),
+            });
+            if (
+              member.fingerprint !==
+                (index ? fingerprint(branchId, [hash, index]) : hash) ||
+              (index && member.priceGroupId !== rows[0]!.id)
+            )
+              throw new ConflictException(
+                'شناسه درخواست با اطلاعات متفاوت تکرار شده است.',
+              );
+            rows.push(member);
+          }
+          if (verifyRates) await verifyRates(rows.map(departureView));
+          return rows;
+        },
+        verifyRates ? { timeout: 60000 } : undefined,
+      )
       .catch(async (error: unknown) => {
         if (
           error &&
@@ -928,20 +1033,34 @@ export class TourPublicService {
             where,
             include: included(),
           });
-          if (replay) return replay;
+          if (replay && replay.fingerprint === hash)
+            return verifyRates && replay.priceGroupId
+              ? this.database.client.tourDeparture.findMany({
+                  where: { priceGroupId: replay.priceGroupId, branchId },
+                  include: included(),
+                  orderBy: { startsOn: 'asc' },
+                })
+              : [replay];
         }
         throw error;
       });
+    const row = rows[0]!;
     if (row.fingerprint !== hash)
       throw new ConflictException(
         'شناسه درخواست با اطلاعات متفاوت تکرار شده است.',
       );
+    await this.ensurePurchases(rows);
+    return { data: departureView(row) };
+  }
+
+  private async ensurePurchases(rows: DepartureRow[]) {
     // Existing offers (created before this bridge) acquire typed Finance requests on tour creation.
     if (!this.purchases)
       throw new ConflictException('مرز عمومی درخواست خرید بلیت متصل نیست.');
-    await this.purchases.ensureOfferPurchaseRequest(row.outboundOffer);
-    if (row.returnOffer)
-      await this.purchases.ensureOfferPurchaseRequest(row.returnOffer);
-    return { data: departureView(row) };
+    for (const row of rows) {
+      await this.purchases.ensureOfferPurchaseRequest(row.outboundOffer);
+      if (row.returnOffer)
+        await this.purchases.ensureOfferPurchaseRequest(row.returnOffer);
+    }
   }
 }

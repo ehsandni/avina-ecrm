@@ -49,6 +49,17 @@ export class PackagePricingController {
     return this.pricing.hotelRegisteredPeriods(query, req.actor);
   }
 
+  @Post('tour-departures/periods')
+  @RequirePermissions('package_pricing.period.manage')
+  createPeriods(
+    @Body() body: unknown,
+    @Req() req: AuthenticatedRequest,
+    @Headers('x-branch-id') branch?: string,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.pricing.createPeriods(body, req.actor, branch, key);
+  }
+
   @Get('tour-departures')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('package_pricing.read')

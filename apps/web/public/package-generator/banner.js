@@ -7,7 +7,7 @@ window.BannerEditor=(()=>{
  const lastDesign={tourism:'square',visa:'visa_services',installment:'installment_01'};
  const get=id=>document.getElementById(id),P=()=>BANNER_TEMPLATES[design];
  const defaults=()=>({primary:P().primary||'#00245d',accent:P().accent||(design==='pink'?'#ffdaeD':'#ffe9e5'),agency:P().collectionLayout||P().visaLayout||P().referenceLayout||P().installmentLayout||design==='square'});
- function model(){const m=models[design]||=( {fields:{slogan:'Good\nHolidays\nBrighter\nPeople',...P().fields},hotels:structuredClone(P().hotels).map((h,i)=>({...h,id:'hotel-'+i,dirty:false})),next:P().hotels.length,dirty:{},layoutDirty:false,logos:location.protocol==='file:'?{}:{agency:'/brand/jahan-bastan-transparent.png'},show:{agency:defaults().agency,airline:true},scale:{agency:100,airline:100},background:'',aligns:{},fonts:{all:'',title:'',hotel:'',price:'',footer:''},sizes:{title:100,hotel:100,price:100,footer:100},primary:defaults().primary,accent:defaults().accent} );if(pricingSource!==state.data){pricingSource=state.data;pricingModel=window.PackagePricingBridge?.bannerModel(state.data);}const imported=pricingModel;if(imported&&category==='tourism'&&m.sourceId!==imported.sourceId){m.fields={...Object.fromEntries(Object.keys(m.fields).map(k=>[k,''])),...imported.fields};m.hotels=structuredClone(imported.hotels);m.next=m.hotels.length;m.dirty=Object.fromEntries(Object.keys(m.fields).map(k=>[k,true]));m.layoutDirty=true;m.sourceId=imported.sourceId;m.show.airline=false;}return m;}
+ function model(){const m=models[design]||=( {fields:{slogan:'Good\nHolidays\nBrighter\nPeople',...P().fields},hotels:structuredClone(P().hotels).map((h,i)=>({...h,id:'hotel-'+i,dirty:false})),next:P().hotels.length,columns:{},dirty:{},layoutDirty:false,logos:location.protocol==='file:'?{}:{agency:'/brand/jahan-bastan-transparent.png'},show:{agency:defaults().agency,airline:true},scale:{agency:100,airline:100},background:'',aligns:{},fonts:{all:'',title:'',hotel:'',price:'',footer:''},sizes:{title:100,hotel:100,price:100,footer:100},primary:defaults().primary,accent:defaults().accent} );if(pricingSource!==state.data){pricingSource=state.data;pricingModel=window.PackagePricingBridge?.bannerModel(state.data);}const imported=pricingModel;if(imported&&category==='tourism'&&m.sourceId!==imported.sourceId){m.fields={...Object.fromEntries(Object.keys(m.fields).map(k=>[k,''])),...imported.fields};m.hotels=structuredClone(imported.hotels);m.next=m.hotels.length;m.dirty=Object.fromEntries(Object.keys(m.fields).map(k=>[k,true]));m.layoutDirty=true;m.sourceId=imported.sourceId;m.show.airline=false;}return m;}
  const icon=(name,color='currentColor')=>{const paths={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 10h18M7 14h2m3 0h2m3 0h1M7 18h2m3 0h2"/>',plane:'<path d="m2 15 8-4V3q2-4 4 0v8l8 4v3l-8-2v4l3 2H7l3-2v-4l-8 2Z"/>',phone:'<path d="M6 3 3 5q-1 9 7 14 6 4 9 1l2-3-6-4-2 3q-4-2-5-5l3-2Z"/>',pin:'<path d="M12 23S3 13 3 9a9 9 0 0 1 18 0c0 4-9 14-9 14Z"/><circle cx="12" cy="9" r="3"/>',hotel:'<path d="M3 22h18M5 22V3h10v19M15 10h5v12M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1M9 22v-4h3v4"/>',shield:'<path d="m12 2 9 4v7q0 6-9 10-9-4-9-10V6Z"/><path d="m7 12 4 4 6-8"/>',headset:'<path d="M3 14v-2a9 9 0 0 1 18 0v2M3 13H1v7h5v-7Zm18 0h2v7h-5v-7ZM19 20q0 3-7 3"/>',coins:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 10c0 4 18 4 18 0M3 15c0 4 18 4 18 0"/>'};return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]||paths.hotel}</svg>`;};
  const currencyOptions=(value='تومان')=>['تومان','ریال','$','€'].map(v=>`<option value="${v}"${v===value?' selected':''}>${({$:'دلار ($)','€':'یورو (€)'})[v]||v}</option>`).join('');
  const input=(key,label,max=100)=>`<label>${label}<input data-banner-field="${key}" maxlength="${max}"></label>`;
@@ -23,6 +23,39 @@ window.BannerEditor=(()=>{
  </aside><section class="preview-area"><div class="toolbar"><div><h1>پیش‌نمایش بنر</h1><p id="bannerSummary"></p></div><div class="actions"><button id="bannerReference">نمایش مرجع</button><button id="bannerPNG">PNG</button><button id="bannerPDF" class="primary">PDF</button></div><p id="bannerStatus" class="download-status" role="status" aria-live="polite"></p></div><div class="tip">روی کارت هتل در پیش‌نمایش بزن تا فرم ویرایش باز شود. افزودن و حذف هتل، چیدمان و تعداد صفحات را خودکار تنظیم می‌کند.</div><div id="bannerPages"></div><footer class="hint">بدون اینترنت و API · عکس‌ها و فونت‌های واردشده در همین صفحه نگه داشته می‌شوند؛ پیش از بستن خروجی بگیر.</footer></section>`;
  workspace.querySelector('[data-banner-field="flight"]').closest('.two').insertAdjacentHTML('afterend',amount('child','کودک بدون تخت')+input('outboundTime','ساعت رفت',20)+input('returnTime','ساعت برگشت',20));
  document.body.append(workspace);
+ const cardBar=get('columnBar').cloneNode(true);
+ cardBar.disabled=false;
+ for(const element of [cardBar,...cardBar.querySelectorAll('[id]')])element.id='banner-'+element.id;
+ get('bannerPages').before(cardBar);
+ const cardEditor=createColumnEditor(get('bannerPages'),'banner-');
+ function styleHotelColumns(page,styles){
+  for(const field of page.querySelectorAll('[data-banner-section^="hotel"]')){
+   const key=field.dataset.bannerSection, node=field.querySelector('[data-fit]');
+   if(!node)continue;
+   field.dataset.column=key;
+   const style=styles[key];
+   if(!style)continue;
+   if(style.font)node.style.setProperty('font-family','"'+style.font+'",Tahoma,Arial,sans-serif','important');
+   if(style.size)node.style.fontSize=style.size+'px';
+   if(style.color)node.style.color=style.color;
+   if(style.align){TextAlignment.apply(field,style.align);TextAlignment.apply(node,style.align);}
+   cardEditor.applyEmphasis(node,style);
+  }
+ }
+ function syncHotelColumns(m,host){
+  if(reference||category!=='tourism'||!m.hotels.length)return cardEditor.sync(null);
+  const items=alignmentSections().filter(([key])=>key.startsWith('hotel')).map(([key,label])=>{
+   const node=host.querySelector('[data-column="'+key+'"] [data-fit]');
+   const css=node&&getComputedStyle(node);
+   return {key,label,style:{size:parseFloat(css?.fontSize),weight:css?.fontWeight,...m.columns[key]}};
+  });
+  cardEditor.sync({id:design,items,fonts:workspace.querySelector('[data-banner-font="hotel"]'),update(key,patch){
+   if(busy)return;
+   if(patch)m.columns[key]={...m.columns[key],...patch};
+   else delete m.columns[key];
+   render();
+  }});
+ }
  // A closed gallery should not fetch every full-resolution thumbnail. In
  // particular, avoid putting megabytes of data URLs in a single HTML string.
  const thumbnails='IntersectionObserver' in window ? new IntersectionObserver(entries=>{
@@ -118,12 +151,16 @@ window.BannerEditor=(()=>{
  function cardHTML(h,index,rect){const m=model(),isPink=design==='pink',num=index+1;return box('banner-hotel-card '+(isPink?'hotel-pink':'hotel-square'),rect,`<div class="banner-hotel-photo">${h.photo?`<img src="${h.photo}" alt="عکس ${esc(h.name)}" style="object-position:${h.photoX??50}% ${h.photoY??50}%">`:`<div class="no-hotel-photo">${icon('hotel')}<span>عکس هتل</span></div>`}</div><div class="banner-hotel-info"><div class="banner-hotel-name" data-banner-section="hotelName"><span data-fit style="${typeStyle('hotel',isPink?21:32)}">${esc((isPink?num+'. ':'')+h.name)}</span></div>${!isPink?`<div class="banner-hotel-service" data-banner-section="hotelService"><span data-fit style="${typeStyle('hotel',27)}"><b>${esc(h.stars?h.stars+' ★':'')}</b> ${esc(h.service)}</span></div>`:''}<div class="banner-hotel-price" data-banner-section="hotelPrice"><span data-fit style="${typeStyle('price',isPink?33:50)}">${esc(price(h.price,isPink&&!['$','€','ISO'].includes(h.unit)?'':h.unit))}${isPink&&!['$','€','ISO'].includes(h.unit)&&String(h.price).trim()?`<small style="${typeStyle('price',21)}">${esc(h.unit)}</small>`:''}</span></div></div>`,`data-banner-hotel="${index}" role="button" tabindex="0" aria-label="ویرایش ${esc(h.name)}"`);}
  function layout(count){const [x,y,w,h]=P().grid,cols=count===1?1:2,rows=Math.ceil(count/cols),gap=design==='pink'?14:17,cardW=(w-gap*(cols-1))/cols,cardH=Math.min((h-gap*(rows-1))/Math.max(1,rows),design==='pink'?235:300),totalH=rows*cardH+(rows-1)*gap,top=y+(h-totalH)/2;return Array.from({length:count},(_,i)=>{const row=Math.floor(i/cols),lastCount=count-row*cols<cols?count-row*cols:cols,offset=(w-(lastCount*cardW+(lastCount-1)*gap))/2;return [x+offset+i%cols*(cardW+gap),top+row*(cardH+gap),cardW,cardH];});}
  function staticLayout(){const [x,y,w,h]=P().grid,gap=design==='pink'?14:17,rows=P().capacity/2;return Array.from({length:P().capacity},(_,i)=>[x+(i%2)*(w+gap)/2,y+Math.floor(i/2)*(h+gap)/rows,(w-gap)/2,(h-gap*(rows-1))/rows]);}
- function makePage(start,count,total){const p=P(),m=model();if(p.installmentLayout)return InstallmentBanners.render({p,m,design,start,count,total,typeStyle,price,applyAlignment});if(p.collectionLayout)return TourismCollection.render({p,m,design,start,count,total,typeStyle,price,applyAlignment});if(p.visaLayout)return VisaBanner.render({p,m,start,typeStyle,applyAlignment});if(p.referenceLayout)return ReferenceBanners.render({p,m,design,start,count,total,typeStyle,price,icon,applyAlignment});const page=document.createElement('article');page.className='banner-page '+design+(cleanHero()?' restored-hero':'');page.style.cssText=`width:${p.width}px;height:${p.height}px;--banner-primary:${m.primary};--banner-accent:${m.accent};`;let html=`<img class="banner-base" src="${m.background||(restored()?BANNER_BACKGROUNDS[design]:p.image)}" alt="زمینهٔ بنر">`;
+ function makePage(start,count,total){const p=P(),source=model();
+  // Materialize the editable hotel fields on artwork that normally shows a static card.
+  const styled=Object.keys(source.columns).length>0;
+  const m=styled?{...source,layoutDirty:true}:source;
+  if(p.installmentLayout)return InstallmentBanners.render({p,m,design,start,count,total,typeStyle,price,applyAlignment});if(p.collectionLayout)return TourismCollection.render({p,m,design,start,count,total,typeStyle,price,applyAlignment});if(p.visaLayout)return VisaBanner.render({p,m,start,typeStyle,applyAlignment});if(p.referenceLayout)return ReferenceBanners.render({p,m,design,start,count,total,typeStyle,price,icon,applyAlignment});const page=document.createElement('article');page.className='banner-page '+design+(cleanHero()?' restored-hero':'');page.style.cssText=`width:${p.width}px;height:${p.height}px;--banner-primary:${m.primary};--banner-accent:${m.accent};`;let html=`<img class="banner-base" src="${m.background||(restored()?BANNER_BACKGROUNDS[design]:p.image)}" alt="زمینهٔ بنر">`;
   // Clean scenery is one continuous layer, preventing rectangular seams between edits.
   if(restored()){html+=box('banner-custom-shade',[0,0,p.width,design==='pink'?425:489],'');if(design==='square')html+=box('banner-custom-footer',[0,1010,1254,244],`<div class="footer-divider"></div><i class="footer-call">${icon('phone')}</i><i class="footer-location">${icon('pin')}</i>`);else{html+=box('banner-custom-features',[0,1080,1122,137],'');html+=box('banner-custom-contact',[30,1252,1062,83],`<i>${icon('phone')}</i>`);}}
   html+=hero()+footer()+logos();
-  const tidy=m.layoutDirty||m.hotels.length!==p.capacity||!!m.background,rects=tidy?layout(count):staticLayout();
-  const rebuild=tidy||m.hotels.some(h=>h.dirty)||changed('hotel','hotel')||changed('price','price');
+  const tidy=source.layoutDirty||m.hotels.length!==p.capacity||!!m.background,rects=tidy?layout(count):staticLayout();
+  const rebuild=styled||tidy||m.hotels.some(h=>h.dirty)||changed('hotel','hotel')||changed('price','price');
   if(rebuild){const [x,y,w,h]=p.grid;/* Background is already clean beneath the hotel grid. */}
   for(let j=0;j<count;j++){const i=start+j,h=m.hotels[i];if(rebuild)html+=cardHTML(h,i,rects[j]);else html+=box('banner-hotel-hit',rects[j],'',`data-banner-hotel="${i}" role="button" tabindex="0" aria-label="ویرایش ${esc(h.name)}"`);}
   if(total>1)html+=`<span class="banner-page-number">${fa(start/p.capacity+1)} / ${fa(total)}</span>`;page.innerHTML=html;applyAlignment(page);return page;
@@ -133,6 +170,7 @@ window.BannerEditor=(()=>{
  function render(){return ScrollPosition.keep(()=>renderContents());}
  function renderContents(){if(!active)return;const p=P(),host=get('bannerPages');host.replaceChildren();const scale=Math.min(1,Math.max(1,host.clientWidth-4)/p.width),m=model(),count=p.visaLayout?VisaBanner.count(m):m.hotels.length,total=Math.max(1,Math.ceil(count/p.capacity));let fits=true;
   if(reference){const img=new Image();img.src=p.image;img.className='reference-image';img.alt='مرجع اصلی بنر';host.append(img);}else for(let n=0;n<total;n++){const page=makePage(n*p.capacity,Math.min(p.capacity,count-n*p.capacity),total),wrap=document.createElement('div'),zoom=document.createElement('div');page.classList.toggle('crm-sale-prices',!!m.sourceId);
+ styleHotelColumns(page,m.columns);
  let pageEvent;
  for(const card of page.querySelectorAll('[data-banner-hotel]')){
   const hotel=m.hotels[Number(card.dataset.bannerHotel)];
@@ -150,6 +188,7 @@ window.BannerEditor=(()=>{
   renderHotelEventLegend(page,pageEvent,[0,p.height-height,p.width,height],Math.round(height*.53));
  }
  wrap.className='page-wrap';wrap.style.cssText=`width:${p.width*scale}px;height:${p.height*scale+24}px`;zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);host.append(wrap);fits=fit(page)&&fits;}
+  syncHotelColumns(m,host);
   get('bannerSummary').textContent=`${p.label} · ${fa(count)} ${p.visaLayout?'کشور':p.installmentLayout?(p.itemPlural||'کارت'):'هتل'} · ${fa(total)} صفحه`;const why=reason()||(!fits?'متنی در کادر جا نمی‌شود؛ طول متن یا اندازهٔ فونت را کمتر کن.':'');get('bannerPNG').disabled=get('bannerPDF').disabled=busy||!!why;if(!busy)status(assetError||why||'آمادهٔ خروجی PNG و PDF',!!assetError||!!why&&!jobs.size);hotelList();
  }
  function setMode(mode){if(busy||state.busy||window.StickerEditor?.busy)return;active=mode==='banner';get('packageWorkspace').hidden=mode!=='package';workspace.hidden=!active;get('packageMode').setAttribute('aria-pressed',String(mode==='package'));get('bannerMode').setAttribute('aria-pressed',String(active));window.StickerEditor?.setActive(mode==='sticker');if(active){sync();render();document.fonts.ready.then(()=>{if(active)render();});}else if(mode==='package')window.requestAnimationFrame(renderPackageAfterBanner);}

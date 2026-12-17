@@ -753,13 +753,19 @@ export class FinanceTicketCostService {
   }
 
   /** Read supply once for the requested offers, including those still missing an invoice. */
-  async recordedCostContext(offerIds: readonly string[], branchId: string) {
-    if (!offerIds.length) return { costs: [], companyIds: [] };
+  async recordedCostContext(
+    offerIds: readonly string[],
+    branchId: string,
+    cutoff?: Date,
+  ) {
+    if (!offerIds.length)
+      return { costs: [], companyIds: [], originalCosts: [] };
     const rows =
       await this.database.client.financeTicketPurchaseCostRevision.findMany({
         where: { branchId, offerId: { in: [...new Set(offerIds)] } },
         orderBy: [{ version: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
         select: {
+          createdAt: true,
           reason: true,
           id: true,
           offerId: true,
@@ -782,29 +788,37 @@ export class FinanceTicketCostService {
     const companyIds = [...supply]
       .filter(([, type]) => type === 'COMPANY')
       .map(([id]) => id);
-    const seen = new Set<string>();
-    const costs = rows.flatMap((row) => {
-      if (!row.offerId) return [];
-      const type = supply.get(row.offerId);
-      if (seen.has(row.offerId) || type === 'FLOATING') return [];
-      seen.add(row.offerId);
-      const poolCost = readPurchasePool(row.reason);
-      return [
-        {
-          ...(poolCost ? { poolCost } : {}),
-          id: row.id,
-          supplyType: type,
-          offerId: row.offerId,
-          currencyCode: row.currencyCode,
-          adultUnitCost: row.adultUnitCost.toString(),
-          childUnitCost: row.childUnitCost.toString(),
-          unitCost: row.unitCost?.toString() ?? null,
-          seatCount: row.seatCount,
-          invoiceAmount: row.invoiceAmount?.toString() ?? null,
-        },
-      ];
-    });
-    return { costs, companyIds };
+    // Both views use the same inventory and immutable revision history.
+    const latest = (asOf?: Date) => {
+      const seen = new Set<string>();
+      return rows.flatMap((row) => {
+        if (asOf && row.createdAt > asOf) return [];
+        if (!row.offerId) return [];
+        const type = supply.get(row.offerId);
+        if (seen.has(row.offerId) || type === 'FLOATING') return [];
+        seen.add(row.offerId);
+        const poolCost = readPurchasePool(row.reason);
+        return [
+          {
+            ...(poolCost ? { poolCost } : {}),
+            id: row.id,
+            supplyType: type,
+            offerId: row.offerId,
+            currencyCode: row.currencyCode,
+            adultUnitCost: row.adultUnitCost.toString(),
+            childUnitCost: row.childUnitCost.toString(),
+            unitCost: row.unitCost?.toString() ?? null,
+            seatCount: row.seatCount,
+            invoiceAmount: row.invoiceAmount?.toString() ?? null,
+          },
+        ];
+      });
+    };
+    return {
+      costs: latest(),
+      companyIds,
+      originalCosts: cutoff ? latest(cutoff) : [],
+    };
   }
 
   /** Only a fully paid, offer-linked, immutable cost is visible to package pricing. */

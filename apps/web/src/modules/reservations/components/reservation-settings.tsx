@@ -9,6 +9,7 @@ import { hotelFormScope } from '../model/hotel-form-scope';
 import { reservationHasTransfer, reservationHotelStays } from '@nora/contracts';
 import {
   assertReservationTransferCounts,
+  hotelRoomQuotationTotal,
   reservationTransferPassengerLimit,
 } from '@nora/contracts';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -408,7 +409,7 @@ export function ReservationSettingsForm({
     )
       return;
     try {
-      if (draft.hotelTransferCounts)
+      if (reservationHasTransfer(intake.snapshot) && draft.hotelTransferCounts)
         assertReservationTransferCounts(
           draft.hotelTransferCounts,
           reservationTransferPassengerLimit(intake.snapshot),
@@ -481,6 +482,21 @@ export function ReservationSettingsForm({
           ),
         },
       }));
+      for (const { settings } of quotations) {
+        const quote = settings.hotelRoomPrices;
+        if (!quote) continue;
+        if (
+          !currencyDirectory.currencies.some(
+            (c) => c.code === quote.currencyCode,
+          )
+        )
+          throw Error('ارز خرید هتل را انتخاب کنید.');
+        hotelRoomQuotationTotal(
+          quote.rooms,
+          1,
+          (settings.rooms ?? []).map((room) => room.ordinal),
+        );
+      }
       let currentVersion = intake.workflow.version;
       if (sendToBroker && !intake.workflow.branding) {
         const branded = await travelRequest<{ data: TravelWorkflowStateV1 }>(
@@ -777,7 +793,7 @@ export function ReservationSettingsForm({
             return (
               <div
                 key={quotation.intake.hotelStayKey ?? 'primary'}
-                className="grid gap-3 rounded-lg border p-3"
+                className={styles.quoteBlock}
               >
                 {sharedDrafts.length > 1 && (
                   <h5 className="font-bold">
@@ -822,10 +838,18 @@ export function ReservationSettingsForm({
                 )}
                 {!!quotation.settings.rooms?.length && !legacyQuotation && (
                   <HotelRoomQuotationEditor
+                    key={
+                      quotation.settings.hotelRoomPrices === null
+                        ? 'cleared'
+                        : 'quote'
+                    }
                     transferLimit={reservationTransferPassengerLimit(
                       quotation.intake.snapshot,
                     )}
                     requestId={quotation.intake.id}
+                    hasTransfer={reservationHasTransfer(
+                      quotation.intake.snapshot,
+                    )}
                     canSplitTransfers={
                       (quotation.intake.hotelStayOrdinal ?? 1) > 1 ||
                       quotation.intake.snapshot.serviceSelections.filter(

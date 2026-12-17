@@ -169,6 +169,7 @@ export interface SalesFormState {
           publicationId: string;
           roomCode: string;
           prices?: SalesMoney[];
+          stayRoomCodes?: string[];
         }[];
         prices: SalesMoney[];
       }
@@ -1263,6 +1264,9 @@ export function salesHotelDate(
 
 export function salesOutboundHotelCheckIn(state: SalesFormState): string {
   if (!salesDirections(state, 'FLIGHT').includes('OUTBOUND')) return '';
+  // A grouped full-stay price includes the booked first night even on an overnight flight.
+  if (state.tour?.priceGroupId && !state.legacyContract)
+    return state.tour.startsOn;
   const flight = salesFlightSelection(state, 'OUTBOUND');
   return salesHotelDate(
     flight?.arrivalAt ||
@@ -1286,7 +1290,9 @@ export function withSalesHotelDates(
     // Explicit manual dates remain authoritative below.
     const flightCheckIn = salesOutboundHotelCheckIn(state);
     if (field === 'checkIn' && flightCheckIn) return flightCheckIn;
-    return state.tour && state.packageSaleAvailable
+    return state.tour &&
+      (state.packageSaleAvailable ||
+        (state.tour.priceGroupId && !state.legacyContract))
       ? field === 'checkIn'
         ? salesHotelDate(
             state.tour.startsOn + 'T00:00:00+03:30',
@@ -2073,7 +2079,9 @@ export function salesPayload(
                             .currencyCode,
                       },
                     }
-                  : state.ticket.amount && !hasTieredFare
+                  : !state.tour?.priceGroupId &&
+                      state.ticket.amount &&
+                      !hasTieredFare
                     ? {
                         quotedPrice: {
                           amount: state.ticket.amount,
@@ -2116,7 +2124,9 @@ export function salesPayload(
                           state.returnOffer!.standaloneSalePrice!.currencyCode,
                       },
                     }
-                  : state.ticket.amount && !hasTieredFare
+                  : !state.tour?.priceGroupId &&
+                      state.ticket.amount &&
+                      !hasTieredFare
                     ? {
                         quotedPrice: {
                           amount: state.ticket.amount,

@@ -17,9 +17,9 @@ it('renders a separate city/date saved-pack section with themed search choices',
       onLockChange={vi.fn()}
     />,
   );
-  expect(html).toContain('بسته‌های موجود');
-  expect(html).toContain('شهر بسته‌های موجود');
-  expect(html).toContain('تاریخ بسته‌های شهر');
+  expect(html).toContain('پکیج‌های موجود');
+  expect(html).toContain('شهر پکیج‌های موجود');
+  expect(html).toContain('تاریخ پکیج‌های شهر');
   expect(html).toContain('combobox');
   expect(html).toContain('فقط مشاهده');
   expect(html).not.toContain('<select');
@@ -87,7 +87,7 @@ it('requires an explicit preview click instead of reading immediately on file se
     />,
   );
   expect(html).toContain('دیدن پیش‌نمایش اکسل');
-  expect(html).toContain('ابتدا بستهٔ جدید');
+  expect(html).toContain('ابتدا پکیج جدید');
   expect(html).toContain('disabled=""');
   expect(html).not.toContain('پیش‌نمایش ردیف');
 });

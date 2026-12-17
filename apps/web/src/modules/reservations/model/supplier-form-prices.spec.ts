@@ -209,3 +209,74 @@ it('saves the price-table amounts without overwriting saved hotel, passenger or 
   expect(supplierPriceTableData(intake).values).toContain('123.50 EUR');
   expect(saved.supplierFormPrices).not.toEqual(draft.supplierFormPrices);
 });
+
+it('allows a hotel-only quote with the auto-filled transfer currency while preserving explicit zero', () => {
+  const draft = defaultVoucherSettings(fixture(), {});
+  draft.hotelRoomPrices = {
+    currencyCode: 'USD',
+    rooms: [{ roomOrdinal: 1, baseAmount: '150', mode: 'TOTAL', nights: 4 }],
+  };
+  draft.supplierFormPrices = {
+    transferPp: { currencyCode: 'USD', amount: '' },
+  };
+  expect(normalizeSupplierDraftPrices(draft, [{ code: 'USD' }])).toEqual({});
+  expect(() =>
+    normalizeSupplierDraftPrices({ ...draft, hotelTransferSeparate: true }, [
+      { code: 'USD' },
+    ]),
+  ).toThrow();
+  draft.supplierFormPrices.transferPp!.amount = '0';
+  expect(normalizeSupplierDraftPrices(draft, [{ code: 'USD' }])).toEqual(
+    draft.supplierFormPrices,
+  );
+});
+
+it('keeps the selected quotation broker with the room total without carrying over the old leader', () => {
+  const saved = defaultVoucherSettings(fixture(), {});
+  saved.brokerId = 'previous';
+  saved.leaderId = 'old-leader';
+  saved.text.broker = 'PREVIOUS';
+  saved.text.leaderName = 'OLD LEADER';
+  const draft = structuredClone(saved);
+  draft.brokerId = 'new';
+  draft.text.broker = 'NEW SUPPLIER';
+  draft.text.remarks = 'UNSAVED NOTICE';
+  draft.hotelRoomPrices = {
+    currencyCode: 'EUR',
+    rooms: [{ roomOrdinal: 1, mode: 'TOTAL', baseAmount: '500' }],
+  };
+  const result = supplierPriceDraft(saved, draft);
+  expect(result.brokerId).toBe('new');
+  expect(result.text.broker).toBe('NEW SUPPLIER');
+  expect(result.leaderId).toBeUndefined();
+  expect(result.text.leaderName).toBe('');
+  expect(result.text.remarks).toBe(saved.text.remarks);
+  expect(result.hotelRoomPrices).toEqual(draft.hotelRoomPrices);
+  expect(saved.text.broker).toBe('PREVIOUS');
+});
+
+it('prints the full stay once per room and totals the two quotes without nightly factors', () => {
+  const intake = fixture();
+  const settings = defaultVoucherSettings(intake, {});
+  settings.rooms = ['STANDARD', 'SUITE'].map((roomTypeNameSnapshot, index) => ({
+    roomTypeNameSnapshot,
+    ordinal: index + 1,
+    adults: 1,
+    childAges: [],
+  }));
+  settings.hotelRoomPrices = {
+    currencyCode: 'EUR',
+    rooms: [
+      { roomOrdinal: 1, mode: 'TOTAL', baseAmount: '500', nights: 6 },
+      { roomOrdinal: 2, mode: 'TOTAL', baseAmount: '725.5', nights: 6 },
+    ],
+  };
+  intake.workflow.supplierFormSettings = settings;
+  const table = supplierPriceTableData(intake);
+  expect(table.headers).toEqual(['ROOM', 'ROOM TYPE', 'NIGHTS', 'ROOM TOTAL']);
+  expect(table.rows).toEqual([
+    ['1', 'STANDARD', '6', '500 EUR'],
+    ['2', 'SUITE', '6', '725.5 EUR'],
+    ['TOTAL', '', '', '1225.5 EUR'],
+  ]);
+});

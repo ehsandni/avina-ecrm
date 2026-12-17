@@ -55,6 +55,8 @@
   function legs(date, schedule) {
     const dates = date.match(/\d{4}-\d{2}-\d{2}/g) || [];
     const lines = schedule.trim().split('\n');
+    if (!dates.length && date === lines[0] && lines[1] && /[۰-۹]/.test(date))
+      return lines.slice(0, 2).map(day => ({ day, clock: '', grouped: true }));
     return [0, 1].map((i) => {
       const line = lines[i] || '';
       const clock = latin(line).match(/\b\d{2}:\d{2}\b/)?.[0] || '';

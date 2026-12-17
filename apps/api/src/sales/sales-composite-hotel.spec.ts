@@ -10,6 +10,7 @@ it('validates itinerary hotels through the Master Data owner without rewriting s
       name: id === 'first' ? 'First' : 'Second',
       attributes: {
         cityId: id === 'first' ? 'city-one' : 'city-two',
+        englishName: id === 'first' ? 'First Hotel' : 'Second Hotel',
         isSaleableReference: true,
       },
     },
@@ -26,6 +27,7 @@ it('validates itinerary hotels through the Master Data owner without rewriting s
     assertAdditionalHotelStays(
       input: SalesContractCreateRequest,
       existing?: SalesContractCreateRequest['hotelSelection'],
+      validatedPublishedHotelId?: string,
     ): Promise<void>;
   };
   const hotelSelection = {
@@ -52,6 +54,33 @@ it('validates itinerary hotels through the Master Data owner without rewriting s
   await service.assertAdditionalHotelStays(input);
   expect(detail).toHaveBeenCalledTimes(2);
   expect(input).toEqual(before);
+  const english = structuredClone(input);
+  english.hotelSelection!.hotelNameSnapshot = 'First Hotel';
+  english.hotelSelection!.additionalStays![0]!.hotelNameSnapshot =
+    'Second Hotel';
+  await expect(
+    service.assertAdditionalHotelStays(english),
+  ).resolves.toBeUndefined();
+  english.hotelSelection!.hotelNameSnapshot = 'Another Hotel';
+  await expect(service.assertAdditionalHotelStays(english)).rejects.toThrow(
+    'نام هتل',
+  );
+  const published = {
+    ...input,
+    services: [
+      { metadata: { tourDepartureId: 'tour', packagePublishedSale: '{}' } },
+    ],
+  } as unknown as SalesContractCreateRequest;
+  await expect(service.assertAdditionalHotelStays(published)).rejects.toThrow(
+    'Composite itinerary',
+  );
+  await expect(
+    service.assertAdditionalHotelStays(published, undefined, 'different'),
+  ).rejects.toThrow('Composite itinerary');
+  await expect(
+    service.assertAdditionalHotelStays(published, undefined, 'first'),
+  ).resolves.toBeUndefined();
+
   detail.mockClear();
   await service.assertAdditionalHotelStays(input, input.hotelSelection);
   expect(detail).not.toHaveBeenCalled();

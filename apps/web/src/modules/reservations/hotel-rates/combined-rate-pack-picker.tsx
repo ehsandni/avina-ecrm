@@ -69,11 +69,11 @@ export function CombinedRatePackList({
   return (
     <div className="grid gap-2">
       {result?.page !== page ? (
-        <p role="status">در حال دریافت اطلاعات بسته…</p>
+        <p role="status">در حال دریافت اطلاعات پکیج…</p>
       ) : result.error ? (
         <p role="alert">{result.error}</p>
       ) : !result.data.length ? (
-        <p>بستهٔ ترکیبی پیدا نشد.</p>
+        <p>پکیج ترکیبی پیدا نشد.</p>
       ) : (
         result.data.map((pack) => (
           <Button
@@ -159,14 +159,12 @@ export function CombinedRatePackPicker({
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent dir="rtl" className="max-h-[85dvh] overflow-y-auto">
         <DialogTitle>
-          {copying
-            ? 'انتخاب ترکیب‌ها از بستهٔ دیگر'
-            : 'بسته‌های ترکیبی ثبت‌شده'}
+          {copying ? 'انتخاب ترکیب‌ها از پکیج دیگر' : 'پکیج‌های ترکیبی ثبت‌شده'}
         </DialogTitle>
         <DialogDescription>
           {copying
-            ? 'ترکیب هتل‌ها از بستهٔ همین مسیر به جدول اضافه می‌شوند. مبلغ هر ردیف را برای بازهٔ جدید وارد کنید.'
-            : 'برای مشاهده و ویرایش نرخ کل، بسته را انتخاب کنید.'}
+            ? 'ترکیب هتل‌ها از پکیج همین مسیر به جدول اضافه می‌شوند. مبلغ هر ردیف را برای بازهٔ جدید وارد کنید.'
+            : 'برای مشاهده و ویرایش نرخ کل، پکیج را انتخاب کنید.'}
         </DialogDescription>
         <CombinedRatePackList
           {...props}

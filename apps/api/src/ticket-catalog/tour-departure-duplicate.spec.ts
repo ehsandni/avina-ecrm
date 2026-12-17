@@ -97,7 +97,7 @@ function fixture(duplicate: boolean, supplyType?: 'API' | 'FLOATING') {
     return duplicate ? { id } : null;
   });
   const client = {
-    tourDeparture: { findUnique: vi.fn(async () => null) },
+    tourDeparture: { findUnique: vi.fn(async () => null), findFirst: vi.fn() },
     $transaction: async (run: (t: typeof tx) => unknown) => run(tx),
   };
   const purchases = { ensureOfferPurchaseRequest: vi.fn(async () => {}) };
@@ -107,7 +107,7 @@ function fixture(duplicate: boolean, supplyType?: 'API' | 'FLOATING') {
     undefined,
     purchases as never,
   );
-  return { service, departure, calls };
+  return { service, departure, calls, tx, pack, offer, purchases, client };
 }
 it('checks business identity under the package lock and rejects another request key', async () => {
   const f = fixture(true);
@@ -173,4 +173,115 @@ it('lets a package viewer register a departure in their branch only', async () =
   await expect(
     f.service.createDeparture(input, viewer as never, id, 'within-branch'),
   ).resolves.toMatchObject({ data: { id } });
+});
+
+it('checks the entire price group before purchases and keeps each pair and capacity separate', async () => {
+  const f = fixture(false);
+  const secondOut = '10000000-0000-4000-8000-000000000005';
+  const secondBack = '10000000-0000-4000-8000-000000000006';
+  const first = { ...input, returnOfferId: destination };
+  const second = {
+    ...input,
+    startsOn: '2099-12-01',
+    endsOn: '2099-12-08',
+    outboundOfferId: secondOut,
+    returnOfferId: secondBack,
+  };
+  const offer = (
+    id: string,
+    date: string,
+    back: boolean,
+    totalCapacity: number,
+  ) => ({
+    ...f.offer,
+    id,
+    originId: back ? destination : origin,
+    destinationId: back ? origin : destination,
+    departureAt: new Date(date + 'T10:00:00Z'),
+    arrivalAt: new Date(date + 'T12:00:00Z'),
+    totalCapacity,
+  });
+  const flights = [
+    offer(offerId, first.startsOn, false, 8),
+    offer(destination, first.endsOn, true, 4),
+    offer(secondOut, second.startsOn, false, 3),
+    offer(secondBack, second.endsOn, true, 6),
+  ];
+  const find = (id: string) => flights.find((item) => item.id === id)!;
+  f.tx.ticketPublishedOffer.findFirst.mockImplementation(
+    async (args?: unknown) =>
+      find((args as { where: { id: string } }).where.id),
+  );
+  f.departure.upsert.mockImplementation(async (args?: unknown) => {
+    const { create } = args as {
+      create: { id: string; outboundOfferId: string; returnOfferId: string };
+    };
+    return {
+      ...create,
+      id: create.id ?? secondOut,
+      package: f.pack,
+      version: 1,
+      outboundOffer: find(create.outboundOfferId),
+      returnOffer: find(create.returnOfferId),
+    } as never;
+  });
+  const rejectRates = vi.fn(async () => {
+    throw new Error('incompatible');
+  });
+  await expect(
+    f.service.createDeparture(
+      [first, second],
+      actor as never,
+      id,
+      'bad',
+      rejectRates,
+    ),
+  ).rejects.toThrow('incompatible');
+  expect(f.purchases.ensureOfferPurchaseRequest).not.toHaveBeenCalled();
+  const verify = vi.fn(async () => {});
+  const result = await f.service.createDeparture(
+    [second, first],
+    actor as never,
+    id,
+    'good',
+    verify,
+  );
+  expect(verify).toHaveBeenCalledWith([
+    expect.objectContaining({
+      priceGroupId: result.data.id,
+      returnOfferId: destination,
+      remainingCapacity: 4,
+    }),
+    expect.objectContaining({
+      priceGroupId: result.data.id,
+      returnOfferId: secondBack,
+      remainingCapacity: 3,
+    }),
+  ]);
+  expect(f.purchases.ensureOfferPurchaseRequest).toHaveBeenCalledTimes(4);
+  f.client.tourDeparture.findFirst.mockResolvedValue(
+    await f.departure.upsert.mock.results.at(-1)!.value,
+  );
+  const contract = (out: string) =>
+    ({
+      originId: origin,
+      destinationId: destination,
+      services: [
+        {
+          kind: 'FLIGHT',
+          metadata: { tourDepartureId: secondOut, tourDepartureVersion: 1 },
+        },
+      ],
+      ticketSelections: [{ offerId: out }, { offerId: secondBack }],
+      hotelSelection: { hotelId: 'hotel' },
+    }) as never;
+  await expect(
+    f.service.assertSalesSelection(contract(secondOut), id, 'hotel'),
+  ).resolves.toBeUndefined();
+  await expect(
+    f.service.assertSalesSelection(contract(offerId), id, 'hotel'),
+  ).rejects.toThrow();
+  await expect(
+    f.service.assertSalesSelection(contract(secondOut), id),
+  ).rejects.toThrow();
 });

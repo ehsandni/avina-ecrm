@@ -89,12 +89,15 @@ const offer = (id: string, day: string, returning = false): TicketOfferV1 =>
     originId: returning ? 'ayt' : 'teh',
     destinationId: returning ? 'teh' : 'ayt',
   }) as TicketOfferV1;
+const createPeriods = vi.fn().mockResolvedValue(undefined);
 const render = () => {
   fixture.cursor = 0;
   fixture.dates = [];
   fixture.choices.clear();
   fixture.buttons = [];
-  return renderToStaticMarkup(<TourWorkspace mode="departures" compact />);
+  return renderToStaticMarkup(
+    <TourWorkspace mode="departures" compact createPeriods={createPeriods} />,
+  );
 };
 const date = (label: string) =>
   fixture.dates.find((p) => p['aria-label'] === label)!;
@@ -197,5 +200,44 @@ it('requires a new ticket selection after changing the selected day', () => {
   render();
   expect(buttons('ثبت نوبت برگزاری')[0]!.disabled).toBe(true);
   expect(date('تاریخ پرواز برگشت').value).toBe('2026-11-18');
+  expect(fixture.createDeparture).not.toHaveBeenCalled();
+});
+
+it('collects independent round trips, rejects unequal durations and includes the last full pair on submit', async () => {
+  fixture.cells[26] = true; // Multiple dates enabled.
+  const offers = fixture.cells[15];
+  const click = (key: string) =>
+    buttons(key)[0]!.onClick!({} as React.MouseEvent<HTMLButtonElement>);
+  const pick = (out: string, back: string) => {
+    render();
+    choose('بلیط رفت', out);
+    render();
+    choose('بلیط برگشت', back);
+    render();
+  };
+  pick('out-10', 'back-17');
+  expect(buttons('ثبت نوبت چندبازه‌ای')[0]!.disabled).toBe(true);
+  click('افزودن بازه');
+  fixture.cells[15] = offers;
+  pick('out-11', 'back-17');
+  expect(buttons('افزودن بازه')[0]!.disabled).toBeTruthy();
+  choose('بلیط برگشت', 'back-18');
+  render();
+  expect(buttons('ثبت نوبت چندبازه‌ای')[0]!.disabled).toBeFalsy();
+  await click('ثبت نوبت چندبازه‌ای');
+  expect(createPeriods).toHaveBeenCalledWith(
+    [
+      expect.objectContaining({
+        outboundOfferId: 'out-10',
+        returnOfferId: 'back-17',
+      }),
+      expect.objectContaining({
+        outboundOfferId: 'out-11',
+        returnOfferId: 'back-18',
+      }),
+    ],
+    'branch',
+    expect.any(String),
+  );
   expect(fixture.createDeparture).not.toHaveBeenCalled();
 });

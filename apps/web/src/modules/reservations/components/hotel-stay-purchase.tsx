@@ -296,6 +296,7 @@ export function HotelStayPurchase({
   } catch {
     /* Validated on save. */
   }
+  const totalOnly = purchase?.roomPurchase?.rooms[0]?.mode === 'TOTAL';
   async function save() {
     if (busy) return;
     setBusy(true);
@@ -309,10 +310,11 @@ export function HotelStayPurchase({
         )
       )
         throw Error('کارگزار، ارز و قیمت همه اتاق‌ها را تکمیل کنید.');
-      assertReservationTransferCounts(
-        draft.hotelTransferCounts,
-        reservationTransferPassengerLimit(request.snapshot, stayKey),
-      );
+      if (transferKeys.length)
+        assertReservationTransferCounts(
+          draft.hotelTransferCounts,
+          reservationTransferPassengerLimit(request.snapshot, stayKey),
+        );
       const count = hotelTransferChargeableCount(
         draft.hotelTransferCounts ?? { outbound: 0, returning: 0 },
         draft.hotelTransferRoundTrip,
@@ -337,11 +339,12 @@ export function HotelStayPurchase({
       // A blank rate must never become an invented zero even when count is zero.
       if (transferKeys.length && trf)
         reservationServicePurchaseTotal(trf.amount, '1', 1);
-      if (draft.hotelTransferSplit && !returnKey)
+      if (transferKeys.length && draft.hotelTransferSplit && !returnKey)
         throw Error(
           'خدمات خرید باید دقیقاً با هتل و ترانسفرهای قرارداد منطبق باشند.',
         );
-      const separate = draft.hotelTransferSeparate === true;
+      const separate =
+        transferKeys.length > 0 && draft.hotelTransferSeparate === true;
       const groups =
         separate && draft.hotelTransferSplit
           ? [[outboundKey], [returnKey!]]
@@ -401,8 +404,11 @@ export function HotelStayPurchase({
         expectedVersion: request.purchaseVersion ?? 0,
         hotelStayKey: stayKey,
         supplierFormVersion,
-        hotelTransferRoundTrip: draft.hotelTransferRoundTrip ?? false,
-        hotelTransferCounts: draft.hotelTransferCounts ?? {
+        hotelTransferRoundTrip:
+          transferKeys.length > 0 && draft.hotelTransferRoundTrip === true,
+        hotelTransferCounts: (transferKeys.length
+          ? draft.hotelTransferCounts
+          : undefined) ?? {
           outbound: 0,
           returning: 0,
         },
@@ -513,6 +519,7 @@ export function HotelStayPurchase({
         hotelBroker={broker}
         purchaseRoot={purchaseRoot}
         requestId={request.id}
+        hasTransfer={transferKeys.length > 0}
         canSplitTransfers={transferKeys.length > 1}
         draft={draft}
         update={setDraft}
@@ -524,8 +531,10 @@ export function HotelStayPurchase({
         ...new Set(
           [
             draft.hotelRoomPrices?.currencyCode,
-            draft.supplierFormPrices?.transferPp?.currencyCode,
-            ...(draft.hotelTransferSplit
+            transferKeys.length
+              ? draft.supplierFormPrices?.transferPp?.currencyCode
+              : undefined,
+            ...(transferKeys.length && draft.hotelTransferSplit
               ? [draft.hotelTransferReturn?.currencyCode]
               : []),
           ].filter((code): code is string => !!code),
@@ -558,10 +567,14 @@ export function HotelStayPurchase({
               <tr>
                 <th>اتاق</th>
                 <th>نوع اتاق</th>
-                <th>Hotel P.P</th>
-                <th>Ratio</th>
+                {!totalOnly && (
+                  <>
+                    <th>Hotel P.P</th>
+                    <th>Ratio</th>
+                  </>
+                )}
                 <th>شب</th>
-                <th>خرید ثبت‌شده</th>
+                <th>{totalOnly ? 'کل اقامت اتاق' : 'خرید ثبت‌شده'}</th>
               </tr>
             </thead>
             <tbody>
@@ -569,9 +582,13 @@ export function HotelStayPurchase({
                 <tr key={room.roomOrdinal}>
                   <td>{room.roomOrdinal}</td>
                   <td>{room.roomTypeNameSnapshot}</td>
-                  <td>{room.baseAmount}</td>
-                  <td>{room.factor}</td>
-                  <td>{purchase.roomPurchase!.nights}</td>
+                  {!totalOnly && (
+                    <>
+                      <td>{room.baseAmount}</td>
+                      <td>{room.factor}</td>
+                    </>
+                  )}
+                  <td>{room.nights ?? purchase.roomPurchase!.nights}</td>
                   <td>
                     <bdi>
                       {room.totalAmount} {purchase.currencyCode}

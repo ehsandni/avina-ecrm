@@ -167,7 +167,7 @@ export function ScopedCoefficientEditor({
 }
 
 export function hotelRateDisplayName(hotel: ManualHotelRow['hotel']) {
-  return hotel.englishName?.trim() || hotel.name;
+  return (hotel.englishName?.trim() || hotel.name).toUpperCase();
 }
 
 export function ManualHotelPanel({
@@ -270,7 +270,7 @@ export function ManualHotelSelector({
           onChange={(event) => setSearch(event.target.value)}
         />
       </label>
-      <div className={styles.hotelChoices} aria-label="انتخاب هتل‌های بسته">
+      <div className={styles.hotelChoices} aria-label="انتخاب هتل‌های پکیج">
         {matches.map((row) => (
           <label key={row.hotel.id}>
             <input
@@ -401,7 +401,7 @@ export function HotelCoefficients({
         ...old,
         [roomId]: {
           error: false,
-          message: 'ضرایب برای بسته‌های بعدی ذخیره شد.',
+          message: 'ضرایب برای پکیج‌های بعدی ذخیره شد.',
         },
       }));
     } catch (error) {
@@ -600,7 +600,7 @@ export function HotelCoefficients({
   if (imported)
     return (
       <div role="status">
-        این هتل نرخ اکسل دارد؛ برای حفظ نرخ‌های واردشده از ویرایش بستهٔ موجود
+        این هتل نرخ اکسل دارد؛ برای حفظ نرخ‌های واردشده از ویرایش پکیج موجود
         استفاده کنید.
       </div>
     );
@@ -834,7 +834,7 @@ export function HotelCoefficients({
                   {bases[room.roomTypeId] && checkIn && checkOut && !rates && (
                     <p role="alert">
                       قیمت پایه، ضریب، ردهٔ سنی یا بازهٔ اقامت این اتاق معتبر
-                      نیست؛ ثبت بسته تا اصلاح آن انجام نمی‌شود.
+                      نیست؛ ثبت پکیج تا اصلاح آن انجام نمی‌شود.
                     </p>
                   )}
                 </section>
@@ -1077,7 +1077,7 @@ export function HotelCoefficients({
                               <button
                                 type="button"
                                 disabled={disabled || !!copying}
-                                title="ذخیرهٔ ضرایب این هتل و نوع اتاق برای بسته‌های بعدی"
+                                title="ذخیرهٔ ضرایب این هتل و نوع اتاق برای پکیج‌های بعدی"
                                 onClick={() => void copy(room.roomTypeId)}
                               >
                                 {copying === room.roomTypeId
@@ -1119,7 +1119,7 @@ export function HotelCoefficients({
           <DialogTitle className="pe-10">افزودن نوع اتاق به هتل</DialogTitle>
           <DialogDescription>
             نوع اتاق جدید در اطلاعات پایه تعریف و به این هتل وصل می‌شود. بعد
-            می‌توانید ظرفیت و نرخ آن را در همین بسته ثبت کنید.
+            می‌توانید ظرفیت و نرخ آن را در همین پکیج ثبت کنید.
           </DialogDescription>
           <form className={styles.roomTypeForm} onSubmit={submitRoomType}>
             <label htmlFor={`room-type-name-${row.hotel.id}`}>

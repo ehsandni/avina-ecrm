@@ -7,19 +7,19 @@ import styles from './hotel-package-type-selector.module.css';
 const packageTypes = [
   {
     value: 'regular',
-    label: 'بسته عادی',
+    label: 'پکیج عادی',
     description: 'ثبت نرخ شبانهٔ هتل',
     icon: Hotel,
   },
   {
     value: 'combined',
-    label: 'بسته ترکیبی',
+    label: 'پکیج ترکیبی',
     description: 'ثبت نرخ هتل برای مسیر چندمقصدی',
     icon: Layers,
   },
   {
     value: 'total',
-    label: 'بسته توتال',
+    label: 'پکیج توتال',
     description: 'ثبت مبلغ هر نفر برای کل اقامت',
     icon: Calculator,
   },
@@ -39,7 +39,7 @@ export function HotelPackageTypeSelector({
   const name = useId();
   return (
     <fieldset className={styles.group} disabled={disabled} dir="rtl">
-      <legend>نوع بسته</legend>
+      <legend>نوع پکیج</legend>
       <div className={styles.options}>
         {packageTypes.map(
           ({ value: option, label, description, icon: Icon }) => (

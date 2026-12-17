@@ -102,6 +102,26 @@ export function scopeReservationHotel(
   };
 }
 
+/** The room total covers the entire stay. Only nightly prices use a ratio. */
+export function hotelRoomLineTotal(
+  row: ReservationRoomPriceV1,
+  defaultNights: number,
+) {
+  const nights = row.nights ?? defaultNights;
+  if (
+    row.nights === null ||
+    !Number.isSafeInteger(nights) ||
+    nights < 1 ||
+    (row.mode !== undefined && row.mode !== 'NIGHTLY' && row.mode !== 'TOTAL')
+  )
+    throw Error('تعداد شب قرارداد معتبر نیست.');
+  if (row.mode === 'TOTAL') {
+    if ('factor' in row) throw Error('اطلاعات خرید خدمت معتبر نیست.');
+    return moneyDecimal(moneyUnits(row.baseAmount));
+  }
+  return reservationServicePurchaseTotal(row.baseAmount, row.factor, nights);
+}
+
 export function hotelRoomQuotationTotal(
   rows: readonly ReservationRoomPriceV1[],
   nights: number,
@@ -117,19 +137,19 @@ export function hotelRoomQuotationTotal(
       (row) =>
         !row ||
         !ordinals.includes(row.roomOrdinal) ||
+        (row.mode === 'TOTAL') !== (rows[0]?.mode === 'TOTAL') ||
         Object.keys(row).some(
-          (key) => !['roomOrdinal', 'baseAmount', 'factor'].includes(key),
+          (key) =>
+            !['roomOrdinal', 'baseAmount', 'factor', 'mode', 'nights'].includes(
+              key,
+            ),
         ),
     )
   )
     throw Error('اطلاعات خرید خدمت معتبر نیست.');
   return moneyDecimal(
     rows.reduce(
-      (sum, row) =>
-        sum +
-        moneyUnits(
-          reservationServicePurchaseTotal(row.baseAmount, row.factor, nights),
-        ),
+      (sum, row) => sum + moneyUnits(hotelRoomLineTotal(row, nights)),
       0n,
     ),
   );
@@ -144,7 +164,8 @@ export function reservationHotelTransferKeys(
   const original = snapshot.serviceSelections
     .filter((service) => service.kind === 'TRANSFER')
     .map((service) => service.clientKey);
-  return stay.ordinal === 1 && original.length
+  if (!original.length) return [];
+  return stay.ordinal === 1
     ? original
     : ['hotel-transfer:' + stay.ordinal + ':' + stay.hotel.hotelId];
 }

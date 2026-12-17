@@ -71,7 +71,7 @@
     durationBox: [161, 974, 201, 57],
     date: [183, 162, 170, 43],
     titleBox: [395, 4, 348, 141],
-    servicesBox: [557, 1163, 418, 86],
+    servicesBox: [550, 1162, 427, 88],
     columns: [29.9, 13, 14, 14.1, 15, 14],
     referenceColumns: ['hotel', 'city', 'service', 'double', 'single', 'child'],
     columnFonts: {hotel: 18, service: 17, city: 17},

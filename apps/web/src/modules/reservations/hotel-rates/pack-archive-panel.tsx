@@ -60,7 +60,7 @@ export function PackArchivePanel({
       .catch((e: unknown) => {
         if (active)
           setError(
-            e instanceof Error ? e.message : 'فهرست بسته‌ها دریافت نشد.',
+            e instanceof Error ? e.message : 'فهرست پکیج‌ها دریافت نشد.',
           );
       })
       .finally(() => {
@@ -93,10 +93,10 @@ export function PackArchivePanel({
         body: JSON.stringify({ expectedVersion: selected.version }),
       });
       setSelected(null);
-      setMessage('بسته کنار گذاشته شد؛ سابقهٔ نرخ‌ها محفوظ است.');
+      setMessage('پکیج کنار گذاشته شد؛ سابقهٔ نرخ‌ها محفوظ است.');
       reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'کنارگذاری بسته انجام نشد.');
+      setError(e instanceof Error ? e.message : 'کنارگذاری پکیج انجام نشد.');
     } finally {
       setBusy(false);
     }
@@ -108,13 +108,13 @@ export function PackArchivePanel({
     try {
       setDetail(await rateRequest<PackDetail>(`/packs/${id}`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'بسته دریافت نشد.');
+      setError(e instanceof Error ? e.message : 'پکیج دریافت نشد.');
     } finally {
       setBusy(false);
     }
   }
   if (!session && !loading)
-    return <p role="alert">برای مشاهدهٔ بسته‌ها وارد سامانه شوید.</p>;
+    return <p role="alert">برای مشاهدهٔ پکیج‌ها وارد سامانه شوید.</p>;
   if (session && !session.user.permissions.includes('reservations.read'))
     return <p role="alert">مجوز مشاهدهٔ رزرواسیون ندارید.</p>;
   const key = search.trim().normalize('NFKC').toLocaleLowerCase();
@@ -125,7 +125,7 @@ export function PackArchivePanel({
       .includes(key),
   );
   return (
-    <section className={styles.panel} aria-label="کنارگذاری بسته‌های نرخ هتل">
+    <section className={styles.panel} aria-label="کنارگذاری پکیج‌های نرخ هتل">
       <div className={styles.filters}>
         <label>
           شعبه
@@ -142,7 +142,7 @@ export function PackArchivePanel({
           </select>
         </label>
         <label>
-          جست‌وجوی بسته
+          جست‌وجوی پکیج
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -159,7 +159,7 @@ export function PackArchivePanel({
       </div>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      {loading && <p role="status">در حال دریافت بسته‌ها…</p>}
+      {loading && <p role="status">در حال دریافت پکیج‌ها…</p>}
       {selected && (
         <div className={styles.confirmation} role="alert">
           <p>
@@ -170,7 +170,7 @@ export function PackArchivePanel({
             · {selected.hotelCount} هتل
           </p>
           <p>
-            این بسته از انتخاب نرخ‌های جدید کنار گذاشته می‌شود. سوابق قبلی حفظ
+            این پکیج از انتخاب نرخ‌های جدید کنار گذاشته می‌شود. سوابق قبلی حفظ
             می‌شوند.
           </p>
           <button type="button" disabled={busy} onClick={() => void archive()}>
@@ -246,7 +246,7 @@ export function PackArchivePanel({
           </tbody>
         </table>
       </div>
-      {!loading && !visible.length && <p>بسته‌ای مطابق جست‌وجو پیدا نشد.</p>}
+      {!loading && !visible.length && <p>پکیج‌ای مطابق جست‌وجو پیدا نشد.</p>}
       {detail && (
         <SavedPackHotelPrices
           pack={detail}

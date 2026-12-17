@@ -269,7 +269,7 @@ export function HotelPeriodsPanel({
                       }}
                     />
                     <span>
-                      {row.hotelName}{' '}
+                      {row.hotelName.toUpperCase()}{' '}
                       <small>
                         · {row.brokerName} · {row.currency}
                       </small>

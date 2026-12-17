@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { HotelPriceDifference } from './hotel-price-difference';
 import type * as ReactModule from 'react';
 import {
   hotelStayPriceKinds,
@@ -128,6 +130,15 @@ it('shows each hotel pair once with its own bookable fare rows', () => {
 });
 
 it('applies pricing to the selected kind and retains edits across deselection', () => {
+  const differences = () =>
+    render()
+      .filter((node) => node.type === HotelPriceDifference)
+      .flatMap((node) =>
+        [...renderToStaticMarkup(node).matchAll(/title="([^"]+)"/g)].map(
+          (match) => match[1],
+        ),
+      );
+  expect(differences()).toEqual(Array(7).fill('بدون تغییر'));
   change('انتخاب بر اساس ترکیب', 'CHD WB');
   expect(value.map((item) => item.id)).toEqual(['firstDBL', 'firstCHD WB']);
   money('مقدار تغییر قیمت', '10');
@@ -136,19 +147,27 @@ it('applies pricing to the selected kind and retains edits across deselection', 
     undefined,
     '44.00',
   ]);
+  expect(differences()).toContain('+4 € (10%)');
   change('نوع تغییر قیمت', 'AMOUNT');
   change('جهت تغییر قیمت', 'decrease');
   money('مقدار تغییر قیمت', '5');
   click('اعمال روی ترکیب‌های منتخب');
   expect(value[1]?.sales?.[0]?.amount).toBe('39.00');
+  expect(differences()).toContain('−1 € (2.5%)');
   change('نوع تغییر قیمت', 'SET');
   money('مقدار تغییر قیمت', '35');
   click('اعمال روی ترکیب‌های منتخب');
   expect(value[1]?.sales?.[0]?.amount).toBe('35.00');
+  expect(differences()).toContain('−5 € (12.5%)');
+  const childSale = 'فروش first hotel A + first hotel B · کودک با تخت';
+  money(childSale, '');
+  expect(differences()).toHaveLength(6);
+  money(childSale, '35');
   click('لغو انتخاب‌ها');
   expect(value).toEqual([]);
   change('انتخاب بر اساس ترکیب', 'CHD WB');
-  expect(value[1]?.sales?.[0]?.amount).toBe('35.00');
+  expect(value[1]?.sales?.[0]?.amount).toBe('35');
+  expect(differences()).toContain('−5 € (12.5%)');
 });
 
 it('offers each matching window for explicit selection and keeps the selected source distinct', () => {

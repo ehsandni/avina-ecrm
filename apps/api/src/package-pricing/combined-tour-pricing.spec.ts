@@ -13,6 +13,7 @@ import {
 } from '@nora/contracts';
 import type { DatabaseService } from '../database/database.service';
 import { PackagePricingService } from './package-pricing.service';
+import { commonPriceGrids } from './multi-period-pricing';
 import { registeredCombinedHotelBatch } from './registered-combined-hotel-rates';
 
 const actor = {
@@ -339,7 +340,18 @@ it('prices a registered five-night stay within a six-night ticket range using th
     }),
   );
   const saved = await service.save(
-    { ...input, batchId: batch.id, hotelCombinations },
+    {
+      ...input,
+      batchId: batch.id,
+      hotelCombinations,
+      priceFields: input.priceFields.map((field) =>
+        field.kind === 'infantFlight'
+          ? { ...field, amount: '7' }
+          : field.kind === 'childNoBed'
+            ? { ...field, amount: '999' }
+            : field,
+      ),
+    },
     actor,
   );
   const pub = await service.publish(
@@ -364,7 +376,7 @@ it('prices a registered five-night stay within a six-night ticket range using th
   grid.purchaseBatches = [];
   const { data } = await service.saleCatalog('tour', actor);
   expect(
-    data.map((row) => {
+    data.slice(0, 5).map((row) => {
       const identity = packageRoomIdentity(row.roomCode)!;
       return [
         identity.adults,
@@ -379,9 +391,84 @@ it('prices a registered five-night stay within a six-night ticket range using th
     [2, 'WITH_BED', '295.00'],
     [2, 'WITHOUT_BED', '255.00'],
   ]);
-  expect(new Set(data.map((row) => row.roomCode)).size).toBe(5);
+  expect(new Set(data.map((row) => row.roomCode)).size).toBe(data.length);
+  const mixed = data.find((row) => {
+    const room = packageRoomIdentity(row.roomCode)!;
+    return (
+      room.adults === 2 &&
+      room.childAges.length === 2 &&
+      room.childAges.every((age) => age.min >= 2)
+    );
+  })!;
+  expect(mixed.prices).toEqual([{ currencyCode: 'EUR', amount: '310.00' }]);
+  const all = data.find((row) => {
+    const room = packageRoomIdentity(row.roomCode)!;
+    return room.adults === 2 && room.childAges.length === 3;
+  })!;
+  expect(all.prices).toEqual([{ currencyCode: 'EUR', amount: '317.00' }]);
+  expect(all.stays?.map((stay) => packageRoomIdentity(stay.roomCode))).toEqual(
+    [0, 1].map((i) => ({
+      ...packageRoomIdentity(all.roomCode)!,
+      roomTypeId: 'room-' + i,
+    })),
+  );
+  expect((await service.saleCatalog('tour', actor)).data).toEqual(data);
+  const selectedRoom = packageRoomIdentity(all.roomCode)!;
+  const room = (stay: NonNullable<typeof all.stays>[number]) => ({
+    roomTypeId: stay.roomTypeId,
+    adults: selectedRoom.adults,
+    childAges: selectedRoom.childAges.map((band) => band.min),
+  });
+  const quote = {
+    tourDepartureId: 'tour',
+    items: [{ publicationId: all.publicationId, roomCode: all.roomCode }],
+    prices: all.prices,
+  };
+  const request = {
+    passengers: [],
+    services: [
+      {
+        metadata: {
+          tourDepartureId: 'tour',
+          packagePublishedSale: JSON.stringify(quote),
+        },
+      },
+    ],
+    hotelSelection: {
+      hotelId: all.hotelId,
+      checkInDate: all.checkIn,
+      checkOutDate: all.checkOut,
+      rooms: [room(all.stays![0]!)],
+      additionalStays: all.stays!.slice(1).map((stay) => ({
+        hotelId: stay.hotelId,
+        checkInDate: stay.checkIn,
+        checkOutDate: stay.checkOut,
+        rooms: [room(stay)],
+      })),
+    },
+    priceComponents: all.prices.map((price) => ({ ...price, type: 'BASE' })),
+  } as unknown as SalesContractCreateRequest;
+  await expect(service.validateContractSale(request, actor)).resolves.toBe(
+    all.hotelId,
+  );
+  const tampered = {
+    ...request,
+    services: request.services.map((service) => ({
+      ...service,
+      metadata: {
+        ...service.metadata,
+        packagePublishedSale: JSON.stringify({
+          ...quote,
+          prices: [{ currencyCode: 'EUR', amount: '1' }],
+        }),
+      },
+    })),
+  };
+  await expect(service.validateContractSale(tampered, actor)).rejects.toThrow(
+    'قیمت فروش معتبر نیست.',
+  );
   expect(data[0]?.stays?.at(-1)?.checkOut).toBe('2030-01-06');
-  for (const row of data.slice(-2))
+  for (const row of data.slice(3, 5))
     expect(
       row.stays?.map((stay) => packageRoomIdentity(stay.roomCode)?.adults),
     ).toEqual([2, 2]);
@@ -591,6 +678,11 @@ it('saves independent sources, freezes one shared sale and adds airfare once acr
   await expect(
     service.validateContractSale(request, actor, 'branch'),
   ).resolves.toBe('hotel-0');
+  const singleHotelQuote = { ...p };
+  delete singleHotelQuote.stays;
+  await expect(
+    service.validateContractSale(request, actor, 'branch', [singleHotelQuote]),
+  ).rejects.toThrow('اقامت اضافه');
   request.hotelSelection!.additionalStays![0]!.hotelId = 'forged';
   await expect(
     service.validateContractSale(request, actor, 'branch'),
@@ -745,4 +837,189 @@ it('publishes the chosen hotel pairs independently with multiple fares under one
     [['hotel-0', 'hotel-1'], '910.00'],
     [['hotel-0', 'alternate-hotel'], '840.00'],
   ]);
+});
+
+it('sells the second grouped departure with its own publication and stays without legacy price inputs', async () => {
+  const { grid, input } = setup();
+  const destinations = [4, 3].map((nights, i) => ({
+    cityId: 'city-' + i,
+    name: 'City ' + i,
+    nights,
+  }));
+  const grids = ['2030-01-02', '2030-02-19'].map((startsOn, i) => {
+    const next = structuredClone(grid);
+    next.nights = 7;
+    const endsOn = ['2030-01-09', '2030-02-26'][i]!;
+    Object.assign(next.tour, {
+      id: 'tour-' + i,
+      priceGroupId: 'tour-0',
+      startsOn,
+      endsOn,
+      outboundOfferId: 'out-' + i,
+      returnOfferId: 'back-' + i,
+      returning: { serviceNumber: 'B' + i, cabinClassCode: 'ECONOMY' },
+    });
+    Object.assign(next.tour.outbound, {
+      destinationId: 'city-0',
+      departureAt: startsOn + 'T10:00:00Z',
+      serviceNumber: 'A' + i,
+    });
+    next.tour.package.details!.destinations = destinations;
+    const source = registeredCombinedHotelBatch(next.tour, {
+      id: 'pack-' + i,
+      version: i + 1,
+      branchId: 'branch',
+      title: 'Tariff',
+      currencyCode: 'EUR',
+      firstCityId: 'city-0',
+      secondCityId: 'city-1',
+      firstCityName: 'City 0',
+      secondCityName: 'City 1',
+      checkIn: startsOn,
+      checkOut: endsOn,
+      flexibleNights: 7,
+      itinerary: {
+        destinations,
+        rates: [
+          {
+            hotelIds: ['hotel-0', 'hotel-1'],
+            currencyCode: 'EUR',
+            personPrices: { DBL: '400' },
+            hotels: destinations.map((_, j) => ({
+              name: 'Hotel ' + j,
+              roomTypeId: 'room-' + j,
+              roomTypeName: 'Suite',
+            })),
+          },
+        ],
+      },
+    })!;
+    next.purchaseBatches = [source];
+    return next;
+  });
+  const drafts = new Map<string, Record<string, unknown>>();
+  const publications = new Map<string, Record<string, unknown>>();
+  const tx = {
+    $queryRaw: vi.fn(),
+    packagePricingTourDraft: {
+      findUnique: vi.fn(async ({ where }) => drafts.get(where.id) ?? null),
+      create: vi.fn(async ({ data }) => {
+        const row = {
+          ...data,
+          rialConversion: null,
+          adjustments: [],
+          version: 1,
+        };
+        drafts.set(row.id, row);
+        return row;
+      }),
+      findUniqueOrThrow: vi.fn(async ({ where }) => drafts.get(where.id)),
+    },
+    packagePricingTourPublishedVersion: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      create: vi.fn(async ({ data }) => {
+        const row = {
+          ...data,
+          roomPrices: data.roomPrices.create,
+          publishedAt: new Date(),
+        };
+        publications.set(data.draftId, row);
+        return row;
+      }),
+    },
+  };
+  const byDeparture = (tourId: string) =>
+    [...drafts.values()].find((d) => d.tourDepartureId === tourId)!;
+  const db = {
+    client: {
+      $transaction: vi.fn(async (run) => run(tx)),
+      packagePricingTourDraft: {
+        findFirst: vi.fn(async ({ where }) =>
+          where.id ? drafts.get(where.id) : byDeparture(where.tourDepartureId),
+        ),
+        findMany: vi.fn(async ({ where }) => {
+          const draft = byDeparture(where.tourDepartureId);
+          return [
+            { ...draft, publications: [publications.get(draft.id as string)] },
+          ];
+        }),
+      },
+    },
+  };
+  const service = new PackageTourPricingService(
+    db as unknown as DatabaseService,
+    {
+      tourCostGrid: vi.fn(async (id, _actor, peers, saleOnly) => {
+        const options = saleOnly ? grids : commonPriceGrids(grids);
+        peers?.push(...options.filter((g) => g.tour.id !== id));
+        return options.find((g) => g.tour.id === id);
+      }),
+    } as unknown as PackagePricingService,
+  );
+  const saved = await service.save(
+    {
+      ...input,
+      tourDepartureId: 'tour-0',
+      batchId: 'pack-0',
+      hotelCombinations: registeredCombinedHotelDefinitions(
+        grids[0]!.purchaseBatches[0]!,
+      ).map((d) => ({ ...d, sales: [{ amount: '420', currencyCode: 'EUR' }] })),
+    },
+    actor,
+  );
+  const first = await service.publish(
+    saved.id,
+    { version: 1, expectedDraftVersion: 1, reason: 'multi-date sale' },
+    actor,
+  );
+  expect(publications.size).toBe(2);
+  const second = (await service.saleCatalog('tour-1', actor, 'branch'))
+    .data[0]!;
+  expect(second.publicationId).not.toBe(first.id);
+  expect(second.prices).toEqual([{ currencyCode: 'EUR', amount: '860.00' }]);
+  expect(second.stays?.map((stay) => [stay.checkIn, stay.checkOut])).toEqual([
+    ['2030-02-19', '2030-02-23'],
+    ['2030-02-23', '2030-02-26'],
+  ]);
+  const contract = (publicationId: string) =>
+    ({
+      services: [
+        {
+          kind: 'FLIGHT',
+          metadata: {
+            tourDepartureId: 'tour-1',
+            packagePublishedSale: JSON.stringify({
+              tourDepartureId: 'tour-1',
+              items: [{ publicationId, roomCode: second.roomCode }],
+              prices: second.prices,
+            }),
+          },
+        },
+      ],
+      hotelSelection: {
+        hotelId: 'hotel-0',
+        checkInDate: '2030-02-19',
+        checkOutDate: '2030-02-23',
+        rooms: [{ roomTypeId: 'room-0', adults: 2, childAges: [] }],
+        additionalStays: [
+          {
+            hotelId: 'hotel-1',
+            checkInDate: '2030-02-23',
+            checkOutDate: '2030-02-26',
+            rooms: [{ roomTypeId: 'room-1', adults: 2, childAges: [] }],
+          },
+        ],
+      },
+      priceComponents: [
+        { type: 'BASE', currencyCode: 'EUR', amount: '860' },
+        { type: 'DISCOUNT', currencyCode: 'EUR', amount: '10' },
+        { type: 'DISCOUNT', currencyCode: 'EUR', amount: '5' },
+      ],
+    }) as unknown as SalesContractCreateRequest;
+  await expect(
+    service.assertContractSale(contract(second.publicationId), actor, 'branch'),
+  ).resolves.toBe('hotel-0');
+  await expect(
+    service.assertContractSale(contract(first.id), actor, 'branch'),
+  ).rejects.toThrow();
 });

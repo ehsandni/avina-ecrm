@@ -1,4 +1,5 @@
 {
+  "نام هتل با اطلاعات اقامت مطابقت ندارد. هتل را دوباره انتخاب کنید.": "The hotel name does not match the stay. Select the hotel again.",
   "صدور سند دستی": "Issue manual journal",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",
   "فیلتر شرح معتبر نیست.": "The description filter is invalid.",
@@ -10510,5 +10511,9 @@
   "Tagها": "Tags",
   "Timezone باید شناسه معتبر IANA باشد.": "Timezone must be a valid IANA identifier.",
   "version برای ویرایش آدرس الزامی است.": "version is required to edit the address.",
-  "version برای ویرایش الزامی است.": "version is required for editing."
+  "version برای ویرایش الزامی است.": "version is required for editing.",
+  "اقامت اضافه در پکیج منتشرشده وجود ندارد.": "The additional stay is not included in the published package.",
+  "برای قیمت مشترک، ۲ تا ۵۰ بازه انتخاب کنید.": "Choose 2 to 50 date ranges for shared pricing.",
+  "برای همه بازه‌ها نرخ یکسان و معتبر هتل توتال یا ترکیبی با تعداد شب یکسان لازم است.": "All dates must have the same valid full-stay or combined hotel rate and the same number of nights.",
+  "تاریخ‌های رفت باید متفاوت و تعداد شب‌ها یکسان باشد. برای هر بازه بلیت رفت و برگشت جدا انتخاب کنید.": "Use different departure dates with the same number of nights. Select a separate round trip for each date."
 }

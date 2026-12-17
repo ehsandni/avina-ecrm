@@ -1,4 +1,8 @@
+import { pairedBatch, pairedDraft } from './multi-period-pricing';
+import type { PackageTourCostGridV1 } from '@nora/contracts';
+import { combinedSaleCompanions } from './combined-sale-companions';
 import {
+  contractPassengerFares,
   quoteCombinedHotels,
   type CombinedHotelPackageV1,
   type CombinedHotelQuoteV1,
@@ -62,7 +66,6 @@ import {
 import { contractRoomQuote, publishedHotelCosts } from './contract-hotel-cost';
 import type { SalesContractDetail, SalesMoney } from '@nora/contracts';
 import { charterPassengerRates } from './charter-passenger-rates';
-import { contractPassengerFares } from './contract-passenger-fares';
 import { PackagePricingService } from './package-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
@@ -172,8 +175,9 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
     branchId: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
-    onPassengerFares?: (
+    onValidatedSale?: (
       fares: ReturnType<typeof contractPassengerFares>,
+      stays: PackagePublishedSaleV1['stays'],
     ) => void,
   ) {
     if (input.services.some((s) => s.metadata?.packagePublishedSale))
@@ -182,7 +186,7 @@ export class PackageTourPricingService {
         actor,
         branchId,
         frozenPackageSales,
-        onPassengerFares,
+        onValidatedSale,
       );
     const tourId = input.services.find(
       (s) => typeof s.metadata?.tourDepartureId === 'string',
@@ -200,8 +204,9 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
     branchId?: string,
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
-    onPassengerFares?: (
+    onValidatedSale?: (
       fares: ReturnType<typeof contractPassengerFares>,
+      stays: PackagePublishedSaleV1['stays'],
     ) => void,
   ) {
     const values = input.services
@@ -259,7 +264,13 @@ export class PackageTourPricingService {
     )
       throw new BadRequestException('قیمت فروش معتبر نیست.');
     for (const [roomIndex, price] of selected.entries()) {
-      if (!price?.stays) continue;
+      if (!price?.stays) {
+        if (hotel.additionalStays?.length)
+          throw new BadRequestException(
+            'اقامت اضافه در پکیج منتشرشده وجود ندارد.',
+          );
+        continue;
+      }
       const actual = [
         {
           hotelId: hotel.hotelId,
@@ -306,12 +317,13 @@ export class PackageTourPricingService {
       });
     }
     this.validateContractAmounts(input, quote.prices);
-    onPassengerFares?.(
+    onValidatedSale?.(
       contractPassengerFares(
         input,
         selected as PackagePublishedSaleV1[],
         catalog.data,
       ),
+      selected[0]?.stays,
     );
     return hotel.hotelId;
   }
@@ -435,7 +447,12 @@ export class PackageTourPricingService {
   }> {
     if (!actor.permissions.includes('sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
-    const grid = await this.pricing.tourCostGrid(tourId, actor);
+    const grid = await this.pricing.tourCostGrid(
+      tourId,
+      actor,
+      undefined,
+      true,
+    );
     if (branchId && grid.tour.branchId !== branchId)
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
     if (grid.tour.isActive === false || grid.tour.isDeleted === true)
@@ -578,6 +595,12 @@ export class PackageTourPricingService {
           identity.adults === 0
             ? childTariffBaseBoard(identity.board)
             : identity.board,
+          combination?.stays.map((stay) => [
+            stay.hotelId,
+            stay.roomTypeId,
+            stay.checkIn,
+            stay.checkOut,
+          ]),
         ]);
         let prices = amounts.map((p) => ({
           currencyCode: p.currencyCode,
@@ -853,6 +876,8 @@ export class PackageTourPricingService {
           }
         }
       }
+      for (const rows of groupSales.values())
+        data.push(...combinedSaleCompanions(rows, fields ?? []));
       const doubles = new Map(
         pricedRooms
           .filter(
@@ -956,6 +981,25 @@ export class PackageTourPricingService {
     return draft ? this.toDraft(draft) : null;
   }
 
+  private saleCurrencies(input: PackageTourDraftSaveV1) {
+    const adultCurrency =
+      input.adultFlightSaleCurrencyCode ?? input.currencyCode;
+    const childCurrency =
+      input.childFlightSaleCurrencyCode ?? input.currencyCode;
+    const businessCurrency =
+      input.businessUpliftCurrencyCode ?? input.currencyCode;
+    const commissionMode = input.commissionMode ?? 'percent';
+    const commissionCurrency =
+      input.commissionCurrencyCode ?? input.currencyCode;
+    return {
+      adultCurrency,
+      childCurrency,
+      businessCurrency,
+      commissionMode,
+      commissionCurrency,
+    };
+  }
+
   async save(
     input: PackageTourDraftSaveV1,
     actor: AuthenticatedActor,
@@ -973,15 +1017,13 @@ export class PackageTourPricingService {
       }
       input = { ...input, ...tourPriceFieldValues(priceFields), priceFields };
     }
-    const adultCurrency =
-      input.adultFlightSaleCurrencyCode ?? input.currencyCode;
-    const childCurrency =
-      input.childFlightSaleCurrencyCode ?? input.currencyCode;
-    const businessCurrency =
-      input.businessUpliftCurrencyCode ?? input.currencyCode;
-    const commissionMode = input.commissionMode ?? 'percent';
-    const commissionCurrency =
-      input.commissionCurrencyCode ?? input.currencyCode;
+    const {
+      adultCurrency,
+      childCurrency,
+      businessCurrency,
+      commissionMode,
+      commissionCurrency,
+    } = this.saleCurrencies(input);
     if (
       input?.version !== 1 ||
       !Number.isSafeInteger(input.expectedVersion) ||
@@ -994,7 +1036,42 @@ export class PackageTourPricingService {
       !/^[A-Z]{3}$/.test(commissionCurrency)
     )
       throw new BadRequestException('پیش‌نویس قیمت معتبر نیست.');
-    const grid = await this.pricing.tourCostGrid(input.tourDepartureId, actor);
+    const peers: PackageTourCostGridV1[] = [];
+    const grid = await this.pricing.tourCostGrid(
+      input.tourDepartureId,
+      actor,
+      peers,
+    );
+    const rialConversion = input.convertToRial ? await this.buyRates() : null;
+    const setKey = grid.tour.priceGroupId ? randomUUID() : null;
+    const write = this.prepareSave(input, grid, actor, rialConversion, setKey);
+    const siblings = peers.map((peer) =>
+      this.prepareSave(
+        pairedDraft(input, grid, peer),
+        peer,
+        actor,
+        rialConversion,
+        setKey,
+      ),
+    );
+    return this.writeGroup(grid, write, siblings);
+  }
+
+  private prepareSave(
+    input: PackageTourDraftSaveV1,
+    grid: PackageTourCostGridV1,
+    actor: AuthenticatedActor,
+    rialConversion: Record<string, string> | null,
+    setKey: string | null,
+  ) {
+    const priceFields = input.priceFields;
+    const {
+      adultCurrency,
+      childCurrency,
+      businessCurrency,
+      commissionMode,
+      commissionCurrency,
+    } = this.saleCurrencies(input);
     const combined = grid.tour.package.details?.destinations?.length
       ? (() => {
           try {
@@ -1081,7 +1158,6 @@ export class PackageTourPricingService {
       throw new BadRequestException(
         'هتل‌های منتخب باید متعلق به همین بازه باشند.',
       );
-    const rialConversion = input.convertToRial ? await this.buyRates() : null;
     if (rialConversion) {
       try {
         packageFieldsToRial(tourPriceFields(input), rialConversion);
@@ -1188,7 +1264,7 @@ export class PackageTourPricingService {
         value,
       };
     });
-    return this.database.client.$transaction(async (tx) => {
+    return async (tx: Prisma.TransactionClient) => {
       await tx.$queryRaw(
         Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${input.tourDepartureId + ':' + input.batchId}, 0))`,
       );
@@ -1291,6 +1367,7 @@ export class PackageTourPricingService {
             where: { id: existing.id },
             data: {
               version: { increment: 1 },
+              ...(setKey ? { priceSetKey: setKey } : {}),
               currencyCode: input.currencyCode,
               adultFlightSale: adult,
               adultFlightSaleCurrencyCode: adultCurrency,
@@ -1318,6 +1395,7 @@ export class PackageTourPricingService {
             data: {
               id: randomUUID(),
               tourDepartureId: input.tourDepartureId,
+              ...(setKey ? { priceSetKey: setKey } : {}),
               ...(batch.registeredHotelRates
                 ? { combinedPackId: batch.id }
                 : { batchId: batch.id }),
@@ -1379,7 +1457,27 @@ export class PackageTourPricingService {
         include: { adjustments: { orderBy: { hotelRateId: 'asc' } } },
       });
       return this.toDraft(saved);
-    });
+    };
+  }
+
+  private writeGroup<T>(
+    grid: PackageTourCostGridV1,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+    siblings: ((tx: Prisma.TransactionClient) => Promise<T>)[],
+  ) {
+    return this.database.client.$transaction(
+      async (tx) => {
+        const group = grid.tour.priceGroupId;
+        if (group)
+          await tx.$queryRaw(
+            Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${group}, 0))`,
+          );
+        const result = await write(tx);
+        for (const sibling of siblings) await sibling(tx);
+        return result;
+      },
+      siblings.length ? { timeout: 60000 } : undefined,
+    );
   }
 
   async publish(
@@ -1404,7 +1502,53 @@ export class PackageTourPricingService {
     if (!draft) throw new NotFoundException('پیش‌نویس تور یافت نشد.');
     if (draft.version !== input.expectedDraftVersion)
       throw new ConflictException('نسخه پیش‌نویس قیمت تغییر کرده است.');
-    const grid = await this.pricing.tourCostGrid(draft.tourDepartureId, actor);
+    const peers: PackageTourCostGridV1[] = [];
+    const grid = await this.pricing.tourCostGrid(
+      draft.tourDepartureId,
+      actor,
+      peers,
+    );
+    const write = this.preparePublication(draft, grid, input, actor);
+    const siblings = await Promise.all(
+      peers.map(async (peer) => {
+        const batch = pairedBatch(
+          grid,
+          peer,
+          draft.combinedPackId ?? draft.batchId ?? '',
+        );
+        const sibling =
+          await this.database.client.packagePricingTourDraft.findFirst({
+            where: {
+              branchId: peer.tour.branchId,
+              tourDepartureId: peer.tour.id,
+              ...(batch.registeredHotelRates
+                ? { combinedPackId: batch.id }
+                : { batchId: batch.id }),
+            },
+            include: { adjustments: true },
+          });
+        if (
+          !sibling ||
+          !draft.priceSetKey ||
+          sibling.priceSetKey !== draft.priceSetKey ||
+          sibling.version !== draft.version
+        )
+          throw new ConflictException('نسخه پیش‌نویس قیمت تغییر کرده است.');
+        return this.preparePublication(sibling, peer, input, actor);
+      }),
+    );
+    return this.writeGroup(grid, write, siblings);
+  }
+
+  private preparePublication(
+    draft: Prisma.PackagePricingTourDraftGetPayload<{
+      include: { adjustments: true };
+    }>,
+    grid: PackageTourCostGridV1,
+    input: PackageTourPublishV1,
+    actor: AuthenticatedActor,
+  ) {
+    const draftId = draft.id;
     let combined: CombinedHotelQuoteV1[] | undefined;
     if (grid.tour.package.details?.destinations?.length) {
       try {
@@ -1837,7 +1981,7 @@ export class PackageTourPricingService {
         hotelSale: item.hotelSale.toString(),
       })),
     });
-    return this.database.client.$transaction(async (tx) => {
+    return async (tx: Prisma.TransactionClient) => {
       await tx.$queryRaw(
         Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${draftId}, 0))`,
       );
@@ -1925,7 +2069,7 @@ export class PackageTourPricingService {
         },
       });
       return this.toPublication(published);
-    });
+    };
   }
 
   async publications(

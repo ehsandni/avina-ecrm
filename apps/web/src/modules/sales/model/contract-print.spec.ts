@@ -604,7 +604,7 @@ it('prints aggregate passenger prices as IRR and foreign totals without inventin
   );
 });
 
-it('uses compact soft Latin names and room types, isolated rial glyphs and left-aligned stay dates', () => {
+it('uses compact soft Latin names and room types, isolated rial glyphs and centered stay dates', () => {
   const out = structuredClone(printFixture);
   out.contract.passengersDetail[0]!.displayNameSnapshot = 'SAMPLE <PASSENGER>';
   out.contract.hotelSelection!.rooms = [
@@ -634,7 +634,9 @@ it('uses compact soft Latin names and room types, isolated rial glyphs and left-
   expect(html).toContain(
     'class="stay-date-cell"><bdi class="stay-date" dir="ltr">',
   );
-  expect(html).toContain('.stay-date-cell{text-align:left;direction:ltr}');
+  expect(html).toContain(
+    '.stay-date-cell{text-align:center;vertical-align:middle;direction:ltr}',
+  );
   expect(out).toEqual(before);
 });
 
@@ -1074,7 +1076,9 @@ it('prints the visa applicant count in the saved contract', () => {
         ? { ...service, metadata: { applicantCount: 2 } }
         : service,
   );
-  expect(contractPrintHtml(output, printReferences)).toContain(
-    'تعداد متقاضیان ویزا 2 نفر',
+  const html = contractPrintHtml(output, printReferences);
+  expect(html).toMatch(
+    /<div class="wide">خدمات: [^<]+ویزا \(2 متقاضی\)[^<]*<\/div>/,
   );
+  expect(html.match(/2 متقاضی/g)).toHaveLength(1);
 });

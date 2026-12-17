@@ -1,9 +1,9 @@
 'use client';
+import { periodLabel } from '../model/period-label';
+import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
 import { tourDepartureOptions } from '../model/tour-departure-options';
-import { CombinedHotelPackages } from './combined-hotel-packages';
 import { MatchingHotelPurchases } from './matching-hotel-purchases';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
-import { CopyCombinedHotelPackages } from './copy-combined-hotel-packages';
 import { charterExcelPriceGroups } from './floating-price-rows';
 import { CharterExcelPricing } from './charter-excel-pricing';
 import { TourBulkPriceRange } from './tour-bulk-price-range';
@@ -21,6 +21,7 @@ import {
 } from '@nora/contracts';
 import {
   initialTourHotelRateIds,
+  salesHotelGrid,
   tourDraftChanged,
   tourPublicationBlockers,
 } from '../model/tour-publication';
@@ -369,7 +370,7 @@ export function TourPricingWorkspace() {
       const source = costGrid.purchaseBatches.find(
         (item) => item.id === purchaseBatchId,
       );
-      if (!saved && source?.flexibleNights && source.registeredHotelRates)
+      if (!saved && source?.registeredHotelRates)
         setHotelCombinations(registeredCombinedHotelDefinitions(source));
       setPublications(versions);
       setPublicationId(
@@ -422,7 +423,9 @@ export function TourPricingWorkspace() {
     setLoadingCosts(!!id && !!activeSession);
     if (!id || !activeSession) return;
     try {
-      const result = await packagePricingApi.tourCosts(id, activeSession);
+      const result = salesHotelGrid(
+        await packagePricingApi.tourCosts(id, activeSession),
+      );
       if (request !== selectionRequest.current) return;
       setGrid(result);
       const preferredBatch =
@@ -629,7 +632,10 @@ export function TourPricingWorkspace() {
       return true;
     }
   })();
-  const combined = !!grid?.tour.package.details?.destinations?.length;
+  const combined = !!(
+    grid?.tour.package.details?.isCombined ||
+    grid?.tour.package.details?.destinations?.length
+  );
   const combinationError = (() => {
     if (!combined || !grid) return '';
     try {
@@ -972,7 +978,28 @@ export function TourPricingWorkspace() {
         </DialogContent>
       </Dialog>
       {notice ? <Alert title="وضعیت قیمت‌گذاری" description={notice} /> : null}
-      <TourWorkspace mode="departures" compact />
+      <TourWorkspace
+        mode="departures"
+        compact
+        {...(session?.user.permissions.includes('package_pricing.period.manage')
+          ? {
+              createPeriods: async (items, branch, key) => {
+                const { data } = await packagePricingApi.createPeriods(
+                  items,
+                  branch,
+                  key,
+                  session,
+                );
+                const tours = await packagePricingApi.tours(session);
+                setTours(tours.data);
+                if (!unsaved || !grid) {
+                  setTourPackageId(data.packageId);
+                  await selectDeparture(data.id, session);
+                }
+              },
+            }
+          : {})}
+      />
 
       <Card className="grid gap-4 border-s-4 border-s-emerald-500 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1045,43 +1072,90 @@ export function TourPricingWorkspace() {
                   </option>
                   {departuresForPackage.map((tour) => (
                     <option key={tour.id} value={tour.id}>
-                      {tour.startsOn} تا {tour.endsOn} ·{' '}
-                      {describeDeparture(tour)} · ظرفیت {tour.remainingCapacity}
+                      {tour.priceGroupId
+                        ? (periodLabel(tour) || tour.startsOn) +
+                          ' · ' +
+                          tour.pricePeriods?.length +
+                          ' بازه'
+                        : tour.startsOn +
+                          ' تا ' +
+                          tour.endsOn +
+                          ' · ' +
+                          describeDeparture(tour) +
+                          ' · ظرفیت ' +
+                          tour.remainingCapacity}
                     </option>
                   ))}
                 </NativeSearchSelect>
               </label>
-              {canDeleteDeparture && selectedDeparture && (
-                <SiteDeleteDialog
-                  key={selectedDeparture.id}
-                  trigger={
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      aria-label="حذف بازه"
-                      title="حذف بازه"
-                      className="h-11 shrink-0 text-destructive"
-                      disabled={saving || loadingCosts || deletingDeparture}
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </Button>
-                  }
-                  title="حذف بازه"
-                  description="این بازه از انتخاب‌های جدید حذف می‌شود؛ سوابق قراردادها و قیمت‌های قبلی حفظ می‌شوند."
-                  loadSites={() =>
-                    toursApi.deletionSites(
-                      'tour',
-                      selectedDeparture.id,
-                      selectedDeparture.branchId,
-                    )
-                  }
-                  onConfirm={(sites) =>
-                    deleteDeparture(selectedDeparture, sites)
-                  }
-                />
-              )}
+              {canDeleteDeparture &&
+                selectedDeparture &&
+                !selectedDeparture.priceGroupId && (
+                  <SiteDeleteDialog
+                    key={selectedDeparture.id}
+                    trigger={
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        aria-label="حذف بازه"
+                        title="حذف بازه"
+                        className="h-11 shrink-0 text-destructive"
+                        disabled={saving || loadingCosts || deletingDeparture}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                    title="حذف بازه"
+                    description="این بازه از انتخاب‌های جدید حذف می‌شود؛ سوابق قراردادها و قیمت‌های قبلی حفظ می‌شوند."
+                    loadSites={() =>
+                      toursApi.deletionSites(
+                        'tour',
+                        selectedDeparture.id,
+                        selectedDeparture.branchId,
+                      )
+                    }
+                    onConfirm={(sites) =>
+                      deleteDeparture(selectedDeparture, sites)
+                    }
+                  />
+                )}
             </div>
+            {grid?.tour.pricePeriods?.length ? (
+              <div className="grid gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3 sm:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-sm text-primary">
+                    نوبت چندبازه‌ای · {grid.nights} شب
+                  </strong>
+                  <span className="text-sm font-bold">
+                    {periodLabel(grid.tour)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {grid.tour.pricePeriods.map((period) => (
+                    <div
+                      key={period.id}
+                      className="flex flex-wrap items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-xs"
+                    >
+                      <bdi dir="ltr">
+                        {period.startsOn} — {period.endsOn}
+                      </bdi>
+                      <span>
+                        رفت <bdi>{period.outboundService}</bdi> · برگشت{' '}
+                        <bdi>{period.returnService}</bdi>
+                      </span>
+                      <span className="text-muted-foreground">
+                        {period.remainingCapacity} صندلی
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs">
+                  تغییر قیمت هتل، پرواز و کمیسیون با ذخیره و انتشار به همه
+                  بازه‌ها اعمال می‌شود. ظرفیت هر بازه مستقل است.
+                </p>
+              </div>
+            ) : null}
             {session &&
               tourPackageId &&
               departuresForPackage.length > 0 &&
@@ -1204,6 +1278,7 @@ export function TourPricingWorkspace() {
 
       {session &&
         grid?.tour.id === tourId &&
+        !grid.tour.priceGroupId &&
         !grid.tour.package.details?.isFloating &&
         grid.tour.outbound.supplyType === 'COMPANY' &&
         (!grid.tour.returnOfferId ||
@@ -1230,83 +1305,54 @@ export function TourPricingWorkspace() {
         />
       )}
 
-      {grid && combined && !excelMode && (!choosePurchase || batch) && (
-        <Card className="grid gap-4 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      {grid &&
+        combined &&
+        !excelMode &&
+        (batch?.registeredHotelRates ||
+          (!choosePurchase && grid.purchaseBatches.length > 1)) && (
+          <Card className="grid gap-4 p-5">
             <div className="flex items-center gap-2">
               <Hotel className="size-5 text-primary" />
-              <h2 className="text-lg font-black">ترکیب‌های هتل تور</h2>
+              <h2 className="text-lg font-black">
+                قیمت فروش ترکیب‌های ثبت‌شده در رزرو
+              </h2>
             </div>
-            {session && !batch?.registeredHotelRates && (
-              <CopyCombinedHotelPackages
-                key={tourKey}
-                tours={tours}
-                grid={grid}
-                session={session}
+            {!choosePurchase && grid.purchaseBatches.length > 1 && (
+              <label className="grid gap-1">
+                منبع نرخ ترکیبی
+                <NativeSearchSelect
+                  value={batchId}
+                  disabled={loadingCosts || saving}
+                  onChange={(event) => selectPurchase(event.target.value)}
+                >
+                  {grid.purchaseBatches.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.registeredHotelRates?.rates[0]?.stays
+                        .map((stay) => stay.hotelName)
+                        .join(' / ')}{' '}
+                      · {item.checkIn} — {item.checkOut}
+                    </option>
+                  ))}
+                </NativeSearchSelect>
+              </label>
+            )}
+            {batch?.registeredHotelRates && (
+              <RegisteredCombinedHotelPrices
+                key={batch.id}
+                batch={batch}
                 value={hotelCombinations}
                 onChange={setHotelCombinations}
                 disabled={
                   loadingCosts ||
                   saving ||
-                  !session.user.permissions.includes(
+                  !session?.user.permissions.includes(
                     'package_pricing.period.manage',
                   )
                 }
               />
             )}
-          </div>
-          {!choosePurchase && grid.purchaseBatches.length > 1 && (
-            <label className="grid gap-1">
-              منبع نرخ ترکیبی
-              <NativeSearchSelect
-                value={batchId}
-                disabled={loadingCosts || saving}
-                onChange={(event) => selectPurchase(event.target.value)}
-              >
-                {grid.purchaseBatches.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.registeredHotelRates
-                      ? item.registeredHotelRates.rates[0]?.stays
-                          .map((stay) => stay.hotelName)
-                          .join(' / ')
-                      : 'نرخ جداگانهٔ هتل‌ها'}{' '}
-                    · {item.checkIn} — {item.checkOut}
-                  </option>
-                ))}
-              </NativeSearchSelect>
-            </label>
-          )}
-          {batch?.registeredHotelRates ? (
-            <RegisteredCombinedHotelPrices
-              key={batch.id}
-              batch={batch}
-              value={hotelCombinations}
-              onChange={setHotelCombinations}
-              disabled={
-                loadingCosts ||
-                saving ||
-                !session?.user.permissions.includes(
-                  'package_pricing.period.manage',
-                )
-              }
-            />
-          ) : (
-            <CombinedHotelPackages
-              key={tourKey}
-              grid={grid}
-              value={hotelCombinations}
-              onChange={setHotelCombinations}
-              disabled={
-                loadingCosts ||
-                saving ||
-                !session?.user.permissions.includes(
-                  'package_pricing.period.manage',
-                )
-              }
-            />
-          )}
-        </Card>
-      )}
+          </Card>
+        )}
 
       {grid?.tour.id === tourId && grid && (
         <>
@@ -1335,107 +1381,123 @@ export function TourPricingWorkspace() {
           />
         </>
       )}
-      <Card className={excelMode ? 'hidden' : 'grid gap-4 p-5'}>
-        <div className="flex items-center gap-2">
-          <Hotel className="size-5 text-primary" />
-          <h2 className="text-lg font-black">۳ · قیمت خرید هتل‌های تور</h2>
-        </div>
-        {loadingCosts ? <Skeleton className="h-40" /> : null}
-        {costError ? (
-          <ErrorState title="جدول خرید در دسترس نیست" description={costError} />
-        ) : null}
-        {grid && grid.purchaseBatches.length === 0 ? (
-          <EmptyState
-            title="برای مقصد و تاریخ این سفر نرخ هتل پیدا نشد"
-            description="برای نرخ با تاریخ دلخواه، تعداد شب باید یکسان باشد و کل سفر در یک بازهٔ اعتبار قرار بگیرد. تاریخ سفر و نرخ‌های خرید را بررسی کنید."
-            icon={Hotel}
-          />
-        ) : null}
-        {grid && batch && grid.purchaseBatches.length > 0 && !combined ? (
-          <>
-            {!choosePurchase && (
-              <label className="grid max-w-2xl gap-2 text-sm font-bold">
-                ثبت خرید / بازه
-                <NativeSearchSelect
-                  className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
-                  onChange={(event) => selectPurchase(event.target.value)}
-                  value={batchId}
-                >
-                  {grid.purchaseBatches.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.sharedPeriod ? 'بازهٔ مشترک · ' : ''}
-                      {item.checkIn} تا {item.checkOut} ·{' '}
-                      {currencySymbol(item.currencyCode ?? '')} ·{' '}
-                      {item.rows.length} هتل
-                    </option>
-                  ))}
-                </NativeSearchSelect>
-              </label>
-            )}
-            <Badge>
-              {grid.nights} شب اقامت · {selectedHotelRateIds.length} هتل منتخب
-              این نوبت
-            </Badge>
-            <div className="flex flex-wrap gap-3">
-              {batch.rows.map((row) => (
-                <label
-                  key={row.id}
-                  className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    disabled={loadingCosts}
-                    checked={selectedHotelRateIds.includes(row.id)}
-                    onChange={(event) =>
-                      setSelectedHotelRateIds((current) =>
-                        event.target.checked
-                          ? [...current, row.id]
-                          : current.filter((id) => id !== row.id),
-                      )
-                    }
-                  />
-                  {row.hotelName} · {row.brokerName}{' '}
-                  <bdi>
-                    {packageHotelStay(grid, row.batchId).checkIn} —{' '}
-                    {packageHotelStay(grid, row.batchId).checkOut}
-                  </bdi>
-                </label>
-              ))}
-            </div>
-            <PackageCompositionSales
-              rows={batch.rows
-                .filter((row) => selectedHotelRateIds.includes(row.id))
-                .map((row) => ({
-                  id: row.id,
-                  hotelName: row.hotelName,
-                  brokerName: row.brokerName,
-                  prices: tablePrices(row, false),
-                }))}
-              selectedRoomKeys={selectedRoomKeys}
-              hotelEvent={hotelEvent}
-              onEventChange={setEventDraft}
-              onSelect={setSelectedRoomKeys}
-              overrides={roomSaleOverrides}
-              onChange={setRoomSaleOverrides}
-              disabled={
-                saving ||
-                !session?.user.permissions.includes(
-                  'package_pricing.period.manage',
-                )
-              }
+      {(!combined ||
+        loadingCosts ||
+        costError ||
+        !grid?.purchaseBatches.length) && (
+        <Card className={excelMode ? 'hidden' : 'grid gap-4 p-5'}>
+          <div className="flex items-center gap-2">
+            <Hotel className="size-5 text-primary" />
+            <h2 className="text-lg font-black">۳ · قیمت خرید هتل‌های تور</h2>
+          </div>
+          {loadingCosts ? <Skeleton className="h-40" /> : null}
+          {costError ? (
+            <ErrorState
+              title="جدول خرید در دسترس نیست"
+              description={costError}
             />
-            {invalidSale && !invalidFields ? (
-              <Alert title="قیمت فروش معتبر نیست." />
-            ) : null}
-            {hasOutdatedRoomSelections ? (
-              <Alert title="ترکیب‌های پیش‌نویس با نرخ‌های فعلی هتل فرق دارند. ترکیب‌ها و قیمت فروش را بررسی کنید و پیش‌نویس را دوباره ذخیره کنید." />
-            ) : null}
-            {draft ? (
-              <Badge>پیش‌نویس ذخیره‌شده · نسخه {draft.draftVersion}</Badge>
-            ) : null}
-          </>
-        ) : null}
-      </Card>
+          ) : null}
+          {grid && grid.purchaseBatches.length === 0 ? (
+            <EmptyState
+              title={
+                combined
+                  ? 'برای این سفر نرخ ترکیبی منطبق پیدا نشد'
+                  : 'برای مقصد و تاریخ این سفر نرخ هتل پیدا نشد'
+              }
+              description={
+                combined
+                  ? 'ترکیب هتل‌ها را در رزرو، بخش قیمت خرید هتل، ثبت کنید. مقصدها، تعداد شب و بازهٔ اعتبار نرخ را بررسی کنید.'
+                  : 'برای نرخ با تاریخ دلخواه، تعداد شب باید یکسان باشد و کل سفر در یک بازهٔ اعتبار قرار بگیرد. تاریخ سفر و نرخ‌های خرید را بررسی کنید.'
+              }
+              icon={Hotel}
+            />
+          ) : null}
+          {grid && batch && grid.purchaseBatches.length > 0 && !combined ? (
+            <>
+              {!choosePurchase && (
+                <label className="grid max-w-2xl gap-2 text-sm font-bold">
+                  ثبت خرید / بازه
+                  <NativeSearchSelect
+                    className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
+                    onChange={(event) => selectPurchase(event.target.value)}
+                    value={batchId}
+                  >
+                    {grid.purchaseBatches.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.sharedPeriod ? 'بازهٔ مشترک · ' : ''}
+                        {item.checkIn} تا {item.checkOut} ·{' '}
+                        {currencySymbol(item.currencyCode ?? '')} ·{' '}
+                        {item.rows.length} هتل
+                      </option>
+                    ))}
+                  </NativeSearchSelect>
+                </label>
+              )}
+              <Badge>
+                {grid.nights} شب اقامت · {selectedHotelRateIds.length} هتل منتخب
+                این نوبت
+              </Badge>
+              <div className="flex flex-wrap gap-3">
+                {batch.rows.map((row) => (
+                  <label
+                    key={row.id}
+                    className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={loadingCosts}
+                      checked={selectedHotelRateIds.includes(row.id)}
+                      onChange={(event) =>
+                        setSelectedHotelRateIds((current) =>
+                          event.target.checked
+                            ? [...current, row.id]
+                            : current.filter((id) => id !== row.id),
+                        )
+                      }
+                    />
+                    {row.hotelName} · {row.brokerName}{' '}
+                    <bdi>
+                      {packageHotelStay(grid, row.batchId).checkIn} —{' '}
+                      {packageHotelStay(grid, row.batchId).checkOut}
+                    </bdi>
+                  </label>
+                ))}
+              </div>
+              <PackageCompositionSales
+                rows={batch.rows
+                  .filter((row) => selectedHotelRateIds.includes(row.id))
+                  .map((row) => ({
+                    id: row.id,
+                    hotelName: row.hotelName,
+                    brokerName: row.brokerName,
+                    prices: tablePrices(row, false),
+                  }))}
+                selectedRoomKeys={selectedRoomKeys}
+                hotelEvent={hotelEvent}
+                onEventChange={setEventDraft}
+                onSelect={setSelectedRoomKeys}
+                overrides={roomSaleOverrides}
+                onChange={setRoomSaleOverrides}
+                disabled={
+                  saving ||
+                  !session?.user.permissions.includes(
+                    'package_pricing.period.manage',
+                  )
+                }
+              />
+              {invalidSale && !invalidFields ? (
+                <Alert title="قیمت فروش معتبر نیست." />
+              ) : null}
+              {hasOutdatedRoomSelections ? (
+                <Alert title="ترکیب‌های پیش‌نویس با نرخ‌های فعلی هتل فرق دارند. ترکیب‌ها و قیمت فروش را بررسی کنید و پیش‌نویس را دوباره ذخیره کنید." />
+              ) : null}
+              {draft ? (
+                <Badge>پیش‌نویس ذخیره‌شده · نسخه {draft.draftVersion}</Badge>
+              ) : null}
+            </>
+          ) : null}
+        </Card>
+      )}
 
       <Card className={excelMode ? 'hidden' : 'grid gap-4 p-5'}>
         <div className="flex items-center gap-2">
@@ -1594,17 +1656,11 @@ export function TourPricingWorkspace() {
               ))}
             </NativeSearchSelect>
           </label>
-          {publication?.hotelCombinations?.map((q) => (
-            <div key={q.definition.id} className="rounded-xl border p-3">
-              <strong>{q.stays.map((s) => s.hotelName).join(' + ')}</strong>
-              <p>{q.kind ?? packageRoomTitle(q.roomCode)}</p>
-              <p>
-                {(q.personSale ?? q.prices)
-                  .map((p) => p.amount + ' ' + p.currencyCode)
-                  .join(' + ')}
-              </p>
-            </div>
-          ))}
+          {publication?.hotelCombinations?.length ? (
+            <PublishedCombinedHotelRates
+              quotes={publication.hotelCombinations}
+            />
+          ) : null}
           {publication ? (
             <>
               <div className="flex flex-wrap gap-2 text-xs">

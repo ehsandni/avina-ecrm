@@ -17,6 +17,11 @@ export function sharedHotelSupplierTables(
   const hotels: (string | number)[][] = [];
   const rooms: (string | number)[][] = [];
   const prices: (string | number)[][] = [];
+  const totalOnly = scopes.every(
+    (scope) =>
+      scope.workflow.supplierFormSettings?.hotelRoomPrices?.rooms[0]?.mode ===
+      'TOTAL',
+  );
   scopes.forEach((scope, index) => {
     const data = supplierFormData(scope, refs);
     const number = index + 1;
@@ -54,7 +59,20 @@ export function sharedHotelSupplierTables(
                   ?.transferPp,
               ),
           )
-          .map((row) => [number, ...row]),
+          .map((row) => {
+            if (totalOnly || table.headers.length !== 4)
+              return [number, ...row];
+            // Mixed hotels share a single sheet. Leave nightly columns unused.
+            return [
+              number,
+              row[0]!,
+              row[1]!,
+              row[0] === 'TOTAL' ? '' : 'TOTAL',
+              '',
+              row[2]!,
+              row[3]!,
+            ];
+          }),
       );
     } else {
       // Legacy column quotes are display-only; do not invent a calculated room total.
@@ -114,18 +132,26 @@ export function sharedHotelSupplierTables(
     },
     {
       code: '03P',
-      widths: [9, 11, 23, 17, 10, 9, 21],
+      widths: totalOnly ? [10, 15, 41, 10, 24] : [9, 11, 23, 17, 10, 9, 21],
       title: 'PURCHASE PRICES',
       note: 'Supplier quotation',
-      headers: [
-        'HOTEL #',
-        'ROOM',
-        'ROOM TYPE / SERVICE',
-        'Hotel P.P / Transfer P.P',
-        'Ratio / COUNT',
-        'NIGHTS',
-        'PROPOSED PURCHASE',
-      ],
+      headers: totalOnly
+        ? [
+            'HOTEL #',
+            'ROOM',
+            'ROOM TYPE / SERVICE',
+            'NIGHTS',
+            'STAY / SERVICE TOTAL',
+          ]
+        : [
+            'HOTEL #',
+            'ROOM',
+            'ROOM TYPE / SERVICE',
+            'Hotel P.P / Transfer P.P',
+            'Ratio / COUNT',
+            'NIGHTS',
+            'PROPOSED PURCHASE',
+          ],
       rows: prices,
     },
   ];

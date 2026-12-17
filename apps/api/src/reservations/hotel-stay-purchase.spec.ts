@@ -445,3 +445,61 @@ it('rejects double-counted round-trip amounts without writing any purchase', asy
   ).rejects.toThrow();
   expect(create).not.toHaveBeenCalled();
 });
+
+it('records each full stay cost once and retains both quoted nights and original dates', async () => {
+  const { service, create } = setup();
+  const rooms = roomPrices.map(({ roomOrdinal, baseAmount }) => ({
+    roomOrdinal,
+    baseAmount,
+    nights: roomOrdinal + 1,
+    mode: 'TOTAL' as const,
+  }));
+  const batch = {
+    ...input,
+    purchases: [
+      { ...input.purchases[0]!, amount: '200', roomPrices: rooms },
+      input.purchases[1]!,
+    ],
+  };
+  await service.recordBatch(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    batch,
+    actor,
+    'hotel-batch',
+  );
+  expect(create.mock.calls[0]![0].data).toMatchObject({
+    amount: '200',
+    currencyCode: 'EUR',
+    passengerPrices: {
+      roomPrices: rooms,
+      roomPurchase: {
+        nights: 5,
+        rooms: rooms.map((row) => ({ ...row, totalAmount: row.baseAmount })),
+      },
+    },
+  });
+});
+it('rejects a hotel amount multiplied a second time before any write', async () => {
+  const { service, create } = setup();
+  const rooms = roomPrices.map(({ roomOrdinal, baseAmount }) => ({
+    roomOrdinal,
+    baseAmount,
+    nights: 5,
+    mode: 'TOTAL' as const,
+  }));
+  await expect(
+    service.recordBatch(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      {
+        ...input,
+        purchases: [
+          { ...input.purchases[0]!, amount: '1000', roomPrices: rooms },
+          input.purchases[1]!,
+        ],
+      },
+      actor,
+      'hotel-batch',
+    ),
+  ).rejects.toThrow();
+  expect(create).not.toHaveBeenCalled();
+});

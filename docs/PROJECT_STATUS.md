@@ -1,6 +1,68 @@
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
+## Reservation form room totals (PC-A, 2026-12-16)
+
+Current reservation previews and downloads use the saved supplier and room quotation. JSON field order changes no longer discard quotes. Changing the stay still invalidates outdated prices. Total mode shows one amount per room for the whole stay, with nights for reference and a currency subtotal. Historical sent copies remain unchanged. Verified with synthetic PDF output for six nights at 500 EUR. No migration.
+
+## Correcting an existing passenger's national ID in Sales (PC-A, 2026-12-16)
+
+Sales resolves a corrected national ID through the existing branch-scoped registration lookup before saving a selected passenger. If another active profile owns that ID, the contract uses that profile and applies explicit edits with its current version. The previously selected profile remains unchanged. Flight, transfer and hotel selections follow the passenger row. Duplicate passenger IDs are rejected before writes. An unclaimed ID can still be corrected on the selected profile.
+
+135 focused sales and customer client tests passed, including an international agency booking, concurrent registration and denied access. The broader sales and customer test run passed 1,032 tests with one browser-dependent test skipped. No migration or API change.
+
+## Selected hotels in the sales contract (PC-A, 2026-12-16)
+
+The selected tour summary shows the current hotel or the names of all stays in itinerary order. Hotel names update with the selection, remain visible while entering room details, and clear with the selection. This is a display change only. No pricing, payload, API or database changes.
+
+## Combined contract hotel names (PC-A, 2026-12-16)
+
+Sales now accepts the current primary or English hotel name and the exact name at the corresponding stop of a server-validated publication. Creation and amendments keep the submitted snapshot. City, availability for sale, room links and pricing checks remain in place. The regression test reproduced the old failure in an isolated copy of the running release. The corrected local sales and pricing suites passed 87 tests.
+
+## Package banner previews (PC-A, 2026-12-16)
+
+The four paired routes now preview either agency independently. The separate PNG button exports the selected preview with its edits. Matching Iran Airtour flights use the logo in the artwork. Jahan service text has more room, and the Kuala Lumpur–Singapore poster keeps its contact details while dropping 27 pixels of empty footer space.
+
+Local browser checks covered eight PNG downloads, the mobile controls, switching out of reference view, a different airline and the unpaired export controls. After integration with the shared airline logo helper, 185 pricing and localization tests passed. Web build, type checking, targeted lint and inventory checks also passed locally. No API, schema, pricing or production changes.
+
+## Shared pricing across departure dates (PC-A, 2026-12-16)
+
+Pricing management accepts groups of equal-duration round trips. Each date keeps its own charter offers, inventory and published version. Common whole-stay or registered combined tariffs are checked at creation, draft save and publication. A shared save key and one transaction protect group publication. Posters group the Persian dates by month and year. Sales binds each contract to the chosen departure’s flights, publication and hotel nights, including overnight outbound flights. Single-date tours keep the existing flow.
+
+Apply additive migration 20261216160000_departure_price_groups before the API, then ship Web with its generator assets. No historical backfill is required.
+
+## Package poster column formatting (PC-A, 2026-12-16)
+
+The package preview now supports column selection by cell or menu, with font, size, weight, italic, underline, color, alignment and reset. The same toolbar formats repeated hotel fields in tourism banners and editable gallery layouts. Changes are per template for the current editing session. Exports keep the typography and omit the selection marker. Unchanged prices no longer pass through the inline text parser on blur.
+
+Jahan service lists use larger, balanced lines within the artwork. Local browser checks covered paired Penang PNG downloads with 18 hotel combinations, hotel card formatting, the winter workbook, independent price styling and a narrow viewport. Pricing (174 tests), English coverage (3 tests) and both inventory checks passed. No pricing, API, database or production changes.
+
+## Reservation room totals (PC-A, 2026-12-16)
+
+Hotel quotations and room purchases support nightly rates with an editable night count or a full-stay total per room. Each hotel keeps one currency. The total mode omits ratios, counts nights for display only, and keeps transfer amounts separate. Browser sheets and PDFs include mixed hotel modes. Booking dates and previously saved quotations are unchanged. Ship the API before the Web client so existing JSON readers accept the new fields.
+
+Local checks passed for 6 contract tests, 36 API tests, 830 Web tests (5 skipped), targeted reruns, Web and API type checking and scoped lint. No schema or dependency changes. No deployment.
+
+## Contract profit comparison (PC-D, 2026-12-16)
+
+Finance request details now show the initial and actual profit, margin on positive net sales and signed variance per currency. The optional comparison in SalesContractProfitV1 uses the contract's net sales after discounts for both views. The initial estimate uses the linked published room and transfer cost, ticket revisions and branch insurance tariff at confirmation (creation for an unconfirmed contract). It is reconstructed on read using the contract's current components and service selections. No later invoice substitutes for a missing quote. Standalone hotels without a publication, flights without an original purchase cost and other unpriced services can leave the estimate unavailable. Actual profit still requires complete recorded costs. No FX conversion, no new journal entries and no changes to the Sales list forecast.
+
+Local checks passed for 62 API tests, 45 UI tests, 1,192 independent Decimal comparisons, targeted lint, type checks, API and web builds and synthetic desktop/mobile previews. No migration or deployment.
+
+
+PC-A SINGLE-HOTEL-PRICE-DELTA-1216: Reuse the compact combined hotel price difference in single-hotel rate rows, using comparable per-person amounts in the purchase currency.
+
+## Finance inbox broker ledger (PC-D, 2026-12-16)
+
+## COMBINED-COMPANIONS-1216
+Combined hotel sale catalog supports a no-bed child alongside a bed child and adds the frozen package infant fare. Each generated composition preserves all hotel stays and currencies. Tests cover grouped selector transitions, immutable totals and authoritative contract validation.
+
+BROKER-LEDGER-LAYOUT-1216 separates broker lookup, selection and transfer filtering. The read-only panel groups balances by currency, retains receipt and source links and uses a desktop table or narrow-screen cards. Empty results hide the table header and single pages hide the pager. No API, data, dependency or migration changes.
+Verified 19 tests across five suites, targeted ESLint and Prettier, web typecheck after rebuilding stale local contracts and Next.js webpack build. Local browser checks used synthetic data for filtering, paging, reset, selection, balances, empty and denied states, including 960px panel and 375px viewport. No production rollout.
+
+## Published combined hotel rates (PC-A, 2026-12-15)
+
+Published combined hotel rates now appear in an occupancy table grouped by uploaded hotel combination. Scope is limited to the Sales pricing preview.
 
 ## HOTEL-PACKAGE-TYPE-PREVIEW-1215 / PC-C
 
@@ -146,6 +208,10 @@ The flight capacity workspace offers viewing, edits, capacity holds and activati
 ## Departure deletion in package pricing (PC-A, 2026-12-15)
 
 Tour managers can remove a selected departure through the existing versioned confirmation flow in package pricing.
+
+## SALES-REGISTERED-COMBINATIONS-1215 / PC-A
+
+Combined tour pricing now uses registered hotel packs from Reservations. Sales shows guidance when no pack matches and no longer offers manual composition. All 18 focused tests passed. No migration or deployment.
 
 ## COMBINED-EXTRA-LAST-1215 / PC-A
 
@@ -11585,3 +11651,27 @@ Sales flight pricing reads optional FLIGHT_PRICING_HIDDEN_OFFER_IDS from the web
 ## CONTRACT-VISA-COUNT-1214 / PC-A
 
 New Visa contracts store an applicant count as contract information, defaulting to the party size without per-passenger allocation or reservation action.
+
+PC-C HOTEL-PACKAGE-COPY-FEEDBACK-1215: User-requested hotel-rate terminology, uppercase hotel display and local, atomic combination-add feedback with the current draft count. 174 hotel-rate and translation tests and scoped ESLint passed. Repeated-add and remove feedback covered. Full build and exact-head CI gate the owner-authorized merge and ERP publication.
+
+- MALAYSIA-BANNER-1215: Both Penang poster downloads fit multiline services, show the selected airline mark and use the registered rating of each hotel. Verified both PNG downloads with 18 pairs.
+
+## Combined package hotel search (PC-A, 2026-12-16)
+
+The new sales contract picker filters published combined packages by any hotel name in the itinerary and preserves the current selection while filtering.
+
+PC-A PUBLISHED-COMPOSITE-CONTRACT-1216: Allow package-validated additional hotel stays through Sales creation and amendment. Reject unlisted additional stays in single-hotel published quotes. User authorizes develop merge.
+
+PC-A COMBINED-HOTEL-PRICE-DELTA-1216: Show the net amount and percentage difference between purchase and sale in the existing combined hotel fare rows. User authorizes develop merge.
+
+## Sales contract print details (PC-A, 2026-12-16)
+
+The Sales review and contract document show visa applicant counts on the services line, resolve hotel details per stay, use published rates for named passengers, and show recorded contract-level package commission in the financial summary.
+
+## Contract hotel date alignment (PC-A, 2026-12-16)
+
+Hotel check-in and checkout are centered in the shared Sales contract preview and PDF, including the hotel sections and passenger service rows.
+
+## Kuala Lumpur–Penang poster polish (PC-A, 2026-12-16)
+
+The Jahan Bastan PNG prints the two hotel names on separate, consistently sized lines and places the date and time together for each flight. The Niayesh Seir poster wraps hotel names by word. Both retain the artwork's Iran Airtour mark when the selected carrier matches.

@@ -1,6 +1,7 @@
 import { reservationTransferCounts } from './reservation-transfer-counts';
 import {
   hotelNights,
+  hotelRoomLineTotal,
   hotelTransferChargeableCount,
   reservationServicePurchaseTotal,
   moneyUnits,
@@ -89,14 +90,11 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
     } catch {
       /* Never guess invalid stay length. */
     }
+    const isTotal = quotation.rooms[0]?.mode === 'TOTAL';
     const rows = quotation.rooms.map((price) => {
       let amount = '-';
       try {
-        amount = reservationServicePurchaseTotal(
-          price.baseAmount,
-          price.factor,
-          nights,
-        );
+        amount = hotelRoomLineTotal(price, nights);
         addTotal(amount, quotation.currencyCode);
       } catch {
         totals.set(quotation.currencyCode, null);
@@ -106,9 +104,13 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
         String(price.roomOrdinal),
         settings.rooms?.find((room) => room.ordinal === price.roomOrdinal)
           ?.roomTypeNameSnapshot ?? '-',
-        price.baseAmount + ' ' + quotation.currencyCode,
-        price.factor,
-        String(nights || '-'),
+        ...(isTotal
+          ? []
+          : [
+              price.baseAmount + ' ' + quotation.currencyCode,
+              price.factor ?? '-',
+            ]),
+        String((price.nights ?? nights) || '-'),
         amount + ' ' + quotation.currencyCode,
       ];
     });
@@ -136,18 +138,29 @@ export function supplierPriceTableData(intake: ReservationFormIntake) {
         totals.set(trf.currencyCode, null);
       /* Unavailable quote. */
     }
-    if (intake.supplierDocumentKind !== 'HOTEL')
+    if (intake.supplierDocumentKind !== 'HOTEL' && (!isTotal || trf)) {
+      const transferRate = trf ? trf.amount + ' ' + trf.currencyCode : '-';
       rows.push([
         settings.hotelTransferRoundTrip ? 'TRANSFER ROUND TRIP' : 'TRANSFER',
         'ARRIVAL: ' +
           transferCounts.outbound +
           ' / DEPARTURE: ' +
-          transferCounts.returning,
-        trf ? trf.amount + ' ' + trf.currencyCode : '-',
-        String(count),
+          transferCounts.returning +
+          (isTotal ? ' · ' + transferRate + ' × ' + count : ''),
+        ...(isTotal ? [] : [transferRate, String(count)]),
         '-',
         trf ? total + ' ' + trf.currencyCode : '-',
       ]);
+    }
+    if (isTotal)
+      return {
+        headers:
+          trf && intake.supplierDocumentKind !== 'HOTEL'
+            ? ['ROOM', 'ROOM TYPE / SERVICE', 'NIGHTS', 'STAY / SERVICE TOTAL']
+            : ['ROOM', 'ROOM TYPE', 'NIGHTS', 'ROOM TOTAL'],
+        values: rows[0] ?? [],
+        rows: [...rows, ...totalRows(4)],
+      };
     return {
       headers: [
         'ROOM',
@@ -264,25 +277,51 @@ export function normalizeSupplierFormPrices(
 
 /** Room defaults alone must not erase an existing legacy quotation. */
 export function normalizeSupplierDraftPrices(
-  draft: Pick<VoucherSettingsV1, 'hotelRoomPrices' | 'supplierFormPrices'>,
+  draft: Pick<
+    VoucherSettingsV1,
+    | 'hotelRoomPrices'
+    | 'supplierFormPrices'
+    | 'hotelTransferSeparate'
+    | 'hotelTransferSplit'
+  >,
   currencies: Parameters<typeof normalizeSupplierFormPrices>[1],
 ) {
+  if (!draft.hotelRoomPrices)
+    return normalizeSupplierFormPrices(draft.supplierFormPrices, currencies);
+  const transfer = draft.supplierFormPrices?.transferPp;
+  // Selecting the hotel currency also preselects it in the optional transfer field.
+  const inheritedOnly =
+    transfer &&
+    !transfer.amount.trim() &&
+    transfer.currencyCode === draft.hotelRoomPrices.currencyCode &&
+    !draft.hotelTransferSeparate &&
+    !draft.hotelTransferSplit;
   return normalizeSupplierFormPrices(
-    draft.hotelRoomPrices
-      ? draft.supplierFormPrices?.transferPp
-        ? { transferPp: draft.supplierFormPrices.transferPp }
-        : {}
-      : draft.supplierFormPrices,
+    transfer && !inheritedOnly ? { transferPp: transfer } : {},
     currencies,
   );
 }
 
-/** Price-table save preserves saved identity, passenger and document fields. */
+/** Only save the quotation and its selected broker, leaving unrelated edits alone. */
 export function supplierPriceDraft(
   saved: VoucherSettingsV1,
   draft: VoucherSettingsV1,
 ): VoucherSettingsV1 {
   const result = { ...saved };
+  if (
+    draft.brokerId &&
+    draft.brokerId !== saved.brokerId &&
+    draft.text.broker.trim()
+  ) {
+    result.brokerId = draft.brokerId;
+    result.text = {
+      ...saved.text,
+      broker: draft.text.broker,
+      leaderName: '',
+      leaderPhone: '',
+    };
+    delete result.leaderId;
+  }
   for (const key of [
     'hotelRoomPrices',
     'hotelPurchasePrices',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDisplayLanguage } from '@/i18n/locale-context';
 
 import { packagePricingApi } from '../api/client';
@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-events-1215';
+  '/package-generator/index.html?v=rubi-periods-1216';
 
 export function SourcePackageGenerator({
   importData,
@@ -25,11 +25,30 @@ export function SourcePackageGenerator({
   const frame = useRef<HTMLIFrameElement>(null);
   const airline = importData?.airline;
   const sourceId = importData?.sourceId;
+  const hotelIds = useMemo(
+    () =>
+      [
+        ...new Set(
+          importData?.groups.flatMap((group) =>
+            group.hotels.flatMap((hotel) =>
+              'hotelId' in hotel && typeof hotel.hotelId === 'string'
+                ? [hotel.hotelId]
+                : [],
+            ),
+          ),
+        ),
+      ]
+        .sort()
+        .join(','),
+    [importData],
+  );
   const [posterReferences, setPosterReferences] = useState<{
     sourceId: string;
     airline: string | undefined;
     logo: string | undefined;
     rates: Record<string, string>;
+    hotelIds: string;
+    ratings: Record<string, number>;
   }>();
   useEffect(() => {
     if (!sourceId) return;
@@ -61,20 +80,64 @@ export function SourcePackageGenerator({
     const rates = session
       .then(packagePricingApi.tourBuyRates)
       .catch(() => ({}));
-    void Promise.all([logo, rates]).then(([logo, rates]) => {
-      if (active) setPosterReferences({ sourceId, airline, logo, rates });
+    const ratings = session
+      .then(async () =>
+        Object.fromEntries(
+          await Promise.all(
+            base && hotelIds
+              ? hotelIds.split(',').map(async (id) => {
+                  try {
+                    const response = await fetch(
+                      `${base}/master-data/selections/sales/hotels/${encodeURIComponent(id)}`,
+                      {
+                        credentials: 'include',
+                        cache: 'no-store',
+                        signal: AbortSignal.timeout(8_000),
+                      },
+                    );
+                    const rating = response.ok
+                      ? Number(
+                          (await response.json()).data?.attributes?.starRating,
+                        )
+                      : undefined;
+                    return rating !== undefined &&
+                      Number.isInteger(rating) &&
+                      rating >= 1 &&
+                      rating <= 5
+                      ? [[id, rating] as const]
+                      : [];
+                  } catch {
+                    return [];
+                  }
+                })
+              : [],
+          ).then((items) => items.flat()),
+        ),
+      )
+      .catch(() => ({}) as Record<string, number>);
+    void Promise.all([logo, rates, ratings]).then(([logo, rates, ratings]) => {
+      if (active)
+        setPosterReferences({
+          sourceId,
+          airline,
+          logo,
+          rates,
+          hotelIds,
+          ratings,
+        });
     });
     return () => {
       active = false;
     };
-  }, [airline, sourceId]);
+  }, [airline, sourceId, hotelIds]);
   useEffect(() => {
     const send = () => {
       if (
         importData &&
         posterReferences &&
         posterReferences.sourceId === sourceId &&
-        posterReferences.airline === airline
+        posterReferences.airline === airline &&
+        posterReferences.hotelIds === hotelIds
       )
         frame.current?.contentWindow?.postMessage(
           {
@@ -84,7 +147,16 @@ export function SourcePackageGenerator({
               groups: sortPosterHotels<(typeof importData.groups)[number]>(
                 importData.groups,
                 posterReferences.rates,
-              ),
+              ).map((group) => ({
+                ...group,
+                hotels: group.hotels.map((hotel) => {
+                  const rating =
+                    'hotelId' in hotel && typeof hotel.hotelId === 'string'
+                      ? posterReferences.ratings[hotel.hotelId]
+                      : undefined;
+                  return rating ? { ...hotel, stars: `${rating}*` } : hotel;
+                }),
+              })),
               airlineLogo: posterReferences.logo,
             },
           },
@@ -102,7 +174,7 @@ export function SourcePackageGenerator({
     window.addEventListener('message', ready);
     if (loaded) send();
     return () => window.removeEventListener('message', ready);
-  }, [importData, loaded, airline, sourceId, posterReferences]);
+  }, [importData, loaded, airline, sourceId, hotelIds, posterReferences]);
   useEffect(() => {
     if (loaded)
       frame.current?.contentWindow?.postMessage(

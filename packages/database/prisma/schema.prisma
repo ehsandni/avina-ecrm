@@ -4558,6 +4558,9 @@ model TourPackage {
 }
 
 model TourDeparture {
+  priceGroupId       String?                             @db.Uuid
+  priceGroup         TourDeparture?                      @relation("DeparturePriceGroup", fields: [priceGroupId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  pricePeriods       TourDeparture[]                     @relation("DeparturePriceGroup")
   excelPriceVersions PackagePricingCharterExcelVersion[]
   isDeleted          Boolean                             @default(false)
   lifecycleRevisions TourDepartureLifecycleRevision[]
@@ -4584,6 +4587,7 @@ model TourDeparture {
   returnOffer        TicketPublishedOffer?               @relation("TourReturn", fields: [returnOfferId], references: [id], onDelete: Restrict)
 
   @@unique([createdByUserId, createKey])
+  @@index([priceGroupId])
   @@index([branchId, startsOn])
   @@index([packageId])
 }
@@ -5976,6 +5980,7 @@ model ReservationHotelRoomRate {
 }
 
 model PackagePricingTourDraft {
+  priceSetKey                 String?                               @db.Uuid
   combinationSources          PackagePricingTourCombinationSource[]
   hotelCombinations           Json?
   rialConversion              Json?

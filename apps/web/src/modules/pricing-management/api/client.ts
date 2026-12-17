@@ -22,6 +22,7 @@ import type {
   PackageTourPublicationV1,
   PackageTourPublishV1,
   TourDepartureV1,
+  TourDepartureInputV1,
 } from '@nora/contracts';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import { getPublicApiBaseUrl } from '@/lib/environment';
@@ -234,6 +235,21 @@ export const packagePricingApi = {
     activeSession: LoginResponse,
   ): Promise<PackagePageV1> =>
     request(`/packages?${queryString(query)}`, activeSession),
+  createPeriods: (
+    periods: TourDepartureInputV1[],
+    branch: string,
+    key: string,
+    activeSession: LoginResponse,
+  ) =>
+    request<{ data: TourDepartureV1 }>(
+      '/tour-departures/periods',
+      activeSession,
+      {
+        method: 'POST',
+        headers: { 'x-branch-id': branch, 'idempotency-key': key },
+        body: JSON.stringify(periods),
+      },
+    ),
   tours: (
     activeSession: LoginResponse,
   ): Promise<{ version: 1; data: readonly TourDepartureV1[] }> =>

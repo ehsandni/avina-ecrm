@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { isOptionalOperationReason } from '@nora/contracts';
 import { validateVoucherSettings } from './voucher-settings';
 import { validateTicketFlightNumbers } from '@nora/contracts';
@@ -263,8 +264,10 @@ export function transitionTravelWorkflow(
         current.supplierFormSettings?.hotelRoomPrices &&
         current.supplierFormSettings.brokerId ===
           next.supplierFormSettings.brokerId &&
-        JSON.stringify(current.supplierFormSettings.rooms) ===
-          JSON.stringify(next.supplierFormSettings.rooms)
+        isDeepStrictEqual(
+          current.supplierFormSettings.rooms,
+          next.supplierFormSettings.rooms,
+        )
       )
         next.supplierFormSettings.hotelRoomPrices = structuredClone(
           current.supplierFormSettings.hotelRoomPrices,

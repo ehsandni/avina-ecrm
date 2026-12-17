@@ -253,18 +253,7 @@ export function TravelWorkflowForm({
         >
           اصلاح
         </Button>
-        <SupplierDocument
-          downloadLabel="دانلود"
-          intake={{
-            ...intake,
-            workflow: {
-              ...state,
-              ...(state.sentSupplierFormSettings
-                ? { supplierFormSettings: state.sentSupplierFormSettings }
-                : {}),
-            },
-          }}
-        />
+        <SupplierDocument downloadLabel="دانلود" intake={intake} />
       </div>
     );
   return (

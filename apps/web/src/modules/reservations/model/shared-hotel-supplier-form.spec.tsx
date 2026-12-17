@@ -315,3 +315,25 @@ it.runIf(process.env.SHARED_SUPPLIER_PDF_SMOKE === '1')(
   },
   180_000,
 );
+
+it('keeps the price grid aligned for mixed and total-only multi-hotel forms', () => {
+  const { intake, refs } = fixture();
+  const stays = reservationHotelStays(intake.snapshot);
+  for (const [index, stay] of stays.entries()) {
+    const settings = intake.workflow.hotelSupplierForms![stay.key]!.settings!;
+    settings.hotelRoomPrices = {
+      currencyCode: index ? 'USD' : 'EUR',
+      rooms: [{ roomOrdinal: 1, baseAmount: '40', mode: 'TOTAL', nights: 8 }],
+    };
+    const table = sharedHotelSupplierTables(
+      hotelFormScope(intake, stays[0]!.key),
+      refs,
+    )[2]!;
+    expect(table.headers).toHaveLength(index ? 5 : 7);
+    expect(table.rows.every((row) => row.length === table.headers.length)).toBe(
+      true,
+    );
+    expect(table.rows[0]!.slice(-2)).toEqual(['8', '40 EUR']);
+    expect(table.widths.reduce((sum, n) => sum + n, 0)).toBe(100);
+  }
+});

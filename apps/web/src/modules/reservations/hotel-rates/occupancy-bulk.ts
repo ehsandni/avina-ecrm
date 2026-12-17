@@ -159,7 +159,7 @@ export function planOccupancyBatch(rows: readonly ImportedOccupancy[]) {
   for (const row of resolved.rows) {
     if (!['EUR', 'USD', 'IRR'].includes(row.currencyCode))
       throw Error(
-        `ارز ${row.currencyCode} فعلاً برای ثبت بسته پشتیبانی نمی‌شود.`,
+        `ارز ${row.currencyCode} فعلاً برای ثبت پکیج پشتیبانی نمی‌شود.`,
       );
     if (!row.hotel.trim() || !row.room.trim())
       throw Error('نام هتل یا اتاق خالی است.');
@@ -420,11 +420,11 @@ export function buildBulkPacks(
       (pack.rows.length > 500 ||
         new TextEncoder().encode(JSON.stringify(pack)).byteLength > 1900000)
     )
-      throw Error('حجم ستون از سقف ثبت یک بسته بیشتر است.');
+      throw Error('حجم ستون از سقف ثبت یک پکیج بیشتر است.');
     if (pack.rows.length) packs.push(pack);
   }
   if (packs.length > 5000)
-    throw Error('تعداد بسته‌ها بیش از سقف نمایش است؛ فایل را تفکیک کنید.');
+    throw Error('تعداد پکیج‌ها بیش از سقف نمایش است؛ فایل را تفکیک کنید.');
   return packs;
 }
 

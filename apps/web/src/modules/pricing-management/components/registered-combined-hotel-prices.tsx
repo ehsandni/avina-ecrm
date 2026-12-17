@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { HotelPriceDifference } from './hotel-price-difference';
 
 const compositionLabels: Record<HotelStayPriceKind, string> = {
   DBL: 'دو تخته',
@@ -296,6 +297,15 @@ export function RegisteredCombinedHotelPrices({
               <tbody>
                 {group.map((rate) => {
                   const definition = selected.get(rate.id);
+                  const sale =
+                    definition?.sales?.[0]?.amount ??
+                    unselected.find(
+                      (item) =>
+                        item.id === rate.id &&
+                        item.registeredRate?.version ===
+                          batch.registeredHotelRates!.version,
+                    )?.sales?.[0]?.amount ??
+                    rate.total;
                   const title = rate.kind
                     ? compositionLabels[rate.kind]
                     : 'جمع این ترکیب';
@@ -332,25 +342,23 @@ export function RegisteredCombinedHotelPrices({
                           )}
                       </th>
                       <td className="whitespace-nowrap px-3 py-2">
-                        <bdi dir="ltr">
-                          {currencySymbol(rate.currencyCode)} {rate.total}
-                        </bdi>
+                        <div className="flex items-center">
+                          <bdi dir="ltr" className="shrink-0">
+                            {currencySymbol(rate.currencyCode)} {rate.total}
+                          </bdi>
+                          <HotelPriceDifference
+                            purchase={rate.total}
+                            sale={sale}
+                            currency={rate.currencyCode}
+                          />
+                        </div>
                       </td>
                       <td className="min-w-40 px-3 py-2">
                         <div className="flex items-center gap-2">
                           <MoneyInput
                             aria-label={'فروش ' + label}
                             maxWholeDigits={15}
-                            value={
-                              definition?.sales?.[0]?.amount ??
-                              unselected.find(
-                                (item) =>
-                                  item.id === rate.id &&
-                                  item.registeredRate?.version ===
-                                    batch.registeredHotelRates!.version,
-                              )?.sales?.[0]?.amount ??
-                              rate.total
-                            }
+                            value={sale}
                             disabled={!definition || !currentVersion}
                             onValueChange={(sale) =>
                               onChange(
