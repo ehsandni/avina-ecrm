@@ -114,6 +114,12 @@ export async function dailyCommand(
   if (action === 'daily-policy' || action === 'daily-rule') {
     requireGrant('finance.account.manage');
     requireGrant('finance.journal.approve');
+    if (action === 'daily-policy' && p.enabled === true) {
+      if (!book.allowsPosting) v.rule('ثبت سند در این دفتر مجاز نیست.');
+      requireGrant('finance.read');
+      requireGrant('finance.journal.create');
+      if (p.automatic === true) requireGrant('finance.journal.post');
+    }
     return action === 'daily-policy'
       ? configure(tx, book, actor, p, expected)
       : publishRule(tx, book, p, actor.userId, expected);

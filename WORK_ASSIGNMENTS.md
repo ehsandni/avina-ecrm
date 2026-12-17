@@ -6,6 +6,10 @@ Reserve shared hotel purchase table, quotation formatting and preview/PDF tests 
 
 Update headings for mixed room and transfer rows in supplier quotation preview and PDF. Scope covers the shared presentation model and regression tests. User requests merge into develop.
 
+## FIN-AUTO-POST-1217 / PC-D
+
+Completed on codex/pc-d-finance-auto-post-1217. Finance daily scheduler, activation grants, gateway evidence checks and isolated regression suite. Sales supplies additional internal payment fields to Finance without changing the public API. Added read-only recovery assessment. No new migration, dependency, rule, production configuration or historical replay.
+
 ## LINKED-TOUR-TICKET-SYNC-1215 / PC-A
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.

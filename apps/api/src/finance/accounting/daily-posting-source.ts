@@ -162,6 +162,22 @@ export async function captureEventPosting(
     (scope || verifiedGateway)
       ? await salesReceiptPostingOwner(tx, event.recordId, event.branchId)
       : null;
+  if (
+    verifiedGateway &&
+    event.kind === 'CUSTOMER_RECEIPT' &&
+    (!receipt ||
+      receipt.method !== 'ONLINE_GATEWAY' ||
+      receipt.status !== 'FINANCE_CONFIRMED' ||
+      !receipt.financeConfirmedAt ||
+      receipt.contractId !== event.requestId ||
+      !receipt.amount.eq(event.amount) ||
+      receipt.currencyCode !== event.currency ||
+      !receipt.financeReceiptAccountId ||
+      receipt.financeReceiptAccountId !== event.settlementAccountId)
+  )
+    throw new ConflictException(
+      'اطلاعات رویداد با دریافت قطعی درگاه مطابقت ندارد.',
+    );
   const routed = companyKinds.includes(event.kind);
   if (scope?.isAggregate)
     throw new ConflictException('دفتر مرکزی فقط برای مشاهده است.');
@@ -172,7 +188,8 @@ export async function captureEventPosting(
       (verifiedGateway &&
         receipt?.method === 'ONLINE_GATEWAY' &&
         receipt.financeConfirmedAt &&
-        receipt.contract.legalEntityId))
+        receipt.contract.legalEntityId &&
+        receipt.contract.legalEntity?.isActive))
   ) {
     const owner = await eventBook(tx, event.id);
     if (!owner) return;
@@ -200,7 +217,10 @@ export async function captureEventPosting(
         },
         take: 2,
       });
-      if (periods.length === 1) {
+      if (
+        periods.length === 1 &&
+        (!event.fiscalPeriodId || event.fiscalPeriodId === periods[0]!.id)
+      ) {
         bookId = selected.bookId;
         periodId = periods[0]!.id;
       }
@@ -373,7 +393,11 @@ export async function captureReviewedPosting(
     orderBy: { createdAt: 'desc' },
     select: { id: true, dailyReservation: true },
   });
-  if (old?.dailyReservation && old.dailyReservation.bookId !== input.bookId)
+  if (
+    old?.dailyReservation &&
+    (old.dailyReservation.bookId !== input.bookId ||
+      old.dailyReservation.identity !== identity)
+  )
     throw new ConflictException('دفتر رویداد با دفتر تصمیم مالی متفاوت است.');
   if (
     old &&
