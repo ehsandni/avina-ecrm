@@ -1,3 +1,8 @@
+## CONTRACT-CUSTOMER-UX-1217 / PC-C — LOCAL OWNER REVIEW
+
+Base origin/develop e4bb00e64. User assigns the contract customer labels, explicit stable customer search action, non-displacing no-match notification with a ten-second close countdown, and union of existing acquaintance sources without duplicate SMS. Reserve SalesPeopleSheet, SalesPersonSearch, their scoped styles/tests, the Sales acquaintance directory adapter, required reference-source seed/adapter if necessary, additive English overrides, and own status notes. Read Call Center source labels without changing its approved UI. Local authenticated preview only. Preserve existing source IDs, permissions and concurrent work. No dependency, schema, production deployment or real customer writes.
+Local implementation and authenticated desktop/mobile acceptance completed. Full demo access and Nora direct guidance verified. Scoped lint, Web typecheck, API build, Web production build and 25 targeted tests passed. No release. See docs/tasks/CONTRACT-CUSTOMER-UX-1217.md.
+
 ## RESERVATION-PRICE-TABLE-1217 / PC-A
 
 Reserve shared hotel purchase table, quotation formatting and preview/PDF tests on codex/pc-a-reservation-price-table-1217. Develop merge requested. No migration.

@@ -7857,5 +7857,16 @@
   "چندبازه‌ای": "Multiple dates",
   "رفت ·": "Outbound ·",
   "نرخ مشترک هتل و پرواز": "Shared hotel and flight rates",
-  "نوبت چندبازه‌ای ·": "Multi-date departure ·"
+  "نوبت چندبازه‌ای ·": "Multi-date departure ·",
+  "نام و نام خانوادگی مشتری": "Customer full name",
+  "شماره تلفن مشتری": "Customer phone number",
+  "نام و نام خانوادگی": "Full name",
+  "جست‌وجو در مشتریان ثبت‌شده": "Search registered customers",
+  "مشتریان ثبت‌شده": "Registered customers",
+  "بستن جست‌وجو": "Close search",
+  "در حال جست‌وجوی مشتری…": "Searching customers…",
+  "اعلان جست‌وجوی مشتری": "Customer search notification",
+  "مشتری پیدا نشد": "Customer not found",
+  "مشتری‌ای با این نام ثبت نشده است. نام را بررسی کنید یا مشخصات مشتری جدید را در فرم وارد کنید.": "No customer is registered with this name. Check the name or enter the new customer’s details in the form.",
+  "بستن اعلان": "Dismiss notification"
 }

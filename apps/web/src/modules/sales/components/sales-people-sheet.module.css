@@ -95,3 +95,35 @@
     padding: 1rem;
   }
 }
+
+.customerSearch {
+  position: relative;
+  min-width: 0;
+  align-self: start;
+}
+.customerSearchControl {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.customerSearchControl input {
+  flex: 1;
+  min-width: 0;
+}
+.customerSearchButton {
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  gap: 0.375rem;
+  padding-inline: 0.625rem;
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+}
+.customerSearchResults {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-start: 0;
+  width: min(24rem, calc(100vw - 4rem));
+  min-width: 100%;
+  z-index: 35;
+}

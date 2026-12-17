@@ -1,3 +1,19 @@
+## Contract customer search preview (PC-C, 2026-12-17)
+
+Latest develop e4bb00e64 runs in the isolated local preview on port 3277. The
+customer labels and explicit search action are updated. Results no longer occupy
+input-grid cells. Successful empty searches use a ten-second dismissible notice
+with a circular countdown below the header beside the sidebar. Call Center source
+choices are added through the Master Data owner API, retaining IDs and avoiding a
+duplicate SMS entry. Scope, acceptance and runtime details are recorded in
+[CONTRACT-CUSTOMER-UX-1217](tasks/CONTRACT-CUSTOMER-UX-1217.md).
+
+The user-requested local demo has all 369 permissions. Browser login, Nora's direct
+contract guide and its two links, twelve source choices, fixed search geometry,
+ten-second dismissal, close control and mobile overflow checks passed. Scoped
+lint, Web typecheck, API build and 25 targeted tests passed. Web production build
+is completing. This unit is for local owner review; no production release.
+
 ## Shared hotel reservation quotation (PC-A, 2026-12-17)
 
 Preview and supplier PDF now distinguish the service from the room number, and the room factor from transfer quantity. Subtotals remain per hotel and currency. No pricing, persistence or migration changes. Tested with nightly and whole-stay rates plus both transfer modes.
