@@ -1,3 +1,4 @@
+import { companyKinds, eventBook } from './event-book';
 import type { Prisma } from '@nora/database';
 import { randomUUID } from 'node:crypto';
 import { voidedSalesReceiptEvent } from '../../sales/sales-receipt-void.public';
@@ -183,6 +184,12 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
             );
             continue;
           }
+          const routed = companyKinds.includes(event.kind);
+          const owner = routed
+            ? await eventBook(this.database.client, event.id)
+            : null;
+          if (routed && !owner)
+            throw new Error('دفتر یکتای فعال شرکت صاحب رویداد پیدا نشد.');
           const candidates =
             await this.database.client.accountingConfiguration.findMany({
               where: {
@@ -190,7 +197,7 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
                 active: true,
                 book: {
                   ...(period ? { id: period.bookId } : {}),
-                  branchId: event.branchId,
+                  ...(owner ? { id: owner } : { branchId: event.branchId }),
                   active: true,
                   allowsPosting: true,
                 },
