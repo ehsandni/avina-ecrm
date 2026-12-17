@@ -600,6 +600,7 @@ it('keeps six regular passengers on one supplier form page', () => {
     '',
   );
   expect(html.match(/<article class="page"/g)).toHaveLength(1);
+  expect(html).toContain('<span>CONTRACT NO.</span><b dir="auto">QA</b>');
   expect(html).toContain('06</td>');
   const sections = [...html.matchAll(/<div class="heading"><b>(\d+)<\/b>/g)];
   expect(sections.length).toBeGreaterThan(1);
@@ -677,6 +678,7 @@ it('keeps six selected passengers on one compact hotel voucher page', () => {
     true,
   );
   expect(html.match(/<article class="page"/g)).toHaveLength(1);
+  expect(html).toContain('<span>CONTRACT NO.</span><b dir="auto">QA</b>');
   expect(html).toContain('VOUCHER-PASSENGER-6');
   expect(html).toContain('1 / 1');
 });
