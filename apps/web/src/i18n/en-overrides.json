@@ -7908,5 +7908,19 @@
   "تور آماده انتخاب کنید یا خدمات دلخواه را با هم ترکیب کنید.": "Choose a tour package or combine the services you need.",
   "رفت‌وآمد و اقامت": "Transport and accommodation",
   "خدمات تکمیلی": "Additional services",
-  "مسیر پرواز": "Flight directions"
+  "مسیر پرواز": "Flight directions",
+  "ثبت فروش خدمات سفر": "Create a travel services sale",
+  "خلاصهٔ سفر": "Trip summary",
+  "طرف حساب": "Buyer",
+  "هنوز مشخص نشده": "Not specified yet",
+  "پس از انتخاب خدمات": "After selecting services",
+  "{count} نفر": "{count} travelers",
+  "خدمات انتخابی": "Selected services",
+  "در انتظار انتخاب تور": "Awaiting tour selection",
+  "خدمات سفر را انتخاب کنید": "Select travel services",
+  "مبالغ قرارداد": "Contract amounts",
+  "در مرحلهٔ قیمت و پرداخت تکمیل می‌شود.": "Completed in the pricing and payment step.",
+  "ویرایش مسیر و خدمات": "Edit itinerary and services",
+  "خلاصه با تغییر اطلاعات فرم به‌روز می‌شود.": "This summary updates as you edit the form.",
+  "اطلاعات این مرحله را بررسی و ادامه دهید.": "Review this step and continue."
 }

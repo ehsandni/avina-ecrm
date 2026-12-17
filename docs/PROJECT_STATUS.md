@@ -1,3 +1,9 @@
+## Contract form redesign preview (PC-C, 2026-12-17)
+
+The complete three-stage contract page has a refreshed header, revisitable completed stages, distinct working sections and a read-only trip summary. Desktop keeps the summary beside the form; mobile uses a collapsed disclosure. Visa now uses a passport-cover-style icon. The preceding customer search, service/tour restrictions and independent flight directions remain available.
+
+59 focused tests including English coverage, scoped lint and Web typecheck pass. Authenticated desktop 1610x901 and mobile 390x844 checks pass without page overflow. Production Web build passes. Base develop 2612cdc1e is merged with the earlier local preview. See [CONTRACT-FORM-DESIGN-1217](tasks/CONTRACT-FORM-DESIGN-1217.md). Preview remains on port 3277 for local owner review; no production release.
+
 ## Contract services local preview (PC-C, 2026-12-17)
 
 The contract service selector stays visible after selecting a tour departure. Its compact choices group transport/stays and extras. Tour immediately disables all ten independent choices and remains removable. Exiting a tour clears package provenance and dependent quotes while retaining buyer and passenger identity. The old Remove Tour action shares the reset.

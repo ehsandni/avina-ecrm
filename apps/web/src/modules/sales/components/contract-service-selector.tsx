@@ -6,7 +6,7 @@ import {
   CarFront,
   TrainFront,
   BusFront,
-  BookOpen,
+  BookUser,
   ShieldCheck,
   MapPinned,
   UsersRound,
@@ -28,7 +28,7 @@ const travel: readonly [SalesServiceKind, string, LucideIcon][] = [
   ['BUS', 'اتوبوس', BusFront],
 ];
 const extras = [
-  ['VISA', 'ویزا', BookOpen],
+  ['VISA', 'ویزا', BookUser],
   ['INSURANCE', 'بیمه', ShieldCheck],
   ['CITY_TOUR', 'گشت شهری', MapPinned],
   ['TOUR_GUIDE', 'راهنما', UsersRound],

@@ -1,3 +1,9 @@
+## CONTRACT-FORM-DESIGN-1217 / PC-C — LOCAL OWNER REVIEW
+
+Base develop 2612cdc1e with previous local contract previews retained. Reserve SalesContractForm layout, scoped form design styles and read-only journey summary, SalesPeopleSheet presentation hooks and scoped styles, the visa icon in the service selector, additive English labels, focused UI tests and own status notes. Research travel booking flows and redesign the complete three-stage contract page for authenticated desktop/mobile local review. Preserve all business validation, pricing, permissions, source records and the accepted service selection behavior. No dependencies, migration, production deployment or real contract submission.
+
+Implementation completed for local owner review. Authenticated desktop/mobile checks, 59 focused tests including English coverage, scoped lint, Web typecheck and production Web build pass. See docs/tasks/CONTRACT-FORM-DESIGN-1217.md.
+
 ## CONTRACT-FLIGHT-DIRECTIONS-1217 / PC-C — LOCAL PREVIEW
 
 Reserve the contract service selector direction styles for a compact, accessible local-only flight direction control. Preserve independent outbound/return selection and existing workflow.

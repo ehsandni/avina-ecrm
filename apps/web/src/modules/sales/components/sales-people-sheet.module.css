@@ -1,4 +1,9 @@
 .workspace {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  margin-block-start: 1.25rem;
   display: grid;
   gap: 1.25rem;
 }
@@ -9,12 +14,12 @@
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--surface);
-  box-shadow: 0 2px 8px #152d5010;
+  box-shadow: none;
 }
 .buyer h3 {
   padding-block-end: 0.875rem;
   border-block-end: 1px solid var(--border);
-  font-size: 1rem;
+  font-size: 0.9375rem;
 }
 .modes {
   display: flex;
@@ -56,13 +61,14 @@
 }
 .workspace :global([data-entry-table-enhanced]) {
   border-radius: 1rem;
-  box-shadow: 0 2px 8px #152d5010;
+  box-shadow: none;
 }
 .workspace :global([data-entry-table-enhanced]) thead {
   background: color-mix(in srgb, var(--primary) 7%, var(--surface));
 }
 .workspace :global([data-entry-table-enhanced]) thead th {
-  padding: 1rem 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.75rem;
   vertical-align: middle;
 }
 .workspace :global([data-entry-table-enhanced]) tbody tr {
@@ -91,7 +97,8 @@
   accent-color: var(--primary);
 }
 @media (max-width: 640px) {
-  .buyer {
+  .buyer,
+  .workspace {
     padding: 1rem;
   }
 }

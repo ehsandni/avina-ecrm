@@ -647,7 +647,12 @@ it('legacy flow keeps services and age counts but still requires complete travel
     const html = renderToStaticMarkup(<SalesContractForm />);
     expect(html).toContain('قرارداد قدیمی');
     expect(html).toContain('مسیر سفر');
-    expect(html).not.toContain('تاریخ سفر');
+    // The read-only journey summary may show a date; legacy entry still has no generic date input.
+    const entry = html.replace(
+      /<aside[\s\S]*?<\/aside>|<details[\s\S]*?<\/details>/g,
+      '',
+    );
+    expect(entry).not.toContain('تاریخ سفر');
     expect(html).not.toContain('تاریخ شروع سفر');
     expect(html).toContain('تعداد مسافران');
     expect(html).not.toContain('<table');

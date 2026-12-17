@@ -528,6 +528,7 @@ export function SalesPeopleSheet({
       ) : null}
       <section
         className={`${peopleStyles.buyer} mb-5`}
+        id="nora-contract-buyer"
         aria-label="مشخصات مشتری طرف حساب"
       >
         <h3 className="font-bold sm:col-span-2">مشتری و طرف حساب قرارداد</h3>
@@ -804,6 +805,7 @@ export function SalesPeopleSheet({
       {beforePassengers}
       <section
         className={peopleStyles.workspace}
+        id="nora-contract-passengers"
         aria-label="ورود یکجای مشتری و مسافران"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
