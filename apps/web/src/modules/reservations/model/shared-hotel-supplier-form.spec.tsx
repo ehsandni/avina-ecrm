@@ -193,10 +193,12 @@ it('consolidates room quotations with their own currencies, factors and nights i
   }
   expect(tables[2]!.rows).toContainEqual([
     2,
+    'HOTEL',
     '1',
     'SECOND SINGLE · Single',
     '40 USD',
     '2',
+    '',
     '5',
     '400 USD',
   ]);
@@ -329,11 +331,73 @@ it('keeps the price grid aligned for mixed and total-only multi-hotel forms', ()
       hotelFormScope(intake, stays[0]!.key),
       refs,
     )[2]!;
-    expect(table.headers).toHaveLength(index ? 5 : 7);
+    expect(table.headers).toHaveLength(index ? 6 : 9);
     expect(table.rows.every((row) => row.length === table.headers.length)).toBe(
       true,
     );
     expect(table.rows[0]!.slice(-2)).toEqual(['8', '40 EUR']);
     expect(table.widths.reduce((sum, n) => sum + n, 0)).toBe(100);
+  }
+});
+
+it('separates room factors from transfer quantities and subtotals in both outputs', () => {
+  const { intake, refs } = fixture();
+  const stays = reservationHotelStays(intake.snapshot);
+  for (const [index, stay] of stays.entries()) {
+    const settings = intake.workflow.hotelSupplierForms![stay.key]!.settings!;
+    settings.hotelRoomPrices = {
+      currencyCode: 'EUR',
+      rooms: [
+        index
+          ? { roomOrdinal: 1, baseAmount: '900', mode: 'TOTAL', nights: 3 }
+          : { roomOrdinal: 1, baseAmount: '2500', factor: '2', nights: 4 },
+      ],
+    };
+    settings.hotelTransferCounts = { outbound: 3, returning: 3 };
+    settings.hotelTransferRoundTrip = index === 0;
+    settings.supplierFormPrices = {
+      transferPp: { amount: index ? '450' : '25', currencyCode: 'EUR' },
+    };
+  }
+  const primary = hotelFormScope(intake, stays[0]!.key);
+  const table = sharedHotelSupplierTables(primary, refs)[2]!;
+  expect(table.headers).toEqual([
+    'HOTEL #',
+    'SERVICE',
+    'ROOM',
+    'DETAILS',
+    'UNIT PRICE',
+    'RATIO',
+    'QTY',
+    'NIGHTS',
+    'TOTAL',
+  ]);
+  expect(table.rows.map((row) => row.slice(4))).toEqual([
+    ['2500 EUR', '2', '', '4', '20000 EUR'],
+    ['25 EUR', '', '3', '', '75 EUR'],
+    ['', '', '', '', '20075 EUR'],
+    ['', '', '', '3', '900 EUR'],
+    ['450 EUR', '', '6', '', '2700 EUR'],
+    ['', '', '', '', '3600 EUR'],
+  ]);
+  expect(table.rows.map((row) => row.slice(1, 3))).toEqual([
+    ['HOTEL', '1'],
+    ['TRANSFER ROUND TRIP', ''],
+    ['SUBTOTAL', ''],
+    ['HOTEL', '1'],
+    ['TRANSFER', ''],
+    ['SUBTOTAL', ''],
+  ]);
+  for (const html of [
+    renderToStaticMarkup(
+      <ReservationFormSheet intake={primary} references={refs} logo="" />,
+    ),
+    reservationPdfHtml(primary, refs, 'data:image/png;base64,AAAA', ''),
+  ]) {
+    const grid = html.split('PURCHASE PRICES')[1]!.split('</table>')[0]!;
+    expect(grid.match(/<th[ >]/g)).toHaveLength(9);
+    expect(grid.match(/<td[ >]/g)).toHaveLength(54);
+    expect(grid).toContain('20075 EUR');
+    expect(grid).toContain('3600 EUR');
   }
 });

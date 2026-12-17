@@ -1,3 +1,7 @@
+## Shared hotel reservation quotation (PC-A, 2026-12-17)
+
+Preview and supplier PDF now distinguish the service from the room number, and the room factor from transfer quantity. Subtotals remain per hotel and currency. No pricing, persistence or migration changes. Tested with nightly and whole-stay rates plus both transfer modes.
+
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.

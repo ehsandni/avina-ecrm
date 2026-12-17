@@ -1,3 +1,7 @@
+## RESERVATION-PRICE-TABLE-1217 / PC-A
+
+Reserve shared hotel purchase table, quotation formatting and preview/PDF tests on codex/pc-a-reservation-price-table-1217. Develop merge requested. No migration.
+
 ## LINKED-TOUR-TICKET-SYNC-1215 / PC-A
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.
