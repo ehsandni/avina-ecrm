@@ -213,6 +213,7 @@
 .poster-joined .editable { flex: 0 1 auto; min-width: 0; width: auto; }
 
 .poster-paper { position: absolute; z-index: 0; pointer-events: none; }
+.poster-paper.paired-table-extension { background: #e3faff; }
 .poster-paper.kuala-top-paper { background: linear-gradient(#fdfdfd,#f2fbff); }
 .poster-paper.kuala-money-paper { background: linear-gradient(#f8fcfd,#eefcff); }
 .poster-paper.kuala-services-paper { background: linear-gradient(#fefeff,#effaff); }
