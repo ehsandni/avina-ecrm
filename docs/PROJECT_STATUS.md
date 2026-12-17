@@ -1,3 +1,7 @@
+## Shared hotel reservation quotation (PC-A, 2026-12-17)
+
+Preview and supplier PDF now distinguish the service from the room number, and the room factor from transfer quantity. Subtotals remain per hotel and currency. No pricing, persistence or migration changes. Tested with nightly and whole-stay rates plus both transfer modes.
+
 ## Supplier quotation headings (PC-A, 2026-12-17)
 
 Mixed hotel and transfer quotations use shared service and detail headings in the reservation preview and PDF. Hotel-only quotations retain their room headings.

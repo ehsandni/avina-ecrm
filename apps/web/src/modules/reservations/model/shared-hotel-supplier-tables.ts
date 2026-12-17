@@ -20,8 +20,18 @@ export function sharedHotelSupplierTables(
   const totalOnly = scopes.every(
     (scope) =>
       scope.workflow.supplierFormSettings?.hotelRoomPrices?.rooms[0]?.mode ===
-      'TOTAL',
+        'TOTAL' &&
+      !scope.workflow.supplierFormSettings?.supplierFormPrices?.transferPp,
   );
+  const priceHeaders = [
+    'HOTEL #',
+    'SERVICE',
+    'ROOM',
+    totalOnly ? 'ROOM TYPE' : 'DETAILS',
+    ...(totalOnly ? [] : ['RATE PER PERSON', 'RATIO', 'QTY']),
+    'NIGHTS',
+    'TOTAL',
+  ];
   scopes.forEach((scope, index) => {
     const data = supplierFormData(scope, refs);
     const number = index + 1;
@@ -47,54 +57,77 @@ export function sharedHotelSupplierTables(
         ]),
       );
     else rooms.push([number, '-', data.roomType, '-', '-', '-', '-']);
-    const table = supplierPriceTableData(scope);
-    if (scope.workflow.supplierFormSettings?.hotelRoomPrices) {
-      prices.push(
-        ...table.rows
-          .filter(
-            (row) =>
-              (row[0] !== 'TRANSFER' && row[0] !== 'TRANSFER ROUND TRIP') ||
-              Boolean(
-                scope.workflow.supplierFormSettings?.supplierFormPrices
-                  ?.transferPp,
-              ),
-          )
-          .map((row) => {
-            if (totalOnly || table.headers.length !== 4)
-              return [number, ...row];
-            // Mixed hotels share a single sheet. Leave nightly columns unused.
-            return [
-              number,
-              row[0]!,
-              row[1]!,
-              row[0] === 'TOTAL' ? '' : 'TOTAL',
-              '',
-              row[2]!,
-              row[3]!,
-            ];
-          }),
-      );
-    } else {
-      // Legacy column quotes are display-only; do not invent a calculated room total.
+
+    const table = supplierPriceTableData(
+      scope,
+      totalOnly ? 'default' : 'expanded',
+    );
+    const settings = scope.workflow.supplierFormSettings;
+    const transfer = settings?.supplierFormPrices?.transferPp;
+    if (!settings?.hotelRoomPrices) {
+      // Legacy quotes supply rates, not individual room amounts.
       prices.push([
         number,
-        '-',
         'HOTEL',
+        '-',
+        data.roomType,
         table.values[0] ?? '-',
         table.values[1] ?? '-',
-        '-',
+        '',
+        '',
         '-',
       ]);
-      if (scope.workflow.supplierFormSettings?.supplierFormPrices?.transferPp)
+      if (transfer && scope.supplierDocumentKind !== 'HOTEL')
         prices.push([
           number,
-          '-',
-          table.headers[2] ?? 'TRANSFER',
+          'TRANSFER',
+          '',
+          table.headers[2] ?? '-',
           table.values[2] ?? '-',
-          '-',
-          '-',
+          '',
+          '',
+          '',
           '-',
         ]);
+      return;
+    }
+    for (const row of table.rows) {
+      const [item, detail, rate, factor, nights, amount] = row;
+      if (item === 'TOTAL') {
+        prices.push([
+          number,
+          'SUBTOTAL',
+          ...Array<string>(priceHeaders.length - 3).fill(''),
+          row.at(-1)!,
+        ]);
+      } else if (totalOnly) {
+        prices.push([number, 'HOTEL', ...row]);
+      } else if (item === 'TRANSFER' || item === 'TRANSFER ROUND TRIP') {
+        if (transfer)
+          prices.push([
+            number,
+            item,
+            '',
+            detail!,
+            rate!,
+            '',
+            factor!,
+            '',
+            amount!,
+          ]);
+      } else {
+        prices.push([
+          number,
+          'HOTEL',
+          item!,
+          detail!,
+          rate!,
+          factor!,
+          '',
+          nights!,
+          amount!,
+        ]);
+      }
     }
   });
   return [
@@ -132,26 +165,12 @@ export function sharedHotelSupplierTables(
     },
     {
       code: '03P',
-      widths: totalOnly ? [10, 15, 41, 10, 24] : [9, 11, 23, 17, 10, 9, 21],
+      widths: totalOnly
+        ? [10, 15, 10, 31, 10, 24]
+        : [9, 14, 7, 21, 13, 7, 6, 8, 15],
       title: 'PURCHASE PRICES',
       note: 'Supplier quotation',
-      headers: totalOnly
-        ? [
-            'HOTEL #',
-            'ROOM / SERVICE',
-            'DETAILS',
-            'NIGHTS',
-            'STAY / SERVICE TOTAL',
-          ]
-        : [
-            'HOTEL #',
-            'ROOM / SERVICE',
-            'DETAILS',
-            'RATE PER PERSON',
-            'RATIO / PAX',
-            'NIGHTS',
-            'PROPOSED PURCHASE',
-          ],
+      headers: priceHeaders,
       rows: prices,
     },
   ];

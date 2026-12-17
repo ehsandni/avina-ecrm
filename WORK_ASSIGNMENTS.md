@@ -1,3 +1,7 @@
+## RESERVATION-PRICE-TABLE-1217 / PC-A
+
+Reserve shared hotel purchase table, quotation formatting and preview/PDF tests on codex/pc-a-reservation-price-table-1217. Develop merge requested. No migration.
+
 ## SUPPLIER-QUOTATION-HEADINGS-1217 / PC-A
 
 Update headings for mixed room and transfer rows in supplier quotation preview and PDF. Scope covers the shared presentation model and regression tests. User requests merge into develop.
