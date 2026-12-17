@@ -128,6 +128,7 @@ it.each(['NEW', 'REQUESTED', 'CONFIRMED'] as const)(
           onSaved,
           onDirty: vi.fn(),
           showDocument: true,
+          commonBroker: { id: 'selected-broker', name: 'SELECTED BROKER' },
         }),
       );
     };
@@ -158,6 +159,10 @@ it.each(['NEW', 'REQUESTED', 'CONFIRMED'] as const)(
     expect(h.request.mock.calls[0]![1]).toMatchObject({
       action: 'SUPPLIER_FORM_SETTINGS',
       expectedVersion: 6,
+      voucherSettings: {
+        brokerId: 'selected-broker',
+        text: { broker: 'SELECTED BROKER' },
+      },
     });
     expect(saved.supplierFormSettings?.supplierFormPrices?.pp?.amount).toBe(
       '123.50',

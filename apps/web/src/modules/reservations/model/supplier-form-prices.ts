@@ -308,19 +308,19 @@ export function supplierPriceDraft(
   draft: VoucherSettingsV1,
 ): VoucherSettingsV1 {
   const result = { ...saved };
-  if (
-    draft.brokerId &&
-    draft.brokerId !== saved.brokerId &&
-    draft.text.broker.trim()
-  ) {
+  if (draft.brokerId) {
     result.brokerId = draft.brokerId;
     result.text = {
       ...saved.text,
-      broker: draft.text.broker,
-      leaderName: '',
-      leaderPhone: '',
+      broker:
+        draft.text.broker.trim() ||
+        (draft.brokerId === saved.brokerId ? saved.text.broker : ''),
     };
-    delete result.leaderId;
+    if (draft.brokerId !== saved.brokerId) {
+      result.text.leaderName = '';
+      result.text.leaderPhone = '';
+      delete result.leaderId;
+    }
   }
   for (const key of [
     'hotelRoomPrices',

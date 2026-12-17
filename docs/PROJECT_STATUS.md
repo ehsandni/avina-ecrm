@@ -1,3 +1,7 @@
+## Reservation form PDF after saving the broker (PC-A, 2026-12-17)
+
+The reservation price save persists the selected supplier and prepares default branding when the form needs it. For current output, PDF and barcode readiness use the same saved supplier settings as the server. Draft edits remain available in the preview while editing. No migration or dependency changes.
+
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.

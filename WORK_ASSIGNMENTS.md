@@ -1,3 +1,7 @@
+## RESERVATION-PDF-BROKER-1217 / PC-A
+
+Reserve supplier price save, current reservation PDF readiness and focused Web regressions on codex/pc-a-reservation-pdf-broker-1217.
+
 ## LINKED-TOUR-TICKET-SYNC-1215 / PC-A
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.

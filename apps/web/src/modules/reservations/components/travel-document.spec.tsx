@@ -437,3 +437,30 @@ it.each([403, 404])(
     }
   },
 );
+
+it('enables download and displays the saved broker only after persistence', () => {
+  const settings = structuredClone(supplier);
+  settings.text.broker = 'UNSAVED BROKER';
+  const saved = structuredClone(supplier);
+  saved.text.broker = '';
+  const request = {
+    ...intake,
+    snapshot: {
+      ...intake.snapshot,
+      serviceSelections: [{ kind: 'TRANSFER' }] as never,
+    },
+    workflow: { ...intake.workflow, supplierFormSettings: saved },
+  };
+
+  const before = renderToStaticMarkup(
+    <TravelDocument intake={request} previewSettings={settings} />,
+  );
+  expect(before).toContain('disabled=""');
+  expect(before).not.toContain('UNSAVED BROKER');
+  saved.text.broker = 'PERSISTED BROKER';
+  const after = renderToStaticMarkup(
+    <TravelDocument intake={request} previewSettings={settings} />,
+  );
+  expect(after).not.toContain('disabled=""');
+  expect(after).toContain('PERSISTED BROKER');
+});

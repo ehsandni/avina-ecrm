@@ -280,3 +280,17 @@ it('prints the full stay once per room and totals the two quotes without nightly
     ['TOTAL', '', '', '1225.5 EUR'],
   ]);
 });
+
+it('restores a missing saved broker name for the same selected broker', () => {
+  const saved = defaultVoucherSettings(fixture(), {});
+  saved.brokerId = 'hotel-supplier';
+  saved.leaderId = 'same-leader';
+  saved.text.broker = '';
+  const draft = structuredClone(saved);
+  draft.text.broker = 'HOTEL SUPPLIER';
+
+  const result = supplierPriceDraft(saved, draft);
+  expect(result.brokerId).toBe(saved.brokerId);
+  expect(result.text.broker).toBe('HOTEL SUPPLIER');
+  expect(result.leaderId).toBe(saved.leaderId);
+});
