@@ -466,7 +466,7 @@ async function exportPackage(type,publish=false){
  try{
   await window.PackageEditor?.ready();await document.fonts.ready;
   const files={};
-  const outputName=template?name+'-'+brand:name;
+  const outputName=template?name+'-'+template.split('-').at(-1):name;
   Object.assign(files,await capturePackage(type,stage,outputName,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
