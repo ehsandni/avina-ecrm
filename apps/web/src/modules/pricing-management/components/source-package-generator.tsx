@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-kuala-flight-1217';
+  '/package-generator/index.html?v=rubi-jahan-pairs-1217';
 
 export function SourcePackageGenerator({
   importData,

@@ -1,6 +1,11 @@
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
+
+## Jahan Bastan combined Kuala Lumpur banners (PC-A, 2026-12-17)
+
+Singapore, Penang and Langkawi show each pair of hotel names and their ratings in itinerary order, separated by a slash. A plain table with a wider hotel column gives long pairs room to wrap. Both published and Excel prices use the paired route for Langkawi. Verified PNG downloads with 17 Singapore, 18 Penang and 18 Langkawi sample rows. No change to sale values or stored data.
+
 ## Reservation form room totals (PC-A, 2026-12-16)
 
 Current reservation previews and downloads use the saved supplier and room quotation. JSON field order changes no longer discard quotes. Changing the stay still invalidates outdated prices. Total mode shows one amount per room for the whole stay, with nights for reference and a currency subtotal. Historical sent copies remain unchanged. Verified with synthetic PDF output for six nights at 500 EUR. No migration.
