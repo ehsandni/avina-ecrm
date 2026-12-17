@@ -1,3 +1,7 @@
+## Supplier quotation headings (PC-A, 2026-12-17)
+
+Mixed hotel and transfer quotations use shared service and detail headings in the reservation preview and PDF. Hotel-only quotations retain their room headings.
+
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
