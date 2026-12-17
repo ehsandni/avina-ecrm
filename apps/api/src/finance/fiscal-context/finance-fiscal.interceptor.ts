@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   type CallHandler,
   type ExecutionContext,
   Inject,
@@ -30,12 +31,16 @@ export class FinanceFiscalInterceptor implements NestInterceptor {
     const path = request.path.startsWith(prefix + '/')
       ? request.path.slice(prefix.length)
       : request.path;
+    const ticketInbox =
+      request.method === 'GET' &&
+      /^\/procurement\/ticket-purchases\/inbox\/?$/.test(path);
     const ticketCostWrite =
       request.method === 'POST' &&
       /^\/procurement\/ticket-purchases\/(?:group-costs|[^/]+\/costs)\/?$/.test(
         path,
       );
     const finance =
+      ticketInbox ||
       ticketCostWrite ||
       path === '/finance' ||
       path.startsWith('/finance/') ||
@@ -44,6 +49,7 @@ export class FinanceFiscalInterceptor implements NestInterceptor {
     if (!request.actor || !finance || path === '/finance/fiscal-context')
       return next.handle();
     const independent =
+      ticketInbox ||
       ticketCostWrite ||
       fiscalYearIndependentRequest(
         path,
@@ -56,7 +62,9 @@ export class FinanceFiscalInterceptor implements NestInterceptor {
     // their native authorization and avoid imposing a Finance calendar on them.
     if (
       independent &&
+      !ticketInbox &&
       !ticketCostWrite &&
+      ['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
       !request.get('x-finance-company') &&
       !path.startsWith('/finance/accounting/') &&
       !path.startsWith('/finance/source-contracts/')
@@ -73,6 +81,13 @@ export class FinanceFiscalInterceptor implements NestInterceptor {
           }
         : {}),
     });
+    if (
+      scope.isAggregate &&
+      !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
+    )
+      throw new ConflictException(
+        'دفتر مرکزی فقط برای مشاهده است. شرکت صاحب عملیات را انتخاب کنید.',
+      );
     return new Observable((subscriber) =>
       this.storage.run(scope, () => {
         if (!independent) {

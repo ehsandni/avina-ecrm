@@ -1,5 +1,9 @@
 import { verifyTransferProofReplay } from '../payments/transfer-proof';
-import { ticketBookWhere, purchaseCostBook } from './ticket-book-scope';
+import {
+  ticketBookWhere,
+  purchaseCostBook,
+  companyTicketRequests,
+} from './ticket-book-scope';
 import { verifyBankPayment } from '../payments/broker-transfer';
 import { recordPurchaseGroup } from './record-purchase-group';
 import { purchaseFlightGroup, readPurchasePool } from './ticket-purchase-group';
@@ -256,6 +260,7 @@ export class FinanceTicketCostService {
           return this.costSnapshot(replay);
         }
       }
+      await companyTicketRequests(tx, [{ ...request, id: requestId }], true);
       const previous = await tx.financeTicketPurchaseCostRevision.findFirst({
         where: { requestId },
         orderBy: { version: 'desc' },
@@ -341,7 +346,10 @@ export class FinanceTicketCostService {
     data: TicketPurchaseInboxItemV1[];
     meta: { canPrice: boolean };
   }> {
-    const requests = await this.procurement.listTicketPurchaseInbox(actor);
+    const requests = await companyTicketRequests(
+      this.database.client,
+      await this.procurement.listTicketPurchaseInbox(actor),
+    );
     const states = await this.queueStates(requests.map((r) => r.id));
     const inventory = await this.tickets?.purchaseCapacityInventory(
       actor.branchIds,

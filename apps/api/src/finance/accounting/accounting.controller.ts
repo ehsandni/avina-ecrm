@@ -34,6 +34,14 @@ export class AccountingController {
   books(@Req() request: AuthenticatedRequest) {
     return this.accounting.books(request.actor);
   }
+  @Get('company-balances')
+  @Header('Cache-Control', 'private, no-store')
+  companyBalances(
+    @Req() request: AuthenticatedRequest,
+    @Query('year') year?: string,
+  ) {
+    return this.accounting.companyBalances(request.actor, year);
+  }
   @Get('journal-register')
   @Header('Cache-Control', 'private, no-store')
   journalRegister(

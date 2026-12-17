@@ -897,3 +897,7 @@ The owner requests automatic stop/hide for exhausted tickets on connected sites.
 
 ## PASSENGER-IDENTITY-PREFLIGHT-1117
 Owner requests early read-only passenger validation before website payment, and clarifies same-passenger reuse rather than permitting another person's passport. Extend the Customers public service with a minimal indexed validation contract; retain native uniqueness, site/branch authorization and NSS-PASSENGER-IDENTITY-SYNC-1115 same-national-ID synchronization. No automatic identity merge or customer creation during checks. Fail closed when ERP cannot validate; check on form submit and payment start, never timer polling.
+
+## 2026-12-17 · Company ownership of purchases and accounting
+
+The owner designates three company books. NIYAYESH_SEIR_SAHAR and GHESATI_RO use their own books. JAHAN_BASTAN also accounts for JAHAN_ACADEMIA while the contract keeps its original issuer. HQ is an operational source location only. The existing authorized ALL selection gives a read-only head-office view without an additional ledger. A shared location alone cannot establish ownership of a sale, receipt, ticket cost, reservation purchase or associated payment. Existing historical assignments are preserved. Compare posted balances separately per book and currency.

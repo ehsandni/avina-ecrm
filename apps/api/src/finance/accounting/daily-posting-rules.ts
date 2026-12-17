@@ -1,3 +1,4 @@
+import { companyKinds, requireSourceBook } from './event-book';
 import {
   accountingDetailLevels,
   accountingFinancialEventLabels,
@@ -315,9 +316,11 @@ export async function proposedLines(tx: Tx, book: Book, e: Effect) {
     const event = await tx.financeAccountingEvent.findUniqueOrThrow({
       where: { id: e.eventId },
     });
+    const routed = companyKinds.includes(event.kind);
+    if (routed) await requireSourceBook(tx, event.id, book.id);
     if (
       event.journalId ||
-      event.branchId !== book.branchId ||
+      event.branchId !== (routed ? facts.branchId : book.branchId) ||
       !event.amount.eq(e.amount) ||
       event.currency !== e.currency ||
       (!e.saleDecisionId &&
@@ -356,7 +359,8 @@ export async function proposedLines(tx: Tx, book: Book, e: Effect) {
         action: 'APPROVE',
         request: {
           contractId: e.contractId,
-          branchId: book.branchId,
+          branchId: String(facts.branchId),
+          fiscalPeriod: { bookId: book.id },
           kind: 'CONTRACT_AMENDMENT',
         },
       },
@@ -370,7 +374,8 @@ export async function proposedLines(tx: Tx, book: Book, e: Effect) {
     if (
       !decision ||
       decision.action !== 'APPROVE' ||
-      decision.request.branchId !== book.branchId ||
+      decision.request.branchId !== facts.branchId ||
+      decision.request.fiscalPeriodId !== e.periodId ||
       decision.request.status !== decision.toStatus ||
       String(decision.request.sourceVersion) !== e.sourceVersion ||
       !decision.request.amount.eq(
@@ -382,7 +387,7 @@ export async function proposedLines(tx: Tx, book: Book, e: Effect) {
       const source = await servicePurchaseReviewSource(
         tx,
         decision.request.servicePurchaseId,
-        [book.branchId],
+        [decision.request.branchId],
       );
       if (
         !source ||
@@ -397,6 +402,8 @@ export async function proposedLines(tx: Tx, book: Book, e: Effect) {
       });
       if (
         !cost ||
+        cost.branchId !== decision.request.branchId ||
+        (cost.bookId && cost.bookId !== book.id) ||
         (!e.originalId &&
           (await tx.financeTicketPurchaseCostRevision.count({
             where: { requestId: cost.requestId, version: { gt: cost.version } },

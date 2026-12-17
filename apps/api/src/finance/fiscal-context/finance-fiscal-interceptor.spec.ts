@@ -199,6 +199,24 @@ describe('Finance HTTP fiscal boundary', () => {
       { company: 'A', actorId: 'actor' },
     );
   });
+  it('rejects central-office writes including metadata and ticket pricing', async () => {
+    for (const path of [
+      '/api/finance/accounting/books',
+      '/api/procurement/ticket-purchases/group-costs',
+      '/api/finance/inbox/sale-contracts/id/decision',
+    ]) {
+      const f = fixture(
+        path,
+        'POST',
+        {},
+        { ...scope, isAggregate: true, period: null },
+      );
+      await expect(
+        f.interceptor.intercept(f.context as never, f.handler),
+      ).rejects.toThrow('دفتر مرکزی');
+      expect(f.handler.handle).not.toHaveBeenCalled();
+    }
+  });
   it('does not scope unrelated source-owner routes or the metadata endpoint', async () => {
     for (const path of [
       '/api/sales/contracts',

@@ -11678,3 +11678,11 @@ Hotel check-in and checkout are centered in the shared Sales contract preview an
 The Jahan Bastan PNG prints the two hotel names on separate, consistently sized lines and places the date and time together for each flight. The Niayesh Seir poster wraps hotel names by word. Both retain the artwork's Iran Airtour mark when the selected carrier matches.
 
 - KUALA-FLIGHT-BOX-1217: The Kuala Lumpur Niayesh poster groups the outbound and return schedule in one panel.
+
+## Company purchase books and head-office read view (PC-D, 2026-12-17)
+
+The issuing company owns contract sales, customer receipts, service purchases and payments. Academy sources use the Jahan Bastan ledger. New ticket costs keep the original assignment. For a first price, use the company branch or, for shared HQ inventory, its uniquely published site owner. Shared stock published by multiple ledger companies needs a resolved owner before pricing. Unpublished inventory is assigned by the selected company. The operational branch remains unchanged. Company and branch access, period checks, purchase and sale approvals and rule requirements still apply.
+
+Accounting / All companies / Trial balance provides a read-only account overview, by company, fiscal window, base currency and chart level. Requires aggregate, finance and journal read privileges. GET /finance/accounting/company-balances is additive. Empty periods are not zero balances. Individual companies retain the existing report paths.
+
+Apply 20261217103000_company_event_books before starting the updated API. It replaces two trigger functions and adds a shared source predicate. No record updates, retroactive replay, rule creation, journal posting, data transfer or deployment. Validate using packages/database/test/company-routing.sql on an isolated migrated PostgreSQL instance. Checked all 305 migrations and synthetic ownership assertions on PGlite. Before a live transaction verify posting configuration, account mappings, bank linkage and authorizations for both source and ledger scopes.

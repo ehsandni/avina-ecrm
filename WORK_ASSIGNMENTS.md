@@ -14548,3 +14548,7 @@ Scope: Kuala Lumpur–Penang Jahan Bastan hotel names and flight details, and Ir
 ### KUALA-FLIGHT-BOX-1217 · PC-A
 
 - Scope: Kuala Lumpur Niayesh flight schedule styling and PNG verification.
+
+## COMPANY-BOOKS-1217 / PC-D
+
+Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), Accounting (PC-B) integration for company-owned purchases, fiscal routing and authorized consolidated read view. Includes scoped API/Web, tests and status notes. Preserve source branch, permissions, approvals and history. PC-D completed migration 20261217103000_company_event_books for the two event guards and company ownership predicate. No dependency change. No server changes. Lock released after isolated migration and routing checks.
