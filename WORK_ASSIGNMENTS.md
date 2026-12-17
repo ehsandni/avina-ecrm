@@ -1,3 +1,7 @@
+## CONTRACT-RELEASE-1217 / PC-C — ACTIVE
+
+Owner authorizes push, PR2247, CI repair, merge and final develop deployment. Reserve generated Nora workflow/atlas inventory refresh for reviewed contract changes and the existing develop voucher-label change, plus own release notes. Preserve concurrent server overlays via existing three-way release tooling. No new dependency or migration authored.
+
 ## CONTRACT-ROUTE-ARROW-1217 / PC-C — LOCAL PREVIEW
 
 Reserve the journey route endpoint alignment and requested inline multi-currency amount presentation in contract-form-design.module.css, contract-journey-summary.tsx, its existing regression test and own status notes. Center the arrow horizontally between city names and vertically on their row for outbound/return, preserving current data and local review. No API, dependency, migration or release. Develop fetched at 1610b1663; retain the reviewed local changes.
