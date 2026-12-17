@@ -1,3 +1,5 @@
+import { companyBalances } from './company-balances';
+import { companyKinds, requireSourceBook } from './event-book';
 import {
   generalBaseFields,
   isGeneralBaseKind,
@@ -384,6 +386,17 @@ export class AccountingService {
         );
     }
     return row;
+  }
+  async companyBalances(actor: AuthenticatedActor, year?: string) {
+    this.require(actor);
+    if (!actor.permissions.includes('legal-entity.aggregate.read'))
+      throw new ForbiddenException();
+    const scope = await this.ledgerCompanies?.current(actor);
+    if (!scope?.isAggregate) throw new ForbiddenException();
+    return this.database.client.$transaction(
+      (tx) => companyBalances(tx, actor.branchIds, scope.companies, year),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
   /** Aggregate register across fiscal periods. No journal lines or amounts leave the ledger. */
   async journalRegister(
@@ -1229,9 +1242,16 @@ export class AccountingService {
     const book = await this.book(this.database.client, bookId, actor);
     const period = this.fiscal?.require(bookId);
     const range = this.fiscal?.range(bookId);
+    const matches = await this.database.client.$queryRaw<{ id: string }[]>`
+      SELECT f.id FROM finance_accounting_events f
+      JOIN accounting_books b ON b.id=${book.id}::uuid
+      WHERE f."branchId"=ANY(${actor.branchIds}::uuid[]) AND accounting_event_matches_book(f,b)
+      AND (${range?.gte ?? null}::timestamptz IS NULL OR f."occurredAt" >= ${range?.gte ?? null}::timestamptz)
+      AND (${range?.lt ?? null}::timestamptz IS NULL OR f."occurredAt" < ${range?.lt ?? null}::timestamptz)`;
     const visibility: Prisma.FinanceAccountingEventWhereInput = {
-      branchId: book.branchId,
+      branchId: { in: actor.branchIds },
       AND: [
+        { id: { in: matches.map((m) => m.id) } },
         (await this.companyScope?.eventWhere(actor)) ?? {},
         ...(period
           ? [{ OR: [{ fiscalPeriodId: null }, { fiscalPeriodId: period.id }] }]
@@ -1257,10 +1277,13 @@ export class AccountingService {
                 source: 'SALES',
                 kind: 'CUSTOMER_RECEIPT',
                 recordId: {
-                  in: await voidedSalesReceiptIds(
-                    this.database.client,
-                    book.branchId,
-                  ),
+                  in: (
+                    await Promise.all(
+                      actor.branchIds.map((branchId) =>
+                        voidedSalesReceiptIds(this.database.client, branchId),
+                      ),
+                    )
+                  ).flat(),
                 },
               },
             }
@@ -3561,9 +3584,13 @@ export class AccountingService {
       )
         v.rule('این رویداد از مسیر ثبت روزانه پیگیری می‌شود.');
       const event = await tx.financeAccountingEvent.findFirst({
-        where: { id: eventId, branchId: book.branchId },
+        where: { id: eventId, branchId: { in: actor.branchIds } },
       });
       if (!event) v.rule('رویداد مالی در این شعبه پیدا نشد.');
+      if (companyKinds.includes(event.kind))
+        await requireSourceBook(tx, event.id, bookId);
+      else if (event.branchId !== book.branchId)
+        v.rule('رویداد مالی در این شعبه پیدا نشد.');
       if (event.fiscalPeriodId) {
         const bound = await tx.accountingPeriod.findFirst({
           where: { id: event.fiscalPeriodId, bookId },

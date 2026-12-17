@@ -1,4 +1,4 @@
-import { purchaseCostBook } from './ticket-book-scope';
+import { purchaseCostBook, companyTicketRequests } from './ticket-book-scope';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -199,6 +199,11 @@ export async function recordPurchaseGroup(
         throw new ConflictException(
           'Flight schedule changed. Refresh the inbox.',
         );
+      await companyTicketRequests(
+        tx,
+        requests.map((r, i) => ({ ...r, id: members[i]!.requestId })),
+        true,
+      );
       const previous = await Promise.all(
         members.map((m) =>
           tx.financeTicketPurchaseCostRevision.findFirst({

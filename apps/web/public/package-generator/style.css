@@ -165,7 +165,7 @@
 /* Fixed reference geometry for the two Kuala Lumpur rate sheets. */
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table { border-collapse: collapse; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table td { border-radius: 0; padding: 0 6px; border-right: 1px solid #aac2d5; background: #fff; color: #080808; font-weight: 800; }
-.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table tr:nth-child(even) td { background: #dfebf7; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh) .data-table tr:nth-child(even) td { background: #dfebf7; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table td:last-child { border-right: 0; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table .editable { background: transparent; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table .hotel { padding-left: 9px; }
@@ -195,8 +195,6 @@
 .package-page.kuala-singapore-niyayesh .kuala-airline { font-size: 26px; }
 .package-page.kuala-singapore-jahan .poster-band { font-size: 35px; }
 .package-page.kuala-singapore-jahan .services-slot { font-size: 23px; }
-.poster-stacked { display: grid; }
-.package-page.kuala-singapore-jahan td .poster-stacked .editable { line-height: 1; }
 .poster-joined { display: flex; align-items: center; justify-content: center; }
 .poster-joined .editable { flex: 0 1 auto; min-width: 0; width: auto; }
 
@@ -218,14 +216,52 @@
 .kuala-penang-airline,.kuala-penang-nights,.kuala-penang-stays { position: absolute; z-index: 1; display: flex; justify-content: center; align-items: center; text-align: center; direction: rtl; color: #0a214f; font-size: 25px; font-weight: bold; white-space: nowrap; }
 .kuala-penang-airline { color: white; font-size: 25px; }
 .kuala-penang-nights { font-size: 30px; }
-.package-page.kuala-penang-jahan .poster-stacked .editable { line-height: 1.04; }
-.package-page.kuala-penang-jahan .hotelPair .poster-stacked { direction: ltr; text-align: left; }
 .package-page.kuala-penang-jahan .poster-flight.penang-flight-card { box-sizing: border-box; display: grid; grid-template-columns: 63px minmax(0,1fr); gap: 12px; padding: 8px 18px; border: 1.5px solid #163b6a; border-radius: 14px; background: #fff; color: #0a214f; font-size: 25px; }
 .penang-flight-icon { width: 52px; height: 42px; background: url('assets/kuala-penang-jahan-paired-reference.png') -174px -1169px / 1076px 1462px no-repeat; }
 .penang-flight-detail { text-align: center; line-height: 1.1; }
 .penang-flight-detail div { display: flex; justify-content: center; align-items: baseline; gap: 13px; margin-top: 6px; white-space: nowrap; }
-.poster-hotel-pair { display: flex; align-items: center; justify-content: flex-start; gap: 4px; white-space: nowrap; }
-.poster-hotel-pair .editable { width: auto; flex: 0 1 auto; min-width: 0; }
+
+/* Combined Jahan posters share a plain table, with both hotels and their stars in itinerary order. */
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .custom-header { background: transparent; gap: 0; }
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .custom-header span {
+  border-radius: 9px;
+  border-inline: 1px solid white;
+  font: 900 18px/1.1 RubiVazirmatn, Tahoma, sans-serif;
+  white-space: nowrap;
+  min-width: 0;
+  background: linear-gradient(#073976,#002253);
+}
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .custom-header span:last-child { font-size: 16px; }
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .data-table td {
+  background: transparent;
+  font-weight: 900;
+  border-color: #b6c4d2;
+  padding-block: 0;
+}
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .data-row + .data-row td { border-top: 1px solid #d6dfe8; }
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .poster-joined {
+  direction: ltr;
+  gap: 5px;
+  font-size: 20px;
+}
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .poster-joined .editable { white-space: nowrap; }
+.poster-hotel-pair {
+  direction: ltr;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .3em;
+  font-family: RubiVazirmatn, Arial, sans-serif;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: -.3px;
+  overflow-wrap: anywhere;
+}
+.poster-hotel-pair > span { flex: none; max-width: 100%; }
+.poster-hotel-pair.wrap-names { display: block; text-wrap: balance; }
+.poster-hotel-pair.wrap-names .editable { vertical-align: top; }
+.package-page .poster-hotel-pair .editable { display: inline; line-height: inherit; }
+.package-page:is(.kuala-singapore-jahan,.kuala-penang-jahan) .poster-money small { font-size: 19px; margin-top: 0; }
+.poster-paper.langkawi-side { background: url('malaysia-langkawi.jpg') 0 -642px / 696px 1505px no-repeat; border-top: 4px solid white; }
 
 .package-page.kuala-penang-niyayesh :is(.hotelKuala,.hotelSingapore) .editable { white-space: normal; line-height: 1.06; }
 

@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fa=n=>new Intl.NumberFormat('fa-IR').format(n),latin=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),profile=()=>{const base=TEMPLATES[$('template').value],p=window.PackageCards?.profile(base)||base;if(p?.style==='antalya-jahan'&&state.data?.groups?.some(g=>g.hotels.some(h=>h.eventKind)))return p;return p?.withCards?.(state.cards)||p;};
 const TEMPLATE_COUNTRIES={
  turkey:['antalya-niyayesh','antalya-jahan','combined','kus','antalya','antalya-airtour','package-jahan-antalya-3n','package-jahan-antalya-7n','package-jahan-antalya-5n','bodrum','nss','istanbul-3','istanbul-4'],
- malaysia:['kuala-niyayesh','kuala-jahan','kuala-singapore-niyayesh','kuala-singapore-jahan','kuala-penang-niyayesh','kuala-penang-jahan','malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman'],
+ malaysia:['kuala-niyayesh','kuala-jahan','kuala-singapore-niyayesh','kuala-singapore-jahan','kuala-penang-niyayesh','kuala-penang-jahan','kuala-langkawi-niyayesh','kuala-langkawi-jahan','malaysia-kuala','malaysia-penang','malaysia-singapore','malaysia-singapore-azar','malaysia-langkawi','package-nss-singapore-winter','package-nss-kuala-winter','package-jahan-kuala-winter','package-jahan-kuala-bahman'],
  spain:['spain-barcelona','spain-madrid','spain-combined'],
  thailand:['thailand-phuket','thailand-bangkok-phuket','thailand-pattaya'],
  vietnam:['package-vietnam','package-vietnam-luxury'],
@@ -47,14 +47,14 @@ function columns(){
   if(selected.charterFooter && selected.style.startsWith('antalya-') && state.data.priceKeys.includes('small')){
    return [...selected.referenceColumns,'small'].map((key,i)=>({key,label:labels[key],width:i===selected.columns.length?12:selected.columns[i]*.88,price:['double','single','child','small'].includes(key)}));
   }
-  return selected.referenceColumns.map((key,i)=>({key,label:labels[key],width:selected.columns[i],price:['double','single','child','small'].includes(key)}));
+  return selected.referenceColumns.map((key,i)=>({key,label:selected.columnLabels?.[key]||labels[key],width:selected.columns[i],price:['double','single','child','small'].includes(key)}));
  }
  const p=profile(),d=state.data,thai=p.style.startsWith('thailand-'),cols=[{key:'hotel',label:'نام هتل'}];if(p.style==='combined'||p.style==='antalya-airtour')cols.push({key:'city',label:p.style==='antalya-airtour'?'منطقه':'شهر'});if(p.style==='spain-combined')cols.push({key:'stars',label:'ستاره'});if((d.hasRoom&&p.style!=='combined'&&!thai)||p.style==='antalya')cols.push({key:'room',label:'نوع اتاق'});cols.push({key:'service',label:thai&&d.hasRoom?'درجه / اتاق':'خدمات'});
  for(const key of d.priceKeys)cols.push({key,label:d.priceLabels?.[key]||{double:'دوتخته',single:'یک تخت',extra:'اضافه',child:'کودک با تخت',small:p.style.startsWith('malaysia-')||thai?'کودک بدون تخت':'کودک ۲–۶ سال'}[key]});
  if(cols.length===p.columns.length)cols.forEach((c,i)=>c.width=p.columns[i]);else{let rem=100;for(const c of cols){if(c.key==='hotel')c.width=30;if(c.key==='room')c.width=22;if(c.key==='city')c.width=12;if(c.key==='service')c.width=12;if(c.width)rem-=c.width;}const rest=cols.filter(c=>!c.width);rest.forEach(c=>c.width=rem/rest.length);}return cols;
 }
 function headerBox(){return profile().headerBox||{combined:[216,271,879,37],antalya:[212,234,879,31],kus:[247,264,849,38],bodrum:[238,286,740,40],nss:[238,282,750,31]}[profile().style];}
-function hasCustomTitle(){if(profile().pairedTemplates)return PKJ.norm($('title').value)!==PKJ.norm(profile().title);return profile().azarPoster||window.PackageEditor?.needs('title')||PKJ.norm($('title').value)!==PKJ.norm(profile().title);}
+function hasCustomTitle(){if(profile().redrawTitle)return true;if(profile().pairedTemplates)return PKJ.norm($('title').value)!==PKJ.norm(profile().title);return profile().azarPoster||window.PackageEditor?.needs('title')||PKJ.norm($('title').value)!==PKJ.norm(profile().title);}
 function servicesText(){if(profile().pairedTemplates)return profile().posterServices?.($('services').value)??$('services').value;if(profile().style.startsWith('spain-')||profile().style.startsWith('istanbul-'))return $('services').value;if(window.PackageEditor?.needs('services'))return [$('services').value||((window.PackageEditor?.hasText('services'))?'':defaultServices()),$('notes').value].filter(Boolean).join('\n');return [$('services').value||($('notes').value?defaultServices():''),$('notes').value].filter(Boolean).join('\n');}
 const LAYER_GEOMETRY={
  'antalya-niyayesh':{left:[0,0,1,1],agency:[742,23,208,88],airline:[54,24,158,88],footer:[43,1410,921,75]},
@@ -64,7 +64,7 @@ const LAYER_GEOMETRY={
  'kuala-singapore-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1387,989,79]},
  'kuala-singapore-jahan':{agency:[180,6,171,150],airline:[780,4,225,172],footer:[0,1379,1072,61]},
  'kuala-penang-niyayesh':{agency:[397,5,414,140],airline:[180,4,152,145],footer:[18,1347,989,81]},
- 'kuala-penang-jahan':{agency:[180,6,171,150],airline:[794,4,211,167],footer:[0,1378,1076,84]},
+ 'kuala-penang-jahan':{agency:[180,6,180,150],airline:[794,4,211,167],footer:[0,1378,1076,84]},
  'antalya-airtour':{agency:[158,32,170,92],airline:[838,32,170,92]},
  'malaysia-singapore-azar':{agency:[158,32,170,92],airline:[838,32,170,92]},
  combined:{left:[0,0,233,1324],agency:[239,10,154,180],airline:[916,8,176,172],footer:[0,1324,1122,78]},
@@ -169,7 +169,7 @@ function rowsHTML(ids,minimumRows=profile().rows){
  const p=profile(),cols=columns();let html='';for(const i of ids){const g=state.data.groups[i],visible=p.pairRows?g.hotels.slice(0,1):g.hotels;visible.forEach((h,hi)=>{html+='<tr class="data-row">';for(const c of cols){
   if(c.price||state.data.priceKeys.includes(c.key)){if(hi===0)html+=`<td class="price" rowspan="${visible.length}">${edit(priceText(g.prices[c.key],p.style.startsWith('antalya-')&&['child','small'].includes(c.key)?'\n':undefined),`data-group="${i}" data-price="${c.key}" aria-label="${esc(c.label)}"`)}</td>`;}
   else if(c.key==='service')html+=`<td class="service">${edit((h.stars&&profile().style!=='spain-combined'?h.stars+(h.service?' / ':''):'')+h.service,`data-group="${i}" data-hotel="${hi}" data-key="service" aria-label="خدمات هتل"`)}</td>`;
-  else if(p.pairRows)html+=pairedHotelCell(p,g.hotels,i,c);
+  else if(p.pairRows)html+=pairedHotelCell(g.hotels,i,c);
   else if(c.key==='starRoom')html+=`<td class="starRoom">${edit([h.stars,h.room].filter(Boolean).join(' / ')||'—',`data-group="${i}" data-hotel="${hi}" data-key="room" data-star-room aria-label="${esc(c.label)}"`)}</td>`;
   else if(c.key==='hotel'&&profile().numberedHotels)html+=`<td class="hotel"><div class="poster-numbered-hotel"><span class="poster-row-number">${i+1}</span>${edit(h.hotel||'—',`data-group="${i}" data-hotel="${hi}" data-key="hotel" aria-label="${esc(c.label)}"`)}</div></td>`;
   else if(c.key==='hotel'&&profile().style.startsWith('spain-')){const p=profile(),box=p.thumbnailBoxes?.[i]||p.thumbnailBoxes?.at(-1),photo=box?`<span class="hotel-thumb" style="width:${box[2]}px;height:${box[3]}px;background-image:url('${p.image}');background-size:${p.width}px ${p.height}px;background-position:-${box[0]}px -${box[1]}px"></span>`:'';html+=`<td class="hotel"><div class="hotel-wrap">${photo}${edit(h.hotel||'—',`data-group="${i}" data-hotel="${hi}" data-key="hotel" aria-label="نام هتل"`)}</div></td>`;}
@@ -177,14 +177,14 @@ function rowsHTML(ids,minimumRows=profile().rows){
  }html+='</tr>';});}
  const count=p.pairRows?ids.length:ids.reduce((s,i)=>s+state.data.groups[i].hotels.length,0);for(let n=count;n<minimumRows;n++)html+='<tr class="empty-row" aria-hidden="true">'+cols.map(()=>'<td></td>').join('')+'</tr>';return html;
 }
-function pairedHotelCell(p,hotels,index,column){
+function pairedHotelCell(hotels,index,column){
  const cell=(key,hotelIndex)=>edit(hotels[hotelIndex]?.[key]||'—',`data-group="${index}" data-hotel="${hotelIndex}" data-key="${key}" aria-label="${esc(column.label)}"`);
  const wrap=(content)=>`<td class="${column.key}">${content}</td>`;
  if(column.key==='hotelKuala')return wrap(`<div class="poster-numbered-hotel"><span class="poster-row-number">${index+1}</span>${cell('hotel',0)}</div>`);
  if(column.key==='hotelSingapore')return wrap(cell('hotel',1));
  const key=column.key==='hotelPair'?'hotel':'stars';
- if(key==='hotel'&&!p.stackedHotels)return wrap(`<div class="poster-hotel-pair">${cell(key,0)}<span> / </span>${cell(key,1)}</div>`);
- return wrap(`<div class="${p.stackedHotels?'poster-stacked':'poster-joined'}">${cell(key,0)}${p.stackedHotels?'':'<span>/</span>'}${cell(key,1)}</div>`);
+ if(key==='hotel')return wrap(`<div class="poster-hotel-pair"><span>${cell(key,0)}&nbsp;/</span> ${cell(key,1)}</div>`);
+ return wrap(`<div class="poster-joined">${cell(key,0)}<span>/</span>${cell(key,1)}</div>`);
 }
 function thailandSchedule(p){
  if(!state.data||!p.style.startsWith('thailand-'))return '';
@@ -250,6 +250,27 @@ function makePage(ids,num,total){
  if(pageEvent)addHotelEventLegend(page,pageEvent,p);
  window.PackageEditor?.decorate(page);return page;
 }
+// A short pair should leave its unused line to a longer pair. Let the browser
+// distribute the rows, then reduce only the hotel column if the page is full.
+function fitHotelPairs(pairs){
+ const region=pairs[0].closest('.data-region'), table=region.querySelector('table');
+ let size=Number(pairs[0].querySelector('.editable').dataset.editorSize||profile().columnFonts.hotelPair);
+ const minimum=Math.min(size,16);
+ for(const pair of pairs){
+  // The column editor also sets sizes directly on each editable span.
+  for(const name of pair.querySelectorAll('.editable'))name.style.removeProperty('font-size');
+ }
+ for(;;){
+  for(const pair of pairs)pair.style.fontSize=size+'px';
+  if(table.offsetHeight<=region.clientHeight+1)break;
+  // Only names wider than an entire column need a break within a hotel name.
+  const longPairs=pairs.filter(pair=>[...pair.children].some(el=>el.offsetHeight>size+1));
+  for(const pair of longPairs)pair.classList.add('wrap-names');
+  if(size<=minimum||table.offsetHeight<=region.clientHeight+1)break;
+  for(const pair of longPairs)pair.classList.remove('wrap-names');
+  size=Math.max(minimum,size-.5);
+ }
+}
 function fitText(page){
  const minSize=profile().minFont||8,fixedRows=page.classList.contains('antalya-niyayesh');
  if(fixedRows){
@@ -259,29 +280,17 @@ function fitText(page){
   }
  }
  for(const el of page.querySelectorAll('.data-table [contenteditable]')){
-  if(el.closest('.kuala-penang-jahan .hotelPair .poster-stacked'))continue;
+  if(el.closest('.poster-hotel-pair'))continue;
   const region=el.closest('.data-region'),table=region.querySelector('table'),rowCount=table.rows.length||1,tableStyle=getComputedStyle(table),spacing=tableStyle.borderCollapse==='collapse'?0:parseFloat(tableStyle.borderSpacing.split(' ').at(-1)||0),rowHeight=(region.clientHeight-spacing*(rowCount+1))/rowCount;
   let size=Number(el.dataset.editorSize||profile().columnFonts?.[el.closest('td').className]||$('fontSize').value);if(el.closest('.room')&&!el.dataset.editorSize&&!profile().pairedTemplates)size=Math.min(size,12);el.style.fontSize=size+'px';
   const cell=el.closest('td'),style=getComputedStyle(cell),lineRatio=parseFloat(getComputedStyle(el).lineHeight)/size||1.16,note=cell.querySelector('.city-note');
-  const lines=el.closest('.poster-stacked')?.querySelectorAll('.editable').length||1;
-  const available=(rowHeight*cell.rowSpan-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)-(note?.offsetHeight||0))/lines;
+  const available=(rowHeight*cell.rowSpan-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)-(note?.offsetHeight||0));
   if(fixedRows)el.style.maxHeight=Math.max(0,Math.floor(available))+'px';
   size=Math.min(size,Math.max(minSize,Math.floor(available/lineRatio*4)/4));el.style.fontSize=size+'px';
   for(let n=0;n<160&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>available+1)&&size>minSize;n++){size=Math.max(minSize,size-.25);el.style.fontSize=size+'px';}
  }
- const penangHotelPairs = [...page.querySelectorAll('.kuala-penang-jahan .hotelPair .poster-stacked')];
- for(const pair of penangHotelPairs){
-  const names = [...pair.querySelectorAll('.editable')];
-  const region = pair.closest('.data-region'), rows = region.querySelector('table').rows.length;
-  const height = region.clientHeight / rows;
-  let size = Math.min(...names.map(el=>Number(el.dataset.editorSize || profile().columnFonts.hotelPair)));
-  const setSize = () => names.forEach(el=>{el.style.fontSize=size+'px';});
-  setSize();
-  while(size>minSize && (pair.offsetHeight>height+1 || names.some(el=>el.scrollWidth>el.clientWidth+1))){
-   size=Math.max(minSize,size-.25);
-   setSize();
-  }
- }
+ const hotelPairs = [...page.querySelectorAll('.poster-hotel-pair')];
+ if(hotelPairs.length)fitHotelPairs(hotelPairs);
  const datesSlot=page.querySelector('.date-slot');
  if(datesSlot && /،| و /.test(datesSlot.textContent)){
   datesSlot.style.whiteSpace='normal';
@@ -293,7 +302,7 @@ function fitText(page){
   let size=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&size>12){size--;el.style.fontSize=size+'px';}
  }
- return penangHotelPairs.every(pair=>[...pair.querySelectorAll('.editable')].every(el=>el.scrollWidth<=el.clientWidth+1))&&[...page.querySelectorAll('.data-region')].every(item=>item.querySelector('table').getBoundingClientRect().height<=item.getBoundingClientRect().height+2)&&[...page.querySelectorAll('.date-slot,.title-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot,.editor-text,.custom-header span,.thai-rate-grid,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays')].every(e=>e.scrollWidth<=e.clientWidth+2&&e.scrollHeight<=e.clientHeight+2);
+ return hotelPairs.every(pair=>pair.scrollWidth<=pair.clientWidth+1)&&[...page.querySelectorAll('.data-region')].every(item=>item.querySelector('table').getBoundingClientRect().height<=item.getBoundingClientRect().height+2)&&[...page.querySelectorAll('.date-slot,.title-slot,.stays-slot,.infant-slot,.services-slot,.notes-slot,.adjustments-slot,.value-slot,.editor-text,.custom-header span,.thai-rate-grid,.thai-increase-slot,.thai-flight-info-slot,.charter-schedule,.poster-band,.poster-schedule,.kuala-airline,.kuala-penang-airline,.kuala-penang-stays')].every(e=>e.scrollWidth<=e.clientWidth+2&&e.scrollHeight<=e.clientHeight+2);
 }
 function unmarkedPrices(){return state.data?.groups.some(g=>Object.values(g.prices).some(c=>!unavailable(c.value)&&!c.currency&&!/€|\$|تومان|ریال|یورو|دلار/.test(String(c.value))))||false;}
 function updateDownloadNotice(){
@@ -357,7 +366,7 @@ function previewBrand(brand){
  state.reference=false;
  $('reference').textContent='نمایش مرجع';
  const current=profile();
- if(current.style!==target){
+ if($('template').value!==target){
   const defaultFont=Number($('fontSize').value)===current.font;
   const defaultColor=$('tableColor').value===current.color;
   syncTemplateCountry(target);
@@ -374,7 +383,7 @@ function render(){return ScrollPosition.keep(()=>renderContents());}
  if(state.reference)window.PackageColumns.sync(null);
  if(profile().gallery){window.PackageGallery?.render();return;}window.PackageGallery?.leave();
  $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();const scale=Math.min(1,Math.max(1,host.clientWidth-4)/p.width);
- $('reference').disabled=!!p.azarPoster;if(!p.azarPoster&&(state.reference||(!state.data&&!window.PackageEditor))){const img=document.createElement('img');img.src=p.image;img.className='reference-image';img.alt='مرجع '+p.label;img.style.maxWidth=p.width+'px';host.append(img);if(!state.data)$('summary').textContent='نمایش مرجع؛ برای جایگزینی قیمت‌ها اکسل یا Word را وارد کن.';updateWarnings();return;}
+ $('reference').disabled=!!p.azarPoster;if(!p.azarPoster&&(state.reference||(!state.data&&!window.PackageEditor))){const img=document.createElement('img');img.src=p.referenceImage||p.image;img.className='reference-image';img.alt='مرجع '+p.label;img.style.maxWidth=p.width+'px';host.append(img);if(!state.data)$('summary').textContent='نمایش مرجع؛ برای جایگزینی قیمت‌ها اکسل یا Word را وارد کن.';updateWarnings();return;}
  if(!state.data){const page=makePage([],1,1),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=p.height*scale+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);host.append(wrap);fitText(page);$('summary').textContent='پیش‌نمایش قالب؛ برای ساخت خروجی، اکسل یا Word را وارد کن.';window.PackageEditor?.sync();updateWarnings();return;}
  const chunks=[];let chunk=[],rows=0;const limit=hotelLimit();for(let i=0;i<state.data.groups.length;i++){const count=p.pairRows?1:state.data.groups[i].hotels.length;if(chunk.length&&rows+count>limit){chunks.push(chunk);chunk=[];rows=0;}chunk.push(i);rows+=count;}if(chunk.length)chunks.push(chunk);
  // Reflow groups using their actual rendered height; paired hotels remain together.
@@ -385,7 +394,12 @@ function render(){return ScrollPosition.keep(()=>renderContents());}
    const fits=[...trial.querySelectorAll('.data-region')].every(region=>region.querySelector('table').getBoundingClientRect().height<=region.getBoundingClientRect().height+2);
    trial.remove();if(fits)break;moved.unshift(chunks[ci].pop());
   }
-  if(moved.length)chunks.splice(ci+1,0,moved);
+  if(moved.length){
+   // Try the next sheet before creating a page just for overflow hotel pairs.
+   const next=chunks[ci+1];
+   if(p.pairRows&&next&&moved.length+next.length<=limit)next.unshift(...moved);
+   else chunks.splice(ci+1,0,moved);
+  }
  }
  chunks.forEach((ids,n)=>{const page=makePage(ids,n+1,chunks.length),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=p.height*scale+25+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);const caption=document.createElement('div');caption.className='page-counter';caption.style.cssText=`position:absolute;top:${p.height*scale}px;width:100%`;caption.textContent=`${fa(n+1)} / ${fa(chunks.length)}`;wrap.append(caption);host.append(wrap);if(!fitText(page))state.layoutError=true;});
  $('summary').textContent=`${fa(state.data.groups.length)} گزینه • ${fa(chunks.length)} صفحه • منبع: ${state.data.sheetName}`;window.PackageEditor?.sync();updateWarnings();
@@ -407,7 +421,7 @@ async function importFile(file){
  }catch(e){message(e.message||'فایل قابل خواندن نیست.',true);render();}
 }
 function commitEdit(el){
- if(el.dataset.group===undefined||!state.data)return;const g=state.data.groups[Number(el.dataset.group)],t=el.innerText.replace(/[\r\n]/g,' ').trim().slice(0,220);
+ if(el.dataset.group===undefined||!state.data)return;const g=state.data.groups[Number(el.dataset.group)],t=(el.closest('.poster-hotel-pair')&&!el.childElementCount?el.textContent:el.innerText).replace(/[\r\n]/g,' ').trim().slice(0,220);
  if(el.dataset.price){const c=g.prices[el.dataset.price]??=(profile().pairedTemplates?{parts:[]}:{value:'',currency:''});if(c.parts&&profile().charterFooter){try{const parts=window.CharterPackageInput.money({value:t});if(parts.length)c.parts=parts;}catch(error){message(error.message,true);}return;}if(c.parts){const tokens=latin(t).split('+').map(part=>part.trim().replace(/[,٬]/g,'').match(/^(0|[1-9]\d{0,23})(\.\d{1,2})?\s+([A-Z]{3})$/));if(tokens.every(Boolean)){c.parts=tokens.map(match=>({amount:match[1]+(match[2]||''),currencyCode:match[3]}));}return;}const currency=t.match(/€|\$|تومان|ریال|یورو|دلار/)?.[0]||'',spain=profile().style.startsWith('spain-');if(spain)c.suffix=/نرخ\s*پرواز/.test(t)?'+ نرخ پرواز':'';const clean=latin(spain?t.replace(/\+?\s*نرخ\s*پرواز/g,''):t).replace(/€|\$|تومان|ریال|یورو|دلار/g,'').replace(/[,٬]/g,'').replace(/٫/g,'.').trim();c.value=/^-?\d+(\.\d+)?$/.test(clean)?Number(clean):clean;c.currency=currency.replace('یورو','€').replace('دلار','$');if(c.decimals===0&&/\.\d/.test(clean))c.decimals=2;}
  else{const h=g.hotels[Number(el.dataset.hotel)];if(el.hasAttribute('data-star-room')){const rating=/^([1-5]\*)\s*\/\s*/.exec(t);h.stars=rating?.[1]||'';h.room=t.slice(rating?.[0].length||0);}else h[el.dataset.key]=t;if(el.dataset.key==='service'&&profile().style!=='spain-combined')h.stars='';}
 }

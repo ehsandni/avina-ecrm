@@ -5,6 +5,11 @@ Mixed hotel and transfer quotations use shared service and detail headings in th
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
+
+## Jahan Bastan combined Kuala Lumpur banners (PC-A, 2026-12-17)
+
+Singapore, Penang and Langkawi show each pair of hotel names and their ratings in itinerary order, separated by a slash. A plain table with a wider hotel column gives long pairs room to wrap. Both published and Excel prices use the paired route for Langkawi. Verified PNG downloads with 17 Singapore, 18 Penang and 18 Langkawi sample rows. No change to sale values or stored data.
+
 ## Reservation form room totals (PC-A, 2026-12-16)
 
 Current reservation previews and downloads use the saved supplier and room quotation. JSON field order changes no longer discard quotes. Changing the stay still invalidates outdated prices. Total mode shows one amount per room for the whole stay, with nights for reference and a currency subtotal. Historical sent copies remain unchanged. Verified with synthetic PDF output for six nights at 500 EUR. No migration.
@@ -11689,3 +11694,13 @@ Hotel check-in and checkout are centered in the shared Sales contract preview an
 The Jahan Bastan PNG prints the two hotel names on separate, consistently sized lines and places the date and time together for each flight. The Niayesh Seir poster wraps hotel names by word. Both retain the artwork's Iran Airtour mark when the selected carrier matches.
 
 - KUALA-FLIGHT-BOX-1217: The Kuala Lumpur Niayesh poster groups the outbound and return schedule in one panel.
+
+- SHARED-BROKER-PDF-1217: Recover a missing shared broker name using its recorded identity for reservation downloads.
+
+## Company purchase books and head-office read view (PC-D, 2026-12-17)
+
+The issuing company owns contract sales, customer receipts, service purchases and payments. Academy sources use the Jahan Bastan ledger. New ticket costs keep the original assignment. For a first price, use the company branch or, for shared HQ inventory, its uniquely published site owner. Shared stock published by multiple ledger companies needs a resolved owner before pricing. Unpublished inventory is assigned by the selected company. The operational branch remains unchanged. Company and branch access, period checks, purchase and sale approvals and rule requirements still apply.
+
+Accounting / All companies / Trial balance provides a read-only account overview, by company, fiscal window, base currency and chart level. Requires aggregate, finance and journal read privileges. GET /finance/accounting/company-balances is additive. Empty periods are not zero balances. Individual companies retain the existing report paths.
+
+Apply 20261217103000_company_event_books before starting the updated API. It replaces two trigger functions and adds a shared source predicate. No record updates, retroactive replay, rule creation, journal posting, data transfer or deployment. Validate using packages/database/test/company-routing.sql on an isolated migrated PostgreSQL instance. Checked all 305 migrations and synthetic ownership assertions on PGlite. Before a live transaction verify posting configuration, account mappings, bank linkage and authorizations for both source and ledger scopes.

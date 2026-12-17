@@ -8,7 +8,8 @@ import { kualaPairGeneratorData } from './kuala-singapore-generator-data';
 
 it.each([
   ['Singapore', 'سنگاپور', 'kuala-singapore-niyayesh'],
-  ['Langkawi', 'لنکاوی', 'kuala-niyayesh'],
+  ['Langkawi', 'لنکاوی', 'kuala-langkawi-niyayesh'],
+  ['لنگکاوی', 'لنکاوی', 'kuala-langkawi-niyayesh'],
   ['Penang', 'پنانگ', 'kuala-penang-niyayesh'],
 ])('formats saved Kuala Lumpur hotel pairs with %s', (city, name, template) => {
   const grid = {

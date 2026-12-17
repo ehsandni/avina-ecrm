@@ -38,7 +38,7 @@ export function FinanceFiscalSelector() {
               : fiscal.loading
                 ? 'در حال دریافت…'
                 : fiscal.data?.isAggregate
-                  ? 'یک شرکت انتخاب کنید'
+                  ? 'دفتر مرکزی · تجمیعی'
                   : 'تعریف نشده'}
           </option>
         )}
