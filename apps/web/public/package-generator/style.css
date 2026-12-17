@@ -170,7 +170,8 @@
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table .editable { background: transparent; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table .hotel { padding-left: 9px; }
 .package-page.kuala-niyayesh .title-slot.langkawi-title {
-  background: linear-gradient(180deg, #03447c, #013061 27%, #012c59 56%, #012b56 86%, #022855);
+  border-radius: 55px;
+  background: linear-gradient(180deg, #086a9d, #034477 17%, #012e59 51%, #012855);
   font-size: 49px;
 }
 .package-page.kuala-niyayesh .custom-header { gap: 0; background: transparent; }

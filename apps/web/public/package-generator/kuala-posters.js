@@ -279,7 +279,8 @@
   const langkawi = { pairedTemplates: langkawiTemplates, title: 'کوالالامپور + لنکاوی', redrawTitle: true };
   window.TEMPLATES[langkawiTemplates[0]] = {
     ...niyayesh, ...langkawi, label: langkawi.title + ' · نیایش سیر',
-    titleBox: [270, 165, 487, 96], titleClass: 'langkawi-title',
+    titleBox: [220, 156, 574, 109], titleClass: 'langkawi-title',
+    artworkLayers: (options) => niyayesh.artworkLayers({ ...options, title: false }),
     pairRows: true, redrawHeader: true, rows: penangNiayesh.rows,
     columns: penangNiayesh.columns, referenceColumns: penangNiayesh.referenceColumns,
     columnFonts: penangNiayesh.columnFonts,
