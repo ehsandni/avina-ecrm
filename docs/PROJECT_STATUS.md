@@ -1,3 +1,7 @@
+## Reservation purchase proposal loading (PC-A, 2026-12-17)
+
+Purchase drafts load the selected stay’s supplier quotation. Legacy nightly ratios or whole-stay totals can fill a single room. A saved draft wins over a sent copy. Loading a transfer alone preserves room edits. Saving a purchase remains explicit.
+
 ## Shared hotel reservation quotation (PC-A, 2026-12-17)
 
 Preview and supplier PDF now distinguish the service from the room number, and the room factor from transfer quantity. Subtotals remain per hotel and currency. No pricing, persistence or migration changes. Tested with nightly and whole-stay rates plus both transfer modes.
