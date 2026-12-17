@@ -1,3 +1,7 @@
+## Reservation form PDF after saving the broker (PC-A, 2026-12-17)
+
+The reservation price save persists the selected supplier and prepares default branding when the form needs it. For current output, PDF and barcode readiness use the same saved supplier settings as the server. Draft edits remain available in the preview while editing. No migration or dependency changes.
+
 ## Supplier quotation headings (PC-A, 2026-12-17)
 
 Mixed hotel and transfer quotations use shared service and detail headings in the reservation preview and PDF. Hotel-only quotations retain their room headings.

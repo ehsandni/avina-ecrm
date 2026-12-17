@@ -1,3 +1,7 @@
+## RESERVATION-PDF-BROKER-1217 / PC-A
+
+Reserve supplier price save, current reservation PDF readiness and focused Web regressions on codex/pc-a-reservation-pdf-broker-1217.
+
 ## SUPPLIER-QUOTATION-HEADINGS-1217 / PC-A
 
 Update headings for mixed room and transfer rows in supplier quotation preview and PDF. Scope covers the shared presentation model and regression tests. User requests merge into develop.

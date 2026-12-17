@@ -307,15 +307,13 @@ export function supplierPriceDraft(
   draft: VoucherSettingsV1,
 ): VoucherSettingsV1 {
   const result = { ...saved };
-  if (
-    draft.brokerId &&
-    (draft.brokerId !== saved.brokerId || !saved.text.broker.trim()) &&
-    draft.text.broker.trim()
-  ) {
+  if (draft.brokerId) {
     result.brokerId = draft.brokerId;
     result.text = {
       ...saved.text,
-      broker: draft.text.broker,
+      broker:
+        draft.text.broker.trim() ||
+        (draft.brokerId === saved.brokerId ? saved.text.broker : ''),
     };
     if (draft.brokerId !== saved.brokerId) {
       result.text.leaderName = '';

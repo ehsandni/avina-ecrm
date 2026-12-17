@@ -124,11 +124,11 @@ export function TravelDocument({
 }) {
   const intake = voucher
     ? { ...sourceIntake, unbranded }
-    : supplierDocumentScope(sourceIntake, formScope, sourcePreviewSettings);
-  const previewSettings =
-    sourcePreviewSettings && !voucher
-      ? intake.workflow.supplierFormSettings
-      : undefined;
+    : supplierDocumentScope(
+        sourceIntake,
+        formScope,
+        dirty ? sourcePreviewSettings : undefined,
+      );
   const { logo, error } = useTravelLogo(
     intake.workflow.branding,
     voucher &&
@@ -143,8 +143,7 @@ export function TravelDocument({
     true,
     salesContractId,
   );
-  const savedSupplier = state.supplierFormSettings?.text.broker?.trim() ?? '';
-  const supplierSettings = previewSettings ?? state.supplierFormSettings;
+  const supplierSettings = state.supplierFormSettings;
   const sharedBroker =
     supplierSettings?.sharedHotelBroker && supplierSettings.brokerId
       ? formReferences.references['brokers:' + supplierSettings.brokerId]
@@ -155,14 +154,8 @@ export function TravelDocument({
     (voucher && isFloatingSalesContract(intake.snapshot.serviceSelections)) ||
     (voucher
       ? !!state.voucherSettings?.brokerId && !!state.voucherSettings?.leaderId
-      : !!(previewSettings ?? state.supplierFormSettings)?.brokerId &&
-        !!(
-          (
-            previewSettings ?? state.supplierFormSettings
-          )?.text.broker?.trim() ||
-          savedSupplier ||
-          sharedBroker?.name?.trim()
-        ));
+      : !!supplierSettings?.brokerId &&
+        !!(supplierSettings.text.broker?.trim() || sharedBroker?.name?.trim()));
   const enabled =
     ((voucher && unbranded) ||
       (voucher && !!salesContractId) ||
@@ -172,13 +165,6 @@ export function TravelDocument({
     !!state.branding &&
     state.supplierStatus !== 'CANCELLED' &&
     (!voucher || state.voucherIssued);
-  const previewIntake =
-    previewSettings && !voucher
-      ? {
-          ...intake,
-          workflow: { ...state, supplierFormSettings: previewSettings },
-        }
-      : intake;
   const publicDocument = usePublicDocumentLink(
     !unbranded && !historical && enabled && supplierReady && !dirty
       ? '/reservations/requests/' +
@@ -197,7 +183,7 @@ export function TravelDocument({
   );
   const sheet = (
     <ReservationFormSheet
-      intake={previewIntake}
+      intake={intake}
       logo={logo}
       references={formReferences.references}
       voucher={voucher}
@@ -329,7 +315,8 @@ export function SupplierScopedDocuments({
   omitHotel?: boolean;
 }) {
   const settings =
-    props.previewSettings ?? props.intake.workflow.supplierFormSettings;
+    (props.dirty ? props.previewSettings : undefined) ??
+    props.intake.workflow.supplierFormSettings;
   return (
     <div className="grid gap-4">
       {supplierDocumentKinds(settings)

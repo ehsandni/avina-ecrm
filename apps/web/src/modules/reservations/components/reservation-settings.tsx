@@ -498,7 +498,7 @@ export function ReservationSettingsForm({
         );
       }
       let currentVersion = intake.workflow.version;
-      if (sendToBroker && !intake.workflow.branding) {
+      if ((showDocument || sendToBroker) && !intake.workflow.branding) {
         const branded = await travelRequest<{ data: TravelWorkflowStateV1 }>(
           `reservations/requests/${intake.id}/workflow`,
           {
@@ -733,6 +733,11 @@ export function ReservationSettingsForm({
       </label>
     );
   };
+  const documentDirty =
+    previewDirty ||
+    (sharedHotelBroker !== undefined &&
+      sharedHotelBroker !==
+        (intake.workflow.supplierFormSettings?.sharedHotelBroker === true));
   const saveButton = (
     <Button
       type="button"
@@ -1042,18 +1047,19 @@ export function ReservationSettingsForm({
                 </Button>
               )}
               <SupplierScopedDocuments
-                intake={past ? { ...intake, workflow: past } : previewIntake}
+                key={past?.version ?? intake.workflow.version}
+                intake={
+                  past
+                    ? { ...intake, workflow: past }
+                    : documentDirty
+                      ? previewIntake
+                      : intake
+                }
                 historical={Boolean(past)}
                 {...(!past
                   ? {
                       previewSettings: draft,
-                      dirty:
-                        previewDirty ||
-                        (sharedHotelBroker !== undefined &&
-                          sharedHotelBroker !==
-                            (intake.workflow.supplierFormSettings
-                              ?.sharedHotelBroker ===
-                              true)),
+                      dirty: documentDirty,
                     }
                   : {})}
               />
