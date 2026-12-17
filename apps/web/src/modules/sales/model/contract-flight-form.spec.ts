@@ -46,6 +46,38 @@ const state: SalesFormState = {
   contractFlights: { OUTBOUND: draft },
 };
 describe('Contract-only flight form and consumers', () => {
+  it('prints separate baggage allowances including zero and rejects invalid service metadata', () => {
+    const trip: SalesFormState = {
+      ...state,
+      tripType: 'ROUND_TRIP',
+      contractFlights: {
+        OUTBOUND: { ...draft, baggageKg: '0' },
+        RETURN: {
+          ...draft,
+          departureAt: '2026-10-05T10:30:00',
+          arrivalAt: '2026-10-05T13:30:00',
+          baggageKg: '30',
+        },
+      },
+    };
+    const html = renderToStaticMarkup(
+      createElement(FlightTicketDocument, {
+        state: trip,
+        cities: [],
+        passengerName: 'Synthetic',
+      }),
+    );
+    expect(html).toContain('>0 KG<');
+    expect(html).toContain('>30 KG<');
+    const service = salesPayload(trip).services[0]!;
+    for (const flightBaggageKg of ['-2', '1.123', '10000', '20 KG']) {
+      expect(() =>
+        salesContractOnlyFlights([
+          { ...service, metadata: { ...service.metadata, flightBaggageKg } },
+        ]),
+      ).toThrow();
+    }
+  });
   it('shows the entered Tehran time and pending status, never demo issuance identifiers', () => {
     const html = renderToStaticMarkup(
       createElement(FlightTicketDocument, {
@@ -133,6 +165,7 @@ describe('Contract-only flight form and consumers', () => {
     expect(html).not.toContain('تاریخ و ساعت حرکت');
     expect(html).toContain('role="combobox"');
     expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('بار مجاز (کیلوگرم)');
     expect(html).not.toContain('type="number"');
   });
   it('renders saved manual flights in contract PDF and reservation tickets without fake offers', () => {
@@ -154,7 +187,12 @@ describe('Contract-only flight form and consumers', () => {
     const selectedState = {
       ...state,
       contractFlights: {
-        OUTBOUND: { ...draft, originAirport, destinationAirport },
+        OUTBOUND: {
+          ...draft,
+          originAirport,
+          destinationAirport,
+          baggageKg: '23.5',
+        },
       },
     };
     const flight = salesFlightSelection(selectedState, 'OUTBOUND')!;
@@ -190,6 +228,7 @@ describe('Contract-only flight form and consumers', () => {
     );
     const saved = { ...output.contract, originId, destinationId };
     const manual = manualAmendmentFlights(saved);
+    expect(manual.OUTBOUND?.baggageKg).toBe('23.5');
     expect(manual.OUTBOUND?.originAirport).toEqual(originAirport);
     expect(manual.OUTBOUND?.destinationAirport).toEqual(destinationAirport);
     const amended = applyManualAmendmentFlights(
@@ -199,6 +238,9 @@ describe('Contract-only flight form and consumers', () => {
     expect(
       salesContractOnlyFlights(amended.services)[0]?.destinationAirport,
     ).toEqual(destinationAirport);
+    expect(salesContractOnlyFlights(amended.services)[0]?.baggageKg).toBe(
+      '23.5',
+    );
     const replaced = replaceAmendmentFlight(amended, 'OUTBOUND', {
       id: 'real-offer',
       originId,
@@ -209,6 +251,9 @@ describe('Contract-only flight form and consumers', () => {
       serviceNumber: '123',
       cabinClassCode: 'ECONOMY',
     } as never);
+    expect(replaced.services[0]?.metadata).not.toHaveProperty(
+      'flightBaggageKg',
+    );
     expect(replaced.services[0]?.metadata).not.toHaveProperty(
       'flightDestinationAirportV1',
     );
@@ -240,6 +285,7 @@ describe('Contract-only flight form and consumers', () => {
     expect(tickets[0]?.offers[0]).toMatchObject({
       serviceNumber: 'FLOAT123',
       contractOnly: true,
+      baggageKg: '23.5',
       destinationAirport,
       originAirport,
     });

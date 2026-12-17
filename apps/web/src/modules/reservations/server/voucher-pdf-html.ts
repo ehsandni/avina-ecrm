@@ -191,7 +191,7 @@ function voucherHotelPdfHtml(
       return `<article class="page" ${voucher ? 'data-voucher' : ''} dir="ltr"><header class="${withLetterhead ? 'header' : 'plainHeader'}"><div><h1>${voucher ? 'HOTEL VOUCHER' : 'RESERVATION FORM'}</h1><p>TRAVEL SERVICES / HOTEL / TRANSFER / TOUR LEADER</p></div><div class="brand${intake.workflow.branding?.kind === 'OWN' && intake.workflow.branding.companyCode === 'JAHAN_BASTAN' ? ' jahanBrand' : ''}">${withLogo ? `<img class="${intake.workflow.branding?.kind === 'OWN' ? (intake.workflow.branding.companyCode === 'JAHAN_BASTAN' ? 'jahanLogo' : intake.workflow.branding.companyCode === 'GHESATI_RO' ? 'ghesatiLogo' : 'logo') : 'agencyLogo'}" src="${logo}" alt=""/>` : ''}</div></header>
     ${fields(
       [
-        [voucher ? 'BOOKING NO.' : 'REQUEST NO.', data.request],
+        ['CONTRACT NO.', data.request],
         ['SUPPLIER', data.supplier],
 
         [voucher ? 'BOOKING DATE' : 'DATE OF ISSUE', data.issueDate],

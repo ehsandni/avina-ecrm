@@ -169,6 +169,20 @@
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table td:last-child { border-right: 0; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table .editable { background: transparent; }
 .package-page:is(.kuala-niyayesh,.kuala-jahan,.kuala-singapore-niyayesh,.kuala-penang-niyayesh,.kuala-singapore-jahan,.kuala-penang-jahan) .data-table .hotel { padding-left: 9px; }
+.package-page.kuala-niyayesh .title-slot.langkawi-title {
+  border-radius: 55px;
+  background: linear-gradient(180deg, #086a9d, #034477 17%, #012e59 51%, #012855);
+  font-size: 49px;
+}
+.package-page.kuala-niyayesh .custom-header { gap: 0; background: transparent; }
+.package-page.kuala-niyayesh .custom-header span {
+  border-inline-end: 1px solid #aac2d5;
+  border-radius: 6px 6px 0 0;
+  font: 800 17px/1 Arial, sans-serif;
+  white-space: nowrap;
+}
+.package-page.kuala-niyayesh td:is(.hotelKuala,.hotelSingapore) { text-align: left; }
+.package-page.kuala-niyayesh td:is(.hotelKuala,.hotelSingapore) .editable { white-space: normal; line-height: 1.06; }
 .poster-numbered-hotel { display: flex; align-items: center; gap: 9px; }
 .poster-numbered-hotel .editable { flex: 1; min-width: 0; }
 .poster-row-number { width: 41px; flex: 0 0 41px; font-size: 17px; line-height: 20px; border-radius: 8px; text-align: center; color: white; background: linear-gradient(#1bb091,#007967); }
@@ -199,6 +213,7 @@
 .poster-joined .editable { flex: 0 1 auto; min-width: 0; width: auto; }
 
 .poster-paper { position: absolute; z-index: 0; pointer-events: none; }
+.poster-paper.paired-table-extension { background: #e3faff; }
 .poster-paper.kuala-top-paper { background: linear-gradient(#fdfdfd,#f2fbff); }
 .poster-paper.kuala-money-paper { background: linear-gradient(#f8fcfd,#eefcff); }
 .poster-paper.kuala-services-paper { background: linear-gradient(#fefeff,#effaff); }
@@ -376,7 +391,7 @@
 .package-page.kuala-niyayesh .poster-airline-mark img { mix-blend-mode: multiply; }
 .kuala-flight { display: flex; gap: .35em; justify-content: center; align-items: center; background: #fff; white-space: nowrap; font-size: 21px; }
 
-.package-page.kuala-niyayesh .kuala-flight-panel {
+.package-page .kuala-flight-panel {
   position: absolute;
   box-sizing: border-box;
   direction: rtl;

@@ -301,6 +301,7 @@ export interface ContractFlightDraft {
   arrivalAt: string;
   carrierName: string;
   serviceNumber: string;
+  baggageKg?: string;
   cabinClassCode: 'ECONOMY' | 'BUSINESS' | 'FIRST';
 }
 
@@ -576,6 +577,7 @@ export function salesFlightSelection(
             carrierNameSnapshot: manual.carrierName.trim(),
             serviceNumberSnapshot: manual.serviceNumber.trim(),
             cabinClassCode: manual.cabinClassCode,
+            ...(manual.baggageKg ? { baggageKg: manual.baggageKg } : {}),
             ...(manual.originAirport
               ? { originAirport: manual.originAirport }
               : {}),

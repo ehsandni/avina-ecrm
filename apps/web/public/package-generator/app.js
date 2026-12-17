@@ -99,7 +99,7 @@ function posterAirlineBox(p){
 }
 function staticArt(){
  const p=profile(),airlineBox=posterAirlineBox(p);
- if(p.artworkLayers)return p.artworkLayers({footerShift:p.footerShift,data:state.data,airlineBox,title:hasCustomTitle(),header:!!state.data&&(p.redrawHeader||columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
+ if(p.artworkLayers)return p.artworkLayers({footerShift:p.footerShift,data:state.data,airlineBox,title:hasCustomTitle(),titleBox:p.titleBox,header:!!state.data&&(p.redrawHeader||columns().map(c=>c.key).join()!==p.referenceColumns.join()||window.PackageEditor?.customHeader()),edits:window.PackageEditor?.holes()||[]});
  if(p.azarPoster)return [];
  const holes=state.data?[p.body,p.date,...p.cardSlots.map(s=>cardValueBox(p,s))]:[];if(state.data&&p.rateLegendBox)holes.push(p.rateLegendBox);holes.push(...(window.PackageEditor?.holes()||[]),...(window.PackageCards?.holes()||[]));if(p.style==='combined'&&(state.data||$('stays').value||['stays','infant','infantLabel','infantValue','infantUnit'].some(k=>window.PackageEditor?.needs(k))))holes.push(p.staysBox,p.infantBox);if(hasCustomTitle())holes.push(p.titleBox);if(p.durationBox&&state.data)holes.push(p.durationHole||p.durationBox);if(servicesText())holes.push(p.servicesBox);if(p.notesBox&&state.data)holes.push(p.notesBox);if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))holes.push(p.adjustmentsBox);if(state.data&&(columns().length!==p.columns.length||window.PackageEditor?.customHeader()))holes.push(headerBox());
  if(p.externalImage && p.style.startsWith('malaysia-') && airlineBox)holes.push(airlineBox);
@@ -200,15 +200,38 @@ function thailandSchedule(p){
   return `<div class="thai-rate-slot"><span>${esc(prettyFa(rate?.date||'—'))}</span><b>${esc(price)}</b><small>${esc(rate?.unit||'')}</small></div>`;
  }).join('')).replace('style="',`style="--rate-count:${capacity};`);
 }
+function extraTableHeight(p) {
+ const count = state.data?.groups.length || 0;
+ return p.tallTable && count > 20 ? 260 : 0;
+}
 function makePage(ids,num,total){
- const p=profile(),cols=state.data?columns():[],tableGroups=state.data?splitTableColumns(ids,p.tableColumns||1):[],page=document.createElement('article');page.className='package-page '+p.style;page.style.width=p.width+'px';page.style.height=p.height+'px';page.style.setProperty('--table-color',$('tableColor').value);
+ const p=profile(),cols=state.data?columns():[],tableGroups=state.data?splitTableColumns(ids,p.tableColumns||1):[],page=document.createElement('article');page.className='package-page '+p.style;page.style.width=p.width+'px';page.style.height=(p.height+extraTableHeight(p))+'px';page.style.setProperty('--table-color',$('tableColor').value);
  if(state.data&&Math.max(...tableGroups.map(group=>group.reduce((n,i)=>n+state.data.groups[i].hotels.length,0)))>p.rows)page.classList.add('dense-table');
- let html=staticArt().map(layer=>{
+ const extra = extraTableHeight(p), tableEnd = extra ? p.body[1] + p.body[3] : 0;
+ const artwork = staticArt().flatMap(layer => {
+  const [x,y,w,h] = layer.box;
+  if (!extra || !layer.crop || y >= tableEnd || y+h <= tableEnd) return [layer];
+  return [
+   {...layer, box:[x,y,w,tableEnd-y]},
+   {...layer, box:[x,tableEnd,w,y+h-tableEnd], sourceY:(layer.sourceY??y)+tableEnd-y},
+  ];
+ });
+ let html=artwork.map(layer=>{
   const [x,y,w,h]=layer.box;
   if(layer.paper)return place('poster-paper '+layer.paper,layer.box,'');
   if(layer.crop)return place('poster-art-crop',layer.box,'<img alt="" src="'+layer.src+'" style="'+(layer.zoom?'transform-origin:'+(x+w/2)+'px '+(y+h/2)+'px;transform:scale('+layer.zoom+');':'')+'left:'+(-x)+'px;top:'+(-(layer.sourceY??y))+'px;width:'+p.width+'px;height:'+(p.artworkHeight||p.height)+'px">');
   return '<img class="template-art" data-layer="'+layer.key+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px" src="'+layer.src+'" alt="'+layer.label+'">';
  }).join('');
+ if (extra) {
+  const [left,top,width,height] = p.body;
+  const scaleY = (height+extra)/height;
+  if (left > 100) {
+   html += place('poster-art-crop', [0,top,left,height+extra],
+    '<img alt="" src="'+p.image+'" style="left:0;top:'+(-top*scaleY)+'px;width:'+p.width+'px;height:'+((p.artworkHeight||p.height)*scaleY)+'px">');
+  } else {
+   html += place('poster-paper paired-table-extension', [0,tableEnd,p.width,extra], '');
+  }
+ }
  const airlineBox=posterAirlineBox(p);
  if(airlineBox&&(state.data.airlineLogo||state.data.airline))
   html+=place('poster-airline-mark',airlineBox,state.data.airlineLogo?'<img alt="'+esc(state.data.airline)+'" src="'+esc(state.data.airlineLogo)+'">':esc(state.data.airline));
@@ -227,7 +250,7 @@ function makePage(ids,num,total){
   html+=crop('agency',LAYER_GEOMETRY[p.style].agency)+(state.data?.sourceId?'':crop('airline',LAYER_GEOMETRY[p.style].airline));
  }
  if(state.data){const boxes=p.bodyColumns||[p.body];html+=tableGroups.map((group,index)=>place(`data-region data-region-${index+1}`,boxes[index],`<table class="data-table" style="font-size:${$('fontSize').value}px" aria-label="قیمت هتل‌ها${tableGroups.length>1?'، ستون '+fa(index+1):''}"><colgroup>${cols.map(c=>`<col style="width:${c.width}%">`).join('')}</colgroup><tbody>${rowsHTML(group,p.minRows||p.rows)}</tbody></table>`)).join('');}
- if(state.data||window.PackageEditor?.needs('date'))html+=place('date-slot',p.date,esc((p.posterDate||posterDate)($('date').value)||(window.PackageEditor?.hasText('date')?'':'—')));if(p.durationBox&&(state.data||window.PackageEditor?.needs('duration')))html+=place('duration-slot',p.durationBox,esc((p.posterDuration||prettyFa)($('duration').value).replace(/[()]/g,'')));if(hasCustomTitle())html+=place('title-slot',p.titleBox,esc($('title').value));
+ if(state.data||window.PackageEditor?.needs('date'))html+=place('date-slot',p.date,esc((p.posterDate||posterDate)($('date').value)||(window.PackageEditor?.hasText('date')?'':'—')));if(p.durationBox&&(state.data||window.PackageEditor?.needs('duration')))html+=place('duration-slot',p.durationBox,esc((p.posterDuration||prettyFa)($('duration').value).replace(/[()]/g,'')));if(hasCustomTitle())html+=place('title-slot'+(p.titleClass?' '+p.titleClass:''),p.titleBox,esc($('title').value));
  if(p.style==='combined'&&(state.data||$('stays').value||['stays','infant','infantLabel','infantValue','infantUnit'].some(k=>window.PackageEditor?.needs(k)))){html+=place('stays-slot',p.staysBox,esc(prettyFa($('stays').value)));html+=place('infant-slot',p.infantBox,`<span>${esc($('infantLabel').value)}:</span> <b>${esc(moneyText($('infantValue').value))}</b> <small>${esc($('infantValue').value?$('infantUnit').value:'')}</small>`);}
  html+=window.PackageCards?.artwork()||'';
  for(const slot of p.charterFooter?[]:p.cardSlots){if(!state.data&&!window.PackageEditor?.needs('value_'+slot.key)&&!window.PackageEditor?.needs('unit_'+slot.key))continue;const c=state.cards[slot.key]||{},value=p.style.startsWith('thailand-')&&slot.key==='flightDays'?String(c.value||'').replace(/سه\s*شنبه\s*ها?\s*و\s*پنج\s*شنبه\s*ها?/,'سه‌شنبه و پنج‌شنبه').replace(/سه\s*شنبه\s*هر\s*هفته/,'هر سه‌شنبه'):moneyText(c.value);html+=place('value-slot value-'+slot.key,cardValueBox(p,slot),`${p.azarPoster&&!window.PackageCards?.active?`<span class="azar-card-label" data-section="label_${slot.key}">${esc(window.PackageCards?.title(slot)??slot.label)}</span>`:''}<b>${esc(p.style.startsWith('spain-')?prettyFa(moneyText(c.value)):value)}</b>${!unavailable(c.value)?`<small>${esc(window.PackageEditor?.hasText('unit_'+slot.key)?(c.unit??''):(c.unit??'تومان'))}</small>`:''}`);}
@@ -241,7 +264,17 @@ function makePage(ids,num,total){
  if(p.adjustmentsBox&&state.data&&!p.style.startsWith('thailand-'))html+=place('adjustments-slot',p.adjustmentsBox,esc(prettyFa($('adjustments').value)||(p.azarPoster?prettyFa($('stays').value):'')||'—'));
  if(state.data&&(!p.pairedTemplates||p.redrawHeader||p.style.startsWith('antalya-'))&&(p.azarPoster||p.redrawHeader||(p.referenceColumns?cols.map(c=>c.key).join()!==p.referenceColumns.join():cols.length!==p.columns.length)||window.PackageEditor?.customHeader()))html+=(p.headerBoxes||[headerBox()]).map(box=>place('custom-header',box,cols.map(c=>`<span data-section="header_${c.key}" style="width:${c.width}%">${esc(window.PackageEditor?.text('header_'+c.key,c.label)??c.label)}</span>`).join(''))).join('');
  if(p.azarPoster)html+=`<div class="azar-footer"><span>jahanbastan.ir　|　@jahanbastan.co</span></div>`;
- if(total>1)html+=`<div class="page-stamp">${fa(num)} / ${fa(total)}</div>`;page.innerHTML=html+(window.PackageEditor?.overlays()||'');let pageEvent;
+ if(total>1)html+=`<div class="page-stamp">${fa(num)} / ${fa(total)}</div>`;page.innerHTML=html+(window.PackageEditor?.overlays()||'');
+ if (extra) {
+  for (const element of page.children) {
+   const top = parseFloat(element.style.top);
+   if (top < tableEnd || !Number.isFinite(top) || element.classList.contains('paired-table-extension')) continue;
+   element.style.top = (top+extra)+'px';
+  }
+  const region = page.querySelector('.data-region');
+  if (region) region.style.height = (p.body[3]+extra)+'px';
+ }
+ let pageEvent;
  for(const el of page.querySelectorAll('[data-key="hotel"][data-group][data-hotel]')){
   const h=state.data.groups[Number(el.dataset.group)]?.hotels[Number(el.dataset.hotel)];
   if(h?.eventKind)pageEvent=h.eventKind;
@@ -384,7 +417,7 @@ function render(){return ScrollPosition.keep(()=>renderContents());}
  if(profile().gallery){window.PackageGallery?.render();return;}window.PackageGallery?.leave();
  $('combinedFields').hidden=profile().style!=='combined';const host=$('pages');host.replaceChildren();host.classList.toggle('show-layers',!!$('showLayers')?.checked);state.layoutError=false;const p=profile();const scale=Math.min(1,Math.max(1,host.clientWidth-4)/p.width);
  $('reference').disabled=!!p.azarPoster;if(!p.azarPoster&&(state.reference||(!state.data&&!window.PackageEditor))){const img=document.createElement('img');img.src=p.referenceImage||p.image;img.className='reference-image';img.alt='مرجع '+p.label;img.style.maxWidth=p.width+'px';host.append(img);if(!state.data)$('summary').textContent='نمایش مرجع؛ برای جایگزینی قیمت‌ها اکسل یا Word را وارد کن.';updateWarnings();return;}
- if(!state.data){const page=makePage([],1,1),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=p.height*scale+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);host.append(wrap);fitText(page);$('summary').textContent='پیش‌نمایش قالب؛ برای ساخت خروجی، اکسل یا Word را وارد کن.';window.PackageEditor?.sync();updateWarnings();return;}
+ if(!state.data){const page=makePage([],1,1),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=(p.height+extraTableHeight(p))*scale+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);host.append(wrap);fitText(page);$('summary').textContent='پیش‌نمایش قالب؛ برای ساخت خروجی، اکسل یا Word را وارد کن.';window.PackageEditor?.sync();updateWarnings();return;}
  const chunks=[];let chunk=[],rows=0;const limit=hotelLimit();for(let i=0;i<state.data.groups.length;i++){const count=p.pairRows?1:state.data.groups[i].hotels.length;if(chunk.length&&rows+count>limit){chunks.push(chunk);chunk=[];rows=0;}chunk.push(i);rows+=count;}if(chunk.length)chunks.push(chunk);
  // Reflow groups using their actual rendered height; paired hotels remain together.
  for(let ci=0;ci<chunks.length;ci++){
@@ -401,7 +434,7 @@ function render(){return ScrollPosition.keep(()=>renderContents());}
    else chunks.splice(ci+1,0,moved);
   }
  }
- chunks.forEach((ids,n)=>{const page=makePage(ids,n+1,chunks.length),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=p.height*scale+25+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);const caption=document.createElement('div');caption.className='page-counter';caption.style.cssText=`position:absolute;top:${p.height*scale}px;width:100%`;caption.textContent=`${fa(n+1)} / ${fa(chunks.length)}`;wrap.append(caption);host.append(wrap);if(!fitText(page))state.layoutError=true;});
+ chunks.forEach((ids,n)=>{const page=makePage(ids,n+1,chunks.length),wrap=document.createElement('div'),zoom=document.createElement('div');wrap.className='page-wrap';wrap.style.width=p.width*scale+'px';wrap.style.height=(p.height+extraTableHeight(p))*scale+25+'px';zoom.className='page-scale';zoom.style.transform=`scale(${scale})`;zoom.append(page);wrap.append(zoom);const caption=document.createElement('div');caption.className='page-counter';caption.style.cssText=`position:absolute;top:${(p.height+extraTableHeight(p))*scale}px;width:100%`;caption.textContent=`${fa(n+1)} / ${fa(chunks.length)}`;wrap.append(caption);host.append(wrap);if(!fitText(page))state.layoutError=true;});
  $('summary').textContent=`${fa(state.data.groups.length)} گزینه • ${fa(chunks.length)} صفحه • منبع: ${state.data.sheetName}`;window.PackageEditor?.sync();updateWarnings();
 }
 function normalizeFooterCards(){if(profile().footerMoney)for(const card of Object.values(state.cards)){const v=profile().footerMoney(card);card.value=v.value.replace(/,/g,'');card.unit=v.unit;}}
@@ -440,7 +473,7 @@ for(const key of ['title','date','duration','stays','infantLabel','infantValue',
 function download(blob,name){if(window.RubiMobileOutput?.open([{blob,name}]))return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function capturePackage(type, stage, name, scale, publish) {
  const p=profile(), pages=[...$('pages').querySelectorAll('.package-page')];
- const pdf=type==='pdf'?new jspdf.jsPDF({unit:'pt',format:[p.width*.75,p.height*.75],orientation:'portrait',compress:true}):null;
+ const pdf=type==='pdf'?new jspdf.jsPDF({unit:'pt',format:[p.width*.75,(p.height+extraTableHeight(p))*.75],orientation:'portrait',compress:true}):null;
  const files={};
  for(let i=0;i<pages.length;i++){
   message('ساخت '+type.toUpperCase()+'؛ صفحهٔ '+fa(i+1)+' از '+fa(pages.length)+'…');
@@ -450,13 +483,13 @@ async function capturePackage(type, stage, name, scale, publish) {
   stage.replaceChildren(page);
   await Promise.all([...page.querySelectorAll('img')].map(img=>img.decode()));
   const paintServices=p.captureServices?.(page);
-  const canvas=await html2canvas(page,{scale,backgroundColor:'#fff',logging:false,windowWidth:Math.max(1440,p.width),width:p.width,height:p.height,scrollX:0,scrollY:0});
+  const canvas=await html2canvas(page,{scale,backgroundColor:'#fff',logging:false,windowWidth:Math.max(1440,p.width),width:p.width,height:p.height+extraTableHeight(p),scrollX:0,scrollY:0});
   try {
    paintServices?.(canvas,scale);
    if(pdf){
-    if(i)pdf.addPage([p.width*.75,p.height*.75]);
+    if(i)pdf.addPage([p.width*.75,(p.height+extraTableHeight(p))*.75]);
     const format=p.pairedTemplates?'PNG':'JPEG';
-    pdf.addImage(canvas.toDataURL(format==='PNG'?'image/png':'image/jpeg',.98),format,0,0,p.width*.75,p.height*.75);
+    pdf.addImage(canvas.toDataURL(format==='PNG'?'image/png':'image/jpeg',.98),format,0,0,p.width*.75,(p.height+extraTableHeight(p))*.75);
    }else{
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw Error('ساخت تصویر ناموفق بود.');

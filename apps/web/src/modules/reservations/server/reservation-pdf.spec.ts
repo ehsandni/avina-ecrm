@@ -235,7 +235,7 @@ describe('reservation PDF route', () => {
       sent.hotelPurchasePrices,
     );
   });
-  it('prints exact independent supplier prices in section06 with a four-field header and NOTICE07, without voucher leakage', () => {
+  it('prints exact independent supplier prices with a four-field header and consecutive sections, without voucher leakage', () => {
     const settings = {
       ...intake.workflow.supplierFormSettings!,
       hotelPurchasePrices: [
@@ -268,8 +268,8 @@ describe('reservation PDF route', () => {
     expect(html).not.toContain('100.50 USD');
     expect(html).toContain('Hotel P.P');
     expect(html).toContain('0 JPY');
-    expect(html).toContain('<b>06</b><strong>PRICES</strong>');
-    expect(html).toContain('<b>07</b><strong>NOTICE</strong>');
+    expect(html).toMatch(/<b>0[1-9]<\/b><strong>PRICES<\/strong>/);
+    expect(html).toMatch(/<b>0[1-9]<\/b><strong>NOTICE<\/strong>/);
     expect(html).toContain('Transfer P.P');
     expect(html).not.toContain('HOTEL TOTAL');
     const voucherHtml = reservationPdfHtml(
@@ -600,7 +600,13 @@ it('keeps six regular passengers on one supplier form page', () => {
     '',
   );
   expect(html.match(/<article class="page"/g)).toHaveLength(1);
+  expect(html).toContain('<span>CONTRACT NO.</span><b dir="auto">QA</b>');
   expect(html).toContain('06</td>');
+  const sections = [...html.matchAll(/<div class="heading"><b>(\d+)<\/b>/g)];
+  expect(sections.length).toBeGreaterThan(1);
+  expect(sections.map((section) => section[1])).toEqual(
+    sections.map((_, index) => String(index + 1).padStart(2, '0')),
+  );
   expect(html).toContain('counter(pages)');
   expect(html).not.toContain('<th>LEG</th>');
   expect(html).not.toContain('<span>TOUR LEADER</span>');
@@ -672,6 +678,7 @@ it('keeps six selected passengers on one compact hotel voucher page', () => {
     true,
   );
   expect(html.match(/<article class="page"/g)).toHaveLength(1);
+  expect(html).toContain('<span>CONTRACT NO.</span><b dir="auto">QA</b>');
   expect(html).toContain('VOUCHER-PASSENGER-6');
   expect(html).toContain('1 / 1');
 });

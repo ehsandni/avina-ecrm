@@ -35,6 +35,10 @@ ten-second dismissal, close control and mobile overflow checks passed. Scoped
 lint, Web typecheck, API build and 25 targeted tests passed. Web production build
 is completing. This unit is for local owner review; no production release.
 
+## FLOATING-BAGGAGE-1217 / PC-A
+
+Optional per-leg baggage in floating flight service metadata, Sales editor, amendments and reservation ticket output. No inventory or schema changes.
+
 ## Reservation purchase proposal loading (PC-A, 2026-12-17)
 
 Purchase drafts load the selected stay’s supplier quotation. Legacy nightly ratios or whole-stay totals can fill a single room. A saved draft wins over a sent copy. Loading a transfer alone preserves room edits. Saving a purchase remains explicit.
@@ -47,15 +51,27 @@ Preview and supplier PDF now distinguish the service from the room number, and t
 
 Mixed hotel and transfer quotations use shared service and detail headings in the reservation preview and PDF. Hotel-only quotations retain their room headings.
 
+## Finance nightly posting at 23:30 Tehran (PC-D, 2026-12-17)
+
+The dispatcher reads the database clock on startup and at the nightly boundary. A single timeout replaces interval polling. Recovery processes READY work in chronological order through the last 23:30 Asia/Tehran boundary, preserving the original per-book due instants. The same cutoff applies inside the locked journal transaction. Late arrivals advance within their open period without modifying a posted journal. Queue failures use bounded backoff. Financial errors remain in the review workflow. Unclaimed legacy events are paged separately, once per cutoff, and remain draft-only.
+
+The panel offers manual refresh. New book forms default to 23:30 Asia/Tehran. Existing cutoff and timezone settings remain in force for eligibility. A later due instant waits for the next nightly run. No migration, automatic policy activation, historical import or production data change is part of this update.
+
+Verification covered 43 API tests including isolated PostgreSQL and 2 web tests, targeted lint, type checks and builds. Two competing workers plus a restart recovered two missed dates, including a late arrival, with two distinct posted journals. A later cutoff on the same document date and a future date both stayed READY. Separate cases covered a boundary crossing during startup, temporary outages, shutdown and legacy pagination beyond 25 events.
+
 ## Finance automatic posting and recovery checks (PC-D, 2026-12-17)
 
-The daily worker resumes due effects from enabled books at startup and polls every 30 seconds. Enabling automatic finalization requires the operator's creation, approval and posting grants. Existing approval controls remain in force. Gateway events require confirmed matching source payments. Sales still require their own Finance decision. The read-only psql report in `scripts/operations/finance-event-preflight.sql` groups historical events by source evidence, prior claims and reasons for review. It does not enqueue records or authorize a replay.
+The initial startup recovery and interval schedule have been superseded by the nightly worker above. Enabling automatic finalization requires the operator's creation, approval and posting grants. Existing approval controls remain in force. Gateway events require confirmed matching source payments. Sales still require their own Finance decision. The read-only psql report in `scripts/operations/finance-event-preflight.sql` groups historical events by source evidence, prior claims and reasons for review. It does not enqueue records or authorize a replay.
 
 The isolated cross-branch test uses 19 synthetic sales and 19 receipts with test-only rules and explicit approval settings. Repeated callbacks, decisions and posting runs produce two balanced journals and zero customer balance. Local checks covered 173 tests, API typecheck, targeted lint and API build. Production requires the company routing migration from develop, approved mappings and a per-book policy set by an authorized operator. Leave automatic finalization disabled where independent approval is required.
 
 ## Linked flight edits in tour departures (PC-A, 2026-12-15)
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
+
+## Niyayesh Kuala Lumpur paired flight dates (PC-A, 2026-12-17)
+
+Singapore, Penang and Langkawi posters use the shared outbound and return date panel at the bottom of the PNG. The panel includes flight times when provided.
 
 ## Jahan Bastan Penang and Langkawi banner spacing (PC-A, 2026-12-17)
 

@@ -30,6 +30,10 @@ Implementation and authenticated desktop/mobile acceptance completed. 58 targete
 Base origin/develop e4bb00e64. User assigns the contract customer labels, explicit stable customer search action, non-displacing no-match notification with a ten-second close countdown, and union of existing acquaintance sources without duplicate SMS. Reserve SalesPeopleSheet, SalesPersonSearch, their scoped styles/tests, the Sales acquaintance directory adapter, required reference-source seed/adapter if necessary, additive English overrides, and own status notes. Read Call Center source labels without changing its approved UI. Local authenticated preview only. Preserve existing source IDs, permissions and concurrent work. No dependency, schema, production deployment or real customer writes.
 Local implementation and authenticated desktop/mobile acceptance completed. Full demo access and Nora direct guidance verified. Scoped lint, Web typecheck, API build, Web production build and 25 targeted tests passed. No release. See docs/tasks/CONTRACT-CUSTOMER-UX-1217.md.
 
+## FLOATING-BAGGAGE-1217 / PC-A
+
+Optional per-leg baggage in floating flight service metadata, Sales editor, amendments and reservation ticket output. No inventory or schema changes.
+
 ## RESERVATION-PRICE-TABLE-1217 / PC-A
 
 Reserve shared hotel purchase table, quotation formatting and preview/PDF tests on codex/pc-a-reservation-price-table-1217. Develop merge requested. No migration.
@@ -44,6 +48,10 @@ Update headings for mixed room and transfer rows in supplier quotation preview a
 
 Implemented reservation purchase form quote loading, workflow, translations and tests on codex/pc-a-reservation-quote-load-1217.
 
+## FIN-NIGHTLY-2330-1217 / PC-D
+
+- DONE 2026-12-17 · `codex/pc-d-finance-nightly-2330-1217` · replace dispatcher polling with Tehran nightly dispatch and recovery on startup. Scope is API accounting dispatcher, internal scheduled cutoff propagation through accounting.service.ts and daily-posting-engine.ts, its tests, the daily posting settings and panel, isolated financial event regressions and posting documentation. No schema, dependencies, shared contracts or live data.
+
 ## FIN-AUTO-POST-1217 / PC-D
 
 Completed on codex/pc-d-finance-auto-post-1217. Finance daily scheduler, activation grants, gateway evidence checks and isolated regression suite. Sales supplies additional internal payment fields to Finance without changing the public API. Added read-only recovery assessment. No new migration, dependency, rule, production configuration or historical replay.
@@ -51,6 +59,10 @@ Completed on codex/pc-d-finance-auto-post-1217. Finance daily scheduler, activat
 ## LINKED-TOUR-TICKET-SYNC-1215 / PC-A
 
 Reserve Ticket Catalog offer revision and linked tour departure synchronization, related tests and matching workflow checks on codex/pc-a-linked-tour-ticket-sync-1215. Keep existing API contracts, booking history and branch scope. No migration or dependency changes. Develop merge requested.
+
+## KUALA-FLIGHT-CARDS-1217 / PC-A
+
+Add the Niyayesh paired flight schedule to the Singapore, Penang and Langkawi posters. Scope covers generator assets, export verification and cache versions.
 
 ## JAHAN-DATE-PENANG-SPACING-1217 / PC-A
 

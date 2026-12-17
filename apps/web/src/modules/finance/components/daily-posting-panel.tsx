@@ -326,7 +326,6 @@ export function DailyPostingPanel({
           }),
       ),
     enabled: open && !fiscal?.loading,
-    refetchInterval: open ? 30000 : false,
   });
   const data = query.error || fiscal?.loading ? undefined : query.data;
   const send: DailyCommand = async (action, payload, version) => {
@@ -354,6 +353,20 @@ export function DailyPostingPanel({
       </button>
       {open && (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 p-2 text-sm text-slate-700">
+            <span>
+              اجرای خودکار هر شب ساعت ۲۳:۳۰ به وقت تهران است. پس از راه‌اندازی
+              مجدد، نوبت‌های جامانده بررسی می‌شوند.
+            </span>
+            <button
+              type="button"
+              className="rounded border bg-white px-3 py-1 disabled:opacity-50"
+              disabled={query.isFetching || fiscal?.loading}
+              onClick={() => void query.refetch()}
+            >
+              به‌روزرسانی کارتابل
+            </button>
+          </div>
           {query.error && <p role="alert">{query.error.message}</p>}
           {query.isLoading && <p role="status">در حال دریافت کارتابل…</p>}
           {notice && <p role="status">{notice}</p>}

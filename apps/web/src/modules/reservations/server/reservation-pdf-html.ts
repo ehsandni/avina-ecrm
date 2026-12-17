@@ -61,8 +61,9 @@ export function reservationPdfHtml(
           : 10,
       )
     : [data.passengers];
+  let sectionNumber = 0;
   const heading = (n: string, title: string, note: string) =>
-    `<div class="heading"><b>${n}</b><strong>${title}</strong><span>${note}</span></div>`;
+    `<div class="heading"><b>${voucher ? n : String(++sectionNumber).padStart(2, '0')}</b><strong>${title}</strong><span>${note}</span></div>`;
   const fields = (items: unknown[][], cls: string) =>
     `<div class="${cls}">${items.map(([k, v]) => `<div${k === 'ROOMS / NIGHTS' ? ' class="roomsNights"' : ''}><span>${escape(k)}</span><b dir="auto">${escape(v)}</b></div>`).join('')}</div>`;
   const table = (
@@ -133,7 +134,7 @@ export function reservationPdfHtml(
       return `<article class="page" dir="ltr" lang="en"><header class="${withLetterhead ? 'header' : 'plainHeader'}"><div><h1>${voucher ? 'HOTEL VOUCHER' : intake.supplierDocumentKind && intake.supplierDocumentKind !== 'HOTEL' ? 'TRANSFER FORM' : 'RESERVATION FORM'}</h1><p>TRAVEL SERVICES / HOTEL / TRANSFER / TOUR LEADER</p></div><div class="brand${intake.workflow.branding?.kind === 'OWN' && intake.workflow.branding.companyCode === 'JAHAN_BASTAN' ? ' jahanBrand' : ''}">${withLetterhead ? `<img class="${intake.workflow.branding?.kind === 'OWN' ? (intake.workflow.branding.companyCode === 'JAHAN_BASTAN' ? 'jahanLogo' : intake.workflow.branding.companyCode === 'GHESATI_RO' ? 'ghesatiLogo' : 'logo') : 'agencyLogo'}" src="${logo}" alt=""/>` : ''}</div></header>
     ${fields(
       [
-        [voucher ? 'BOOKING NO.' : 'REQUEST NO.', data.request],
+        ['CONTRACT NO.', data.request],
         ['SUPPLIER', data.supplier],
 
         [voucher ? 'BOOKING DATE' : 'DATE OF ISSUE', data.issueDate],

@@ -1394,7 +1394,7 @@ export class AccountingService {
     action: string,
     body: unknown,
     actor: AuthenticatedActor,
-    scheduled = false,
+    scheduled: boolean | Date = false,
   ) {
     const permission: IamPermissionCode = [
       'daily-run',
@@ -1526,6 +1526,8 @@ export class AccountingService {
           actor,
           false,
           stateEvents,
+          false,
+          scheduled instanceof Date ? scheduled : undefined,
         );
         await tx.accountingCommand.create({
           data: {
@@ -1605,6 +1607,7 @@ export class AccountingService {
     internal = false,
     stateEvents: BufferedStateEvent[] = [],
     financialSourceRebuild = false,
+    scheduledThrough?: Date,
   ): Promise<unknown> {
     const bookId = book.id;
     if (
@@ -1688,6 +1691,7 @@ export class AccountingService {
             await this.documents.detail(documentId, actor, {});
           },
         },
+        scheduledThrough,
       );
     if (
       [

@@ -25,6 +25,7 @@ export function purchaseDraftFingerprint(input: SalesContractCreateRequest) {
             'flightNumber',
             'flightCarrierName',
             'flightCabinClass',
+            'flightBaggageKg',
           ].includes(key),
         ),
       ),

@@ -254,6 +254,9 @@ export function ReservationFormSheet({
     >
       <PageFlow voucher={voucher}>
         {pages.map((people, page) => {
+          let sectionNumber = 0;
+          const number = (original: string) =>
+            voucher ? original : String(++sectionNumber).padStart(2, '0');
           const first = pages
             .slice(0, page)
             .reduce((total, items) => total + items.length, 0);
@@ -315,7 +318,7 @@ export function ReservationFormSheet({
               </header>
               <div className={styles.meta}>
                 {[
-                  [voucher ? 'BOOKING NO.' : 'REQUEST NO.', data.request],
+                  ['CONTRACT NO.', data.request],
                   ['SUPPLIER', data.supplier],
 
                   [voucher ? 'BOOKING DATE' : 'DATE OF ISSUE', data.issueDate],
@@ -339,7 +342,7 @@ export function ReservationFormSheet({
                 sharedHotelSupplierTables(intake, references).map((section) => (
                   <div key={section.title}>
                     <Heading
-                      number={section.code}
+                      number={number(section.code)}
                       title={section.title}
                       note={section.note}
                     />
@@ -383,7 +386,7 @@ export function ReservationFormSheet({
                   return (
                     <div key={hotelIntake.hotelStayKey ?? 'primary'}>
                       <Heading
-                        number="03"
+                        number={number('03')}
                         title="HOTEL INFORMATION"
                         note="Accommodation"
                       />
@@ -481,7 +484,10 @@ export function ReservationFormSheet({
                       </table>
                       {!voucher &&
                         sharedHotelSupplierScopes(intake).length > 1 && (
-                          <SupplierPriceTable intake={hotelIntake} />
+                          <SupplierPriceTable
+                            intake={hotelIntake}
+                            number={number('06')}
+                          />
                         )}
                     </div>
                   );
@@ -491,7 +497,7 @@ export function ReservationFormSheet({
               ) && (
                 <>
                   <Heading
-                    number="03A"
+                    number={number('03A')}
                     title="FLIGHT INFORMATION"
                     note="Arrival & departure"
                   />
@@ -520,7 +526,7 @@ export function ReservationFormSheet({
                 </>
               )}
               <Heading
-                number="04"
+                number={number('04')}
                 title="TOUR SERVICES"
                 note="Leader & excursion"
               />
@@ -549,7 +555,7 @@ export function ReservationFormSheet({
                 </tbody>
               </table>
               <Heading
-                number="05"
+                number={number('05')}
                 title="PASSENGERS"
                 note="Passenger services"
               />
@@ -640,10 +646,10 @@ export function ReservationFormSheet({
                 </tbody>
               </table>
               {!voucher && sharedHotelSupplierScopes(intake).length < 2 && (
-                <SupplierPriceTable intake={intake} />
+                <SupplierPriceTable intake={intake} number={number('06')} />
               )}
               <Heading
-                number={voucher ? '06' : '07'}
+                number={number(voucher ? '06' : '07')}
                 title="NOTICE"
                 note="Notes & confirmation"
               />
