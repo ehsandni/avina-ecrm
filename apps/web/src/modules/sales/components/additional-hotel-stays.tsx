@@ -134,6 +134,8 @@ export function AdditionalHotelStays({
             stays.map((item, i) => (i === index ? { ...item, ...next } : item)),
           );
         const rooms = stay.rooms ?? [];
+        // A room type can be selected before the first stay has assigned guests.
+        const pendingRoom = !rooms.length || rooms[0]?.adults === 0;
         const countryId =
           stay.countryId ??
           (String(
@@ -308,73 +310,103 @@ export function AdditionalHotelStays({
               airlines={airlines}
               defaultDate={stay.checkInDate}
             />
-            {rooms.map((room, roomIndex) => {
-              const change = (next: Partial<typeof room>) =>
-                update({
-                  rooms: rooms.map((r, i) =>
-                    i === roomIndex
-                      ? {
-                          ...r,
-                          ...next,
-                          roomCategory: defaultSalesRoomCategory({
+            {stay.hotelId && pendingRoom && (
+              <SearchableReference
+                label="نوع اتاق"
+                value={rooms[0]?.roomTypeId ?? ''}
+                options={options}
+                showAllOptionsOnOpen
+                loading={catalogBusy}
+                preferEnglishName
+                onChange={(id) =>
+                  update({
+                    rooms: id
+                      ? [
+                          {
+                            ordinal: 1,
+                            roomTypeId: id,
+                            roomTypeNameSnapshot:
+                              options.find((type) => type.id === id)?.name ??
+                              '',
+                            adults: 0,
+                            childAges: [],
+                          },
+                        ]
+                      : [],
+                  })
+                }
+              />
+            )}
+            {!pendingRoom &&
+              rooms.map((room, roomIndex) => {
+                const change = (next: Partial<typeof room>) =>
+                  update({
+                    rooms: rooms.map((r, i) =>
+                      i === roomIndex
+                        ? {
                             ...r,
                             ...next,
-                          }),
-                        }
-                      : r,
-                  ),
-                });
-              const category = defaultSalesRoomCategory(room);
-              return (
-                <div
-                  key={room.ordinal}
-                  className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
-                >
-                  <b className="sm:col-span-2">اتاق {roomIndex + 1}</b>
-                  <SearchableReference
-                    label="نوع اتاق"
-                    value={room.roomTypeId}
-                    options={options}
-                    showAllOptionsOnOpen
-                    loading={catalogBusy}
-                    preferEnglishName
-                    onChange={(id) =>
-                      change({
-                        roomTypeId: id,
-                        roomTypeNameSnapshot:
-                          options.find((r) => r.id === id)?.name ?? '',
-                      })
-                    }
-                  />
-                  <label>
-                    دسته‌بندی اتاق
-                    <SalesThemedSelect
-                      label="دسته‌بندی اتاق"
-                      value={category ?? ''}
-                      options={salesRoomCategories(
-                        room.adults,
-                        room.childAges.length,
-                      ).map((value) => ({
-                        value,
-                        label: salesRoomCategoryLabel(value, room.adults),
-                      }))}
-                      onValueChange={(value) =>
-                        change({ roomCategory: value as SalesRoomCategory })
+                            roomCategory: defaultSalesRoomCategory({
+                              ...r,
+                              ...next,
+                            }),
+                          }
+                        : r,
+                    ),
+                  });
+                const category = defaultSalesRoomCategory(room);
+                return (
+                  <div
+                    key={room.ordinal}
+                    className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
+                  >
+                    <b className="sm:col-span-2">اتاق {roomIndex + 1}</b>
+                    <SearchableReference
+                      label="نوع اتاق"
+                      value={room.roomTypeId}
+                      options={options}
+                      showAllOptionsOnOpen
+                      loading={catalogBusy}
+                      preferEnglishName
+                      onChange={(id) =>
+                        change({
+                          roomTypeId: id,
+                          roomTypeNameSnapshot:
+                            options.find((r) => r.id === id)?.name ?? '',
+                        })
                       }
                     />
-                  </label>
-                  <p className="sm:col-span-2 text-xs text-muted-foreground">
-                    {options.find((item) => item.id === room.roomTypeId)
-                      ?.attributes?.referenceCapacity
-                      ? 'ظرفیت اتاق: ' +
-                        options.find((item) => item.id === room.roomTypeId)
-                          ?.attributes?.referenceCapacity
-                      : 'ظرفیت پس از انتخاب تاریخ و نوع اتاق بررسی می‌شود.'}
-                  </p>
-                  <p>تعداد نفرات اتاق: {room.adults + room.childAges.length}</p>
-                </div>
-              );
-            })}
+                    <label>
+                      دسته‌بندی اتاق
+                      <SalesThemedSelect
+                        label="دسته‌بندی اتاق"
+                        value={category ?? ''}
+                        options={salesRoomCategories(
+                          room.adults,
+                          room.childAges.length,
+                        ).map((value) => ({
+                          value,
+                          label: salesRoomCategoryLabel(value, room.adults),
+                        }))}
+                        onValueChange={(value) =>
+                          change({ roomCategory: value as SalesRoomCategory })
+                        }
+                      />
+                    </label>
+                    <p className="sm:col-span-2 text-xs text-muted-foreground">
+                      {options.find((item) => item.id === room.roomTypeId)
+                        ?.attributes?.referenceCapacity
+                        ? 'ظرفیت اتاق: ' +
+                          options.find((item) => item.id === room.roomTypeId)
+                            ?.attributes?.referenceCapacity
+                        : 'ظرفیت پس از انتخاب تاریخ و نوع اتاق بررسی می‌شود.'}
+                    </p>
+                    <p>
+                      تعداد نفرات اتاق: {room.adults + room.childAges.length}
+                    </p>
+                  </div>
+                );
+              })}
             <p>
               مجموع مهمانان هتل:{' '}
               {rooms.reduce(
