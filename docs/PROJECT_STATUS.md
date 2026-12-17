@@ -1,6 +1,18 @@
+## Linked flight edits in tour departures (PC-A, 2026-12-15)
+
+Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
+
+## Jahan Bastan combined Kuala Lumpur banners (PC-A, 2026-12-17)
+
+Singapore, Penang and Langkawi show each pair of hotel names and their ratings in itinerary order, separated by a slash. A plain table with a wider hotel column gives long pairs room to wrap. Both published and Excel prices use the paired route for Langkawi. Verified PNG downloads with 17 Singapore, 18 Penang and 18 Langkawi sample rows. No change to sale values or stored data.
+
 ## Reservation form room totals (PC-A, 2026-12-16)
 
 Current reservation previews and downloads use the saved supplier and room quotation. JSON field order changes no longer discard quotes. Changing the stay still invalidates outdated prices. Total mode shows one amount per room for the whole stay, with nights for reference and a currency subtotal. Historical sent copies remain unchanged. Verified with synthetic PDF output for six nights at 500 EUR. No migration.
+
+## Tour passenger amounts in customer contracts (PC-A, 2026-12-17)
+
+Sales output restores missing passenger fares from the booked publication after checking the room quote and all currency totals. Age matching respects published bands and booked child categories. Saved prices and contract records remain unchanged. No migration.
 
 ## Correcting an existing passenger's national ID in Sales (PC-A, 2026-12-16)
 
@@ -11678,6 +11690,8 @@ Hotel check-in and checkout are centered in the shared Sales contract preview an
 The Jahan Bastan PNG prints the two hotel names on separate, consistently sized lines and places the date and time together for each flight. The Niayesh Seir poster wraps hotel names by word. Both retain the artwork's Iran Airtour mark when the selected carrier matches.
 
 - KUALA-FLIGHT-BOX-1217: The Kuala Lumpur Niayesh poster groups the outbound and return schedule in one panel.
+
+- SHARED-BROKER-PDF-1217: Recover a missing shared broker name using its recorded identity for reservation downloads.
 
 ## Company purchase books and head-office read view (PC-D, 2026-12-17)
 

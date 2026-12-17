@@ -1,8 +1,9 @@
 import { moneyDecimal, moneyUnits } from '../sales/pricing';
-import { salesHotelGuestAges } from '../sales/passenger-age';
+import { hotelAgeOn } from './hotel-occupancy';
+import { salesBookedAgeCategory } from '../sales/passenger-age';
 import type { SalesContractCreateRequest, SalesMoney } from '../sales';
 import type { PackagePublishedSaleV1 } from './index';
-import { childTariffBaseBoard, packageRoomIdentity } from './room-compositions';
+import { packageRoomIdentity } from './room-compositions';
 
 type Fare = readonly SalesMoney[];
 type Sale = PackagePublishedSaleV1;
@@ -20,8 +21,8 @@ const fareKey = (fare: Fare) =>
     .join('/');
 
 const board = (value: string) =>
-  childTariffBaseBoard(value).replace(
-    / · (?:کودک با تخت|کودک بدون تخت|نوزاد)$/,
+  value.replace(
+    /(?:^| · )(?:کودک با تخت|کودک بدون تخت|نوزاد)(?: \+ (?:کودک با تخت|کودک بدون تخت|نوزاد))*$/,
     '',
   );
 
@@ -132,6 +133,73 @@ function roomFares(
   return [...adults, ...verified];
 }
 
+// Room entries may use a representative age. Only substitute a slot when
+// the passenger belongs to the same booked band and published tariff.
+function tariffAges(
+  people: SalesContractCreateRequest['passengers'],
+  hotel: NonNullable<SalesContractCreateRequest['hotelSelection']>,
+  selected: readonly Sale[],
+) {
+  const slots = hotel.rooms!.flatMap((room, i) => {
+    const bands =
+      packageRoomIdentity(selected[i]?.roomCode ?? '')?.childAges ?? [];
+    return [...Array<number>(room.adults).fill(15), ...room.childAges].map(
+      (age) => ({ age, bands }),
+    );
+  });
+  if (slots.length !== people.length) return null;
+  const result: number[] = [];
+  const order = people
+    .map((person, i) => ({ person, i }))
+    .sort(
+      (a, b) =>
+        Number(!!b.person.birthDate) - Number(!!a.person.birthDate) ||
+        Number(!!b.person.childAgeBand) - Number(!!a.person.childAgeBand),
+    );
+  for (const { person, i } of order) {
+    const category = salesBookedAgeCategory(person, hotel.checkInDate);
+    if (!category) return null;
+    const actual = person.birthDate
+      ? hotelAgeOn(person.birthDate, hotel.checkInDate)
+      : null;
+    const band =
+      person.childAgeBand ??
+      (actual == null ? null : actual < 6 ? 'AGE_2_6' : 'AGE_6_12');
+    const exact =
+      actual == null
+        ? -1
+        : slots.findIndex((s) => s.age === Math.min(actual, 15));
+    const index =
+      exact >= 0
+        ? exact
+        : slots.findIndex(({ age, bands }) => {
+            if (category === 'ADT')
+              return age === 15 || (actual == null && age >= 12);
+            if (
+              category === 'INF'
+                ? age >= 2
+                : age < 2 ||
+                  age >= 12 ||
+                  (band && age < 6 !== (band === 'AGE_2_6'))
+            )
+              return false;
+            return (
+              actual == null ||
+              bands.some(
+                (b) =>
+                  age >= b.min &&
+                  age < b.maxExclusive &&
+                  actual >= b.min &&
+                  actual < b.maxExclusive,
+              )
+            );
+          });
+    if (index < 0) return null;
+    result[i] = slots.splice(index, 1)[0]!.age;
+  }
+  return result;
+}
+
 export function contractPassengerFares(
   input: SalesContractCreateRequest,
   selected: readonly Sale[],
@@ -142,14 +210,7 @@ export function contractPassengerFares(
   const people = input.passengers.filter((person) =>
     person.serviceClientKeys.includes(hotel.serviceClientKey),
   );
-  const ages = salesHotelGuestAges(
-    people,
-    hotel.checkInDate,
-    hotel.rooms.flatMap((room) => [
-      ...Array<number>(room.adults).fill(15),
-      ...room.childAges,
-    ]),
-  );
+  const ages = tariffAges(people, hotel, selected);
   if (!ages) return {};
   const guests = people.map((person, i) => ({ person, age: ages[i]! }));
   const rooms = hotel.rooms.map((room) => ({

@@ -15,7 +15,13 @@ runInNewContext(
   { window: { TEMPLATES: templates } },
 );
 
-it.each(['antalya', 'kuala', 'kuala-singapore', 'kuala-penang'])(
+it.each([
+  'antalya',
+  'kuala',
+  'kuala-singapore',
+  'kuala-penang',
+  'kuala-langkawi',
+])(
   'previews both %s brands without exporting or replacing package edits',
   (route) => {
     let selected = route + '-niyayesh';
@@ -57,6 +63,58 @@ it.each(['antalya', 'kuala', 'kuala-singapore', 'kuala-penang'])(
     expect(state.data).toBe(data);
     expect(color.value).toBe('#456789');
     expect(font.value).toBe('24');
+  },
+);
+
+it.each(['singapore', 'penang', 'langkawi'])(
+  'keeps one priced row with two editable hotel names and ratings for Jahan %s',
+  (city) => {
+    const template = templates['kuala-' + city + '-jahan']!;
+    const hotels = [
+      { hotel: 'Kuala A & B', stars: '5*' },
+      { hotel: 'Beach Hotel', stars: '4*' },
+    ];
+    const html = runInNewContext(
+      [
+        app.slice(app.indexOf('const esc='), app.indexOf('const fa=')),
+        app.slice(
+          app.indexOf('function columns()'),
+          app.indexOf('function headerBox()'),
+        ),
+        app.slice(
+          app.indexOf('function edit('),
+          app.indexOf('function hotelLimit('),
+        ),
+        app.slice(
+          app.indexOf('function rowsHTML('),
+          app.indexOf('function thailandSchedule('),
+        ),
+        'rowsHTML([0], 1)',
+      ].join('\n'),
+      {
+        profile: () => template,
+        state: {
+          data: {
+            priceKeys: ['double', 'single'],
+            groups: [{ hotels, prices: { double: 770, single: 1030 } }],
+          },
+        },
+        priceText: (amount?: number) => amount ?? '—',
+      },
+    ) as string;
+    expect(html.match(/<tr /g)).toHaveLength(1);
+    expect(html.match(/data-key="hotel"/g)).toHaveLength(2);
+    expect(html.match(/data-key="stars"/g)).toHaveLength(2);
+    expect(html.replace(/<[^>]+>/g, '').replaceAll('&nbsp;', ' ')).toBe(
+      'Kuala A &amp; B / Beach Hotel5*/4*7701030——',
+    );
+    expect(html.indexOf('data-price="double"')).toBeLessThan(
+      html.indexOf('data-price="single"'),
+    );
+    expect(template).toMatchObject({
+      columnFonts: { hotelPair: 19, starsPair: 21 },
+      redrawHeader: true,
+    });
   },
 );
 

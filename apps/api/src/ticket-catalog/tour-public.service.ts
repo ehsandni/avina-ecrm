@@ -20,7 +20,7 @@ import type {
   TourPackageInputV1,
   SalesContractCreateRequest,
 } from '@nora/contracts';
-import type { Prisma } from '@nora/database';
+import { Prisma } from '@nora/database';
 import {
   publishedSites,
   removeSitePublication,
@@ -71,6 +71,12 @@ function offerView(row: OfferRow): TicketOfferV1 {
           >,
         }
       : {}),
+    originAirportId: row.originAirportId,
+    destinationAirportId: row.destinationAirportId,
+    aircraftTypeId: row.aircraftTypeId,
+    economyBaggageKg: row.economyBaggageKg?.toString() ?? null,
+    businessBaggageKg: row.businessBaggageKg?.toString() ?? null,
+    manifestTemplateId: row.manifestTemplateId,
     returnMinDays: row.returnMinDays ?? null,
     returnMaxDays: row.returnMaxDays ?? null,
     id: row.id,
@@ -879,6 +885,19 @@ export class TourPublicService {
             );
           const rows: DepartureRow[] = [];
           const groupId = verifyRates ? randomUUID() : undefined;
+          const offerIds = [
+            ...new Set(
+              inputs.flatMap((item) => [
+                item.outboundOfferId,
+                ...(item.returnOfferId ? [item.returnOfferId] : []),
+              ]),
+            ),
+          ];
+          // Serialize all new links with concurrent ticket revisions.
+          await tx.$queryRaw(Prisma.sql`
+            SELECT "id" FROM "TicketPublishedOffer"
+            WHERE "id" IN (${Prisma.join(offerIds.map((id) => Prisma.sql`${id}::uuid`))})
+            ORDER BY "id" FOR UPDATE`);
           for (const [index, input] of inputs.entries()) {
             const createKey = index
               ? 'period:' + fingerprint(branchId, [key, index])

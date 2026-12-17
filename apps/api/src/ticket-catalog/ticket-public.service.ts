@@ -10,6 +10,11 @@ import { restoreContractCapacity } from './restore-contract-capacity';
 import { canSelectForWorkflow } from '../common/workflow-selection.policy';
 import { assertUniqueTicketIdentity } from './ticket-offer-identity';
 import {
+  lockTicketRevisions,
+  syncLinkedTourDates,
+  type TicketRevisions,
+} from './linked-tour-revision';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -1789,17 +1794,18 @@ export class TicketPublicService {
     await this.validateFlightReferences(value);
     await this.validateSaleRoutes(value);
     return this.database.client.$transaction(async (tx) => {
-      await tx.$queryRaw(
-        Prisma.sql`SELECT "id" FROM "TicketPublishedOffer" WHERE "id" = ${id}::uuid FOR UPDATE`,
-      );
-      return this.reviseInTransaction(
+      const revisions = await lockTicketRevisions(tx, [id], actor.branchIds);
+      const result = await this.reviseInTransaction(
         tx,
         id,
         input.expectedVersion,
         value,
         actor,
         [id],
+        revisions,
       );
+      await syncLinkedTourDates(tx, revisions);
+      return result;
     });
   }
 
@@ -1857,9 +1863,7 @@ export class TicketPublicService {
     const ids = validated.map(({ id }) => id).sort();
     return this.database.client.$transaction(
       async (tx) => {
-        await tx.$queryRaw(
-          Prisma.sql`SELECT "id" FROM "TicketPublishedOffer" WHERE "id" IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY "id" FOR UPDATE`,
-        );
+        const revisions = await lockTicketRevisions(tx, ids, actor.branchIds);
         const results = [] as { id: string; version: number }[];
         for (const item of validated) {
           const result = await this.reviseInTransaction(
@@ -1869,9 +1873,11 @@ export class TicketPublicService {
             item.offer,
             actor,
             ids,
+            revisions,
           );
           results.push(result.data);
         }
+        await syncLinkedTourDates(tx, revisions);
         return { data: { items: results } };
       },
       { maxWait: 5_000, timeout: 30_000 },
@@ -1935,8 +1941,10 @@ export class TicketPublicService {
     const lockedIds = [...ids].sort();
     const transactionResult = await this.database.client.$transaction(
       async (tx) => {
-        await tx.$queryRaw(
-          Prisma.sql`SELECT "id" FROM "TicketPublishedOffer" WHERE "id" IN (${Prisma.join(lockedIds.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY "id" FOR UPDATE`,
+        const revisions = await lockTicketRevisions(
+          tx,
+          lockedIds,
+          actor.branchIds,
         );
         const found = await tx.ticketPublishedOffer.findMany({
           where: {
@@ -2008,9 +2016,12 @@ export class TicketPublicService {
             validated[index]!,
             actor,
             ids,
+            revisions,
           );
           revised.push(result.data);
         }
+
+        await syncLinkedTourDates(tx, revisions);
 
         if (removed.length) {
           const removedIds = removed.map(({ id }) => id);
@@ -2146,6 +2157,7 @@ export class TicketPublicService {
     value: TicketOfferCreateV1,
     actor: AuthenticatedActor,
     excludedIds: readonly string[],
+    revisions: TicketRevisions,
   ) {
     const row = await tx.ticketPublishedOffer.findFirst({
       where: {
@@ -2159,8 +2171,14 @@ export class TicketPublicService {
         capacityHolds: {
           where: liveCapacityHolds(),
         },
-        tourOutboundDepartures: { select: { id: true } },
-        tourReturnDepartures: { select: { id: true } },
+        tourOutboundDepartures: {
+          where: { isDeleted: false },
+          select: { id: true },
+        },
+        tourReturnDepartures: {
+          where: { isDeleted: false },
+          select: { id: true },
+        },
         audit: {
           where: { action: { not: { startsWith: loadGroupAuditPrefix } } },
           orderBy: { occurredAt: 'desc' },
@@ -2285,13 +2303,26 @@ export class TicketPublicService {
     if (
       !capacityOnlyRevision &&
       !templateOnlyRevision &&
-      (row.capacityHolds.length ||
-        row.tourOutboundDepartures.length ||
-        row.tourReturnDepartures.length)
+      row.capacityHolds.length
     )
       throw new ConflictException(
-        'رزرو ظرفیت یا تور متصل باید ابتدا تعیین تکلیف شود.',
+        'رزرو ظرفیت فعال بلیط باید ابتدا تعیین تکلیف شود.',
       );
+    if (
+      !flightTimesUnchanged() ||
+      row.originId !== value.originId ||
+      row.destinationId !== value.destinationId ||
+      (row.supplyType ?? null) !== (supplyType ?? null) ||
+      (row.returnMinDays ?? null) !== (min ?? null) ||
+      (row.returnMaxDays ?? null) !== (max ?? null)
+    ) {
+      revisions.previousArrivals.set(id, row.arrivalAt);
+      for (const tour of [
+        ...row.tourOutboundDepartures,
+        ...row.tourReturnDepartures,
+      ])
+        revisions.affected.add(tour.id);
+    }
     const updated = await tx.ticketPublishedOffer.update({
       where: { id },
       data: {

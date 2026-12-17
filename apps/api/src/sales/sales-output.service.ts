@@ -1,3 +1,5 @@
+import { PackageTourPricingService } from '../package-pricing/package-tour-pricing.service';
+import { publishedSaleTotals, type SalesContractDetail } from '@nora/contracts';
 import { ContractCompanyScope } from '../sales/contract-company-scope.public';
 import { Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
@@ -25,7 +27,80 @@ export class SalesOutputService {
     @Optional()
     @Inject(ContractCompanyScope)
     private readonly companyScope?: ContractCompanyScope,
+    @Optional()
+    @Inject(PackageTourPricingService)
+    private readonly pricing?: PackageTourPricingService,
   ) {}
+  private async restoreFares(
+    contract: SalesContractDetail,
+    actor: AuthenticatedActor,
+  ) {
+    const services = contract.servicesDetail;
+    const source = services?.find((s) => s.metadata?.packagePublishedSale);
+    if (
+      !source ||
+      !this.pricing ||
+      !contract.hotelSelection?.rooms?.length ||
+      contract.passengersDetail.some((p) => p.agreedPrices?.length) ||
+      services.some((s) => s.metadata?.passengerTotalPricesV1)
+    )
+      return contract;
+    try {
+      const raw = source.metadata?.publishedPassengerFaresV1;
+      const saved = typeof raw === 'string' ? JSON.parse(raw) : {};
+      const guests = contract.passengersDetail.filter((p) =>
+        p.serviceClientKeys.includes(contract.hotelSelection!.serviceClientKey),
+      );
+      if (!guests.length || guests.every((p) => saved?.[p.customerId]?.length))
+        return contract;
+      const fares = await this.pricing.documentPassengerFares(
+        {
+          customerId: contract.customerId,
+          tripType: contract.tripType,
+          originId: contract.originId,
+          destinationId: contract.destinationId,
+          departureDate: contract.departureDate,
+          hotelSelection: contract.hotelSelection,
+          priceComponents: contract.priceComponents,
+          services,
+          passengers: contract.passengersDetail,
+        },
+        actor,
+        contract.branchId,
+      );
+      if (!fares || !guests.every((p) => fares[p.customerId]?.length))
+        return contract;
+      for (const guest of guests) {
+        const previous = saved?.[guest.customerId];
+        if (
+          previous?.length &&
+          JSON.stringify(publishedSaleTotals([{ prices: previous }])) !==
+            JSON.stringify(
+              publishedSaleTotals([{ prices: fares[guest.customerId]! }]),
+            )
+        )
+          return contract;
+      }
+      return {
+        ...contract,
+        servicesDetail: services.map((s) =>
+          s === source
+            ? {
+                ...s,
+                metadata: {
+                  ...s.metadata,
+                  publishedPassengerFaresV1: JSON.stringify(fares),
+                },
+              }
+            : s,
+        ),
+      };
+    } catch {
+      // An unavailable or incompatible historical publication cannot block printing.
+      return contract;
+    }
+  }
+
   async prepare(
     id: string,
     actor: AuthenticatedActor,
@@ -99,7 +174,10 @@ export class SalesOutputService {
     const output: SalesContractOutputV1 = {
       version: 1,
       generatedAt: new Date().toISOString(),
-      contract: { ...contract, passengersDetail: passengerNames },
+      contract: {
+        ...(await this.restoreFares(contract, documentActor)),
+        passengersDetail: passengerNames,
+      },
       ownerName: owner?.displayName ?? null,
       customer: {
         kind: customer.kind,
