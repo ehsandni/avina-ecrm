@@ -8,6 +8,8 @@ Update headings for mixed room and transfer rows in supplier quotation preview a
 
 ## RESERVATION-QUOTE-LOAD-1217 / PC-A
 
+- User-approved CI scope: accounting workflow test fixtures and missing English translations only. No financial logic changes.
+
 Implemented reservation purchase form quote loading, workflow, translations and tests on codex/pc-a-reservation-quote-load-1217.
 
 ## FIN-AUTO-POST-1217 / PC-D
