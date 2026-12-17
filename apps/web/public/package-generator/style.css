@@ -376,7 +376,7 @@
 .package-page.kuala-niyayesh .poster-airline-mark img { mix-blend-mode: multiply; }
 .kuala-flight { display: flex; gap: .35em; justify-content: center; align-items: center; background: #fff; white-space: nowrap; font-size: 21px; }
 
-.package-page.kuala-niyayesh .kuala-flight-panel {
+.package-page .kuala-flight-panel {
   position: absolute;
   box-sizing: border-box;
   direction: rtl;

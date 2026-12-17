@@ -20,6 +20,10 @@ The isolated cross-branch test uses 19 synthetic sales and 19 receipts with test
 
 Tour views read current flight details through their existing offer references. Ticket edits synchronize affected tour dates in the same transaction, checking the route, return window and seat commitments. Date changes require fresh package prices for the new travel period. No migration needed.
 
+## Niyayesh Kuala Lumpur paired flight dates (PC-A, 2026-12-17)
+
+Singapore, Penang and Langkawi posters use the shared outbound and return date panel at the bottom of the PNG. The panel includes flight times when provided.
+
 ## Jahan Bastan Penang and Langkawi banner spacing (PC-A, 2026-12-17)
 
 Both island itineraries now show a live title and a single row of outlined travel details. The duplicate blue itinerary band has been removed. The hotel table gains 141 pixels in height, with room between hotel pairs. Browser checks verified single and multiple dates, 18-row PNG downloads, manual edits and 36-row pagination. The pricing suite passed 193 tests. No API, database or pricing changes.
