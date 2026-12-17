@@ -1720,6 +1720,79 @@ describe.skipIf(!url)(
         vi.useRealTimers();
       }
     }, 120000);
+    it('uses the most recent Tehran night at startup, including the exact boundary', async () => {
+      const worker = new FinancialEventDispatcher(
+        { client: db } as never,
+        service,
+        {} as never,
+      );
+      const boundary = new Date('2026-12-31T20:00:00.000Z');
+      expect(await worker.postingWindow(new Date(+boundary - 1))).toEqual({
+        through: new Date('2026-12-30T20:00:00.000Z'),
+        remainingMs: 1,
+      });
+      expect(await worker.postingWindow(boundary)).toEqual({
+        through: boundary,
+        remainingMs: 86_400_000,
+      });
+      expect(
+        await worker.postingWindow(new Date('2027-01-01T04:30:00Z')),
+      ).toEqual({
+        through: boundary,
+        remainingMs: 55_800_000,
+      });
+    });
+
+    it('drains more than one legacy page but skips later arrivals and previously attempted sources on reboot', async () => {
+      const requestId = randomUUID();
+      const through = new Date('2026-04-15T20:00:00Z');
+      const events = Array.from({ length: 27 }, (_, i) => {
+        const recordId = randomUUID();
+        return {
+          id: randomUUID(),
+          recordId,
+          requestId,
+          sourceKey: 'fixture:' + recordId,
+          fingerprint: randomUUID(),
+          source: 'OPERATIONAL',
+          kind: 'PETTY_CASH_ADVANCE_PAYMENT',
+          amount: '100',
+          currency: 'IRR',
+          actorId: makerId,
+          branchId,
+          occurredAt: through,
+          createdAt: through,
+          attemptedAt: i === 26 ? through : null,
+        };
+      });
+      await db.financeAccountingEvent.createMany({ data: events });
+      const worker = () =>
+        new FinancialEventDispatcher(
+          { client: db } as never,
+          service,
+          {} as never,
+        );
+      await worker().tick({ requestId, through: new Date(+through - 1) });
+      expect(
+        await db.financeAccountingEvent.count({
+          where: { requestId, lastError: { not: null } },
+        }),
+      ).toBe(0);
+      await worker().tick({ requestId, through });
+      const list = () =>
+        db.financeAccountingEvent.findMany({
+          where: { requestId },
+          orderBy: { id: 'asc' },
+        });
+      const first = await list();
+      expect(first.filter((e) => e.lastError)).toHaveLength(26);
+      expect(first.find((e) => e.id === events[26]!.id)?.attemptedAt).toEqual(
+        through,
+      );
+      await worker().tick({ requestId, through });
+      expect(await list()).toEqual(first);
+    });
+
     it('uses the book-local cutoff inclusively at millisecond precision', async () => {
       const targets = await db.$queryRaw<{ day: string; dueMs: bigint }[]>`
         SELECT c."targetDate" AS day,(extract(epoch from c."dueAt")*1000)::bigint AS "dueMs" FROM
@@ -2073,6 +2146,92 @@ describe.skipIf(!url)(
       } finally {
         vi.useRealTimers();
       }
+
+      // One late arrival for an immutable posted day, two missed nights and
+      // a later cutoff on the same date and one future night. Two independent
+      // workers recover the same backlog without pulling either forward.
+      const nights = [date, '2026-04-16', '2026-04-17', '2026-04-18'];
+      const recoveryIds: string[] = [];
+      for (const [index, day] of [...nights, '2026-04-17'].entries()) {
+        const tehran = index < nights.length;
+        const recordId = randomUUID();
+        const sample = {
+          ...samples[0]!,
+          id: randomUUID(),
+          recordId,
+          requestId: randomUUID(),
+          sourceKey: funds + ':' + recordId,
+          fingerprint: randomUUID(),
+          occurredAt: new Date(day + 'T09:00:00Z'),
+        };
+        await db.financeAccountingEvent.create({ data: sample });
+        recoveryIds.push(sample.id);
+        await db.accountingPostingEffect.create({
+          data: {
+            identity: sample.sourceKey,
+            category: 'FUNDS',
+            kind: funds,
+            amount: sample.amount,
+            currency: 'IRR',
+            sourceVersion: sample.fingerprint,
+            eventId: sample.id,
+            bookId,
+            periodId: period.id,
+            occurredAt: sample.occurredAt,
+            approvedAt: sample.occurredAt,
+            targetDate: day,
+            dueAt: new Date(day + (tehran ? 'T20:00:00Z' : 'T23:30:00Z')),
+            facts: { reference: recordId },
+            settings: {
+              companyId: legal,
+              automatic: true,
+              timeZone: tehran ? 'Asia/Tehran' : 'UTC',
+              cutoff: '23:30',
+              version: (previous?.version ?? 0) + 1,
+            },
+          },
+        });
+      }
+      const recover = () =>
+        worker().tickDaily(bookId, new Date('2026-04-17T20:00:00Z'));
+      await Promise.all([recover(), recover()]);
+      await recover();
+      const recovered = await db.accountingPostingEffect.findMany({
+        where: { eventId: { in: recoveryIds } },
+        orderBy: { dueAt: 'asc' },
+        include: { slot: { include: { journal: true } } },
+      });
+      expect(recovered.map((e) => e.state)).toEqual([
+        'POSTED',
+        'POSTED',
+        'POSTED',
+        'READY',
+        'READY',
+      ]);
+      expect(recovered.map((e) => e.slot?.documentDate)).toEqual([
+        nights[1],
+        nights[1],
+        nights[2],
+        undefined,
+        undefined,
+      ]);
+      expect(
+        new Set(recovered.slice(0, 3).map((e) => e.slot?.journalId)).size,
+      ).toBe(2);
+      expect(
+        recovered
+          .slice(0, 3)
+          .every((e) => e.slot?.journal?.status === 'POSTED'),
+      ).toBe(true);
+      expect(
+        await db.accountingJournal.count({
+          where: {
+            bookId,
+            documentDate: { in: nights.slice(1) },
+            sourceKey: { startsWith: 'DAILY:' },
+          },
+        }),
+      ).toBe(2);
     }, 180000);
     it('routes 19 website orders through the inbox and posts 38 effects once despite callback and daily replays', async () => {
       const holder = { client: db } as never;

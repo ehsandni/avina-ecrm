@@ -139,7 +139,7 @@ export function DailyPostingSettings({
       enabled: false,
       automatic: true,
       cutoff: '23:30',
-      timeZone: '',
+      timeZone: 'Asia/Tehran',
       kinds: [],
       version: 0,
     },
@@ -205,6 +205,12 @@ export function DailyPostingSettings({
             onChange={(e) => setPolicy({ ...policy, timeZone: e.target.value })}
           />
         </label>
+        {(policy.cutoff !== '23:30' || policy.timeZone !== 'Asia/Tehran') && (
+          <p className="md:col-span-3 text-sm text-amber-800" role="status">
+            این تنظیم زمان سررسید عملیات دفتر را تعیین می‌کند. اگر سررسید بعد از
+            ساعت ۲۳:۳۰ تهران باشد، عملیات در اجرای شب بعد بررسی می‌شود.
+          </p>
+        )}
         <details className="md:col-span-3">
           <summary>انتخاب عملیات مشمول ({policy.kinds.length})</summary>
           <div className="grid gap-2 sm:grid-cols-3">
