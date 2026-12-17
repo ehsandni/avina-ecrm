@@ -466,7 +466,8 @@ async function exportPackage(type,publish=false){
  try{
   await window.PackageEditor?.ready();await document.fonts.ready;
   const files={};
-  const outputName=template?name+'-'+template.split('-').at(-1):name;
+  const brand=template?.match(/-(niyayesh|jahan)$/)?.[1];
+  const outputName=brand ? name+'-'+brand : name;
   Object.assign(files,await capturePackage(type,stage,outputName,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
