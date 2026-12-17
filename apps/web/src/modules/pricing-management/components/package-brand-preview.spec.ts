@@ -6,8 +6,20 @@ import { expect, it, vi } from 'vitest';
 const script = (name: string) =>
   readFileSync(resolve('public/package-generator', name + '.js'), 'utf8');
 const app = script('app');
-const templates: Record<string, { style: string; pairedTemplates: string[] }> =
-  {};
+type Box = [number, number, number, number];
+type Poster = {
+  style: string;
+  pairedTemplates: string[];
+  date: Box;
+  headerBox: Box;
+  body: Box;
+  cardSlots: { box: Box }[];
+  artworkLayers: (options: { title: boolean; edits: Box[] }) => {
+    box: Box;
+    sourceY?: number;
+  }[];
+};
+const templates: Record<string, Poster> = {};
 runInNewContext(
   ['poster-artwork', 'antalya-niyayesh', 'kuala-posters']
     .map(script)
@@ -115,6 +127,35 @@ it.each(['singapore', 'penang', 'langkawi'])(
       columnFonts: { hotelPair: 19, starsPair: 21 },
       redrawHeader: true,
     });
+  },
+);
+
+it.each(['penang', 'langkawi'])(
+  'keeps the Jahan %s date, hotel rows and edited fare values clear of the printed artwork',
+  (city) => {
+    const poster = templates['kuala-' + city + '-jahan'] as Poster & {
+      durationBox: Box;
+    };
+    const [x, y, w] = poster.cardSlots[0]!.box;
+    const editedLabel: Box = [x - 2, y - 30, w + 4, 29];
+    const layers = poster.artworkLayers({ title: true, edits: [editedLabel] });
+    const intersects = ([left, top, width, height]: Box, [a, b, c, d]: Box) =>
+      a < left + width && a + c > left && b < top + height && b + d > top;
+
+    for (const box of [
+      poster.date,
+      poster.durationBox,
+      poster.headerBox,
+      poster.body,
+      editedLabel,
+      ...poster.cardSlots.map((slot) => slot.box),
+    ]) {
+      expect(layers.some((layer) => intersects(layer.box, box))).toBe(false);
+    }
+    expect(poster.date[1] + poster.date[3]).toBeLessThan(poster.headerBox[1]);
+    expect(poster.body[3]).toBeGreaterThanOrEqual(18 * 40);
+    expect(poster.body[1] + poster.body[3]).toBeLessThan(editedLabel[1]);
+    expect(layers.some((layer) => layer.sourceY !== undefined)).toBe(true);
   },
 );
 
