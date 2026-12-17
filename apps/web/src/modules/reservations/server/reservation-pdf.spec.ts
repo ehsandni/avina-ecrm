@@ -1160,3 +1160,41 @@ it.each([200, 403, 404])(
     expect(renderer).toHaveBeenCalledTimes(logoStatus === 403 ? 0 : 1);
   },
 );
+
+it('uses the saved shared broker ID when its name is missing in PDF and barcode requests', async () => {
+  publishing.enabled = true;
+  const shared = structuredClone(intake);
+  shared.snapshot = {
+    ...shared.snapshot,
+    serviceSelections: [
+      { kind: 'TRANSFER', clientKey: 'transfer-1', titleSnapshot: 'Transfer' },
+    ],
+  };
+  shared.workflow.supplierFormSettings!.sharedHotelBroker = true;
+  shared.workflow.supplierFormSettings!.text.broker = '';
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.endsWith('/workflow')) return Response.json({ data: shared });
+      if (url.includes('/voucher-brokers?'))
+        return Response.json({
+          data: [
+            { id, name: 'Directory Broker', englishName: 'Shared Supplier' },
+          ],
+        });
+      return new Response('{}', { status: 404 });
+    }),
+  );
+  const share = new Request(request().url + '?format=share', {
+    headers: request().headers,
+  });
+  const result = await GET(share, { params: Promise.resolve({ id }) });
+  expect(result.status).toBe(200);
+  expect(publishing.html).toContain('Shared Supplier');
+  const pdf = await GET(request(), { params: Promise.resolve({ id }) });
+  expect(pdf.headers.get('Content-Type')).toBe('application/pdf');
+  expect(
+    renderer.mock.calls[0]?.[0].workflow.supplierFormSettings.text.broker,
+  ).toBe('Shared Supplier');
+  expect(shared.workflow.supplierFormSettings!.text.broker).toBe('');
+});

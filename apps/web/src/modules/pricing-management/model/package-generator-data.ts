@@ -303,7 +303,8 @@ export function isPairedPackageTemplate(value: string) {
     value === 'antalya-niyayesh' ||
     value === 'kuala-niyayesh' ||
     value === 'kuala-singapore-niyayesh' ||
-    value === 'kuala-penang-niyayesh'
+    value === 'kuala-penang-niyayesh' ||
+    value === 'kuala-langkawi-niyayesh'
   );
 }
 

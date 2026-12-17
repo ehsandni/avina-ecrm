@@ -4,7 +4,7 @@ import { currentFinanceFiscalRequest } from '../fiscal-context/finance-fiscal-st
 import { financeReservationContractReferences } from '../../reservations/finance-contract-references.public';
 import { previousPurchaseCoverage } from '../../reservations/bank-obligation.public';
 import { salesReceiptPostingOwner } from '../../sales/finance-bank-contract.public';
-import { ledgerCompanyCode } from '../../legal-entities/contract-issuer.public';
+import { companyKinds, eventBook, requireSourceBook } from './event-book';
 
 type Tx = Prisma.TransactionClient;
 async function lockTradeIdentity(tx: Tx, identity: string) {
@@ -92,10 +92,30 @@ export async function capturePostingEffect(tx: Tx, input: Capture) {
       (!policy.enabled || !policy.kinds.includes(input.kind)))
   )
     return null;
-  if (!policy.book.legalEntityId || policy.book.branchId !== input.branchId)
+  const reviewed = input.saleDecisionId || input.decisionId;
+  if (
+    !policy.book.legalEntityId ||
+    (policy.book.branchId !== input.branchId &&
+      !reviewed &&
+      !(input.eventId && companyKinds.includes(input.kind)))
+  )
     throw new ConflictException(
       'شرکت و شعبه اثر حسابداری با دفتر مطابقت ندارند.',
     );
+  if (input.eventId && companyKinds.includes(input.kind))
+    await requireSourceBook(tx, input.eventId, input.bookId);
+  if (reviewed && policy.book.branchId !== input.branchId) {
+    // A reviewer can only bind a purchase or sale to the company checked by its owner.
+    const scope = currentFinanceFiscalRequest();
+    if (
+      !scope ||
+      scope.isAggregate ||
+      scope.company?.id !== policy.book.legalEntityId ||
+      scope.bookId !== input.bookId ||
+      scope.period?.id !== input.periodId
+    )
+      throw new ConflictException('دفتر تصمیم مالی با شرکت مبدأ مطابقت ندارد.');
+  }
   const [stamp] = await tx.$queryRaw<
     { approvedMs: bigint; targetDate: string; dueMs: bigint }[]
   >`
@@ -142,30 +162,26 @@ export async function captureEventPosting(
     (scope || verifiedGateway)
       ? await salesReceiptPostingOwner(tx, event.recordId, event.branchId)
       : null;
+  const routed = companyKinds.includes(event.kind);
+  if (scope?.isAggregate)
+    throw new ConflictException('دفتر مرکزی فقط برای مشاهده است.');
+  if (routed && bookId) await requireSourceBook(tx, event.id, bookId);
   if (
     !scope &&
-    verifiedGateway &&
-    receipt?.method === 'ONLINE_GATEWAY' &&
-    receipt.financeConfirmedAt &&
-    receipt.contract.legalEntityId
+    (event.kind === 'SALES_CONTRACT_CONFIRMED' ||
+      (verifiedGateway &&
+        receipt?.method === 'ONLINE_GATEWAY' &&
+        receipt.financeConfirmedAt &&
+        receipt.contract.legalEntityId))
   ) {
-    const company =
-      receipt.contract.legalEntity?.code === 'JAHAN_ACADEMIA'
-        ? {
-            legalEntity: {
-              code: ledgerCompanyCode('JAHAN_ACADEMIA'),
-              isActive: true,
-            },
-          }
-        : {
-            legalEntityId: receipt.contract.legalEntityId,
-            legalEntity: { isActive: true },
-          };
+    const owner = await eventBook(tx, event.id);
+    if (!owner) return;
+    await tx.$queryRaw`SELECT id FROM accounting_books WHERE id=${owner}::uuid FOR SHARE`;
     const books = await tx.accountingPostingPolicy.findMany({
       where: {
         enabled: true,
         kinds: { has: event.kind },
-        book: { active: true, branchId: event.branchId, ...company },
+        bookId: owner,
       },
       take: 2,
     });
@@ -209,13 +225,16 @@ export async function captureEventPosting(
         include: { book: { select: { branchId: true } } },
       })
     : null;
+  if (owned && routed) await requireSourceBook(tx, event.id, owned.bookId);
   if (owned?.originalId && owned.decisionId) {
     const total = (owned.facts as { approvedTotal?: string }).approvedTotal;
     if (
       !total ||
       !event.amount.eq(total) ||
       owned.currency !== event.currency ||
-      owned.book.branchId !== event.branchId ||
+      (routed
+        ? (owned.facts as { branchId?: string }).branchId !== event.branchId
+        : owned.book.branchId !== event.branchId) ||
       (scope?.bookId && owned.bookId !== scope.bookId)
     )
       throw new ConflictException(
@@ -231,7 +250,9 @@ export async function captureEventPosting(
   if (!periodId || !bookId || scope?.isAggregate) {
     if (owned) {
       if (
-        owned.book.branchId !== event.branchId ||
+        (routed
+          ? (owned.facts as { branchId?: string }).branchId !== event.branchId
+          : owned.book.branchId !== event.branchId) ||
         !owned.amount.eq(event.amount) ||
         owned.currency !== event.currency ||
         (owned.eventId && owned.eventId !== event.id)
@@ -352,6 +373,8 @@ export async function captureReviewedPosting(
     orderBy: { createdAt: 'desc' },
     select: { id: true, dailyReservation: true },
   });
+  if (old?.dailyReservation && old.dailyReservation.bookId !== input.bookId)
+    throw new ConflictException('دفتر رویداد با دفتر تصمیم مالی متفاوت است.');
   if (
     old &&
     !old.dailyReservation &&

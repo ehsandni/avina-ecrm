@@ -22,7 +22,12 @@ const actor: AuthenticatedActor = {
     'legal-entity.read',
   ],
 };
-function setup(companyScope?: ContractCompanyScope) {
+import { PackageTourPricingService } from '../package-pricing/package-tour-pricing.service';
+import { packageRoomCode } from '@nora/contracts';
+function setup(
+  companyScope?: ContractCompanyScope,
+  pricing?: PackageTourPricingService,
+) {
   const contract = {
     id: 'contract',
     customerId: 'buyer',
@@ -71,6 +76,7 @@ function setup(companyScope?: ContractCompanyScope) {
     legal as unknown as LegalEntitiesService,
     iam as unknown as IamFinanceDirectory,
     companyScope,
+    pricing,
   );
   return { service, contract, sales, repo, customers, legal, iam };
 }
@@ -356,3 +362,91 @@ it.each(['own', 'branch', 'all'])(
     );
   },
 );
+
+it('recovers the booked publication for legacy output without saving or substituting a new price', async () => {
+  const hotel = {
+    hotelId: 'hotel',
+    checkIn: '2030-01-01',
+    checkOut: '2030-01-05',
+  };
+  const prices = (usd: string, irr: string) => [
+    { currencyCode: 'IRR', amount: irr },
+    { currencyCode: 'USD', amount: usd },
+  ];
+  const rate = (child: boolean) => ({
+    ...hotel,
+    roomCode: packageRoomCode({
+      roomTypeId: 'room',
+      board: child ? 'BB · کودک با تخت' : 'BB',
+      adults: 2,
+      childAges: child ? [{ min: 6, maxExclusive: 12 }] : [],
+    }),
+    prices: child ? prices('158.35', '2009500') : prices('120.00', '1600000'),
+  });
+  const family = rate(true);
+  const versions = vi
+    .fn()
+    .mockResolvedValue([
+      { id: 'original', rows: { sales: [rate(false), family] } },
+    ]);
+  const pricing = new PackageTourPricingService(
+    {
+      client: {
+        packagePricingTourDraft: { findMany: async () => [] },
+        packagePricingCharterExcelVersion: { findMany: versions },
+      },
+    } as never,
+    {
+      tourCostGrid: async () => ({ tour: { branchId: 'branch', version: 4 } }),
+    } as never,
+  );
+  const { contract, service } = setup(undefined, pricing);
+  const quote = {
+    tourDepartureId: 'tour',
+    items: [{ publicationId: 'original', roomCode: family.roomCode }],
+    prices: family.prices,
+  };
+  const metadata = {
+    tourDepartureId: 'tour',
+    packagePublishedSale: JSON.stringify(quote),
+  };
+  Object.assign(contract, {
+    servicesDetail: [{ clientKey: 'hotel', kind: 'HOTEL', metadata }],
+    passengersDetail: ['child', 'adult1', 'adult2'].map((customerId, i) => ({
+      customerId,
+      serviceClientKeys: ['hotel'],
+      birthDate: i ? '1980-01-01' : '2021-08-01',
+    })),
+    hotelSelection: {
+      serviceClientKey: 'hotel',
+      hotelId: 'hotel',
+      checkInDate: hotel.checkIn,
+      checkOutDate: hotel.checkOut,
+      rooms: [{ roomTypeId: 'room', adults: 2, childAges: [8] }],
+    },
+    priceComponents: family.prices.map((p) => ({ ...p, type: 'BASE' })),
+  });
+  const read = async () =>
+    (await service.prepare('contract', actor)).data.contract.servicesDetail[0]!
+      .metadata?.publishedPassengerFaresV1;
+  const snapshot = await read();
+  expect(JSON.parse(String(snapshot))).toEqual({
+    adult1: prices('60', '800000'),
+    adult2: prices('60', '800000'),
+    child: prices('38.35', '409500'),
+  });
+  expect(versions).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { tourDepartureId: 'tour', id: { in: ['original'] } },
+    }),
+  );
+  expect(metadata).not.toHaveProperty('publishedPassengerFaresV1');
+  metadata.packagePublishedSale = JSON.stringify({
+    ...quote,
+    prices: prices('999.00', '2009500'),
+  });
+  expect(await read()).toBeUndefined();
+  Object.assign(metadata, { publishedPassengerFaresV1: snapshot });
+  expect(await read()).toEqual(snapshot);
+  expect(versions).toHaveBeenCalledTimes(2);
+});
