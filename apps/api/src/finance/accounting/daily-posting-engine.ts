@@ -105,6 +105,7 @@ export async function dailyCommand(
   actor: AuthenticatedActor,
   periodId: string | undefined,
   ctx: EngineContext,
+  scheduledThrough?: Date,
 ) {
   if (!book.legalEntityId || !book.active)
     v.rule('دفتر فعال و شرکت مالی مشخص لازم است.');
@@ -329,14 +330,17 @@ export async function dailyCommand(
   if (!Object.hasOwn(titles, category)) v.invalid('دسته سند معتبر نیست.');
   const final = action === 'daily-finalize';
   const startedAt = new Date();
+  // Freeze the same DB-clock boundary used by the scheduler's slot lookup.
+  // A later policy snapshot can have the same date but a different due time.
+  const dueThrough = scheduledThrough ?? startedAt;
   const where = {
     bookId: book.id,
     category,
     ...(periodId ? { periodId } : {}),
     state: { in: ['READY', 'PREPARED'] },
     OR: [
-      { nextDate: date, nextDueAt: { lte: new Date() } },
-      { nextDate: null, targetDate: date, dueAt: { lte: new Date() } },
+      { nextDate: date, nextDueAt: { lte: dueThrough } },
+      { nextDate: null, targetDate: date, dueAt: { lte: dueThrough } },
     ],
   };
   const effects = await tx.accountingPostingEffect.findMany({

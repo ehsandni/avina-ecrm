@@ -16,6 +16,10 @@ Update headings for mixed room and transfer rows in supplier quotation preview a
 
 Implemented reservation purchase form quote loading, workflow, translations and tests on codex/pc-a-reservation-quote-load-1217.
 
+## FIN-NIGHTLY-2330-1217 / PC-D
+
+- DONE 2026-12-17 · `codex/pc-d-finance-nightly-2330-1217` · replace dispatcher polling with Tehran nightly dispatch and recovery on startup. Scope is API accounting dispatcher, internal scheduled cutoff propagation through accounting.service.ts and daily-posting-engine.ts, its tests, the daily posting settings and panel, isolated financial event regressions and posting documentation. No schema, dependencies, shared contracts or live data.
+
 ## FIN-AUTO-POST-1217 / PC-D
 
 Completed on codex/pc-d-finance-auto-post-1217. Finance daily scheduler, activation grants, gateway evidence checks and isolated regression suite. Sales supplies additional internal payment fields to Finance without changing the public API. Added read-only recovery assessment. No new migration, dependency, rule, production configuration or historical replay.

@@ -61,6 +61,11 @@ function render(permissions: string[], denied = false) {
 it('opens accounting errors directly and shows rules only to a finance manager with approval rights', () => {
   const read = render(['finance.journal.read']);
   expect(read).toContain('TEST-7654');
+  expect(read).toContain('۲۳:۳۰ به وقت تهران');
+  expect(read).toContain('به‌روزرسانی کارتابل');
+  expect(
+    render(['finance.account.manage', 'finance.journal.approve']),
+  ).toContain('value="Asia/Tehran"');
   expect(read).toContain('خطای عملیات');
   expect(read).not.toContain('ذخیره تنظیمات دفتر');
   expect(
