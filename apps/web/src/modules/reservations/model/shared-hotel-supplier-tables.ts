@@ -23,6 +23,15 @@ export function sharedHotelSupplierTables(
         'TOTAL' &&
       !scope.workflow.supplierFormSettings?.supplierFormPrices?.transferPp,
   );
+  const priceHeaders = [
+    'HOTEL #',
+    'SERVICE',
+    'ROOM',
+    totalOnly ? 'ROOM TYPE' : 'DETAILS',
+    ...(totalOnly ? [] : ['RATE PER PERSON', 'RATIO', 'QTY']),
+    'NIGHTS',
+    'TOTAL',
+  ];
   scopes.forEach((scope, index) => {
     const data = supplierFormData(scope, refs);
     const number = index + 1;
@@ -88,7 +97,7 @@ export function sharedHotelSupplierTables(
         prices.push([
           number,
           'SUBTOTAL',
-          ...Array<string>(totalOnly ? 3 : 6).fill(''),
+          ...Array<string>(priceHeaders.length - 3).fill(''),
           row.at(-1)!,
         ]);
       } else if (totalOnly) {
@@ -161,15 +170,7 @@ export function sharedHotelSupplierTables(
         : [9, 14, 7, 21, 13, 7, 6, 8, 15],
       title: 'PURCHASE PRICES',
       note: 'Supplier quotation',
-      headers: [
-        'HOTEL #',
-        'SERVICE',
-        'ROOM',
-        totalOnly ? 'ROOM TYPE' : 'DETAILS',
-        ...(totalOnly ? [] : ['RATE PER PERSON', 'RATIO', 'QTY']),
-        'NIGHTS',
-        'TOTAL',
-      ],
+      headers: priceHeaders,
       rows: prices,
     },
   ];
