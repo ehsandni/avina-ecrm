@@ -562,6 +562,69 @@ it('reloads the latest saved stay quote instead of stale page or sent prices, th
   expect(body.purchases[0].amount).toBe('1502.5');
 });
 
+it.each(['legacy', 'sent', 'cleared', 'transfer'] as const)(
+  'loads the appropriate saved proposal for %s',
+  async (mode) => {
+    const input = requestWithTransfers();
+    const tree = render(input);
+    const latest = structuredClone(input);
+    const settings = latest.workflow.supplierFormSettings!;
+    latest.workflow.version = 15;
+    latest.workflow.sentSupplierFormSettings = structuredClone(settings);
+    latest.workflow.sentSupplierFormSettings.hotelRoomPrices!.rooms[0]!.baseAmount =
+      '175';
+    delete settings.hotelRoomPrices;
+    if (mode === 'legacy') {
+      settings.supplierFormPrices = {
+        pp: { amount: '120', currencyCode: 'USD' },
+        ratio: { amount: '1.5' },
+      };
+    } else if (mode === 'sent') delete latest.workflow.supplierFormSettings;
+    else if (mode === 'cleared') settings.supplierFormPrices = {};
+    else
+      settings.supplierFormPrices = {
+        transferPp: { amount: '17', currencyCode: 'EUR' },
+      };
+    h.request.mockResolvedValue({ data: latest });
+    const load = tree.find(
+      (n) =>
+        n.type === Button && n.props.children === 'بارگذاری قیمت پیشنهادی فرم',
+    )!;
+    (load.props.onClick as () => void)();
+    await vi.waitFor(() => expect(h.request).toHaveBeenCalledTimes(1));
+    const result = render(input).find(
+      (n) => n.type === HotelRoomQuotationEditor,
+    )!.props.draft as typeof settings;
+    expect(result.hotelRoomPrices!.rooms[0]!.baseAmount).toBe(
+      mode === 'legacy' ? '120' : mode === 'sent' ? '175' : '90',
+    );
+    if (mode === 'legacy') {
+      expect(result.hotelRoomPrices!.currencyCode).toBe('USD');
+      expect(result.hotelRoomPrices!.rooms[0]!.factor).toBe('1.5');
+    }
+    if (mode === 'transfer')
+      expect(result.supplierFormPrices?.transferPp?.amount).toBe('17');
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);
+
+it('reads one old stay total only for one room and never multiplies it by nights', () => {
+  const input = structuredClone(request);
+  const settings = input.workflow.supplierFormSettings!;
+  delete settings.hotelRoomPrices;
+  delete settings.supplierFormPrices;
+  settings.hotelPurchasePrices = [{ currencyCode: 'EUR', amount: '500' }];
+  const editor = render(input).find(
+    (n) => n.type === HotelRoomQuotationEditor,
+  )!;
+  const proposal = editor.props.draft as typeof settings;
+  expect(proposal.hotelRoomPrices).toEqual({
+    currencyCode: 'EUR',
+    rooms: [{ roomOrdinal: 1, mode: 'TOTAL', baseAmount: '500' }],
+  });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 it.each(['missing', 'network'])(
   'retains purchase draft if saved quote loading fails: %s',
   async (failure) => {

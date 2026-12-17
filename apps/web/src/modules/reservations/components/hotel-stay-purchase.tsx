@@ -35,6 +35,64 @@ import type { Option } from '../hotel-rates/controls';
 type Request = ReservationIntakeV1 & {
   workflow?: TravelWorkflowStateV1 | null;
 };
+function purchaseProposal(source: ReturnType<typeof hotelFormScope>) {
+  // A saved draft, including a deliberate clear, supersedes the sent copy.
+  const settings =
+    source.workflow.supplierFormSettings ??
+    source.workflow.sentSupplierFormSettings;
+  const proposal = defaultSupplierFormSettings(
+    settings
+      ? {
+          ...source,
+          workflow: { ...source.workflow, supplierFormSettings: settings },
+        }
+      : source,
+    {},
+  );
+  const legacy = settings?.supplierFormPrices;
+  const room = proposal.rooms?.[0];
+  // The legacy ratio applies to the whole stay. Never repeat it per room.
+  if (
+    settings &&
+    settings.hotelRoomPrices === undefined &&
+    room &&
+    proposal.rooms?.length === 1 &&
+    legacy?.pp &&
+    legacy.ratio
+  ) {
+    proposal.hotelRoomPrices = {
+      currencyCode: legacy.pp.currencyCode,
+      rooms: [
+        {
+          roomOrdinal: room.ordinal,
+          baseAmount: legacy.pp.amount,
+          factor: legacy.ratio.amount,
+        },
+      ],
+    };
+  }
+  if (
+    settings?.hotelPurchasePrices?.length === 1 &&
+    !legacy &&
+    settings.hotelRoomPrices === undefined &&
+    room &&
+    proposal.rooms?.length === 1
+  ) {
+    const total = settings.hotelPurchasePrices[0]!;
+    proposal.hotelRoomPrices = {
+      currencyCode: total.currencyCode,
+      rooms: [
+        {
+          roomOrdinal: room.ordinal,
+          mode: 'TOTAL',
+          baseAmount: total.amount,
+        },
+      ],
+    };
+  }
+  return proposal;
+}
+
 export function HotelStayPurchases({
   request,
   purchaseRoot,
@@ -109,7 +167,7 @@ export function HotelStayPurchase({
     },
     stayKey,
   );
-  const quote = defaultSupplierFormSettings(scoped, {});
+  const quote = purchaseProposal(scoped);
   if (purchaseRoot) {
     delete quote.transferBrokerId;
     delete quote.transferBrokerName;
@@ -269,10 +327,26 @@ export function HotelStayPurchase({
         { ...data, workflow: data.workflow },
         stayKey,
       );
-      const settings = source.workflow.supplierFormSettings;
-      if (!settings?.hotelRoomPrices)
-        throw Error('برای این اقامت، قیمت فرم رزرواسیون ذخیره نشده است.');
-      const latest = defaultSupplierFormSettings(source, {});
+      const latest = purchaseProposal(source);
+      if (!latest.hotelRoomPrices?.rooms.length) {
+        if (!transferKeys.length || !latest.supplierFormPrices?.transferPp)
+          throw Error('برای این اقامت، قیمت فرم رزرواسیون ذخیره نشده است.');
+        // A transfer-only proposal must not erase the operator's room inputs.
+        setDraft({
+          ...draft,
+          supplierFormPrices: {
+            ...draft.supplierFormPrices,
+            transferPp: latest.supplierFormPrices.transferPp,
+          },
+          hotelTransferRoundTrip: latest.hotelTransferRoundTrip ?? false,
+          ...(latest.hotelTransferCounts
+            ? { hotelTransferCounts: latest.hotelTransferCounts }
+            : {}),
+        });
+        setSupplierFormVersion(data.workflow.version);
+        setMessage('فقط قیمت ترانسفر بارگذاری شد. قیمت اتاق‌ها را بررسی کنید.');
+        return;
+      }
       setDraft(latest);
       if (!purchaseRoot)
         setBroker(

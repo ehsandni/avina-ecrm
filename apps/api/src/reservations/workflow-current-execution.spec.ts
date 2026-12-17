@@ -174,6 +174,11 @@ it('keeps saved per-room totals after JSON storage reorders the room fields, but
     text: { hotel: 'CUSTOM HOTEL' },
     passengers: [{ id: 'p', selected: true, roomType: 'CUSTOM' }],
     hotelRoomPrices: quote,
+    supplierFormPrices: {
+      pp: { amount: '100', currencyCode: 'EUR' },
+      ratio: { amount: '2' },
+      transferPp: { amount: '8', currencyCode: 'EUR' },
+    },
   } as unknown as VoucherSettingsV1;
   const workflow = {
     ...initialTravelWorkflow(),
@@ -196,5 +201,9 @@ it('keeps saved per-room totals after JSON storage reorders the room fields, but
   expect(
     changed.hotelSupplierForms?.hotel?.settings?.hotelRoomPrices,
   ).toBeUndefined();
+  expect(changed.supplierFormSettings?.supplierFormPrices).toEqual({
+    transferPp: { amount: '8', currencyCode: 'EUR' },
+  });
+  expect(settings.supplierFormPrices?.pp?.amount).toBe('100');
   expect(settings.hotelRoomPrices).toEqual(quote);
 });

@@ -630,6 +630,7 @@
   "مبلغ فروش خالص به تفکیک روز هفته در زمان تهران؛ روزهای بازهٔ انتخابی با هم جمع می‌شوند و تعداد فروش روی این محور نیست.": "Net sales by Tehran weekday; matching weekdays within the selected period are summed, and sales counts are not plotted on this axis.",
   "ارز فعال یافت نشد.": "An active currency was not found.",
   "ارز هتل": "Hotel currency",
+  "فقط قیمت ترانسفر بارگذاری شد. قیمت اتاق‌ها را بررسی کنید.": "Only the transfer price was loaded. Check the room prices.",
   "برای این اقامت، قیمت فرم رزرواسیون ذخیره نشده است.": "No reservation form price is saved for this stay.",
   "قیمت‌های ذخیره‌شدهٔ فرم رزرواسیون بارگذاری شد.": "Saved reservation form prices loaded.",
   "ارز و بانک": "Currencies and banks",
