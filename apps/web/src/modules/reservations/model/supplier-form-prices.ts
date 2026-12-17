@@ -310,17 +310,19 @@ export function supplierPriceDraft(
   const result = { ...saved };
   if (
     draft.brokerId &&
-    draft.brokerId !== saved.brokerId &&
+    (draft.brokerId !== saved.brokerId || !saved.text.broker.trim()) &&
     draft.text.broker.trim()
   ) {
     result.brokerId = draft.brokerId;
     result.text = {
       ...saved.text,
       broker: draft.text.broker,
-      leaderName: '',
-      leaderPhone: '',
     };
-    delete result.leaderId;
+    if (draft.brokerId !== saved.brokerId) {
+      result.text.leaderName = '';
+      result.text.leaderPhone = '';
+      delete result.leaderId;
+    }
   }
   for (const key of [
     'hotelRoomPrices',

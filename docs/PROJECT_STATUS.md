@@ -11690,3 +11690,5 @@ Hotel check-in and checkout are centered in the shared Sales contract preview an
 The Jahan Bastan PNG prints the two hotel names on separate, consistently sized lines and places the date and time together for each flight. The Niayesh Seir poster wraps hotel names by word. Both retain the artwork's Iran Airtour mark when the selected carrier matches.
 
 - KUALA-FLIGHT-BOX-1217: The Kuala Lumpur Niayesh poster groups the outbound and return schedule in one panel.
+
+- SHARED-BROKER-PDF-1217: Recover a missing shared broker name using its recorded identity for reservation downloads.
