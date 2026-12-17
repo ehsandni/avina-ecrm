@@ -8,7 +8,7 @@ Implemented on codex/pc-a-sale-passenger-national-id from 46b4534ab. Sales peopl
 
 ## TOUR-PASSENGER-PRINT-1217 / PC-A
 
-Implemented and released Sales output, Package Pricing historical lookup and shared passenger fare matching with tests on codex/pc-a-tour-passenger-print-1217. No schema changes.
+Implemented and released Sales output, Package Pricing historical lookup and shared passenger fare matching with tests on codex/pc-a-tour-passenger-print-1217. Sync the stale workflow inventory and offline banner version assertion inherited from develop. No schema changes.
 
 ## SALE-SELECTED-HOTELS-1216 / PC-A
 
