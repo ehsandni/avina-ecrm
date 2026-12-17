@@ -318,7 +318,7 @@ export function ReservationFormSheet({
               </header>
               <div className={styles.meta}>
                 {[
-                  [voucher ? 'BOOKING NO.' : 'REQUEST NO.', data.request],
+                  ['CONTRACT NO.', data.request],
                   ['SUPPLIER', data.supplier],
 
                   [voucher ? 'BOOKING DATE' : 'DATE OF ISSUE', data.issueDate],
