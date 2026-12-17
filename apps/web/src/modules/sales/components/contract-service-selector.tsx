@@ -151,13 +151,26 @@ export function ContractServiceSelector({
         <fieldset id="sales-directions-FLIGHT" className={styles.directions}>
           <legend>مسیر پرواز</legend>
           {(['OUTBOUND', 'RETURN'] as const).map((direction) => (
-            <label key={direction}>
+            <label
+              key={direction}
+              data-direction={direction}
+              className={styles.routeLane}
+            >
               <input
                 type="checkbox"
                 checked={salesDirections(state, 'FLIGHT').includes(direction)}
                 onChange={() => onToggleDirection('FLIGHT', direction)}
               />
-              {direction === 'OUTBOUND' ? 'رفت' : 'برگشت'}
+              <span className={styles.routeName}>
+                {direction === 'OUTBOUND' ? 'رفت' : 'برگشت'}
+              </span>
+              <span className={styles.routeTrack} aria-hidden="true">
+                <span />
+                <Plane size={15} />
+              </span>
+              <span className={styles.routeStatus} aria-hidden="true">
+                <Check size={12} />
+              </span>
             </label>
           ))}
         </fieldset>

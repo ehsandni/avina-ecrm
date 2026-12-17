@@ -1,3 +1,7 @@
+## CONTRACT-FLIGHT-DIRECTIONS-1217 / PC-C — LOCAL PREVIEW
+
+Reserve the contract service selector direction styles for a compact, accessible local-only flight direction control. Preserve independent outbound/return selection and existing workflow.
+
 ## CONTRACT-SERVICES-UX-1217 / PC-C — LOCAL OWNER REVIEW
 
 Base develop 58dbec3f9 plus the preceding contract customer preview. Reserve SalesContractForm service selection wiring, the scoped contract service selector and styles, its pure selection model and focused tests, additive English overrides, and own status notes. Keep the service selector visible after tour selection, make tour mutually exclusive with manual services, preserve package provenance and versioned prices, and permit explicit exit from a tour to independent services. Owner requests research-informed desktop/mobile localhost review. No production release, dependencies, API contracts or new migration. Existing develop migrations may run only on the isolated preview database.
