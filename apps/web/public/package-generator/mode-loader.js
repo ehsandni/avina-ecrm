@@ -37,12 +37,14 @@ window.PackageGeneratorModeLoader = (() => {
   let requestedMode = 'package';
   let bannerLoad;
   let stickerLoad;
+  let comboLoad;
 
   tabs.className = 'mode-tabs';
   tabs.setAttribute('aria-label', 'نوع خروجی');
   tabs.innerHTML =
     '<button id="packageMode" type="button" aria-pressed="true">پکیج جدولی / ترکیبی</button>' +
     '<button id="bannerMode" type="button" aria-pressed="false">بنر تصویری</button>' +
+    '<button id="comboMode" type="button" aria-pressed="false">بنر ترکیبی</button>' +
     '<button id="stickerMode" type="button" aria-pressed="false">تولید استیکر</button>';
   status.className = 'mode-load-status';
   status.setAttribute('role', 'status');
@@ -57,7 +59,8 @@ window.PackageGeneratorModeLoader = (() => {
     status.hidden = !message;
   };
   const pressed = (mode) => {
-    for (const name of ['package', 'banner', 'sticker'])
+    if (mode !== 'combo') document.getElementById('comboWorkspace')?.setAttribute('hidden', '');
+    for (const name of ['package', 'banner', 'combo', 'sticker'])
       button(name).setAttribute('aria-pressed', String(name === mode));
   };
   const loadScript = (source) =>
@@ -97,6 +100,7 @@ window.PackageGeneratorModeLoader = (() => {
 
   const showPackage = () => {
     requestedMode = 'package';
+    pressed('package');
     announce();
     if (window.BannerEditor) window.BannerEditor.setMode('package');
     else {
@@ -135,6 +139,28 @@ window.PackageGeneratorModeLoader = (() => {
     }
   };
 
+  const showCombo = async () => {
+    if (state.busy || window.StickerEditor?.busy || button('package').disabled) return;
+    requestedMode = 'combo';
+    pressed('combo');
+    announce('در حال بارگذاری ابزار بنر…');
+    try {
+      comboLoad ||= loadSequence(['combo-art.js', 'combo-layout.js', 'combo.js']);
+      await comboLoad;
+      await window.ComboBanner.ready;
+      if (requestedMode !== 'combo') return;
+      window.BannerEditor?.setMode('combo');
+      window.StickerEditor?.setActive(false);
+      document.getElementById('packageWorkspace').hidden = true;
+      window.ComboBanner.show();
+      announce();
+    } catch (error) {
+      comboLoad = undefined;
+      failed('combo', error);
+    }
+  };
+
+  button('combo').addEventListener('click', () => void showCombo());
   button('package').addEventListener('click', showPackage);
   button('banner').addEventListener('click', () => void showBanner());
   button('sticker').addEventListener('click', () => void showSticker());

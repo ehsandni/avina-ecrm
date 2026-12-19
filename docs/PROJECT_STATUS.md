@@ -11883,3 +11883,7 @@ Registered combined hotel prices now support the same optional child-with-bed pe
 ## Purchase workspace design and prepaid insurance (PC-A, 2026-12-19)
 
 Owner selected design 2: compact purchase dashboard, responsive service sidebar, shared flight purchase and registered-price navigation, compact filters and tables with retained monetary details, original editing and export actions. Insurance costs display the issued provider response by service and currency, reject manual cost/payment creation, and omit separate insurance payables from the supplier payment inbox while retaining existing records. Incomplete or sandbox issuance does not register a real cost. Focused Web and API tests pass; PostgreSQL gate now executes the isolated purchase-selection regression. No schema or dependency changes.
+
+## Combination banner / 2026-12-19 / PC-A
+
+Added a lazy-loaded Jahan Bastan story editor with the supplied Kuala Lumpur + Singapore artwork, 1–10 editable hotel pairs, pair selection from sale data, photo uploads, and one 1080 × 1920 PNG or portrait PDF. No schema or dependency changes. Verified all ten sizes in headless Chrome, 320/390 px layouts, file export and pair selection. No deployment.

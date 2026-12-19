@@ -1,0 +1,65 @@
+#comboWorkspace[hidden] { display: none; }
+#comboWorkspace .controls {
+  min-width: 0;
+  padding: 14px;
+  background: #f3f7fc;
+}
+#comboWorkspace .controls section { padding: 0; border: 0; }
+#comboWorkspace details {
+  background: white;
+  padding: 12px;
+  border: 1px solid #d5e2ef;
+  border-radius: 12px;
+  margin-block: 10px;
+}
+#comboWorkspace summary {
+  cursor: pointer;
+  font-weight: 750;
+  color: #0c4277;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  padding-block: 5px;
+}
+#comboWorkspace label { display: grid; min-width: 0; gap: 5px; margin-block: 9px; }
+#comboWorkspace :is(input, select) { width: 100%; min-width: 0; margin: 0; }
+#comboWorkspace input[type=file] { padding: 8px; font-size: 13px; }
+#comboWorkspace .two { display: grid; gap: 8px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+#comboWorkspace .combo-count, #comboWorkspace .combo-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#comboWorkspace .combo-count {
+  direction: ltr;
+  background: #e4effa;
+  border-radius: 12px;
+  padding: 6px;
+  font-size: 18px;
+  font-weight: 800;
+}
+#comboWorkspace button { min-width: 44px; min-height: 44px; }
+#comboWorkspace .combo-count button { padding: 4px; font-size: 23px; }
+#comboWorkspace .combo-tools button:last-child { color: #9c2635; margin-inline-start: auto; }
+#comboWorkspace .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#comboWorkspace .toolbar { padding: 10px; background: #fff; border-radius: 12px; }
+#comboStatus { color: #982c21; }
+#comboStatus:empty { display: none; }
+#comboAdd { width: 100%; }
+#comboCanvas {
+  display: block;
+  width: min(100%, 1086px);
+  height: auto;
+  margin: 14px auto;
+  box-shadow: 0 12px 35px #05275424;
+}
+@media (min-width: 1024px) and (max-width: 1280px) {
+  .app-header .mode-tabs button { font-size: 14px; padding-inline: 8px; }
+}
+@media (max-width: 500px) {
+  .app-header .mode-tabs #stickerMode { white-space: normal; }
+}
+
+#comboWorkspace label canvas { width: 100%; max-height: 120px; object-fit: contain; }
+#comboWorkspace label, #comboWorkspace summary { font-size: 15px; }
+#comboWorkspace .muted { font-size: 13px; }
