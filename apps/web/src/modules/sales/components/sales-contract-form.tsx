@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { ContractServiceSelector } from './contract-service-selector';
 import {
-  clearTourServiceSelection,
   isTourServiceSelection,
   toggleContractAdditionalService,
   toggleContractService,
@@ -2433,37 +2432,6 @@ export function SalesContractForm() {
                     onChange={setState}
                     onCatalog={setPackageCatalog}
                   />
-                  {step === 0
-                    ? detailSteps
-                        .filter((key) => key !== 'FLIGHT')
-                        .map((activeDetail) => (
-                          <div key={activeDetail} className="grid gap-6">
-                            {state.tour && (
-                              <div className="flex items-center justify-between gap-2 rounded-xl bg-primary/10 p-3">
-                                <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 [overflow-wrap:anywhere]">
-                                  <span>
-                                    تور انتخاب‌شده: {state.tour.package.name} ·{' '}
-                                    {state.tour.startsOn} تا {state.tour.endsOn}
-                                  </span>
-                                  <SelectedTourHotels state={state} />
-                                </div>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  className="shrink-0"
-                                  onClick={() =>
-                                    patchState((current) =>
-                                      clearTourServiceSelection(current),
-                                    )
-                                  }
-                                >
-                                  حذف تور
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        ))
-                    : null}
                 </>
               }
               refreshRevision={referenceRefresh.revision}
@@ -2917,40 +2885,6 @@ export function SalesContractForm() {
         Secret، CVV و تصویر چک در این فرم پذیرفته نمی‌شود.
       </p>
     </form>
-  );
-}
-
-function SelectedTourHotels({ state }: { state: SalesFormState }) {
-  const { hotel } = state;
-  if (
-    !state.serviceKinds.includes('HOTEL') ||
-    !hotel.hotelId ||
-    !hotel.name.trim()
-  )
-    return null;
-  const stays = hotel.additionalStays ?? [];
-  const names = [
-    hotel.name,
-    ...stays
-      .filter((stay) => stay.hotelId && stay.hotelNameSnapshot.trim())
-      .map((stay) => stay.hotelNameSnapshot),
-  ];
-  if (usesPublishedCombinedHotels(state) && names.length < 2) return null;
-  return (
-    <div
-      className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm"
-      aria-live="polite"
-    >
-      <span>{names.length > 1 ? 'هتل‌های انتخاب‌شده' : 'هتل انتخاب‌شده'}</span>
-      {names.map((name, index) => (
-        <bdi
-          key={index}
-          className="min-w-0 rounded-md bg-surface px-2 py-0.5 font-semibold"
-        >
-          {name}
-        </bdi>
-      ))}
-    </div>
   );
 }
 
