@@ -14686,3 +14686,7 @@ Reserve travel purchase hub and ticket purchase workspace presentation, shared l
 ## INSURANCE-PREPAID-COST-1219 / PC-A
 
 Reserve Reservations insurance cost projection from issued provider policy records, stop manual insurance purchase creation and omit such purchases from the Finance supplier payment inbox, actual profit provider precedence, purchase completion and related UI/tests. Preserve historical payment records. User authorizes develop merge. Additive response only; no migration or dependency.
+
+## COMBO-BANNER-1219 / PC-A
+
+Reserve package-generator banner editor, local assets, pricing import and related tests for editable 1–10 hotel combinations per reference. User requests merge to develop. No migration or dependency changes.
