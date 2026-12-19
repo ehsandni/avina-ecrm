@@ -14674,3 +14674,7 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ## COMBINED-CHILD-SHARE-1219 / PC-A
 
 Reserve registered combined hotel pricing UI and its tests for optional child-with-bed percentage of the corresponding per-person double sale, with bulk adjustments. User requests develop merge. No migration, dependency or API change.
+
+## INBOX-POST-1219 / PC-D
+
+Reserved codex/pc-d-inbox-post-1219 per owner. Finance (PC-A), Accounting (PC-B), Sales and Reservations integration. Scope inbox event journal actions and review-based unpaid purchase capture, fiscal setup guidance, tests and docs. Additive API from Accounting to Finance Web only. Preserve historical records and manual controls. No dependency or migration lock.

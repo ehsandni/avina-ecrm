@@ -31,6 +31,7 @@ import {
   PurchaseFxPaymentPreview,
 } from '../purchase-fx/purchase-fx';
 import { currencySymbol } from '@/lib/currency-symbol';
+import { InboxJournals } from './inbox-journals';
 import { ContractFinancialSummary } from './contract-financial-summary';
 import { ContractProfit } from './contract-profit';
 import { HotelPurchaseSavings } from '@/modules/reservations/components/hotel-purchase-savings';
@@ -964,6 +965,7 @@ function ScopedInbox() {
           className="max-h-[90dvh] max-w-5xl overflow-y-auto"
         >
           <DialogTitle>مشخصات کلی</DialogTitle>
+          {generalItem && <InboxJournals item={generalItem} />}
           {generalItem?.references?.contracts.length ? (
             generalItem.references.contracts.map((contract) => (
               <FinanceContractReadView key={contract.id} id={contract.id} />
@@ -1831,6 +1833,7 @@ function ScopedInbox() {
                       onChanged={() => setRevision((v) => v + 1)}
                     />
                   )}
+                  <InboxJournals item={selected} />
                   {selected.source === 'SALES' && (
                     <ContractFinancialSummary
                       key={selected.sourceContextReference}
