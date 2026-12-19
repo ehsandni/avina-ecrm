@@ -14662,3 +14662,7 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### SALE-HOTEL-PRICE-ORDER-1219 · PC-A
 
 - Scope: Render published package prices after hotel and stay details in the new contract workflow.
+
+## COMBINED-CHILD-SHARE-1219 / PC-A
+
+Reserve registered combined hotel pricing UI and its tests for optional child-with-bed percentage of the corresponding per-person double sale, with bulk adjustments. User requests develop merge. No migration, dependency or API change.

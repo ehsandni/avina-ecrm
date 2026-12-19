@@ -11791,3 +11791,7 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 - SALE-PRICED-TOUR-PERIODS-1219: New contracts list only active tour periods with actual published hotel rates, including combined and charter Excel pricing.
 
 - SALE-HOTEL-PRICE-ORDER-1219: Contract package prices now follow the hotel and stay date section in visual flow.
+
+## Combined hotel child share (PC-A, 2026-12-19)
+
+Registered combined hotel prices now support the same optional child-with-bed percentage of the matching adult double sale, followed by percent or fixed adjustments. The stored prices are per person for the whole stay, so the double rate is not halved. Blank share preserves current-child adjustments. 18 focused tests and scoped lint pass. No API, schema or dependency changes.
