@@ -95,6 +95,22 @@ describe.skipIf(!enabled)(
               : {}),
           },
         });
+        if (unitId) {
+          await client.hrEmployee.create({
+            data: {
+              branchId,
+              userId: id,
+              personnelCode: id,
+              name: 'Synthetic employee',
+              unit: unitId === reservationUnit ? 'رزرواسیون' : 'فروش',
+              kind: 'تمام‌وقت',
+              grade: 'کارشناس',
+              position: 'کارشناس',
+              startedAt: new Date('2026-01-01'),
+              status: 'فعال',
+            },
+          });
+        }
         actors.set(id, {
           userId: id,
           branchIds: [accountBranch],
@@ -256,9 +272,9 @@ describe.skipIf(!enabled)(
         .set('x-test-actor', outsiderId)
         .set('x-branch-id', branchId)
         .expect(403);
-      await client.iamUserProfile.update({
+      await client.hrEmployee.update({
         where: { userId: recipientId },
-        data: { organizationUnitId: salesUnit },
+        data: { unit: 'فروش' },
       });
       await request(http)
         .post('/customer-affairs/workbench/requests')
@@ -267,9 +283,9 @@ describe.skipIf(!enabled)(
         .set('idempotency-key', randomUUID())
         .send(input)
         .expect(400);
-      await client.iamUserProfile.update({
+      await client.hrEmployee.update({
         where: { userId: recipientId },
-        data: { organizationUnitId: reservationUnit },
+        data: { unit: 'رزرواسیون' },
       });
       await client.hrRecord.update({
         where: { id: reservationUnit },

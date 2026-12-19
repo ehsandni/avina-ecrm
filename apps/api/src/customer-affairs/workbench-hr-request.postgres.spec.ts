@@ -103,7 +103,8 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       {} as never,
       undefined,
       {
-        isFinalLeaveReviewer: async () => true,
+        isFinalLeaveReviewer: async (_branch: string, userId: string) =>
+          userId === reviewer,
         hrLeaveRecipient: async (
           requester: AuthenticatedActor,
           branchId: string,
