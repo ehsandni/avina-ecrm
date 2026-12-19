@@ -1221,9 +1221,9 @@ export function MessageComposer({
                 {visibleMessages.map((message, index) => {
                   const mine = message.sender.id === currentUserId;
                   const day = messageDay(message.createdAt);
+                  const previous = visibleMessages[index - 1];
                   const startsDay =
-                    index === 0 ||
-                    day !== messageDay(visibleMessages[index - 1].createdAt);
+                    !previous || day !== messageDay(previous.createdAt);
                   return (
                     <Fragment key={message.id}>
                       {startsDay && (

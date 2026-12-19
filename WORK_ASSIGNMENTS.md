@@ -49,6 +49,7 @@ User requested local-only removal of personal files from the workbench, clearer 
 ## WORKBENCH-UX-1219 / PC-C — LOCAL PREVIEW
 
 Employee workbench on codex/pc-c-workbench-ux-1219 from e341054c1. Scope includes Web workbench screens, home fetches, navigation, translations, tests and the matching Nora guide, index and workflow coverage. The user requested local review on port 3277. Activity and session recording, stored notes, documents and the standalone profile are unchanged. No migration, API contract or dependency change.
+
 ## RESERVATION-SUMMARY-DIVIDER-1219 / PC-A
 
 Reserve supplier form summary styling, matching preview and PDF markup, focused rendering test and own status notes. Add a navy/teal visual divider before the detail sections. User authorizes develop merge.
@@ -14717,12 +14718,12 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### SALE-PRICED-TOUR-PERIODS-1219 · PC-A
 
 - Scope: Filter new sales contract departure choices by the published hotel sale catalog, with branch and permission checks.
-WORKBENCH-UX-1219 / PC-C / LOCAL ACTIVE — Telegram-style messenger and attachment menu, workbench UI and guide only.
-WORKBENCH-UX-1219 / PC-C — messenger attachment menu complete locally.
-WORKBENCH-UX-1219 PC-C local — reserve messenger sidebar, theme, creation flows and guide.
-WORKBENCH-UX-1219 PC-C local — messenger sidebar and theme complete.
-WORKBENCH-UX-1219 PC-C local — message dates, sender identities and timestamps.
-WORKBENCH-UX-1219 PC-C — authorized integration and release.
+  WORKBENCH-UX-1219 / PC-C / LOCAL ACTIVE — Telegram-style messenger and attachment menu, workbench UI and guide only.
+  WORKBENCH-UX-1219 / PC-C — messenger attachment menu complete locally.
+  WORKBENCH-UX-1219 PC-C local — reserve messenger sidebar, theme, creation flows and guide.
+  WORKBENCH-UX-1219 PC-C local — messenger sidebar and theme complete.
+  WORKBENCH-UX-1219 PC-C local — message dates, sender identities and timestamps.
+  WORKBENCH-UX-1219 PC-C — authorized integration and release.
 
 ### SALE-HOTEL-PRICE-ORDER-1219 · PC-A
 
