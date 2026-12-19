@@ -1,3 +1,7 @@
+## Request filter badge alignment (PC-C, 2026-12-19)
+
+Overview request filter labels use a symmetric grid. Each badge is positioned at the left edge in the RTL layout, independently of the centered title. Local preview only.
+
 ## Notification empty state alignment (PC-C, 2026-12-19)
 
 Scoped empty-state styles override the panel flex heading layout. The title and description are block-level and centered beneath the icon. Local-only correction.

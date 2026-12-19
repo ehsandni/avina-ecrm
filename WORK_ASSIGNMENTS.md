@@ -1,3 +1,7 @@
+## WORKBENCH-COUNT-POSITION-1219 / PC-C — LOCAL PREVIEW
+
+Reserve overview request filter markup and scoped CSS to align badges at the left edge while independently centering each label. Local-only styling revision.
+
 ## WORKBENCH-EMPTY-ALIGN-1219 / PC-C — LOCAL PREVIEW
 
 Reserve notification empty-state wrapper and scoped CSS to fix the inherited flex heading alignment. Local preview only.

@@ -110,13 +110,17 @@ function InboxPreview({
           <ChevronLeft aria-hidden="true" className={ui.arrow} />
         </button>
       </div>
-      <div className={ui.switcher} role="group" aria-label="فیلتر درخواست‌ها">
+      <div
+        className={`${ui.switcher} ${ui.requestFilters}`}
+        role="group"
+        aria-label="فیلتر درخواست‌ها"
+      >
         <button
           type="button"
           aria-pressed={!incoming}
           onClick={() => setIncoming(false)}
         >
-          درخواست‌های من{' '}
+          <span className={ui.requestLabel}>درخواست‌های من</span>
           <span className={ui.requestCount}>
             {rows
               ? rows
@@ -132,7 +136,7 @@ function InboxPreview({
           aria-pressed={incoming}
           onClick={() => setIncoming(true)}
         >
-          درخواست‌های ارجاع‌شده به من{' '}
+          <span className={ui.requestLabel}>درخواست‌های ارجاع‌شده به من</span>
           <span className={ui.requestCount}>
             {rows
               ? rows
