@@ -271,3 +271,27 @@ it('orders hotel groups by DBL purchase converted to a common currency', () => {
     .map((node) => node.props['aria-label']);
   expect(groupLabels).toEqual(names);
 });
+
+it('calculates a child share of the matching per-person double sale before adjustments', () => {
+  click('انتخاب همه');
+  money('فروش first hotel A + first hotel B · دو تخته', '120');
+  change('انتخاب بر اساس ترکیب', 'CHD WB');
+  change('درصد سهم کودک با تخت', '۳۰');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(value.map((item) => item.sales?.[0]?.amount)).toEqual([
+    '120',
+    '36.00',
+  ]);
+  money('مقدار تغییر قیمت', '10');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(value[1]?.sales?.[0]?.amount).toBe('39.60');
+  change('نوع تغییر قیمت', 'AMOUNT');
+  change('جهت تغییر قیمت', 'decrease');
+  money('مقدار تغییر قیمت', '5');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(value[1]?.sales?.[0]?.amount).toBe('31.00');
+  change('درصد سهم کودک با تخت', '101');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(value[1]?.sales?.[0]?.amount).toBe('31.00');
+  expect(render().some((node) => node.props.role === 'alert')).toBe(true);
+});
