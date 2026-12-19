@@ -210,10 +210,9 @@ export function WorkbenchWorkspace() {
             )}
           </span>
           <div className="min-w-0">
-            <h1>میزکار من</h1>
+            <h1>{home ? home.user.displayName : 'در حال دریافت اطلاعات…'}</h1>
             {home && (
               <div className={ui.person}>
-                <bdi>{home.user.displayName}</bdi>
                 <span>
                   {company.loading
                     ? 'در حال دریافت شرکت فعال…'

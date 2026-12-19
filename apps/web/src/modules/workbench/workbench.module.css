@@ -75,8 +75,7 @@
   overflow-wrap: anywhere;
 }
 .person span {
-  padding-inline-start: 0.625rem;
-  border-inline-start: 1px solid var(--input);
+  display: block;
 }
 .actions button {
   min-height: 2.75rem;

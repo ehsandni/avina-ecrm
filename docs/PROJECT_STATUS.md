@@ -1,3 +1,7 @@
+## Workbench identity heading (PC-C, 2026-12-19)
+
+The authenticated account display name is the main heading with active company underneath. Removed the repeated account-name line and its separator. Verified in the authenticated local browser. The demo account display name is still حساب دمو because no actual personal name is registered for this account; no identity data was invented or changed. Scoped lint and Web TypeScript pass.
+
 ## Workbench preview revision (PC-C, 2026-12-19)
 
 Renamed the first tab to نمای کلی, removed personal files navigation, overview count and recent-file list, and stopped its document fetch. The overview and request list use برای بررسی من and درخواست‌های من. Retired file URLs open the overview. Stored documents remain in the documents module. Nora guides and workflow coverage match the available navigation. Authenticated local browser verification passed on port 3277.

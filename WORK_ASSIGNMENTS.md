@@ -1,3 +1,7 @@
+## WORKBENCH-IDENTITY-1219 / PC-C — LOCAL PREVIEW
+
+Local header revision in existing workbench preview. Reserve workbench-workspace.tsx, scoped identity CSS and own status entries. Show the authenticated display name as the heading and active company underneath. Explain HR notices without changing their behavior.
+
 ## WORKBENCH-UX-REVISION-1219 / PC-C — LOCAL PREVIEW
 
 User requested local-only removal of personal files from the workbench, clearer overview and request filter labels. Reserve workbench presentation, home data selection, related labels/tests and generated Nora guide/workflow inventory. Continue the existing isolated branch. No shared backend, dependency or migration changes.
