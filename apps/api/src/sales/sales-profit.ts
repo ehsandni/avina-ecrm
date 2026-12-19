@@ -235,6 +235,8 @@ export function contractProfit(
   for (const [key, complete] of flightCoverage) if (complete) covered.add(key);
   const missingServiceKeys = services
     .filter((s) => {
+      // Visa records the applicant count. Its cost is included in the hotel rate.
+      if (s.kind === 'VISA') return false;
       const includedAdditionalService =
         s.kind === 'OTHER' &&
         (['CITY_TOUR', 'TOUR_GUIDE'].includes(
