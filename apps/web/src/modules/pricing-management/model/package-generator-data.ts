@@ -1,5 +1,9 @@
 import { posterDates } from './period-label';
 import {
+  registeredDoublePurchase,
+  type DoublePurchaseParts,
+} from './registered-double-purchase';
+import {
   posterFlightSchedule,
   antalyaGeneratorData,
 } from './antalya-generator-data';
@@ -58,6 +62,15 @@ export function packageGeneratorData(
       id: (q.kind && q.definition.hotelGroupId) || q.definition.id,
       hotelName: q.stays.map((s) => s.hotelName).join(' / '),
     }));
+    const purchaseDoubles = new Map<string, DoublePurchaseParts>();
+    for (const quote of combinations) {
+      const parts = registeredDoublePurchase(grid, quote);
+      if (parts === undefined) continue;
+      const id =
+        (quote.kind && quote.definition.hotelGroupId) || quote.definition.id;
+      if (quote.kind === 'DBL' || !purchaseDoubles.has(id))
+        purchaseDoubles.set(id, parts);
+    }
     return compositionGeneratorData(
       grid,
       { ...batch, rows },
@@ -87,6 +100,7 @@ export function packageGeneratorData(
           })),
         })),
       },
+      purchaseDoubles,
     );
   }
   if (!publication.selectedHotelRateIds?.length)
@@ -187,6 +201,7 @@ function compositionGeneratorData(
   grid: PackageTourCostGridV1,
   batch: PackageTourHotelPurchaseBatchV1,
   publication: PackageTourPublicationV1,
+  purchaseDoubles?: ReadonlyMap<string, DoublePurchaseParts>,
 ) {
   const groups = new Map<
     string,
@@ -197,6 +212,7 @@ function compositionGeneratorData(
         room: string;
         service: string;
       }[];
+      purchaseDoubleParts?: DoublePurchaseParts;
       prices: Record<
         string,
         { parts: { amount: string; currencyCode: string }[] }
@@ -217,6 +233,9 @@ function compositionGeneratorData(
     let group = groups.get(key);
     if (!group) {
       group = {
+        ...(purchaseDoubles?.has(row.id)
+          ? { purchaseDoubleParts: purchaseDoubles.get(row.id)! }
+          : {}),
         hotels: [
           {
             hotel: row.hotelName,
@@ -308,10 +327,11 @@ export function isPairedPackageTemplate(value: string) {
   );
 }
 
-/** Compare published per-person double fares on the same currency basis. */
+/** Compare double fares on the same currency basis, using purchase rates for registered combinations. */
 export function sortPosterHotels<
   T extends {
     hotels: readonly { hotel: string }[];
+    purchaseDoubleParts?: readonly { amount: string; currencyCode: string }[];
     prices: Record<
       string,
       { parts: readonly { amount: string; currencyCode: string }[] }
@@ -324,7 +344,7 @@ export function sortPosterHotels<
     return BigInt(whole!) * scale + BigInt(fraction.padEnd(8, '0').slice(0, 8));
   };
   const sortKey = (group: T) => {
-    const parts = group.prices.double?.parts ?? [];
+    const parts = group.purchaseDoubleParts ?? group.prices.double?.parts ?? [];
     if (!parts.length) return { bucket: '2', total: 0n };
     const amounts = parts.filter((part) => /[1-9]/.test(part.amount));
     const rate = (code: string) => (code === 'IRR' ? '1' : rates[code]);
@@ -360,9 +380,16 @@ export function sortPosterHotels<
       (a, b) =>
         a.bucket.localeCompare(b.bucket) ||
         (a.total < b.total ? -1 : a.total > b.total ? 1 : 0) ||
-        (a.group.hotels[0]?.hotel ?? '').localeCompare(
-          b.group.hotels[0]?.hotel ?? '',
-        ),
+        a.group.hotels
+          .map((hotel) => hotel.hotel)
+          .sort()
+          .join(' / ')
+          .localeCompare(
+            b.group.hotels
+              .map((hotel) => hotel.hotel)
+              .sort()
+              .join(' / '),
+          ),
     )
     .map(({ group }) => group);
 }

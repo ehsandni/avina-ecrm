@@ -14642,3 +14642,7 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### COMBINED-HOTEL-SELECTION-1219 · PC-A
 
 - Scope: Group selection for registered combined hotel pricing, keeping per-room fare selection and edits.
+
+### COMBINED-DBL-ORDER-1219 · PC-A
+
+- Scope: Sort registered hotel combinations by purchase DBL rate in pricing and poster output.

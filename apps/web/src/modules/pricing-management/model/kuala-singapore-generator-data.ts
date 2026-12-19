@@ -1,3 +1,7 @@
+import {
+  registeredDoublePurchase,
+  type DoublePurchaseParts,
+} from './registered-double-purchase';
 import { posterDates } from './period-label';
 import {
   hotelChildBed,
@@ -86,6 +90,14 @@ export function kualaPairGeneratorData(
       )
       .map((row) => [row.rowKey, row.quote.prices]),
   );
+  const doublePurchases = new Map(
+    rows
+      .filter(({ quote }) => quote.kind === 'DBL')
+      .map(({ quote, rowKey }) => [
+        rowKey,
+        registeredDoublePurchase(grid, quote),
+      ]),
+  );
   const groups = new Map<
     string,
     {
@@ -97,6 +109,7 @@ export function kualaPairGeneratorData(
         city: string;
         stars: string;
       }[];
+      purchaseDoubleParts?: DoublePurchaseParts;
       prices: Record<
         string,
         { parts: ReturnType<typeof posterPassengerPrice> }
@@ -131,6 +144,14 @@ export function kualaPairGeneratorData(
       parts = posterPassengerPrice(quote.prices, 1, adults === 2 ? double : []);
     } else continue;
     const group = groups.get(rowKey) ?? {
+      ...(quote.definition.registeredRate
+        ? {
+            purchaseDoubleParts:
+              doublePurchases.get(rowKey) ??
+              registeredDoublePurchase(grid, quote) ??
+              [],
+          }
+        : {}),
       hotels: stays.map((stay, index) => {
         const rateId = quote.definition.rooms[order[index]!]?.rateId;
         const rating =

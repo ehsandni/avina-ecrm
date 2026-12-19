@@ -5,6 +5,7 @@ import {
   type PackageTourPublicationV1,
 } from '@nora/contracts';
 import { kualaPairGeneratorData } from './kuala-singapore-generator-data';
+import { sortPosterHotels } from './package-generator-data';
 
 it.each([
   ['Singapore', 'سنگاپور', 'kuala-singapore-niyayesh'],
@@ -162,4 +163,44 @@ it.each([
   expect(poster?.groups[0]?.prices.small?.parts[0]?.amount).toBe('0');
   expect(poster?.duration).toBe(result.duration);
   expect(poster?.groups[0]?.prices.double?.parts[0]?.amount).toBe('760.00');
+  const pricedPairs = [
+    {
+      ...registered,
+      kind: 'DBL' as const,
+      purchase: [{ amount: '600', currencyCode: 'USD' }],
+      personSale: [{ amount: '400', currencyCode: 'USD' }],
+    },
+    {
+      ...registered,
+      definition: {
+        ...registered.definition,
+        id: 'cheap',
+        registeredRate: {
+          ...registered.definition.registeredRate,
+          rateId: 'cheap',
+        },
+      },
+      kind: 'DBL' as const,
+      stays: registered.stays.map((stay, index) =>
+        index === 0
+          ? { ...stay, hotelId: 'cheap', hotelName: 'Cheap purchase' }
+          : stay,
+      ),
+      purchase: [{ amount: '200', currencyCode: 'EUR' }],
+      personSale: [{ amount: '900', currencyCode: 'EUR' }],
+    },
+  ];
+  const resultWithPurchases = kualaPairGeneratorData(grid, {
+    ...publication,
+    hotelCombinations: pricedPairs,
+  })!;
+  const sorted = sortPosterHotels(resultWithPurchases.groups, {
+    USD: '100',
+    EUR: '140',
+  });
+  expect(sorted[0]?.hotels[1]?.hotel).toBe('Cheap purchase');
+  expect(sorted.map((group) => group.prices.double?.parts[0]?.amount)).toEqual([
+    '900',
+    '400',
+  ]);
 });

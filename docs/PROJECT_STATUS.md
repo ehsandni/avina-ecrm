@@ -11777,3 +11777,5 @@ Accounting / All companies / Trial balance provides a read-only account overview
 Apply 20261217103000_company_event_books before starting the updated API. It replaces two trigger functions and adds a shared source predicate. No record updates, retroactive replay, rule creation, journal posting, data transfer or deployment. Validate using packages/database/test/company-routing.sql on an isolated migrated PostgreSQL instance. Checked all 305 migrations and synthetic ownership assertions on PGlite. Before a live transaction verify posting configuration, account mappings, bank linkage and authorizations for both source and ledger scopes.
 
 - COMBINED-HOTEL-SELECTION-1219: Registered combined hotel pricing now lists hotel groups with selection and partial-selection status. New drafts retain all default rates.
+
+- COMBINED-DBL-ORDER-1219: Registered combinations use ascending per-person double purchase price with purchase exchange rates for the selection list, sales editor and poster ordering.
