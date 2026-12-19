@@ -165,6 +165,7 @@ it('renders themed categories alongside both recorded and missing contract servi
   expect(html).toContain('مقصد');
   expect(html).toContain('خرید ثبت‌شده');
   expect(html).toContain('خرید ثبت نشده');
+  expect(html).toContain('در انتظار دریافت هزینه از API بیمه');
   expect(html).toContain('DEMO-42');
   expect(html).toContain('125.50');
   if (process.env.PURCHASE_HUB_VISUAL_PROOF === '1') {
@@ -278,4 +279,13 @@ it('separates contract floating purchases from the company flight category', () 
   const floating = render('fa');
   expect(floating).toContain('بلیط شناور');
   expect(floating).toContain('aria-pressed="true"');
+});
+
+it('keeps the service navigation and registered-price workspace together', () => {
+  state.query = 'kind=FLIGHT&flightView=registered';
+  const html = render('fa', true);
+  expect(html).toContain('دسته‌های خرید خدمات');
+  expect(html).toContain('قیمت‌های ثبت‌شده خرید پرواز');
+  expect(html).toContain('خروجی Excel');
+  expect(html).toContain('aria-current="page"');
 });

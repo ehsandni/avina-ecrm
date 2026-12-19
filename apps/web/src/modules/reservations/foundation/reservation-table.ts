@@ -82,6 +82,10 @@ export function reservationCorrectionDate(
   }, undefined);
 }
 export function reservationCells(row: RequestView): string[] {
+  return tableCells(row, true);
+}
+
+function tableCells(row: RequestView, groupAmounts: boolean): string[] {
   const s = row.tableSummary;
   const correctedAt = reservationCorrectionDate(row);
   const start = reservationDay(
@@ -93,6 +97,16 @@ export function reservationCells(row: RequestView): string[] {
   const validNights = nights !== undefined && nights >= 0 ? nights : undefined;
   const number = (value: number | undefined) => String(value ?? '—');
   const text = (value: string | null | undefined) => value || '—';
+  const money = (value: string | null | undefined) => {
+    if (!groupAmounts) return text(value);
+    // Format each currency separately without rounding or converting to Number.
+    return text(value).replace(
+      /([0-9][0-9,]*)(\.\d+)?/g,
+      (_, whole: string, fraction = '') =>
+        whole.replaceAll(',', '').replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+        fraction,
+    );
+  };
   const tick = (value: unknown) => (value ? '✓' : '—');
   return [
     row.contractNumber,
@@ -134,18 +148,21 @@ export function reservationCells(row: RequestView): string[] {
     tick(row.tableFlags?.flightConfirmed?.checked),
     tableDate(s?.createdAt ?? row.createdAt),
     text(row.ticketKind),
-    text(s?.saleRial),
-    text(s?.saleForeign),
+    money(s?.saleRial),
+    money(s?.saleForeign),
     text(s?.currencies),
-    text(s?.discount),
-    text(s?.commission),
-    text(row.cost),
-    text(s?.debtRial),
-    text(s?.debtForeign),
+    money(s?.discount),
+    money(s?.commission),
+    money(row.cost),
+    money(s?.debtRial),
+    money(s?.debtForeign),
     tick(s?.cancelledAt),
     tableDate(s?.cancelledAt),
   ];
 }
 export function reservationExportRows(rows: readonly RequestView[]) {
-  return [[...reservationColumns], ...rows.map(reservationCells)];
+  return [
+    [...reservationColumns],
+    ...rows.map((row) => tableCells(row, false)),
+  ];
 }

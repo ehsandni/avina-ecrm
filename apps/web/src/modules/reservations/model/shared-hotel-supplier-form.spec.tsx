@@ -85,6 +85,8 @@ it('renders two independent hotel and price tables inside one preview and PDF fo
     expect(html).not.toContain('OUTBOUND');
     expect(html).not.toContain('RETURN ONLY');
   }
+  expect(preview).toMatch(/class="[^"]*reservationMeta[^"]*"/);
+  expect(pdf).toContain('class="meta reservationMeta"');
   expect(sharedHotelSupplierScopes(primary)).toHaveLength(2);
   expect(primary).toEqual(before);
 });

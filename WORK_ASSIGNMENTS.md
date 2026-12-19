@@ -49,6 +49,21 @@ User requested local-only removal of personal files from the workbench, clearer 
 ## WORKBENCH-UX-1219 / PC-C — LOCAL PREVIEW
 
 Employee workbench on codex/pc-c-workbench-ux-1219 from e341054c1. Scope includes Web workbench screens, home fetches, navigation, translations, tests and the matching Nora guide, index and workflow coverage. The user requested local review on port 3277. Activity and session recording, stored notes, documents and the standalone profile are unchanged. No migration, API contract or dependency change.
+## RESERVATION-SUMMARY-DIVIDER-1219 / PC-A
+
+Reserve supplier form summary styling, matching preview and PDF markup, focused rendering test and own status notes. Add a navy/teal visual divider before the detail sections. User authorizes develop merge.
+
+## RESERVATION-MONEY-1219 / PC-A
+
+Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.
+
+## DROPDOWN-VISIBLE-OPTIONS-1219 / PC-A
+
+Reserve shared searchable selection list viewport and focused tests, existing reference and report dropdown result rendering, and own status notes. Keep the current control designs, existing request limits, searches and submitted values. User authorizes develop merge. No API, dependency or migration changes.
+
+## VISA-PROFIT-1219 / PC-A
+
+Sales profit and list regression tests. Visa applicant counts are informational and covered by the hotel rate. No new purchase or changes to contract output.
 
 ## CONTRACT-RELEASE-1217 / PC-C — ACTIVE
 
@@ -14708,3 +14723,19 @@ WORKBENCH-UX-1219 PC-C local — reserve messenger sidebar, theme, creation flow
 WORKBENCH-UX-1219 PC-C local — messenger sidebar and theme complete.
 WORKBENCH-UX-1219 PC-C local — message dates, sender identities and timestamps.
 WORKBENCH-UX-1219 PC-C — authorized integration and release.
+
+### SALE-HOTEL-PRICE-ORDER-1219 · PC-A
+
+- Scope: Render published package prices after hotel and stay details in the new contract workflow.
+
+## COMBINED-CHILD-SHARE-1219 / PC-A
+
+Reserve registered combined hotel pricing UI and its tests for optional child-with-bed percentage of the corresponding per-person double sale, with bulk adjustments. User requests develop merge. No migration, dependency or API change.
+
+## PURCHASE-WORKSPACE-DESIGN-1219 / PC-A
+
+Reserve travel purchase hub and ticket purchase workspace presentation, shared layout for registered prices, scoped tests and status notes. Owner selects design 2 and requests develop merge. Preserve purchase APIs, filters and pricing logic.
+
+## INSURANCE-PREPAID-COST-1219 / PC-A
+
+Reserve Reservations insurance cost projection from issued provider policy records, stop manual insurance purchase creation and omit such purchases from the Finance supplier payment inbox, actual profit provider precedence, purchase completion and related UI/tests. Preserve historical payment records. User authorizes develop merge. Additive response only; no migration or dependency.

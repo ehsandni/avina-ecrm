@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   changePackageSale,
+  childSaleFromDouble,
   hotelStayPriceChildAges,
   hotelStayPriceKinds,
   registeredCombinedHotelDefinitions,
@@ -10,6 +11,7 @@ import {
   type HotelStayPriceKind,
   type PackageTourHotelPurchaseBatchV1,
 } from '@nora/contracts';
+import { Input } from '@/components/ui/form-controls';
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
@@ -44,6 +46,9 @@ export function RegisteredCombinedHotelPrices({
   const [mode, setMode] = useState<'PERCENT' | 'AMOUNT' | 'SET'>('PERCENT');
   const [composition, setComposition] = useState<HotelStayPriceKind | ''>('');
   const [amount, setAmount] = useState('');
+  const [share, setShare] = useState('');
+  const childShare = composition === 'CHD WB' && mode !== 'SET';
+  const useShare = childShare && Boolean(share.trim());
   const [currency, setCurrency] = useState(batch.currencyCode);
   const [error, setError] = useState('');
   const [unselected, setUnselected] = useState<CombinedHotelPackageV1[]>([]);
@@ -120,6 +125,7 @@ export function RegisteredCombinedHotelPrices({
 
   function toggleGroup(group: typeof rates, checked: boolean) {
     setComposition('');
+    setShare('');
     const ids = new Set(selected.keys());
     for (const rate of group) {
       if (checked) ids.add(rate.id);
@@ -130,6 +136,7 @@ export function RegisteredCombinedHotelPrices({
 
   function toggle(rate: (typeof rates)[number], checked: boolean) {
     setComposition('');
+    setShare('');
     const ids = new Set(selected.keys());
     if (checked) ids.add(rate.id);
     else {
@@ -151,19 +158,47 @@ export function RegisteredCombinedHotelPrices({
       const next = value.map((definition) => {
         const rate = ratesById.get(definition.id);
         if (!rate || !eligible(rate)) return definition;
-        const sale = definition.sales?.[0]?.amount ?? rate.total;
+        let sale = definition.sales?.[0]?.amount ?? rate.total;
+        if (useShare) {
+          const double = rateGroups
+            .get(rate.hotelGroupId ?? rate.id)
+            ?.find(
+              (item) =>
+                item.kind === 'DBL' && item.currencyCode === rate.currencyCode,
+            );
+          if (!double) throw Error('قیمت دبل متناظر موجود نیست.');
+          const doubleSale =
+            selected.get(double.id)?.sales?.[0]?.amount ?? double.total;
+          const roomTotal = changePackageSale(
+            doubleSale,
+            rate.currencyCode,
+            'PERCENT',
+            '100',
+            'increase',
+          );
+          sale = childSaleFromDouble(
+            roomTotal,
+            rate.currencyCode,
+            share.trim(),
+            '0',
+            '0',
+          );
+        }
         return {
           ...definition,
           sales: [
             {
               currencyCode: rate.currencyCode,
-              amount: changePackageSale(
-                sale,
-                rate.currencyCode,
-                mode,
-                amount,
-                direction,
-              ),
+              amount:
+                useShare && !amount.trim()
+                  ? sale
+                  : changePackageSale(
+                      sale,
+                      rate.currencyCode,
+                      mode,
+                      amount,
+                      direction,
+                    ),
             },
           ],
         };
@@ -224,6 +259,7 @@ export function RegisteredCombinedHotelPrices({
           variant="outline"
           onClick={() => {
             setComposition('');
+            setShare('');
             select(new Set(rates.map((rate) => rate.id)));
           }}
         >
@@ -234,6 +270,7 @@ export function RegisteredCombinedHotelPrices({
           variant="outline"
           onClick={() => {
             setComposition('');
+            setShare('');
             select(new Set());
           }}
         >
@@ -247,6 +284,10 @@ export function RegisteredCombinedHotelPrices({
             onChange={(event) => {
               const kind = event.target.value as typeof composition;
               setComposition(kind);
+              setShare('');
+              setAmount('');
+              setMode('PERCENT');
+              setDirection('increase');
               if (kind)
                 select(
                   new Set(
@@ -265,11 +306,36 @@ export function RegisteredCombinedHotelPrices({
             ))}
           </NativeSearchSelect>
         )}
+        {childShare && (
+          <label className="grid gap-1 text-sm">
+            درصد سهم بزرگسال
+            <Input
+              className="w-40"
+              aria-label="درصد سهم کودک با تخت"
+              inputMode="decimal"
+              value={share}
+              onChange={(event) =>
+                setShare(
+                  event.target.value
+                    .replace(/[۰-۹٠-٩]/g, (digit) =>
+                      String(
+                        digit.charCodeAt(0) - (digit >= '۰' ? 1776 : 1632),
+                      ),
+                    )
+                    .replace('٫', '.'),
+                )
+              }
+            />
+          </label>
+        )}
         <NativeSearchSelect
           aria-label="نوع تغییر قیمت"
           className="w-full sm:w-44"
           value={mode}
-          onChange={(event) => setMode(event.target.value as typeof mode)}
+          onChange={(event) => {
+            setMode(event.target.value as typeof mode);
+            if (event.target.value === 'SET') setShare('');
+          }}
         >
           <option value="PERCENT">درصدی</option>
           <option value="AMOUNT">مبلغ ثابت</option>
@@ -317,13 +383,20 @@ export function RegisteredCombinedHotelPrices({
           disabled={
             !value.length ||
             !currentVersion ||
-            !amount ||
+            (!amount.trim() && !useShare) ||
             !rates.some((rate) => selected.has(rate.id) && eligible(rate))
           }
         >
           اعمال روی ترکیب‌های منتخب
         </Button>
       </div>
+      {childShare && (
+        <p className="text-sm">
+          ابتدا سهم کودک از قیمت یک بزرگسال در اتاق دوتخته محاسبه می‌شود، سپس
+          افزایش یا کاهش اعمال می‌شود. اگر سهم را خالی بگذارید، مبنا قیمت فعلی
+          کودک است.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {sortedGroups.map(({ key, group }) => {
         const first = group[0]!;

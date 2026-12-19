@@ -54,6 +54,21 @@ The package selector shows only authorized branches in the requested order (نی
 
 Checked the authenticated local preview on port 3277 at desktop and mobile widths including 320px. Reviewed all eight tabs, the request switch, cross-month date selection and the actual four branch options. Scoped lint, Web typecheck, 338 focused tests, guide generation checks, workflow coverage, the ERP atlas and the Web production build passed.
 
+## Reservation form summary divider (PC-A, 2026-12-19)
+
+A teal lower rule and compact white gap distinguish contract metadata from the reservation detail sections in preview and PDF.
+
+## RESERVATION-MONEY-1219 / PC-A
+
+Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.
+
+## Scrollable dropdown options (PC-A, 2026-12-19)
+
+Shared CRM selection popovers show up to six measured rows at once and allow scrolling through all supplied options, with existing search, keyboard navigation, styling and server query limits. Custom reference and report selectors also retain the available results.
+
+## VISA-PROFIT-1219 / PC-A
+
+Sales profit and list regression tests. Visa applicant counts are informational and covered by the hotel rate. No new purchase or changes to contract output.
 
 ## Contract route and currency summary preview (PC-C, 2026-12-17)
 
@@ -11841,3 +11856,13 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 PC-C WORKBENCH-UX-1219 local — dark messenger, department templates under paperclip. ESLint, TypeScript and browser draft verified. No schema change.
 PC-C WORKBENCH-UX-1219 local — RTL messenger sidebar with personal/group filters, inline new chats and theme sync. ESLint, TypeScript, 228 web and 5 guide tests passed. No schema changes.
 PC-C WORKBENCH-UX-1219 — message day dividers, sender profile and left-aligned time in action row.
+
+- SALE-HOTEL-PRICE-ORDER-1219: Contract package prices now follow the hotel and stay date section in visual flow.
+
+## Combined hotel child share (PC-A, 2026-12-19)
+
+Registered combined hotel prices now support the same optional child-with-bed percentage of the matching adult double sale, followed by percent or fixed adjustments. The stored prices are per person for the whole stay, so the double rate is not halved. Blank share preserves current-child adjustments. 18 focused tests and scoped lint pass. No API, schema or dependency changes.
+
+## Purchase workspace design and prepaid insurance (PC-A, 2026-12-19)
+
+Owner selected design 2: compact purchase dashboard, responsive service sidebar, shared flight purchase and registered-price navigation, compact filters and tables with retained monetary details, original editing and export actions. Insurance costs display the issued provider response by service and currency, reject manual cost/payment creation, and omit separate insurance payables from the supplier payment inbox while retaining existing records. Incomplete or sandbox issuance does not register a real cost. Focused Web and API tests pass; PostgreSQL gate now executes the isolated purchase-selection regression. No schema or dependency changes.

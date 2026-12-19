@@ -742,7 +742,7 @@ it('records transfer-only split purchases without stay dates and rejects invalid
   );
 });
 
-it('records insurance actual cost through the same authorized, scoped CAS and idempotency purchase path', async () => {
+it('rejects manual insurance charges before finance payment creation', async () => {
   const create = vi
     .fn()
     .mockResolvedValue({ id: 'insurance-cost', version: 1 });
@@ -803,39 +803,9 @@ it('records insurance actual cost through the same authorized, scoped CAS and id
       actor,
       'insurance-cost-key',
     ),
-  ).resolves.toMatchObject({ data: { id: 'insurance-cost' } });
-  expect(create).toHaveBeenCalledWith(
-    expect.objectContaining({
-      data: expect.objectContaining({
-        serviceKind: 'INSURANCE',
-        amount: '1250000',
-        currencyCode: 'IRR',
-        supplierBrokerId: valid.supplierOrganizationId,
-      }),
-    }),
-  );
-  expect(updateMany).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: expect.objectContaining({
-        purchaseVersion: 0,
-        branchId: { in: ['branch'] },
-      }),
-    }),
-  );
-  await expect(
-    service.record(
-      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-      {
-        ...valid,
-        serviceClientKey: 'insurance',
-        passengerPrices: [
-          { customerId: valid.supplierOrganizationId, nightlyAmount: '1' },
-        ],
-      },
-      actor,
-      'bad',
-    ),
-  ).rejects.toThrow();
+  ).rejects.toThrow('هزینه بیمه از API بیمه دریافت می‌شود.');
+  expect(create).not.toHaveBeenCalled();
+  expect(updateMany).not.toHaveBeenCalled();
 });
 
 it('records floating actual cost through the same authorized, scoped CAS and idempotency purchase path', async () => {

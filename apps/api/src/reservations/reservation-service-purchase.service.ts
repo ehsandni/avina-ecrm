@@ -1018,6 +1018,8 @@ export class ReservationServicePurchaseService {
       throw new BadRequestException(
         'خدمت انتخاب‌شده متعلق به این قرارداد نیست.',
       );
+    if (service.kind === 'INSURANCE')
+      throw new BadRequestException('هزینه بیمه از API بیمه دریافت می‌شود.');
     if (!['HOTEL', 'TRANSFER'].includes(service.kind))
       validateServicePurchase(input);
     if (service.kind === 'FLIGHT') {
@@ -1037,10 +1039,7 @@ export class ReservationServicePurchaseService {
     if (total || ['HOTEL', 'TRANSFER', 'FLIGHT'].includes(service.kind))
       await this.assertPurchaseOwner(intake, actor, salesContractId);
     else if (salesContractId) throw new ForbiddenException();
-    if (
-      !total &&
-      !['HOTEL', 'TRANSFER', 'INSURANCE', 'FLIGHT'].includes(service.kind)
-    )
+    if (!total && !['HOTEL', 'TRANSFER', 'FLIGHT'].includes(service.kind))
       throw new BadRequestException(
         'قیمت خرید بلیط هنگام تعریف بلیط در مدیریت بلیط ثبت و برای مالی ارسال می‌شود.',
       );

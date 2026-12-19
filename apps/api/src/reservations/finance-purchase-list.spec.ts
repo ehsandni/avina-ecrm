@@ -155,3 +155,18 @@ it('reads only selected purchase revisions and retains legacy paid balances and 
     },
   ]);
 });
+
+it('does not send prepaid insurance to the supplier payment inbox', async () => {
+  const item = row(1);
+  item.servicePurchases.push({
+    ...item.servicePurchases[0]!,
+    id: 'legacy-insurance',
+    serviceKind: 'INSURANCE',
+  });
+  const { service, queryRaw } = setup([item]);
+  const result = await service.listForFinance(['branch']);
+  expect(result[0]?.servicePurchases).toHaveLength(1);
+  expect(queryRaw).toHaveBeenCalledExactlyOnceWith(expect.any(Array), [
+    'purchase-1',
+  ]);
+});

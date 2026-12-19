@@ -261,6 +261,11 @@ jobs:
           pnpm --filter @nora/database build
           pnpm --filter @nora/api exec vitest run src/reservations/insurance/insurance-lock.postgres.spec.ts src/reservations/insurance/standalone-insurance.postgres.spec.ts --maxWorkers=1
 
+      - name: Prove provider insurance purchase status and purchase inbox filtering
+        env:
+          RESERVATION_PURCHASE_QUERY_CONTAINER: ${{ job.services.postgres.id }}
+        run: pnpm --filter @nora/api exec vitest run src/reservations/reservation-purchases-inbox.spec.ts --maxWorkers=1
+
       - name: Prove hotel rate broker compatibility and foreign keys
         env:
           HOTEL_RATE_BROKER_TEST: '1'

@@ -247,6 +247,31 @@ it('matches the exact column order, keeps ages/zero counts and independent curre
     '600',
     '200 USD / 100 EUR',
   ]);
+  const large = {
+    ...row('120583'),
+    cost: '1200000 IRR / 1,500.30 USD',
+    tableSummary: {
+      ...summary,
+      saleRial: '25398000000',
+      saleForeign: '20000.1234 USD / 10000 EUR',
+      discount: '100000 IRR',
+      commission: '25000 IRR',
+      debtRial: '9007199254740993',
+      debtForeign: '-1000.20 USD / 0 EUR',
+    },
+  };
+  expect(reservationCells(large)[0]).toBe('120583');
+  expect(reservationCells(large).slice(37, 45)).toEqual([
+    '25,398,000,000',
+    '20,000.1234 USD / 10,000 EUR',
+    'IRR / USD / EUR',
+    '100,000 IRR',
+    '25,000 IRR',
+    '1,200,000 IRR / 1,500.30 USD',
+    '9,007,199,254,740,993',
+    '-1,000.20 USD / 0 EUR',
+  ]);
+  expect(reservationExportRows([large])[1]![37]).toBe('25398000000');
 });
 
 it('keeps FAM/TPL alongside equally scoped room counters and shifts workflow flags correctly', () => {

@@ -307,7 +307,7 @@ function ReportSearchableSelect({
       .includes(normalizedQuery),
   );
 
-  const visibleOptions = matchingOptions.slice(0, 100);
+  const visibleOptions = matchingOptions;
 
   useEffect(() => {
     if (!open) return;
@@ -388,11 +388,6 @@ function ReportSearchableSelect({
                   </button>
                 ),
               )}
-              {matchingOptions.length > visibleOptions.length ? (
-                <p className="px-3 py-2 text-xs text-muted-foreground">
-                  برای گزینه‌های بیشتر جست‌وجو کنید.
-                </p>
-              ) : null}
               {visibleOptions.length === 0 ? (
                 <p className="px-3 py-4 text-center text-xs text-muted-foreground">
                   {normalizedQuery
