@@ -1,3 +1,11 @@
+## INBOX-POST-1219 / PC-D / 2026-12-19
+
+Finance request details and overview now expose scoped sales, receipt, purchase and payment events with journal status and manual draft actions. Drafting uses the existing accounting editor, book and fiscal context, approval workflow and source checks. Shared ticket capacity is labelled separately from contract amounts.
+
+Approval of an eligible current ticket or service purchase captures its payable without a transfer. First settlement reuses that payable. An explicit action can prepare a previously approved eligible purchase. Unassigned, superseded or pre-cutover sources require reconciliation. No historical backfill, schema migration or automatic posting rule is introduced.
+
+Local verification covers a posted unpaid purchase without a rule, partial settlement and replay, issuer separation, financial event queries, web components and translations. The API and web must ship together.
+
 ## Reservation form summary divider (PC-A, 2026-12-19)
 
 A teal lower rule and compact white gap distinguish contract metadata from the reservation detail sections in preview and PDF.

@@ -62,3 +62,26 @@ export function salesReceiptPostingOwner(
     },
   });
 }
+
+/** Caller verifies contract/company access before following inventory references. */
+export async function financeContractOffers(
+  tx: Prisma.TransactionClient,
+  contractId: string,
+  branches: string[],
+) {
+  const contract = await tx.salesContract.findFirst({
+    where: {
+      id: contractId,
+      branchId: { in: branches },
+      financeHiddenAt: null,
+    },
+    select: { ticketSelections: { select: { offerId: true } } },
+  });
+  return (
+    contract?.ticketSelections
+      .map((row) => row.offerId)
+      .filter((id) =>
+        /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id),
+      ) ?? []
+  );
+}

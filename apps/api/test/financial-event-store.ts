@@ -4,6 +4,10 @@ import { vi } from 'vitest';
 export function financialEventStore() {
   const rows = new Map<string, { sourceKey: string; fingerprint: string }>();
   return {
+    findUnique: vi.fn(
+      async ({ where }: { where: { sourceKey: string } }) =>
+        rows.get(where.sourceKey) ?? null,
+    ),
     createMany: vi.fn(
       async ({
         data,

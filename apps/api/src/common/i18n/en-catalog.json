@@ -10732,5 +10732,10 @@
   "Tagها": "Tags",
   "Timezone باید شناسه معتبر IANA باشد.": "Timezone must be a valid IANA identifier.",
   "version برای ویرایش آدرس الزامی است.": "version is required to edit the address.",
-  "version برای ویرایش الزامی است.": "version is required for editing."
+  "version برای ویرایش الزامی است.": "version is required for editing.",
+  "تأیید معتبر نسخه جاری خرید در این دوره لازم است.": "The current purchase revision must have a valid approval in this period.",
+  "خرید قبلی سند دارد. ابتدا اصلاحیه و تطبیق مالی آن را بررسی کنید.": "The previous purchase has a journal. Review the adjustment and reconciliation first.",
+  "رویداد خرید قبلی با اصل خرید یکسان نیست. تطبیق مالی لازم است.": "The existing payable differs from the original purchase. Reconciliation is required.",
+  "نسخه جاری خرید خدمت را بررسی کنید.": "Check the current service purchase revision.",
+  "نسخه جدیدتر خرید بلیت را بررسی کنید.": "Check the latest ticket purchase revision."
 }
