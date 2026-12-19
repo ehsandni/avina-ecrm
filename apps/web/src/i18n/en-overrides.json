@@ -7970,5 +7970,13 @@
   "برای بررسی من": "For my review",
   "درخواست‌های من": "My requests",
   "درخواست‌های ارجاع‌شده به من": "Requests assigned to me",
-  "بخشی از اعلان‌ها دریافت نشد": "Some notifications could not be loaded"
+  "بخشی از اعلان‌ها دریافت نشد": "Some notifications could not be loaded",
+  "ارتباط با منابع انسانی": "Contact Human Resources",
+  "با «درخواست جدید» موضوع را ثبت کنید و وضعیت رسیدگی را همین‌جا ببینید.": "Submit a new request and track its progress here.",
+  "پیشنهادها و موضوعات محیط کار را مستقیم برای منابع انسانی ارسال کنید.": "Send workplace suggestions and concerns directly to Human Resources.",
+  "ثبت درخواست جدید": "Create a request",
+  "جست‌وجوی درخواست‌ها": "Search requests",
+  "درخواستی با این فیلترها پیدا نشد": "No requests match these filters",
+  "عنوان، کد پیگیری یا نام همکار": "Title, tracking number or colleague name",
+  "فیلتر وضعیت درخواست‌ها": "Filter requests by status"
 }

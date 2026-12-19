@@ -330,11 +330,20 @@ export function WorkbenchWorkspace() {
                 onNewRequest={() => setRequestOpen(true)}
               />
             </TabsContent>
-            <TabsContent value="requests" className="space-y-4">
+            <TabsContent value="requests" className={ui.requestsLayout}>
               <WorkbenchOwnRequests
                 key={`${home.user.id}-${requestsVersion}`}
+                onNewRequest={() => setRequestOpen(true)}
               />
-              <section aria-label="ارتباط با منابع انسانی">
+              <section
+                className={ui.requestsHelp}
+                aria-label="ارتباط با منابع انسانی"
+              >
+                <h2>ارتباط با منابع انسانی</h2>
+                <p>
+                  پیشنهادها و موضوعات محیط کار را مستقیم برای منابع انسانی ارسال
+                  کنید.
+                </p>
                 <details className={ui.feedback} id="workbench-feedback">
                   <summary>
                     <MessageSquareText aria-hidden="true" />

@@ -9,6 +9,8 @@ import {
   Clock3,
   FileText,
   RefreshCw,
+  Search,
+  Plus,
   Trash,
   UserRound,
 } from 'lucide-react';
@@ -29,6 +31,7 @@ import {
 } from '@/components/ui';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 import { workbenchDate } from './model';
+import ui from './workbench.module.css';
 import { workbenchRequestPriorityLabel } from './workbench-request-priority';
 import {
   shouldShowWorkbenchRequestStatus,
@@ -40,7 +43,13 @@ type WorkbenchRequest = Awaited<
   ReturnType<typeof customerAffairsApi.workbenchRequests>
 >['data'][number];
 
-export function WorkbenchOwnRequests() {
+export function WorkbenchOwnRequests({
+  onNewRequest,
+}: {
+  onNewRequest?: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('all');
   const [rows, setRows] = useState<WorkbenchRequest[]>([]);
   const [selected, setSelected] = useState<WorkbenchRequest | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,7 +59,7 @@ export function WorkbenchOwnRequests() {
   const reviewLock = useRef(false);
   const [reviewing, setReviewing] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [mode, setMode] = useState<'all' | 'incoming' | 'outgoing'>('all');
+  const [mode, setMode] = useState<'all' | 'incoming' | 'outgoing'>('outgoing');
   const params = useSearchParams();
   const requestedId = params.get('request');
   const openedRequest = useRef<string | null>(null);
@@ -104,11 +113,22 @@ export function WorkbenchOwnRequests() {
   if (loading) return <Skeleton className="h-32" />;
   const visibleRows = rows.filter(
     (row) =>
-      mode === 'all' || row.direction === mode || row.direction === 'self',
+      (mode === 'all' || row.direction === mode || row.direction === 'self') &&
+      (status === 'all' || row.status === status) &&
+      [
+        row.subject,
+        row.trackingNumber,
+        row.senderName,
+        row.recipientName,
+        row.destinationUnit,
+      ]
+        .join(' ')
+        .toLocaleLowerCase('fa')
+        .includes(query.trim().toLocaleLowerCase('fa')),
   );
   return (
     <section
-      className="space-y-3"
+      className={ui.requestsPanel}
       aria-labelledby="workbench-own-requests-title"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -122,6 +142,12 @@ export function WorkbenchOwnRequests() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {onNewRequest && (
+            <Button onClick={onNewRequest}>
+              <Plus className="size-4" aria-hidden="true" />
+              درخواست جدید
+            </Button>
+          )}
           <Badge>{visibleRows.length.toLocaleString('fa-IR')} مورد</Badge>
           <Button
             variant="outline"
@@ -140,9 +166,9 @@ export function WorkbenchOwnRequests() {
       >
         {(
           [
-            ['all', 'همه درخواست‌ها'],
-            ['incoming', 'درخواست‌های ارجاع‌شده به من'],
             ['outgoing', 'درخواست‌های من'],
+            ['incoming', 'درخواست‌های ارجاع‌شده به من'],
+            ['all', 'همه درخواست‌ها'],
           ] as const
         ).map(([value, label]) => (
           <Button
@@ -153,8 +179,44 @@ export function WorkbenchOwnRequests() {
             onClick={() => setMode(value)}
           >
             {label}
+            <span className={ui.requestCount}>
+              {rows
+                .filter(
+                  (r) =>
+                    value === 'all' ||
+                    r.direction === value ||
+                    r.direction === 'self',
+                )
+                .length.toLocaleString('fa-IR')}
+            </span>
           </Button>
         ))}
+      </div>
+      <div className={ui.requestTools}>
+        <label className={ui.requestSearch}>
+          <Search aria-hidden="true" />
+          <input
+            aria-label="جست‌وجوی درخواست‌ها"
+            placeholder="عنوان، کد پیگیری یا نام همکار"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <label className={ui.requestStatus}>
+          وضعیت
+          <select
+            aria-label="فیلتر وضعیت درخواست‌ها"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="all">همه وضعیت‌ها</option>
+            {Array.from(new Set(rows.map((r) => r.status))).map((value) => (
+              <option key={value} value={value}>
+                {workbenchRequestStatusLabel(value)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {error ? (
         <Alert
@@ -166,8 +228,35 @@ export function WorkbenchOwnRequests() {
       {!error && !visibleRows.length ? (
         <EmptyState
           icon={ClipboardCheck}
-          title="درخواستی در این فهرست نیست"
-          description="درخواست‌های دریافتی و ارسالی شما در همین میزکار نمایش داده می‌شوند."
+          title={
+            query || status !== 'all'
+              ? 'درخواستی با این فیلترها پیدا نشد'
+              : mode === 'outgoing'
+                ? 'هنوز درخواستی ثبت نکرده‌اید'
+                : 'درخواستی در این فهرست نیست'
+          }
+          description={
+            query || status !== 'all'
+              ? 'عبارت جست‌وجو یا وضعیت را تغییر دهید.'
+              : 'با «درخواست جدید» موضوع را ثبت کنید و وضعیت رسیدگی را همین‌جا ببینید.'
+          }
+          action={
+            query || status !== 'all' ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery('');
+                  setStatus('all');
+                }}
+              >
+                پاک‌کردن فیلترها
+              </Button>
+            ) : onNewRequest ? (
+              <Button variant="outline" onClick={onNewRequest}>
+                ثبت درخواست جدید
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr))]">

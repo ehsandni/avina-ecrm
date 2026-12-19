@@ -1,3 +1,7 @@
+## Requests workspace redesign (PC-C, 2026-12-19)
+
+A bordered request workspace groups the create action, counted direction filters, text search and status selector. HR feedback uses an adjacent panel on desktop and stacks below on mobile. Search covers subject, tracking number, people and destination. Existing request details, approval and deletion behavior remain intact. Browser checks cover search, clearing filters and responsive layout at 390px. Scoped lint and Web typecheck pass. Payroll output was inspected and remains the net payment from the latest visible approved payslip, not a bank transaction. Local-only preview.
+
 ## HR feedback moved to requests (PC-C, 2026-12-19)
 
 The existing HR feedback form is under requests in an HR communication section. Removed the form from overview. Existing submission behavior and branch scope remain intact. Nora feedback guide destination now points to requests. Local preview only.

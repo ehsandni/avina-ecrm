@@ -1,3 +1,7 @@
+## WORKBENCH-REQUEST-DESIGN-1219 / PC-C — LOCAL PREVIEW
+
+Reserve requests workspace presentation, request list search/filter controls, scoped styles, related labels and workflow inventory. Local-only redesign authorized by user. Preserve all request actions, permissions and HR feedback submission. Explain existing latest-payslip output without changing payroll behavior.
+
 ## WORKBENCH-FEEDBACK-MOVE-1219 / PC-C — LOCAL PREVIEW
 
 User authorizes moving the existing HR feedback form from overview to requests in the same local preview. Reserve today/workspace presentation, guide destinations and generated inventories, own status entries. Preserve existing uncommitted notification-card removal from this chat. No backend changes.
