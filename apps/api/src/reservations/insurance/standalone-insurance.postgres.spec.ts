@@ -334,6 +334,7 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
       expect(cancelled.data).toMatchObject({
         status: 'CANCELLED',
         policyNumber: 'SYNTHETIC-POLICY',
+        automatic: true,
         version: 3,
       });
       await expect(policies.cancel(id, cancellation, actor)).rejects.toThrow();

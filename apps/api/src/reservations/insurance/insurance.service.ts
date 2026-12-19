@@ -688,7 +688,6 @@ export class ReservationInsuranceService {
         data: {
           status: 'CANCELLED',
           cancelledAt: new Date(),
-          automatic: false,
           processingUntil: null,
           nextAttemptAt: null,
           lastError: null,
