@@ -1,3 +1,7 @@
+## WORKBENCH-STATUS-SELECT-1219 / PC-C — LOCAL PREVIEW
+
+Reserve request status filter markup and related CSS to use the shared site Select, remove redundant count badge and visible status caption. Preserve accessible label. Local preview only.
+
 ## WORKBENCH-REQUEST-DESIGN-1219 / PC-C — LOCAL PREVIEW
 
 Reserve requests workspace presentation, request list search/filter controls, scoped styles, related labels and workflow inventory. Local-only redesign authorized by user. Preserve all request actions, permissions and HR feedback submission. Explain existing latest-payslip output without changing payroll behavior.

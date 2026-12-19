@@ -32,6 +32,7 @@ import {
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 import { workbenchDate } from './model';
 import ui from './workbench.module.css';
+import { WorkbenchSelect } from './workbench-select';
 import { workbenchRequestPriorityLabel } from './workbench-request-priority';
 import {
   shouldShowWorkbenchRequestStatus,
@@ -148,7 +149,6 @@ export function WorkbenchOwnRequests({
               درخواست جدید
             </Button>
           )}
-          <Badge>{visibleRows.length.toLocaleString('fa-IR')} مورد</Badge>
           <Button
             variant="outline"
             size="sm"
@@ -202,21 +202,22 @@ export function WorkbenchOwnRequests({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <label className={ui.requestStatus}>
-          وضعیت
-          <select
-            aria-label="فیلتر وضعیت درخواست‌ها"
+        <div className={ui.requestStatus}>
+          <WorkbenchSelect
+            label="فیلتر وضعیت درخواست‌ها"
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="all">همه وضعیت‌ها</option>
-            {Array.from(new Set(rows.map((r) => r.status))).map((value) => (
-              <option key={value} value={value}>
-                {workbenchRequestStatusLabel(value)}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={setStatus}
+            options={[
+              { value: 'all', label: 'همه وضعیت‌ها' },
+              ...Array.from(new Set(rows.map((r) => r.status))).map(
+                (value) => ({
+                  value,
+                  label: workbenchRequestStatusLabel(value),
+                }),
+              ),
+            ]}
+          />
+        </div>
       </div>
       {error ? (
         <Alert
