@@ -2,6 +2,10 @@
 
 Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.
 
+## DROPDOWN-VISIBLE-OPTIONS-1219 / PC-A
+
+Reserve shared searchable selection list viewport and focused tests, existing reference and report dropdown result rendering, and own status notes. Keep the current control designs, existing request limits, searches and submitted values. User authorizes develop merge. No API, dependency or migration changes.
+
 ## VISA-PROFIT-1219 / PC-A
 
 Sales profit and list regression tests. Visa applicant counts are informational and covered by the hotel rate. No new purchase or changes to contract output.

@@ -103,8 +103,7 @@ export function ReferencePicker({
                   (resource !== 'airports' ||
                     !cityId ||
                     item.cityId === cityId),
-              )
-              .slice(0, 6),
+              ),
           });
         })
         .catch((error: unknown) => {
