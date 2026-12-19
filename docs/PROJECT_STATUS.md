@@ -11887,4 +11887,3 @@ Added a lazy-loaded Jahan Bastan story editor with the supplied Kuala Lumpur + S
 ## Workbench interactions / PC-C / 2026-12-19
 
 Local preview: message context menu with read watermark and reactions, searchable forward selection, double-click reply, conversation removal confirmation, typed request form and automatic primary-branch selection. Advance, attendance correction and other routing awaits owner decision. API build, Web typecheck and lint, 228 Workbench tests, five focused menu tests and 49 API tests passed. Browser verified menus, reply, removal confirmation, and request form. Previous release ea2c140dd deployed and verified separately.
-
