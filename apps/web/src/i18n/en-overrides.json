@@ -1,4 +1,11 @@
 {
+  "شخصی": "Personal",
+  "چت شخصی جدید": "New private chat",
+  "گفت‌وگوی جدید": "New chat",
+  "انتخاب اعضای گروه": "Select group members",
+  "جست‌وجوی گفتگو": "Search conversations",
+  "جست‌وجوی گفتگو…": "Search conversations…",
+  "گفت‌وگویی در این فهرست نیست.": "No chats in this list.",
   "افزودن پیوست یا قالب": "Add attachment or template",
   "قالب‌های آمادهٔ واحدها": "Department templates",
   "بار مجاز باید بین ۰ تا ۹۹۹۹ کیلوگرم و حداکثر با دو رقم اعشار باشد.": "Baggage allowance must be between 0 and 9999 kg with up to two decimal places.",

@@ -22,6 +22,7 @@ import {
   ImageIcon,
   FileText,
   ChevronLeft,
+  Plus,
   MessagesSquare,
   Paperclip,
   Send,
@@ -70,7 +71,14 @@ import {
   shouldSendOnEnter,
 } from './chat-interaction';
 
-type SidebarMode = 'contacts' | 'groups' | 'conversations';
+type SidebarMode =
+  | 'private'
+  | 'new'
+  | 'members'
+  | 'title'
+  | 'contacts'
+  | 'groups'
+  | 'conversations';
 const initials = (name: string) => name.trim().slice(0, 2) || 'ر';
 const messageTime = (value: string) =>
   new Intl.DateTimeFormat('fa-IR', {
@@ -189,7 +197,15 @@ export function MessageComposer({
   const [error, setError] = useState('');
   const [picker, setPicker] = useState(false);
   const [emojiSearch, setEmojiSearch] = useState('');
-  const [groupOpen, setGroupOpen] = useState(false);
+  const [lastList, setLastList] = useState<SidebarMode>('conversations');
+  const creating = ['contacts', 'new', 'members', 'title'].includes(
+    sidebarMode,
+  );
+  function goTo(mode: SidebarMode) {
+    setContactSearch('');
+    setGroupError('');
+    setSidebarMode(mode);
+  }
   const [groupDetails, setGroupDetails] = useState(false);
   const [groupEditing, setGroupEditing] = useState(false);
   const conversationEpoch = useRef(0);
@@ -289,7 +305,7 @@ export function MessageComposer({
     }
   }
   const [groupTitle, setGroupTitle] = useState('');
-  const [groupMembers, setGroupMembers] = useState<string[]>([]);
+  const [groupMembers, setGroupMembers] = useState<MessagingContactV1[]>([]);
   const [groupError, setGroupError] = useState('');
   const [forwarding, setForwarding] = useState<MessagingMessageV1 | null>(null);
   const [attachments, setAttachments] = useState<File[]>([]);
@@ -451,7 +467,8 @@ export function MessageComposer({
         const linked = conversationResponse.data.find(
           (item) => item.id === initialConversationIdRef.current,
         );
-        setActiveId(linked?.id ?? conversationResponse.data[0]?.id ?? null);
+        if (linked) setActiveId(linked.id);
+        else setSelectedId(conversationResponse.data[0]?.id ?? null);
         if (linked) {
           openedFromLink.current = linked.id;
           setSidebarMode('conversations');
@@ -609,7 +626,9 @@ export function MessageComposer({
         clientRequestId: messagingRequestId('direct'),
       });
       await reloadConversations(response.data.id);
-      setSidebarMode('conversations');
+      setMobileList(false);
+      setConversationSearch('');
+      goTo('conversations');
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : 'شروع گفت‌وگو انجام نشد.',
@@ -626,11 +645,12 @@ export function MessageComposer({
     try {
       const response = await messagingApi.createGroup({
         title: groupTitle,
-        memberIds: groupMembers,
+        memberIds: groupMembers.map((m) => m.id),
         clientRequestId: messagingRequestId('group'),
       });
       await reloadConversations(response.data.id);
-      setGroupOpen(false);
+      setConversationSearch('');
+      setContactSearch('');
       setGroupTitle('');
       setGroupMembers([]);
       setSidebarMode('conversations');
@@ -733,15 +753,21 @@ export function MessageComposer({
     }
   }
 
-  const visibleConversations = conversations.filter((conversation) =>
-    matchesConversationSearch(
-      [
-        conversation.title,
-        conversation.lastMessage?.body ?? '',
-        ...conversation.participants.map((person) => person.displayName),
-      ],
-      conversationSearch,
-    ),
+  const visibleConversations = conversations.filter(
+    (conversation) =>
+      (sidebarMode === 'groups'
+        ? conversation.type === 'GROUP'
+        : sidebarMode === 'private'
+          ? conversation.type !== 'GROUP'
+          : true) &&
+      matchesConversationSearch(
+        [
+          conversation.title,
+          conversation.lastMessage?.body ?? '',
+          ...conversation.participants.map((person) => person.displayName),
+        ],
+        conversationSearch,
+      ),
   );
   const visibleEmojis = messageEmojis.filter(
     ([emoji, label]) =>
@@ -751,49 +777,205 @@ export function MessageComposer({
     <Card className={chat.shell} data-mobile-list={mobileList || !active}>
       <div className={chat.layout}>
         <aside className={chat.sidebar}>
-          <div
-            className={chat.navigation}
-            role="group"
-            aria-label="بخش‌های پیام‌رسان"
-          >
-            <Button
-              aria-pressed={sidebarMode === 'conversations'}
-              className="min-w-0 px-2 text-sm"
-              variant={sidebarMode === 'conversations' ? 'primary' : 'outline'}
-              onClick={() => setSidebarMode('conversations')}
-            >
-              <MessagesSquare className="size-4" aria-hidden="true" />
-              گفت‌وگوها
-            </Button>
-
-            <Button
-              aria-pressed={sidebarMode === 'contacts'}
-              className="min-w-0 px-2 text-sm"
-              variant={sidebarMode === 'contacts' ? 'primary' : 'outline'}
-              onClick={() => setSidebarMode('contacts')}
-            >
-              <Users className="size-4" aria-hidden="true" />
-              مخاطبان
-            </Button>
-            <Button
-              aria-pressed={sidebarMode === 'groups'}
-              className="min-w-0 px-2 text-sm"
-              variant={sidebarMode === 'groups' ? 'primary' : 'outline'}
-              onClick={() => setSidebarMode('groups')}
-            >
-              <UserPlus className="size-4" aria-hidden="true" />
-              گروه‌ها
-            </Button>
-          </div>
-          {(sidebarMode === 'conversations' || sidebarMode === 'groups') && (
-            <Input
-              aria-label="جست‌وجوی گفتگوها"
-              placeholder="جست‌وجوی گفتگو، نام یا آخرین پیام…"
-              value={conversationSearch}
-              onChange={(event) => setConversationSearch(event.target.value)}
-            />
+          {creating ? (
+            <div className={chat.createHeader}>
+              <button
+                type="button"
+                className={chat.icon}
+                aria-label="بازگشت"
+                disabled={busy}
+                onClick={() =>
+                  goTo(
+                    sidebarMode === 'new'
+                      ? lastList
+                      : sidebarMode === 'title'
+                        ? 'members'
+                        : 'new',
+                  )
+                }
+              >
+                <ArrowRight />
+              </button>
+              <strong>
+                {sidebarMode === 'new'
+                  ? 'گفت‌وگوی جدید'
+                  : sidebarMode === 'contacts'
+                    ? 'چت شخصی جدید'
+                    : sidebarMode === 'members'
+                      ? 'انتخاب اعضای گروه'
+                      : 'گروه جدید'}
+              </strong>
+            </div>
+          ) : (
+            <>
+              <div
+                className={chat.navigation}
+                role="group"
+                aria-label="بخش‌های پیام‌رسان"
+              >
+                {(['conversations', 'private', 'groups'] as const).map(
+                  (mode) => (
+                    <button
+                      type="button"
+                      key={mode}
+                      aria-pressed={sidebarMode === mode}
+                      onClick={() => setSidebarMode(mode)}
+                    >
+                      {mode === 'conversations'
+                        ? 'گفت‌وگوها'
+                        : mode === 'private'
+                          ? 'شخصی'
+                          : 'گروه‌ها'}
+                    </button>
+                  ),
+                )}
+                <button
+                  type="button"
+                  aria-label="گفت‌وگوی جدید"
+                  className={chat.plus}
+                  onClick={() => {
+                    setLastList(sidebarMode);
+                    goTo('new');
+                  }}
+                >
+                  <Plus />
+                </button>
+              </div>
+              <Input
+                aria-label="جست‌وجوی گفتگو"
+                placeholder="جست‌وجوی گفتگو…"
+                value={conversationSearch}
+                onChange={(event) => setConversationSearch(event.target.value)}
+              />
+            </>
           )}
-          {sidebarMode === 'contacts' ? (
+          {sidebarMode === 'new' ? (
+            <div className={chat.choices}>
+              <button
+                type="button"
+                onClick={() => {
+                  setGroupMembers([]);
+                  setGroupTitle('');
+                  goTo('members');
+                }}
+              >
+                <Users />
+                گروه جدید
+              </button>
+              <button type="button" onClick={() => goTo('contacts')}>
+                <MessagesSquare />
+                چت شخصی جدید
+              </button>
+            </div>
+          ) : sidebarMode === 'members' ? (
+            <>
+              <Input
+                aria-label="جست‌وجوی مخاطب"
+                placeholder="جست‌وجوی مخاطب…"
+                value={contactSearch}
+                onChange={(e) => setContactSearch(e.target.value)}
+              />
+              <div className={chat.chips}>
+                {groupMembers.map((m) => (
+                  <button
+                    type="button"
+                    key={m.id}
+                    onClick={() =>
+                      setGroupMembers((prev) =>
+                        prev.filter((person) => person.id !== m.id),
+                      )
+                    }
+                  >
+                    {m.displayName}
+                    <X size={14} />
+                  </button>
+                ))}
+              </div>
+              <div
+                className="mt-4 max-h-72 space-y-2 overflow-y-auto rounded-xl border border-border p-3"
+                aria-label="انتخاب اعضای گروه"
+              >
+                {contacts.map((contact) => {
+                  const selected = groupMembers.some(
+                    (m) => m.id === contact.id,
+                  );
+                  const selectedContacts = groupMembers;
+                  const compatible =
+                    selected || canAddGroupMember(selectedContacts, contact);
+                  return (
+                    <label
+                      key={contact.id}
+                      className={`flex items-center gap-3 rounded-xl p-2 ${compatible ? 'cursor-pointer hover:bg-muted' : 'cursor-not-allowed opacity-50'}`}
+                    >
+                      <Checkbox
+                        checked={selected}
+                        disabled={!compatible}
+                        onCheckedChange={(checked) =>
+                          setGroupMembers((current) =>
+                            checked
+                              ? [...current, contact]
+                              : current.filter((m) => m.id !== contact.id),
+                          )
+                        }
+                      />
+                      <span>
+                        <strong className="block">
+                          <VerbatimText value={contact.displayName} />
+                        </strong>
+                        <span className="text-xs text-muted-foreground">
+                          {contact.branches
+                            .map((branch) => branch.name)
+                            .join('، ')}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {!contacts.length && !loading && (
+                <p>مخاطبی در شعب مجاز پیدا نشد.</p>
+              )}
+              <Button
+                disabled={!groupMembers.length}
+                onClick={() => goTo('title')}
+              >
+                ادامه
+              </Button>
+            </>
+          ) : sidebarMode === 'title' ? (
+            <>
+              <div className={chat.chips}>
+                {groupMembers.map((m) => (
+                  <span key={m.id}>{m.displayName}</span>
+                ))}
+              </div>
+              <label className="mt-4 block space-y-2 text-sm font-semibold">
+                نام گروه
+                <Input
+                  value={groupTitle}
+                  maxLength={160}
+                  onChange={(event) => setGroupTitle(event.target.value)}
+                  placeholder="مثلاً پیگیری پرونده تور"
+                />
+              </label>
+              {groupError && (
+                <div className="mt-3" role="alert">
+                  <Alert tone="error" title={groupError} />
+                </div>
+              )}
+              <Button
+                className="mt-4"
+                disabled={
+                  busy || groupTitle.trim().length < 2 || !groupMembers.length
+                }
+                onClick={() => void createGroup()}
+              >
+                <UserPlus className="size-4" aria-hidden="true" />
+                ایجاد گروه
+              </Button>
+            </>
+          ) : sidebarMode === 'contacts' ? (
             <>
               <Input
                 aria-label="جست‌وجوی مخاطب"
@@ -836,72 +1018,6 @@ export function MessageComposer({
                 )}
               </div>
             </>
-          ) : sidebarMode === 'groups' ? (
-            <>
-              <Button
-                className="w-full"
-                variant="outline"
-                onClick={() => {
-                  setGroupError('');
-                  setGroupOpen(true);
-                }}
-                disabled={!contacts.length}
-              >
-                <UserPlus className="size-4" aria-hidden="true" />
-                ایجاد گروه جدید
-              </Button>
-              <div
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
-                aria-label="گروه‌های من"
-              >
-                {visibleConversations
-                  .filter((conversation) => conversation.type === 'GROUP')
-                  .map((conversation) => (
-                    <div
-                      key={conversation.id}
-                      className="flex min-w-0 items-center gap-1"
-                    >
-                      <Button
-                        variant={
-                          activeId === conversation.id ? 'primary' : 'ghost'
-                        }
-                        className={chat.conversation}
-                        onClick={() => setActiveId(conversation.id)}
-                        disabled={busy}
-                      >
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface/20">
-                          <Users className="size-5" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1 overflow-hidden">
-                          <span className="block truncate font-bold">
-                            <VerbatimText value={conversation.title} />
-                          </span>
-                          <span className="block truncate text-xs font-normal opacity-75">
-                            {conversation.participants.length.toLocaleString(
-                              'fa-IR',
-                            )}{' '}
-                            عضو
-                          </span>
-                        </span>
-                        {conversation.unreadCount > 0 ? (
-                          <span className="ms-auto rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white">
-                            {conversation.unreadCount.toLocaleString('fa-IR')}
-                          </span>
-                        ) : null}
-                      </Button>
-                      {removeButton(conversation)}
-                    </div>
-                  ))}
-                {!loading &&
-                  !conversations.some(
-                    (conversation) => conversation.type === 'GROUP',
-                  ) && (
-                    <p className="p-4 text-center text-sm text-muted-foreground">
-                      هنوز گروهی نساخته‌اید.
-                    </p>
-                  )}
-              </div>
-            </>
           ) : (
             <div
               className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
@@ -942,9 +1058,9 @@ export function MessageComposer({
                   {removeButton(conversation)}
                 </div>
               ))}
-              {!loading && !conversations.length && (
+              {!loading && !visibleConversations.length && (
                 <p className="p-4 text-center text-sm text-muted-foreground">
-                  از بخش مخاطبان یک گفت‌وگو یا گروه بسازید.
+                  گفت‌وگویی در این فهرست نیست.
                 </p>
               )}
             </div>
@@ -1625,77 +1741,6 @@ export function MessageComposer({
           )}
         </div>
       </div>
-      <Dialog open={groupOpen} onOpenChange={setGroupOpen}>
-        <DialogContent dir="rtl" className="max-w-xl">
-          <DialogTitle>ایجاد گروه جدید</DialogTitle>
-          <DialogDescription>
-            نام گروه را بنویسید و کاربران CRM دارای شعبه مشترک را انتخاب کنید.
-          </DialogDescription>
-          <label className="mt-4 block space-y-2 text-sm font-semibold">
-            نام گروه
-            <Input
-              value={groupTitle}
-              maxLength={160}
-              onChange={(event) => setGroupTitle(event.target.value)}
-              placeholder="مثلاً پیگیری پرونده تور"
-            />
-          </label>
-          <div
-            className="mt-4 max-h-72 space-y-2 overflow-y-auto rounded-xl border border-border p-3"
-            aria-label="انتخاب اعضای گروه"
-          >
-            {contacts.map((contact) => {
-              const selected = groupMembers.includes(contact.id);
-              const selectedContacts = contacts.filter((item) =>
-                groupMembers.includes(item.id),
-              );
-              const compatible =
-                selected || canAddGroupMember(selectedContacts, contact);
-              return (
-                <label
-                  key={contact.id}
-                  className={`flex items-center gap-3 rounded-xl p-2 ${compatible ? 'cursor-pointer hover:bg-muted' : 'cursor-not-allowed opacity-50'}`}
-                >
-                  <Checkbox
-                    checked={selected}
-                    disabled={!compatible}
-                    onCheckedChange={(checked) =>
-                      setGroupMembers((current) =>
-                        checked
-                          ? [...new Set([...current, contact.id])]
-                          : current.filter((id) => id !== contact.id),
-                      )
-                    }
-                  />
-                  <span>
-                    <strong className="block">
-                      <VerbatimText value={contact.displayName} />
-                    </strong>
-                    <span className="text-xs text-muted-foreground">
-                      {contact.branches.map((branch) => branch.name).join('، ')}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-          {groupError && (
-            <div className="mt-3" role="alert">
-              <Alert tone="error" title={groupError} />
-            </div>
-          )}
-          <Button
-            className="mt-4"
-            disabled={
-              busy || groupTitle.trim().length < 2 || !groupMembers.length
-            }
-            onClick={() => void createGroup()}
-          >
-            <UserPlus className="size-4" aria-hidden="true" />
-            ایجاد گروه
-          </Button>
-        </DialogContent>
-      </Dialog>
       <Dialog
         open={groupDetails && active?.type === 'GROUP'}
         onOpenChange={setGroupDetails}

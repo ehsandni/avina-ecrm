@@ -230,20 +230,12 @@
 }
 
 .shell {
-  --surface: #222225;
-  --muted: #18181b;
-  --foreground: #fafafa;
-  --muted-foreground: #b8b8c2;
-  --border: #38383d;
-  --primary: #8774e1;
-  --primary-foreground: white;
   color: var(--foreground);
-  color-scheme: dark;
-  background: #101014;
+  background: var(--muted);
   padding: 0.75rem;
 }
 .layout {
-  direction: ltr;
+  direction: rtl;
   gap: 0.75rem;
   height: clamp(29rem, calc(100dvh - 17rem), 65rem);
 }
@@ -261,18 +253,18 @@
 .sidebar input,
 .search input {
   border-radius: 2rem;
-  color: white;
-  background: #17171a;
+  color: var(--foreground);
+  background: var(--muted);
   border: 0;
 }
 .navigation {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1.25fr 1fr 1fr 2.4rem;
   background: transparent;
 }
 .navigation button {
   min-height: 2.6rem;
   background: transparent;
-  color: #bbb;
+  color: var(--muted-foreground);
   font-size: 0.8rem;
   border-radius: 0;
 }
@@ -280,8 +272,8 @@
   display: none;
 }
 .navigation button[aria-pressed='true'] {
-  color: #b7aaff;
-  box-shadow: inset 0 -3px #9681fa;
+  color: var(--primary);
+  box-shadow: inset 0 -3px var(--primary);
 }
 .avatar {
   display: grid;
@@ -295,10 +287,14 @@
   font-weight: 700;
 }
 .main {
-  background-color: #0a090f;
+  background-color: var(--muted);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='96' fill='none' stroke='%238776dc' stroke-opacity='.23' stroke-linejoin='round'%3E%3Cpath d='M9 19L32 8l-6 22-7-8-6 4 2-6zM15 20l17-12M70 45q0-9 12-9t12 9-12 9l-7 4 1-5q-6-2-6-8zM27 65l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1zM75 9q6-8 10 0t-10 14Q60 10 67 7q4-3 8 2z'/%3E%3Ccircle cx='51' cy='46' r='3'/%3E%3Ccircle cx='99' cy='81' r='4'/%3E%3C/svg%3E"),
-    linear-gradient(145deg, #17102455, #000, #32182955);
+    linear-gradient(
+      145deg,
+      transparent,
+      color-mix(in srgb, var(--primary) 8%, transparent)
+    );
 }
 .active {
   width: min(100%, 46rem);
@@ -329,12 +325,12 @@
   border-radius: 50%;
   padding: 0;
   border: 0;
-  color: white;
+  color: var(--foreground);
   cursor: pointer;
 }
 .icon:hover,
 .sendActions button:first-child:hover {
-  background: #ffffff18;
+  background: var(--border);
 }
 .icon svg,
 .sendActions button svg {
@@ -357,7 +353,7 @@
   background: transparent;
 }
 .sendActions button:last-child {
-  background: #8774e1;
+  background: var(--primary);
 }
 .inputBox {
   min-width: 0;
@@ -366,14 +362,14 @@
   field-sizing: content;
   resize: none;
   background: transparent;
-  color: white;
+  color: var(--foreground);
   min-height: 2.6rem;
   border: 0;
   padding: 0.45rem;
   box-shadow: none;
 }
 .inputBox textarea::placeholder {
-  color: #babac2;
+  color: var(--muted-foreground);
 }
 .attachments,
 .composer > section {
@@ -387,10 +383,10 @@
 }
 .popup {
   z-index: 150;
-  background: #29292f;
-  color: #fafafa;
+  background: var(--surface);
+  color: var(--foreground);
   padding: 0.35rem;
-  border: 1px solid #ffffff18;
+  border: 1px solid var(--border);
   border-radius: 1rem;
   box-shadow: 0 10px 35px #0005;
   max-height: min(20rem, var(--radix-dropdown-menu-content-available-height));
@@ -409,12 +405,12 @@
 }
 .popup [data-highlighted],
 .popup [data-state='open'] {
-  background: #494557;
+  background: var(--muted);
 }
 .popup svg {
   width: 1.15rem;
   height: 1.15rem;
-  color: #c2b5ff;
+  color: var(--primary);
 }
 .popup svg:last-child:not(:first-child) {
   margin-inline-start: auto;
@@ -433,4 +429,80 @@
     padding: 0.3rem;
     gap: 0.125rem;
   }
+}
+
+.navigation {
+  align-items: center;
+}
+.navigation button {
+  font-weight: 600;
+  cursor: pointer;
+}
+.navigation .plus {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  min-height: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.navigation .plus svg {
+  display: block;
+  width: 1.2rem;
+}
+.createHeader,
+.choices button,
+.chips,
+.chips button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.createHeader {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+.choices button {
+  padding: 1rem;
+  width: 100%;
+  border-radius: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.choices svg {
+  color: var(--primary);
+}
+.choices button:hover,
+.chips button:hover {
+  background: var(--muted);
+}
+.chips {
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+.chips:empty {
+  display: none;
+}
+.chips > * {
+  padding: 0.35rem 0.65rem;
+  background: var(--muted);
+  border-radius: 2rem;
+}
+.sendActions button:last-child {
+  color: var(--primary-foreground);
+}
+.inputBox textarea {
+  color: var(--foreground);
+}
+.sidebar [aria-label='انتخاب اعضای گروه'] {
+  min-height: 6rem;
+  flex: 1;
+  overflow: auto;
+  padding: 0.25rem;
+  font-size: 0.85rem;
+}
+:global(.dark) .main {
+  background-color: #0a090f;
 }
