@@ -159,3 +159,25 @@ it('uses the current execution hotel set and never covers a second hotel with a 
   request.hotelPurchases = [{ amount: '100' }] as never;
   expect(reservationPurchasesComplete(request)).toBe(false);
 });
+
+it('counts only a complete provider insurance cost toward automatic purchase coverage', () => {
+  const request = context([], [{ clientKey: 'insurance', kind: 'INSURANCE' }]);
+  request.insurancePurchaseCosts = [
+    {
+      serviceClientKey: 'insurance',
+      complete: false,
+      prices: [{ amount: '10', currencyCode: 'EUR' }],
+    },
+  ];
+  expect(reservationPurchasesComplete(request)).toBe(false);
+  expect(reservationPurchaseRegistered(request)).toBe(false);
+  request.insurancePurchaseCosts = [
+    {
+      serviceClientKey: 'insurance',
+      complete: true,
+      prices: [{ amount: '10', currencyCode: 'EUR' }],
+    },
+  ];
+  expect(reservationPurchasesComplete(request)).toBe(true);
+  expect(reservationPurchaseRegistered(request)).toBe(true);
+});

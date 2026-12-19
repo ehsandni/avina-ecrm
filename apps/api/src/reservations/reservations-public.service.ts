@@ -11,7 +11,11 @@ import { contractInsuranceCosts } from './insurance/contract-insurance-costs';
 import type { SalesContractDetail } from '@nora/contracts';
 import { InsuranceAutomation } from './insurance/insurance-automation';
 import { ForbiddenException, Optional } from '@nestjs/common';
-import { hotelPurchaseSavingsEvidence } from '@nora/contracts';
+import {
+  hotelPurchaseSavingsEvidence,
+  moneyDecimal,
+  moneyUnits,
+} from '@nora/contracts';
 import {
   parsePurchaseQuery,
   type PurchaseQueryInput,
@@ -116,6 +120,7 @@ const financeIntakeSelect = {
       serviceClientKey: true,
       coveredServiceClientKeys: true,
       serviceTitleSnapshot: true,
+      serviceKind: true,
       supplierNameSnapshot: true,
       amount: true,
       currencyCode: true,
@@ -718,6 +723,82 @@ export class ReservationsPublicService {
     return row ? present(await this.withPurchaseHistory(row)) : null;
   }
 
+  private async insurancePurchaseCosts(
+    snapshot: SalesReservationRequestV1,
+    contractId: string,
+    branchId: string,
+  ): Promise<ReservationIntakeV1['insurancePurchaseCosts']> {
+    const services = snapshot.serviceSelections.filter(
+      (service) =>
+        service.kind === 'INSURANCE' &&
+        service.metadata?.insuranceAgeSurcharge !== true,
+    );
+    if (!services.length) return undefined;
+    const assignments = snapshot.passengerAssignments ?? [];
+    const policies =
+      await this.database.client.reservationInsurancePolicy.findMany({
+        where: {
+          contractId,
+          contract: { branchId },
+          status: 'ISSUED',
+          cancelledAt: null,
+          sandbox: false,
+          amount: { not: null },
+          currencyCode: { not: null },
+        },
+        select: { customerId: true, amount: true, currencyCode: true },
+      });
+    return services.map((service) => {
+      const customers = [
+        ...new Set(
+          assignments
+            .filter(
+              (person) =>
+                (snapshot.passengerIds ?? []).includes(person.customerId) &&
+                person.serviceClientKeys.includes(service.clientKey) &&
+                services.filter((item) =>
+                  person.serviceClientKeys.includes(item.clientKey),
+                ).length === 1,
+            )
+            .map((person) => person.customerId),
+        ),
+      ];
+      const assigned = assignments.filter(
+        (person) =>
+          (snapshot.passengerIds ?? []).includes(person.customerId) &&
+          person.serviceClientKeys.includes(service.clientKey),
+      );
+      const totals = new Map<string, bigint>();
+      let complete =
+        customers.length > 0 &&
+        customers.length ===
+          new Set(assigned.map((person) => person.customerId)).size;
+      for (const customerId of customers) {
+        const matches = policies.filter(
+          (policy) => policy.customerId === customerId,
+        );
+        const policy = matches.length === 1 ? matches[0] : undefined;
+        if (!policy?.amount || !policy.currencyCode) {
+          complete = false;
+          continue;
+        }
+        totals.set(
+          policy.currencyCode,
+          (totals.get(policy.currencyCode) ?? 0n) +
+            moneyUnits(policy.amount.toString()),
+        );
+      }
+      return {
+        serviceClientKey: service.clientKey,
+        complete,
+        prices: [...totals].map(([currencyCode, amount]) => ({
+          currencyCode,
+          amount: moneyDecimal(amount),
+        })),
+      };
+    });
+  }
+
   async purchaseContext(id: string, branchIds: readonly string[]) {
     const row = await this.database.client.reservationIntake.findFirst({
       where: { id, branchId: { in: [...branchIds] } },
@@ -725,6 +806,11 @@ export class ReservationsPublicService {
     });
     if (!row) throw new NotFoundException('درخواست در دسترس نیست.');
     const result = present(await this.withPurchaseHistory(row));
+    const insurancePurchaseCosts = await this.insurancePurchaseCosts(
+      result.snapshot,
+      row.contractId,
+      row.branchId,
+    );
     if (this.tickets?.currentSelections)
       result.snapshot = {
         ...result.snapshot,
@@ -785,7 +871,10 @@ export class ReservationsPublicService {
         });
       }
     }
-    return result;
+    return {
+      ...result,
+      ...(insurancePurchaseCosts ? { insurancePurchaseCosts } : {}),
+    };
   }
 
   /** Service-level filters and ordering run before pagination; branch scope is repeated at hydration. */
@@ -979,7 +1068,9 @@ export class ReservationsPublicService {
             );
           const intakes = rows.map((row) => ({
             ...row,
-            servicePurchases: latestPurchases(row.servicePurchases),
+            servicePurchases: latestPurchases(row.servicePurchases).filter(
+              (purchase) => purchase.serviceKind !== 'INSURANCE',
+            ),
           }));
           const purchaseIds = intakes.flatMap(({ servicePurchases }) =>
             servicePurchases.map(({ id }) => id),

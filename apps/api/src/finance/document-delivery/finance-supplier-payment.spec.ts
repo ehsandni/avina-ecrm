@@ -264,3 +264,31 @@ it('does not settle an exchange payment without the broker receipt', async () =>
   ).rejects.toThrow('رسید کارگزار');
   expect(tx.financeExchangeMovement.create).not.toHaveBeenCalled();
 });
+
+it('rejects a separate new payment for an existing prepaid insurance purchase', async () => {
+  const { service, tx } = fixture();
+  const purchase = await tx.reservationServicePurchase.findFirst();
+  tx.reservationServicePurchase.findFirst.mockResolvedValue({
+    ...purchase,
+    serviceKind: 'INSURANCE',
+  } as typeof purchase);
+  await expect(
+    service.updateSupplierPayment(
+      'intake-1',
+      'purchase-1',
+      {
+        expectedVersion: 0,
+        status: 'PAID',
+        accountId: 'account-1',
+        paymentMethodId: 'method-1',
+        paidAmount: '40',
+        exchangeRateToIrr: '1',
+        transferAt: '2026-09-13T12:00:00.000Z',
+        reason: '',
+      },
+      'finance-user',
+      ['branch-a'],
+    ),
+  ).rejects.toThrow('پرداخت از اعتبار حساب بیمه انجام می‌شود.');
+  expect(tx.financeSupplierPaymentRevision.create).not.toHaveBeenCalled();
+});

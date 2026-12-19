@@ -151,7 +151,14 @@ describe.skipIf(!process.env.RESERVATION_PURCHASE_QUERY_CONTAINER)(
             : `'${String(value).replaceAll("'", "''")}'`;
       h.query.mockImplementation(async (sql: Prisma.Sql) => {
         const fixture = `BEGIN; CREATE TEMP TABLE "ReservationIntake" ("id" uuid,"branchId" uuid,"receivedAt" timestamptz,"snapshot" jsonb); INSERT INTO "ReservationIntake" VALUES ${insert}; ALTER TABLE "ReservationIntake" ADD COLUMN "contractId" uuid, ADD COLUMN "contractVersion" int DEFAULT 1; UPDATE "ReservationIntake" SET "contractId"=id;
-INSERT INTO "ReservationIntake" (id,"branchId","receivedAt",snapshot,"contractId","contractVersion") VALUES ('44444444-4444-4444-8444-000000000001','${branch}','2027-01-01','{"contractNumber":"LATEST","serviceSelections":[{"kind":"HOTEL","clientKey":"h"}]}','44444444-4444-4444-8444-000000000009',1),('44444444-4444-4444-8444-000000000002','${branch}','2027-01-02','{"contractNumber":"LATEST","serviceSelections":[{"kind":"HOTEL","clientKey":"h"}]}','44444444-4444-4444-8444-000000000009',2);CREATE TEMP TABLE "ReservationServicePurchase" ("intakeId" uuid,"serviceClientKey" text,"coveredServiceClientKeys" jsonb,version int,"createdAt" timestamptz); CREATE TEMP TABLE "ReservationHotelPurchase" ("intakeId" uuid,"createdAt" timestamptz); INSERT INTO "ReservationServicePurchase" VALUES ('${mixedId}','h',NULL,1,'2026-10-01'),('${mixedId}','h',NULL,2,'2026-10-09 23:59:59+00'),('${mixedId}','t_out','["t_out","t_in"]'::jsonb,3,'2026-10-11'),('22222222-2222-4222-8222-000000000034','t_out','["t_out","t_in"]'::jsonb,0,'2026-10-01'),('22222222-2222-4222-8222-000000000034','t_out','["t_out"]'::jsonb,1,'2026-10-12'),('22222222-2222-4222-8222-000000000034','t_in','["t_in"]'::jsonb,2,'2026-10-13'); INSERT INTO "ReservationHotelPurchase" VALUES ('22222222-2222-4222-8222-000000000002','2026-10-10'); INSERT INTO "ReservationServicePurchase" VALUES ('44444444-4444-4444-8444-000000000001','h',NULL,1,'2027-01-02'); PREPARE purchase_inbox AS SELECT row_to_json(r) FROM (${sql.text}) r; EXECUTE purchase_inbox(${sql.values.map(literal).join(',')}); ROLLBACK;`;
+INSERT INTO "ReservationIntake" (id,"branchId","receivedAt",snapshot,"contractId","contractVersion") VALUES ('44444444-4444-4444-8444-000000000001','${branch}','2027-01-01','{"contractNumber":"LATEST","serviceSelections":[{"kind":"HOTEL","clientKey":"h"}]}','44444444-4444-4444-8444-000000000009',1),('44444444-4444-4444-8444-000000000002','${branch}','2027-01-02','{"contractNumber":"LATEST","serviceSelections":[{"kind":"HOTEL","clientKey":"h"}]}','44444444-4444-4444-8444-000000000009',2);CREATE TEMP TABLE "ReservationServicePurchase" ("intakeId" uuid,"serviceClientKey" text,"coveredServiceClientKeys" jsonb,version int,"createdAt" timestamptz); CREATE TEMP TABLE "ReservationHotelPurchase" ("intakeId" uuid,"createdAt" timestamptz); INSERT INTO "ReservationServicePurchase" VALUES ('${mixedId}','h',NULL,1,'2026-10-01'),('${mixedId}','h',NULL,2,'2026-10-09 23:59:59+00'),('${mixedId}','t_out','["t_out","t_in"]'::jsonb,3,'2026-10-11'),('22222222-2222-4222-8222-000000000034','t_out','["t_out","t_in"]'::jsonb,0,'2026-10-01'),('22222222-2222-4222-8222-000000000034','t_out','["t_out"]'::jsonb,1,'2026-10-12'),('22222222-2222-4222-8222-000000000034','t_in','["t_in"]'::jsonb,2,'2026-10-13'); INSERT INTO "ReservationHotelPurchase" VALUES ('22222222-2222-4222-8222-000000000002','2026-10-10'); INSERT INTO "ReservationServicePurchase" VALUES ('44444444-4444-4444-8444-000000000001','h',NULL,1,'2027-01-02'); CREATE TEMP TABLE reservation_insurance_policies ("contractId" uuid,"customerId" uuid,status text,sandbox boolean,"cancelledAt" timestamptz,amount numeric,"currencyCode" text,"issuedAt" timestamptz);
+INSERT INTO "ReservationIntake" (id,"branchId","receivedAt",snapshot,"contractId","contractVersion") VALUES
+('44444444-4444-4444-8444-000000000003','${branch}','2027-01-03','{"contractNumber":"API-INSURANCE","serviceSelections":[{"kind":"INSURANCE","clientKey":"i"}],"passengerIds":["55555555-5555-4555-8555-000000000001"],"passengerAssignments":[{"customerId":"55555555-5555-4555-8555-000000000001","serviceClientKeys":["i"]}]}','44444444-4444-4444-8444-000000000003',1),
+('44444444-4444-4444-8444-000000000004','${branch}','2027-01-03','{"contractNumber":"SANDBOX-INSURANCE","serviceSelections":[{"kind":"INSURANCE","clientKey":"i"}],"passengerIds":["55555555-5555-4555-8555-000000000001"],"passengerAssignments":[{"customerId":"55555555-5555-4555-8555-000000000001","serviceClientKeys":["i"]}]}','44444444-4444-4444-8444-000000000004',1);
+INSERT INTO reservation_insurance_policies VALUES
+('44444444-4444-4444-8444-000000000003','55555555-5555-4555-8555-000000000001','ISSUED',false,NULL,125000,'IRR','2027-01-03'),
+('44444444-4444-4444-8444-000000000004','55555555-5555-4555-8555-000000000001','ISSUED',true,NULL,125000,'IRR','2027-01-03');
+ PREPARE purchase_inbox AS SELECT row_to_json(r) FROM (${sql.text}) r; EXECUTE purchase_inbox(${sql.values.map(literal).join(',')}); ROLLBACK;`;
         const output = execFileSync(
           'docker',
           [
@@ -295,6 +302,28 @@ INSERT INTO "ReservationIntake" (id,"branchId","receivedAt",snapshot,"contractId
           },
         ],
       );
+      expect(actualRows).toHaveLength(1);
+      await h.service.purchaseInbox([branch], {
+        contractNumber: 'API-INSURANCE',
+        kind: 'INSURANCE',
+        status: 'REGISTERED',
+      });
+      expect(actualRows).toHaveLength(1);
+      expect(actualRows[0]).toMatchObject({
+        status: 'REGISTERED',
+        purchasedAt: '2027-01-03T00:00:00.000Z',
+      });
+      await h.service.purchaseInbox([branch], {
+        contractNumber: 'SANDBOX-INSURANCE',
+        kind: 'INSURANCE',
+        status: 'REGISTERED',
+      });
+      expect(actualRows).toHaveLength(0);
+      await h.service.purchaseInbox([branch], {
+        contractNumber: 'SANDBOX-INSURANCE',
+        kind: 'INSURANCE',
+        status: 'UNREGISTERED',
+      });
       expect(actualRows).toHaveLength(1);
       const fresh = await h.service.purchaseInbox([branch], {
         contractNumber: 'NEWPAIR',

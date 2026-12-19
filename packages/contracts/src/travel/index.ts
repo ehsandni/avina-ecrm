@@ -271,6 +271,12 @@ export interface ReservationIntakeV1 {
   purchaseVersion?: number;
   hotelPurchases?: readonly ReservationHotelPurchaseV1[];
   servicePurchases?: readonly ReservationServicePurchaseV1[];
+  /** Provider-confirmed insurance prices, kept outside supplier payment obligations. */
+  insurancePurchaseCosts?: readonly {
+    serviceClientKey: string;
+    complete: boolean;
+    prices: readonly { amount: string; currencyCode: string }[];
+  }[];
   id: string;
   requestId: string;
   contractId: string;
