@@ -341,7 +341,7 @@ export function TicketPurchaseWorkspace({
   return (
     <div className="min-w-0 space-y-3">
       {registered && priceSaved && (
-        <p role="status" className="rounded-xl border bg-card p-3">
+        <p role="status" className="rounded-xl border bg-surface p-3">
           قیمت خرید ذخیره شد و مبلغ در کارتابل مالی به‌روز شد.
         </p>
       )}
@@ -359,7 +359,7 @@ export function TicketPurchaseWorkspace({
             return (
               <div
                 key={String(label)}
-                className="flex min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-3"
+                className="flex min-w-0 items-center gap-2 rounded-xl border bg-surface px-3 py-3"
               >
                 <C className="size-5 shrink-0 text-primary" />
                 <p className="flex-1 text-xs text-muted-foreground">
@@ -376,7 +376,7 @@ export function TicketPurchaseWorkspace({
         </section>
       )}
       {summary.totals.length > 0 && (
-        <section className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="grid gap-2 rounded-xl border bg-surface p-3 sm:grid-cols-2 lg:grid-cols-3">
           {summary.totals.map((t) => (
             <div
               key={t.currencyCode}
@@ -394,7 +394,7 @@ export function TicketPurchaseWorkspace({
           ))}
         </section>
       )}
-      <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
+      <section className="min-w-0 overflow-hidden rounded-xl border bg-surface">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/25 px-4 py-4">
           <div>
             <h2 className="text-lg font-bold">
@@ -619,7 +619,7 @@ export function TicketPurchaseWorkspace({
                     <th
                       key={h}
                       scope="col"
-                      className="whitespace-nowrap px-3 py-3 text-start font-semibold"
+                      className="px-3 py-3 text-start font-semibold"
                     >
                       {h}
                     </th>
@@ -630,7 +630,7 @@ export function TicketPurchaseWorkspace({
                 {visible.map((item) => (
                   <tr
                     key={item.request.id}
-                    className="border-t bg-card align-middle hover:bg-muted/30"
+                    className="border-t bg-surface align-middle hover:bg-muted/30"
                   >
                     <td className="min-w-32 px-3 py-3 font-semibold text-sm">
                       {item.request.title}

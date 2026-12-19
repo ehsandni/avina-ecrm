@@ -296,7 +296,7 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
             ).map(([Icon, label, key, tone]) => (
               <Card
                 key={key}
-                className={`${tone} min-w-0 border-s-4 bg-card p-3 sm:p-4`}
+                className={`${tone} min-w-0 border-s-4 bg-surface p-3 sm:p-4`}
               >
                 <Icon
                   className="float-end size-5 text-muted-foreground"
@@ -323,7 +323,7 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
       <div className="grid min-w-0 gap-4 xl:grid-cols-[12.5rem_minmax(0,1fr)]">
         <nav
           aria-label="دسته‌های خرید خدمات"
-          className="self-start rounded-xl border bg-card p-3"
+          className="self-start rounded-xl border bg-surface p-3"
         >
           <h2 className="mb-2 text-xs font-semibold text-muted-foreground">
             دسته‌های خرید خدمات

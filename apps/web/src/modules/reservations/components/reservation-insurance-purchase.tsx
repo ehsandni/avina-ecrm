@@ -21,7 +21,7 @@ export function ReservationInsurancePurchase({
     (item) => item.serviceClientKey === service.clientKey,
   );
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4">
+    <section className="space-y-3 rounded-xl border bg-surface p-4">
       <h4 className="font-bold">هزینه خرید بیمه — {service.titleSnapshot}</h4>
       <div className="rounded-lg bg-muted/40 p-3">
         <p className="text-sm text-muted-foreground">هزینه کل خرید بیمه</p>
