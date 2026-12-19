@@ -140,7 +140,7 @@ export function reservationPdfHtml(
         [voucher ? 'BOOKING DATE' : 'DATE OF ISSUE', data.issueDate],
         ['SERVICES', data.services],
       ],
-      'meta',
+      'meta reservationMeta',
     )}
     ${
       settings?.flags.hotel === false
