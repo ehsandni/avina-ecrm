@@ -1,3 +1,7 @@
+## EXCURSION-CARD-1219 / PC-A
+
+Remove the redundant city-tour detail panel from new contract layout, keeping service selection, pricing and reservation payload. Scope Sales form presentation and regression. Develop merge requested.
+
 ## BANNER-DIRECT-1219 / PC-A
 
 Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.

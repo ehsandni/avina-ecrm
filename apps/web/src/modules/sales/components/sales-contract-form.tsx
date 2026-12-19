@@ -1996,7 +1996,9 @@ export function SalesContractForm() {
                           ? ['VISA']
                           : []),
                         ...(!state.tour
-                          ? (state.additionalServices ?? [])
+                          ? (state.additionalServices ?? []).filter(
+                              (key) => key !== 'CITY_TOUR',
+                            )
                           : []),
                         ...(!state.tour &&
                         state.serviceKinds.includes('TRANSFER') &&
