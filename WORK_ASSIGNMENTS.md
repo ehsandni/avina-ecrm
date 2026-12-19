@@ -14654,3 +14654,10 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### SALE-HOTEL-PRICE-ORDER-1219 · PC-A
 
 - Scope: Render published package prices after hotel and stay details in the new contract workflow.
+
+
+## SALES-REMOVE-TOUR-BANNER-1219 — PC-C — READY_FOR_REVIEW
+
+User explicitly authorizes PC-C across ERP modules. Branch codex/pc-c-remove-tour-banner-1219 from origin/develop 9b55ad579 after PC-A hotel pricing change merged. Reserve sales-contract-form.tsx for removal of the repeated selected-tour banner and its reset button. Keep tour selection state, pricing, dates and sidebar summary. No API, schema, dependencies, merge or deployment.
+
+Validation: affected ESLint and 42 existing Sales form/tour/summary tests pass. Prior banner assertions now assert its absence. No operational change applied.
