@@ -39,17 +39,18 @@ describe('package generator workspace', () => {
     );
   });
 
-  it('defines package, banner and sticker as separate generator sections', () => {
+  it('defines package, banner, combination and sticker as separate generator sections', () => {
     expect(Object.values(packageGeneratorSectionLabels)).toEqual([
       'پکیج جدولی / ترکیبی',
       'بنر تصویری',
+      'بنر ترکیبی',
       'تولید استیکر',
     ]);
   });
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-kuala-24-1217',
+      '/package-generator/index.html?v=rubi-combo-1219',
     );
   });
 
@@ -88,7 +89,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-kuala-24-1217"',
+      'src="/package-generator/index.html?v=rubi-combo-1219"',
     );
   });
 
@@ -98,7 +99,7 @@ describe('package generator workspace', () => {
     const loader = readFileSync(resolve(publicRoot, 'mode-loader.js'), 'utf8');
 
     expect(html).toContain(
-      '<script defer src="mode-loader.js?v=columns-1216"></script>',
+      '<script defer src="mode-loader.js?v=combo-1219"></script>',
     );
     expect(html).not.toContain('<script defer src="installment-assets.js">');
     expect(html).not.toContain('<script defer src="sticker-assets.js">');
