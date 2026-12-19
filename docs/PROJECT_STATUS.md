@@ -2,6 +2,10 @@
 
 Registered combined hotel prices now support the same optional child-with-bed percentage of the matching adult double sale, followed by percent or fixed adjustments. The stored prices are per person for the whole stay, so the double rate is not halved. Blank share preserves current-child adjustments. 18 focused tests and scoped lint pass. No API, schema or dependency changes.
 
+## VISA-PROFIT-1219 / PC-A
+
+Sales profit and list regression tests. Visa applicant counts are informational and covered by the hotel rate. No new purchase or changes to contract output.
+
 ## Contract route and currency summary preview (PC-C, 2026-12-17)
 
 Centered outbound/return arrows between the city names. The read-only contract summary now shows each amount with its currency symbol, thousands grouping and plus separators on one line when space permits. Decimal strings are preserved. Verified the existing Malaysia demo at desktop 1610x901 and mobile 390x844 with 1,000,000 IRR plus 690.00 USD. Five focused summary tests, scoped lint, Web typecheck and production build pass. Local preview remains on port 3277; no release.

@@ -65,6 +65,28 @@ const ticket = {
   currencyCode: 'USD',
 };
 describe('actual contract package margin', () => {
+  it('includes visa applicants in the hotel price without masking a missing hotel purchase', () => {
+    const withVisa = {
+      ...contract,
+      servicesDetail: [
+        ...contract.servicesDetail,
+        {
+          kind: 'VISA' as const,
+          clientKey: 'visa',
+          titleSnapshot: 'Visa',
+          metadata: { applicantCount: 2 },
+        },
+      ],
+    };
+    const pending = contractProfit(withVisa, null, [ticket]);
+    expect(pending.missingServiceKeys).toContain('hotel');
+    expect(pending.missingServiceKeys).not.toContain('visa');
+    expect(pending.complete).toBe(false);
+    const priced = contractProfit(withVisa, intake, [ticket]);
+    expect(priced.complete).toBe(true);
+    expect(priced).toEqual(contractProfit(contract, intake, [ticket]));
+  });
+
   it('allocates pooled company cost to historical aggregate adults and children without infant seats', () => {
     const historical = {
       ...contract,
