@@ -14671,6 +14671,14 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 
 - Scope: Render published package prices after hotel and stay details in the new contract workflow.
 
+## SALES-REMOVE-TOUR-BANNER-1219 — PC-C — READY_FOR_REVIEW
+
+User explicitly authorizes PC-C across ERP modules. Branch codex/pc-c-remove-tour-banner-1219 from origin/develop 9b55ad579 after PC-A hotel pricing change merged. Reserve sales-contract-form.tsx for removal of the repeated selected-tour banner and its reset button. Keep tour selection state, pricing, dates and sidebar summary. No API, schema, dependencies, merge or deployment.
+
+Validation: affected ESLint and 42 existing Sales form/tour/summary tests pass. Prior banner assertions now assert its absence. No operational change applied.
+
+Full Web typecheck cannot pass in this local checkout because the existing API voucher-settings import cannot resolve @nora/contracts and tesseract.js is not installed. No diagnostics concern the changed form or test. Full build is pending dependency-complete CI. Draft PR #2253.
+
 ## COMBINED-CHILD-SHARE-1219 / PC-A
 
 Reserve registered combined hotel pricing UI and its tests for optional child-with-bed percentage of the corresponding per-person double sale, with bulk adjustments. User requests develop merge. No migration, dependency or API change.
