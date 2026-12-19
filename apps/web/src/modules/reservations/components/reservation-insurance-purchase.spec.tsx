@@ -29,8 +29,15 @@ it('opens the selected insurance service when a contract contains multiple polic
   expect(html).toContain('Second policy');
   expect(html).not.toContain('First policy');
 });
-it('offers insurance cost entry only when the contract selected insurance', () => {
+it('shows the provider price without manual insurance cost entry', () => {
   const request = {
+    insurancePurchaseCosts: [
+      {
+        serviceClientKey: 'insurance',
+        complete: true,
+        prices: [{ amount: '125000', currencyCode: 'IRR' }],
+      },
+    ],
     snapshot: {
       serviceSelections: [
         { clientKey: 'insurance', kind: 'INSURANCE', titleSnapshot: 'Policy' },
@@ -41,7 +48,9 @@ it('offers insurance cost entry only when the contract selected insurance', () =
     <ReservationInsurancePurchase request={request} onSaved={vi.fn()} />,
   );
   expect(html).toContain('هزینه کل خرید بیمه');
-  expect(html).toContain('ثبت خرید بیمه');
+  expect(html).toContain('125,000');
+  expect(html).not.toContain('ثبت خرید بیمه');
+  expect(html).not.toContain('<input');
   expect(
     renderToStaticMarkup(
       <ReservationInsurancePurchase

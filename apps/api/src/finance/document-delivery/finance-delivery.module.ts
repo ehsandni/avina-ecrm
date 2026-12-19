@@ -370,6 +370,10 @@ export class FinanceDeliveryService {
           );
         }
       }
+      if (paid && purchase.serviceKind === 'INSURANCE')
+        throw new BadRequestException(
+          'پرداخت از اعتبار حساب بیمه انجام می‌شود.',
+        );
       let account: {
         id: string;
         title: string;

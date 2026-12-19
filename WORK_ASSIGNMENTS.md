@@ -14678,3 +14678,11 @@ Reserve registered combined hotel pricing UI and its tests for optional child-wi
 ## INBOX-POST-1219 / PC-D
 
 Reserved codex/pc-d-inbox-post-1219 per owner. Finance (PC-A), Accounting (PC-B), Sales and Reservations integration. Scope inbox event journal actions and review-based unpaid purchase capture, fiscal setup guidance, tests and docs. Additive API from Accounting to Finance Web only. Preserve historical records and manual controls. No dependency or migration lock.
+
+## PURCHASE-WORKSPACE-DESIGN-1219 / PC-A
+
+Reserve travel purchase hub and ticket purchase workspace presentation, shared layout for registered prices, scoped tests and status notes. Owner selects design 2 and requests develop merge. Preserve purchase APIs, filters and pricing logic.
+
+## INSURANCE-PREPAID-COST-1219 / PC-A
+
+Reserve Reservations insurance cost projection from issued provider policy records, stop manual insurance purchase creation and omit such purchases from the Finance supplier payment inbox, actual profit provider precedence, purchase completion and related UI/tests. Preserve historical payment records. User authorizes develop merge. Additive response only; no migration or dependency.

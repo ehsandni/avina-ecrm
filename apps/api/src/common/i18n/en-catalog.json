@@ -1,4 +1,6 @@
 {
+  "پرداخت از اعتبار حساب بیمه انجام می‌شود.": "Payment uses the prepaid insurance account.",
+  "هزینه بیمه از API بیمه دریافت می‌شود.": "Insurance costs are received from the insurance API.",
   "صدور سند دستی": "Issue manual journal",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",
   "فیلتر شرح معتبر نیست.": "The description filter is invalid.",
