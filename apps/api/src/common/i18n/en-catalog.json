@@ -10737,5 +10737,8 @@
   "خرید قبلی سند دارد. ابتدا اصلاحیه و تطبیق مالی آن را بررسی کنید.": "The previous purchase has a journal. Review the adjustment and reconciliation first.",
   "رویداد خرید قبلی با اصل خرید یکسان نیست. تطبیق مالی لازم است.": "The existing payable differs from the original purchase. Reconciliation is required.",
   "نسخه جاری خرید خدمت را بررسی کنید.": "Check the current service purchase revision.",
-  "نسخه جدیدتر خرید بلیت را بررسی کنید.": "Check the latest ticket purchase revision."
+  "نسخه جدیدتر خرید بلیت را بررسی کنید.": "Check the latest ticket purchase revision.",
+  "شماره تأیید ابطال از بیمه‌گر الزامی است.": "The insurer cancellation confirmation reference is required.",
+  "صدور مجدد فقط پس از ابطال بیمه‌نامه مجاز است.": "Reissuance is allowed only after cancellation of the policy.",
+  "علت ابطال و اطلاعات تأیید را وارد کنید.": "Enter the cancellation reason and confirmation details."
 }

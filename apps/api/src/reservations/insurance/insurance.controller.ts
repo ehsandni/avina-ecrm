@@ -59,6 +59,15 @@ export class ReservationInsuranceController {
     return this.insurance.correction(id, req.actor);
   }
   @Header('Cache-Control', 'private, no-store')
+  @Post('policies/:id/cancel')
+  cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.insurance.cancel(id, body, req.actor);
+  }
+  @Header('Cache-Control', 'private, no-store')
   @Get('policies/:id/history')
   history(
     @Param('id', ParseUUIDPipe) id: string,

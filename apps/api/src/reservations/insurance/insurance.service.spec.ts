@@ -481,3 +481,95 @@ it.each(['', undefined])(
     ).toThrow();
   },
 );
+
+it('requires provider confirmation for a real issued policy and audits the cancelled number', async () => {
+  const f = fixture();
+  const issued = {
+    ...f.row,
+    status: 'ISSUED',
+    policyNumber: 'OLD-POLICY',
+    providerId: 'old-provider',
+    sandbox: false,
+  };
+  Object.assign(f.row, issued);
+  f.policies.findFirst.mockResolvedValue(issued as never);
+  f.policies.findUniqueOrThrow.mockResolvedValue(issued as never);
+  const input = {
+    expectedVersion: 1,
+    reason: 'Correct passport',
+    confirmationReference: '',
+  };
+  await expect(f.service.cancel(f.row.id, input, f.actor)).rejects.toThrow(
+    'شماره تأیید',
+  );
+  await expect(
+    f.service.cancel(
+      f.row.id,
+      { ...input, expectedVersion: 2, confirmationReference: 'ref' },
+      f.actor,
+    ),
+  ).rejects.toThrow('تغییر');
+  expect(f.policies.update).not.toHaveBeenCalled();
+  await f.service.cancel(
+    f.row.id,
+    { ...input, confirmationReference: 'ref' },
+    f.actor,
+  );
+  expect(f.tx.reservationInsuranceRevision.create).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      action: 'CANCELLED',
+      snapshot: expect.objectContaining({
+        policyNumber: 'OLD-POLICY',
+        providerId: 'old-provider',
+        confirmationReference: 'ref',
+      }),
+    }),
+  });
+});
+
+it('only reissues a cancelled policy with a new correlation and full identity', async () => {
+  const f = fixture();
+  const cancelled = {
+    ...f.row,
+    status: 'CANCELLED',
+    version: 2,
+    providerId: 'old',
+    policyNumber: 'OLD',
+    cancelledAt: new Date(),
+    automatic: false,
+  };
+  f.policies.findUnique.mockResolvedValue(cancelled as never);
+  await expect(
+    f.service.saveDraft({ ...f.input, expectedVersion: 2, passenger }, f.actor),
+  ).rejects.toThrow();
+  await expect(
+    f.service.saveDraft(
+      { ...f.input, expectedVersion: 2, reissue: true },
+      f.actor,
+    ),
+  ).rejects.toThrow();
+  await f.service.saveDraft(
+    { ...f.input, expectedVersion: 2, reissue: true, passenger },
+    f.actor,
+  );
+  expect(f.policies.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({
+        status: 'DRAFT',
+        policyNumber: null,
+        providerId: null,
+        cancelledAt: null,
+        sandbox: true,
+        automatic: true,
+        automation: {
+          phase: 'QUEUED',
+          useDraft: true,
+          correlationId: expect.any(String),
+        },
+      }),
+    }),
+  );
+  expect(f.tx.reservationInsuranceRevision.create).toHaveBeenCalledWith({
+    data: expect.objectContaining({ action: 'REISSUE_REQUESTED' }),
+  });
+});

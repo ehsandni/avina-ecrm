@@ -8,6 +8,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import Joi from 'joi';
+import { randomUUID } from 'node:crypto';
 import { insurancePassengerIds } from '@nora/contracts';
 import { Prisma } from '@nora/database';
 import type {
@@ -39,6 +40,7 @@ export const draftSchema = Joi.object({
   durationDays: Joi.number().integer().min(1).max(365).required(),
   notes: Joi.string().max(2000).allow('').required(),
   expectedVersion: Joi.number().integer().min(0).required(),
+  reissue: Joi.boolean().valid(true).optional(),
   passenger: Joi.object({
     version: Joi.number().integer().min(1).required(),
     firstName: Joi.string().trim().max(120).required(),
@@ -144,6 +146,34 @@ export async function lockInsurancePolicy(
   await tx.$queryRaw(
     Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${'insurance:' + contractId + ':' + customerId}, 0))::text AS locked`,
   );
+}
+
+export function insuranceDraftCorrelation(automation: unknown) {
+  const state = automation as { correlationId?: string } | null;
+  return state?.correlationId ? { correlationId: state.correlationId } : {};
+}
+
+/** New provider correlation, with the cancelled policy preserved in its revision. */
+export function insuranceReissueFields() {
+  return {
+    providerId: null,
+    policyNumber: null,
+    amount: null,
+    currencyCode: null,
+    issuedAt: null,
+    cancelledAt: null,
+    pdfUrl: null,
+    processingUntil: null,
+    automatic: true,
+    sandbox: true,
+    automation: {
+      phase: 'QUEUED',
+      useDraft: true,
+      correlationId: randomUUID(),
+    },
+    nextAttemptAt: new Date(),
+    lastError: null,
+  };
 }
 
 @Injectable()
@@ -314,6 +344,17 @@ export class ReservationInsuranceService {
             OR: [
               { policyNumber: { contains: q.search } },
               {
+                revisions: {
+                  some: {
+                    action: 'CANCELLED',
+                    snapshot: {
+                      path: ['policyNumber'],
+                      string_contains: q.search,
+                    },
+                  },
+                },
+              },
+              {
                 intake: {
                   snapshot: {
                     path: ['contractNumber'],
@@ -434,7 +475,11 @@ export class ReservationInsuranceService {
       actor.branchIds,
       true,
     );
-    if (!['DRAFT', 'INPUT_ERROR', 'PROVIDER_ERROR'].includes(row.status))
+    if (
+      !['DRAFT', 'INPUT_ERROR', 'PROVIDER_ERROR', 'CANCELLED'].includes(
+        row.status,
+      )
+    )
       throw new ConflictException(
         'اصلاح بیمه‌نامه صادرشده به تأیید بیمه‌گر نیاز دارد.',
       );
@@ -497,7 +542,14 @@ export class ReservationInsuranceService {
           },
         },
       });
-      if (current?.automatic) {
+      const reissue = input.reissue === true && current?.status === 'CANCELLED';
+      if (input.reissue && !reissue)
+        throw new ConflictException(
+          'صدور مجدد فقط پس از ابطال بیمه‌نامه مجاز است.',
+        );
+      if (reissue && !input.passenger)
+        throw new BadRequestException('اطلاعات بیمه‌شده را تکمیل کنید.');
+      if (current?.automatic && !reissue) {
         const state = current.automation as {
           phase?: string;
           fingerprint?: string;
@@ -520,6 +572,7 @@ export class ReservationInsuranceService {
         );
       if (
         current &&
+        !reissue &&
         !['DRAFT', 'INPUT_ERROR', 'PROVIDER_ERROR'].includes(current.status)
       )
         throw new ConflictException(
@@ -542,11 +595,16 @@ export class ReservationInsuranceService {
         notes: input.notes,
         ...(current?.automatic
           ? {
-              automation: { phase: 'QUEUED', useDraft: true },
+              automation: {
+                phase: 'QUEUED',
+                useDraft: true,
+                ...insuranceDraftCorrelation(current.automation),
+              },
               nextAttemptAt: new Date(),
               lastError: null,
             }
           : {}),
+        ...(reissue ? insuranceReissueFields() : {}),
         status: 'DRAFT',
         version: (current?.version ?? 0) + 1,
       };
@@ -567,7 +625,7 @@ export class ReservationInsuranceService {
         data: {
           policyId: saved.id,
           version: saved.version,
-          action: 'DRAFT_SAVED',
+          action: reissue ? 'REISSUE_REQUESTED' : 'DRAFT_SAVED',
           actorUserId: actor.userId,
           snapshot: JSON.parse(
             JSON.stringify({
@@ -575,6 +633,83 @@ export class ReservationInsuranceService {
               previousError: current?.lastError ?? null,
             }),
           ) as Prisma.InputJsonValue,
+        },
+      });
+      return { data: this.present(saved) };
+    });
+  }
+
+  async cancel(id: string, raw: unknown, actor: AuthenticatedActor) {
+    this.authorize(actor, true);
+    const parsed = Joi.object({
+      expectedVersion: Joi.number().integer().min(1).required(),
+      reason: Joi.string().trim().min(1).max(500).required(),
+      confirmationReference: Joi.string().trim().max(200).allow('').required(),
+    }).validate(raw, { convert: false });
+    if (parsed.error)
+      throw new BadRequestException('علت ابطال و اطلاعات تأیید را وارد کنید.');
+    const { expectedVersion, reason, confirmationReference } = parsed.value as {
+      expectedVersion: number;
+      reason: string;
+      confirmationReference: string;
+    };
+    const row = await this.db.client.reservationInsurancePolicy.findFirst({
+      where: {
+        id,
+        OR: [
+          { intake: { branchId: { in: [...actor.branchIds] } } },
+          { applicant: { branchId: { in: [...actor.branchIds] } } },
+        ],
+      },
+    });
+    if (!row) throw new NotFoundException();
+    if (row.customerId) await this.customers.detail(row.customerId, actor);
+    return this.db.client.$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT id FROM reservation_insurance_policies WHERE id = ${id}::uuid FOR UPDATE`,
+      );
+      const current = await tx.reservationInsurancePolicy.findUniqueOrThrow({
+        where: { id },
+      });
+      if (
+        current.version !== expectedVersion ||
+        current.status !== 'ISSUED' ||
+        current.processingUntil
+      )
+        throw new ConflictException(
+          'اطلاعات بیمه تغییر کرده است؛ دوباره دریافت کنید.',
+        );
+      if (!current.sandbox && !confirmationReference.trim())
+        throw new BadRequestException(
+          'شماره تأیید ابطال از بیمه‌گر الزامی است.',
+        );
+      const saved = await tx.reservationInsurancePolicy.update({
+        where: { id, version: expectedVersion },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date(),
+          automatic: false,
+          processingUntil: null,
+          nextAttemptAt: null,
+          lastError: null,
+          version: current.version + 1,
+        },
+      });
+      await tx.reservationInsuranceRevision.create({
+        data: {
+          policyId: id,
+          version: saved.version,
+          actorUserId: actor.userId,
+          action: 'CANCELLED',
+          snapshot: {
+            ...this.present(saved),
+            providerId: current.providerId,
+            reason,
+            confirmationReference,
+            cancellationMode: current.sandbox
+              ? 'SANDBOX_LOCAL'
+              : 'PROVIDER_CONFIRMED_MANUALLY',
+          },
         },
       });
       return { data: this.present(saved) };

@@ -153,7 +153,10 @@ function fixture() {
   };
   const tx = {
     reservationInsurancePolicy: policies,
-    reservationInsuranceRevision: { create: vi.fn() },
+    reservationInsuranceRevision: {
+      create: vi.fn(),
+      findMany: vi.fn(async () => [] as { snapshot: object }[]),
+    },
   };
   const db = {
     client: {
@@ -683,4 +686,38 @@ it('also supplies the provider-only default for a standalone applicant without e
     }),
   );
   expect(person.email).toBe('');
+});
+
+it('uses the new reissue correlation for both create and uncertain-result reconciliation', async () => {
+  const f = fixture();
+  f.row.automation = {
+    phase: 'QUEUED',
+    correlationId: 'replacement-correlation',
+  };
+  f.provider.createPolicy.mockRejectedValueOnce(new Error('timeout'));
+  await f.service.process('policy');
+  await f.service.process('policy');
+  expect(f.provider.createPolicy).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ contractNo: 'replacement-correlation' }),
+  );
+  expect(f.provider.findCorrelatedPolicy).toHaveBeenCalledWith(
+    'SYNTHETIC',
+    76,
+    'replacement-correlation',
+  );
+});
+
+it('does not confirm a cancelled provider identifier returned for the replacement', async () => {
+  const f = fixture();
+  f.row.automation = {
+    phase: 'QUEUED',
+    correlationId: 'replacement-correlation',
+  };
+  f.tx.reservationInsuranceRevision.findMany.mockResolvedValue([
+    { snapshot: { providerId: '123', policyNumber: 'OLD' } },
+  ]);
+  await f.service.process('policy');
+  expect(f.provider.confirmPolicy).not.toHaveBeenCalled();
+  expect(f.row.status).toBe('PROVIDER_ERROR');
+  expect(f.row.policyNumber).toBeNull();
 });

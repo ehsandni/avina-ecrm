@@ -8053,5 +8053,18 @@
   "نمونهٔ قابل ویرایش جهان باستان": "Editable Jahan Bastan example",
   "هتل اول": "First hotel",
   "هتل دوم": "Second hotel",
-  "هزینه اضافه بیمه را پس از استعلام از رزرواسیون وارد کنید.": "Enter the additional insurance cost after obtaining a quote from Reservations."
+  "هزینه اضافه بیمه را پس از استعلام از رزرواسیون وارد کنید.": "Enter the additional insurance cost after obtaining a quote from Reservations.",
+  "ابتدا ابطال را از بیمه‌گر تأیید بگیرید؛ این فرم تأیید ابطال را ثبت می‌کند.": "Obtain cancellation confirmation from the insurer first. This form records that confirmation.",
+  "ابطال این بیمه آزمایشی فقط در سامانه داخلی ثبت می‌شود.": "Cancellation of this sandbox policy is recorded in the internal system only.",
+  "ابطال بیمه": "Cancel insurance",
+  "ابطال بیمه انجام نشد.": "Insurance cancellation failed.",
+  "درخواست صدور مجدد": "Reissue requested",
+  "ذخیره و صدور مجدد آزمایشی": "Save and reissue in sandbox",
+  "شماره تأیید ابطال از بیمه‌گر": "Insurer cancellation confirmation reference",
+  "شماره تأیید ابطال از بیمه‌گر الزامی است.": "The insurer cancellation confirmation reference is required.",
+  "صدور مجدد": "Reissue",
+  "صدور مجدد از اتصال آزمایشی بیمه انجام می‌شود.": "Reissuance uses the insurance sandbox connection.",
+  "صدور مجدد فقط پس از ابطال بیمه‌نامه مجاز است.": "Reissuance is allowed only after cancellation of the policy.",
+  "علت ابطال": "Cancellation reason",
+  "علت ابطال و اطلاعات تأیید را وارد کنید.": "Enter the cancellation reason and confirmation details."
 }

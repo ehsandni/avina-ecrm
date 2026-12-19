@@ -83,6 +83,7 @@ export interface InsuranceDraftInputV1 {
   durationDays: number;
   notes: string;
   expectedVersion: number;
+  reissue?: boolean;
 }
 
 export interface InsurancePolicyRowV1 {
@@ -123,5 +124,6 @@ export interface InsuranceStandaloneInputV1 {
   durationDays: number;
   notes: string;
   expectedVersion: number;
+  reissue?: boolean;
   passenger: InsurancePassengerInputV1;
 }

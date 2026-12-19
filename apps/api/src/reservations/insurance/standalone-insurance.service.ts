@@ -19,6 +19,8 @@ import { TravisSandboxService } from '../../integrations/insurance/travis-sandbo
 import { InsuranceApplicantCrypto } from './insurance-applicant.crypto';
 import {
   draftSchema,
+  insuranceDraftCorrelation,
+  insuranceReissueFields,
   lockInsurancePolicy,
   validateInsuranceDates,
 } from './insurance.service';
@@ -185,6 +187,11 @@ export class StandaloneInsuranceService {
         throw new ConflictException(
           'اطلاعات بیمه تغییر کرده است؛ دوباره دریافت کنید.',
         );
+      const reissue = input.reissue === true && current?.status === 'CANCELLED';
+      if (input.reissue && !reissue)
+        throw new ConflictException(
+          'صدور مجدد فقط پس از ابطال بیمه‌نامه مجاز است.',
+        );
       const state = current?.automation as {
         phase?: string;
         fingerprint?: string;
@@ -192,6 +199,7 @@ export class StandaloneInsuranceService {
       } | null;
       if (
         current &&
+        !reissue &&
         (!['DRAFT', 'INPUT_ERROR', 'PROVIDER_ERROR'].includes(current.status) ||
           current.providerId ||
           state?.fingerprint ||
@@ -239,9 +247,14 @@ export class StandaloneInsuranceService {
         status: 'DRAFT',
         automatic: true,
         sandbox: true,
-        automation: { phase: 'QUEUED', useDraft: true },
+        automation: {
+          phase: 'QUEUED',
+          useDraft: true,
+          ...insuranceDraftCorrelation(current?.automation),
+        },
         nextAttemptAt: new Date(),
         lastError: null,
+        ...(reissue ? insuranceReissueFields() : {}),
         version: (current?.version ?? 0) + 1,
       };
       const saved = current
@@ -257,7 +270,11 @@ export class StandaloneInsuranceService {
           policyId: saved.id,
           version: saved.version,
           actorUserId: actor.userId,
-          action: current ? 'DRAFT_SAVED' : 'STANDALONE_CREATED',
+          action: reissue
+            ? 'REISSUE_REQUESTED'
+            : current
+              ? 'DRAFT_SAVED'
+              : 'STANDALONE_CREATED',
           snapshot: {
             status: saved.status,
             standalone: true,

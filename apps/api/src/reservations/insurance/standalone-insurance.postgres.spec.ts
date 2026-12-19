@@ -324,6 +324,61 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
         '%PDF-synthetic',
       );
       expect(provider.policyPdf).toHaveBeenCalledTimes(1);
+      const cancellation = {
+        expectedVersion: 2,
+        reason: 'Correct details',
+        confirmationReference: '',
+      };
+      await expect(policies.cancel(id, cancellation, other)).rejects.toThrow();
+      const cancelled = await policies.cancel(id, cancellation, actor);
+      expect(cancelled.data).toMatchObject({
+        status: 'CANCELLED',
+        policyNumber: 'SYNTHETIC-POLICY',
+        version: 3,
+      });
+      await expect(policies.cancel(id, cancellation, actor)).rejects.toThrow();
+      await expect(service.pdf(id, actor)).rejects.toThrow();
+      const corrected = {
+        ...(await service.read(id, actor)).data,
+        reissue: true,
+        passenger: {
+          ...input.passenger,
+          version: 3,
+          passportNo: 'SYNTHETIC456',
+        },
+      };
+      await service.save(corrected, actor, id);
+      await expect(service.save(corrected, actor, id)).rejects.toThrow();
+      const replacement = await db.reservationInsurancePolicy.findUniqueOrThrow(
+        { where: { id } },
+      );
+      expect(replacement).toMatchObject({
+        status: 'DRAFT',
+        providerId: null,
+        policyNumber: null,
+        cancelledAt: null,
+        automatic: true,
+        sandbox: true,
+        version: 4,
+        automation: { correlationId: expect.any(String) },
+      });
+      expect((await service.read(id, actor)).data.passenger.passportNo).toBe(
+        'SYNTHETIC456',
+      );
+      expect(
+        (await policies.list({ search: 'SYNTHETIC-POLICY' }, actor)).count,
+      ).toBe(1);
+      expect((await policies.history(id, actor)).data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            action: 'CANCELLED',
+            snapshot: expect.objectContaining({
+              policyNumber: 'SYNTHETIC-POLICY',
+            }),
+          }),
+          expect.objectContaining({ action: 'REISSUE_REQUESTED' }),
+        ]),
+      );
     }, 30000);
   },
 );
