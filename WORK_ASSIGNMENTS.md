@@ -14650,3 +14650,7 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### SALE-PRICED-TOUR-PERIODS-1219 · PC-A
 
 - Scope: Filter new sales contract departure choices by the published hotel sale catalog, with branch and permission checks.
+
+### SALE-HOTEL-PRICE-ORDER-1219 · PC-A
+
+- Scope: Render published package prices after hotel and stay details in the new contract workflow.
