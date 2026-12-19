@@ -25,7 +25,6 @@ import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affa
 import { calendarDays, calendarToday, tehranDay } from './calendar-model';
 import { workbenchRequestStatusLabel } from './workbench-request-status';
 import { WorkbenchFeedback } from './workbench-feedback';
-import { WorkbenchHrNotifications } from './workbench-hr-notifications';
 import { type WorkbenchHome, type WorkbenchTab } from './model';
 import ui from './workbench.module.css';
 
@@ -75,7 +74,7 @@ function InboxPreview({
 }) {
   const [rows, setRows] = useState<WorkbenchRequestItemV1[]>();
   const [error, setError] = useState(false);
-  const [incoming, setIncoming] = useState(true);
+  const [incoming, setIncoming] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     void customerAffairsApi
@@ -114,17 +113,35 @@ function InboxPreview({
       <div className={ui.switcher} role="group" aria-label="فیلتر درخواست‌ها">
         <button
           type="button"
-          aria-pressed={incoming}
-          onClick={() => setIncoming(true)}
-        >
-          برای بررسی من
-        </button>
-        <button
-          type="button"
           aria-pressed={!incoming}
           onClick={() => setIncoming(false)}
         >
-          درخواست‌های من
+          درخواست‌های من{' '}
+          <span className={ui.requestCount}>
+            {rows
+              ? rows
+                  .filter(
+                    (r) => r.direction === 'outgoing' || r.direction === 'self',
+                  )
+                  .length.toLocaleString('fa-IR')
+              : '—'}
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={incoming}
+          onClick={() => setIncoming(true)}
+        >
+          درخواست‌های ارجاع‌شده به من{' '}
+          <span className={ui.requestCount}>
+            {rows
+              ? rows
+                  .filter(
+                    (r) => r.direction === 'incoming' || r.direction === 'self',
+                  )
+                  .length.toLocaleString('fa-IR')
+              : '—'}
+          </span>
         </button>
       </div>
       {error ? (
@@ -297,7 +314,10 @@ export function WorkbenchToday({
           label="اعلان‌های خوانده‌نشده"
           count={
             notifications.status === 'ready'
-              ? notifications.data.meta.unreadCount
+              ? notifications.data.meta.unreadCount +
+                (home.hrNotifications?.status === 'ready'
+                  ? home.hrNotifications.data.filter((n) => !n.readAt).length
+                  : 0)
               : null
           }
           onClick={onOpenNotifications}
@@ -337,10 +357,6 @@ export function WorkbenchToday({
             </div>
             {children}
           </section>
-          <WorkbenchHrNotifications
-            key={home.user.id}
-            permissions={home.user.permissions}
-          />
         </div>
         <div className={ui.stack}>
           <Agenda calendar={home.calendar} onOpen={onOpenCalendar} />

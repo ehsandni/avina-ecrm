@@ -7968,5 +7968,7 @@
   "برای کدام بخش میزکار راهنما می‌خواهید؟ درخواست و مرخصی، پیام‌ها، تقویم، فایل‌ها، عملکرد، پکیج‌های روز یا حساب من؟": "Which workspace section do you need help with? Requests and leave, messages, calendar, files, performance, daily packages or your account?",
   "نمای کلی": "Overview",
   "برای بررسی من": "For my review",
-  "درخواست‌های من": "My requests"
+  "درخواست‌های من": "My requests",
+  "درخواست‌های ارجاع‌شده به من": "Requests assigned to me",
+  "بخشی از اعلان‌ها دریافت نشد": "Some notifications could not be loaded"
 }

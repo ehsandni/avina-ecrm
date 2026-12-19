@@ -89,6 +89,31 @@ describe('native workbench owner services', () => {
       status: 'forbidden',
     });
   });
+  it('loads HR notices only when the authenticated account has HR access', async () => {
+    const deps = {
+      ...dependencies(),
+      hrNotifications: vi
+        .fn()
+        .mockResolvedValue([{ id: 'notice-1', readAt: null }]),
+    };
+    await loadWorkbenchHome(deps);
+    expect(deps.hrNotifications).not.toHaveBeenCalled();
+    deps.identity.mockResolvedValue({
+      user: { ...identity.user, permissions: ['hr.self'] },
+    });
+    expect((await loadWorkbenchHome(deps)).hrNotifications).toMatchObject({
+      status: 'ready',
+      data: [{ id: 'notice-1' }],
+    });
+    expect(deps.hrNotifications).toHaveBeenCalledOnce();
+    deps.hrNotifications.mockRejectedValue(new Error('HR unavailable'));
+    const partial = await loadWorkbenchHome(deps);
+    expect(partial.hrNotifications).toEqual({
+      status: 'error',
+      message: 'HR unavailable',
+    });
+    expect(partial.notifications.status).toBe('ready');
+  });
   it('only announces read-state changes after a successful owner mutation', async () => {
     vi.mocked(notificationsApi.markRead).mockRejectedValueOnce(
       new Error('denied'),

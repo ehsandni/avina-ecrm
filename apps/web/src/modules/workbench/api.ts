@@ -1,6 +1,8 @@
 import type { LoginResponse } from '@nora/contracts';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import { getPublicApiBaseUrl } from '@/lib/environment';
+import { hrApi } from '@/modules/hr/hr-api';
+import { canReadWorkbenchHr } from './connections';
 import { documentsApi } from '@/modules/documents/api/client';
 import {
   notificationsApi,
@@ -30,6 +32,7 @@ async function resource<T>(operation: () => Promise<T>): Promise<Resource<T>> {
   }
 }
 interface Dependencies {
+  hrNotifications?: typeof hrApi.notifications;
   identity: () => Promise<LoginResponse | null>;
   notifications: typeof notificationsApi.list;
   documents: typeof documentsApi.list;
@@ -45,6 +48,7 @@ export async function loadWorkbenchHome(
       if (!base) throw new Error('ارتباط با سامانه برقرار نیست.');
       return refreshAuthenticatedSession(base);
     },
+    hrNotifications: hrApi.notifications,
     notifications: notificationsApi.list,
     documents: documentsApi.list,
     calendar: workbenchPersonalApi.calendar,
@@ -52,17 +56,20 @@ export async function loadWorkbenchHome(
   };
   const identity = await deps.identity();
   if (!identity) throw new ProfileUnauthorizedError();
-  const [notifications, documents, calendar, conversations] = await Promise.all(
-    [
+  const [notifications, documents, calendar, conversations, hrNotifications] =
+    await Promise.all([
       resource(() => deps.notifications(50)),
       Promise.resolve({ status: 'forbidden' } as const),
       resource(deps.calendar),
       resource(deps.conversations),
-    ],
-  );
+      canReadWorkbenchHr(identity.user.permissions) && deps.hrNotifications
+        ? resource(deps.hrNotifications)
+        : Promise.resolve({ status: 'forbidden' } as const),
+    ]);
   return {
     user: identity.user,
     notifications,
+    hrNotifications,
     documents,
     calendar,
     conversations,

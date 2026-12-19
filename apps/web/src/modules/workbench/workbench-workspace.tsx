@@ -63,6 +63,11 @@ import {
   workbenchPersonalApi,
 } from './workbench-personal-api';
 import { WorkbenchToday } from './workbench-today';
+import {
+  HR_WORKBENCH_CHANGED,
+  readWorkbenchHrNotification,
+} from './connections';
+import { pendingHrBellNotifications } from '@/modules/hr/hr-bell-notifications';
 import ui from './workbench.module.css';
 
 const tabIcons = {
@@ -160,8 +165,14 @@ export function WorkbenchWorkspace() {
       if (!passwordOpen && !requestOpen && tab === 'today') void load();
     };
     window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+    window.addEventListener(HR_WORKBENCH_CHANGED, refresh);
+    const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refresh();
+    }, 45000);
     return () => {
       window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+      window.removeEventListener(HR_WORKBENCH_CHANGED, refresh);
+      window.clearInterval(refreshTimer);
     };
   }, [load, passwordOpen, requestOpen, tab]);
   function selectTab(value: string) {
@@ -181,7 +192,9 @@ export function WorkbenchWorkspace() {
     setPendingRead(id);
     setActionError('');
     try {
-      await markWorkbenchNotificationRead(id);
+      if (id.startsWith('hr:')) await readWorkbenchHrNotification(id.slice(3));
+      else await markWorkbenchNotificationRead(id);
+      await load();
     } catch (reason) {
       setActionError(
         reason instanceof Error ? reason.message : 'وضعیت اعلان ثبت نشد.',
@@ -488,7 +501,10 @@ function NotificationFeed({
   pendingRead: string | null;
   onRead: (id: string) => Promise<void>;
 }) {
-  if (home.notifications.status !== 'ready')
+  if (
+    home.notifications.status !== 'ready' &&
+    home.hrNotifications?.status !== 'ready'
+  )
     return (
       <Alert
         tone="error"
@@ -500,20 +516,77 @@ function NotificationFeed({
         }
       />
     );
-  const items = home.notifications.data.data
-    .slice()
+  const hrItems: NotificationItemV1[] =
+    home.hrNotifications?.status === 'ready'
+      ? pendingHrBellNotifications(home.hrNotifications.data).map((n) => ({
+          id: n.key,
+          sourceModule: 'hr',
+          eventType: 'hr.notification',
+          title: n.title,
+          message: 'منابع انسانی',
+          entityType: 'hr',
+          entityId: n.id,
+          href: n.href,
+          isRead: false,
+          occurredAt: n.occurredAt,
+          actor: null,
+        }))
+      : [];
+  const items = [
+    ...(home.notifications.status === 'ready'
+      ? home.notifications.data.data
+      : []),
+    ...hrItems,
+  ]
+
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
     .slice(0, limit);
+  if (!items.length && home.notifications.status === 'error')
+    return (
+      <Alert
+        tone="error"
+        title="بخشی از اعلان‌ها دریافت نشد"
+        description={home.notifications.message}
+      />
+    );
+  if (!items.length && home.hrNotifications?.status === 'error')
+    return (
+      <Alert
+        tone="error"
+        title="بخشی از اعلان‌ها دریافت نشد"
+        description={home.hrNotifications.message}
+      />
+    );
   if (!items.length)
     return (
-      <EmptyState
-        icon={Bell}
-        title="اعلانی برای شما نیست"
-        description="اعلان‌های جدید سامانه اینجا نمایش داده می‌شوند."
-      />
+      <div className="text-center [&_h2]:text-center [&_p]:text-center">
+        <EmptyState
+          icon={Bell}
+          title="اعلانی برای شما نیست"
+          description="اعلان‌های جدید سامانه اینجا نمایش داده می‌شوند."
+        />
+      </div>
     );
   return (
     <ul className="divide-y divide-border">
+      {home.notifications.status === 'error' && (
+        <li>
+          <Alert
+            tone="error"
+            title="بخشی از اعلان‌ها دریافت نشد"
+            description={home.notifications.message}
+          />
+        </li>
+      )}
+      {home.hrNotifications?.status === 'error' && (
+        <li>
+          <Alert
+            tone="error"
+            title="بخشی از اعلان‌ها دریافت نشد"
+            description={home.hrNotifications.message}
+          />
+        </li>
+      )}
       {items.map((item) => (
         <NotificationRow
           key={item.id}

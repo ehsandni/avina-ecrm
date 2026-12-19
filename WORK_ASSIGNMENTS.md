@@ -1,3 +1,7 @@
+## WORKBENCH-NOTICES-1219 / PC-C — LOCAL PREVIEW
+
+Local user-requested unified HR and personal notifications, centered empty state, request filter default/order and real per-filter counts. Reserve workbench UI/model/API and meaningful notification regression tests, localized labels and related guide/inventory/status. No backend or database changes.
+
 ## WORKBENCH-IDENTITY-1219 / PC-C — LOCAL PREVIEW
 
 Local header revision in existing workbench preview. Reserve workbench-workspace.tsx, scoped identity CSS and own status entries. Show the authenticated display name as the heading and active company underneath. Explain HR notices without changing their behavior.

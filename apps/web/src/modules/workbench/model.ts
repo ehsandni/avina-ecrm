@@ -1,4 +1,5 @@
 import type {
+  HrNotificationDto,
   DocumentListResponseV1,
   LoginResponse,
   NotificationListResponseV1,
@@ -26,6 +27,7 @@ export type Resource<T> =
 export interface WorkbenchHome {
   user: LoginResponse['user'];
   notifications: Resource<NotificationListResponseV1>;
+  hrNotifications?: Resource<HrNotificationDto[]>;
   documents: Resource<DocumentListResponseV1>;
   calendar: Resource<WorkbenchCalendarResponseV1>;
   conversations: Resource<MessagingConversationsResponseV1>;

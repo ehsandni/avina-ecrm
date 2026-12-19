@@ -141,7 +141,7 @@ export function WorkbenchOwnRequests() {
         {(
           [
             ['all', 'همه درخواست‌ها'],
-            ['incoming', 'برای بررسی من'],
+            ['incoming', 'درخواست‌های ارجاع‌شده به من'],
             ['outgoing', 'درخواست‌های من'],
           ] as const
         ).map(([value, label]) => (

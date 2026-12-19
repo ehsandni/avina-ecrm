@@ -599,3 +599,31 @@
       box-shadow 0.16s ease;
   }
 }
+
+.requestCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.25rem;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--primary);
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+.switcher button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+@container workbench (max-width:46rem) {
+  .switcher button {
+    padding-inline: 0.5rem;
+    min-width: 0;
+    flex-wrap: wrap;
+    font-size: 0.8125rem;
+  }
+}

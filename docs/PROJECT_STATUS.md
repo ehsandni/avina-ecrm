@@ -1,3 +1,7 @@
+## Unified workbench notifications and request counters (PC-C, 2026-12-19)
+
+HR notices use the same overview and full notification list as personal notifications, preserving permission scopes, source-specific read operations, independent source failures and background refresh. The separate HR card is removed. Empty notification text is centered. My requests is first and selected initially, with requests assigned to me second. Each filter displays its complete loaded count before the four-row preview limit. Confirmed local authenticated browser behavior. 231 scoped tests pass. No production changes.
+
 ## Workbench identity heading (PC-C, 2026-12-19)
 
 The authenticated account display name is the main heading with active company underneath. Removed the repeated account-name line and its separator. Verified in the authenticated local browser. The demo account display name is still حساب دمو because no actual personal name is registered for this account; no identity data was invented or changed. Scoped lint and Web TypeScript pass.
