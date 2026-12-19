@@ -11840,3 +11840,4 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 - SALE-PRICED-TOUR-PERIODS-1219: New contracts list only active tour periods with actual published hotel rates, including combined and charter Excel pricing.
 PC-C WORKBENCH-UX-1219 local — dark messenger, department templates under paperclip. ESLint, TypeScript and browser draft verified. No schema change.
 PC-C WORKBENCH-UX-1219 local — RTL messenger sidebar with personal/group filters, inline new chats and theme sync. ESLint, TypeScript, 228 web and 5 guide tests passed. No schema changes.
+PC-C WORKBENCH-UX-1219 — message day dividers, sender profile and left-aligned time in action row.

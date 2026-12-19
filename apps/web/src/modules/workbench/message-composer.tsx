@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  Fragment,
   useId,
   useCallback,
   useEffect,
@@ -85,7 +86,14 @@ const messageTime = (value: string) =>
     hour: '2-digit',
     hourCycle: 'h23',
     minute: '2-digit',
-    month: 'short',
+    timeZone: 'Asia/Tehran',
+  }).format(new Date(value));
+
+const messageDay = (value: string) =>
+  new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: 'long',
     day: 'numeric',
   }).format(new Date(value));
 
@@ -1210,157 +1218,171 @@ export function MessageComposer({
                     )}
                   </div>
                 )}
-                {visibleMessages.map((message) => {
+                {visibleMessages.map((message, index) => {
                   const mine = message.sender.id === currentUserId;
+                  const day = messageDay(message.createdAt);
+                  const startsDay =
+                    index === 0 ||
+                    day !== messageDay(visibleMessages[index - 1].createdAt);
                   return (
-                    <div
-                      key={message.id}
-                      className={`flex w-fit min-w-0 max-w-[85%] shrink-0 items-end gap-2 sm:max-w-[75%] ${mine ? 'self-start' : 'self-end'}`}
-                    >
-                      {!mine && <MessageAvatar message={message} />}
-                      <article
-                        id={`chat-message-${message.id}`}
-                        tabIndex={0}
-                        onContextMenu={(event) => {
-                          event.preventDefault();
-                          clearTouchTimer();
-                          setMessageMenu({
-                            message,
-                            position: { x: event.clientX, y: event.clientY },
-                          });
-                        }}
-                        onKeyDown={(event) => {
-                          if (
-                            event.key === 'ContextMenu' ||
-                            (event.shiftKey && event.key === 'F10')
-                          ) {
+                    <Fragment key={message.id}>
+                      {startsDay && (
+                        <div className={chat.dayDivider}>
+                          <time dateTime={message.createdAt}>{day}</time>
+                        </div>
+                      )}
+                      <div
+                        className={`flex w-fit min-w-0 max-w-[85%] shrink-0 items-end gap-2 sm:max-w-[75%] ${mine ? 'self-start' : 'self-end'}`}
+                      >
+                        <MessageAvatar message={message} />
+                        <article
+                          id={`chat-message-${message.id}`}
+                          tabIndex={0}
+                          onContextMenu={(event) => {
                             event.preventDefault();
-                            const box =
-                              event.currentTarget.getBoundingClientRect();
+                            clearTouchTimer();
                             setMessageMenu({
                               message,
-                              position: { x: box.right - 12, y: box.top + 12 },
+                              position: { x: event.clientX, y: event.clientY },
                             });
-                          }
-                        }}
-                        onPointerDown={(event) => {
-                          if (
-                            event.pointerType !== 'touch' ||
-                            (event.target as HTMLElement).closest('button,a')
-                          )
-                            return;
-                          clearTouchTimer();
-                          const position = {
-                            x: event.clientX,
-                            y: event.clientY,
-                          };
-                          touchTimer.current = setTimeout(
-                            () => setMessageMenu({ message, position }),
-                            500,
-                          );
-                        }}
-                        onPointerUp={clearTouchTimer}
-                        onPointerCancel={clearTouchTimer}
-                        onPointerMove={clearTouchTimer}
-                        className={`relative box-border w-fit min-w-0 max-w-full overflow-hidden rounded-xl px-3 py-2 text-sm shadow-sm ${mine ? 'self-start bg-primary text-primary-foreground' : 'self-end bg-surface text-foreground border border-border'}`}
-                      >
-                        {message.replyTo && (
-                          <blockquote className="mb-1.5 min-w-0 overflow-hidden rounded-lg border-s-2 border-current bg-black/5 px-2 py-1.5 text-xs dark:bg-white/5">
-                            <strong className="block truncate">
-                              <VerbatimText
-                                value={message.replyTo.sender.displayName}
-                              />
-                            </strong>
-                            <p className="mt-1 line-clamp-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                              <VerbatimText value={message.replyTo.body} />
-                            </p>
-                          </blockquote>
-                        )}
-                        <div className="flex min-w-0 items-center justify-between gap-3 text-[11px] opacity-80">
-                          <strong className="truncate">
+                          }}
+                          onKeyDown={(event) => {
+                            if (
+                              event.key === 'ContextMenu' ||
+                              (event.shiftKey && event.key === 'F10')
+                            ) {
+                              event.preventDefault();
+                              const box =
+                                event.currentTarget.getBoundingClientRect();
+                              setMessageMenu({
+                                message,
+                                position: {
+                                  x: box.right - 12,
+                                  y: box.top + 12,
+                                },
+                              });
+                            }
+                          }}
+                          onPointerDown={(event) => {
+                            if (
+                              event.pointerType !== 'touch' ||
+                              (event.target as HTMLElement).closest('button,a')
+                            )
+                              return;
+                            clearTouchTimer();
+                            const position = {
+                              x: event.clientX,
+                              y: event.clientY,
+                            };
+                            touchTimer.current = setTimeout(
+                              () => setMessageMenu({ message, position }),
+                              500,
+                            );
+                          }}
+                          onPointerUp={clearTouchTimer}
+                          onPointerCancel={clearTouchTimer}
+                          onPointerMove={clearTouchTimer}
+                          className={`relative box-border w-fit min-w-0 max-w-full overflow-hidden rounded-xl px-3 py-2 text-sm shadow-sm ${mine ? 'self-start bg-primary text-primary-foreground' : 'self-end bg-surface text-foreground border border-border'}`}
+                        >
+                          <strong className={chat.senderName}>
                             <VerbatimText value={message.sender.displayName} />
                           </strong>
-                          <time className="shrink-0">
-                            {messageTime(message.createdAt)}
-                          </time>
-                        </div>
-                        {message.forwardedFrom && (
-                          <p className="mt-1 border-s-2 border-current/30 ps-2 text-xs opacity-80">
-                            فوروارد از{' '}
-                            <VerbatimText
-                              value={message.forwardedFrom.senderDisplayName}
-                            />
+                          {message.replyTo && (
+                            <blockquote className="mb-1.5 min-w-0 overflow-hidden rounded-lg border-s-2 border-current bg-black/5 px-2 py-1.5 text-xs dark:bg-white/5">
+                              <strong className="block truncate">
+                                <VerbatimText
+                                  value={message.replyTo.sender.displayName}
+                                />
+                              </strong>
+                              <p className="mt-1 line-clamp-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                <VerbatimText value={message.replyTo.body} />
+                              </p>
+                            </blockquote>
+                          )}
+                          {message.forwardedFrom && (
+                            <p className="mt-1 border-s-2 border-current/30 ps-2 text-xs opacity-80">
+                              فوروارد از{' '}
+                              <VerbatimText
+                                value={message.forwardedFrom.senderDisplayName}
+                              />
+                            </p>
+                          )}
+                          <p className="mt-1 min-w-0 max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-6">
+                            <VerbatimText value={message.body} />
                           </p>
-                        )}
-                        <p className="mt-1 min-w-0 max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-6">
-                          <VerbatimText value={message.body} />
-                        </p>
-                        {message.attachments.length ? (
-                          <ul className="mt-2 min-w-0 max-w-full space-y-1">
-                            {message.attachments.map((attachment) => (
-                              <li key={attachment.documentId}>
-                                <button
-                                  type="button"
-                                  className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg bg-white/15 px-2 py-1 text-xs hover:underline"
-                                  onClick={() =>
-                                    void downloadMessageAttachment(
-                                      message.conversationId,
-                                      attachment.documentId,
-                                      attachment.title,
-                                    )
-                                  }
-                                >
-                                  <Paperclip
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                  <span className="min-w-0 truncate">
-                                    <VerbatimText value={attachment.title} />
-                                  </span>
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-8 min-h-8 text-current hover:bg-black/5 hover:text-current dark:hover:bg-white/15"
-                            aria-label="فوروارد پیام"
-                            title="فوروارد پیام"
-                            onClick={() => setForwarding(message)}
-                          >
-                            <Forward className="size-4" aria-hidden="true" />
-                          </Button>
-                          {(message.reactions ?? []).map((reaction) => (
-                            <button
-                              type="button"
-                              key={reaction.emoji}
-                              disabled={reactionPending}
-                              aria-label={reactionNames[reaction.emoji]}
-                              aria-pressed={reaction.userIds.includes(
-                                currentUserId,
-                              )}
-                              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-current/20 bg-black/5 px-2 text-xs aria-pressed:ring-2 aria-pressed:ring-current disabled:opacity-50 dark:bg-white/10"
-                              onClick={() =>
-                                void reactTo(
-                                  message,
-                                  reaction.userIds.includes(currentUserId)
-                                    ? null
-                                    : reaction.emoji,
-                                )
-                              }
+                          {message.attachments.length ? (
+                            <ul className="mt-2 min-w-0 max-w-full space-y-1">
+                              {message.attachments.map((attachment) => (
+                                <li key={attachment.documentId}>
+                                  <button
+                                    type="button"
+                                    className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg bg-white/15 px-2 py-1 text-xs hover:underline"
+                                    onClick={() =>
+                                      void downloadMessageAttachment(
+                                        message.conversationId,
+                                        attachment.documentId,
+                                        attachment.title,
+                                      )
+                                    }
+                                  >
+                                    <Paperclip
+                                      className="size-3"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="min-w-0 truncate">
+                                      <VerbatimText value={attachment.title} />
+                                    </span>
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                          <div className={chat.messageFooter}>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="size-8 min-h-8 text-current hover:bg-black/5 hover:text-current dark:hover:bg-white/15"
+                              aria-label="فوروارد پیام"
+                              title="فوروارد پیام"
+                              onClick={() => setForwarding(message)}
                             >
-                              <span>{reaction.emoji}</span>
-                              <span>
-                                {reaction.count.toLocaleString('fa-IR')}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </article>
-                    </div>
+                              <Forward className="size-4" aria-hidden="true" />
+                            </Button>
+                            {(message.reactions ?? []).map((reaction) => (
+                              <button
+                                type="button"
+                                key={reaction.emoji}
+                                disabled={reactionPending}
+                                aria-label={reactionNames[reaction.emoji]}
+                                aria-pressed={reaction.userIds.includes(
+                                  currentUserId,
+                                )}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-current/20 bg-black/5 px-2 text-xs aria-pressed:ring-2 aria-pressed:ring-current disabled:opacity-50 dark:bg-white/10"
+                                onClick={() =>
+                                  void reactTo(
+                                    message,
+                                    reaction.userIds.includes(currentUserId)
+                                      ? null
+                                      : reaction.emoji,
+                                  )
+                                }
+                              >
+                                <span>{reaction.emoji}</span>
+                                <span>
+                                  {reaction.count.toLocaleString('fa-IR')}
+                                </span>
+                              </button>
+                            ))}
+                            <time
+                              className={chat.timestamp}
+                              dateTime={message.createdAt}
+                            >
+                              {messageTime(message.createdAt)}
+                            </time>
+                          </div>
+                        </article>
+                      </div>
+                    </Fragment>
                   );
                 })}
                 {!searching && !messages.length && (

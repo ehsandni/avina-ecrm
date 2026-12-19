@@ -506,3 +506,50 @@
 :global(.dark) .main {
   background-color: #0a090f;
 }
+
+.dayDivider {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  align-self: center;
+  text-align: center;
+  pointer-events: none;
+}
+.dayDivider time {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 2rem;
+  background: color-mix(in srgb, var(--surface) 88%, var(--primary));
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 1px 5px #0001;
+}
+.senderName {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+.timestamp {
+  flex: none;
+  margin-left: 0;
+  margin-right: auto;
+  direction: ltr;
+  text-align: left;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.messageFooter {
+  display: flex;
+  direction: rtl;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+  width: 100%;
+}
