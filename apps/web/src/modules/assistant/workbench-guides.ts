@@ -126,7 +126,9 @@ export function resolveWorkbenchGuide(
     tab &&
     /^(?:اینجا|این بخش|این صفحه).*(?:چطور|چجور|راهنما|کار)/.test(text)
   ) {
-    const topic = catalog.topics.find((t) => t.tab === tab);
+    const topic =
+      catalog.topics.find((t) => t.tab === tab && t.id === tab) ??
+      catalog.topics.find((t) => t.tab === tab);
     if (topic) return { topic, goal };
   }
   if (
@@ -140,7 +142,7 @@ export function resolveWorkbenchGuide(
       clarification:
         tab === 'call-center'
           ? 'راهنمای کدام بخش کال سنتر را می‌خواهید؟ کارت‌های تماس، صف رسیدگی، جست‌وجوی مخاطب، پرونده یا گزارش؟'
-          : 'راهنمای کدام بخش میزکار من را می‌خواهید: درخواست‌ها و مرخصی، پیام‌ها، فایل‌ها، یادداشت‌ها، تقویم، عملکرد یا حساب و تنظیمات؟',
+          : 'برای کدام بخش میزکار راهنما می‌خواهید؟ درخواست و مرخصی، پیام‌ها، تقویم، فایل‌ها، عملکرد، پکیج‌های روز یا حساب من؟',
     };
   }
   return undefined;

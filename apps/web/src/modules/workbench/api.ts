@@ -1,6 +1,8 @@
 import type { LoginResponse } from '@nora/contracts';
 import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import { getPublicApiBaseUrl } from '@/lib/environment';
+import { hrApi } from '@/modules/hr/hr-api';
+import { canReadWorkbenchHr } from './connections';
 import { documentsApi } from '@/modules/documents/api/client';
 import {
   notificationsApi,
@@ -30,11 +32,10 @@ async function resource<T>(operation: () => Promise<T>): Promise<Resource<T>> {
   }
 }
 interface Dependencies {
+  hrNotifications?: typeof hrApi.notifications;
   identity: () => Promise<LoginResponse | null>;
   notifications: typeof notificationsApi.list;
   documents: typeof documentsApi.list;
-  activity: typeof workbenchPersonalApi.activity;
-  notes: typeof workbenchPersonalApi.notes;
   calendar: typeof workbenchPersonalApi.calendar;
   conversations: typeof messagingApi.conversations;
 }
@@ -47,40 +48,29 @@ export async function loadWorkbenchHome(
       if (!base) throw new Error('ارتباط با سامانه برقرار نیست.');
       return refreshAuthenticatedSession(base);
     },
+    hrNotifications: hrApi.notifications,
     notifications: notificationsApi.list,
     documents: documentsApi.list,
-    activity: workbenchPersonalApi.activity,
-    notes: workbenchPersonalApi.notes,
     calendar: workbenchPersonalApi.calendar,
     conversations: messagingApi.conversations,
   };
   const identity = await deps.identity();
   if (!identity) throw new ProfileUnauthorizedError();
-  const [notifications, documents, activity, notes, calendar, conversations] =
+  const [notifications, documents, calendar, conversations, hrNotifications] =
     await Promise.all([
       resource(() => deps.notifications(50)),
-      identity.user.permissions.includes('documents.metadata.read')
-        ? resource(() =>
-            deps.documents({
-              personalView: 'OWNED',
-              page: 1,
-              pageSize: 10,
-              sortBy: 'updatedAt',
-              sortDirection: 'desc',
-            }),
-          )
-        : Promise.resolve({ status: 'forbidden' } as const),
-      resource(deps.activity),
-      resource(deps.notes),
+      Promise.resolve({ status: 'forbidden' } as const),
       resource(deps.calendar),
       resource(deps.conversations),
+      canReadWorkbenchHr(identity.user.permissions) && deps.hrNotifications
+        ? resource(deps.hrNotifications)
+        : Promise.resolve({ status: 'forbidden' } as const),
     ]);
   return {
     user: identity.user,
     notifications,
+    hrNotifications,
     documents,
-    activity,
-    notes,
     calendar,
     conversations,
   };

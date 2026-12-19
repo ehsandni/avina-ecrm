@@ -2,6 +2,61 @@
 
 Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.
 
+## Internal messenger redesign (PC-C, 2026-12-19)
+
+A scoped responsive messenger separates conversation navigation, search, chat header, independently scrolling message history and a bottom composer. Template and attachment controls use disclosure panels; groups, mentions, replies, forwarding and reactions retain their existing handlers. The mobile view switches between the list and active conversation with a back control. Replaced manual height resizing with responsive sizing. Verified a synthetic local message sent to the existing contract-preview test account and mobile back navigation at 390px. Scoped lint, Web TypeScript, 231 scoped tests and the Web production build pass. No production changes.
+
+## Shared request status dropdown (PC-C, 2026-12-19)
+
+The request status filter uses the existing WorkbenchSelect built on the site Select component. Removed the redundant result-count badge and visible status caption while retaining its accessible name. Local preview only.
+
+## Requests workspace redesign (PC-C, 2026-12-19)
+
+A bordered request workspace groups the create action, counted direction filters, text search and status selector. HR feedback uses an adjacent panel on desktop and stacks below on mobile. Search covers subject, tracking number, people and destination. Existing request details, approval and deletion behavior remain intact. Browser checks cover search, clearing filters and responsive layout at 390px. Scoped lint and Web typecheck pass. Payroll output was inspected and remains the net payment from the latest visible approved payslip, not a bank transaction. Local-only preview.
+
+## HR feedback moved to requests (PC-C, 2026-12-19)
+
+The existing HR feedback form is under requests in an HR communication section. Removed the form from overview. Existing submission behavior and branch scope remain intact. Nora feedback guide destination now points to requests. Local preview only.
+
+## Overview notification preview removal (PC-C, 2026-12-19)
+
+Removed the repeated notification card from the overview. The unread count action still opens the full unified notification dialog. Feedback location remains pending the user decision. Local preview only.
+
+## Request filter title alignment (PC-C, 2026-12-19)
+
+Right-aligned both overview request filter titles with counters at the left edge, following the revised user preference. Local preview only.
+
+## Request filter badge alignment (PC-C, 2026-12-19)
+
+Overview request filter labels use a symmetric grid. Each badge is positioned at the left edge in the RTL layout, independently of the centered title. Local preview only.
+
+## Notification empty state alignment (PC-C, 2026-12-19)
+
+Scoped empty-state styles override the panel flex heading layout. The title and description are block-level and centered beneath the icon. Local-only correction.
+
+## Request count badge shape (PC-C, 2026-12-19)
+
+Both overview request counters use a 24px minimum size with 6px rounded corners. Width grows for longer counts. Local preview only.
+
+## Unified workbench notifications and request counters (PC-C, 2026-12-19)
+
+HR notices use the same overview and full notification list as personal notifications, preserving permission scopes, source-specific read operations, independent source failures and background refresh. The separate HR card is removed. Empty notification text is centered. My requests is first and selected initially, with requests assigned to me second. Each filter displays its complete loaded count before the four-row preview limit. Confirmed local authenticated browser behavior. 231 scoped tests pass. No production changes.
+
+## Workbench identity heading (PC-C, 2026-12-19)
+
+The authenticated account display name is the main heading with active company underneath. Removed the repeated account-name line and its separator. Verified in the authenticated local browser. The demo account display name is still حساب دمو because no actual personal name is registered for this account; no identity data was invented or changed. Scoped lint and Web TypeScript pass.
+
+## Workbench preview revision (PC-C, 2026-12-19)
+
+Renamed the first tab to نمای کلی, removed personal files navigation, overview count and recent-file list, and stopped its document fetch. The overview and request list use برای بررسی من and درخواست‌های من. Retired file URLs open the overview. Stored documents remain in the documents module. Nora guides and workflow coverage match the available navigation. Authenticated local browser verification passed on port 3277.
+
+## Employee workbench local preview (WORKBENCH-UX-1219, PC-C, 2026-12-19)
+
+The eight-tab workspace starts with unread counts, incoming and outgoing requests, a selectable week, notifications, recent files and a feedback form. Requests, messages, calendar, files, performance, packages and account use responsive controls. Notebook, favorites, activity and the session-log shortcut are absent from this workspace. The separate profile and server-side logging remain intact. Nora retains guide IDs and directs users to available tabs.
+
+The package selector shows only authorized branches in the requested order (نیایش سیر سحر, جهان باستان, قسطی رو, دفتر مرکزی). Three existing branch links were added to the local demo account for review without changing the primary branch. No shared access policy, migration, dependency or production release.
+
+Checked the authenticated local preview on port 3277 at desktop and mobile widths including 320px. Reviewed all eight tabs, the request switch, cross-month date selection and the actual four branch options. Scoped lint, Web typecheck, 338 focused tests, guide generation checks, workflow coverage, the ERP atlas and the Web production build passed.
 ## INBOX-POST-1219 / PC-D / 2026-12-19
 
 Finance request details and overview now expose scoped sales, receipt, purchase and payment events with journal status and manual draft actions. Drafting uses the existing accounting editor, book and fiscal context, approval workflow and source checks. Shared ticket capacity is labelled separately from contract amounts.
@@ -11809,6 +11864,9 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 - COMBINED-DBL-ORDER-1219: Registered combinations use ascending per-person double purchase price with purchase exchange rates for the selection list, sales editor and poster ordering.
 
 - SALE-PRICED-TOUR-PERIODS-1219: New contracts list only active tour periods with actual published hotel rates, including combined and charter Excel pricing.
+PC-C WORKBENCH-UX-1219 local — dark messenger, department templates under paperclip. ESLint, TypeScript and browser draft verified. No schema change.
+PC-C WORKBENCH-UX-1219 local — RTL messenger sidebar with personal/group filters, inline new chats and theme sync. ESLint, TypeScript, 228 web and 5 guide tests passed. No schema changes.
+PC-C WORKBENCH-UX-1219 — message day dividers, sender profile and left-aligned time in action row.
 
 - SALE-HOTEL-PRICE-ORDER-1219: Contract package prices now follow the hotel and stay date section in visual flow.
 
