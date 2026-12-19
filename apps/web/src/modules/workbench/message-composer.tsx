@@ -1,4 +1,5 @@
 'use client';
+import * as Menu from '@radix-ui/react-dropdown-menu';
 import chat from './messenger.module.css';
 import { VerbatimText } from '@/i18n/verbatim-text';
 import {
@@ -17,7 +18,10 @@ import {
   ArrowRight,
   Forward,
   Trash2,
-  MessageCircleMore,
+  Search,
+  ImageIcon,
+  FileText,
+  ChevronLeft,
   MessagesSquare,
   Paperclip,
   Send,
@@ -66,7 +70,7 @@ import {
   shouldSendOnEnter,
 } from './chat-interaction';
 
-type SidebarMode = 'units' | 'contacts' | 'groups' | 'conversations';
+type SidebarMode = 'contacts' | 'groups' | 'conversations';
 const initials = (name: string) => name.trim().slice(0, 2) || 'ر';
 const messageTime = (value: string) =>
   new Intl.DateTimeFormat('fa-IR', {
@@ -107,7 +111,7 @@ export function MessageComposer({
   currentUserId,
   initialConversationId,
   initialUnit = 'finance',
-  initialSidebarMode = 'units',
+  initialSidebarMode = 'conversations',
 }: {
   currentUserId: string;
   initialConversationId?: string | null;
@@ -115,12 +119,17 @@ export function MessageComposer({
   initialSidebarMode?: SidebarMode;
 }) {
   const [text, setText] = useState('');
-  const [unitId, setUnitId] = useState<string>(
-    messageUnits.some((item) => item.id === initialUnit)
-      ? initialUnit
-      : 'finance',
-  );
-  const unit = messageUnits.find((item) => item.id === unitId)!;
+  const files = useRef<HTMLInputElement>(null);
+  const [pinPage, setPinPage] = useState<string>('');
+  const unit = messageUnits.find((item) => item.id === pinPage);
+  const [showSearch, setShowSearch] = useState(false);
+  function pickFile(images: boolean) {
+    if (!files.current) return;
+    files.current.accept = images
+      ? 'image/jpeg,image/png'
+      : RECEIPT_FILE_ACCEPT;
+    files.current.click();
+  }
   const [sidebarMode, setSidebarMode] =
     useState<SidebarMode>(initialSidebarMode);
   const [contacts, setContacts] = useState<MessagingContactV1[]>([]);
@@ -174,7 +183,7 @@ export function MessageComposer({
   const messageViewport = useRef<HTMLElement>(null);
   const followLatest = useRef(true);
   const [contactSearch, setContactSearch] = useState('');
-  const [unitSearch, setUnitSearch] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -347,6 +356,7 @@ export function MessageComposer({
     previousConversationId.current = activeId;
     followLatest.current = true;
     setText('');
+    setShowSearch(false);
     setMessageSearch('');
     setSearchResults([]);
     setSearchCursor(undefined);
@@ -739,17 +749,6 @@ export function MessageComposer({
   );
   return (
     <Card className={chat.shell} data-mobile-list={mobileList || !active}>
-      <div className={chat.heading}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-          <MessageCircleMore aria-hidden="true" className="size-5" />
-        </span>
-        <div>
-          <h2 className="text-lg font-bold">پیام‌رسان داخلی</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            یک گفت‌وگو را باز کنید یا از مخاطبان، همکارتان را انتخاب کنید.
-          </p>
-        </div>
-      </div>
       <div className={chat.layout}>
         <aside className={chat.sidebar}>
           <div
@@ -767,15 +766,6 @@ export function MessageComposer({
               گفت‌وگوها
             </Button>
 
-            <Button
-              aria-pressed={sidebarMode === 'units'}
-              className="min-w-0 px-2 text-sm"
-              variant={sidebarMode === 'units' ? 'primary' : 'outline'}
-              onClick={() => setSidebarMode('units')}
-            >
-              <Sparkles className="size-4" aria-hidden="true" />
-              واحدها
-            </Button>
             <Button
               aria-pressed={sidebarMode === 'contacts'}
               className="min-w-0 px-2 text-sm"
@@ -803,59 +793,7 @@ export function MessageComposer({
               onChange={(event) => setConversationSearch(event.target.value)}
             />
           )}
-          {sidebarMode === 'units' ? (
-            <>
-              <Input
-                aria-label="جست‌وجوی واحد"
-                placeholder="جست‌وجوی واحد…"
-                value={unitSearch}
-                onChange={(event) => setUnitSearch(event.target.value)}
-              />
-              <div
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
-                aria-label="واحدهای پیام‌رسان"
-              >
-                {messageUnits
-                  .filter((item) =>
-                    item.label
-                      .toLowerCase()
-                      .includes(unitSearch.trim().toLowerCase()),
-                  )
-                  .map((item) => (
-                    <Button
-                      key={item.id}
-                      variant={unitId === item.id ? 'primary' : 'ghost'}
-                      aria-pressed={unitId === item.id}
-                      className={`h-auto min-h-16 w-full min-w-0 justify-start overflow-hidden border p-3 text-start ${
-                        unitId === item.id
-                          ? 'border-primary'
-                          : 'border-white/70 bg-surface/80 text-foreground dark:border-white/10'
-                      }`}
-                      onClick={() => setUnitId(item.id)}
-                    >
-                      <span
-                        className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-                          unitId === item.id
-                            ? 'bg-white/15 text-primary-foreground'
-                            : 'bg-primary/10 text-primary'
-                        }`}
-                      >
-                        <MessageUnitIcon id={item.id} />
-                      </span>
-                      <span className="min-w-0 flex-1 overflow-hidden">
-                        <span className="block truncate font-bold">
-                          {item.label}
-                        </span>
-                        <span className="block truncate text-xs font-normal opacity-75">
-                          {item.templates.length.toLocaleString('fa-IR')} قالب
-                          آماده
-                        </span>
-                      </span>
-                    </Button>
-                  ))}
-              </div>
-            </>
-          ) : sidebarMode === 'contacts' ? (
+          {sidebarMode === 'contacts' ? (
             <>
               <Input
                 aria-label="جست‌وجوی مخاطب"
@@ -980,11 +918,8 @@ export function MessageComposer({
                     onClick={() => setActiveId(conversation.id)}
                     disabled={busy}
                   >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface/20">
-                      <MessageCircleMore
-                        className="size-5"
-                        aria-hidden="true"
-                      />
+                    <span className={chat.avatar}>
+                      {conversation.title.slice(0, 1)}
                     </span>
                     <span className="min-w-0 flex-1 overflow-hidden">
                       <span className="block truncate font-bold">
@@ -1036,6 +971,7 @@ export function MessageComposer({
                 >
                   <ArrowRight className="size-5" aria-hidden="true" />
                 </Button>
+                <span className={chat.avatar}>{active.title.slice(0, 1)}</span>
                 <div className="min-w-0">
                   <h3 className="truncate text-lg font-black">
                     {active.type === 'GROUP' ? (
@@ -1072,39 +1008,55 @@ export function MessageComposer({
                     گروه
                   </span>
                 )}
-              </header>
-              <div className={chat.search} aria-label="جست‌وجوی پیام‌ها">
-                <Input
-                  className="min-w-40 flex-1"
-                  aria-label="جست‌وجو در پیام‌های گفتگو"
-                  placeholder="جست‌وجو در پیام‌های گفتگو…"
-                  value={messageSearch}
-                  maxLength={100}
-                  onChange={(event) => {
-                    setMessageSearch(event.target.value);
-                    setSearchLoading(Boolean(event.target.value.trim()));
-                    setSearchError('');
-                    setSearchResults([]);
+                <button
+                  type="button"
+                  className={chat.icon}
+                  aria-expanded={showSearch}
+                  aria-label="جست‌وجوی پیام‌ها"
+                  onClick={() => {
+                    setShowSearch(!showSearch);
+                    setMessageSearch('');
                     setSearchCursor(undefined);
-                    setNextSearchCursor(null);
                     followLatest.current = true;
                   }}
-                />
-                {searching && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="پاک‌کردن جست‌وجوی پیام"
-                    onClick={() => {
-                      setMessageSearch('');
+                >
+                  {showSearch ? <X /> : <Search />}
+                </button>
+              </header>
+              {showSearch && (
+                <div className={chat.search} aria-label="جست‌وجوی پیام‌ها">
+                  <Input
+                    className="min-w-40 flex-1"
+                    aria-label="جست‌وجو در پیام‌های گفتگو"
+                    placeholder="جست‌وجو در پیام‌های گفتگو…"
+                    value={messageSearch}
+                    maxLength={100}
+                    onChange={(event) => {
+                      setMessageSearch(event.target.value);
+                      setSearchLoading(Boolean(event.target.value.trim()));
+                      setSearchError('');
+                      setSearchResults([]);
                       setSearchCursor(undefined);
+                      setNextSearchCursor(null);
                       followLatest.current = true;
                     }}
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
+                  />
+                  {searching && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="پاک‌کردن جست‌وجوی پیام"
+                      onClick={() => {
+                        setMessageSearch('');
+                        setSearchCursor(undefined);
+                        followLatest.current = true;
+                      }}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+              )}
               <section
                 ref={messageViewport}
                 onScroll={(event) => {
@@ -1302,40 +1254,132 @@ export function MessageComposer({
                 )}
               </section>
               <div className={chat.composer}>
-                <details
-                  aria-label={`قالب‌های پیام به ${unit.label}`}
-                  className={chat.templates}
+                <input
+                  hidden
+                  ref={files}
+                  id="workbench-message-files"
+                  type="file"
+                  multiple
+                  accept={RECEIPT_FILE_ACCEPT}
+                  onChange={(event) => {
+                    const picked = Array.from(event.target.files ?? []);
+                    event.target.value = '';
+                    if (
+                      attachments.length + picked.length > 10 ||
+                      picked.some(
+                        (file) =>
+                          file.size > 10 * 1024 * 1024 ||
+                          !receiptFileSupported(file.name, file.type),
+                      )
+                    )
+                      return setError(
+                        'حداکثر ۱۰ فایل تصویر، PDF یا Excel و هر فایل تا ۱۰ مگابایت انتخاب کنید.',
+                      );
+                    setAttachments((current) => [...current, ...picked]);
+                  }}
+                />
+                <Menu.Root
+                  onOpenChange={(open) => {
+                    if (open) setPinPage('');
+                  }}
+                  dir="rtl"
+                  modal={false}
                 >
-                  <summary className="flex items-center gap-2 text-sm font-bold">
-                    <Sparkles
-                      aria-hidden="true"
-                      className="size-4 text-violet-600"
-                    />
-                    قالب‌های آماده {unit.label}
-                  </summary>
-                  <div className="flex flex-wrap gap-2">
-                    {unit.templates.map((template) => (
-                      <Button
-                        key={template.title}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const next = text
-                            ? `${text}\n\n${template.text}`
-                            : template.text;
-                          if (next.length > MESSAGE_DRAFT_LIMIT)
-                            return setError(
-                              'برای افزودن قالب، بخشی از متن پیام را کم کنید.',
-                            );
-                          setText(next);
-                          setError('');
-                        }}
-                      >
-                        {template.title}
-                      </Button>
-                    ))}
-                  </div>
-                </details>
+                  <Menu.Trigger
+                    className={chat.icon}
+                    aria-label="افزودن پیوست یا قالب"
+                  >
+                    <Paperclip />
+                  </Menu.Trigger>
+                  <Menu.Portal>
+                    <Menu.Content
+                      className={chat.popup}
+                      side="top"
+                      align="end"
+                      sideOffset={10}
+                      collisionPadding={8}
+                    >
+                      {!pinPage && (
+                        <>
+                          <Menu.Item onSelect={() => pickFile(true)}>
+                            <ImageIcon />
+                            تصویر
+                          </Menu.Item>
+                          <Menu.Item onSelect={() => pickFile(false)}>
+                            <FileText />
+                            فایل
+                          </Menu.Item>
+                          <Menu.Item
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              setPinPage('units');
+                            }}
+                          >
+                            <Sparkles />
+                            قالب‌های آمادهٔ واحدها
+                            <ChevronLeft />
+                          </Menu.Item>
+                        </>
+                      )}
+                      {pinPage && (
+                        <Menu.Item
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            setPinPage(unit ? 'units' : '');
+                          }}
+                        >
+                          <ArrowRight />
+                          {unit?.label ?? 'قالب‌های آمادهٔ واحدها'}
+                        </Menu.Item>
+                      )}
+                      {pinPage === 'units' &&
+                        [...messageUnits]
+                          .sort(
+                            (a, b) =>
+                              Number(b.id === initialUnit) -
+                              Number(a.id === initialUnit),
+                          )
+                          .map((item) => (
+                            <Menu.Item
+                              key={item.id}
+                              onSelect={(e) => {
+                                e.preventDefault();
+                                setPinPage(item.id);
+                              }}
+                            >
+                              <MessageUnitIcon id={item.id} />
+                              {item.label}
+                              <ChevronLeft />
+                            </Menu.Item>
+                          ))}
+                      {unit && (
+                        <>
+                          {unit.templates.map((template) => (
+                            <Menu.Item
+                              key={template.title}
+                              onSelect={() => {
+                                const next = text
+                                  ? text + '\n\n' + template.text
+                                  : template.text;
+                                if (next.length > MESSAGE_DRAFT_LIMIT)
+                                  return setError(
+                                    'برای افزودن قالب، بخشی از متن پیام را کم کنید.',
+                                  );
+                                setText(next);
+                                setError('');
+                                requestAnimationFrame(() =>
+                                  input.current?.focus(),
+                                );
+                              }}
+                            >
+                              {template.title}
+                            </Menu.Item>
+                          ))}
+                        </>
+                      )}
+                    </Menu.Content>
+                  </Menu.Portal>
+                </Menu.Root>
                 <div className={chat.inputBox}>
                   <label
                     htmlFor="workbench-message-text"
@@ -1372,7 +1416,7 @@ export function MessageComposer({
                   <Textarea
                     ref={input}
                     id="workbench-message-text"
-                    rows={2}
+                    rows={1}
                     maxLength={MESSAGE_DRAFT_LIMIT}
                     value={text}
                     aria-autocomplete="list"
@@ -1482,72 +1526,37 @@ export function MessageComposer({
                       ))}
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground">
+                  <p className="sr-only">
                     {text.length.toLocaleString('fa-IR')} از ۴٬۰۰۰ · Enter
                     ارسال، Shift+Enter خط بعد
                   </p>
                 </div>
-                <details
-                  className={chat.attachments}
-                  open={attachments.length > 0 ? true : undefined}
-                >
-                  <summary>
-                    <Paperclip className="size-4" aria-hidden="true" /> افزودن
-                    فایل پیوست{' '}
-                    {attachments.length
-                      ? `(${attachments.length.toLocaleString('fa-IR')})`
-                      : ''}
-                  </summary>
-                  <label
-                    className="flex items-center gap-2 text-sm font-semibold"
-                    htmlFor="workbench-message-files"
-                  >
-                    <Paperclip className="size-4" aria-hidden="true" />
-                    افزودن فایل پیوست
-                  </label>
-                  <Input
-                    id="workbench-message-files"
-                    type="file"
-                    multiple
-                    accept={RECEIPT_FILE_ACCEPT}
-                    onChange={(event) => {
-                      const picked = Array.from(event.target.files ?? []);
-                      event.target.value = '';
-                      if (
-                        attachments.length + picked.length > 10 ||
-                        picked.some(
-                          (file) =>
-                            file.size > 10 * 1024 * 1024 ||
-                            !receiptFileSupported(file.name, file.type),
-                        )
-                      )
-                        return setError(
-                          'حداکثر ۱۰ فایل تصویر، PDF یا Excel و هر فایل تا ۱۰ مگابایت انتخاب کنید.',
-                        );
-                      setAttachments((current) => [...current, ...picked]);
-                    }}
-                  />
-                  {attachments.map((file, index) => (
-                    <div
-                      key={`${file.name}-${index}`}
-                      className="flex items-center justify-between rounded-xl bg-surface p-2 text-sm"
-                    >
-                      <span className="truncate">{file.name}</span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          setAttachments((current) =>
-                            current.filter((_, position) => position !== index),
-                          )
-                        }
+                {attachments.length > 0 && (
+                  <div className={chat.attachments}>
+                    {attachments.map((file, index) => (
+                      <div
+                        key={`${file.name}-${index}`}
+                        className="flex items-center justify-between rounded-xl bg-surface p-2 text-sm"
                       >
-                        <X className="size-4" aria-hidden="true" />
-                        حذف
-                      </Button>
-                    </div>
-                  ))}
-                </details>
+                        <span className="truncate">{file.name}</span>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            setAttachments((current) =>
+                              current.filter(
+                                (_, position) => position !== index,
+                              ),
+                            )
+                          }
+                        >
+                          <X className="size-4" aria-hidden="true" />
+                          حذف
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className={chat.sendActions}>
                   <Button
                     variant="outline"
@@ -1558,14 +1567,16 @@ export function MessageComposer({
                     }}
                   >
                     <Smile className="size-5" aria-hidden="true" />
-                    افزودن ایموجی
+                    <span className="sr-only">افزودن ایموجی</span>
                   </Button>
                   <Button
                     disabled={busy || (!text.trim() && !attachments.length)}
                     onClick={() => void sendMessage()}
                   >
                     <Send className="size-4" aria-hidden="true" />
-                    {busy ? 'در حال ثبت…' : 'ارسال پیام'}
+                    <span className="sr-only">
+                      {busy ? 'در حال ثبت…' : 'ارسال پیام'}
+                    </span>
                   </Button>
                 </div>
                 {picker && (

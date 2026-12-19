@@ -14702,3 +14702,5 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### SALE-PRICED-TOUR-PERIODS-1219 · PC-A
 
 - Scope: Filter new sales contract departure choices by the published hotel sale catalog, with branch and permission checks.
+WORKBENCH-UX-1219 / PC-C / LOCAL ACTIVE — Telegram-style messenger and attachment menu, workbench UI and guide only.
+WORKBENCH-UX-1219 / PC-C — messenger attachment menu complete locally.

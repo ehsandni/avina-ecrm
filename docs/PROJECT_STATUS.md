@@ -11838,3 +11838,4 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 - COMBINED-DBL-ORDER-1219: Registered combinations use ascending per-person double purchase price with purchase exchange rates for the selection list, sales editor and poster ordering.
 
 - SALE-PRICED-TOUR-PERIODS-1219: New contracts list only active tour periods with actual published hotel rates, including combined and charter Excel pricing.
+PC-C WORKBENCH-UX-1219 local — dark messenger, department templates under paperclip. ESLint, TypeScript and browser draft verified. No schema change.
