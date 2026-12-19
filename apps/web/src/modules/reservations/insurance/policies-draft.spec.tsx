@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type * as ReactModule from 'react';
 import type { InsurancePolicyRowV1 } from '@nora/contracts';
-import { InsuranceDraft } from './policies';
+import { InsuranceCancellation, InsuranceDraft } from './policies';
 const h = vi.hoisted(() => ({
   states: [] as unknown[],
   index: 0,
@@ -133,4 +133,35 @@ it('initializes a new candidate with its contract period', () => {
     departureDate: '2027-02-20',
     durationDays: 8,
   });
+});
+
+it('requires a cancellation reason and insurer confirmation for a real policy', async () => {
+  h.states = ['Correction', '', false, ''];
+  h.index = 0;
+  const policy = {
+    ...target,
+    status: 'ISSUED',
+    sandbox: false,
+  } as InsurancePolicyRowV1;
+  const form = InsuranceCancellation({ policy, saved });
+  await form.props.onSubmit({ preventDefault: vi.fn() });
+  expect(h.request).not.toHaveBeenCalled();
+  h.states = ['Correction', 'INSURER-REF', false, ''];
+  h.index = 0;
+  h.request.mockResolvedValueOnce({ data: { status: 'CANCELLED' } });
+  await InsuranceCancellation({ policy, saved }).props.onSubmit({
+    preventDefault: vi.fn(),
+  });
+  expect(h.request).toHaveBeenCalledWith(
+    'policies/policy/cancel',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        expectedVersion: 1,
+        reason: 'Correction',
+        confirmationReference: 'INSURER-REF',
+      }),
+    }),
+  );
+  expect(saved).toHaveBeenCalledOnce();
 });

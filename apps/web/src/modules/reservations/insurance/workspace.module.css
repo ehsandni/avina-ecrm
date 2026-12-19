@@ -195,7 +195,11 @@
   margin-top: 5px;
 }
 .table .actions {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  min-width: 12rem;
+}
+.table .actions button {
+  white-space: nowrap;
 }
 .badge,
 .goodBadge {

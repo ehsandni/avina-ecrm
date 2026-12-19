@@ -28,6 +28,7 @@ import { SalesOperationalAmendmentService } from '../../sales/sales-operational-
 import { InsuranceApplicantCrypto } from './insurance-applicant.crypto';
 
 type State = {
+  correlationId?: string;
   useDraft?: boolean;
   phase?: 'QUEUED' | 'CREATING' | 'CREATED' | 'CONFIRMING' | 'ISSUED';
   fingerprint?: string;
@@ -329,6 +330,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
         !catalog.plans.some((p) => p.id === Number(plan.providerPlanCode))
       )
         throw new Error();
+      const correlationId = state.correlationId ?? id;
       const input = {
         sourceCountryId: source.id,
         destinationCountryId: Number(country.providerCountryCode),
@@ -336,7 +338,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
         travelKind: 1,
         travelTypeId: 1,
         planId: Number(plan.providerPlanCode),
-        contractNo: id,
+        contractNo: correlationId,
         passportNo: identity.passportNo,
         person: {
           ...identity.person,
@@ -372,7 +374,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
         result = await this.provider.findCorrelatedPolicy(
           identity.person.nationalCode,
           input.planId,
-          id,
+          correlationId,
         );
         if (!result) throw new Error(); // Never repeat Create after an ambiguous attempt.
         providerId = result.providerId;
@@ -383,7 +385,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
             phase: 'CREATED',
             creationReceipt: {
               providerId,
-              contractNo: id,
+              contractNo: correlationId,
               planId: input.planId,
             },
             fingerprint,
@@ -414,7 +416,7 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
             phase: 'CREATED',
             creationReceipt: {
               providerId,
-              contractNo: id,
+              contractNo: correlationId,
               planId: input.planId,
             },
             fingerprint,
@@ -422,14 +424,28 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
           },
         });
       }
+      // A replacement may never confirm a previously cancelled provider policy,
+      // even if the provider mistakenly returns its identifier for the new request.
+      const retired = state.correlationId
+        ? await this.db.client.reservationInsuranceRevision.findMany({
+            where: { policyId: id, action: 'CANCELLED' },
+            select: { snapshot: true },
+          })
+        : [];
+      const retiredPolicies = retired.map(
+        ({ snapshot }) =>
+          snapshot as { providerId?: string; policyNumber?: string },
+      );
+      if (retiredPolicies.some((policy) => policy.providerId === providerId))
+        throw new Error();
       const expected = {
-        contractNo: id,
+        contractNo: correlationId,
         planId: input.planId,
         passportNo: input.passportNo,
         nationalCode: identity.person.nationalCode,
         trustedCreation:
           state.creationReceipt?.providerId === providerId &&
-          state.creationReceipt?.contractNo === id &&
+          state.creationReceipt?.contractNo === correlationId &&
           state.creationReceipt?.planId === input.planId,
       };
       result = await this.provider.policy(Number(providerId), expected);
@@ -449,6 +465,9 @@ export class InsuranceAutomation implements OnModuleInit, OnModuleDestroy {
       if (
         !result?.active ||
         !result.policyNumber ||
+        retiredPolicies.some(
+          (policy) => policy.policyNumber === result!.policyNumber,
+        ) ||
         !result.amount ||
         !result.currencyCode ||
         !result.pdfUrl

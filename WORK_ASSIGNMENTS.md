@@ -14774,3 +14774,7 @@ Ready for review. Fixed 9:16 story for all ten counts. Includes generator naviga
 ## SENIOR-INSURANCE-1219 / PC-A
 
 Reserve Sales contract passenger and pricing stages and scoped tests for senior insurance warning and reservation-quoted surcharge. Owner requests develop merge. No schema or dependency changes.
+
+## INSURANCE-REISSUE-1219 / PC-A
+
+Reserve Reservations insurance policy lifecycle, standalone and contract correction, provider correlation, UI, scoped tests and translations. Owner requests develop merge. No migration or dependency changes.
