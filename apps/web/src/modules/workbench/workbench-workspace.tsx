@@ -559,7 +559,7 @@ function NotificationFeed({
     );
   if (!items.length)
     return (
-      <div className="text-center [&_h2]:text-center [&_p]:text-center">
+      <div className={ui.notificationEmpty}>
         <EmptyState
           icon={Bell}
           title="اعلانی برای شما نیست"

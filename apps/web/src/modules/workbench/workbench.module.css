@@ -627,3 +627,11 @@
     font-size: 0.8125rem;
   }
 }
+
+.panel .notificationEmpty h2,
+.panel .notificationEmpty p {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin-inline: auto;
+}

@@ -1,3 +1,7 @@
+## WORKBENCH-EMPTY-ALIGN-1219 / PC-C — LOCAL PREVIEW
+
+Reserve notification empty-state wrapper and scoped CSS to fix the inherited flex heading alignment. Local preview only.
+
 ## WORKBENCH-COUNT-SHAPE-1219 / PC-C — LOCAL PREVIEW
 
 Reserve requestCount styling in workbench.module.css and own status entries for user-requested rounded square badges in the existing local preview.

@@ -1,3 +1,7 @@
+## Notification empty state alignment (PC-C, 2026-12-19)
+
+Scoped empty-state styles override the panel flex heading layout. The title and description are block-level and centered beneath the icon. Local-only correction.
+
 ## Request count badge shape (PC-C, 2026-12-19)
 
 Both overview request counters use a 24px minimum size with 6px rounded corners. Width grows for longer counts. Local preview only.
