@@ -1,3 +1,11 @@
+## HR feedback moved to requests (PC-C, 2026-12-19)
+
+The existing HR feedback form is under requests in an HR communication section. Removed the form from overview. Existing submission behavior and branch scope remain intact. Nora feedback guide destination now points to requests. Local preview only.
+
+## Overview notification preview removal (PC-C, 2026-12-19)
+
+Removed the repeated notification card from the overview. The unread count action still opens the full unified notification dialog. Feedback location remains pending the user decision. Local preview only.
+
 ## Request filter title alignment (PC-C, 2026-12-19)
 
 Right-aligned both overview request filter titles with counters at the left edge, following the revised user preference. Local preview only.

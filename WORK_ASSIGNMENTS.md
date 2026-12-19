@@ -1,3 +1,11 @@
+## WORKBENCH-FEEDBACK-MOVE-1219 / PC-C — LOCAL PREVIEW
+
+User authorizes moving the existing HR feedback form from overview to requests in the same local preview. Reserve today/workspace presentation, guide destinations and generated inventories, own status entries. Preserve existing uncommitted notification-card removal from this chat. No backend changes.
+
+## WORKBENCH-NOTICE-CARD-1219 / PC-C — LOCAL PREVIEW
+
+Reserve overview notification preview removal and own status entries. Keep the top notification action and full dialog. Feedback relocation is a recommendation only.
+
 ## WORKBENCH-FILTER-TEXT-1219 / PC-C — LOCAL PREVIEW
 
 Reserve request filter label alignment in scoped CSS and own status entries for user-requested right alignment. Keep badges at the left edge.

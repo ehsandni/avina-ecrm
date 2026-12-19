@@ -4,16 +4,14 @@ import {
   Bell,
   CalendarDays,
   ChevronLeft,
-  ChevronDown,
   ClipboardList,
   Inbox,
   MessageSquare,
-  MessageSquareText,
   Plus,
   Clock3,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Skeleton } from '@/components/ui';
 import Link from '@/components/access-link';
 import { useDisplayLanguage } from '@/i18n/locale-context';
@@ -24,7 +22,6 @@ import {
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 import { calendarDays, calendarToday, tehranDay } from './calendar-model';
 import { workbenchRequestStatusLabel } from './workbench-request-status';
-import { WorkbenchFeedback } from './workbench-feedback';
 import { type WorkbenchHome, type WorkbenchTab } from './model';
 import ui from './workbench.module.css';
 
@@ -34,7 +31,6 @@ type TodayProps = {
   onOpenNotifications: () => void;
   onNewRequest: () => void;
   onOpenCalendar: (date: Date) => void;
-  children: ReactNode;
 };
 
 function OverviewItem({
@@ -306,7 +302,6 @@ export function WorkbenchToday({
   onOpenNotifications,
   onNewRequest,
   onOpenCalendar,
-  children,
 }: TodayProps) {
   const { conversations, notifications } = home;
   return (
@@ -348,30 +343,9 @@ export function WorkbenchToday({
             onSelect={() => onSelect('requests')}
             onNewRequest={onNewRequest}
           />
-          <section className={ui.panel} aria-labelledby="wb-notifications">
-            <div className={ui.panelHead}>
-              <h2 id="wb-notifications">
-                <Bell aria-hidden="true" />
-                اعلان‌های من
-              </h2>
-              <button type="button" onClick={onOpenNotifications}>
-                همه اعلان‌ها
-                <ChevronLeft className={ui.arrow} aria-hidden="true" />
-              </button>
-            </div>
-            {children}
-          </section>
         </div>
         <div className={ui.stack}>
           <Agenda calendar={home.calendar} onOpen={onOpenCalendar} />
-          <details className={ui.feedback} id="workbench-feedback">
-            <summary>
-              <MessageSquareText aria-hidden="true" />
-              ارسال پیشنهاد به منابع انسانی
-              <ChevronDown aria-hidden="true" />
-            </summary>
-            <WorkbenchFeedback branchId={home.user.branches[0]?.id} />
-          </details>
         </div>
       </div>
     </div>

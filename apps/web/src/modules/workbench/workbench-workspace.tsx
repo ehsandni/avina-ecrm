@@ -1,6 +1,8 @@
 'use client';
 import type { NotificationItemV1 } from '@nora/contracts';
 import {
+  MessageSquareText,
+  ChevronDown,
   ChartNoAxesCombined,
   PackageOpen,
   ArrowUpLeft,
@@ -68,6 +70,7 @@ import {
   readWorkbenchHrNotification,
 } from './connections';
 import { pendingHrBellNotifications } from '@/modules/hr/hr-bell-notifications';
+import { WorkbenchFeedback } from './workbench-feedback';
 import ui from './workbench.module.css';
 
 const tabIcons = {
@@ -325,26 +328,22 @@ export function WorkbenchWorkspace() {
                   selectTab('calendar');
                 }}
                 onNewRequest={() => setRequestOpen(true)}
-              >
-                {actionError && (
-                  <Alert
-                    title="وضعیت اعلان ثبت نشد"
-                    description={actionError}
-                    tone="error"
-                  />
-                )}
-                <NotificationFeed
-                  limit={4}
-                  home={home}
-                  pendingRead={pendingRead}
-                  onRead={markRead}
-                />
-              </WorkbenchToday>
+              />
             </TabsContent>
             <TabsContent value="requests" className="space-y-4">
               <WorkbenchOwnRequests
                 key={`${home.user.id}-${requestsVersion}`}
               />
+              <section aria-label="ارتباط با منابع انسانی">
+                <details className={ui.feedback} id="workbench-feedback">
+                  <summary>
+                    <MessageSquareText aria-hidden="true" />
+                    ارسال پیشنهاد به منابع انسانی
+                    <ChevronDown aria-hidden="true" />
+                  </summary>
+                  <WorkbenchFeedback branchId={home.user.branches[0]?.id} />
+                </details>
+              </section>
               <WorkbenchProcurementFollowUps />
             </TabsContent>
             <TabsContent value="messages">
