@@ -97,6 +97,16 @@ export function RegisteredCombinedHotelPrices({
     );
   }
 
+  function toggleGroup(group: typeof rates, checked: boolean) {
+    setComposition('');
+    const ids = new Set(selected.keys());
+    for (const rate of group) {
+      if (checked) ids.add(rate.id);
+      else ids.delete(rate.id);
+    }
+    select(ids);
+  }
+
   function toggle(rate: (typeof rates)[number], checked: boolean) {
     setComposition('');
     const ids = new Set(selected.keys());
@@ -148,6 +158,45 @@ export function RegisteredCombinedHotelPrices({
 
   return (
     <fieldset className="grid min-w-0 gap-3" disabled={disabled}>
+      <section className="grid gap-2 rounded-xl border bg-muted/20 p-3">
+        <h3 className="font-bold">ترکیب‌های هتل تور</h3>
+        <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
+          {[...rateGroups].map(([key, group]) => {
+            const names = group[0]!.stays
+              .map((stay) => stay.hotelName)
+              .join(' + ');
+            const selectedCount = group.filter((rate) =>
+              selected.has(rate.id),
+            ).length;
+            const partial = selectedCount > 0 && selectedCount < group.length;
+            return (
+              <label
+                key={key}
+                className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-background p-3 text-sm"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedCount > 0}
+                  aria-checked={partial ? 'mixed' : selectedCount > 0}
+                  aria-label={names}
+                  ref={(input) => {
+                    if (input) input.indeterminate = partial;
+                  }}
+                  disabled={!currentVersion}
+                  onChange={(event) => toggleGroup(group, event.target.checked)}
+                />
+                <bdi className="min-w-0 flex-1 break-words">{names}</bdi>
+                <bdi
+                  dir="ltr"
+                  className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                >
+                  {selectedCount}/{group.length}
+                </bdi>
+              </label>
+            );
+          })}
+        </div>
+      </section>
       <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
         <Button
           type="button"

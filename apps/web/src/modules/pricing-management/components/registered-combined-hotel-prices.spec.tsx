@@ -200,3 +200,37 @@ it('offers each matching window for explicit selection and keeps the selected so
     true,
   ]);
 });
+
+it('selects and deselects entire hotel groups while retaining adjusted fares', () => {
+  click('انتخاب همه');
+  const group = (name: string) =>
+    render().find((node) => node.props['aria-label'] === name)!;
+  const first = 'first hotel A + first hotel B';
+  const second = 'second hotel A + second hotel B';
+  const toggle = (name: string, checked: boolean) => {
+    (group(name).props.onChange as (event: unknown) => void)({
+      target: { checked },
+    });
+  };
+  expect(group(first).props.checked).toBe(true);
+  expect(group(second).props.checked).toBe(true);
+  money('فروش first hotel A + first hotel B · دو تخته', '55');
+  toggle(first, false);
+  expect(value.map((item) => item.id)).toEqual(['secondDBL', 'secondSNG']);
+  expect(group(first).props.checked).toBe(false);
+  expect(group(second).props.checked).toBe(true);
+  toggle(first, true);
+  expect(value).toHaveLength(7);
+  expect(value.find((item) => item.id === 'firstDBL')?.sales?.[0]?.amount).toBe(
+    '55',
+  );
+  const single = render().find(
+    (node) => node.props['aria-label'] === first + ' · یک تخته',
+  )!;
+  (single.props.onChange as (event: unknown) => void)({
+    target: { checked: false },
+  });
+  expect(group(first).props['aria-checked']).toBe('mixed');
+  toggle(first, false);
+  expect(value.map((item) => item.id)).toEqual(['secondDBL', 'secondSNG']);
+});
