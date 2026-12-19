@@ -111,6 +111,38 @@ function setup() {
   };
 }
 describe('Reservations passenger and document consumers', () => {
+  it.each([
+    ['2006-12-31', null, 'AGE_2_6'],
+    ['2007-01-01', null, 'AGE_6_12'],
+    ['2007-01-01', 'AGE_2_6', 'AGE_2_6'],
+  ])(
+    'returns the child band at check-in %s with contract band %s',
+    async (checkInDate, childAgeBand, expected) => {
+      const s = setup();
+      const intake = await s.workflow.detail();
+      s.workflow.detail.mockResolvedValue({
+        ...intake,
+        snapshot: {
+          ...intake.snapshot,
+          hotelSelection: { checkInDate },
+          passengerAssignments: [
+            {
+              customerId: s.pid,
+              ageCategory: 'CHD',
+              childAgeBand,
+              serviceClientKeys: [],
+            },
+          ],
+        },
+      });
+      const result = await s.service.passengers(s.id, s.actor);
+      expect(result.data[0]).toMatchObject({
+        ageCategory: 'CHD',
+        childAgeBand: expected,
+        birthDate: null,
+      });
+    },
+  );
   it('uses contract-specific corrected identity without changing the canonical customer', async () => {
     const s = setup();
     const corrections = {
