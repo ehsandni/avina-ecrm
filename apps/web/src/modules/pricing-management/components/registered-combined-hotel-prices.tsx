@@ -15,6 +15,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { HotelPriceDifference } from './hotel-price-difference';
+import { sortPosterHotels } from '../model/package-generator-data';
 
 const compositionLabels: Record<HotelStayPriceKind, string> = {
   DBL: 'دو تخته',
@@ -29,11 +30,13 @@ export function RegisteredCombinedHotelPrices({
   value,
   onChange,
   disabled,
+  buyRates = {},
 }: {
   batch: PackageTourHotelPurchaseBatchV1;
   value: CombinedHotelPackageV1[];
   onChange: (value: CombinedHotelPackageV1[]) => void;
   disabled: boolean;
+  buyRates?: Readonly<Record<string, string>>;
 }) {
   const [direction, setDirection] = useState<'increase' | 'decrease'>(
     'increase',
@@ -60,6 +63,24 @@ export function RegisteredCombinedHotelPrices({
     group.push(rate);
     rateGroups.set(key, group);
   }
+  const sortedGroups = sortPosterHotels(
+    [...rateGroups].map(([key, group]) => {
+      const double = group.find((rate) => rate.kind === 'DBL');
+      return {
+        key,
+        group,
+        hotels: group[0]!.stays.map((stay) => ({ hotel: stay.hotelName })),
+        prices: {
+          double: {
+            parts: double
+              ? [{ amount: double.total, currencyCode: double.currencyCode }]
+              : [],
+          },
+        },
+      };
+    }),
+    buyRates,
+  );
   const currentVersion = value.every(
     (item) =>
       item.registeredRate?.version === batch.registeredHotelRates!.version,
@@ -161,7 +182,7 @@ export function RegisteredCombinedHotelPrices({
       <section className="grid gap-2 rounded-xl border bg-muted/20 p-3">
         <h3 className="font-bold">ترکیب‌های هتل تور</h3>
         <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
-          {[...rateGroups].map(([key, group]) => {
+          {sortedGroups.map(({ key, group }) => {
             const names = group[0]!.stays
               .map((stay) => stay.hotelName)
               .join(' + ');
@@ -304,7 +325,7 @@ export function RegisteredCombinedHotelPrices({
         </Button>
       </div>
       {error && <p role="alert">{error}</p>}
-      {[...rateGroups].map(([key, group]) => {
+      {sortedGroups.map(({ key, group }) => {
         const first = group[0]!;
         const hotelNames = first.stays
           .map((stay) => stay.hotelName)

@@ -147,16 +147,22 @@ export function SourcePackageGenerator({
               groups: sortPosterHotels<(typeof importData.groups)[number]>(
                 importData.groups,
                 posterReferences.rates,
-              ).map((group) => ({
-                ...group,
-                hotels: group.hotels.map((hotel) => {
-                  const rating =
-                    'hotelId' in hotel && typeof hotel.hotelId === 'string'
-                      ? posterReferences.ratings[hotel.hotelId]
-                      : undefined;
-                  return rating ? { ...hotel, stars: `${rating}*` } : hotel;
-                }),
-              })),
+              ).map((group) => {
+                // Purchase amounts only determine order in the ERP; the frame receives sale data.
+                const publicGroup = { ...group };
+                if ('purchaseDoubleParts' in publicGroup)
+                  delete publicGroup.purchaseDoubleParts;
+                return {
+                  ...publicGroup,
+                  hotels: group.hotels.map((hotel) => {
+                    const rating =
+                      'hotelId' in hotel && typeof hotel.hotelId === 'string'
+                        ? posterReferences.ratings[hotel.hotelId]
+                        : undefined;
+                    return rating ? { ...hotel, stars: `${rating}*` } : hotel;
+                  }),
+                };
+              }),
               airlineLogo: posterReferences.logo,
             },
           },

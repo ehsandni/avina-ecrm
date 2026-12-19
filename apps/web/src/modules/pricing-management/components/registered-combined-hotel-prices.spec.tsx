@@ -78,11 +78,12 @@ function nodes(tree: ReactNode): ReactElement<Record<string, unknown>>[] {
   return [node, ...nodes(node.props.children as ReactNode)];
 }
 
-function render() {
+function render(source = batch, buyRates: Record<string, string> = {}) {
   hooks.index = 0;
   return nodes(
     RegisteredCombinedHotelPrices({
-      batch,
+      batch: source,
+      buyRates,
       value,
       disabled: false,
       onChange: (next) => {
@@ -233,4 +234,40 @@ it('selects and deselects entire hotel groups while retaining adjusted fares', (
   expect(group(first).props['aria-checked']).toBe('mixed');
   toggle(first, false);
   expect(value.map((item) => item.id)).toEqual(['secondDBL', 'secondSNG']);
+});
+
+it('orders hotel groups by DBL purchase converted to a common currency', () => {
+  const source = structuredClone(batch);
+  const rates = source.registeredHotelRates!.rates;
+  for (const rate of rates) {
+    rate.total =
+      rate.kind === 'DBL'
+        ? rate.hotelGroupId === 'first'
+          ? '200'
+          : '100'
+        : '1';
+    rate.currencyCode = rate.hotelGroupId === 'first' ? 'USD' : 'EUR';
+  }
+  const names = render(source, { USD: '100', EUR: '140' })
+    .filter((node) => node.type === 'h3')
+    .flatMap((node) =>
+      nodes(node)
+        .filter((child) => child.type === 'bdi')
+        .map((child) => child.props.children),
+    );
+  expect(names).toEqual([
+    'second hotel A + second hotel B',
+    'first hotel A + first hotel B',
+  ]);
+  const groupLabels = render(source, { USD: '100', EUR: '140' })
+    .filter(
+      (node) =>
+        node.props.type === 'checkbox' &&
+        [
+          'first hotel A + first hotel B',
+          'second hotel A + second hotel B',
+        ].includes(String(node.props['aria-label'])),
+    )
+    .map((node) => node.props['aria-label']);
+  expect(groupLabels).toEqual(names);
 });

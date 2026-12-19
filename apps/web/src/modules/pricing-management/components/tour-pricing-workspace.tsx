@@ -145,6 +145,9 @@ export function TourPricingWorkspace() {
     IRR: '1',
   });
   const [rialError, setRialError] = useState('');
+  const [purchaseSortRates, setPurchaseSortRates] = useState<
+    Record<string, string>
+  >({});
   const [session, setSession] = useState<LoginResponse | null>(null);
   const [tours, setTours] = useState<readonly TourDepartureV1[]>([]);
   const [tourPackageId, setTourPackageId] = useState('');
@@ -294,18 +297,22 @@ export function TourPricingWorkspace() {
   }, [loadTours]);
 
   useEffect(() => {
-    if (!convertToRial || !session || draft?.rialConversion) return;
+    if (!session) return;
     let active = true;
     void packagePricingApi
       .tourBuyRates(session)
       .then((rates) => {
         if (active) {
-          setRialRates(rates);
-          setRialError('');
+          setPurchaseSortRates(rates);
+          if (convertToRial && !draft?.rialConversion) {
+            setRialRates(rates);
+            setRialError('');
+          }
         }
       })
       .catch(() => {
-        if (active) setRialError('دریافت نرخ خرید ارز ناموفق بود.');
+        if (active && convertToRial && !draft?.rialConversion)
+          setRialError('دریافت نرخ خرید ارز ناموفق بود.');
       });
     return () => {
       active = false;
@@ -1340,6 +1347,7 @@ export function TourPricingWorkspace() {
               <RegisteredCombinedHotelPrices
                 key={batch.id}
                 batch={batch}
+                buyRates={purchaseSortRates}
                 value={hotelCombinations}
                 onChange={setHotelCombinations}
                 disabled={
