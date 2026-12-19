@@ -371,8 +371,14 @@ export function WorkbenchWorkspace() {
             <TabsContent value="calendar">
               <WorkbenchCalendar
                 {...(calendarDate ? { initialDate: calendarDate } : {})}
-                {...(home.user.branches[0]?.id
-                  ? { branchId: home.user.branches[0].id }
+                {...((home.user.primaryBranchId ??
+                (home.user.branches.length === 1
+                  ? home.user.branches[0]?.id
+                  : undefined))
+                  ? {
+                      branchId:
+                        home.user.primaryBranchId ?? home.user.branches[0]!.id,
+                    }
                   : {})}
               />
             </TabsContent>
@@ -483,9 +489,14 @@ export function WorkbenchWorkspace() {
         <NewRequestDialog
           open={requestOpen}
           onOpenChange={setRequestOpen}
-          branches={home.user.branches}
-          {...(home.user.branches[0]?.id
-            ? { branchId: home.user.branches[0].id }
+          {...((home.user.primaryBranchId ??
+          (home.user.branches.length === 1
+            ? home.user.branches[0]?.id
+            : undefined))
+            ? {
+                branchId:
+                  home.user.primaryBranchId ?? home.user.branches[0]!.id,
+              }
             : {})}
           onCreated={() => {
             setRequestsVersion((current) => current + 1);

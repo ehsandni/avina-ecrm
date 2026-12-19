@@ -114,6 +114,39 @@ describe('message context actions', () => {
     expect(markup).toContain('ذخیره');
     expect(markup).toContain('❤️');
   });
+  it('offers forwarding and displays only members who have read the sent message', () => {
+    const onForward = vi.fn();
+    const sent = { ...message, sender: { ...message.sender, id: 'self' } };
+    const markup = renderToStaticMarkup(
+      <MessageReactionMenu
+        message={sent}
+        people={[
+          {
+            id: 'reader',
+            displayName: 'Reader',
+            lastReadAt: '2026-10-18T10:01:00Z',
+          },
+          {
+            id: 'unread',
+            displayName: 'Unread',
+            lastReadAt: '2026-10-18T09:59:00Z',
+          },
+        ]}
+        position={{ x: 0, y: 0 }}
+        currentUserId="self"
+        disabled={false}
+        onClose={() => {}}
+        onReply={() => {}}
+        onForward={onForward}
+        onReact={() => {}}
+      />,
+    );
+    expect(markup).toContain('Reader');
+    expect(markup).not.toContain('Unread');
+    expect(state.items).toHaveLength(7);
+    state.items[5]!.onSelect();
+    expect(onForward).toHaveBeenCalledWith(sent);
+  });
   it('disables mutations while a request is pending', () => {
     render(true);
     expect(state.items.every((item) => item.disabled)).toBe(true);

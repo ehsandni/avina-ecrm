@@ -47,7 +47,12 @@ export interface WorkbenchRequestOptionsV1 {
   units: Array<{
     id: string;
     name: string;
-    users: Array<{ id: string; displayName: string; username: string }>;
+    users: Array<{
+      id: string;
+      displayName: string;
+      username: string;
+      jobTitle?: string;
+    }>;
   }>;
 }
 

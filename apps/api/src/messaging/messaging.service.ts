@@ -313,7 +313,7 @@ export class MessagingService {
       conversationId,
       senderUserId: actor.userId,
       body: source.body,
-      forwardedFromMessageId: source.id,
+      forwardedFromMessageId: source.forwardedFrom?.id ?? source.id,
       clientRequestId: input.clientRequestId,
       attachments: source.attachments,
       recipientUserIds: conversation.members
@@ -524,6 +524,7 @@ export class MessagingService {
     const participants: MessagingParticipantV1[] = members.map((member) => ({
       ...(names.get(member.userId) ?? this.fallback(member.userId)),
       role: member.role,
+      lastReadAt: member.lastReadAt?.toISOString() ?? null,
     }));
     const other = participants.find(
       (participant) => participant.id !== actorUserId,

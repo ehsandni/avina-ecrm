@@ -89,7 +89,15 @@ export class HrWorkbenchRequestUnits {
         userId: { not: null },
       },
 
-      select: { userId: true, unit: true },
+      select: {
+        id: true,
+        userId: true,
+        unit: true,
+        grade: true,
+        name: true,
+        managerId: true,
+        organizationBranchId: true,
+      },
     });
   }
 

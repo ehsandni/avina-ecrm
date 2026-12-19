@@ -6,7 +6,7 @@ import {
   type MessagingMessageV1,
   type MessagingReactionEmojiV1,
 } from '@nora/contracts';
-import { Reply } from 'lucide-react';
+import { Forward, Reply } from 'lucide-react';
 import { useRef } from 'react';
 import {
   DropdownMenu,
@@ -30,21 +30,39 @@ export function MessageReactionMenu({
   disabled,
   onClose,
   onReply,
+  onForward,
   onReact,
 }: {
   message: MessagingMessageV1;
-  people?: Array<{ id: string; displayName: string }>;
+  people?: Array<{
+    id: string;
+    displayName: string;
+    lastReadAt?: string | null;
+  }>;
   position: { x: number; y: number };
   currentUserId: string;
   disabled: boolean;
   onClose: () => void;
   onReply: (message: MessagingMessageV1) => void;
+  onForward?: (message: MessagingMessageV1) => void;
   onReact: (
     message: MessagingMessageV1,
     emoji: MessagingReactionEmojiV1 | null,
   ) => void;
 }) {
   const replyChosen = useRef(false);
+  const readers =
+    message.sender.id === currentUserId
+      ? people.filter(
+          (person) =>
+            person.id !== currentUserId &&
+            person.lastReadAt &&
+            Date.parse(person.lastReadAt) >= Date.parse(message.createdAt),
+        )
+      : [];
+  const uniqueReaders = [
+    ...new Map(readers.map((person) => [person.id, person])).values(),
+  ];
   return (
     <DropdownMenu
       open
@@ -108,6 +126,19 @@ export function MessageReactionMenu({
           aria-label="افراد و واکنش‌ها"
         >
           <p className="mb-2 text-xs font-semibold">افراد و واکنش‌ها</p>
+          {message.sender.id === currentUserId && (
+            <div className="mb-2 border-b pb-2 text-xs">
+              <p className="font-semibold">
+                خوانده‌شده توسط {uniqueReaders.length.toLocaleString('fa-IR')}{' '}
+                نفر
+              </p>
+              {uniqueReaders.map((person) => (
+                <p key={person.id}>
+                  <VerbatimText value={person.displayName} />
+                </p>
+              ))}
+            </div>
+          )}
           {message.reactions?.some((reaction) => reaction.userIds.length) ? (
             <ul className="space-y-2">
               {message.reactions.flatMap((reaction) =>
@@ -144,6 +175,17 @@ export function MessageReactionMenu({
             </p>
           )}
         </section>
+        {onForward && (
+          <DropdownMenuItem
+            disabled={disabled}
+            onSelect={() => {
+              replyChosen.current = true;
+              onForward(message);
+            }}
+          >
+            <Forward className="size-4" aria-hidden="true" /> فوروارد پیام
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           disabled={disabled}
           onSelect={() => {

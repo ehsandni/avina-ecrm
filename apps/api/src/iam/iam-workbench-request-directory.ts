@@ -177,22 +177,32 @@ export class IamWorkbenchRequestDirectory {
         id: unit.id,
         name: unit.name,
         users: users
-          .filter(
-            (user) =>
-              user.profile?.organizationUnitId === unit.id ||
-              (!!user.profile?.organizationUnitId &&
-                unit.aliases?.includes(user.profile.organizationUnitId)) ||
-              members.some(
-                (member) =>
-                  member.userId === user.id &&
-                  hrBranchName(member.unit) === hrBranchName(unit.name),
-              ),
+          .filter((user) =>
+            callCenter
+              ? user.profile?.organizationUnitId === unit.id ||
+                (!!user.profile?.organizationUnitId &&
+                  unit.aliases?.includes(user.profile.organizationUnitId))
+              : members.some(
+                  (member) =>
+                    member.userId === user.id &&
+                    hrBranchName(member.unit) === hrBranchName(unit.name),
+                ),
           )
-          .map(({ id, displayName, username }) => ({
-            id,
-            displayName,
-            username,
-          })),
+          .map(({ id, displayName, username }) => {
+            const employee = members.find((member) => member.userId === id);
+            return {
+              id,
+              displayName,
+              username,
+              ...(employee?.grade
+                ? {
+                    jobTitle: [employee.grade, employee.unit]
+                      .filter(Boolean)
+                      .join(' '),
+                  }
+                : {}),
+            };
+          }),
       })),
     };
   }
@@ -208,13 +218,18 @@ export class IamWorkbenchRequestDirectory {
   }
 
   async hrLeaveRecipient(actor: AuthenticatedActor, branchId: string) {
+    const members = await this.units.members(branchId);
     const options = await this.options(actor, branchId);
     const matches = options.units.flatMap((unit) =>
       unit.users
         .filter(
           (user) =>
-            user.username.toLowerCase() === 'nima' &&
-            /منابع انسانی|سرمایه انسانی/.test(unit.name),
+            members.some(
+              (member) =>
+                member.userId === user.id &&
+                ['مدیر', 'مدیر ارشد'].includes(member.grade.trim()) &&
+                /منابع انسانی|سرمایه انسانی/.test(member.unit),
+            ) && /منابع انسانی|سرمایه انسانی/.test(unit.name),
         )
         .map((user) => ({ unitId: unit.id, recipientId: user.id })),
     );
@@ -225,54 +240,68 @@ export class IamWorkbenchRequestDirectory {
     return matches[0]!;
   }
   async leaveRoute(actor: AuthenticatedActor, branchId: string) {
-    const account = await this.database.client.user.findFirst({
-      where: { id: actor.userId, status: 'ACTIVE' },
-      select: { displayName: true, username: true },
-    });
-    const normalize = (name: string) =>
-      name
-        .normalize('NFKC')
-        .replace(/[آأإ]/g, 'ا')
-        .replace(/[يىئ]/g, 'ی')
-        .replace(/ك/g, 'ک')
-        .replace(/[\s‌]/g, '')
-        .replace('مهسااعلایی', 'مهساعلایی');
-    const name =
-      account?.username.toLowerCase() === 'nima'
-        ? 'نیمانادری'
-        : normalize(account?.displayName ?? '');
-    const routes: [string[], string][] = [
-      [['الناز'], 'رویابهزادنیا'],
-      [['بهناز', 'ناهید', 'اتنا', 'شیدا', 'شهرزاد'], 'مهساعلایی'],
-      [['مهشید'], 'عسلشهبازی'],
-      [['نیمانادری'], 'دانیالالطافی'],
-    ];
-    const manager = routes.find(([names]) =>
-      names.some((n) => name.startsWith(n)),
-    )?.[1];
+    const members = await this.units.members(branchId);
+    const employee = members.find((member) => member.userId === actor.userId);
     const options = await this.options(actor, branchId);
-    const candidates = options.units.flatMap((unit) =>
+    const hr = (unit: string) => /منابع انسانی|سرمایه انسانی/.test(unit);
+    const manager = (grade: string) =>
+      ['مدیر', 'مدیر ارشد'].includes(grade.trim());
+    const hrManagers = members.filter(
+      (member) => hr(member.unit) && manager(member.grade),
+    );
+    const sameUnit = members.filter(
+      (member) =>
+        member.unit === employee?.unit &&
+        member.organizationBranchId === employee?.organizationBranchId &&
+        manager(member.grade),
+    );
+    const directManager = sameUnit.find(
+      (member) => member.id === employee?.managerId,
+    );
+    const candidates = !employee
+      ? []
+      : hr(employee.unit) && manager(employee.grade)
+        ? members.filter(
+            (member) => member.name.replace(/[\s‌]/g, '') === 'دانیالالطافی',
+          )
+        : manager(employee.grade)
+          ? hrManagers
+          : directManager
+            ? [directManager]
+            : sameUnit;
+    const routes = options.units.flatMap((unit) =>
       unit.users
         .filter(
           (user) =>
             user.id !== actor.userId &&
-            (manager
-              ? normalize(user.displayName).startsWith(manager)
-              : /منابعانسانی|سرمایهانسانی/.test(normalize(unit.name)) &&
-                normalize(user.displayName).startsWith('نیمانادری')),
+            candidates.some(
+              (member) =>
+                member.userId === user.id &&
+                hrBranchName(member.unit) === hrBranchName(unit.name),
+            ),
         )
         .map((user) => ({ unitId: unit.id, recipientId: user.id })),
     );
-    const unique = [
-      ...new Map(
-        candidates.map((route) => [route.recipientId, route]),
-      ).values(),
-    ];
-    if (unique.length !== 1)
+    if (routes.length !== 1)
       throw new BadRequestException(
         'مدیر یا گیرنده منابع انسانی برای درخواست مرخصی به‌صورت یکتا تعریف نشده است.',
       );
-    return unique[0]!;
+    return routes[0]!;
+  }
+
+  async isFinalLeaveReviewer(
+    branchId: string,
+    userId: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const members = await this.units.members(branchId, tx);
+    return members.some(
+      (member) =>
+        member.userId === userId &&
+        ((/منابع انسانی|سرمایه انسانی/.test(member.unit) &&
+          ['مدیر', 'مدیر ارشد'].includes(member.grade.trim())) ||
+          member.name.replace(/[\s‌]/g, '') === 'دانیالالطافی'),
+    );
   }
 
   async resolve(

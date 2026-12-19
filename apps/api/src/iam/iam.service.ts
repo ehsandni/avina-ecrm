@@ -2872,8 +2872,14 @@ export class IamService implements IamStepUpPort {
         permissions: Array<{ permission: { code: string } }>;
       };
     }>;
-    branches: Array<{ branch: { id: string; code: string; name: string } }>;
+    branches: Array<{
+      isPrimary?: boolean;
+      branch: { id: string; code: string; name: string };
+    }>;
   }): LoginResponse {
+    const primaryBranchId = user.branches.find(
+      (membership) => membership.isPrimary,
+    )?.branch.id;
     return {
       user: {
         id: user.id,
@@ -2882,6 +2888,7 @@ export class IamService implements IamStepUpPort {
         displayName: user.displayName,
         permissions: this.permissionCodes(user),
         branches: user.branches.map(({ branch }) => branch),
+        ...(primaryBranchId ? { primaryBranchId } : {}),
         roles: user.roles
           .filter(({ role }) => role.isActive)
           .map(({ role }) => ({ code: role.code, name: role.name })),

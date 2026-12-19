@@ -62,7 +62,7 @@ export function RequestRecipientFields({
           onValueChange={onRecipientChange}
           options={users.map((user) => ({
             value: user.id,
-            label: `${user.displayName} · ${user.username}`,
+            label: `${user.displayName} · ${user.jobTitle || user.username}`,
           }))}
         />
         {unitId && !users.length ? (

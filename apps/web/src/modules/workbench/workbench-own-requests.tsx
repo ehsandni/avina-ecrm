@@ -448,7 +448,7 @@ export function WorkbenchOwnRequests({
                           }}
                         >
                           {status === 'APPROVED'
-                            ? 'تأیید و ارسال به منابع انسانی'
+                            ? 'تأیید درخواست'
                             : status === 'REJECTED'
                               ? 'رد'
                               : 'نیازمند اصلاح'}
