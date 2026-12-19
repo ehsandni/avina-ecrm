@@ -1,3 +1,7 @@
+## RESERVATION-SUMMARY-DIVIDER-1219 / PC-A
+
+Reserve supplier form summary styling, matching preview and PDF markup, focused rendering test and own status notes. Add a navy/teal visual divider before the detail sections. User authorizes develop merge.
+
 ## RESERVATION-MONEY-1219 / PC-A
 
 Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.

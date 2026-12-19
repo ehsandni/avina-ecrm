@@ -1,3 +1,7 @@
+## Reservation form summary divider (PC-A, 2026-12-19)
+
+A teal lower rule and compact white gap distinguish contract metadata from the reservation detail sections in preview and PDF.
+
 ## RESERVATION-MONEY-1219 / PC-A
 
 Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.

@@ -316,7 +316,9 @@ export function ReservationFormSheet({
                   )}
                 </div>
               </header>
-              <div className={styles.meta}>
+              <div
+                className={`${styles.meta} ${!voucher ? styles.reservationMeta : ''}`}
+              >
                 {[
                   ['CONTRACT NO.', data.request],
                   ['SUPPLIER', data.supplier],
