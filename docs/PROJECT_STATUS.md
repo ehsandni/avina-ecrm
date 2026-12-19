@@ -53,6 +53,13 @@ The eight-tab workspace starts with unread counts, incoming and outgoing request
 The package selector shows only authorized branches in the requested order (نیایش سیر سحر, جهان باستان, قسطی رو, دفتر مرکزی). Three existing branch links were added to the local demo account for review without changing the primary branch. No shared access policy, migration, dependency or production release.
 
 Checked the authenticated local preview on port 3277 at desktop and mobile widths including 320px. Reviewed all eight tabs, the request switch, cross-month date selection and the actual four branch options. Scoped lint, Web typecheck, 338 focused tests, guide generation checks, workflow coverage, the ERP atlas and the Web production build passed.
+## INBOX-POST-1219 / PC-D / 2026-12-19
+
+Finance request details and overview now expose scoped sales, receipt, purchase and payment events with journal status and manual draft actions. Drafting uses the existing accounting editor, book and fiscal context, approval workflow and source checks. Shared ticket capacity is labelled separately from contract amounts.
+
+Approval of an eligible current ticket or service purchase captures its payable without a transfer. First settlement reuses that payable. An explicit action can prepare a previously approved eligible purchase. Unassigned, superseded or pre-cutover sources require reconciliation. No historical backfill, schema migration or automatic posting rule is introduced.
+
+Local verification covers a posted unpaid purchase without a rule, partial settlement and replay, issuer separation, financial event queries, web components and translations. The API and web must ship together.
 
 ## Reservation form summary divider (PC-A, 2026-12-19)
 

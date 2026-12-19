@@ -10,6 +10,7 @@ import { purchaseFlightGroup, readPurchasePool } from './ticket-purchase-group';
 import { financialDate } from '../accounting/accounting.financial-events';
 import {
   recordFinancialEvent,
+  ensurePurchasePayable,
   isNewAccountingSource,
 } from '../accounting/financial-event.public';
 import { PurchaseFxService } from '../purchase-fx/purchase-fx.service';
@@ -689,7 +690,7 @@ export class FinanceTicketCostService {
         },
       });
       if (!previous && (await isNewAccountingSource(tx, cost.createdAt)))
-        await recordFinancialEvent(tx, {
+        await ensurePurchasePayable(tx, {
           source: 'TICKET',
           recordId: cost.id,
           requestId,
@@ -699,7 +700,7 @@ export class FinanceTicketCostService {
             : {}),
           branchId: request.branchId,
           actorId: actor.userId,
-          occurredAt: transferAt,
+          occurredAt: cost.createdAt,
           amount: cost.invoiceAmount.toString(),
           currency: cost.currencyCode,
           partyId: requestId,

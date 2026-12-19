@@ -1,3 +1,7 @@
+import {
+  inboxEventFilter,
+  validatePurchaseRevision,
+} from './inbox-event-filter';
 import { companyBalances } from './company-balances';
 import { companyKinds, requireSourceBook } from './event-book';
 import {
@@ -1242,15 +1246,39 @@ export class AccountingService {
     const book = await this.book(this.database.client, bookId, actor);
     const period = this.fiscal?.require(bookId);
     const range = this.fiscal?.range(bookId);
+    const inbox = await inboxEventFilter(
+      this.database.client,
+      book.id,
+      actor,
+      query,
+      async (id) => {
+        if (!this.companyScope) throw new ForbiddenException();
+        await this.companyScope.assertVisible(id, actor);
+      },
+    );
+    // Do not run the owner lookup across a whole year for every open inbox card.
+    const candidates = inbox
+      ? await this.database.client.financeAccountingEvent.findMany({
+          where: {
+            ...inbox,
+            branchId: { in: actor.branchIds },
+            ...(range ? { occurredAt: range } : {}),
+          },
+          select: { id: true },
+        })
+      : null;
     const matches = await this.database.client.$queryRaw<{ id: string }[]>`
       SELECT f.id FROM finance_accounting_events f
       JOIN accounting_books b ON b.id=${book.id}::uuid
-      WHERE f."branchId"=ANY(${actor.branchIds}::uuid[]) AND accounting_event_matches_book(f,b)
+      WHERE f."branchId"=ANY(${actor.branchIds}::uuid[])
+      ${candidates ? Prisma.sql`AND f.id=ANY(${candidates.map((c) => c.id)}::uuid[])` : Prisma.empty}
+      AND accounting_event_matches_book(f,b)
       AND (${range?.gte ?? null}::timestamptz IS NULL OR f."occurredAt" >= ${range?.gte ?? null}::timestamptz)
       AND (${range?.lt ?? null}::timestamptz IS NULL OR f."occurredAt" < ${range?.lt ?? null}::timestamptz)`;
     const visibility: Prisma.FinanceAccountingEventWhereInput = {
       branchId: { in: actor.branchIds },
       AND: [
+        inbox ?? {},
         { id: { in: matches.map((m) => m.id) } },
         (await this.companyScope?.eventWhere(actor)) ?? {},
         ...(period
@@ -1300,6 +1328,7 @@ export class AccountingService {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 51,
       include: {
+        dailyReservation: { select: { bookId: true } },
         postingEffect: {
           select: {
             bookId: true,
@@ -1312,6 +1341,7 @@ export class AccountingService {
                     id: true,
                     bookId: true,
                     status: true,
+                    number: true,
                     version: true,
                   },
                 },
@@ -1320,17 +1350,42 @@ export class AccountingService {
           },
         },
         journal: {
-          select: { id: true, bookId: true, status: true, version: true },
+          select: {
+            id: true,
+            bookId: true,
+            status: true,
+            number: true,
+            version: true,
+          },
         },
       },
     });
     const items = events.slice(0, 50);
+    const receiptBranches = [
+      ...new Set(
+        items
+          .filter((e) => e.kind === 'CUSTOMER_RECEIPT')
+          .map((e) => e.branchId),
+      ),
+    ];
+    const voided = new Set(
+      (
+        await Promise.all(
+          receiptBranches.map((id) =>
+            voidedSalesReceiptIds(this.database.client, id),
+          ),
+        )
+      ).flat(),
+    );
     const references = await this.sourceReferences?.events(items, actor);
     return {
       version: 1 as const,
       items: items.map((e, index) => ({
         ...(references ? { references: references[index] } : {}),
         id: e.id,
+        recordId: e.recordId,
+        dailyPosting: Boolean(e.dailyReservation || e.postingEffect),
+        voided: e.kind === 'CUSTOMER_RECEIPT' && voided.has(e.recordId),
         source: e.source,
         ...(e.basisEventId
           ? {
@@ -6606,11 +6661,15 @@ export class AccountingService {
       const event = await tx.financeAccountingEvent.findFirst({
         where: {
           id: String(endAttributes.financialEventId),
-          branchId: book.branchId,
           sourceKey: journal.sourceKey ?? '',
         },
       });
       if (!event) v.rule('مبنای رویداد مالی سند پیدا نشد.');
+      if (companyKinds.includes(event.kind))
+        await requireSourceBook(tx, event.id, book.id);
+      else if (event.branchId !== book.branchId)
+        v.rule('شعبه سند با رویداد سازگار نیست.');
+      await validatePurchaseRevision(tx, event);
       await validateSalesContractAccountingSource(tx, event);
       await validateSalesContractAccounts(
         tx,
@@ -6619,7 +6678,11 @@ export class AccountingService {
         journal.lines.find((l) => l.debit.gt(0))?.accountId ?? '',
         journal.lines.find((l) => l.credit.gt(0))?.accountId ?? '',
       );
-      if (event.kind === SALES_CONTRACT_EVENT) {
+      if (
+        event.kind === SALES_CONTRACT_EVENT ||
+        event.kind === 'TICKET_PAYABLE' ||
+        event.kind === 'RESERVATION_PAYABLE'
+      ) {
         const debit = journal.lines.find((l) => l.debit.gt(0));
         const credit = journal.lines.find((l) => l.credit.gt(0));
         if (
@@ -6635,9 +6698,7 @@ export class AccountingService {
               debit.currency !== event.currency ||
               credit.currency !== event.currency)
         )
-          v.rule(
-            'اقلام تعهد قرارداد باید دقیقاً با مبلغ و ارز مبدأ منطبق باشند.',
-          );
+          v.rule('اقلام تعهد باید دقیقاً با مبلغ و ارز مبدأ منطبق باشند.');
       }
       financialValuationAt = event.occurredAt;
       if (isReceiptAllocation(event.kind)) {

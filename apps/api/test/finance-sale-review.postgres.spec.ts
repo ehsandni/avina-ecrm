@@ -3,6 +3,7 @@ import { contractLedgerActivity } from '../src/finance/accounting/contract-ledge
 import { readAccountBrowser } from '../src/finance/accounting/accounting-account-browser';
 import {
   decidePurchase,
+  prepareApprovedPurchase,
   purchaseReviewRows,
 } from '../src/finance/operations/purchase-review';
 import { FinanceDeliveryService } from '../src/finance/document-delivery/finance-delivery.module';
@@ -125,6 +126,21 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       defaultPeriodId: period.id,
       mode: 'default',
     };
+    await db.accountingConfiguration.create({
+      data: {
+        bookId,
+        kind: 'approval-policies',
+        code: 'POL',
+        title: 'Synthetic approval',
+        attributes: {
+          currency: 'IRR',
+          minAmount: '0',
+          maxAmount: '',
+          permission: 'finance.journal.approve',
+          allowSelfApproval: true,
+        },
+      },
+    });
     service = new SalesFinanceReview(
       { client: db } as never,
       new ContractCompanyScope({ client: db } as never, {} as never),
@@ -344,6 +360,195 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       ),
     ).toEqual(decision);
   });
+  it('issues a balanced posted ticket payable before any broker transfer, without an automatic rule', async () => {
+    const shared = await db.branch.create({
+      data: { code: randomUUID(), name: 'Shared branch' },
+    });
+    const request = await db.procurementTicketPurchaseRequest.create({
+      data: {
+        branchId: shared.id,
+        catalogProductReference: randomUUID(),
+        title: 'Credit ticket',
+        createdByUserId: user,
+        createKey: randomUUID(),
+        fingerprint: 'd'.repeat(64),
+      },
+    });
+    const cost = await db.financeTicketPurchaseCostRevision.create({
+      data: {
+        bookId,
+        requestId: request.id,
+        branchId: shared.id,
+        actorUserId: user,
+        version: 1,
+        adultUnitCost: '1250000',
+        childUnitCost: '0',
+        invoiceAmount: '1250000',
+        currencyCode: 'IRR',
+      },
+    });
+    const maker = {
+      ...actor,
+      branchIds: [branch, shared.id],
+      permissions: [
+        ...actor.permissions,
+        ...ACCOUNTING_PERMISSIONS,
+        'finance.account.manage' as const,
+      ],
+    };
+    const ledger = new AccountingService(
+      { client: db } as never,
+      {
+        branches: async () => [{ id: branch }],
+        displayNames: async () => [],
+      } as never,
+    );
+    const getEvents = () =>
+      ledger.financialEvents(bookId, maker, {
+        inboxSource: 'TICKET',
+        inboxIds: cost.id,
+      });
+    const prepare = () =>
+      storage.run(scope, () =>
+        prepareApprovedPurchase(db, 'TICKET', cost.id, maker),
+      );
+    await expect(prepare()).rejects.toThrow();
+    expect((await getEvents()).items).toHaveLength(0);
+    const cmd: FinanceReviewCommandV1 = {
+      action: 'APPROVE',
+      operationId: randomUUID(),
+      sourceVersion: 1,
+      expectedFinanceVersion: 0,
+    };
+    const approve = () =>
+      storage.run(scope, () =>
+        decidePurchase(db, 'TICKET', cost.id, cmd, maker),
+      );
+    await Promise.all([approve(), approve()]);
+    const events = await getEvents();
+    expect(events.items).toMatchObject([
+      {
+        kind: 'TICKET_PAYABLE',
+        journal: null,
+        amount: '1250000',
+        currency: 'IRR',
+        dailyPosting: false,
+        occurredAt: cost.createdAt.toISOString(),
+      },
+    ]);
+    expect(
+      (
+        await ledger.financialEvents(
+          bookId,
+          { ...maker, branchIds: [branch] },
+          { inboxSource: 'TICKET', inboxIds: cost.id },
+        )
+      ).items,
+    ).toHaveLength(0);
+    const eventId = events.items[0]!.id;
+    expect((await prepare()).id).toBe(eventId);
+    const run = async (
+      action: string,
+      payload: Record<string, unknown>,
+      expectedVersion?: number,
+      principal = maker,
+    ) =>
+      (await ledger.command(
+        bookId,
+        action,
+        { key: randomUUID(), payload, expectedVersion },
+        principal,
+      )) as { id: string; status: string; version: number };
+    const type = await run('save-configuration', {
+      kind: 'voucher-types',
+      code: '02',
+      title: 'خرید',
+    });
+    const group = await run('save-account', {
+      code: '2',
+      title: 'Purchases',
+      level: 'GROUP',
+      nature: 'DEBIT',
+    });
+    const general = await run('save-account', {
+      code: '21',
+      title: 'Ledger',
+      level: 'GENERAL',
+      nature: 'DEBIT',
+      parentId: group.id,
+    });
+    const debit = await run('save-account', {
+      code: '2101',
+      title: 'Ticket',
+      level: 'SUBSIDIARY',
+      nature: 'DEBIT',
+      parentId: general.id,
+    });
+    const credit = await run('save-account', {
+      code: '2102',
+      title: 'Broker debt',
+      level: 'SUBSIDIARY',
+      nature: 'CREDIT',
+      parentId: general.id,
+    });
+    const post = () =>
+      run('financial-event-journal', {
+        eventId,
+        typeId: type.id,
+        debitAccountId: debit.id,
+        creditAccountId: credit.id,
+      });
+    let journal = await post();
+    expect(journal.status).toBe('DRAFT');
+    expect((await post()).id).toBe(journal.id);
+    const checker = await db.user.create({
+      data: {
+        username: randomUUID(),
+        displayName: 'Independent',
+        passwordHash: 'not-a-login',
+      },
+    });
+    for (const action of ['submit', 'approve', 'post'])
+      journal = await run(
+        action,
+        { id: journal.id },
+        journal.version,
+        action === 'approve' ? { ...maker, userId: checker.id } : maker,
+      );
+    expect((await getEvents()).items).toMatchObject([
+      {
+        journal: {
+          id: journal.id,
+          status: 'POSTED',
+          number: expect.any(Number),
+        },
+      },
+    ]);
+    const saved = await db.accountingJournal.findUniqueOrThrow({
+      where: { id: journal.id },
+      include: { lines: { orderBy: { position: 'asc' } } },
+    });
+    expect(
+      saved.lines.map((l) => [
+        l.accountId,
+        l.debit.toString(),
+        l.credit.toString(),
+      ]),
+    ).toEqual([
+      [debit.id, '1250000', '0'],
+      [credit.id, '0', '1250000'],
+    ]);
+    expect(
+      await db.financeTicketPurchasePaymentRevision.count({
+        where: { costRevisionId: cost.id },
+      }),
+    ).toBe(0);
+    expect(
+      await db.financeAccountingEvent.count({
+        where: { requestId: request.id },
+      }),
+    ).toBe(1);
+  });
   it('approves a 45m toman hotel purchase, settles 20m once and tracks two receipts plus three separate purchases', async () => {
     await db.accountingPostingPolicy.create({
       data: {
@@ -504,8 +709,16 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       }),
     ).toBe(0);
     expect(
-      await db.financeAccountingEvent.count({ where: { requestId: first.id } }),
-    ).toBe(0);
+      await db.financeAccountingEvent.findMany({
+        where: { requestId: first.id },
+      }),
+    ).toMatchObject([
+      {
+        kind: 'RESERVATION_PAYABLE',
+        settlementAccountId: null,
+        journalId: null,
+      },
+    ]);
     const pay = {
       operationId: randomUUID(),
       reason: '',
@@ -530,6 +743,16 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       );
     await execute();
     await execute();
+    expect(
+      await db.financeAccountingEvent.count({
+        where: { requestId: first.id, kind: 'RESERVATION_PAYABLE' },
+      }),
+    ).toBe(1);
+    expect(
+      await db.financeAccountingEvent.count({
+        where: { requestId: first.id, kind: 'RESERVATION_PAYMENT' },
+      }),
+    ).toBe(1);
     const purchaseEffect = await db.accountingPostingEffect.findFirstOrThrow({
       where: {
         kind: 'RESERVATION_PAYABLE',
@@ -733,7 +956,46 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         branches: async () => [{ id: branch }],
         displayNames: async () => [],
       } as never,
+      undefined,
+      undefined,
+      new ContractCompanyScope({ client: db } as never, {} as never),
     );
+    const contractEvents = await storage.run(scope, () =>
+      ledger.financialEvents(bookId, ledgerActor, {
+        inboxSource: 'SALES',
+        inboxIds: sale.id,
+      }),
+    );
+    expect(contractEvents.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'RESERVATION_PAYABLE',
+          requestId: first.id,
+          dailyPosting: true,
+        }),
+        expect.objectContaining({
+          kind: 'RESERVATION_PAYMENT',
+          requestId: first.id,
+          dailyPosting: true,
+        }),
+        expect.objectContaining({
+          kind: 'CUSTOMER_RECEIPT',
+          requestId: sale.id,
+          dailyPosting: true,
+        }),
+      ]),
+    );
+    expect(
+      contractEvents.items.some((row) => row.kind === 'TICKET_PAYABLE'),
+    ).toBe(false);
+    await expect(
+      storage.run({ ...scope, issuerCompanyIds: [other] }, () =>
+        ledger.financialEvents(bookId, ledgerActor, {
+          inboxSource: 'SALES',
+          inboxIds: sale.id,
+        }),
+      ),
+    ).rejects.toThrow();
     const run = async (
       action: string,
       payload: Record<string, unknown>,
@@ -752,18 +1014,6 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         title: 'Synthetic general voucher',
       })
     ).id;
-    await run('save-configuration', {
-      kind: 'approval-policies',
-      code: 'POL',
-      title: 'Synthetic approval',
-      attributes: {
-        currency: 'IRR',
-        minAmount: '0',
-        maxAmount: '',
-        permission: 'finance.journal.approve',
-        allowSelfApproval: true,
-      },
-    });
     const group = await run('save-account', {
       code: '1',
       title: 'Synthetic assets',

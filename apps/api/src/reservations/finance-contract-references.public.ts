@@ -26,3 +26,16 @@ export async function financeReservationContractReferences(
   });
   return rows;
 }
+
+/** Reference-only lookup after Sales has authorized the contract. */
+export async function contractServicePurchaseIds(
+  tx: Prisma.TransactionClient,
+  contractId: string,
+  branches: string[],
+) {
+  const rows = await tx.reservationServicePurchase.findMany({
+    where: { intake: { contractId, branchId: { in: branches } } },
+    select: { id: true },
+  });
+  return rows.map((row) => row.id);
+}
