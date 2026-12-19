@@ -49,27 +49,18 @@ describe('native workbench owner services', () => {
     expect(deps.documents).not.toHaveBeenCalled();
     expect(deps.activity).not.toHaveBeenCalled();
   });
-  it('uses server-scoped personal files and actual notification counts', async () => {
+  it('does not fetch removed personal files and preserves actual notification counts', async () => {
     const deps = dependencies();
     const result = await loadWorkbenchHome(deps);
     expect(deps.activity).not.toHaveBeenCalled();
     expect(deps.notes).not.toHaveBeenCalled();
     expect(deps.notifications).toHaveBeenCalledWith(50);
-    expect(deps.documents).toHaveBeenCalledWith({
-      personalView: 'OWNED',
-      page: 1,
-      pageSize: 10,
-      sortBy: 'updatedAt',
-      sortDirection: 'desc',
-    });
+    expect(deps.documents).not.toHaveBeenCalled();
     expect(result.notifications).toMatchObject({
       status: 'ready',
       data: { meta: { unreadCount: 7 } },
     });
-    expect(result.documents).toMatchObject({
-      status: 'ready',
-      data: { meta: { total: 12 } },
-    });
+    expect(result.documents).toEqual({ status: 'forbidden' });
   });
   it('does not request files without document permission', async () => {
     const deps = dependencies();
@@ -89,9 +80,9 @@ describe('native workbench owner services', () => {
       status: 'error',
       message: 'offline',
     });
-    expect(result.documents.status).toBe('ready');
+    expect(result.documents.status).toBe('forbidden');
   });
-  it('keeps a forbidden file response distinct from missing files', async () => {
+  it('does not contact the removed file source even if it would fail', async () => {
     const deps = dependencies();
     deps.documents.mockRejectedValue({ status: 403 });
     expect((await loadWorkbenchHome(deps)).documents).toEqual({

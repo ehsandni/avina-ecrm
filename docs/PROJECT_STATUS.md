@@ -1,3 +1,7 @@
+## Workbench preview revision (PC-C, 2026-12-19)
+
+Renamed the first tab to نمای کلی, removed personal files navigation, overview count and recent-file list, and stopped its document fetch. The overview and request list use برای بررسی من and درخواست‌های من. Retired file URLs open the overview. Stored documents remain in the documents module. Nora guides and workflow coverage match the available navigation. Authenticated local browser verification passed on port 3277.
+
 ## Employee workbench local preview (WORKBENCH-UX-1219, PC-C, 2026-12-19)
 
 The eight-tab workspace starts with unread counts, incoming and outgoing requests, a selectable week, notifications, recent files and a feedback form. Requests, messages, calendar, files, performance, packages and account use responsive controls. Notebook, favorites, activity and the session-log shortcut are absent from this workspace. The separate profile and server-side logging remain intact. Nora retains guide IDs and directs users to available tabs.

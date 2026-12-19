@@ -55,17 +55,7 @@ export async function loadWorkbenchHome(
   const [notifications, documents, calendar, conversations] = await Promise.all(
     [
       resource(() => deps.notifications(50)),
-      identity.user.permissions.includes('documents.metadata.read')
-        ? resource(() =>
-            deps.documents({
-              personalView: 'OWNED',
-              page: 1,
-              pageSize: 10,
-              sortBy: 'updatedAt',
-              sortDirection: 'desc',
-            }),
-          )
-        : Promise.resolve({ status: 'forbidden' } as const),
+      Promise.resolve({ status: 'forbidden' } as const),
       resource(deps.calendar),
       resource(deps.conversations),
     ],

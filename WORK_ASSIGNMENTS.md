@@ -1,3 +1,7 @@
+## WORKBENCH-UX-REVISION-1219 / PC-C — LOCAL PREVIEW
+
+User requested local-only removal of personal files from the workbench, clearer overview and request filter labels. Reserve workbench presentation, home data selection, related labels/tests and generated Nora guide/workflow inventory. Continue the existing isolated branch. No shared backend, dependency or migration changes.
+
 ## WORKBENCH-UX-1219 / PC-C — LOCAL PREVIEW
 
 Employee workbench on codex/pc-c-workbench-ux-1219 from e341054c1. Scope includes Web workbench screens, home fetches, navigation, translations, tests and the matching Nora guide, index and workflow coverage. The user requested local review on port 3277. Activity and session recording, stored notes, documents and the standalone profile are unchanged. No migration, API contract or dependency change.

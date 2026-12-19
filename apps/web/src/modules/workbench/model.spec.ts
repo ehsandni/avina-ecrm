@@ -7,7 +7,7 @@ import {
 } from './model';
 describe('workbench navigation and presentation', () => {
   it('restores known tabs and falls back for unknown links', () => {
-    expect(normalizeWorkbenchTab('files')).toBe('files');
+    expect(normalizeWorkbenchTab('files')).toBe('today');
     expect(normalizeWorkbenchTab('daily-packages')).toBe('daily-packages');
     expect(normalizeWorkbenchTab('unknown')).toBe('today');
     expect(normalizeWorkbenchTab(null)).toBe('today');

@@ -8,7 +8,6 @@ import {
   CalendarDays,
   CheckCheck,
   ClipboardList,
-  Files,
   LayoutDashboard,
   MessageSquare,
   RefreshCw,
@@ -50,7 +49,6 @@ import {
   workbenchTabs,
   type WorkbenchHome,
 } from './model';
-import { WorkbenchFiles } from './workbench-files';
 import { WorkbenchCalendar } from './workbench-calendar';
 import { WorkbenchPerformance } from './workbench-performance';
 import { WorkbenchDailyPackages } from './workbench-daily-packages';
@@ -72,7 +70,6 @@ const tabIcons = {
   requests: ClipboardList,
   messages: MessageSquare,
   calendar: CalendarDays,
-  files: Files,
   performance: ChartNoAxesCombined,
   'daily-packages': PackageOpen,
   account: UserRound,
@@ -331,13 +328,6 @@ export function WorkbenchWorkspace() {
                   onRead={markRead}
                 />
               </WorkbenchToday>
-            </TabsContent>
-            <TabsContent value="files">
-              <WorkbenchFiles
-                key={home.user.id}
-                user={home.user}
-                onChange={() => void load()}
-              />
             </TabsContent>
             <TabsContent value="requests" className="space-y-4">
               <WorkbenchOwnRequests

@@ -6,8 +6,6 @@ import {
   ChevronLeft,
   ChevronDown,
   ClipboardList,
-  FileText,
-  FolderOpen,
   Inbox,
   MessageSquare,
   MessageSquareText,
@@ -119,14 +117,14 @@ function InboxPreview({
           aria-pressed={incoming}
           onClick={() => setIncoming(true)}
         >
-          دریافتی
+          برای بررسی من
         </button>
         <button
           type="button"
           aria-pressed={!incoming}
           onClick={() => setIncoming(false)}
         >
-          ارسالی
+          درخواست‌های من
         </button>
       </div>
       {error ? (
@@ -289,7 +287,7 @@ export function WorkbenchToday({
   onOpenCalendar,
   children,
 }: TodayProps) {
-  const { documents, conversations, notifications } = home;
+  const { conversations, notifications } = home;
   return (
     <div className={ui.today}>
       <div className={ui.overview}>
@@ -317,15 +315,6 @@ export function WorkbenchToday({
               : null
           }
           onClick={() => onSelect('messages')}
-        />
-        <OverviewItem
-          icon={FolderOpen}
-          tone="teal"
-          label="فایل‌های من"
-          count={
-            documents.status === 'ready' ? documents.data.meta.total : null
-          }
-          onClick={() => onSelect('files')}
         />
       </div>
       <div className={ui.columns}>
@@ -355,48 +344,6 @@ export function WorkbenchToday({
         </div>
         <div className={ui.stack}>
           <Agenda calendar={home.calendar} onOpen={onOpenCalendar} />
-          <section className={ui.panel} aria-labelledby="wb-files">
-            <div className={ui.panelHead}>
-              <h2 id="wb-files">
-                <FolderOpen aria-hidden="true" />
-                آخرین فایل‌های من
-              </h2>
-              <button type="button" onClick={() => onSelect('files')}>
-                همه فایل‌ها
-                <ChevronLeft className={ui.arrow} aria-hidden="true" />
-              </button>
-            </div>
-            {documents.status === 'ready' ? (
-              documents.data.data.length ? (
-                <ul className={ui.rows}>
-                  {documents.data.data.slice(0, 4).map((file) => (
-                    <li key={file.id}>
-                      <Link
-                        href={`/documents?document=${encodeURIComponent(file.id)}&returnTo=workbench-today`}
-                      >
-                        <FileText aria-hidden="true" />
-                        <span className={ui.rowText}>
-                          <strong dir="auto">{file.title}</strong>
-                          <small>
-                            <bdi>{file.archiveCode}</bdi>
-                          </small>
-                        </span>
-                        <ChevronLeft className={ui.arrow} aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>هنوز سندی متعلق به شما ثبت نشده است.</p>
-              )
-            ) : (
-              <p>
-                {documents.status === 'error'
-                  ? documents.message
-                  : 'دسترسی اسناد برای شما فعال نیست.'}
-              </p>
-            )}
-          </section>
           <details className={ui.feedback} id="workbench-feedback">
             <summary>
               <MessageSquareText aria-hidden="true" />

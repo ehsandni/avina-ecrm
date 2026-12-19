@@ -141,8 +141,8 @@ export function WorkbenchOwnRequests() {
         {(
           [
             ['all', 'همه درخواست‌ها'],
-            ['incoming', 'دریافتی'],
-            ['outgoing', 'ارسالی'],
+            ['incoming', 'برای بررسی من'],
+            ['outgoing', 'درخواست‌های من'],
           ] as const
         ).map(([value, label]) => (
           <Button

@@ -7965,5 +7965,8 @@
   "هنوز درخواستی نفرستاده‌اید": "You have not sent any requests yet.",
   "یک گفت‌وگو را باز کنید یا از مخاطبان، همکارتان را انتخاب کنید.": "Open a conversation or select a colleague from Contacts.",
   "واحد و گیرنده را انتخاب کنید. پس از ارسال، وضعیت را در درخواست‌های ارسالی ببینید.": "Select a unit and a recipient. After sending, track the request in Sent.",
-  "برای کدام بخش میزکار راهنما می‌خواهید؟ درخواست و مرخصی، پیام‌ها، تقویم، فایل‌ها، عملکرد، پکیج‌های روز یا حساب من؟": "Which workspace section do you need help with? Requests and leave, messages, calendar, files, performance, daily packages or your account?"
+  "برای کدام بخش میزکار راهنما می‌خواهید؟ درخواست و مرخصی، پیام‌ها، تقویم، فایل‌ها، عملکرد، پکیج‌های روز یا حساب من؟": "Which workspace section do you need help with? Requests and leave, messages, calendar, files, performance, daily packages or your account?",
+  "نمای کلی": "Overview",
+  "برای بررسی من": "For my review",
+  "درخواست‌های من": "My requests"
 }

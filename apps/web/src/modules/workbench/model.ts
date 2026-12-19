@@ -7,11 +7,10 @@ import type {
 } from '@nora/contracts';
 
 export const workbenchTabs = [
-  ['today', 'امروز'],
+  ['today', 'نمای کلی'],
   ['requests', 'درخواست‌ها'],
   ['messages', 'پیام‌ها'],
   ['calendar', 'تقویم'],
-  ['files', 'فایل‌ها'],
   ['performance', 'عملکرد'],
   ['daily-packages', 'پکیج‌های روز'],
   ['account', 'حساب من'],

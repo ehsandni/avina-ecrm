@@ -167,7 +167,6 @@ describe('vetted Workbench guidance', () => {
   });
   it.each([
     'calendar',
-    'files',
     'requests',
     'messages',
     'performance',
