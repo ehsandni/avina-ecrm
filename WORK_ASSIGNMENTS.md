@@ -14646,3 +14646,7 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### COMBINED-DBL-ORDER-1219 · PC-A
 
 - Scope: Sort registered hotel combinations by purchase DBL rate in pricing and poster output.
+
+### SALE-PRICED-TOUR-PERIODS-1219 · PC-A
+
+- Scope: Filter new sales contract departure choices by the published hotel sale catalog, with branch and permission checks.

@@ -842,3 +842,78 @@ it('saves one flight rate and the same room sale for different source IDs in one
   });
   expect(two.adultFlightSale.toString()).toBe('250');
 });
+
+it('lists only departures with a published hotel price available for contract sales', async () => {
+  const departure = (
+    id: string,
+    branchId = 'branch-a',
+    publicationStatus = 'PUBLISHED',
+  ) => ({
+    ...grid.tour,
+    id,
+    branchId,
+    outbound: { status: 'ACTIVE' },
+    package: { ...grid.tour.package, publicationStatus, hotelIds: [] },
+  });
+  const rows = [
+    departure('no-publication'),
+    departure('empty-catalog'),
+    departure('no-hotel'),
+    departure('no-price'),
+    departure('priced-combined'),
+    departure('priced-charter'),
+    departure('draft', 'branch-a', 'DRAFT'),
+    departure('outside-branch', 'branch-b'),
+  ];
+  const findMany = vi
+    .fn()
+    .mockResolvedValue(rows.slice(1, 6).map(({ id }) => ({ id })));
+  const pricingTourDepartures = vi.fn().mockResolvedValue({ data: rows });
+  const service = new PackageTourPricingService(
+    { client: { tourDeparture: { findMany } } } as never,
+    { pricingTourDepartures } as never,
+  );
+  const saleCatalog = vi
+    .spyOn(service, 'saleCatalog')
+    .mockImplementation(async (id) => ({
+      data: (id === 'empty-catalog'
+        ? []
+        : [
+            {
+              hotelId: id === 'no-hotel' ? '' : 'hotel',
+              prices:
+                id === 'no-price'
+                  ? []
+                  : [{ currencyCode: 'USD', amount: '150' }],
+            },
+          ]) as never,
+    }));
+  const seller = {
+    branchIds: ['branch-a'],
+    permissions: ['sales.contracts.create'],
+  } as never;
+  expect(
+    (await service.saleDepartures(seller)).data.map((tour) => tour.id),
+  ).toEqual(['priced-combined', 'priced-charter']);
+  expect(saleCatalog.mock.calls.map(([id]) => id)).toEqual([
+    'empty-catalog',
+    'no-hotel',
+    'no-price',
+    'priced-combined',
+    'priced-charter',
+  ]);
+  expect(findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        branchId: { in: ['branch-a'] },
+        id: { in: rows.slice(0, 6).map(({ id }) => id) },
+      }),
+    }),
+  );
+  await expect(
+    service.saleDepartures({
+      branchIds: ['branch-a'],
+      permissions: [],
+    } as never),
+  ).rejects.toThrow();
+});
