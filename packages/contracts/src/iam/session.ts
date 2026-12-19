@@ -56,6 +56,10 @@ export function readIamSessionV1(value: unknown) {
       // consumer only matches its known codes; the server enforces all grants.
       permissions: permissions as IamPermissionCode[],
       branches,
+      ...(typeof user.primaryBranchId === 'string' &&
+      branches.some((branch) => branch.id === user.primaryBranchId)
+        ? { primaryBranchId: user.primaryBranchId }
+        : {}),
       ...(roles === undefined ? {} : { roles }),
     },
   };

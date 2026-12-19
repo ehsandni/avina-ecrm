@@ -104,7 +104,7 @@ export function WorkbenchCalendar({
     query: '',
     status: 'open',
   });
-  const requestBranchId = branchId ?? availableBranchId;
+  const requestBranchId = branchId;
   const allEntries = [...entries, ...connectedEntries, ...localEntries];
   const filtered = filterCalendar(allEntries, filter);
   const visible = entriesInView(filtered, anchor, view);

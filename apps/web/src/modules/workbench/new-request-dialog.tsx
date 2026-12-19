@@ -4,11 +4,18 @@ import type { WorkbenchMissionV1 } from '@nora/contracts';
 import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
 import { LeaveFields, type LeaveUser } from '@/modules/hr/leave-fields';
 import { DatePicker } from '@/components/ui/date-picker';
-import { WorkbenchSelect } from './workbench-select';
 
 import { useEffect, useRef, useState } from 'react';
 import type { WorkbenchRequestOptionsV1 } from '@nora/contracts';
-import { ClipboardList, FileText, Flag, Send } from 'lucide-react';
+import {
+  ClipboardList,
+  Send,
+  Wallet,
+  BriefcaseBusiness,
+  CalendarDays,
+  Clock,
+  Ellipsis,
+} from 'lucide-react';
 import {
   Alert,
   Button,
@@ -19,17 +26,13 @@ import {
   Input,
   Textarea,
 } from '@/components/ui';
-import {
-  RequestRecipientFields,
-  requestRecipientSelection,
-} from './request-recipient-fields';
+import { requestRecipientSelection } from './request-recipient-fields';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 
 type NewRequestDialogProps = {
   open: boolean;
   onOpenChange: (value: boolean) => void;
   branchId?: string;
-  branches?: readonly { id: string; name: string }[];
   initialDate?: string;
   onCreated?: (request: { id: string; title: string }) => void;
 };
@@ -42,12 +45,10 @@ function NewRequestForm({
   open,
   onOpenChange,
   branchId: initialBranchId,
-  branches,
   onCreated,
   initialDate,
 }: NewRequestDialogProps) {
-  const [selectedBranchId, setSelectedBranchId] = useState<string>();
-  const branchId = selectedBranchId ?? initialBranchId;
+  const branchId = initialBranchId;
   const [mission, setMission] = useState<WorkbenchMissionV1 | null>(null);
   const [leave, setLeave] = useState<WorkbenchLeaveInputV1 | null>(null);
   const [correction, setCorrection] = useState<{
@@ -59,8 +60,6 @@ function NewRequestForm({
   const [requestKind, setRequestKind] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [manualUnit, setUnit] = useState('');
-  const [manualRecipient, setRecipient] = useState('');
   const [optionsVersion, setOptionsVersion] = useState(0);
   const [options, setOptions] = useState<{
     branchId: string;
@@ -77,12 +76,13 @@ function NewRequestForm({
   const optionsLoading = Boolean(open && branchId && !optionsMatch);
   const optionsError = optionsMatch ? options!.error : '';
   const { unitId: unit, recipientId: recipient } = requestRecipientSelection(
-    leave !== null || mission !== null,
+    true,
     optionsMatch,
-    mission ? options?.missionRoute : options?.leaveRoute,
-    { unitId: manualUnit, recipientId: manualRecipient },
+    mission ? options?.missionRoute : leave ? options?.leaveRoute : undefined,
+    { unitId: '', recipientId: '' },
   );
-  const [priority, setPriority] = useState('normal');
+  const priority = 'NORMAL';
+  const routePending = Boolean(requestKind && !leave && !mission);
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -118,8 +118,6 @@ function NewRequestForm({
             substituteUsers: data.substituteUsers,
             error: '',
           });
-          setUnit('');
-          setRecipient('');
         }
       })
       .catch((reason) => {
@@ -147,7 +145,7 @@ function NewRequestForm({
     >
       <DialogContent
         dir="rtl"
-        className="max-h-[90dvh] max-w-3xl overflow-y-auto p-0"
+        className="max-h-[90dvh] max-w-2xl overflow-y-auto p-0"
       >
         <div className="border-b bg-muted/60 p-4 pe-12 sm:p-6 sm:pe-14">
           <div className="flex items-start gap-3">
@@ -157,8 +155,7 @@ function NewRequestForm({
             <div className="space-y-1">
               <DialogTitle>درخواست جدید</DialogTitle>
               <DialogDescription>
-                واحد و گیرنده را انتخاب کنید. پس از ارسال، وضعیت را در
-                درخواست‌های ارسالی ببینید.
+                نوع درخواست را انتخاب و جزئیات را تکمیل کنید.
               </DialogDescription>
             </div>
           </div>
@@ -179,7 +176,7 @@ function NewRequestForm({
               .find((item) => item.id === unit)
               ?.users.find((item) => item.id === recipient);
             if (!member) {
-              setError('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
+              setError('مسیر ارجاع خودکار برای این درخواست در دسترس نیست.');
               return;
             }
             submitting.current = true;
@@ -202,8 +199,7 @@ ${body.trim()}`
                     : body.trim(),
                   organizationUnitId: unit,
                   executionOwnerUserId: recipient,
-                  priority: priority.toUpperCase() as
-                    'NORMAL' | 'HIGH' | 'URGENT',
+                  priority,
                 },
                 branchId,
                 key.current,
@@ -233,193 +229,174 @@ ${body.trim()}`
               });
           }}
         >
-          <label className="space-y-2 text-sm font-semibold">
-            <span className="flex items-center gap-2">
-              <FileText className="size-4 text-primary" aria-hidden="true" />
-              عنوان درخواست *
-            </span>
-            <Input
-              required
-              minLength={3}
-              disabled={pending || uploading}
-              maxLength={200}
-              placeholder="مثلاً: بررسی وضعیت پرونده ویزا"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <div className="sm:col-span-2 grid gap-5 sm:grid-cols-2">
-            {branches && branches.length > 1 ? (
-              <label className="space-y-2 text-sm font-semibold sm:col-span-2">
-                <span>شعبه</span>
-                <WorkbenchSelect
-                  label="شعبه"
-                  value={branchId ?? ''}
-                  disabled={pending || uploading}
-                  onValueChange={(id) => {
-                    setSelectedBranchId(id);
-                    setUnit('');
-                    setRecipient('');
-                    setCorrection(null);
-                    setLeave(
-                      (current) =>
-                        current && {
-                          ...current,
-                          substitute: undefined,
-                          substituteUserId: undefined,
-                          attachmentIds: undefined,
-                        },
-                    );
-                    setError('');
-                  }}
-                  options={branches.map((branch) => ({
-                    value: branch.id,
-                    label: branch.name,
-                  }))}
-                />
-              </label>
-            ) : null}
-            <RequestRecipientFields
-              units={units}
-              unitId={unit}
-              recipientId={recipient}
-              disabled={pending || optionsLoading || !!leave || !!mission}
-              onUnitChange={setUnit}
-              onRecipientChange={setRecipient}
-            />
-            {optionsLoading ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                در حال دریافت واحدها و کاربران…
-              </p>
-            ) : null}
-            {optionsError ? (
-              <div className="sm:col-span-2">
-                <Alert tone="error" title={optionsError} />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setOptionsVersion((value) => value + 1)}
-                >
-                  دریافت دوباره فهرست
-                </Button>
-              </div>
-            ) : null}
-            {!optionsLoading && !optionsError && !units.length ? (
-              <p className="sm:col-span-2 text-sm text-muted-foreground">
-                واحد سازمانی فعالی در این شعبه ثبت نشده است.
-              </p>
-            ) : null}
-          </div>
-          <label className="space-y-2 text-sm font-semibold sm:col-span-2">
-            <span className="flex items-center gap-2">
-              <ClipboardList
-                className="size-4 text-primary"
-                aria-hidden="true"
+          {(optionsLoading || optionsError) && (
+            <div className="sm:col-span-2 grid gap-2">
+              {optionsLoading ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  در حال دریافت واحدها و کاربران…
+                </p>
+              ) : null}
+              {optionsError ? (
+                <div className="sm:col-span-2">
+                  <Alert tone="error" title={optionsError} />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setOptionsVersion((value) => value + 1)}
+                  >
+                    دریافت دوباره فهرست
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          )}
+          <fieldset className="sm:col-span-2 grid gap-3">
+            <legend className="mb-2 text-sm font-semibold">
+              نوع درخواست *
+            </legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <Button
+                className="h-auto min-h-20 flex-col gap-2 whitespace-normal px-2 py-3"
+                type="button"
+                variant={requestKind === 'advance' ? 'primary' : 'outline'}
+                aria-pressed={requestKind === 'advance'}
+                disabled={pending || uploading}
+                onClick={() => {
+                  setRequestKind('advance');
+                  setLeave(null);
+                  setMission(null);
+                  setCorrection(null);
+                  setTitle('درخواست مساعده');
+                  setBody(
+                    'با سلام، درخواست پرداخت مساعده دارم.\nمبلغ درخواستی:\nتاریخ مورد نیاز:\nعلت درخواست:\nنحوه بازپرداخت:',
+                  );
+                }}
+              >
+                <Wallet className="size-5" aria-hidden="true" />
+                مساعده
+              </Button>
+              <Button
+                className="h-auto min-h-20 flex-col gap-2 whitespace-normal px-2 py-3"
+                type="button"
+                variant={requestKind === 'mission' ? 'primary' : 'outline'}
+                aria-pressed={requestKind === 'mission'}
+                disabled={pending || uploading}
+                onClick={() => {
+                  setMission(emptyMission());
+                  setLeave(null);
+                  setCorrection(null);
+                  setRequestKind('mission');
+                  setTitle('درخواست مأموریت');
+                  setBody(
+                    'با سلام، درخواست مأموریت مطابق زمان و مقصد درج‌شده را دارم.',
+                  );
+                }}
+              >
+                <BriefcaseBusiness className="size-5" aria-hidden="true" />
+                مأموریت
+              </Button>
+              <Button
+                className="h-auto min-h-20 flex-col gap-2 whitespace-normal px-2 py-3"
+                type="button"
+                variant={requestKind === 'leave' ? 'primary' : 'outline'}
+                aria-pressed={requestKind === 'leave'}
+                disabled={pending || uploading}
+                onClick={() => {
+                  setRequestKind('leave');
+                  setMission(null);
+                  setCorrection(null);
+                  setLeave({
+                    from: initialDate ?? '',
+                    to: initialDate ?? '',
+                    mode: 'روزانه',
+                    reason: '',
+                    leaveType: 'استحقاقی',
+                  });
+                  setTitle('درخواست مرخصی');
+                  setBody(
+                    'با سلام، درخواست مرخصی مطابق تاریخ و مدت درج‌شده را دارم.',
+                  );
+                }}
+              >
+                <CalendarDays className="size-5" aria-hidden="true" />
+                مرخصی
+              </Button>
+              <Button
+                className="h-auto min-h-20 flex-col gap-2 whitespace-normal px-2 py-3"
+                type="button"
+                variant={requestKind === 'correction' ? 'primary' : 'outline'}
+                aria-pressed={requestKind === 'correction'}
+                disabled={pending || uploading}
+                onClick={() => {
+                  setRequestKind('correction');
+                  setLeave(null);
+                  setMission(null);
+                  setCorrection({
+                    wrongDate: initialDate ?? '',
+                    wrongTime: '',
+                    actualDate: initialDate ?? '',
+                    actualTime: '',
+                  });
+                  setTitle('درخواست اصلاح تردد');
+                  setBody(
+                    'با سلام، لطفاً تردد ثبت‌شده را مطابق تاریخ و ساعت واقعی اصلاح کنید.',
+                  );
+                }}
+              >
+                <Clock className="size-5" aria-hidden="true" />
+                اصلاح تردد
+              </Button>
+              <Button
+                className="h-auto min-h-20 flex-col gap-2 whitespace-normal px-2 py-3"
+                type="button"
+                aria-pressed={requestKind === 'other'}
+                variant={requestKind === 'other' ? 'primary' : 'outline'}
+                disabled={pending || uploading}
+                onClick={() => {
+                  setRequestKind('other');
+                  setTitle('درخواست سایر');
+                  setBody('');
+                  setLeave(null);
+                  setMission(null);
+                  setCorrection(null);
+                }}
+              >
+                <Ellipsis className="size-5" aria-hidden="true" />
+                سایر
+              </Button>
+            </div>
+          </fieldset>
+          {requestKind && (
+            <div
+              className="sm:col-span-2 rounded-xl border bg-muted/40 p-3 text-sm"
+              role="status"
+            >
+              {routePending
+                ? 'مسیر ارجاع این نوع درخواست هنوز تعیین نشده است.'
+                : !branchId
+                  ? 'شعبه اصلی حساب هنوز تعیین نشده است.'
+                  : optionsLoading
+                    ? 'در حال بررسی مسیر ارجاع…'
+                    : recipient && unit
+                      ? 'گیرنده به‌صورت خودکار تعیین شده است.'
+                      : 'مسیر ارجاع خودکار برای این حساب در دسترس نیست.'}
+            </div>
+          )}
+          {requestKind && (
+            <label className="space-y-2 text-sm font-semibold sm:col-span-2">
+              <span>شرح درخواست *</span>
+              <Textarea
+                required
+                minLength={3}
+                disabled={pending || uploading}
+                rows={5}
+                maxLength={2000}
+                placeholder="جزئیات مورد نیاز، زمان‌بندی و اطلاعات لازم برای رسیدگی را بنویسید."
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
               />
-              شرح درخواست *
-              <span className="ms-auto flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant={requestKind === 'advance' ? 'primary' : 'outline'}
-                  aria-pressed={requestKind === 'advance'}
-                  disabled={pending || uploading}
-                  onClick={() => {
-                    setRequestKind('advance');
-                    setLeave(null);
-                    setMission(null);
-                    setCorrection(null);
-                    setTitle('درخواست مساعده');
-                    setBody(
-                      'با سلام، درخواست پرداخت مساعده دارم.\nمبلغ درخواستی:\nتاریخ مورد نیاز:\nعلت درخواست:\nنحوه بازپرداخت:',
-                    );
-                  }}
-                >
-                  مساعده
-                </Button>
-                <Button
-                  type="button"
-                  variant={requestKind === 'mission' ? 'primary' : 'outline'}
-                  aria-pressed={requestKind === 'mission'}
-                  disabled={pending || uploading}
-                  onClick={() => {
-                    setMission(emptyMission());
-                    setLeave(null);
-                    setCorrection(null);
-                    setRequestKind('mission');
-                    setTitle('درخواست مأموریت');
-                    setBody(
-                      'با سلام، درخواست مأموریت مطابق زمان و مقصد درج‌شده را دارم.',
-                    );
-                  }}
-                >
-                  مأموریت
-                </Button>
-                <Button
-                  type="button"
-                  variant={requestKind === 'leave' ? 'primary' : 'outline'}
-                  aria-pressed={requestKind === 'leave'}
-                  disabled={pending || uploading}
-                  onClick={() => {
-                    setRequestKind(leave ? '' : 'leave');
-                    setMission(null);
-                    setCorrection(null);
-                    setLeave(
-                      leave
-                        ? null
-                        : {
-                            from: initialDate ?? '',
-                            to: initialDate ?? '',
-                            mode: 'روزانه',
-                            reason: '',
-                            leaveType: 'استحقاقی',
-                          },
-                    );
-                    if (!leave) {
-                      setTitle('درخواست مرخصی');
-                      setBody(
-                        'با سلام، درخواست مرخصی مطابق تاریخ و مدت درج‌شده را دارم.',
-                      );
-                    }
-                  }}
-                >
-                  مرخصی
-                </Button>
-                <Button
-                  type="button"
-                  variant={requestKind === 'correction' ? 'primary' : 'outline'}
-                  aria-pressed={requestKind === 'correction'}
-                  disabled={pending || uploading}
-                  onClick={() => {
-                    setRequestKind('correction');
-                    setLeave(null);
-                    setMission(null);
-                    setCorrection({
-                      wrongDate: initialDate ?? '',
-                      wrongTime: '',
-                      actualDate: initialDate ?? '',
-                      actualTime: '',
-                    });
-                    setTitle('درخواست اصلاح تردد');
-                    setBody(
-                      'با سلام، لطفاً تردد ثبت‌شده را مطابق تاریخ و ساعت واقعی اصلاح کنید.',
-                    );
-                  }}
-                >
-                  اصلاح تردد
-                </Button>
-              </span>
-            </span>
-            <Textarea
-              required
-              minLength={3}
-              disabled={pending || uploading}
-              rows={5}
-              maxLength={2000}
-              placeholder="جزئیات مورد نیاز، زمان‌بندی و اطلاعات لازم برای رسیدگی را بنویسید."
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
-          </label>
+            </label>
+          )}
           {mission && (
             <MissionFields
               value={mission}
@@ -482,23 +459,6 @@ ${body.trim()}`
               onBusy={setUploading}
             />
           ) : null}
-          <label className="space-y-2 text-sm font-semibold">
-            <span className="flex items-center gap-2">
-              <Flag className="size-4 text-primary" aria-hidden="true" />
-              اولویت
-            </span>
-            <WorkbenchSelect
-              label="اولویت"
-              disabled={pending || uploading}
-              value={priority}
-              onValueChange={setPriority}
-              options={[
-                { value: 'normal', label: 'عادی' },
-                { value: 'high', label: 'بالا' },
-                { value: 'urgent', label: 'فوری' },
-              ]}
-            />
-          </label>
           {error ? (
             <div className="sm:col-span-2">
               <Alert tone="error" title={error} />
@@ -517,6 +477,8 @@ ${body.trim()}`
                   pending ||
                   uploading ||
                   optionsLoading ||
+                  !requestKind ||
+                  routePending ||
                   !branchId ||
                   !recipient ||
                   !unit

@@ -39,6 +39,7 @@ export interface MessagingParticipantV1 {
   displayName: string;
   username: string;
   role: MessagingMemberRoleV1;
+  lastReadAt?: string | null;
 }
 
 export interface MessagingMessageV1 {

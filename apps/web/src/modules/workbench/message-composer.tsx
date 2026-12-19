@@ -245,24 +245,17 @@ export function MessageComposer({
       setBusy(false);
     }
   }
-  function removeButton(conversation: MessagingConversationV1) {
-    return (
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={busy}
-        aria-label={
-          conversation.type === 'GROUP'
-            ? `خروج از گروه ${conversation.title}`
-            : `حذف گفتگو ${conversation.title}`
-        }
-        title={conversation.type === 'GROUP' ? 'خروج از گروه' : 'حذف گفتگو'}
-        onClick={() => void removeConversation(conversation)}
-      >
-        <Trash2 className="size-4" aria-hidden="true" />
-      </Button>
-    );
-  }
+  const [conversationMenu, setConversationMenu] = useState<{
+    conversation: MessagingConversationV1;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [removeTarget, setRemoveTarget] =
+    useState<MessagingConversationV1 | null>(null);
+  const [forwardSearch, setForwardSearch] = useState('');
+  const [forwardContacts, setForwardContacts] = useState<MessagingContactV1[]>(
+    [],
+  );
   async function manageMember(memberId: string, action: 'REMOVE' | 'PROMOTE') {
     if (!active || !canEditGroup || busy) return;
     setBusy(true);
@@ -316,6 +309,25 @@ export function MessageComposer({
   const [groupMembers, setGroupMembers] = useState<MessagingContactV1[]>([]);
   const [groupError, setGroupError] = useState('');
   const [forwarding, setForwarding] = useState<MessagingMessageV1 | null>(null);
+  useEffect(() => {
+    if (!forwarding) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void messagingApi
+        .contacts(forwardSearch)
+        .then((response) => {
+          if (active) setForwardContacts(response.data);
+        })
+        .catch(() => {
+          if (active) setForwardContacts([]);
+        });
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [forwarding, forwardSearch]);
+
   const [attachments, setAttachments] = useState<File[]>([]);
   const input = useRef<HTMLTextAreaElement>(null);
   const selection = useRef({ start: 0, end: 0 });
@@ -710,11 +722,20 @@ export function MessageComposer({
     }
   }
 
-  async function forwardMessage(destinationId: string) {
+  async function forwardMessage(destination: string | MessagingContactV1) {
     if (!forwarding || busy) return;
     setBusy(true);
     setError('');
     try {
+      const destinationId =
+        typeof destination === 'string'
+          ? destination
+          : (
+              await messagingApi.createDirect({
+                recipientId: destination.id,
+                clientRequestId: messagingRequestId('direct'),
+              })
+            ).data.id;
       const response = await messagingApi.forward(destinationId, {
         sourceMessageId: forwarding.id,
         clientRequestId: messagingRequestId('forward'),
@@ -722,6 +743,7 @@ export function MessageComposer({
       if (destinationId === activeId)
         setMessages((current) => [...current, response.data]);
       setForwarding(null);
+      setForwardSearch('');
       await reloadConversations(destinationId);
       setActiveId(destinationId);
     } catch (reason) {
@@ -1040,6 +1062,28 @@ export function MessageComposer({
                     variant={activeId === conversation.id ? 'primary' : 'ghost'}
                     className={chat.conversation}
                     onClick={() => setActiveId(conversation.id)}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      setConversationMenu({
+                        conversation,
+                        x: event.clientX,
+                        y: event.clientY,
+                      });
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === 'ContextMenu' ||
+                        (event.shiftKey && event.key === 'F10')
+                      ) {
+                        event.preventDefault();
+                        const box = event.currentTarget.getBoundingClientRect();
+                        setConversationMenu({
+                          conversation,
+                          x: box.right,
+                          y: box.top,
+                        });
+                      }
+                    }}
                     disabled={busy}
                   >
                     <span className={chat.avatar}>
@@ -1063,7 +1107,6 @@ export function MessageComposer({
                       </span>
                     ) : null}
                   </Button>
-                  {removeButton(conversation)}
                 </div>
               ))}
               {!loading && !visibleConversations.length && (
@@ -1232,7 +1275,13 @@ export function MessageComposer({
                         </div>
                       )}
                       <div
-                        className={`flex w-fit min-w-0 max-w-[85%] shrink-0 items-end gap-2 sm:max-w-[75%] ${mine ? 'self-start' : 'self-end'}`}
+                        className={`flex w-full min-w-0 shrink-0 items-end gap-2 ${mine ? 'justify-start' : 'justify-end'}`}
+                        onDoubleClick={(event) => {
+                          if (
+                            !(event.target as HTMLElement).closest('button,a')
+                          )
+                            replyTo(message);
+                        }}
                       >
                         <MessageAvatar message={message} />
                         <article
@@ -1282,7 +1331,7 @@ export function MessageComposer({
                           onPointerUp={clearTouchTimer}
                           onPointerCancel={clearTouchTimer}
                           onPointerMove={clearTouchTimer}
-                          className={`relative box-border w-fit min-w-0 max-w-full overflow-hidden rounded-xl px-3 py-2 text-sm shadow-sm ${mine ? 'self-start bg-primary text-primary-foreground' : 'self-end bg-surface text-foreground border border-border'}`}
+                          className={`relative box-border w-fit min-w-0 max-w-[80%] sm:max-w-[75%] overflow-hidden rounded-xl px-3 py-2 text-sm shadow-sm ${mine ? 'self-start bg-primary text-primary-foreground' : 'self-end bg-surface text-foreground border border-border'}`}
                         >
                           <strong className={chat.senderName}>
                             <VerbatimText value={message.sender.displayName} />
@@ -1300,7 +1349,7 @@ export function MessageComposer({
                             </blockquote>
                           )}
                           {message.forwardedFrom && (
-                            <p className="mt-1 border-s-2 border-current/30 ps-2 text-xs opacity-80">
+                            <p className={chat.forwardedBanner}>
                               فوروارد از{' '}
                               <VerbatimText
                                 value={message.forwardedFrom.senderDisplayName}
@@ -1937,28 +1986,155 @@ export function MessageComposer({
       <Dialog
         open={Boolean(forwarding)}
         onOpenChange={(open) => {
-          if (!open) setForwarding(null);
+          if (!open) {
+            setForwarding(null);
+            setForwardSearch('');
+          }
         }}
       >
         <DialogContent dir="rtl" className="max-w-lg">
           <DialogTitle>فوروارد پیام</DialogTitle>
-          <DialogDescription>
-            گفت‌وگوی مقصد را انتخاب کنید. متن پیام از نسخه ثبت‌شده روی سرور کپی
-            می‌شود.
-          </DialogDescription>
-          <div className="mt-4 grid max-h-80 gap-2 overflow-y-auto">
-            {conversations.map((conversation) => (
-              <Button
-                key={conversation.id}
-                variant="outline"
-                className="h-auto justify-start p-3"
-                disabled={busy}
-                onClick={() => void forwardMessage(conversation.id)}
+          <DialogDescription>گفت‌وگوی مقصد را انتخاب کنید.</DialogDescription>
+          <div className={chat.forwardPreview}>
+            <span className="text-xs text-muted-foreground">
+              پیام انتخاب‌شده
+            </span>
+            <p className="line-clamp-2 whitespace-pre-wrap">
+              <VerbatimText value={forwarding?.body ?? ''} />
+            </p>
+          </div>
+          <Input
+            aria-label="جست‌وجوی گفت‌وگوی مقصد"
+            placeholder="جست‌وجوی گفت‌وگو…"
+            value={forwardSearch}
+            onChange={(event) => setForwardSearch(event.target.value)}
+          />
+          {error && <Alert tone="error" title={error} />}
+          <div className="mt-2 grid max-h-80 gap-1 overflow-y-auto">
+            {conversations
+              .filter((conversation) =>
+                matchesConversationSearch(
+                  [
+                    conversation.title,
+                    ...conversation.participants.map(
+                      (person) => person.displayName,
+                    ),
+                  ],
+                  forwardSearch,
+                ),
+              )
+              .map((conversation) => (
+                <Button
+                  key={conversation.id}
+                  variant="ghost"
+                  className={chat.forwardRow}
+                  disabled={busy}
+                  onClick={() => void forwardMessage(conversation.id)}
+                >
+                  <span className={chat.avatar}>
+                    {conversation.title.slice(0, 1)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <VerbatimText value={conversation.title} />
+                  </span>
+                </Button>
+              ))}
+            {forwardContacts
+              .filter(
+                (contact) =>
+                  !conversations.some(
+                    (conversation) =>
+                      conversation.type === 'DIRECT' &&
+                      conversation.participants.some(
+                        (person) => person.id === contact.id,
+                      ),
+                  ),
+              )
+              .map((contact) => (
+                <Button
+                  key={contact.id}
+                  variant="ghost"
+                  className={chat.forwardRow}
+                  disabled={busy}
+                  onClick={() => void forwardMessage(contact)}
+                >
+                  <span className={chat.avatar}>
+                    {initials(contact.displayName)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <VerbatimText value={contact.displayName} />
+                  </span>
+                </Button>
+              ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+      {conversationMenu && (
+        <Menu.Root
+          open
+          modal={false}
+          onOpenChange={(open) => {
+            if (!open) setConversationMenu(null);
+          }}
+          dir="rtl"
+        >
+          <Menu.Trigger asChild>
+            <button
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              className="pointer-events-none fixed size-px opacity-0"
+              style={{ left: conversationMenu.x, top: conversationMenu.y }}
+            />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content className={chat.popup} collisionPadding={12}>
+              <Menu.Item
+                onSelect={() => setRemoveTarget(conversationMenu.conversation)}
               >
-                <Forward className="size-4" aria-hidden="true" />
-                <VerbatimText value={conversation.title} />
-              </Button>
-            ))}
+                <Trash2 className="text-destructive" />{' '}
+                {conversationMenu.conversation.type === 'GROUP'
+                  ? 'خروج از گروه'
+                  : 'حذف گفتگو'}
+              </Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+      )}
+      <Dialog
+        open={!!removeTarget}
+        onOpenChange={(open) => {
+          if (!open) setRemoveTarget(null);
+        }}
+      >
+        <DialogContent dir="rtl" className="max-w-sm">
+          <DialogTitle>
+            {removeTarget?.type === 'GROUP' ? 'خروج از گروه' : 'حذف گفتگو'}
+          </DialogTitle>
+          <DialogDescription>
+            آیا می‌خواهید{' '}
+            {removeTarget?.type === 'GROUP'
+              ? 'از گروه خارج شوید؟'
+              : 'این گفت‌وگو را حذف کنید؟'}
+          </DialogDescription>
+          <p className="font-semibold">
+            <VerbatimText value={removeTarget?.title ?? ''} />
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setRemoveTarget(null)}>
+              انصراف
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                if (removeTarget) {
+                  void removeConversation(removeTarget);
+                  setRemoveTarget(null);
+                }
+              }}
+            >
+              {removeTarget?.type === 'GROUP' ? 'خروج از گروه' : 'حذف گفتگو'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -1975,6 +2151,11 @@ export function MessageComposer({
           disabled={busy || reactionPending}
           onClose={() => setMessageMenu(null)}
           onReply={replyTo}
+          onForward={(message) => {
+            setMessageMenu(null);
+            setForwardSearch('');
+            setForwarding(message);
+          }}
           onReact={(message, emoji) => void reactTo(message, emoji)}
         />
       )}

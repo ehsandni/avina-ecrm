@@ -8052,5 +8052,21 @@
   "نام هر دو هتل، قیمت و ارز را کامل کنید.": "Enter both hotel names, the price and the currency.",
   "نمونهٔ قابل ویرایش جهان باستان": "Editable Jahan Bastan example",
   "هتل اول": "First hotel",
-  "هتل دوم": "Second hotel"
+  "هتل دوم": "Second hotel",
+  "جست‌وجوی گفت‌وگوی مقصد": "Search destination chats",
+  "پیام انتخاب‌شده": "Selected message",
+  "گفت‌وگوی مقصد را انتخاب کنید.": "Choose the destination chat.",
+  "آیا می‌خواهید": "Would you like to",
+  "از گروه خارج شوید؟": "Leave the group?",
+  "این گفت‌وگو را حذف کنید؟": "Delete this conversation?",
+  "خوانده‌شده توسط": "Read by",
+  "نوع درخواست *": "Request type *",
+  "نوع درخواست را انتخاب و جزئیات را تکمیل کنید.": "Choose the request type and complete the details.",
+  "مسیر ارجاع این نوع درخواست هنوز تعیین نشده است.": "Routing for this request type has not been configured.",
+  "مسیر ارجاع خودکار برای این حساب در دسترس نیست.": "Automatic routing is unavailable for this account.",
+  "گیرنده به‌صورت خودکار تعیین شده است.": "The recipient is assigned automatically.",
+  "در حال بررسی مسیر ارجاع…": "Checking request routing…",
+  "شعبه اصلی حساب هنوز تعیین نشده است.": "The primary branch has not been configured.",
+  "درخواست سایر": "Other request",
+  "مسیر ارجاع خودکار برای این درخواست در دسترس نیست.": "Automatic routing is unavailable for this request."
 }
