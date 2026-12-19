@@ -1,3 +1,7 @@
+## PASSENGER-AGE-LIST / PC-A
+
+Reservation passenger lists show contract child age bands with a travel-date fallback. No pricing changes.
+
 ## BANNER-DIRECT-1219 / PC-A
 
 Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.

@@ -24,7 +24,11 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import Joi from 'joi';
-import type { AuthenticatedActor, CustomerDetail } from '@nora/contracts';
+import {
+  hotelAgeOn,
+  type AuthenticatedActor,
+  type CustomerDetail,
+} from '@nora/contracts';
 import { AuthGuard } from '../iam/auth.guard';
 import { PermissionGuard } from '../iam/permission.guard';
 import { RequirePermissions } from '../iam/iam.decorators';
@@ -169,6 +173,10 @@ export class ReservationPassengerFilesService {
     const canReadSensitive = actor.permissions.includes(
       'customers.sensitive.read',
     );
+    const travelDate =
+      intake.snapshot.hotelSelection?.checkInDate ||
+      intake.snapshot.ticketSelections?.find((t) => t.direction === 'OUTBOUND')
+        ?.departureAt;
     const data = [];
     const policyNumbers = await this.insurance?.issuedNumbers(
       intake.snapshot.contractId,
@@ -190,8 +198,26 @@ export class ReservationPassengerFilesService {
         (item) => item.customerId === customerId,
       );
       const corrected = corrections?.get(customerId);
-      data.push(
-        nameView(
+      const birth = corrected ? corrected.birthDate : customer.birthDate;
+      const age =
+        assignment?.ageCategory === 'CHD' &&
+        !assignment.childAgeBand &&
+        birth &&
+        travelDate
+          ? hotelAgeOn(birth, travelDate)
+          : null;
+      const childAgeBand =
+        assignment?.ageCategory === 'CHD'
+          ? (assignment.childAgeBand ??
+            (age === null || age < 2 || age >= 12
+              ? null
+              : age < 6
+                ? 'AGE_2_6'
+                : 'AGE_6_12'))
+          : null;
+      data.push({
+        ...(childAgeBand ? { childAgeBand } : {}),
+        ...nameView(
           corrected
             ? {
                 ...customer,
@@ -203,7 +229,7 @@ export class ReservationPassengerFilesService {
           assignment?.ageCategory,
           canReadSensitive,
         ),
-      );
+      });
     }
     return {
       data: data.map((row) => ({
