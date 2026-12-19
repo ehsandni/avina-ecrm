@@ -166,7 +166,7 @@ export function DocumentCasePicker({
           </div>
           <div
             aria-busy={loading || undefined}
-            className="max-h-64 overflow-y-auto p-2"
+            className="max-h-80 overflow-y-auto p-2"
             id={listboxId}
             role="listbox"
           >

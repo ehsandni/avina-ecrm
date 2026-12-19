@@ -99,7 +99,7 @@ export function DetailPicker({
         <div
           data-detail-options
           id={id + '-list'}
-          className={`absolute z-40 mt-1 max-h-80 overflow-auto rounded-md border bg-background p-2 shadow-lg ${wide ? (wide === 'start' ? 'start-0 w-[min(54rem,85vw)]' : 'end-0 w-[min(54rem,85vw)]') : 'start-0 w-full'}`}
+          className={`absolute z-40 mt-1 max-h-60 overflow-auto rounded-md border bg-background p-2 shadow-lg ${wide ? (wide === 'start' ? 'start-0 w-[min(54rem,85vw)]' : 'end-0 w-[min(54rem,85vw)]') : 'start-0 w-full'}`}
         >
           <Input
             autoFocus
