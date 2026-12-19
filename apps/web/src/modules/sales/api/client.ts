@@ -18,6 +18,7 @@ import type {
   MasterDataRecord,
   MasterDataResource,
   PackagePublishedSaleV1,
+  TourDepartureV1,
   SalesContractCreateRequest,
   SalesContractAmendmentV1,
   SalesContractPartyCorrectionV1,
@@ -288,6 +289,10 @@ export const salesApi = {
   receivables: (query: SalesReceivablesQuery = {}) =>
     request<SalesReceivables>(
       `/receivables?${new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined && value !== '')).toString()}`,
+    ),
+  pricedTourDepartures: () =>
+    request<{ version: 1; data: TourDepartureV1[] }>(
+      '/pricing/tour-drafts/sale-departures',
     ),
   publishedPackageSales: (tourDepartureId: string) =>
     request<{ data: PackagePublishedSaleV1[] }>(

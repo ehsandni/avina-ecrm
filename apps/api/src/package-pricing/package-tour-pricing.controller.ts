@@ -184,6 +184,13 @@ export class PackageTourPricingController {
     return this.drafts.websitePublicationCandidates(req.actor);
   }
 
+  @Get('sale-departures')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('sales.contracts.create')
+  saleDepartures(@Req() req: AuthenticatedRequest) {
+    return this.drafts.saleDepartures(req.actor);
+  }
+
   @Get('sale-catalog')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('sales.contracts.create')

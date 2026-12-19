@@ -11779,3 +11779,5 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 - COMBINED-HOTEL-SELECTION-1219: Registered combined hotel pricing now lists hotel groups with selection and partial-selection status. New drafts retain all default rates.
 
 - COMBINED-DBL-ORDER-1219: Registered combinations use ascending per-person double purchase price with purchase exchange rates for the selection list, sales editor and poster ordering.
+
+- SALE-PRICED-TOUR-PERIODS-1219: New contracts list only active tour periods with actual published hotel rates, including combined and charter Excel pricing.

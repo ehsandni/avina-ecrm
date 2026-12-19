@@ -436,6 +436,67 @@ export class PackageTourPricingService {
     return { data: [...ids] };
   }
 
+  /** Sales contract selection requires an actual published hotel tariff for the departure. */
+  async saleDepartures(actor: AuthenticatedActor) {
+    if (!actor.permissions.includes('sales.contracts.create'))
+      throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
+    const { data: tours } = await this.pricing.pricingTourDepartures(actor);
+    const eligible = tours.filter(
+      (tour) =>
+        actor.branchIds.includes(tour.branchId) &&
+        tour.package.publicationStatus !== 'DRAFT' &&
+        tour.isActive !== false &&
+        tour.isDeleted !== true &&
+        tour.outbound.status === 'ACTIVE' &&
+        (!tour.returning || tour.returning.status === 'ACTIVE'),
+    );
+    if (!eligible.length) return { version: 1 as const, data: [] };
+    const candidates = await this.database.client.tourDeparture.findMany({
+      where: {
+        id: { in: eligible.map((tour) => tour.id) },
+        branchId: { in: [...actor.branchIds] },
+        isActive: true,
+        isDeleted: false,
+        OR: [
+          { pricingDrafts: { some: { publications: { some: {} } } } },
+          { excelPriceVersions: { some: {} } },
+        ],
+      },
+      select: { id: true },
+    });
+    const candidateIds = new Set(candidates.map((tour) => tour.id));
+    const priced = eligible.filter((tour) => candidateIds.has(tour.id));
+    const result: typeof eligible = [];
+    // Limit expensive catalog reads, including shared and imported charter rates.
+    for (let offset = 0; offset < priced.length; offset += 8) {
+      const confirmed = await Promise.all(
+        priced.slice(offset, offset + 8).map(async (tour) => {
+          try {
+            const { data } = await this.saleCatalog(
+              tour.id,
+              actor,
+              tour.branchId,
+            );
+            return data.some((rate) => rate.hotelId && rate.prices.length)
+              ? tour
+              : null;
+          } catch (error) {
+            if (
+              error instanceof NotFoundException ||
+              error instanceof BadRequestException ||
+              error instanceof ConflictException ||
+              error instanceof UnprocessableEntityException
+            )
+              return null;
+            throw error;
+          }
+        }),
+      );
+      result.push(...confirmed.filter((tour) => tour !== null));
+    }
+    return { version: 1 as const, data: result };
+  }
+
   /** Resolve only the saved quote for an already authorized document. */
   async documentPassengerFares(
     input: SalesContractCreateRequest,

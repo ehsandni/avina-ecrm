@@ -75,8 +75,11 @@ export function SalesTourPicker({
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    void toursApi
-      .departures()
+    void (
+      state.legacyContract
+        ? toursApi.departures()
+        : salesApi.pricedTourDepartures()
+    )
       .then(({ data }) => {
         if (alive) {
           setRows(data);
@@ -99,7 +102,14 @@ export function SalesTourPicker({
     return () => {
       alive = false;
     };
-  }, [open, refreshRevision]);
+  }, [open, refreshRevision, state.legacyContract]);
+  const refreshOnOpen = (next: boolean) => {
+    if (next && !loading) {
+      setLoading(true);
+      setError('');
+      setOpen(true);
+    }
+  };
   const departures = salesTourOptions(
     rows,
     state.passengerComposition.adults + state.passengerComposition.children,
@@ -248,13 +258,7 @@ export function SalesTourPicker({
         options={loading || error ? [] : packages}
         loading={loading}
         disabled={busy}
-        onOpenChange={(next) => {
-          if (next && !rows.length) {
-            setLoading(true);
-            setError('');
-            setOpen(true);
-          }
-        }}
+        onOpenChange={refreshOnOpen}
         onValueChange={(id) => {
           setPackageId(id);
           if (state.tour && state.tour.package.id !== id)
@@ -278,6 +282,7 @@ export function SalesTourPicker({
         loading={loading}
         error={error || undefined}
         disabled={busy || !selectedPackageId}
+        onOpenChange={refreshOnOpen}
         onValueChange={(id) => {
           const tour = rows.find((row) => row.id === id);
           if (
