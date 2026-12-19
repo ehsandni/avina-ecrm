@@ -14,7 +14,7 @@
   }
   .app-header .mode-tabs {
     display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
     width: 100%;
     margin: 0;
     gap: 3px;
@@ -29,10 +29,10 @@
     font-size: 13px;
     overflow-wrap: anywhere;
   }
-  :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace) .controls {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace, #stickerWorkspace) .controls {
     min-width: 0;
   }
-  :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace)
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace, #stickerWorkspace)
     .controls
     :is(
       select,
@@ -48,12 +48,12 @@
     max-width: 100%;
     font-size: 16px;
   }
-  :is(#packageWorkspace, #bannerWorkspace) .editor-nav {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace) .editor-nav {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
     padding: 4px 0 6px;
   }
-  :is(#packageWorkspace, #bannerWorkspace) .editor-nav button {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace) .editor-nav button {
     min-height: 44px;
     padding: 4px 1px;
     font-size: 13px;
@@ -110,29 +110,29 @@
     border-color: #9dc6ef;
     background: #e3f0ff;
   }
-  :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace) {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace, #stickerWorkspace) {
     grid-template-columns: minmax(0, 1fr);
   }
   [data-editor-view='preview']
-    :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace)
+    :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace, #stickerWorkspace)
     > .controls {
     display: none;
   }
   [data-editor-view='edit']
-    :is(#packageWorkspace, #bannerWorkspace, #stickerWorkspace)
+    :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace, #stickerWorkspace)
     > :is(.preview-area, .sticker-preview) {
     height: 0;
     padding-block: 0;
     overflow: hidden;
     visibility: hidden;
   }
-  :is(#packageWorkspace, #bannerWorkspace) .controls {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace) .controls {
     padding: 4px 8px 16px;
   }
-  :is(#packageWorkspace, #bannerWorkspace) .editor-nav {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace) .editor-nav {
     position: static;
   }
-  :is(#packageWorkspace, #bannerWorkspace) .editor-group {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace) .editor-group {
     scroll-margin-top: 122px;
     min-width: 0;
   }
@@ -152,7 +152,7 @@
   .app-header {
     position: static;
   }
-  :is(#packageWorkspace, #bannerWorkspace) .controls {
+  :is(#packageWorkspace, #comboWorkspace, #bannerWorkspace) .controls {
     top: 0;
     max-height: 100dvh;
   }
