@@ -2542,7 +2542,6 @@ export function SalesContractForm() {
               {state.passengers
                 .filter(
                   (p) =>
-                    state.serviceKinds.includes('INSURANCE') &&
                     !peopleDirty &&
                     passengerOverSixty(p.birthDate, salesTravelDate(state)),
                 )
@@ -2555,32 +2554,6 @@ export function SalesContractForm() {
                       {person.displayName}: سن مسافر در شروع سفر بالای ۶۰ سال
                       است؛ هزینه بیمه ممکن است بیشتر باشد.
                     </p>
-                    {state.serviceKinds.includes('INSURANCE') ? (
-                      <FormField label="هزینه اضافه بیمه همین مسافر (تومان)">
-                        <Input
-                          inputMode="numeric"
-                          value={
-                            state.insuranceExtraToman?.[person.customerId] ?? ''
-                          }
-                          onChange={(event) => {
-                            if (/^\d{0,15}$/.test(event.target.value))
-                              patchState({
-                                insuranceExtraToman: {
-                                  ...state.insuranceExtraToman,
-                                  [person.customerId]: event.target.value,
-                                },
-                              });
-                          }}
-                        />
-                        <p className="text-xs">
-                          این مبلغ یک بار به جمع مسافر و قرارداد اضافه می‌شود.
-                        </p>
-                      </FormField>
-                    ) : (
-                      <p className="text-sm">
-                        در صورت انتخاب بیمه، فیلد هزینه اضافه فعال می‌شود.
-                      </p>
-                    )}
                   </section>
                 ))}
 
@@ -2621,6 +2594,44 @@ export function SalesContractForm() {
                 />
               </div>
               <div className="grid content-start gap-3">
+                {state.passengers
+                  .filter(
+                    (p) =>
+                      state.serviceKinds.includes('INSURANCE') &&
+                      passengerOverSixty(p.birthDate, salesTravelDate(state)),
+                  )
+                  .map((person) => (
+                    <section
+                      key={person.customerId}
+                      className="my-3 rounded-lg border border-amber-500 p-3"
+                    >
+                      <p className="font-semibold">{person.displayName}</p>
+                      <p className="text-sm">
+                        هزینه اضافه بیمه را پس از استعلام از رزرواسیون وارد
+                        کنید.
+                      </p>
+                      <FormField label="هزینه اضافه بیمه همین مسافر (تومان)">
+                        <Input
+                          inputMode="numeric"
+                          value={
+                            state.insuranceExtraToman?.[person.customerId] ?? ''
+                          }
+                          onChange={(event) => {
+                            if (/^\d{0,15}$/.test(event.target.value))
+                              patchState({
+                                insuranceExtraToman: {
+                                  ...state.insuranceExtraToman,
+                                  [person.customerId]: event.target.value,
+                                },
+                              });
+                          }}
+                        />
+                        <p className="text-xs">
+                          این مبلغ یک بار به جمع مسافر و قرارداد اضافه می‌شود.
+                        </p>
+                      </FormField>
+                    </section>
+                  ))}
                 {state.legacyContract ? (
                   <LegacyContractPrices
                     state={state}

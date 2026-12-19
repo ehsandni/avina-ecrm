@@ -11887,3 +11887,7 @@ Owner selected design 2: compact purchase dashboard, responsive service sidebar,
 ## Combination banner / 2026-12-19 / PC-A
 
 Added a lazy-loaded Jahan Bastan story editor with the supplied Kuala Lumpur + Singapore artwork, 1–10 editable hotel pairs, pair selection from sale data, photo uploads, and one 1080 × 1920 PNG or portrait PDF. No schema or dependency changes. Verified all ten sizes in headless Chrome, 320/390 px layouts, file export and pair selection. No deployment.
+
+## Senior insurance surcharge / PC-A
+
+Sales passenger stage displays a non-blocking over-sixty notice; the contract pricing stage receives the reservation-quoted surcharge for each insured senior and includes it in the existing passenger and contract totals. 52 focused tests pass including the enabled navigation regression with no quote. No schema or dependency changes.
