@@ -1,3 +1,7 @@
+## DROPDOWN-VISIBLE-OPTIONS-1219 / PC-A
+
+Reserve shared searchable selection list viewport and focused tests, existing reference and report dropdown result rendering, and own status notes. Keep the current control designs, existing request limits, searches and submitted values. User authorizes develop merge. No API, dependency or migration changes.
+
 ## CONTRACT-RELEASE-1217 / PC-C — ACTIVE
 
 Owner authorizes push, PR2247, CI repair, merge and final develop deployment. Reserve generated Nora workflow/atlas inventory refresh for reviewed contract changes and the existing develop voucher-label change, plus own release notes, additive missing Finance English labels, the saved-room output fixture numbering assertion and Sales reference-refresh locale mock exposed by full CI. Preserve concurrent server overlays via existing three-way release tooling. No new dependency or migration authored.

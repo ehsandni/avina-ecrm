@@ -1,3 +1,7 @@
+## Scrollable dropdown options (PC-A, 2026-12-19)
+
+Shared CRM selection popovers show up to six measured rows at once and allow scrolling through all supplied options, with existing search, keyboard navigation, styling and server query limits. Custom reference and report selectors also retain the available results.
+
 ## Contract route and currency summary preview (PC-C, 2026-12-17)
 
 Centered outbound/return arrows between the city names. The read-only contract summary now shows each amount with its currency symbol, thousands grouping and plus separators on one line when space permits. Decimal strings are preserved. Verified the existing Malaysia demo at desktop 1610x901 and mobile 390x844 with 1,000,000 IRR plus 690.00 USD. Five focused summary tests, scoped lint, Web typecheck and production build pass. Local preview remains on port 3277; no release.

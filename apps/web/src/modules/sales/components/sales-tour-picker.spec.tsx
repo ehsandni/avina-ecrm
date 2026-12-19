@@ -58,16 +58,16 @@ describe('contract tour suggestions', () => {
       }),
     ).toEqual([]);
   });
-  it('offers five active suggestions and finds middle text beyond initial suggestions', () => {
+  it('offers all active suggestions and finds middle text beyond the visible rows', () => {
     const options = salesTourOptions(
       Array.from({ length: 12 }, (_, i) => tour(String(i))),
       2,
     );
-    expect(searchOptions(options, '')).toHaveLength(5);
+    expect(searchOptions(options, '')).toHaveLength(12);
     expect(searchOptions(options, 'نتالیا 11').map((o) => o.value)).toEqual([
       '11',
     ]);
-    expect(searchOptions(options, 'ir To')).toHaveLength(5);
+    expect(searchOptions(options, 'ir To')).toHaveLength(12);
   });
   it('excludes paused outward or return flights and disables insufficient capacity', () => {
     const back = {

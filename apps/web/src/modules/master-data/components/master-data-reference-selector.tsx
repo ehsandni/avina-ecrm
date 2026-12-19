@@ -437,7 +437,7 @@ export function MasterDataReferenceSelector({
               />
             ) : (
               <div className="grid gap-1">
-                {options.slice(0, 6).map((record) => {
+                {options.map((record) => {
                   const optionValue = mapReferenceOption(config, record);
                   const optionSelected = config.multiple
                     ? selectedValues.includes(optionValue)

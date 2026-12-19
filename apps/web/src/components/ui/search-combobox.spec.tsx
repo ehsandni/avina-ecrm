@@ -1,4 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import type * as ReactModule from 'react';
+const opened = vi.hoisted(() => ({ current: false }));
+vi.mock('react', async (original) => {
+  const react = await original<typeof ReactModule>();
+  return {
+    ...react,
+    useState: (initial: unknown) =>
+      react.useState(opened.current && initial === false ? true : initial),
+  };
+});
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   SearchCombobox,
@@ -19,16 +29,39 @@ const options = Array.from({ length: 20 }, (_, i) => ({
   searchText: 'هتل ' + i + ' Hotel ' + i,
 }));
 describe('shared inline searchable selection', () => {
-  it('shows five initial options and searches the entire list before limiting results', () => {
-    expect(searchOptions(options, '')).toHaveLength(5);
+  it('keeps all supplied options and searches the entire list', () => {
+    expect(searchOptions(options, '')).toEqual(options);
     expect(searchOptions(options, 'Hotel 19').map((o) => o.value)).toEqual([
       '19',
     ]);
-    expect(searchOptions(options, 'هتل')).toHaveLength(5);
+    expect(searchOptions(options, 'هتل')).toEqual(options);
     expect(searchOptions(options, 'Hotel 15').map((o) => o.value)).toEqual([
       '15',
     ]);
   });
+  it.each([false, true])(
+    'renders all loaded choices in the scrollable menu (remote=%s)',
+    (remote) => {
+      opened.current = true;
+      try {
+        const html = renderToStaticMarkup(
+          <SearchCombobox
+            value=""
+            options={options}
+            optionLimit={5}
+            remote={remote}
+            onValueChange={() => {}}
+          />,
+        );
+        expect(html.match(/role="option"/g)).toHaveLength(options.length);
+        expect(html).toContain('هتل 19');
+        expect(html).toContain('max-h-56');
+        expect(html).toContain('overflow-y-auto');
+      } finally {
+        opened.current = false;
+      }
+    },
+  );
   it('keeps the suggestion panel below the field at any viewport position', () => {
     expect(dropdownBelowPosition(200, 800)).toEqual({
       top: 204,
