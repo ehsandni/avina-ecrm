@@ -11905,3 +11905,7 @@ Workbench local follow-up: HR employee membership now supplies recipients and jo
 ## Senior insurance surcharge / PC-A
 
 Sales passenger stage displays a non-blocking over-sixty notice; the contract pricing stage receives the reservation-quoted surcharge for each insured senior and includes it in the existing passenger and contract totals. 52 focused tests pass including the enabled navigation regression with no quote. No schema or dependency changes.
+
+## Insurance cancellation and reissue / PC-A
+
+Added scoped, versioned cancellation and replacement issuance for contract and standalone policies. Real cancellation records require external insurer confirmation; sandbox cancellation is local only. Existing adapter issues sandbox replacements using fresh correlation and rejects retired provider receipts. Prior number, amount, reason and confirmation remain in revisions and old policy numbers remain searchable. Focused API/Web tests passed; the PostgreSQL gate covers the complete standalone lifecycle. No schema or dependency changes.

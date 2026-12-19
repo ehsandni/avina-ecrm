@@ -52,7 +52,12 @@ type InsuranceHistory = {
   version: number;
   action: string;
   createdAt: string;
-  snapshot?: { previousError?: string | null };
+  snapshot?: {
+    previousError?: string | null;
+    policyNumber?: string | null;
+    reason?: string;
+    confirmationReference?: string;
+  };
 };
 export function InsurancePolicies({
   branches,
@@ -83,6 +88,9 @@ export function InsurancePolicies({
     }, 3000);
     return () => window.clearInterval(timer);
   }, [loading, pending]);
+  const [cancellation, setCancellation] = useState<InsurancePolicyRowV1 | null>(
+    null,
+  );
   const [adding, setAdding] = useState(false);
   const [standalone, setStandalone] = useState<{
     policy?: InsurancePolicyRowV1;
@@ -435,6 +443,7 @@ export function InsurancePolicies({
                           ? 'در حال پردازش'
                           : insuranceStatusLabels[row.status]}
                       </span>
+                      {row.sandbox && <small>آزمایشی</small>}
                       {row.lastError && <small>{row.lastError}</small>}
                     </td>
                     <td>
@@ -480,6 +489,26 @@ export function InsurancePolicies({
                           <FilePenLine size={15} />
                           اصلاح
                         </Button>
+                        {result.canManage && row.status === 'ISSUED' && (
+                          <Button
+                            variant="outline"
+                            onClick={() => setCancellation(row)}
+                          >
+                            ابطال بیمه
+                          </Button>
+                        )}
+                        {result.canManage && row.status === 'CANCELLED' && (
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              row.standalone
+                                ? setStandalone({ policy: row })
+                                : setTarget(row)
+                            }
+                          >
+                            صدور مجدد
+                          </Button>
+                        )}
                         <InsurancePolicyPdfLink policy={row} />
                         <Button
                           variant="outline"
@@ -640,6 +669,30 @@ export function InsurancePolicies({
         </DialogContent>
       </Dialog>
       <Dialog
+        open={cancellation !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancellation(null);
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>ابطال بیمه</DialogTitle>
+          <DialogDescription>{cancellation?.policyNumber}</DialogDescription>
+          {cancellation && (
+            <InsuranceCancellation
+              key={cancellation.id}
+              policy={cancellation}
+              saved={() => {
+                setCancellation(null);
+                setQuery((current) => ({ ...current, status: 'ALL' }));
+                setFilter((current) => ({ ...current, status: 'ALL' }));
+                setRevision((value) => value + 1);
+                window.dispatchEvent(new Event('reservation-workflow-changed'));
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog
         open={history !== null}
         onOpenChange={(open) => {
           if (!open) setHistory(null);
@@ -659,11 +712,22 @@ export function InsurancePolicies({
                     ? 'تأیید صدور بیمه‌گر'
                     : h.action === 'STANDALONE_CREATED'
                       ? 'ثبت درخواست مستقل'
-                      : h.action}{' '}
+                      : h.action === 'CANCELLED'
+                        ? 'ابطال بیمه'
+                        : h.action === 'REISSUE_REQUESTED'
+                          ? 'درخواست صدور مجدد'
+                          : h.action}{' '}
                 ·{' '}
                 <span dir="ltr">
                   {h.createdAt.slice(0, 16).replace('T', ' ')}
                 </span>
+                {h.snapshot?.policyNumber && (
+                  <p dir="ltr">{h.snapshot.policyNumber}</p>
+                )}
+                {h.snapshot?.reason && <p>{h.snapshot.reason}</p>}
+                {h.snapshot?.confirmationReference && (
+                  <p>{h.snapshot.confirmationReference}</p>
+                )}
                 {h.snapshot?.previousError && (
                   <p className={styles.error}>{h.snapshot.previousError}</p>
                 )}
@@ -673,6 +737,85 @@ export function InsurancePolicies({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export function InsuranceCancellation({
+  policy,
+  saved,
+}: {
+  policy: InsurancePolicyRowV1;
+  saved: () => void;
+}) {
+  const [reason, setReason] = useState('');
+  const [confirmationReference, setConfirmationReference] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const ready = Boolean(
+    reason.trim() && (policy.sandbox || confirmationReference.trim()),
+  );
+  return (
+    <form
+      className={styles.stack}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!ready || busy) return;
+        setBusy(true);
+        setError('');
+        try {
+          await insuranceRequest('policies/' + policy.id + '/cancel', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              expectedVersion: policy.version,
+              reason: reason.trim(),
+              confirmationReference: confirmationReference.trim(),
+            }),
+          });
+          saved();
+        } catch (e) {
+          setError(e instanceof Error ? e.message : 'ابطال بیمه انجام نشد.');
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <p>
+        {policy.sandbox
+          ? 'ابطال این بیمه آزمایشی فقط در سامانه داخلی ثبت می‌شود.'
+          : 'ابتدا ابطال را از بیمه‌گر تأیید بگیرید؛ این فرم تأیید ابطال را ثبت می‌کند.'}
+      </p>
+      <label>
+        علت ابطال
+        <Textarea
+          required
+          maxLength={500}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          disabled={busy}
+        />
+      </label>
+      {!policy.sandbox && (
+        <label>
+          شماره تأیید ابطال از بیمه‌گر
+          <Input
+            required
+            maxLength={200}
+            value={confirmationReference}
+            onChange={(e) => setConfirmationReference(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+      )}
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+      <Button type="submit" disabled={!ready || busy}>
+        تأیید ابطال
+      </Button>
+    </form>
   );
 }
 
@@ -704,6 +847,7 @@ export function InsuranceDraft({
     durationDays: target.durationDays ?? 7,
     notes: previous?.notes ?? '',
     expectedVersion: previous?.version ?? 0,
+    ...(previous?.status === 'CANCELLED' ? { reissue: true } : {}),
     ...(initialPassenger ? { passenger: initialPassenger } : {}),
   });
   const [catalog, setCatalog] = useState<InsuranceProviderCatalog | null>(null);
@@ -801,6 +945,9 @@ export function InsuranceDraft({
         </p>
       )}
       <InsuranceInputGuide />
+      {previous?.status === 'CANCELLED' && (
+        <p role="status">صدور مجدد از اتصال آزمایشی بیمه انجام می‌شود.</p>
+      )}
       {previous &&
         (personLoading ? (
           <p>در حال دریافت اطلاعات بیمه‌شده…</p>
@@ -907,9 +1054,11 @@ export function InsuranceDraft({
           !draft.planCode
         }
       >
-        {previous?.automatic
-          ? 'ذخیره اصلاحات و تلاش مجدد صدور'
-          : 'ذخیره پیش‌نویس'}
+        {previous?.status === 'CANCELLED'
+          ? 'ذخیره و صدور مجدد آزمایشی'
+          : previous?.automatic
+            ? 'ذخیره اصلاحات و تلاش مجدد صدور'
+            : 'ذخیره پیش‌نویس'}
       </Button>
     </form>
   );

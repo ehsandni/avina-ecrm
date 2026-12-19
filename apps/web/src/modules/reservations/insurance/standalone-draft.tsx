@@ -74,7 +74,10 @@ export function StandaloneInsuranceDraft({
     )
       .then((r) => {
         if (active) {
-          setDraft(r.data);
+          setDraft({
+            ...r.data,
+            ...(policy?.status === 'CANCELLED' ? { reissue: true } : {}),
+          });
           setReady(true);
         }
       })
@@ -85,7 +88,7 @@ export function StandaloneInsuranceDraft({
     return () => {
       active = false;
     };
-  }, [policyId]);
+  }, [policyId, policy?.status]);
   useEffect(() => {
     let active = true;
     if (!draft.branchId) return;
@@ -177,6 +180,9 @@ export function StandaloneInsuranceDraft({
       }}
     >
       <p>اطلاعات متقاضی و سفر را وارد کنید؛ قرارداد فروش لازم نیست.</p>
+      {policy?.status === 'CANCELLED' && (
+        <p role="status">صدور مجدد از اتصال آزمایشی بیمه انجام می‌شود.</p>
+      )}
       {error && (
         <p role="alert" className={styles.error}>
           {error}
@@ -313,7 +319,11 @@ export function StandaloneInsuranceDraft({
         />
       </label>
       <Button type="submit" disabled={!canSave}>
-        {policy ? 'ذخیره اصلاحات و تلاش مجدد صدور' : 'ثبت درخواست و صدور بیمه'}
+        {policy?.status === 'CANCELLED'
+          ? 'ذخیره و صدور مجدد آزمایشی'
+          : policy
+            ? 'ذخیره اصلاحات و تلاش مجدد صدور'
+            : 'ثبت درخواست و صدور بیمه'}
       </Button>
     </form>
   );
