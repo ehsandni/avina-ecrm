@@ -1,3 +1,19 @@
+## RESERVATION-SUMMARY-DIVIDER-1219 / PC-A
+
+Reserve supplier form summary styling, matching preview and PDF markup, focused rendering test and own status notes. Add a navy/teal visual divider before the detail sections. User authorizes develop merge.
+
+## RESERVATION-MONEY-1219 / PC-A
+
+Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.
+
+## DROPDOWN-VISIBLE-OPTIONS-1219 / PC-A
+
+Reserve shared searchable selection list viewport and focused tests, existing reference and report dropdown result rendering, and own status notes. Keep the current control designs, existing request limits, searches and submitted values. User authorizes develop merge. No API, dependency or migration changes.
+
+## VISA-PROFIT-1219 / PC-A
+
+Sales profit and list regression tests. Visa applicant counts are informational and covered by the hotel rate. No new purchase or changes to contract output.
+
 ## CONTRACT-RELEASE-1217 / PC-C — ACTIVE
 
 Owner authorizes push, PR2247, CI repair, merge and final develop deployment. Reserve generated Nora workflow/atlas inventory refresh for reviewed contract changes and the existing develop voucher-label change, plus own release notes, additive missing Finance English labels, the saved-room output fixture numbering assertion and Sales reference-refresh locale mock exposed by full CI. Preserve concurrent server overlays via existing three-way release tooling. No new dependency or migration authored.
@@ -14663,3 +14679,18 @@ User explicitly authorizes PC-C across ERP modules. Branch codex/pc-c-remove-tou
 Validation: affected ESLint and 42 existing Sales form/tour/summary tests pass. Prior banner assertions now assert its absence. No operational change applied.
 
 Full Web typecheck cannot pass in this local checkout because the existing API voucher-settings import cannot resolve @nora/contracts and tesseract.js is not installed. No diagnostics concern the changed form or test. Full build is pending dependency-complete CI. Draft PR #2253.
+## COMBINED-CHILD-SHARE-1219 / PC-A
+
+Reserve registered combined hotel pricing UI and its tests for optional child-with-bed percentage of the corresponding per-person double sale, with bulk adjustments. User requests develop merge. No migration, dependency or API change.
+
+## INBOX-POST-1219 / PC-D
+
+Completed codex/pc-d-inbox-post-1219 per owner, including translations and generated workflow and atlas metadata. Finance (PC-A), Accounting (PC-B), Sales and Reservations integration. Scope inbox event journal actions and review-based unpaid purchase capture, fiscal setup guidance, tests and docs. Additive API from Accounting to Finance Web only. Preserve historical records and manual controls. No dependency or migration lock.
+
+## PURCHASE-WORKSPACE-DESIGN-1219 / PC-A
+
+Reserve travel purchase hub and ticket purchase workspace presentation, shared layout for registered prices, scoped tests and status notes. Owner selects design 2 and requests develop merge. Preserve purchase APIs, filters and pricing logic.
+
+## INSURANCE-PREPAID-COST-1219 / PC-A
+
+Reserve Reservations insurance cost projection from issued provider policy records, stop manual insurance purchase creation and omit such purchases from the Finance supplier payment inbox, actual profit provider precedence, purchase completion and related UI/tests. Preserve historical payment records. User authorizes develop merge. Additive response only; no migration or dependency.

@@ -7,14 +7,21 @@ import {
 
 /** Persisted registration, independent of supplier forms or full service coverage. */
 export function reservationPurchaseRegistered(
-  request: Pick<ReservationIntakeV1, 'hotelPurchases' | 'servicePurchases'> & {
+  request: Pick<
+    ReservationIntakeV1,
+    'hotelPurchases' | 'servicePurchases' | 'insurancePurchaseCosts'
+  > & {
     workflow?: unknown;
   },
 ) {
   const state = request.workflow as TravelWorkflowStateV1 | null | undefined;
   return (
     state?.supplierStatus !== 'CANCELLED' &&
-    Boolean(request.hotelPurchases?.length || request.servicePurchases?.length)
+    Boolean(
+      request.hotelPurchases?.length ||
+      request.servicePurchases?.length ||
+      request.insurancePurchaseCosts?.some((cost) => cost.complete),
+    )
   );
 }
 
@@ -69,7 +76,8 @@ export function reservationPurchasesComplete(
   for (const service of services) {
     if (
       service.kind === 'HOTEL' ||
-      service.kind === 'INSURANCE' ||
+      (service.kind === 'INSURANCE' &&
+        service.metadata?.insuranceAgeSurcharge !== true) ||
       (service.kind === 'TRANSFER' && !stays.length)
     )
       required.add(service.clientKey);
@@ -92,6 +100,8 @@ export function reservationPurchasesComplete(
       ...(p.coveredServiceClientKeys ?? []),
     ]),
   );
+  for (const cost of request.insurancePurchaseCosts ?? [])
+    if (cost.complete) covered.add(cost.serviceClientKey);
   // Historical single-hotel records cannot cover later hotel stays.
   const hotelKeys = [...required].filter(
     (key) =>

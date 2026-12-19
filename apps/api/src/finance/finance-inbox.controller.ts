@@ -120,6 +120,16 @@ export class FinanceInboxController {
     return this.inbox.salesReceiptRecords(request.actor, { fromUtc, untilUtc });
   }
 
+  @Post('inbox/purchase-reviews/:type/:id/payable')
+  @RequirePermissions('finance.read', 'finance.journal.create')
+  preparePurchase(
+    @Param('type') type: 'SERVICE' | 'TICKET',
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.inbox.preparePurchase(type, id, req.actor);
+  }
+
   @Post('inbox/purchase-reviews/:type/:id/decision')
   @RequirePermissions('finance.read')
   purchaseReview(

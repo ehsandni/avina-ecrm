@@ -17,10 +17,14 @@ export interface AccountingFinancialEventV1 {
   occurredAt: string;
   createdAt: string;
   lastError: string | null;
+  dailyPosting?: boolean;
+  voided?: boolean;
+  recordId?: string;
   journal: {
     id: string;
     bookId: string;
     status: string;
+    number?: number | null;
     version?: number;
   } | null;
 }

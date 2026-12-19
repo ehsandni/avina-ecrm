@@ -112,6 +112,11 @@ export function contractProfit(
       .map((selection) => selection.serviceClientKey),
   );
   for (const purchase of intake?.servicePurchases ?? []) {
+    if (
+      purchase.serviceKind === 'INSURANCE' &&
+      insurance?.get(purchase.serviceClientKey)?.issued.length
+    )
+      continue;
     const keys = purchase.coveredServiceClientKeys?.length
       ? [...purchase.coveredServiceClientKeys]
       : [purchase.serviceClientKey];
@@ -235,6 +240,8 @@ export function contractProfit(
   for (const [key, complete] of flightCoverage) if (complete) covered.add(key);
   const missingServiceKeys = services
     .filter((s) => {
+      // Visa records the applicant count. Its cost is included in the hotel rate.
+      if (s.kind === 'VISA') return false;
       const includedAdditionalService =
         s.kind === 'OTHER' &&
         (['CITY_TOUR', 'TOUR_GUIDE'].includes(

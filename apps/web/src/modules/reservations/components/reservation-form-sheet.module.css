@@ -98,6 +98,11 @@
   padding: 10px 0;
   min-height: 59px;
 }
+.reservationMeta {
+  background: #f7fafc;
+  border-bottom: 2px solid #15999e;
+  margin-bottom: 7px;
+}
 .meta > div {
   text-align: center;
   padding: 4px 7px;

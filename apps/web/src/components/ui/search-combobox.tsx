@@ -5,6 +5,7 @@ import {
   useState,
   useEffect,
   useLayoutEffect,
+  useMemo,
   type ReactNode,
   type CSSProperties,
 } from 'react';
@@ -25,7 +26,7 @@ export type SearchOption = {
   searchText?: string;
   disabled?: boolean;
 };
-const VISIBLE_OPTION_LIMIT = 5;
+const VISIBLE_OPTION_COUNT = 6;
 export function optionText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(optionText).join(' ');
@@ -45,7 +46,7 @@ export function normalizeOptionSearch(text: string) {
 export function searchOptions(
   options: readonly SearchOption[],
   query: string,
-  limit = VISIBLE_OPTION_LIMIT,
+  limit = Number.POSITIVE_INFINITY,
   language: DisplayLanguage = 'fa',
 ) {
   const key = normalizeOptionSearch(query);
@@ -82,9 +83,9 @@ export function SearchCombobox({
   describedBy,
   style,
   dataAttributes,
-  optionLimit = VISIBLE_OPTION_LIMIT,
   minDropdownWidth,
 }: {
+  /** @deprecated All supplied options are scrollable; the viewport is limited to six rows. */
   optionLimit?: number;
   minDropdownWidth?: number | undefined;
   id?: string | undefined;
@@ -119,9 +120,13 @@ export function SearchCombobox({
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(''),
     [active, setActive] = useState(0);
-  const matches = remote
-    ? options.slice(0, VISIBLE_OPTION_LIMIT)
-    : searchOptions(options, query, optionLimit, language);
+  const matches = useMemo(
+    () =>
+      remote
+        ? options
+        : searchOptions(options, query, Number.POSITIVE_INFINITY, language),
+    [remote, options, query, language],
+  );
   const selected = options.find((o) => o.value === value);
   const display = t(
     language === 'en' && selected?.englishLabel?.trim()
@@ -176,9 +181,24 @@ export function SearchCombobox({
         width: placement.width + 'px',
         transform: placement.upward ? 'translateY(-100%)' : 'none',
         top: placement.top + 'px',
-        maxHeight: Math.min(placement.maxHeight, 330) + 'px',
         overflowY: 'auto',
       });
+      const sixthOption = panel.querySelector<HTMLElement>(
+        `[role="listbox"] > [role="option"]:nth-child(${VISIBLE_OPTION_COUNT})`,
+      );
+      // Measure the actual rows, including wrapped labels and panel padding.
+      const panelStyle = getComputedStyle(panel);
+      const optionHeight = sixthOption
+        ? sixthOption.getBoundingClientRect().bottom -
+          panel.getBoundingClientRect().top +
+          panel.scrollTop +
+          parseFloat(panelStyle.paddingBottom) +
+          parseFloat(panelStyle.borderBottomWidth)
+        : panel.scrollHeight +
+          parseFloat(panelStyle.borderBottomWidth) +
+          parseFloat(panelStyle.borderTopWidth);
+      panel.style.maxHeight =
+        Math.min(placement.maxHeight, Math.ceil(optionHeight)) + 'px';
     };
     if (
       window.innerWidth >= 1024 &&
@@ -195,7 +215,7 @@ export function SearchCombobox({
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', position, true);
     };
-  }, [open, matches.length, loading, error, minDropdownWidth]);
+  }, [open, matches, loading, error, minDropdownWidth]);
   useLayoutEffect(() => {
     if (!open || !menu.current) return;
     const panel = menu.current;
@@ -316,7 +336,7 @@ export function SearchCombobox({
           ref={menu}
           data-erp-picker
           popover="manual"
-          className="absolute top-full z-50 mt-1 max-h-80 w-full overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl"
+          className="absolute top-full z-50 mt-1 max-h-56 w-full overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl"
         >
           <div role="listbox" id={id + '-list'} aria-label={label}>
             {loading ? (

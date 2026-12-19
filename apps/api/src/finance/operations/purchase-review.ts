@@ -13,6 +13,10 @@ import type {
   FinanceSourceDecisionV1,
 } from '@nora/contracts';
 import { Prisma, type DatabaseClient } from '@nora/database';
+import {
+  ensurePurchasePayable,
+  isNewAccountingSource,
+} from '../accounting/financial-event.public';
 import { captureReviewedPosting } from '../accounting/daily-posting-source';
 import { servicePurchaseReviewSource } from '../../reservations/bank-obligation.public';
 import {
@@ -61,6 +65,8 @@ async function sourceFacts(
       throw new NotFoundException();
     return {
       branchId: row.intake.branchId,
+      assignedBook: true,
+      partyId: row.supplierBrokerId ?? row.supplierOrganizationId ?? id,
       creator: row.actorUserId,
       title: row.serviceTitleSnapshot,
       party: row.supplierNameSnapshot,
@@ -87,6 +93,8 @@ async function sourceFacts(
   });
   return {
     branchId: cost.branchId,
+    assignedBook: !!cost.bookId,
+    partyId: cost.requestId,
     creator: cost.actorUserId,
     title: cost.request.title,
     party: cost.request.supplierDisplaySnapshot,
@@ -220,7 +228,7 @@ export async function decidePurchase(
         },
       },
     });
-    if (input.action === 'APPROVE')
+    if (input.action === 'APPROVE') {
       await captureReviewedPosting(
         tx,
         {
@@ -245,6 +253,13 @@ export async function decidePurchase(
         },
         id,
       );
+      // Older designations can authorize review without owning a ledger. Never guess a book.
+      if (
+        facts.assignedBook &&
+        (await isNewAccountingSource(tx, facts.sourceDate))
+      )
+        await capturePayable(tx, type, id, actor.userId, facts);
+    }
     return {
       id: input.operationId,
       requestId: request.id,
@@ -495,5 +510,81 @@ export async function purchaseReviewRows(
         purchaseReview: { ...item.purchaseReview!, decisions },
       },
     ];
+  });
+}
+
+function capturePayable(
+  tx: Prisma.TransactionClient,
+  type: SourceType,
+  id: string,
+  actorId: string,
+  facts: Awaited<ReturnType<typeof sourceFacts>>,
+) {
+  return ensurePurchasePayable(tx, {
+    ...(type === 'SERVICE'
+      ? {
+          source: 'RESERVATIONS' as const,
+          kind: 'RESERVATION_PAYABLE' as const,
+          requestId: id,
+        }
+      : {
+          source: 'TICKET' as const,
+          kind: 'TICKET_PAYABLE' as const,
+          requestId: facts.reference,
+        }),
+    recordId: id,
+    branchId: facts.branchId,
+    actorId,
+    occurredAt: facts.sourceDate,
+    amount: facts.amount.toString(),
+    currency: facts.currency,
+    partyId: facts.partyId,
+  });
+}
+
+/** Explicit recovery of an approved source. Never manufacture a payment on a read. */
+export async function prepareApprovedPurchase(
+  db: DatabaseClient,
+  type: SourceType,
+  id: string,
+  actor: AuthenticatedActor,
+) {
+  if (type !== 'TICKET' && type !== 'SERVICE') throw new BadRequestException();
+  const scope = currentFinanceFiscalRequest();
+  if (
+    !actor.permissions.includes('finance.journal.create') ||
+    !actor.permissions.includes('finance.read') ||
+    !scope?.period ||
+    !scope.bookId ||
+    scope.actorId !== actor.userId ||
+    scope.isAggregate
+  )
+    throw new ForbiddenException();
+  const periodId = scope.period.id;
+  return db.$transaction(async (tx) => {
+    const facts = await sourceFacts(tx, type, id, actor);
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'bank-obligation:' + id},0))::text`;
+    const review = await tx.financeOperationalRequest.findUnique({
+      where:
+        type === 'SERVICE' ? { servicePurchaseId: id } : { ticketCostId: id },
+    });
+    if (
+      !review ||
+      !facts.assignedBook ||
+      review.kind !== 'PURCHASE_REVIEW' ||
+      review.status !== 'APPROVED' ||
+      review.branchId !== facts.branchId ||
+      review.fiscalPeriodId !== periodId ||
+      review.sourceVersion !== facts.version ||
+      facts.superseded ||
+      !review.amount.eq(facts.amount) ||
+      review.currencyCode !== facts.currency ||
+      !(await isNewAccountingSource(tx, facts.sourceDate))
+    )
+      throw new ConflictException(
+        'تأیید معتبر نسخه جاری خرید در این دوره لازم است.',
+      );
+    await assertFinanceFiscalWrite(tx, facts.sourceDate);
+    return { id: await capturePayable(tx, type, id, actor.userId, facts) };
   });
 }

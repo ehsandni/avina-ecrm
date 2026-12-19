@@ -1,3 +1,27 @@
+## INBOX-POST-1219 / PC-D / 2026-12-19
+
+Finance request details and overview now expose scoped sales, receipt, purchase and payment events with journal status and manual draft actions. Drafting uses the existing accounting editor, book and fiscal context, approval workflow and source checks. Shared ticket capacity is labelled separately from contract amounts.
+
+Approval of an eligible current ticket or service purchase captures its payable without a transfer. First settlement reuses that payable. An explicit action can prepare a previously approved eligible purchase. Unassigned, superseded or pre-cutover sources require reconciliation. No historical backfill, schema migration or automatic posting rule is introduced.
+
+Local verification covers a posted unpaid purchase without a rule, partial settlement and replay, issuer separation, financial event queries, web components and translations. The API and web must ship together.
+
+## Reservation form summary divider (PC-A, 2026-12-19)
+
+A teal lower rule and compact white gap distinguish contract metadata from the reservation detail sections in preview and PDF.
+
+## RESERVATION-MONEY-1219 / PC-A
+
+Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.
+
+## Scrollable dropdown options (PC-A, 2026-12-19)
+
+Shared CRM selection popovers show up to six measured rows at once and allow scrolling through all supplied options, with existing search, keyboard navigation, styling and server query limits. Custom reference and report selectors also retain the available results.
+
+## VISA-PROFIT-1219 / PC-A
+
+Sales profit and list regression tests. Visa applicant counts are informational and covered by the hotel rate. No new purchase or changes to contract output.
+
 ## Contract route and currency summary preview (PC-C, 2026-12-17)
 
 Centered outbound/return arrows between the city names. The read-only contract summary now shows each amount with its currency symbol, thousands grouping and plus separators on one line when space permits. Decimal strings are preserved. Verified the existing Malaysia demo at desktop 1610x901 and mobile 390x844 with 1,000,000 IRR plus 690.00 USD. Five focused summary tests, scoped lint, Web typecheck and production build pass. Local preview remains on port 3277; no release.
@@ -11790,3 +11814,10 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 Removed the repeated selected-tour banner, hotel-name badges inside it and its remove-tour action from the new Sales contract form at user request. Existing tour selection, hotel editor, published pricing and service summary are retained. Updated affected rendering tests; 42 focused tests and scoped ESLint pass. No schema or runtime changes. Branch codex/pc-c-remove-tour-banner-1219.
 
 Full Web typecheck cannot pass in this local checkout because the existing API voucher-settings import cannot resolve @nora/contracts and tesseract.js is not installed. No diagnostics concern the changed form or test. Full build is pending dependency-complete CI. Draft PR #2253.
+## Combined hotel child share (PC-A, 2026-12-19)
+
+Registered combined hotel prices now support the same optional child-with-bed percentage of the matching adult double sale, followed by percent or fixed adjustments. The stored prices are per person for the whole stay, so the double rate is not halved. Blank share preserves current-child adjustments. 18 focused tests and scoped lint pass. No API, schema or dependency changes.
+
+## Purchase workspace design and prepaid insurance (PC-A, 2026-12-19)
+
+Owner selected design 2: compact purchase dashboard, responsive service sidebar, shared flight purchase and registered-price navigation, compact filters and tables with retained monetary details, original editing and export actions. Insurance costs display the issued provider response by service and currency, reject manual cost/payment creation, and omit separate insurance payables from the supplier payment inbox while retaining existing records. Incomplete or sandbox issuance does not register a real cost. Focused Web and API tests pass; PostgreSQL gate now executes the isolated purchase-selection regression. No schema or dependency changes.

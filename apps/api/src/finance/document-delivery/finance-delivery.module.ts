@@ -16,6 +16,7 @@ import type { CustomerFinancialReleaseFacts } from './financial-release.public';
 import { financialDate } from '../accounting/accounting.financial-events';
 import {
   recordFinancialEvent,
+  ensurePurchasePayable,
   isNewAccountingSource,
 } from '../accounting/financial-event.public';
 import { isOptionalOperationReason } from '@nora/contracts';
@@ -369,6 +370,10 @@ export class FinanceDeliveryService {
           );
         }
       }
+      if (paid && purchase.serviceKind === 'INSURANCE')
+        throw new BadRequestException(
+          'پرداخت از اعتبار حساب بیمه انجام می‌شود.',
+        );
       let account: {
         id: string;
         title: string;
@@ -496,7 +501,7 @@ export class FinanceDeliveryService {
         transferAt &&
         (await isNewAccountingSource(tx, purchase.createdAt))
       )
-        await recordFinancialEvent(tx, {
+        await ensurePurchasePayable(tx, {
           source: 'RESERVATIONS',
           recordId: purchaseId,
           requestId: purchaseId,

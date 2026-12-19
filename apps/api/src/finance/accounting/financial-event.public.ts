@@ -1,3 +1,4 @@
+import { requireSourceBook } from './event-book';
 import { captureEventPosting } from './daily-posting-source';
 import { isReceiptAllocation } from './receipt-funds.public';
 import { financialDate } from './accounting.financial-events';
@@ -194,4 +195,38 @@ export async function recordFinancialEvent(
   )
     await captureEventPosting(tx, saved, verifiedGateway);
   return saved.id;
+}
+
+/** Approval and first settlement can reach the same immutable invoice in either order. */
+export async function ensurePurchasePayable(
+  tx: Prisma.TransactionClient,
+  input: FinancialEventV1 &
+    (
+      | { source: 'TICKET'; kind: 'TICKET_PAYABLE' }
+      | { source: 'RESERVATIONS'; kind: 'RESERVATION_PAYABLE' }
+    ),
+) {
+  const identity = [input.kind, input.recordId, input.currency].join(':');
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identity},0))::text`;
+  const sourceKey = [input.source, input.kind, input.recordId].join(':');
+  const existing = await tx.financeAccountingEvent.findUnique({
+    where: { sourceKey },
+  });
+  if (!existing) return recordFinancialEvent(tx, input);
+  // A later settlement can have a different actor and fiscal period.
+  if (
+    existing.branchId !== input.branchId ||
+    existing.requestId !== input.requestId ||
+    existing.recordId !== input.recordId ||
+    existing.currency !== input.currency ||
+    existing.partyId !== input.partyId ||
+    existing.settlementAccountId ||
+    !existing.amount.eq(input.amount)
+  )
+    throw new ConflictException(
+      'رویداد خرید قبلی با اصل خرید یکسان نیست. تطبیق مالی لازم است.',
+    );
+  const bookId = currentFinanceFiscalRequest()?.bookId;
+  if (bookId) await requireSourceBook(tx, existing.id, bookId);
+  return existing.id;
 }

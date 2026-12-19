@@ -2,6 +2,7 @@ import { verifyTransferProofReplay } from './payments/transfer-proof';
 import { settlementAccountBookWhere } from './fiscal-context/finance-fiscal-storage';
 import {
   decidePurchase,
+  prepareApprovedPurchase,
   purchaseReviewRows,
 } from './operations/purchase-review';
 import {
@@ -125,6 +126,14 @@ export class FinanceInboxService {
     @Inject(SalesPaymentReceiptsService)
     private readonly receiptFiles?: SalesPaymentReceiptsService,
   ) {}
+
+  preparePurchase(
+    type: 'TICKET' | 'SERVICE',
+    id: string,
+    actor: AuthenticatedActor,
+  ) {
+    return prepareApprovedPurchase(this.database.client, type, id, actor);
+  }
 
   decidePurchase(
     type: 'SERVICE' | 'TICKET',

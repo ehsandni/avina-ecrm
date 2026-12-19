@@ -37,7 +37,7 @@ describe('floating airline selection', () => {
       onChange,
     });
     const picker = editor.props.children[2].props.children[0].props.children;
-    expect(searchOptions(picker.props.options, '')).toHaveLength(5);
+    expect(searchOptions(picker.props.options, '')).toHaveLength(8);
     expect(
       searchOptions(picker.props.options, 'glish 7').map((o) => o.value),
     ).toEqual(['Airline 7']);
