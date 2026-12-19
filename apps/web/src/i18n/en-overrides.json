@@ -7978,5 +7978,7 @@
   "جست‌وجوی درخواست‌ها": "Search requests",
   "درخواستی با این فیلترها پیدا نشد": "No requests match these filters",
   "عنوان، کد پیگیری یا نام همکار": "Title, tracking number or colleague name",
-  "فیلتر وضعیت درخواست‌ها": "Filter requests by status"
+  "فیلتر وضعیت درخواست‌ها": "Filter requests by status",
+  "بازگشت به گفت‌وگوها": "Back to conversations",
+  "جست‌وجوی پیام‌ها": "Search messages"
 }

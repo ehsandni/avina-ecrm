@@ -1,4 +1,5 @@
 'use client';
+import chat from './messenger.module.css';
 import { VerbatimText } from '@/i18n/verbatim-text';
 import {
   messagingMentionAtCaret,
@@ -13,6 +14,7 @@ import type {
   MessagingReactionEmojiV1,
 } from '@nora/contracts';
 import {
+  ArrowRight,
   Forward,
   Trash2,
   MessageCircleMore,
@@ -125,7 +127,12 @@ export function MessageComposer({
   const [conversations, setConversations] = useState<MessagingConversationV1[]>(
     [],
   );
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setSelectedId] = useState<string | null>(null);
+  const [mobileList, setMobileList] = useState(true);
+  const setActiveId = useCallback((value: string | null) => {
+    setSelectedId(value);
+    if (value) setMobileList(false);
+  }, []);
   const active = conversations.find((item) => item.id === activeId) ?? null;
   const mentionsId = useId();
   const [mentionCaret, setMentionCaret] = useState<number | null>(null);
@@ -164,7 +171,6 @@ export function MessageComposer({
   const searching = Boolean(messageSearch.trim());
   const visibleMessages = searching ? searchResults : messages;
   const [conversationSearch, setConversationSearch] = useState('');
-  const [chatHeight, setChatHeight] = useState(352);
   const messageViewport = useRef<HTMLElement>(null);
   const followLatest = useRef(true);
   const [contactSearch, setContactSearch] = useState('');
@@ -363,7 +369,7 @@ export function MessageComposer({
     const viewport = messageViewport.current;
     if (viewport && followLatest.current)
       viewport.scrollTop = viewport.scrollHeight;
-  }, [messages, searchResults, chatHeight, searching]);
+  }, [messages, searchResults, searching]);
 
   useEffect(() => {
     if (!activeId || !messageSearch.trim()) return;
@@ -414,11 +420,15 @@ export function MessageComposer({
       const response = await messagingApi.conversations();
       setConversations(response.data);
       const next = selected ?? activeId;
-      if (next && response.data.some((item) => item.id === next))
+      if (
+        next &&
+        next !== activeId &&
+        response.data.some((item) => item.id === next)
+      )
         setActiveId(next);
       else if (!next && response.data[0]) setActiveId(response.data[0].id);
     },
-    [activeId],
+    [activeId, setActiveId],
   );
 
   useEffect(() => {
@@ -451,7 +461,7 @@ export function MessageComposer({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setActiveId]);
 
   useEffect(() => {
     if (
@@ -463,7 +473,7 @@ export function MessageComposer({
       setActiveId(initialConversationId);
       setSidebarMode('conversations');
     }
-  }, [initialConversationId, conversations]);
+  }, [initialConversationId, conversations, setActiveId]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -728,8 +738,8 @@ export function MessageComposer({
       label.includes(emojiSearch.trim()) || emoji.includes(emojiSearch.trim()),
   );
   return (
-    <Card className="overflow-hidden shadow-none">
-      <div className="flex items-center gap-3 p-4 border-b sm:p-5">
+    <Card className={chat.shell} data-mobile-list={mobileList || !active}>
+      <div className={chat.heading}>
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
           <MessageCircleMore aria-hidden="true" className="size-5" />
         </span>
@@ -740,10 +750,10 @@ export function MessageComposer({
           </p>
         </div>
       </div>
-      <div className="grid min-w-0 lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)]">
-        <aside className="min-w-0 space-y-3 overflow-hidden border-b bg-muted/40 p-3 sm:p-4 lg:border-b-0 lg:border-e">
+      <div className={chat.layout}>
+        <aside className={chat.sidebar}>
           <div
-            className="grid grid-cols-2 gap-2"
+            className={chat.navigation}
             role="group"
             aria-label="بخش‌های پیام‌رسان"
           >
@@ -917,7 +927,7 @@ export function MessageComposer({
                         variant={
                           activeId === conversation.id ? 'primary' : 'ghost'
                         }
-                        className="h-auto min-h-20 w-full min-w-0 justify-start overflow-hidden border border-white/70 p-3 text-start dark:border-white/10"
+                        className={chat.conversation}
                         onClick={() => setActiveId(conversation.id)}
                         disabled={busy}
                       >
@@ -966,7 +976,7 @@ export function MessageComposer({
                 >
                   <Button
                     variant={activeId === conversation.id ? 'primary' : 'ghost'}
-                    className="h-auto min-h-20 w-full min-w-0 justify-start overflow-hidden border border-white/70 p-3 text-start dark:border-white/10"
+                    className={chat.conversation}
                     onClick={() => setActiveId(conversation.id)}
                     disabled={busy}
                   >
@@ -1005,7 +1015,7 @@ export function MessageComposer({
             </div>
           )}
         </aside>
-        <main className="min-w-0 overflow-x-hidden p-5">
+        <div className={chat.main}>
           {!active ? (
             <div className="grid min-h-[560px] place-items-center">
               <EmptyState
@@ -1015,8 +1025,17 @@ export function MessageComposer({
               />
             </div>
           ) : (
-            <div className="min-w-0 space-y-5">
-              <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/85 p-4 shadow-sm">
+            <div className={chat.active}>
+              <header className={chat.chatHeader}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={chat.back}
+                  aria-label="بازگشت به گفت‌وگوها"
+                  onClick={() => setMobileList(true)}
+                >
+                  <ArrowRight className="size-5" aria-hidden="true" />
+                </Button>
                 <div className="min-w-0">
                   <h3 className="truncate text-lg font-black">
                     {active.type === 'GROUP' ? (
@@ -1054,10 +1073,7 @@ export function MessageComposer({
                   </span>
                 )}
               </header>
-              <div
-                className="flex flex-wrap items-center justify-end gap-2"
-                aria-label="اندازه پنجره گفتگو"
-              >
+              <div className={chat.search} aria-label="جست‌وجوی پیام‌ها">
                 <Input
                   className="min-w-40 flex-1"
                   aria-label="جست‌وجو در پیام‌های گفتگو"
@@ -1088,30 +1104,9 @@ export function MessageComposer({
                     <X className="size-4" aria-hidden="true" />
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={chatHeight <= 240}
-                  onClick={() =>
-                    setChatHeight((height) => Math.max(240, height - 112))
-                  }
-                >
-                  کوچک‌تر
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={chatHeight >= 800}
-                  onClick={() =>
-                    setChatHeight((height) => Math.min(800, height + 112))
-                  }
-                >
-                  بزرگ‌تر
-                </Button>
               </div>
               <section
                 ref={messageViewport}
-                style={{ height: chatHeight }}
                 onScroll={(event) => {
                   const viewport = event.currentTarget;
                   followLatest.current =
@@ -1120,7 +1115,7 @@ export function MessageComposer({
                       viewport.clientHeight <
                     80;
                 }}
-                className="relative isolate flex min-h-[240px] max-h-[800px] resize-y min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto rounded-2xl border border-sky-200/70 bg-surface/80 p-4 dark:border-sky-800/60"
+                className={chat.messages}
                 aria-label="پیام‌های گفت‌وگو"
               >
                 {searching && (
@@ -1199,7 +1194,7 @@ export function MessageComposer({
                         onPointerUp={clearTouchTimer}
                         onPointerCancel={clearTouchTimer}
                         onPointerMove={clearTouchTimer}
-                        className={`relative box-border w-fit min-w-0 max-w-full overflow-hidden rounded-xl px-3 py-2 text-sm shadow-sm ${mine ? 'self-start bg-primary text-primary-foreground' : 'self-end bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-50'}`}
+                        className={`relative box-border w-fit min-w-0 max-w-full overflow-hidden rounded-xl px-3 py-2 text-sm shadow-sm ${mine ? 'self-start bg-primary text-primary-foreground' : 'self-end bg-surface text-foreground border border-border'}`}
                       >
                         {message.replyTo && (
                           <blockquote className="mb-1.5 min-w-0 overflow-hidden rounded-lg border-s-2 border-current bg-black/5 px-2 py-1.5 text-xs dark:bg-white/5">
@@ -1306,299 +1301,310 @@ export function MessageComposer({
                   </p>
                 )}
               </section>
-              <section
-                aria-label={`قالب‌های پیام به ${unit.label}`}
-                className="space-y-3 rounded-2xl border border-violet-200/70 bg-gradient-to-l from-violet-100/70 to-sky-100/70 p-4 dark:border-violet-800/60 dark:from-violet-950/30 dark:to-sky-950/30"
-              >
-                <h3 className="flex items-center gap-2 text-sm font-bold">
-                  <Sparkles
-                    aria-hidden="true"
-                    className="size-4 text-violet-600"
-                  />
-                  قالب‌های آماده {unit.label}
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {unit.templates.map((template) => (
-                    <Button
-                      key={template.title}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const next = text
-                          ? `${text}\n\n${template.text}`
-                          : template.text;
-                        if (next.length > MESSAGE_DRAFT_LIMIT)
-                          return setError(
-                            'برای افزودن قالب، بخشی از متن پیام را کم کنید.',
-                          );
-                        setText(next);
-                        setError('');
-                      }}
-                    >
-                      {template.title}
-                    </Button>
-                  ))}
-                </div>
-              </section>
-              <div className="space-y-2 rounded-2xl border border-primary/15 bg-surface/90 p-4 shadow-sm">
-                <label
-                  htmlFor="workbench-message-text"
-                  className="block text-sm font-semibold"
+              <div className={chat.composer}>
+                <details
+                  aria-label={`قالب‌های پیام به ${unit.label}`}
+                  className={chat.templates}
                 >
-                  متن پیام
-                </label>
-                {replying && (
-                  <div
-                    className="flex min-w-0 items-start gap-2 rounded-xl border-s-4 border-primary bg-primary/5 p-3 text-sm"
-                    role="status"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <strong className="block truncate">
-                        پاسخ به{' '}
-                        <VerbatimText value={replying.sender.displayName} />
-                      </strong>
-                      <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
-                        <VerbatimText value={replying.body} />
-                      </p>
-                    </div>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="لغو پاسخ"
-                      title="لغو پاسخ"
-                      disabled={busy}
-                      onClick={() => setReplying(null)}
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                )}
-                <Textarea
-                  ref={input}
-                  id="workbench-message-text"
-                  rows={4}
-                  maxLength={MESSAGE_DRAFT_LIMIT}
-                  value={text}
-                  aria-autocomplete="list"
-                  aria-controls={mentionChoices.length ? mentionsId : undefined}
-                  aria-activedescendant={
-                    mentionChoices.length
-                      ? `${mentionsId}-${selectedMentionIndex}`
-                      : undefined
-                  }
-                  placeholder="پیام خود را بنویسید…"
-                  onChange={(event) => {
-                    setText(event.target.value);
-                    setMentionCaret(event.target.selectionStart);
-                    setMentionIndex(0);
-                    setError('');
-                    rememberSelection();
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      mentionChoices.length &&
-                      !event.nativeEvent.isComposing &&
-                      event.nativeEvent.keyCode !== 229
-                    ) {
-                      if (
-                        event.key === 'ArrowDown' ||
-                        event.key === 'ArrowUp'
-                      ) {
-                        event.preventDefault();
-                        const direction = event.key === 'ArrowDown' ? 1 : -1;
-                        setMentionIndex(
-                          (selectedMentionIndex +
-                            direction +
-                            mentionChoices.length) %
-                            mentionChoices.length,
-                        );
-                        return;
-                      }
-                      if (event.key === 'Escape') {
-                        event.preventDefault();
-                        setMentionCaret(null);
-                        return;
-                      }
-                      if (
-                        event.key === 'Enter' &&
-                        !event.shiftKey &&
-                        !event.repeat
-                      ) {
-                        event.preventDefault();
-                        chooseMention(
-                          mentionChoices[selectedMentionIndex]!.username,
-                        );
-                        return;
-                      }
-                    }
-                    if (
-                      shouldSendOnEnter({
-                        key: event.key,
-                        shiftKey: event.shiftKey,
-                        repeat: event.repeat,
-                        isComposing: event.nativeEvent.isComposing,
-                        keyCode: event.nativeEvent.keyCode,
-                      })
-                    ) {
-                      event.preventDefault();
-                      void sendMessage();
-                    }
-                  }}
-                  onSelect={(event) => {
-                    rememberSelection();
-                    setMentionCaret(
-                      event.currentTarget.selectionStart ===
-                        event.currentTarget.selectionEnd
-                        ? event.currentTarget.selectionStart
-                        : null,
-                    );
-                  }}
-                  onBlur={rememberSelection}
-                  className="leading-8"
-                />
-                {mentionChoices.length > 0 && (
-                  <div
-                    id={mentionsId}
-                    role="listbox"
-                    aria-label="اعضای گروه"
-                    className="max-h-52 overflow-y-auto rounded-xl border border-border bg-surface p-1"
-                  >
-                    {mentionChoices.map((person, index) => (
-                      <button
-                        key={person.id}
-                        id={`${mentionsId}-${index}`}
-                        type="button"
-                        role="option"
-                        aria-selected={index === selectedMentionIndex}
-                        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted aria-selected:bg-muted"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => chooseMention(person.username)}
-                      >
-                        <span>
-                          <VerbatimText value={person.displayName} />
-                        </span>
-                        <bdi className="text-muted-foreground">
-                          @{person.username}
-                        </bdi>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {text.length.toLocaleString('fa-IR')} از ۴٬۰۰۰ · Enter ارسال،
-                  Shift+Enter خط بعد
-                </p>
-              </div>
-              <section
-                className="space-y-3 rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-4"
-                aria-label="پیوست‌های پیام"
-              >
-                <label
-                  className="flex items-center gap-2 text-sm font-semibold"
-                  htmlFor="workbench-message-files"
-                >
-                  <Paperclip className="size-4" aria-hidden="true" />
-                  افزودن فایل پیوست
-                </label>
-                <Input
-                  id="workbench-message-files"
-                  type="file"
-                  multiple
-                  accept={RECEIPT_FILE_ACCEPT}
-                  onChange={(event) => {
-                    const picked = Array.from(event.target.files ?? []);
-                    event.target.value = '';
-                    if (
-                      attachments.length + picked.length > 10 ||
-                      picked.some(
-                        (file) =>
-                          file.size > 10 * 1024 * 1024 ||
-                          !receiptFileSupported(file.name, file.type),
-                      )
-                    )
-                      return setError(
-                        'حداکثر ۱۰ فایل تصویر، PDF یا Excel و هر فایل تا ۱۰ مگابایت انتخاب کنید.',
-                      );
-                    setAttachments((current) => [...current, ...picked]);
-                  }}
-                />
-                {attachments.map((file, index) => (
-                  <div
-                    key={`${file.name}-${index}`}
-                    className="flex items-center justify-between rounded-xl bg-surface p-2 text-sm"
-                  >
-                    <span className="truncate">{file.name}</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        setAttachments((current) =>
-                          current.filter((_, position) => position !== index),
-                        )
-                      }
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                      حذف
-                    </Button>
-                  </div>
-                ))}
-              </section>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  aria-expanded={picker}
-                  onClick={() => {
-                    setPicker((value) => !value);
-                    setEmojiSearch('');
-                  }}
-                >
-                  <Smile className="size-5" aria-hidden="true" />
-                  افزودن ایموجی
-                </Button>
-                <Button
-                  disabled={busy || (!text.trim() && !attachments.length)}
-                  onClick={() => void sendMessage()}
-                >
-                  <Send className="size-4" aria-hidden="true" />
-                  {busy ? 'در حال ثبت…' : 'ارسال پیام'}
-                </Button>
-              </div>
-              {picker && (
-                <section
-                  aria-label="انتخاب ایموجی"
-                  className="space-y-3 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-sky-50 p-3 dark:border-violet-800 dark:from-violet-950/30 dark:to-sky-950/30"
-                >
-                  <div className="flex items-center gap-2">
-                    <Input
-                      aria-label="جست‌وجوی ایموجی"
-                      placeholder="جست‌وجوی ایموجی"
-                      value={emojiSearch}
-                      onChange={(event) => setEmojiSearch(event.target.value)}
+                  <summary className="flex items-center gap-2 text-sm font-bold">
+                    <Sparkles
+                      aria-hidden="true"
+                      className="size-4 text-violet-600"
                     />
-                    <Button
-                      variant="ghost"
-                      aria-label="بستن انتخاب ایموجی"
-                      onClick={() => setPicker(false)}
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                    </Button>
-                  </div>
+                    قالب‌های آماده {unit.label}
+                  </summary>
                   <div className="flex flex-wrap gap-2">
-                    {visibleEmojis.map(([emoji, label]) => (
-                      <button
-                        type="button"
-                        key={emoji}
-                        title={label}
-                        aria-label={`درج ایموجی ${label}`}
-                        className="grid size-11 place-items-center rounded-lg border border-border bg-surface text-2xl"
-                        onClick={() => addEmoji(emoji)}
+                    {unit.templates.map((template) => (
+                      <Button
+                        key={template.title}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const next = text
+                            ? `${text}\n\n${template.text}`
+                            : template.text;
+                          if (next.length > MESSAGE_DRAFT_LIMIT)
+                            return setError(
+                              'برای افزودن قالب، بخشی از متن پیام را کم کنید.',
+                            );
+                          setText(next);
+                          setError('');
+                        }}
                       >
-                        {emoji}
-                      </button>
+                        {template.title}
+                      </Button>
                     ))}
                   </div>
-                </section>
-              )}
+                </details>
+                <div className={chat.inputBox}>
+                  <label
+                    htmlFor="workbench-message-text"
+                    className="block text-sm font-semibold"
+                  >
+                    متن پیام
+                  </label>
+                  {replying && (
+                    <div
+                      className="flex min-w-0 items-start gap-2 rounded-xl border-s-4 border-primary bg-primary/5 p-3 text-sm"
+                      role="status"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <strong className="block truncate">
+                          پاسخ به{' '}
+                          <VerbatimText value={replying.sender.displayName} />
+                        </strong>
+                        <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                          <VerbatimText value={replying.body} />
+                        </p>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="لغو پاسخ"
+                        title="لغو پاسخ"
+                        disabled={busy}
+                        onClick={() => setReplying(null)}
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
+                  <Textarea
+                    ref={input}
+                    id="workbench-message-text"
+                    rows={2}
+                    maxLength={MESSAGE_DRAFT_LIMIT}
+                    value={text}
+                    aria-autocomplete="list"
+                    aria-controls={
+                      mentionChoices.length ? mentionsId : undefined
+                    }
+                    aria-activedescendant={
+                      mentionChoices.length
+                        ? `${mentionsId}-${selectedMentionIndex}`
+                        : undefined
+                    }
+                    placeholder="پیام خود را بنویسید…"
+                    onChange={(event) => {
+                      setText(event.target.value);
+                      setMentionCaret(event.target.selectionStart);
+                      setMentionIndex(0);
+                      setError('');
+                      rememberSelection();
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        mentionChoices.length &&
+                        !event.nativeEvent.isComposing &&
+                        event.nativeEvent.keyCode !== 229
+                      ) {
+                        if (
+                          event.key === 'ArrowDown' ||
+                          event.key === 'ArrowUp'
+                        ) {
+                          event.preventDefault();
+                          const direction = event.key === 'ArrowDown' ? 1 : -1;
+                          setMentionIndex(
+                            (selectedMentionIndex +
+                              direction +
+                              mentionChoices.length) %
+                              mentionChoices.length,
+                          );
+                          return;
+                        }
+                        if (event.key === 'Escape') {
+                          event.preventDefault();
+                          setMentionCaret(null);
+                          return;
+                        }
+                        if (
+                          event.key === 'Enter' &&
+                          !event.shiftKey &&
+                          !event.repeat
+                        ) {
+                          event.preventDefault();
+                          chooseMention(
+                            mentionChoices[selectedMentionIndex]!.username,
+                          );
+                          return;
+                        }
+                      }
+                      if (
+                        shouldSendOnEnter({
+                          key: event.key,
+                          shiftKey: event.shiftKey,
+                          repeat: event.repeat,
+                          isComposing: event.nativeEvent.isComposing,
+                          keyCode: event.nativeEvent.keyCode,
+                        })
+                      ) {
+                        event.preventDefault();
+                        void sendMessage();
+                      }
+                    }}
+                    onSelect={(event) => {
+                      rememberSelection();
+                      setMentionCaret(
+                        event.currentTarget.selectionStart ===
+                          event.currentTarget.selectionEnd
+                          ? event.currentTarget.selectionStart
+                          : null,
+                      );
+                    }}
+                    onBlur={rememberSelection}
+                    className="leading-8"
+                  />
+                  {mentionChoices.length > 0 && (
+                    <div
+                      id={mentionsId}
+                      role="listbox"
+                      aria-label="اعضای گروه"
+                      className="max-h-52 overflow-y-auto rounded-xl border border-border bg-surface p-1"
+                    >
+                      {mentionChoices.map((person, index) => (
+                        <button
+                          key={person.id}
+                          id={`${mentionsId}-${index}`}
+                          type="button"
+                          role="option"
+                          aria-selected={index === selectedMentionIndex}
+                          className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted aria-selected:bg-muted"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => chooseMention(person.username)}
+                        >
+                          <span>
+                            <VerbatimText value={person.displayName} />
+                          </span>
+                          <bdi className="text-muted-foreground">
+                            @{person.username}
+                          </bdi>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {text.length.toLocaleString('fa-IR')} از ۴٬۰۰۰ · Enter
+                    ارسال، Shift+Enter خط بعد
+                  </p>
+                </div>
+                <details
+                  className={chat.attachments}
+                  open={attachments.length > 0 ? true : undefined}
+                >
+                  <summary>
+                    <Paperclip className="size-4" aria-hidden="true" /> افزودن
+                    فایل پیوست{' '}
+                    {attachments.length
+                      ? `(${attachments.length.toLocaleString('fa-IR')})`
+                      : ''}
+                  </summary>
+                  <label
+                    className="flex items-center gap-2 text-sm font-semibold"
+                    htmlFor="workbench-message-files"
+                  >
+                    <Paperclip className="size-4" aria-hidden="true" />
+                    افزودن فایل پیوست
+                  </label>
+                  <Input
+                    id="workbench-message-files"
+                    type="file"
+                    multiple
+                    accept={RECEIPT_FILE_ACCEPT}
+                    onChange={(event) => {
+                      const picked = Array.from(event.target.files ?? []);
+                      event.target.value = '';
+                      if (
+                        attachments.length + picked.length > 10 ||
+                        picked.some(
+                          (file) =>
+                            file.size > 10 * 1024 * 1024 ||
+                            !receiptFileSupported(file.name, file.type),
+                        )
+                      )
+                        return setError(
+                          'حداکثر ۱۰ فایل تصویر، PDF یا Excel و هر فایل تا ۱۰ مگابایت انتخاب کنید.',
+                        );
+                      setAttachments((current) => [...current, ...picked]);
+                    }}
+                  />
+                  {attachments.map((file, index) => (
+                    <div
+                      key={`${file.name}-${index}`}
+                      className="flex items-center justify-between rounded-xl bg-surface p-2 text-sm"
+                    >
+                      <span className="truncate">{file.name}</span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setAttachments((current) =>
+                            current.filter((_, position) => position !== index),
+                          )
+                        }
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                        حذف
+                      </Button>
+                    </div>
+                  ))}
+                </details>
+                <div className={chat.sendActions}>
+                  <Button
+                    variant="outline"
+                    aria-expanded={picker}
+                    onClick={() => {
+                      setPicker((value) => !value);
+                      setEmojiSearch('');
+                    }}
+                  >
+                    <Smile className="size-5" aria-hidden="true" />
+                    افزودن ایموجی
+                  </Button>
+                  <Button
+                    disabled={busy || (!text.trim() && !attachments.length)}
+                    onClick={() => void sendMessage()}
+                  >
+                    <Send className="size-4" aria-hidden="true" />
+                    {busy ? 'در حال ثبت…' : 'ارسال پیام'}
+                  </Button>
+                </div>
+                {picker && (
+                  <section
+                    aria-label="انتخاب ایموجی"
+                    className="space-y-3 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-sky-50 p-3 dark:border-violet-800 dark:from-violet-950/30 dark:to-sky-950/30"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Input
+                        aria-label="جست‌وجوی ایموجی"
+                        placeholder="جست‌وجوی ایموجی"
+                        value={emojiSearch}
+                        onChange={(event) => setEmojiSearch(event.target.value)}
+                      />
+                      <Button
+                        variant="ghost"
+                        aria-label="بستن انتخاب ایموجی"
+                        onClick={() => setPicker(false)}
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {visibleEmojis.map(([emoji, label]) => (
+                        <button
+                          type="button"
+                          key={emoji}
+                          title={label}
+                          aria-label={`درج ایموجی ${label}`}
+                          className="grid size-11 place-items-center rounded-lg border border-border bg-surface text-2xl"
+                          onClick={() => addEmoji(emoji)}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
             </div>
           )}
           {error && (
@@ -1606,7 +1612,7 @@ export function MessageComposer({
               <Alert tone="error" title={error} />
             </div>
           )}
-        </main>
+        </div>
       </div>
       <Dialog open={groupOpen} onOpenChange={setGroupOpen}>
         <DialogContent dir="rtl" className="max-w-xl">

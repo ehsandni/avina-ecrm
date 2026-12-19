@@ -1,3 +1,7 @@
+## WORKBENCH-MESSENGER-1219 / PC-C — LOCAL PREVIEW
+
+Reserve message-composer presentation, new scoped messenger styles, local labels and source inventory. User-directed Telegram/WhatsApp-inspired redesign, preserving messaging APIs and existing behavior. Local preview only.
+
 ## WORKBENCH-STATUS-SELECT-1219 / PC-C — LOCAL PREVIEW
 
 Reserve request status filter markup and related CSS to use the shared site Select, remove redundant count badge and visible status caption. Preserve accessible label. Local preview only.
