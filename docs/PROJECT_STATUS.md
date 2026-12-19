@@ -1,3 +1,7 @@
+## RESERVATION-MONEY-1219 / PC-A
+
+Group monetary values in the reservation queue table only. Preserve workbook values, decimal precision and contract identifiers. Scope covers reservation-table and its tests.
+
 ## Scrollable dropdown options (PC-A, 2026-12-19)
 
 Shared CRM selection popovers show up to six measured rows at once and allow scrolling through all supplied options, with existing search, keyboard navigation, styling and server query limits. Custom reference and report selectors also retain the available results.
