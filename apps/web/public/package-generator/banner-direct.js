@@ -86,7 +86,7 @@ window.BannerDirect = (() => {
     box(
       'ib-coast',
       [0, 0, 1024, 650],
-      '<img src="' + (m.background || p.image) + '" alt="استانبول">',
+      '<img src="' + (m.background || p.image) + '" alt="Istanbul">',
     );
     box('ib-sky', [0, 0, 1024, 500], '');
     for (const [key, r] of Object.entries(p.logoBoxes)) {
