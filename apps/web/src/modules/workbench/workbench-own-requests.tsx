@@ -9,6 +9,8 @@ import {
   Clock3,
   FileText,
   RefreshCw,
+  Search,
+  Plus,
   Trash,
   UserRound,
 } from 'lucide-react';
@@ -29,6 +31,8 @@ import {
 } from '@/components/ui';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 import { workbenchDate } from './model';
+import ui from './workbench.module.css';
+import { WorkbenchSelect } from './workbench-select';
 import { workbenchRequestPriorityLabel } from './workbench-request-priority';
 import {
   shouldShowWorkbenchRequestStatus,
@@ -40,7 +44,13 @@ type WorkbenchRequest = Awaited<
   ReturnType<typeof customerAffairsApi.workbenchRequests>
 >['data'][number];
 
-export function WorkbenchOwnRequests() {
+export function WorkbenchOwnRequests({
+  onNewRequest,
+}: {
+  onNewRequest?: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('all');
   const [rows, setRows] = useState<WorkbenchRequest[]>([]);
   const [selected, setSelected] = useState<WorkbenchRequest | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,7 +60,7 @@ export function WorkbenchOwnRequests() {
   const reviewLock = useRef(false);
   const [reviewing, setReviewing] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [mode, setMode] = useState<'all' | 'incoming' | 'outgoing'>('all');
+  const [mode, setMode] = useState<'all' | 'incoming' | 'outgoing'>('outgoing');
   const params = useSearchParams();
   const requestedId = params.get('request');
   const openedRequest = useRef<string | null>(null);
@@ -104,19 +114,41 @@ export function WorkbenchOwnRequests() {
   if (loading) return <Skeleton className="h-32" />;
   const visibleRows = rows.filter(
     (row) =>
-      mode === 'all' || row.direction === mode || row.direction === 'self',
+      (mode === 'all' || row.direction === mode || row.direction === 'self') &&
+      (status === 'all' || row.status === status) &&
+      [
+        row.subject,
+        row.trackingNumber,
+        row.senderName,
+        row.recipientName,
+        row.destinationUnit,
+      ]
+        .join(' ')
+        .toLocaleLowerCase('fa')
+        .includes(query.trim().toLocaleLowerCase('fa')),
   );
   return (
     <section
-      className="space-y-3"
+      className={ui.requestsPanel}
       aria-labelledby="workbench-own-requests-title"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-black" id="workbench-own-requests-title">
-          درخواست‌های میزکار من
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold" id="workbench-own-requests-title">
+            کارتابل درخواست‌ها
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            درخواست‌های دریافتی را بررسی و وضعیت درخواست‌های ارسالی را پیگیری
+            کنید.
+          </p>
+        </div>
         <div className="flex items-center gap-2">
-          <Badge>{visibleRows.length.toLocaleString('fa-IR')} مورد</Badge>
+          {onNewRequest && (
+            <Button onClick={onNewRequest}>
+              <Plus className="size-4" aria-hidden="true" />
+              درخواست جدید
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -127,23 +159,65 @@ export function WorkbenchOwnRequests() {
           </Button>
         </div>
       </div>
-      <div className="flex gap-2" aria-label="فیلتر درخواست‌ها">
+      <div
+        className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border bg-surface p-1"
+        role="group"
+        aria-label="فیلتر درخواست‌ها"
+      >
         {(
           [
+            ['outgoing', 'درخواست‌های من'],
+            ['incoming', 'درخواست‌های ارجاع‌شده به من'],
             ['all', 'همه درخواست‌ها'],
-            ['incoming', 'دریافتی'],
-            ['outgoing', 'ارسالی'],
           ] as const
         ).map(([value, label]) => (
           <Button
             key={value}
-            variant={mode === value ? 'primary' : 'outline'}
+            variant={mode === value ? 'primary' : 'ghost'}
+            className="max-sm:px-2 max-sm:text-xs max-sm:min-h-11"
             aria-pressed={mode === value}
             onClick={() => setMode(value)}
           >
             {label}
+            <span className={ui.requestCount}>
+              {rows
+                .filter(
+                  (r) =>
+                    value === 'all' ||
+                    r.direction === value ||
+                    r.direction === 'self',
+                )
+                .length.toLocaleString('fa-IR')}
+            </span>
           </Button>
         ))}
+      </div>
+      <div className={ui.requestTools}>
+        <label className={ui.requestSearch}>
+          <Search aria-hidden="true" />
+          <input
+            aria-label="جست‌وجوی درخواست‌ها"
+            placeholder="عنوان، کد پیگیری یا نام همکار"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <div className={ui.requestStatus}>
+          <WorkbenchSelect
+            label="فیلتر وضعیت درخواست‌ها"
+            value={status}
+            onValueChange={setStatus}
+            options={[
+              { value: 'all', label: 'همه وضعیت‌ها' },
+              ...Array.from(new Set(rows.map((r) => r.status))).map(
+                (value) => ({
+                  value,
+                  label: workbenchRequestStatusLabel(value),
+                }),
+              ),
+            ]}
+          />
+        </div>
       </div>
       {error ? (
         <Alert
@@ -152,17 +226,44 @@ export function WorkbenchOwnRequests() {
           description={error}
         />
       ) : null}
-      {!visibleRows.length ? (
+      {!error && !visibleRows.length ? (
         <EmptyState
           icon={ClipboardCheck}
-          title="درخواستی در این فهرست نیست"
-          description="درخواست‌های دریافتی و ارسالی شما در همین میزکار نمایش داده می‌شوند."
+          title={
+            query || status !== 'all'
+              ? 'درخواستی با این فیلترها پیدا نشد'
+              : mode === 'outgoing'
+                ? 'هنوز درخواستی ثبت نکرده‌اید'
+                : 'درخواستی در این فهرست نیست'
+          }
+          description={
+            query || status !== 'all'
+              ? 'عبارت جست‌وجو یا وضعیت را تغییر دهید.'
+              : 'با «درخواست جدید» موضوع را ثبت کنید و وضعیت رسیدگی را همین‌جا ببینید.'
+          }
+          action={
+            query || status !== 'all' ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery('');
+                  setStatus('all');
+                }}
+              >
+                پاک‌کردن فیلترها
+              </Button>
+            ) : onNewRequest ? (
+              <Button variant="outline" onClick={onNewRequest}>
+                ثبت درخواست جدید
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr))]">
         {visibleRows.map((row) => (
           <Card
-            className="overflow-hidden border-primary/15 bg-gradient-to-br from-surface via-surface to-primary/5 p-0 shadow-sm"
+            className="overflow-hidden min-w-0 flex flex-col justify-between p-0 shadow-none"
             key={row.id}
           >
             <div className="space-y-4 p-5">
@@ -175,7 +276,9 @@ export function WorkbenchOwnRequests() {
                     <p className="truncate text-xs text-muted-foreground">
                       {row.trackingNumber}
                     </p>
-                    <h3 className="mt-1 truncate font-black">{row.subject}</h3>
+                    <h3 className="mt-1 break-words font-bold">
+                      {row.subject}
+                    </h3>
                   </div>
                 </div>
                 {shouldShowWorkbenchRequestStatus(
@@ -216,7 +319,7 @@ export function WorkbenchOwnRequests() {
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between gap-2 border-t border-primary/10 bg-primary/5 px-5 py-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-5 py-3 text-xs text-muted-foreground">
               <Button
                 size="sm"
                 variant="ghost"

@@ -17,7 +17,7 @@ const outputs = {
   'call-center': '../services/assistant/call-center-guides.json',
 };
 const workbenchTabs =
-  /^(today|requests|messages|files|notes|stars|calendar|activity|performance|daily-packages|account)$/;
+  /^(today|requests|messages|calendar|performance|daily-packages|account)$/;
 const catalogues = new Map();
 const sections = new Map();
 const documents = {};

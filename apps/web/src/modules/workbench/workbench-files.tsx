@@ -39,7 +39,7 @@ export function WorkbenchFiles({
   user: LoginResponse['user'];
   onChange: () => void;
 }) {
-  const [view, setView] = useState<DocumentPersonalViewCode>('UPLOADED');
+  const [view, setView] = useState<DocumentPersonalViewCode>('OWNED');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState({ search: '', page: 1 });
   const [data, setData] = useState<DocumentListResponseV1 | null>(null);
@@ -140,7 +140,12 @@ export function WorkbenchFiles({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold text-lg">فایل‌های من</h2>
+        <div>
+          <h2 className="font-bold text-lg">فایل‌های من</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            فایل را با نام یا کد آرشیو پیدا کنید.
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
           {user.permissions.includes('documents.upload') && (
             <Button disabled={uploadBusy} onClick={() => void openUpload()}>
@@ -158,7 +163,7 @@ export function WorkbenchFiles({
           description={uploadError}
         />
       )}
-      <Card className="p-4 space-y-4">
+      <Card className="p-4 space-y-4 shadow-none">
         <Tabs
           value={view}
           onValueChange={(value) => {
@@ -167,7 +172,11 @@ export function WorkbenchFiles({
           }}
           dir="rtl"
         >
-          <TabsList className="flex flex-wrap h-auto">
+          <TabsList
+            aria-label="نمای فایل‌ها"
+            className="flex flex-wrap h-auto w-fit gap-1"
+          >
+            <TabsTrigger value="OWNED">فایل‌های من</TabsTrigger>
             <TabsTrigger value="UPLOADED">بارگذاری‌های من</TabsTrigger>
             <TabsTrigger value="RECENTLY_VIEWED">اخیراً دیده‌شده</TabsTrigger>
           </TabsList>
@@ -217,16 +226,16 @@ export function WorkbenchFiles({
                 data.data.map((item) => (
                   <article
                     key={item.id}
-                    className="flex flex-wrap items-center gap-4 p-4"
+                    className="flex flex-wrap items-center gap-3 p-4 hover:bg-muted/40"
                   >
                     <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
                       <FileText className="size-5" aria-hidden="true" />
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 basis-44 grow">
                       <h3 className="font-semibold break-words">
                         {item.title}
                       </h3>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-xs text-muted-foreground mt-1 break-all">
                         {item.archiveCode} · {item.type.name} ·{' '}
                         {workbenchDate(item.updatedAt)}
                       </p>

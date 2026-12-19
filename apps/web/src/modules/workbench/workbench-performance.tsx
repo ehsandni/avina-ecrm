@@ -88,17 +88,20 @@ export function WorkbenchPerformance() {
   const hrHint = linked ? 'از منابع انسانی' : 'نیازمند اتصال پرونده پرسنلی';
   return (
     <section className="space-y-5" aria-label="عملکرد من">
-      <Card className="overflow-hidden border-primary/20">
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-l from-primary/15 via-sky-500/10 to-violet-500/10 p-6">
+      <Card className="overflow-hidden shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
           <div className="flex items-center gap-4">
-            <span className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-              <ChartNoAxesCombined aria-hidden="true" className="size-7" />
+            <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
+              <ChartNoAxesCombined aria-hidden="true" className="size-5" />
             </span>
             <div>
-              <h2 className="text-2xl font-black">عملکرد من</h2>
+              <h2 className="text-lg font-bold">عملکرد من</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                خلاصه تردد، مرخصی و فروش شما
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 w-full sm:w-auto items-center gap-2">
             <WorkbenchSelect
               label="بازه زمانی"
               value={days}
@@ -119,7 +122,7 @@ export function WorkbenchPerformance() {
           </div>
         </div>
         {data && (
-          <div className="flex flex-wrap justify-between gap-2 px-6 py-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap justify-between gap-2 border-t bg-muted/40 px-5 py-3 text-xs text-muted-foreground">
             <span>
               {hr?.employee
                 ? `${hr.employee.name} · ${hr.employee.position} · ${hr.employee.unit}`
@@ -155,7 +158,7 @@ export function WorkbenchPerformance() {
               />
             )
           )}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
             <Metric
               label="تعداد مرخصی‌ها"
               value={number(linked ? hr?.approvedLeaveCount : undefined)}
@@ -698,17 +701,17 @@ function Metric({
   tone: string;
 }) {
   return (
-    <div className={`min-w-0 rounded-2xl border p-5 ${tone}`}>
+    <div className="min-w-0 rounded-2xl border bg-surface p-4">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-semibold">{label}</span>
         <span
-          className="rounded-xl bg-surface/70 p-2 text-primary [&>svg]:size-5"
+          className={`rounded-xl border p-2 text-primary [&>svg]:size-5 ${tone}`}
           aria-hidden="true"
         >
           {icon}
         </span>
       </div>
-      <strong className="my-4 block break-words text-3xl font-black tabular-nums">
+      <strong className="mt-3 block break-words text-2xl font-bold tabular-nums">
         {value}
       </strong>
     </div>
