@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 const sourceRoot = resolve(process.cwd(), 'public/package-generator');
@@ -12,6 +13,46 @@ function sourceFiles(directory = sourceRoot): string[] {
 }
 
 describe('source package generator archive', () => {
+  it('keeps five editable banner designs and separates the window footer from its logo', () => {
+    const browser = {} as {
+      BannerDirect: { prepare: (data: unknown) => void };
+    };
+    runInNewContext(
+      readFileSync(resolve(sourceRoot, 'banner-direct.js'), 'utf8'),
+      { window: browser },
+    );
+    const agency = { key: 'agencyName', r: [668, 1310, 155, 57] };
+    const templates = {
+      square: {},
+      pink: { label: '' },
+      istanbul_promo: {},
+      antalya_gold: { cards: [] },
+      antalya_13: {
+        slots: [agency],
+        fields: {},
+        logos: { agency: [677, 1293, 144, 70] },
+      },
+      visa_services: {},
+      installment_01: {},
+      antalya_07: {},
+    };
+    browser.BannerDirect.prepare(templates);
+    expect(Object.keys(templates)).toEqual([
+      'square',
+      'pink',
+      'istanbul_promo',
+      'antalya_gold',
+      'antalya_13',
+    ]);
+    expect(templates.pink.label).toBe('بنر کوش‌آداسی');
+    expect(agency.r[0]! + agency.r[2]!).toBeLessThan(
+      templates.antalya_13.logos.agency[0]!,
+    );
+    expect(
+      statSync(resolve(sourceRoot, '../fonts/b-nazanin.ttf')).size,
+    ).toBeGreaterThan(0);
+  });
+
   it('keeps every file from the supplied archive', () => {
     const files = sourceFiles();
 
@@ -145,7 +186,7 @@ describe('source package generator archive', () => {
     expect(html).toContain('vendor/html2canvas.js');
     expect(html).toContain('vendor/jspdf.js');
     expect(html).toContain('mode-loader.js');
-    expect(loader).toContain("'banner.js?v=images-1217'");
+    expect(loader).toContain("'banner.js?v=direct-1219'");
     expect(html.indexOf('daily-packages.js')).toBeLessThan(
       html.indexOf('app.js?'),
     );

@@ -1,3 +1,7 @@
+## BANNER-DIRECT-1219 / PC-A
+
+Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.
+
 ## RESERVATION-SUMMARY-DIVIDER-1219 / PC-A
 
 Reserve supplier form summary styling, matching preview and PDF markup, focused rendering test and own status notes. Add a navy/teal visual divider before the detail sections. User authorizes develop merge.

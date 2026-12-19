@@ -15,7 +15,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-kuala-24-1217';
+  '/package-generator/index.html?v=rubi-banner-direct-1219';
 
 export function SourcePackageGenerator({
   importData,

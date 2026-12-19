@@ -1,3 +1,7 @@
+## BANNER-DIRECT-1219 / PC-A
+
+Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.
+
 ## INBOX-POST-1219 / PC-D / 2026-12-19
 
 Finance request details and overview now expose scoped sales, receipt, purchase and payment events with journal status and manual draft actions. Drafting uses the existing accounting editor, book and fiscal context, approval workflow and source checks. Shared ticket capacity is labelled separately from contract amounts.

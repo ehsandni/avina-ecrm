@@ -13,6 +13,7 @@ window.TourismCollection=(()=>{
   return `<img class="collection-hero-image" src="data:image/svg+xml;base64,${btoa(svg)}" alt="عکس اصلی با برش منحنی">`;
  }
  function render({p,m,design,start,count,total,typeStyle,price,applyAlignment}){
+  if(design==='antalya_13')m={...m,background:m.background||TOURISM_COLLECTION_CLEAN[design]};
   const page=document.createElement('article');page.className='banner-page collection-page '+design;page.style.cssText=`width:1122px;height:1402px;--banner-primary:${m.primary};--banner-accent:${m.accent}`;
   let html=`<img class="banner-base" src="${m.background||p.image}" alt="${esc(p.label)}">`;
   const patches=[],skyPatches=new Set(),textNodes=[],photoNodes=[],clean=TOURISM_COLLECTION_CLEAN[design],allStyles=m.background||m.fonts.all||m.primary!==p.primary||m.accent!==p.accent;
@@ -62,7 +63,7 @@ window.TourismCollection=(()=>{
   if(design==='hotel_h13'&&[...activeSlots].some(s=>s.key==='location'))html+='<div style="position:absolute;z-index:3;left:172px;top:132px;width:13px;height:61px;background:#fff"></div>';
   for(const s of activeSlots){const hiddenByLogo=Object.entries(p.logos).some(([key,r])=>m.logos[key]&&m.show[key]&&overlap(s.r,r));if(!hiddenByLogo)put(s,s.currencyCaption?m.fields[s.key]+' | '+currency:m.fields[s.key]);}
   for(const s of hotelSlots)if(s.render)put(s,s.value,s.index);
-  if(patches.length){const mask=patches.map(r=>{const [x,y,w,h]=r;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="white" ${skyPatches.has(r)?'filter="url(#skyBlend)"':''}/>`;}).join('');const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1122" height="1402"><defs><filter id="soft"><feGaussianBlur stdDeviation="2"/></filter><filter id="skyBlend" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="18"/></filter><mask id="patches" maskUnits="userSpaceOnUse" x="0" y="0" width="1122" height="1402"><g filter="url(#soft)">${mask}</g></mask></defs><image xlink:href="${m.background||clean}" width="1122" height="1402" preserveAspectRatio="none" mask="url(#patches)"/></svg>`;html+=`<img class="collection-clean" src="data:image/svg+xml;base64,${btoa(svg)}" alt="">`;}
+  if(patches.length && design!=="antalya_13"){const mask=patches.map(r=>{const [x,y,w,h]=r;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="white" ${skyPatches.has(r)?'filter="url(#skyBlend)"':''}/>`;}).join('');const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1122" height="1402"><defs><filter id="soft"><feGaussianBlur stdDeviation="2"/></filter><filter id="skyBlend" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="18"/></filter><mask id="patches" maskUnits="userSpaceOnUse" x="0" y="0" width="1122" height="1402"><g filter="url(#soft)">${mask}</g></mask></defs><image xlink:href="${m.background||clean}" width="1122" height="1402" preserveAspectRatio="none" mask="url(#patches)"/></svg>`;html+=`<img class="collection-clean" src="data:image/svg+xml;base64,${btoa(svg)}" alt="">`;}
   html+=photoNodes.join('')+textNodes.join('');if(total>1)html+=`<span class="banner-page-number">${fa(Math.floor(start/p.capacity)+1)} / ${fa(total)}</span>`;
   page.innerHTML=html;applyAlignment(page);return page;
  }
