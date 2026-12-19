@@ -26,7 +26,10 @@ import {
   Input,
   Textarea,
 } from '@/components/ui';
-import { requestRecipientSelection } from './request-recipient-fields';
+import {
+  RequestRecipientFields,
+  requestRecipientSelection,
+} from './request-recipient-fields';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 
 type NewRequestDialogProps = {
@@ -60,6 +63,7 @@ function NewRequestForm({
   const [requestKind, setRequestKind] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [advance, setAdvance] = useState({ amount: '', date: '', reason: '' });
   const [optionsVersion, setOptionsVersion] = useState(0);
   const [options, setOptions] = useState<{
     branchId: string;
@@ -75,14 +79,38 @@ function NewRequestForm({
   const units = optionsMatch ? options!.units : [];
   const optionsLoading = Boolean(open && branchId && !optionsMatch);
   const optionsError = optionsMatch ? options!.error : '';
+  const [manualRoute, setManualRoute] = useState<{
+    unitId: string;
+    recipientId: string;
+  } | null>(null);
+  const hrUnits = units.filter((item) =>
+    /منابع انسانی|سرمایه انسانی/.test(item.name),
+  );
+  const hrMatches = hrUnits.flatMap((item) =>
+    item.users
+      .filter(
+        (user) =>
+          user.username.toLowerCase() === 'nima' ||
+          user.displayName.replace(/[\s‌]/g, '') === 'نیمانادری',
+      )
+      .map((user) => ({ unitId: item.id, recipientId: user.id })),
+  );
+  const defaultRoute =
+    hrMatches.length === 1
+      ? hrMatches[0]!
+      : { unitId: hrUnits.length === 1 ? hrUnits[0]!.id : '', recipientId: '' };
   const { unitId: unit, recipientId: recipient } = requestRecipientSelection(
-    true,
+    requestKind !== 'other',
     optionsMatch,
     mission ? options?.missionRoute : leave ? options?.leaveRoute : undefined,
-    { unitId: '', recipientId: '' },
+    optionsMatch
+      ? (manualRoute ?? defaultRoute)
+      : { unitId: '', recipientId: '' },
   );
   const priority = 'NORMAL';
-  const routePending = Boolean(requestKind && !leave && !mission);
+  const routePending = Boolean(
+    requestKind && requestKind !== 'other' && !leave && !mission,
+  );
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -95,6 +123,7 @@ function NewRequestForm({
     branchId,
     title,
     body,
+    advance,
     unit,
     recipient,
     priority,
@@ -147,7 +176,7 @@ function NewRequestForm({
         dir="rtl"
         className="max-h-[90dvh] max-w-2xl overflow-y-auto p-0"
       >
-        <div className="border-b bg-muted/60 p-4 pe-12 sm:p-6 sm:pe-14">
+        <div className="border-b bg-surface p-4 pe-12 sm:p-6 sm:pe-14">
           <div className="flex items-start gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
               <ClipboardList className="size-5" aria-hidden="true" />
@@ -176,7 +205,7 @@ function NewRequestForm({
               .find((item) => item.id === unit)
               ?.users.find((item) => item.id === recipient);
             if (!member) {
-              setError('مسیر ارجاع خودکار برای این درخواست در دسترس نیست.');
+              setError('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
               return;
             }
             submitting.current = true;
@@ -190,13 +219,23 @@ function NewRequestForm({
                   ...(leave ? { leave } : {}),
                   ...(mission ? { mission } : {}),
                   subject: title.trim(),
-                  description: correction
-                    ? `اصلاح تردد
+                  description:
+                    requestKind === 'advance'
+                      ? [
+                          body.trim(),
+                          `مبلغ درخواستی: ${advance.amount}`,
+                          `تاریخ مورد نیاز: ${advance.date}`,
+                          `علت درخواست: ${advance.reason.trim()}`,
+                        ]
+                          .filter(Boolean)
+                          .join('\n')
+                      : correction
+                        ? `اصلاح تردد
 تردد اشتباه: ${correction.wrongDate} ${correction.wrongTime}
 تردد واقعی: ${correction.actualDate} ${correction.actualTime}
 
 ${body.trim()}`
-                    : body.trim(),
+                        : body.trim(),
                   organizationUnitId: unit,
                   executionOwnerUserId: recipient,
                   priority,
@@ -263,13 +302,12 @@ ${body.trim()}`
                 disabled={pending || uploading}
                 onClick={() => {
                   setRequestKind('advance');
+                  setAdvance({ amount: '', date: '', reason: '' });
                   setLeave(null);
                   setMission(null);
                   setCorrection(null);
                   setTitle('درخواست مساعده');
-                  setBody(
-                    'با سلام، درخواست پرداخت مساعده دارم.\nمبلغ درخواستی:\nتاریخ مورد نیاز:\nعلت درخواست:\nنحوه بازپرداخت:',
-                  );
+                  setBody('');
                 }}
               >
                 <Wallet className="size-5" aria-hidden="true" />
@@ -287,9 +325,7 @@ ${body.trim()}`
                   setCorrection(null);
                   setRequestKind('mission');
                   setTitle('درخواست مأموریت');
-                  setBody(
-                    'با سلام، درخواست مأموریت مطابق زمان و مقصد درج‌شده را دارم.',
-                  );
+                  setBody('');
                 }}
               >
                 <BriefcaseBusiness className="size-5" aria-hidden="true" />
@@ -313,9 +349,7 @@ ${body.trim()}`
                     leaveType: 'استحقاقی',
                   });
                   setTitle('درخواست مرخصی');
-                  setBody(
-                    'با سلام، درخواست مرخصی مطابق تاریخ و مدت درج‌شده را دارم.',
-                  );
+                  setBody('');
                 }}
               >
                 <CalendarDays className="size-5" aria-hidden="true" />
@@ -338,9 +372,7 @@ ${body.trim()}`
                     actualTime: '',
                   });
                   setTitle('درخواست اصلاح تردد');
-                  setBody(
-                    'با سلام، لطفاً تردد ثبت‌شده را مطابق تاریخ و ساعت واقعی اصلاح کنید.',
-                  );
+                  setBody('');
                 }}
               >
                 <Clock className="size-5" aria-hidden="true" />
@@ -366,7 +398,7 @@ ${body.trim()}`
               </Button>
             </div>
           </fieldset>
-          {requestKind && (
+          {requestKind && requestKind !== 'other' && (
             <div
               className="sm:col-span-2 rounded-xl border bg-muted/40 p-3 text-sm"
               role="status"
@@ -391,11 +423,76 @@ ${body.trim()}`
                 disabled={pending || uploading}
                 rows={5}
                 maxLength={2000}
-                placeholder="جزئیات مورد نیاز، زمان‌بندی و اطلاعات لازم برای رسیدگی را بنویسید."
+                placeholder={
+                  (
+                    {
+                      advance: 'با سلام، درخواست پرداخت مساعده دارم.',
+                      mission:
+                        'با سلام، درخواست مأموریت مطابق زمان و مقصد درج‌شده را دارم.',
+                      leave:
+                        'با سلام، درخواست مرخصی مطابق تاریخ و مدت درج‌شده را دارم.',
+                      correction:
+                        'با سلام، لطفاً تردد ثبت‌شده را مطابق تاریخ و ساعت واقعی اصلاح کنید.',
+                    } as Record<string, string>
+                  )[requestKind] ??
+                  'جزئیات مورد نیاز، زمان‌بندی و اطلاعات لازم برای رسیدگی را بنویسید.'
+                }
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
               />
             </label>
+          )}
+          {requestKind === 'other' && (
+            <RequestRecipientFields
+              units={units}
+              unitId={unit}
+              recipientId={recipient}
+              disabled={pending || uploading || optionsLoading}
+              onUnitChange={(id) =>
+                setManualRoute({ unitId: id, recipientId: '' })
+              }
+              onRecipientChange={(id) =>
+                setManualRoute({ unitId: unit, recipientId: id })
+              }
+            />
+          )}
+          {requestKind === 'advance' && (
+            <fieldset className="sm:col-span-2 grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
+              <legend className="px-2 font-semibold">جزئیات مساعده</legend>
+              <label className="grid gap-2 text-sm">
+                مبلغ درخواستی *
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  value={advance.amount}
+                  disabled={pending || uploading}
+                  onChange={(e) =>
+                    setAdvance({ ...advance, amount: e.target.value })
+                  }
+                />
+              </label>
+              <label className="grid gap-2 text-sm">
+                تاریخ مورد نیاز *
+                <DatePicker
+                  value={advance.date}
+                  disabled={pending || uploading}
+                  onChange={(date) => setAdvance({ ...advance, date })}
+                />
+              </label>
+              <label className="grid gap-2 text-sm sm:col-span-2">
+                علت درخواست *
+                <Input
+                  required
+                  value={advance.reason}
+                  disabled={pending || uploading}
+                  onChange={(e) =>
+                    setAdvance({ ...advance, reason: e.target.value })
+                  }
+                />
+              </label>
+            </fieldset>
           )}
           {mission && (
             <MissionFields
@@ -405,7 +502,7 @@ ${body.trim()}`
             />
           )}
           {correction ? (
-            <fieldset className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
+            <fieldset className="col-span-full grid min-w-0 gap-4 rounded-xl border bg-surface p-4 sm:grid-cols-2">
               <legend className="px-2 font-semibold">اصلاح تردد</legend>
               <label className="grid gap-2">
                 تاریخ اشتباه
@@ -450,14 +547,16 @@ ${body.trim()}`
             </fieldset>
           ) : null}
           {leave ? (
-            <LeaveFields
-              value={leave}
-              onChange={setLeave}
-              users={optionsMatch ? (options?.substituteUsers ?? []) : []}
-              branchId={branchId ?? ''}
-              disabled={pending || uploading}
-              onBusy={setUploading}
-            />
+            <div className="col-span-full min-w-0 [&_fieldset]:bg-surface [--selection-surface:var(--surface)]">
+              <LeaveFields
+                value={leave}
+                onChange={setLeave}
+                users={optionsMatch ? (options?.substituteUsers ?? []) : []}
+                branchId={branchId ?? ''}
+                disabled={pending || uploading}
+                onBusy={setUploading}
+              />
+            </div>
           ) : null}
           {error ? (
             <div className="sm:col-span-2">
@@ -479,6 +578,11 @@ ${body.trim()}`
                   optionsLoading ||
                   !requestKind ||
                   routePending ||
+                  (requestKind === 'advance' &&
+                    (!advance.amount ||
+                      Number(advance.amount) <= 0 ||
+                      !advance.date ||
+                      !advance.reason.trim())) ||
                   !branchId ||
                   !recipient ||
                   !unit

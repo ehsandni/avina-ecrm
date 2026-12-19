@@ -1283,7 +1283,6 @@ export function MessageComposer({
                             replyTo(message);
                         }}
                       >
-                        <MessageAvatar message={message} />
                         <article
                           id={`chat-message-${message.id}`}
                           tabIndex={0}
@@ -1333,9 +1332,13 @@ export function MessageComposer({
                           onPointerMove={clearTouchTimer}
                           className={`relative box-border w-fit min-w-0 max-w-[80%] sm:max-w-[75%] overflow-hidden rounded-xl px-3 py-2 text-sm shadow-sm ${mine ? 'self-start bg-primary text-primary-foreground' : 'self-end bg-surface text-foreground border border-border'}`}
                         >
-                          <strong className={chat.senderName}>
-                            <VerbatimText value={message.sender.displayName} />
-                          </strong>
+                          {!mine && (
+                            <strong className={chat.senderName}>
+                              <VerbatimText
+                                value={message.sender.displayName}
+                              />
+                            </strong>
+                          )}
                           {message.replyTo && (
                             <blockquote className="mb-1.5 min-w-0 overflow-hidden rounded-lg border-s-2 border-current bg-black/5 px-2 py-1.5 text-xs dark:bg-white/5">
                               <strong className="block truncate">
@@ -1430,6 +1433,7 @@ export function MessageComposer({
                             </time>
                           </div>
                         </article>
+                        {!mine && <MessageAvatar message={message} />}
                       </div>
                     </Fragment>
                   );

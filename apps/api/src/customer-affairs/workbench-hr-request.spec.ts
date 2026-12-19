@@ -46,6 +46,9 @@ function setup(status = 'NEW', overrideEligible = false) {
   };
   const notifications = { createWithinTransaction: vi.fn() };
   const directory = {
+    isFinalLeaveReviewer: vi.fn(
+      async () => row.executionUnit === 'منابع انسانی',
+    ),
     hrLeaveRecipient: vi
       .fn()
       .mockResolvedValue({ unitId: 'hr', recipientId: 'hr-reviewer' }),

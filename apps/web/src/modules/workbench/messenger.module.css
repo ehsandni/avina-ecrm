@@ -577,3 +577,12 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
+
+.sendActions button:last-child {
+  position: relative;
+}
+.sendActions button:last-child svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}

@@ -14764,3 +14764,5 @@ Ready for review. Fixed 9:16 story for all ten counts. Includes generator naviga
 Reserve internal chat interaction UI and read receipts (optional participant timestamp), request form presentation and existing request routing. No migration or dependency changes.
 
 WORKBENCH-INTERACTIONS-1219 local preview complete. Automatic leave and mission routing preserved. Advance, correction and other routing awaits owner decision. No migration.
+
+WORKBENCH-INTERACTIONS-1219 follow-up (PC-C): owner requested live HR employee membership, role-based leave approval and recipient fields after description. Scope includes HR directory, IAM routing, workbench request service, additive recipient-title read contract and focused tests. No migration or dependency changes.

@@ -46,7 +46,9 @@ describe('IAM public Workbench request directory', () => {
       list: vi.fn().mockResolvedValue([{ id: unitId, name: 'رزرواسیون' }]),
       lock: vi.fn(),
       lockEmployee: vi.fn(),
-      members: vi.fn().mockResolvedValue([]),
+      members: vi
+        .fn()
+        .mockResolvedValue([{ userId: recipientId, unit: 'رزرواسیون' }]),
     };
     const directory = new IamWorkbenchRequestDirectory(
       { client: db } as never,
@@ -76,7 +78,9 @@ describe('IAM public Workbench request directory', () => {
         where: expect.objectContaining({
           status: 'ACTIVE',
           b2bOrganizationUser: null,
-          OR: [{ profile: { organizationUnitId: { in: [unitId] } } }],
+          OR: expect.arrayContaining([
+            { profile: { organizationUnitId: { in: [unitId] } } },
+          ]),
           branches: {
             some: { branchId: actor.branchIds[0], branch: { isActive: true } },
           },
@@ -132,7 +136,9 @@ describe('IAM public Workbench request directory', () => {
     });
     expect(db.user.findMany.mock.calls[0]![0].where).toMatchObject({
       branches: { some: { branchId } },
-      OR: [{ profile: { organizationUnitId: { in: [unitId, sharedId] } } }],
+      OR: expect.arrayContaining([
+        { profile: { organizationUnitId: { in: [unitId, sharedId] } } },
+      ]),
     });
     await expect(
       directory.resolve(db as never, actor, branchId, unitId, recipientId),
@@ -193,6 +199,86 @@ describe('IAM public Workbench request directory', () => {
     expect(await directory.options(actor, actor.branchIds[0]!)).toMatchObject({
       units: [{ users: [] }],
     });
+  });
+  it('routes experts to their unit manager, managers to HR and the HR manager to the CEO', async () => {
+    const { directory, db, units } = setup();
+    const branchId = actor.branchIds[0]!;
+    const employees = [
+      {
+        id: 'expert',
+        userId: 'expert-user',
+        unit: 'فروش',
+        grade: 'کارشناس',
+        name: 'کارشناس',
+        managerId: 'manager',
+        organizationBranchId: 'company',
+      },
+      {
+        id: 'manager',
+        userId: 'manager-user',
+        unit: 'فروش',
+        grade: 'مدیر',
+        name: 'مدیر فروش',
+        managerId: 'ceo',
+        organizationBranchId: 'company',
+      },
+      {
+        id: 'hr',
+        userId: 'hr-user',
+        unit: 'منابع انسانی',
+        grade: 'مدیر',
+        name: 'نیما نادری',
+        managerId: 'ceo',
+        organizationBranchId: 'company',
+      },
+      {
+        id: 'ceo',
+        userId: 'ceo-user',
+        unit: 'مدیریت',
+        grade: 'مدیر',
+        name: 'دانیال الطافی',
+        managerId: null,
+        organizationBranchId: 'company',
+      },
+    ];
+    units.members.mockResolvedValue(employees);
+    units.list.mockResolvedValue([
+      { id: 'sales', name: 'فروش' },
+      { id: 'hr', name: 'منابع انسانی' },
+      { id: 'management', name: 'مدیریت' },
+    ]);
+    db.user.findMany.mockResolvedValue(
+      employees.map((employee) => ({
+        id: employee.userId,
+        displayName: employee.name,
+        username: employee.userId,
+        profile: null,
+      })),
+    );
+    await expect(
+      directory.leaveRoute({ ...actor, userId: 'expert-user' }, branchId),
+    ).resolves.toEqual({ unitId: 'sales', recipientId: 'manager-user' });
+    await expect(
+      directory.leaveRoute({ ...actor, userId: 'manager-user' }, branchId),
+    ).resolves.toEqual({ unitId: 'hr', recipientId: 'hr-user' });
+    await expect(
+      directory.leaveRoute({ ...actor, userId: 'hr-user' }, branchId),
+    ).resolves.toEqual({ unitId: 'management', recipientId: 'ceo-user' });
+    await expect(
+      directory.isFinalLeaveReviewer(branchId, 'manager-user'),
+    ).resolves.toBe(false);
+    await expect(
+      directory.isFinalLeaveReviewer(branchId, 'hr-user'),
+    ).resolves.toBe(true);
+    await expect(
+      directory.isFinalLeaveReviewer(branchId, 'ceo-user'),
+    ).resolves.toBe(true);
+    units.members.mockResolvedValue(
+      employees.filter((employee) => employee.id !== 'manager'),
+    );
+    await expect(
+      directory.leaveRoute({ ...actor, userId: 'expert-user' }, branchId),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
   it('reads only active HR organization units and omits invalid labels', async () => {
     const findMany = vi.fn().mockResolvedValue([

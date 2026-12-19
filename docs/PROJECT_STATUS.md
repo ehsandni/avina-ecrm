@@ -11887,3 +11887,5 @@ Added a lazy-loaded Jahan Bastan story editor with the supplied Kuala Lumpur + S
 ## Workbench interactions / PC-C / 2026-12-19
 
 Local preview: message context menu with read watermark and reactions, searchable forward selection, double-click reply, conversation removal confirmation, typed request form and automatic primary-branch selection. Advance, attendance correction and other routing awaits owner decision. API build, Web typecheck and lint, 228 Workbench tests, five focused menu tests and 49 API tests passed. Browser verified menus, reply, removal confirmation, and request form. Previous release ea2c140dd deployed and verified separately.
+
+Workbench local follow-up: HR employee membership now supplies recipients and job grade/unit; leave uses unit manager then HR, managers use HR directly, and HR manager uses CEO. Rejection concludes the request. Recipient fields follow description. 34 focused tests passed. Local preview database has zero current employee records; live recipient choices depend on linked active HR employees. No deployment.

@@ -2586,7 +2586,6 @@ export class CustomerAffairsService {
           ),
           recipientReview:
             row.executionOwnerUserId === actor.userId &&
-            !isHrRequestUnit(row.executionUnit) &&
             row.timeline?.some((e) =>
               ['WORKBENCH_LEAVE', 'WORKBENCH_MISSION'].includes(e.type),
             ),
@@ -2817,7 +2816,23 @@ export class CustomerAffairsService {
         include: { timeline: true },
       });
       if (!row) throw new NotFoundException();
-      if (!isHrRequestUnit(row.executionUnit)) {
+      const isLeave = row.timeline.some(
+        (event) => event.type === 'WORKBENCH_LEAVE',
+      );
+      if (
+        isLeave &&
+        (row.executionOwnerUserId !== actor.userId ||
+          row.createdByUserId === actor.userId)
+      )
+        throw new ForbiddenException();
+      const finalLeaveReviewer =
+        isLeave &&
+        (await this.requestDirectory!.isFinalLeaveReviewer(
+          row.branchId,
+          actor.userId,
+          tx,
+        ));
+      if (isLeave ? !finalLeaveReviewer : !isHrRequestUnit(row.executionUnit)) {
         if (
           row.executionOwnerUserId !== actor.userId ||
           row.createdByUserId === actor.userId
@@ -2850,7 +2865,7 @@ export class CustomerAffairsService {
           data: {
             ...(input.status === 'APPROVED' && !mission
               ? {
-                  executionUnit: 'منابع انسانی',
+                  executionUnit: hrRoute ? 'منابع انسانی' : row.executionUnit,
                   executionOwnerUserId: recipients[0]!,
                   status: 'NEW',
                   resolutionOutcome: null,
