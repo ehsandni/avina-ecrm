@@ -112,6 +112,11 @@ export function contractProfit(
       .map((selection) => selection.serviceClientKey),
   );
   for (const purchase of intake?.servicePurchases ?? []) {
+    if (
+      purchase.serviceKind === 'INSURANCE' &&
+      insurance?.get(purchase.serviceClientKey)?.issued.length
+    )
+      continue;
     const keys = purchase.coveredServiceClientKeys?.length
       ? [...purchase.coveredServiceClientKeys]
       : [purchase.serviceClientKey];

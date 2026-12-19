@@ -11799,3 +11799,7 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 ## Combined hotel child share (PC-A, 2026-12-19)
 
 Registered combined hotel prices now support the same optional child-with-bed percentage of the matching adult double sale, followed by percent or fixed adjustments. The stored prices are per person for the whole stay, so the double rate is not halved. Blank share preserves current-child adjustments. 18 focused tests and scoped lint pass. No API, schema or dependency changes.
+
+## Purchase workspace design and prepaid insurance (PC-A, 2026-12-19)
+
+Owner selected design 2: compact purchase dashboard, responsive service sidebar, shared flight purchase and registered-price navigation, compact filters and tables with retained monetary details, original editing and export actions. Insurance costs display the issued provider response by service and currency, reject manual cost/payment creation, and omit separate insurance payables from the supplier payment inbox while retaining existing records. Incomplete or sandbox issuance does not register a real cost. Focused Web and API tests pass; PostgreSQL gate now executes the isolated purchase-selection regression. No schema or dependency changes.

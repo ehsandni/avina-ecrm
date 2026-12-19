@@ -54,13 +54,6 @@ import {
 import { loadPurchaseInbox, type PurchaseInbox } from './api';
 
 const icons = [Layers3, Building2, Plane, Plane, Bus, ShieldCheck];
-const tones = [
-  'border-blue-300 bg-blue-50 text-blue-800 dark:bg-blue-950/35 dark:text-blue-200',
-  'border-violet-300 bg-violet-50 text-violet-800 dark:bg-violet-950/35 dark:text-violet-200',
-  'border-sky-300 bg-sky-50 text-sky-800 dark:bg-sky-950/35 dark:text-sky-200',
-  'border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-200',
-  'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/35 dark:text-amber-200',
-];
 type Selection = {
   id: string;
   kind: PurchaseCategory;
@@ -89,11 +82,8 @@ function PurchaseHubBoundary() {
     canViewRoute(permissions, '/purchases');
   if (query?.get('flightView') === 'registered') {
     if (!permissions) return <p>در حال دریافت خریدها…</p>;
-    return canReadFlights ? (
-      <TicketPurchaseWorkspace key={permissions.join('|')} registered />
-    ) : (
-      <Alert title="مجوز مشاهده کارتابل خرید وجود ندارد." />
-    );
+    if (!canReadFlights)
+      return <Alert title="مجوز مشاهده کارتابل خرید وجود ندارد." />;
   }
   return (
     <PurchaseHub
@@ -115,7 +105,10 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
   const dateLabel = purchaseDateFields.find(
     ([key]) => key === filters.dateBy,
   )![1];
-  const kind = purchaseCategory(query?.get('kind') ?? null);
+  const registeredView = query?.get('flightView') === 'registered';
+  const kind = registeredView
+    ? 'FLIGHT'
+    : purchaseCategory(query?.get('kind') ?? null);
   const filter = query?.get('contractNumber') ?? '';
   const reservationId = query?.get('reservationId');
   const [search, setSearch] = useState(filter);
@@ -176,7 +169,7 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
   }, [canRead, kind, page, filter, lookupKey, filterKey]);
   useEffect(() => {
     let live = true;
-    if (canReadFlights)
+    if (canReadFlights && !registeredView)
       ticketPurchaseApi
         .list()
         .then((value) => {
@@ -195,7 +188,7 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
     return () => {
       live = false;
     };
-  }, [canReadFlights, revision]);
+  }, [canReadFlights, revision, registeredView]);
   function navigate(
     nextKind: PurchaseCategory,
     nextFilter = filter,
@@ -259,7 +252,7 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
         }).format(new Date(value))
       : '—';
   return (
-    <section className="space-y-6">
+    <section className="min-w-0 space-y-4">
       <PageHeader
         title="خرید و تأمین"
         actions={
@@ -270,8 +263,8 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
         }
       />
       {canRead && (
-        <section aria-label="داشبورد خرید خدمات" className="space-y-3">
-          <h2 className="text-lg font-bold">داشبورد خرید خدمات</h2>
+        <section aria-label="داشبورد خرید خدمات" className="space-y-2">
+          <h2 className="sr-only">داشبورد خرید خدمات</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {(
               [
@@ -279,35 +272,43 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
                   ClipboardList,
                   'کل خریدهای خدمات',
                   'total',
-                  'border-blue-200 bg-blue-50 text-blue-800',
+                  'border-s-primary',
                 ],
                 [
                   Clock3,
                   'در انتظار ثبت خرید',
                   'unregistered',
-                  'border-amber-200 bg-amber-50 text-amber-800',
+                  'border-s-amber-500',
                 ],
                 [
                   CheckCircle2,
                   'خریدهای ثبت‌شده',
                   'registered',
-                  'border-emerald-200 bg-emerald-50 text-emerald-800',
+                  'border-s-emerald-500',
                 ],
                 [
                   CircleHelp,
                   'وضعیت نامشخص',
                   'unknown',
-                  'border-slate-200 bg-slate-50 text-slate-800',
+                  'border-s-muted-foreground',
                 ],
               ] as const
             ).map(([Icon, label, key, tone]) => (
               <Card
                 key={key}
-                className={`${tone} flex min-h-36 flex-col items-center justify-center gap-3 p-5 text-center dark:bg-card dark:text-foreground`}
+                className={`${tone} min-w-0 border-s-4 bg-card p-3 sm:p-4`}
               >
-                <Icon className="size-6" />
-                <p className="text-sm font-medium">{label}</p>
-                <strong className="text-3xl" aria-label={label}>
+                <Icon
+                  className="float-end size-5 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <p className="text-xs font-medium text-muted-foreground">
+                  {label}
+                </p>
+                <strong
+                  className="mt-1 block text-2xl tabular-nums"
+                  aria-label={label}
+                >
                   {result?.meta.summary && !loading && !error
                     ? result.meta.summary[key].toLocaleString(
                         language === 'en' ? 'en-GB' : 'fa-IR',
@@ -319,276 +320,348 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
           </div>
         </section>
       )}
-      <nav
-        aria-label="دسته‌های خرید خدمات"
-        className="flex flex-nowrap gap-2 overflow-x-auto p-1"
-      >
-        {purchaseCategories.map(([value, label], index) => {
-          const Icon = icons[index]!;
-          return (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={kind === value}
-              onClick={() => navigate(value)}
-              className={`flex min-h-20 min-w-28 flex-1 flex-col items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold shadow-sm transition hover:shadow-md ${tones[index % tones.length]} ${kind === value ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''}`}
-            >
-              <Icon className="size-5 shrink-0" />
-              {label}
-            </button>
-          );
-        })}
-      </nav>
-      {canRead && kind !== 'FLIGHT' && (
-        <Card className="overflow-hidden p-0">
-          <form
-            className="flex flex-wrap gap-3 border-b p-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              navigate(kind, search.trim());
-            }}
-          >
-            <Input
-              aria-label="جست‌وجوی شماره قرارداد خرید"
-              placeholder="شماره قرارداد"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              maxLength={100}
-              className="max-w-sm"
-            />
-            <Button variant="outline" type="submit">
-              <Search className="size-4" />
-              جست‌وجو
-            </Button>
-            {filter && (
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => navigate(kind, '')}
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[12.5rem_minmax(0,1fr)]">
+        <nav
+          aria-label="دسته‌های خرید خدمات"
+          className="self-start rounded-xl border bg-card p-3"
+        >
+          <h2 className="mb-2 text-xs font-semibold text-muted-foreground">
+            دسته‌های خرید خدمات
+          </h2>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-1">
+            {purchaseCategories.map(([value, label], index) => {
+              const Icon = icons[index]!;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={kind === value}
+                  onClick={() => navigate(value)}
+                  className={`flex min-w-0 items-center gap-2 rounded-lg px-3 py-2.5 text-start text-sm font-medium transition hover:bg-muted ${kind === value ? 'bg-primary/10 font-bold text-primary' : 'text-muted-foreground'}`}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {canReadFlights && (kind === 'FLIGHT' || kind === 'ALL') && (
+            <div className="mt-3 grid gap-1 border-t pt-3 sm:grid-cols-2 xl:grid-cols-1">
+              <Link
+                href="/ticket-purchases?kind=FLIGHT#flight-purchase-inbox"
+                aria-current={
+                  kind === 'FLIGHT' && !registeredView ? 'page' : undefined
+                }
+                className={`rounded-lg px-3 py-2.5 text-sm hover:bg-muted ${kind === 'FLIGHT' && !registeredView ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground'}`}
               >
-                پاک‌کردن جست‌وجو
-              </Button>
-            )}
-          </form>
-          <PurchaseFilterControls
-            value={filters}
-            onChange={(value) => {
-              const next = new URLSearchParams(query?.toString());
-              writePurchaseFilters(next, value);
-              next.delete('reservationId');
-              next.delete('offerId');
-              router.replace('/ticket-purchases?' + next);
-            }}
-          />
-          {error && <Alert tone="error" title={error} />}
-          {loading ? (
-            <p role="status" className="p-6">
-              در حال دریافت خریدها…
-            </p>
-          ) : !error && !result?.data.length ? (
-            <p className="p-6">قراردادی در این دسته پیدا نشد.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
-                <thead className="bg-muted/50">
-                  <tr>
-                    {[
-                      'شماره قرارداد',
-                      'خدمت قرارداد',
-                      'مقصد',
-                      'وضعیت خرید',
-                      dateLabel,
-                      'کارگزار و مبلغ خرید',
-                      'عملیات',
-                    ].map((label) => (
-                      <th key={label} className="p-4 text-start">
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayRows.map(({ request, service, row }) => {
-                    const purchase = servicePurchase(
-                      request,
-                      service.clientKey,
-                    );
-                    const flight =
-                      service.kind === 'FLIGHT'
-                        ? flightPurchase(request, service, flightItems ?? [])
-                        : undefined;
-                    const legacy =
-                      service.kind === 'HOTEL' && !purchase
-                        ? request.hotelPurchases
-                        : undefined;
-                    const known = row
-                      ? row.status !== 'UNKNOWN'
-                      : service.kind !== 'FLIGHT' || !!flightItems;
-                    const registered = row
-                      ? row.status === 'REGISTERED'
-                      : !!purchase || !!legacy?.length || !!flight?.cost;
-                    return (
-                      <tr
-                        key={`${request.id}:${service.clientKey}`}
-                        className="border-t align-top"
-                      >
-                        <td className="p-4 font-bold">
-                          <Link
-                            href={`/reservations?contractNumber=${encodeURIComponent(request.snapshot.contractNumber)}`}
-                          >
-                            {request.snapshot.contractNumber}
-                          </Link>
-                          <p className="mt-1 text-xs font-normal text-muted-foreground">
-                            نسخه قرارداد {request.contractVersion}
-                          </p>
-                        </td>
-                        <td className="p-4">
-                          <Badge>
-                            {purchaseServiceLabel(request, service)}
-                          </Badge>
-                          <p className="mt-2">{service.titleSnapshot}</p>
-                        </td>
-                        <td className="p-4">
-                          <PurchaseDestination
-                            id={
-                              salesContractFlights(
-                                request.snapshot.serviceSelections,
-                                request.snapshot.ticketSelections ?? [],
-                              ).find(
-                                (t) => t.serviceClientKey === service.clientKey,
-                              )?.destinationId ??
-                              request.snapshot.hotelSelection?.cityId
-                            }
-                          />
-                        </td>
-                        <td className="p-4">
-                          <Badge
-                            className={
-                              registered
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
-                            }
-                          >
-                            {registered
-                              ? 'خرید ثبت‌شده'
-                              : known
-                                ? 'خرید ثبت نشده'
-                                : 'وضعیت خرید پرواز در دسترس نیست'}
-                          </Badge>
-                          {purchase?.finance && (
-                            <p className="mt-2 text-xs">
-                              {purchase.finance.status === 'PAID'
-                                ? 'تسویه‌شده'
-                                : purchase.finance.status === 'REJECTED'
-                                  ? 'نیازمند اصلاح خرید'
-                                  : 'در انتظار تسویه مالی'}
-                            </p>
-                          )}
-                        </td>
-                        <td className="p-4">
-                          <bdi>{formatDate(row?.sortAt)}</bdi>
-                        </td>
-                        <td className="p-4">
-                          {purchase ? (
-                            <>
-                              <p>{purchase.supplierName}</p>
-                              <p>
-                                <bdi>
-                                  {formatSalesMoney(purchase.amount)}{' '}
-                                  {currencySymbol(purchase.currencyCode ?? '')}
-                                </bdi>
-                              </p>
-                            </>
-                          ) : flight?.cost ? (
-                            <>
-                              <p>{flight.request.supplierDisplaySnapshot}</p>
-                              <p>
-                                {flight.cost.unitCost
-                                  ? 'قیمت هر صندلی'
-                                  : 'کل خرید پرواز'}
-                                :{' '}
-                                <bdi>
-                                  {formatSalesMoney(
-                                    flight.cost.unitCost ??
-                                      flight.cost.invoiceAmount,
-                                  )}{' '}
-                                  {currencySymbol(
-                                    flight.cost.currencyCode ?? '',
-                                  )}
-                                </bdi>
-                              </p>
-                            </>
-                          ) : legacy?.length ? (
-                            legacy.map((cost) => (
-                              <p key={cost.id}>
-                                خرید قدیمی هتل:{' '}
-                                <bdi>
-                                  {formatSalesMoney(cost.amount)}{' '}
-                                  {currencySymbol(cost.currencyCode ?? '')}
-                                </bdi>
-                              </p>
-                            ))
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className="p-4">
-                          <Button
-                            variant="outline"
-                            disabled={
-                              service.kind === 'FLIGHT'
-                                ? !canReadFlights
-                                : !result?.meta.canRecord
-                            }
-                            onClick={() => open(request, service)}
-                          >
-                            {registered ? 'مشاهده و اصلاح خرید' : 'ثبت خرید'}
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                خرید پرواز و قیمت صندلی
+              </Link>
+              <Link
+                href="/ticket-purchases?kind=FLIGHT&flightView=registered"
+                aria-current={registeredView ? 'page' : undefined}
+                className={`rounded-lg px-3 py-2.5 text-sm hover:bg-muted ${registeredView ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground'}`}
+              >
+                قیمت‌های ثبت‌شده خرید پرواز
+              </Link>
             </div>
           )}
-          <nav
-            aria-label="صفحه‌بندی خریدهای قرارداد"
-            className="flex items-center justify-between border-t p-4"
-          >
-            <Button
-              variant="outline"
-              disabled={page === 1 || loading}
-              onClick={() => setPage((p) => p - 1)}
+        </nav>
+        <div className="min-w-0 space-y-4">
+          {canRead && kind !== 'FLIGHT' && (
+            <Card className="overflow-hidden p-0">
+              <form
+                className="flex flex-wrap gap-3 border-b p-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  navigate(kind, search.trim());
+                }}
+              >
+                <Input
+                  aria-label="جست‌وجوی شماره قرارداد خرید"
+                  placeholder="شماره قرارداد"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  maxLength={100}
+                  className="max-w-sm"
+                />
+                <Button variant="outline" type="submit">
+                  <Search className="size-4" />
+                  جست‌وجو
+                </Button>
+                {filter && (
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onClick={() => navigate(kind, '')}
+                  >
+                    پاک‌کردن جست‌وجو
+                  </Button>
+                )}
+              </form>
+              <PurchaseFilterControls
+                value={filters}
+                onChange={(value) => {
+                  const next = new URLSearchParams(query?.toString());
+                  writePurchaseFilters(next, value);
+                  next.delete('reservationId');
+                  next.delete('offerId');
+                  router.replace('/ticket-purchases?' + next);
+                }}
+              />
+              {error && <Alert tone="error" title={error} />}
+              {loading ? (
+                <p role="status" className="p-6">
+                  در حال دریافت خریدها…
+                </p>
+              ) : !error && !result?.data.length ? (
+                <p className="p-6">قراردادی در این دسته پیدا نشد.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-start text-sm">
+                    <thead className="bg-muted/50">
+                      <tr>
+                        {[
+                          'شماره قرارداد',
+                          'خدمت قرارداد',
+                          'مقصد',
+                          'وضعیت خرید',
+                          dateLabel,
+                          'کارگزار و مبلغ خرید',
+                          'عملیات',
+                        ].map((label) => (
+                          <th key={label} className="p-4 text-start">
+                            {label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {displayRows.map(({ request, service, row }) => {
+                        const insuranceCost =
+                          service.kind === 'INSURANCE'
+                            ? request.insurancePurchaseCosts?.find(
+                                (cost) =>
+                                  cost.serviceClientKey === service.clientKey,
+                              )
+                            : undefined;
+                        const purchase =
+                          service.kind === 'INSURANCE'
+                            ? undefined
+                            : servicePurchase(request, service.clientKey);
+                        const flight =
+                          service.kind === 'FLIGHT'
+                            ? flightPurchase(
+                                request,
+                                service,
+                                flightItems ?? [],
+                              )
+                            : undefined;
+                        const legacy =
+                          service.kind === 'HOTEL' && !purchase
+                            ? request.hotelPurchases
+                            : undefined;
+                        const known = row
+                          ? row.status !== 'UNKNOWN'
+                          : service.kind !== 'FLIGHT' || !!flightItems;
+                        const registered =
+                          service.kind === 'INSURANCE'
+                            ? !!insuranceCost?.complete
+                            : row
+                              ? row.status === 'REGISTERED'
+                              : !!purchase ||
+                                !!legacy?.length ||
+                                !!flight?.cost;
+                        return (
+                          <tr
+                            key={`${request.id}:${service.clientKey}`}
+                            className="border-t align-top"
+                          >
+                            <td className="p-4 font-bold">
+                              <Link
+                                href={`/reservations?contractNumber=${encodeURIComponent(request.snapshot.contractNumber)}`}
+                              >
+                                {request.snapshot.contractNumber}
+                              </Link>
+                              <p className="mt-1 text-xs font-normal text-muted-foreground">
+                                نسخه قرارداد {request.contractVersion}
+                              </p>
+                            </td>
+                            <td className="p-4">
+                              <Badge>
+                                {purchaseServiceLabel(request, service)}
+                              </Badge>
+                              <p className="mt-2">{service.titleSnapshot}</p>
+                            </td>
+                            <td className="p-4">
+                              <PurchaseDestination
+                                id={
+                                  salesContractFlights(
+                                    request.snapshot.serviceSelections,
+                                    request.snapshot.ticketSelections ?? [],
+                                  ).find(
+                                    (t) =>
+                                      t.serviceClientKey === service.clientKey,
+                                  )?.destinationId ??
+                                  request.snapshot.hotelSelection?.cityId
+                                }
+                              />
+                            </td>
+                            <td className="p-4">
+                              <Badge
+                                className={
+                                  registered
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                                }
+                              >
+                                {registered
+                                  ? 'خرید ثبت‌شده'
+                                  : known
+                                    ? 'خرید ثبت نشده'
+                                    : 'وضعیت خرید پرواز در دسترس نیست'}
+                              </Badge>
+                              {purchase?.finance && (
+                                <p className="mt-2 text-xs">
+                                  {purchase.finance.status === 'PAID'
+                                    ? 'تسویه‌شده'
+                                    : purchase.finance.status === 'REJECTED'
+                                      ? 'نیازمند اصلاح خرید'
+                                      : 'در انتظار تسویه مالی'}
+                                </p>
+                              )}
+                            </td>
+                            <td className="p-4">
+                              <bdi>{formatDate(row?.sortAt)}</bdi>
+                            </td>
+                            <td className="p-4">
+                              {service.kind === 'INSURANCE' ? (
+                                insuranceCost?.prices.length ? (
+                                  insuranceCost.prices.map((price) => (
+                                    <p key={price.currencyCode}>
+                                      <bdi>
+                                        {formatSalesMoney(price.amount)}{' '}
+                                        {currencySymbol(price.currencyCode)}
+                                      </bdi>
+                                    </p>
+                                  ))
+                                ) : (
+                                  'در انتظار دریافت هزینه از API بیمه'
+                                )
+                              ) : purchase ? (
+                                <>
+                                  <p>{purchase.supplierName}</p>
+                                  <p>
+                                    <bdi>
+                                      {formatSalesMoney(purchase.amount)}{' '}
+                                      {currencySymbol(
+                                        purchase.currencyCode ?? '',
+                                      )}
+                                    </bdi>
+                                  </p>
+                                </>
+                              ) : flight?.cost ? (
+                                <>
+                                  <p>
+                                    {flight.request.supplierDisplaySnapshot}
+                                  </p>
+                                  <p>
+                                    {flight.cost.unitCost
+                                      ? 'قیمت هر صندلی'
+                                      : 'کل خرید پرواز'}
+                                    :{' '}
+                                    <bdi>
+                                      {formatSalesMoney(
+                                        flight.cost.unitCost ??
+                                          flight.cost.invoiceAmount,
+                                      )}{' '}
+                                      {currencySymbol(
+                                        flight.cost.currencyCode ?? '',
+                                      )}
+                                    </bdi>
+                                  </p>
+                                </>
+                              ) : legacy?.length ? (
+                                legacy.map((cost) => (
+                                  <p key={cost.id}>
+                                    خرید قدیمی هتل:{' '}
+                                    <bdi>
+                                      {formatSalesMoney(cost.amount)}{' '}
+                                      {currencySymbol(cost.currencyCode ?? '')}
+                                    </bdi>
+                                  </p>
+                                ))
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                            <td className="p-4">
+                              <Button
+                                variant="outline"
+                                disabled={
+                                  service.kind === 'INSURANCE'
+                                    ? false
+                                    : service.kind === 'FLIGHT'
+                                      ? !canReadFlights
+                                      : !result?.meta.canRecord
+                                }
+                                onClick={() => open(request, service)}
+                              >
+                                {service.kind === 'INSURANCE'
+                                  ? 'مشاهده جزئیات'
+                                  : registered
+                                    ? 'مشاهده و اصلاح خرید'
+                                    : 'ثبت خرید'}
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <nav
+                aria-label="صفحه‌بندی خریدهای قرارداد"
+                className="flex items-center justify-between border-t p-4"
+              >
+                <Button
+                  variant="outline"
+                  disabled={page === 1 || loading}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  قبلی
+                </Button>
+                <span>صفحه {page}</span>
+                <Button
+                  variant="outline"
+                  disabled={!result?.meta.hasMore || loading}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  بعدی
+                </Button>
+              </nav>
+            </Card>
+          )}
+          {!canRead && permissions && !registeredView && (
+            <Alert title="برای مشاهده خریدهای قرارداد، دسترسی مشاهده رزرواسیون لازم است." />
+          )}
+          {flightError && <Alert tone="error" title={flightError} />}
+          {(kind === 'ALL' || kind === 'FLIGHT') && canReadFlights && (
+            <section
+              id="flight-purchase-inbox"
+              className="min-w-0 scroll-mt-24"
             >
-              قبلی
-            </Button>
-            <span>صفحه {page}</span>
-            <Button
-              variant="outline"
-              disabled={!result?.meta.hasMore || loading}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              بعدی
-            </Button>
-          </nav>
-        </Card>
-      )}
-      {!canRead && permissions && (
-        <Alert title="برای مشاهده خریدهای قرارداد، دسترسی مشاهده رزرواسیون لازم است." />
-      )}
-      {flightError && <Alert tone="error" title={flightError} />}
-      {(kind === 'ALL' || kind === 'FLIGHT') && canReadFlights && (
-        <section id="flight-purchase-inbox" className="space-y-4">
-          <h2 className="text-xl font-bold">خرید پرواز و قیمت صندلی</h2>
-          <TicketPurchaseWorkspace
-            key={focusedOffer ?? 'all'}
-            initialOfferId={focusedOffer}
-            filters={filters}
-            onSaved={() => setRevision((v) => v + 1)}
-          />
-        </section>
-      )}
+              <TicketPurchaseWorkspace
+                key={registeredView ? 'registered' : (focusedOffer ?? 'all')}
+                registered={registeredView}
+                initialOfferId={registeredView ? undefined : focusedOffer}
+                filters={registeredView ? undefined : filters}
+                onSaved={() => setRevision((v) => v + 1)}
+              />
+            </section>
+          )}
+        </div>
+      </div>
       <Dialog
         open={!!selection}
         onOpenChange={(value) => {
@@ -607,7 +680,9 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
                 selection.kind === 'FLOATING' ? 'FLIGHT' : selection.kind
               }
               serviceClientKey={selection.serviceClientKey}
-              readOnly={!result?.meta.canRecord}
+              readOnly={
+                selection.kind !== 'INSURANCE' && !result?.meta.canRecord
+              }
               onSaved={() => {
                 close();
                 setRevision((v) => v + 1);

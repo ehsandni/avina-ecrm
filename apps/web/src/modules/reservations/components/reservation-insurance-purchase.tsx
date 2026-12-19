@@ -1,18 +1,10 @@
 'use client';
-import { ReservationPurchaseBrokerLookup } from './reservation-purchase-broker-lookup';
-import { PurchaseFxRate } from '@/modules/finance/purchase-fx/purchase-fx';
-import { useCallback, useRef, useState } from 'react';
-import { moneyUnits, type ReservationIntakeV1 } from '@nora/contracts';
-import { Lookup, type Option } from '../hotel-rates/controls';
-import { Button } from '@/components/ui/button';
-import { FormField } from '@/components/ui/form-controls';
-import { MoneyInput } from '@/components/ui/money-input';
-import { getPublicApiBaseUrl } from '@/lib/environment';
-import { refreshAuthenticatedSession } from '@/lib/auth-session';
+import type { ReservationIntakeV1 } from '@nora/contracts';
+import { formatSalesMoney } from '@/components/ui/money-input';
+import { currencySymbol } from '@/lib/currency-symbol';
 
 export function ReservationInsurancePurchase({
   request,
-  onSaved,
   serviceClientKey,
 }: {
   request: ReservationIntakeV1;
@@ -24,122 +16,36 @@ export function ReservationInsurancePurchase({
       s.kind === 'INSURANCE' &&
       (!serviceClientKey || s.clientKey === serviceClientKey),
   );
-  const current = request.servicePurchases?.find(
-    (p) => p.serviceClientKey === service?.clientKey,
-  );
-  const [supplier, setSupplier] = useState<Option | null>(
-    current
-      ? { id: current.supplierOrganizationId, name: current.supplierName }
-      : null,
-  );
-  const [currency, setCurrency] = useState<Option | null>(
-    current ? { id: current.currencyCode, name: current.currencyCode } : null,
-  );
-  const [fxRates, setFxRates] = useState<Record<string, string>>({});
-  const updateFx = useCallback(
-    (code: string, rate: string, suggested = false) =>
-      setFxRates((old) =>
-        suggested && old[code] ? old : { ...old, [code]: rate },
-      ),
-    [],
-  );
-  const [amount, setAmount] = useState(current?.amount ?? '');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const attempt = useRef<{ payload: string; key: string } | null>(null);
   if (!service) return null;
-  async function save() {
-    if (busy || !service) return;
-    setBusy(true);
-    setError('');
-    try {
-      const base = getPublicApiBaseUrl();
-      if (!base || !supplier || !currency || moneyUnits(amount) <= 0n)
-        throw new Error('کارگزار، ارز و هزینه کل خرید بیمه را کامل کنید.');
-      const payload = JSON.stringify({
-        version: 1,
-        expectedVersion: request.purchaseVersion ?? 0,
-        serviceClientKey: service.clientKey,
-        supplierOrganizationId: supplier.id,
-        amount,
-        currencyCode: currency.id,
-        ...(fxRates[currency.id]
-          ? { purchaseRateToIrr: fxRates[currency.id] }
-          : {}),
-      });
-      if (attempt.current?.payload !== payload)
-        attempt.current = { payload, key: crypto.randomUUID() };
-      const send = () =>
-        fetch(
-          `${base}/reservations/requests/${encodeURIComponent(request.id)}/service-purchases`,
-          {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-              'Idempotency-Key': attempt.current!.key,
-            },
-            body: payload,
-          },
-        );
-      let response = await send();
-      if (response.status === 401 && (await refreshAuthenticatedSession(base)))
-        response = await send();
-      const result = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(
-          result?.error?.message ??
-            result?.message ??
-            'ثبت هزینه بیمه ناموفق بود.',
-        );
-      onSaved();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'ثبت ناموفق بود.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const cost = request.insurancePurchaseCosts?.find(
+    (item) => item.serviceClientKey === service.clientKey,
+  );
   return (
-    <section className="space-y-3 rounded-xl border p-4">
+    <section className="space-y-3 rounded-xl border bg-card p-4">
       <h4 className="font-bold">هزینه خرید بیمه — {service.titleSnapshot}</h4>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <FormField label="کارگزار بیمه">
-          <ReservationPurchaseBrokerLookup
-            requestId={request.id}
-            label="کارگزار بیمه"
-            value={supplier}
-            onChange={setSupplier}
-          />
-        </FormField>
-        <FormField label="ارز خرید بیمه">
-          <Lookup
-            kind="currencies"
-            label="ارز خرید بیمه"
-            value={currency}
-            onChange={setCurrency}
-          />
-        </FormField>
-        <FormField label="هزینه کل بیمه">
-          <MoneyInput
-            aria-label="هزینه کل خرید بیمه"
-            value={amount}
-            onValueChange={setAmount}
-          />
-        </FormField>
+      <div className="rounded-lg bg-muted/40 p-3">
+        <p className="text-sm text-muted-foreground">هزینه کل خرید بیمه</p>
+        {cost?.prices.length ? (
+          cost.prices.map((price) => (
+            <p key={price.currencyCode} className="font-semibold">
+              <bdi>
+                {formatSalesMoney(price.amount)}{' '}
+                {currencySymbol(price.currencyCode)}
+              </bdi>
+            </p>
+          ))
+        ) : (
+          <p>در انتظار دریافت هزینه از API بیمه</p>
+        )}
+        {cost?.prices.length && !cost.complete ? (
+          <p className="text-xs text-muted-foreground">
+            هزینه بخشی از مسافران دریافت شده است.
+          </p>
+        ) : null}
       </div>
-      <p className="text-xs text-muted-foreground">
-        هزینه کل همه بیمه‌شدگان این قرارداد؛ برای محاسبه سود و ثبت در کارتابل
-        مالی.
+      <p className="text-sm text-muted-foreground">
+        پرداخت از اعتبار حساب بیمه انجام می‌شود.
       </p>
-      <PurchaseFxRate
-        currencyCode={currency?.id ?? ''}
-        value={fxRates[currency?.id ?? ''] ?? ''}
-        onChange={updateFx}
-      />
-      <Button type="button" disabled={busy} onClick={() => void save()}>
-        ثبت خرید بیمه
-      </Button>
-      {error && <p role="alert">{error}</p>}
     </section>
   );
 }

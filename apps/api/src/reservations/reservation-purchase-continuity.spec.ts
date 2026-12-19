@@ -167,3 +167,66 @@ it('keeps prior supplier payment evidence and legacy currency totals on their or
   expect(old.servicePurchases[0]).toBe(cost);
   expect(current.purchaseVersion).toBe(0);
 });
+
+it('exposes complete provider-confirmed insurance costs by service and currency without creating a payment', async () => {
+  const item = intake('new', 3);
+  const current = {
+    ...item,
+    snapshot: {
+      ...item.snapshot,
+      contractId: 'contract',
+      serviceSelections: [
+        { clientKey: 'insurance', kind: 'INSURANCE' },
+        { clientKey: 'other-insurance', kind: 'INSURANCE' },
+      ],
+      passengerIds: ['a', 'b', 'c'],
+      passengerAssignments: [
+        { customerId: 'a', serviceClientKeys: ['insurance'] },
+        { customerId: 'b', serviceClientKeys: ['insurance'] },
+        { customerId: 'c', serviceClientKeys: ['other-insurance'] },
+      ],
+    },
+  };
+  const findMany = vi.fn().mockResolvedValue([
+    {
+      customerId: 'a',
+      amount: { toString: () => '120.25' },
+      currencyCode: 'EUR',
+    },
+    {
+      customerId: 'b',
+      amount: { toString: () => '30.75' },
+      currencyCode: 'EUR',
+    },
+  ]);
+  const service = new ReservationsPublicService({
+    client: {
+      reservationIntake: {
+        findFirst: vi.fn().mockResolvedValue(current),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      reservationInsurancePolicy: { findMany },
+    },
+  } as never);
+  const result = await service.purchaseContext('new', ['branch']);
+  expect(result.insurancePurchaseCosts).toEqual([
+    {
+      serviceClientKey: 'insurance',
+      complete: true,
+      prices: [{ amount: '151', currencyCode: 'EUR' }],
+    },
+    { serviceClientKey: 'other-insurance', complete: false, prices: [] },
+  ]);
+  expect(result.servicePurchases).toEqual([]);
+  expect(findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        contractId: 'contract',
+        contract: { branchId: 'branch' },
+        status: 'ISSUED',
+        sandbox: false,
+        cancelledAt: null,
+      }),
+    }),
+  );
+});

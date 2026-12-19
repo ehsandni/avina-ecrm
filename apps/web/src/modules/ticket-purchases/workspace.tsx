@@ -339,59 +339,7 @@ export function TicketPurchaseWorkspace({
     }
   }
   return (
-    <main className="space-y-6" dir="rtl">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-gradient-to-l from-blue-50 to-background p-6">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {registered ? 'قیمت‌های ثبت‌شده خرید پرواز' : 'خرید و تأمین'}
-          </h1>
-          {!registered && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              کارتابل خرید پرواز · ثبت قیمت صندلی و پیگیری پرداخت به ایرلاین
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant={registered ? 'outline' : 'primary'}>
-            <Link
-              href={
-                registered
-                  ? '/ticket-purchases?kind=FLIGHT#flight-purchase-inbox'
-                  : '/ticket-purchases?kind=FLIGHT&flightView=registered'
-              }
-            >
-              {registered
-                ? 'بازگشت به خرید پرواز'
-                : 'قیمت‌های ثبت‌شده خرید پرواز'}
-            </Link>
-          </Button>
-          {registered && (
-            <Button
-              onClick={exportRegisteredPrices}
-              disabled={
-                loading ||
-                !!error ||
-                !visible.length ||
-                cityNames.size < (JSON.parse(cityIds) as string[]).length
-              }
-            >
-              <Download className="size-4" />
-              خروجی Excel
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            disabled={loading}
-            onClick={() => {
-              setLoading(true);
-              setRevision((v) => v + 1);
-            }}
-          >
-            <RefreshCw className="size-4" />
-            به‌روزرسانی
-          </Button>
-        </div>
-      </header>
+    <div className="min-w-0 space-y-3">
       {registered && priceSaved && (
         <p role="status" className="rounded-xl border bg-card p-3">
           قیمت خرید ذخیره شد و مبلغ در کارتابل مالی به‌روز شد.
@@ -400,7 +348,7 @@ export function TicketPurchaseWorkspace({
       {!registered && (
         <section
           aria-label="داشبورد خرید پرواز"
-          className="grid gap-3 sm:grid-cols-3"
+          className="grid gap-2 sm:grid-cols-3"
         >
           {[
             [Ticket, 'در انتظار قیمت خرید', summary.unpriced],
@@ -411,12 +359,16 @@ export function TicketPurchaseWorkspace({
             return (
               <div
                 key={String(label)}
-                className="rounded-2xl border bg-card p-5"
+                className="flex min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-3"
               >
-                <C className="mb-3 size-6 text-primary" />
-                <p className="text-sm text-muted-foreground">{String(label)}</p>
-                <strong className="text-3xl">
-                  {Number(count).toLocaleString('fa-IR')}
+                <C className="size-5 shrink-0 text-primary" />
+                <p className="flex-1 text-xs text-muted-foreground">
+                  {String(label)}
+                </p>
+                <strong className="text-xl tabular-nums">
+                  {Number(count).toLocaleString(
+                    language === 'en' ? 'en-GB' : 'fa-IR',
+                  )}
                 </strong>
               </div>
             );
@@ -424,9 +376,12 @@ export function TicketPurchaseWorkspace({
         </section>
       )}
       {summary.totals.length > 0 && (
-        <section className="flex flex-wrap gap-4 rounded-2xl border p-4">
+        <section className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3">
           {summary.totals.map((t) => (
-            <div key={t.currencyCode} className="space-y-1">
+            <div
+              key={t.currencyCode}
+              className="min-w-0 space-y-1 rounded-lg bg-muted/30 p-3 text-sm"
+            >
               <strong>{currencySymbol(t.currencyCode ?? '')}</strong>
               <p>
                 کل خرید: <bdi>{formatSalesMoney(t.invoice)}</bdi>
@@ -439,9 +394,83 @@ export function TicketPurchaseWorkspace({
           ))}
         </section>
       )}
-      <section className="overflow-hidden rounded-2xl border bg-card">
-        <div className="flex flex-wrap items-end gap-3 border-b p-4">
-          <label className="flex min-w-60 flex-1 items-center gap-2">
+      <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/25 px-4 py-4">
+          <div>
+            <h2 className="text-lg font-bold">
+              {registered
+                ? 'قیمت‌های ثبت‌شده خرید پرواز'
+                : 'خرید پرواز و قیمت صندلی'}
+            </h2>
+            {!registered && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                کارتابل خرید پرواز · ثبت قیمت صندلی و پیگیری پرداخت به ایرلاین
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant={registered ? 'outline' : 'primary'}>
+              <Link
+                href={
+                  registered
+                    ? '/ticket-purchases?kind=FLIGHT#flight-purchase-inbox'
+                    : '/ticket-purchases?kind=FLIGHT&flightView=registered'
+                }
+              >
+                {registered
+                  ? 'بازگشت به خرید پرواز'
+                  : 'قیمت‌های ثبت‌شده خرید پرواز'}
+              </Link>
+            </Button>
+            {registered && (
+              <Button
+                onClick={exportRegisteredPrices}
+                disabled={
+                  loading ||
+                  !!error ||
+                  !visible.length ||
+                  cityNames.size < (JSON.parse(cityIds) as string[]).length
+                }
+              >
+                <Download className="size-4" />
+                خروجی Excel
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              disabled={loading}
+              onClick={() => {
+                setLoading(true);
+                setRevision((v) => v + 1);
+              }}
+            >
+              <RefreshCw className="size-4" />
+              به‌روزرسانی
+            </Button>
+          </div>
+        </header>
+
+        <nav
+          aria-label="وضعیت خرید"
+          className="flex flex-wrap items-center gap-1 border-b px-3 text-sm"
+        >
+          <Link
+            href="/ticket-purchases?kind=FLIGHT#flight-purchase-inbox"
+            aria-current={!registered ? 'page' : undefined}
+            className={`border-b-2 px-3 py-3 font-medium ${!registered ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+          >
+            خرید پرواز و قیمت صندلی
+          </Link>
+          <Link
+            href="/ticket-purchases?kind=FLIGHT&flightView=registered"
+            aria-current={registered ? 'page' : undefined}
+            className={`border-b-2 px-3 py-3 font-medium ${registered ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+          >
+            قیمت‌های ثبت‌شده خرید پرواز
+          </Link>
+        </nav>
+        <div className="flex flex-wrap items-end gap-2 border-b bg-muted/15 p-3">
+          <label className="flex w-full min-w-0 flex-1 basis-full items-center gap-2 sm:basis-60">
             <Search className="size-4" />
             <Input
               aria-label="جست‌وجوی پرواز"
@@ -486,7 +515,10 @@ export function TicketPurchaseWorkspace({
                 options: currencyOptions.map((code) => [code, code] as const),
               },
             ].map(({ label, value, setValue, options }) => (
-              <label key={label} className="grid min-w-36 gap-1 text-sm">
+              <label
+                key={label}
+                className="grid min-w-0 flex-1 basis-36 gap-1 text-xs"
+              >
                 {label}
                 <select
                   className="min-h-11 max-w-full rounded-xl border bg-background px-3"
@@ -502,7 +534,7 @@ export function TicketPurchaseWorkspace({
                 </select>
               </label>
             ))}
-          <label className="grid min-w-44 gap-1 text-sm">
+          <label className="grid min-w-0 flex-1 basis-44 gap-1 text-xs">
             از تاریخ پرواز
             <DatePicker
               aria-label="از تاریخ پرواز"
@@ -511,7 +543,7 @@ export function TicketPurchaseWorkspace({
               filterCalendar
             />
           </label>
-          <label className="grid min-w-44 gap-1 text-sm">
+          <label className="grid min-w-0 flex-1 basis-44 gap-1 text-xs">
             تا تاریخ پرواز
             <DatePicker
               aria-label="تا تاریخ پرواز"
@@ -564,8 +596,8 @@ export function TicketPurchaseWorkspace({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-right text-sm">
-              <thead className="bg-muted">
+            <table className="w-full min-w-[1050px] text-start text-xs">
+              <thead className="bg-muted/70 text-muted-foreground">
                 <tr>
                   {[
                     'پرواز',
@@ -584,7 +616,11 @@ export function TicketPurchaseWorkspace({
                     'وضعیت',
                     'عملیات',
                   ].map((h) => (
-                    <th key={h} className="p-3">
+                    <th
+                      key={h}
+                      scope="col"
+                      className="whitespace-nowrap px-3 py-3 text-start font-semibold"
+                    >
                       {h}
                     </th>
                   ))}
@@ -594,9 +630,11 @@ export function TicketPurchaseWorkspace({
                 {visible.map((item) => (
                   <tr
                     key={item.request.id}
-                    className="border-t hover:bg-muted/30"
+                    className="border-t bg-card align-middle hover:bg-muted/30"
                   >
-                    <td className="p-3 font-semibold">{item.request.title}</td>
+                    <td className="min-w-32 px-3 py-3 font-semibold text-sm">
+                      {item.request.title}
+                    </td>
                     <td className="p-3">
                       {registered ? (
                         cityNames.get(
@@ -609,11 +647,26 @@ export function TicketPurchaseWorkspace({
                       )}
                     </td>
                     <td className="p-3">
-                      {item.currentCapacity
-                        ? item.currentCapacity.total +
-                          ' / ' +
-                          item.currentCapacity.allocated
-                        : '—'}
+                      {item.currentCapacity ? (
+                        <div className="min-w-20 space-y-1">
+                          <bdi>
+                            {item.currentCapacity.total} /{' '}
+                            {item.currentCapacity.allocated}
+                          </bdi>
+                          {item.currentCapacity.total > 0 && (
+                            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                              <div
+                                className="h-full rounded-full bg-primary"
+                                style={{
+                                  width: `${Math.min(100, Math.max(0, (item.currentCapacity.allocated / item.currentCapacity.total) * 100))}%`,
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className="p-3">
                       {item.capacityCosts.length
@@ -911,6 +964,6 @@ export function TicketPurchaseWorkspace({
           </form>
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }

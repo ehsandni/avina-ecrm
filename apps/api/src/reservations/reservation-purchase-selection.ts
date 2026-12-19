@@ -31,7 +31,7 @@ export function purchaseSelectionSql(
         AND (${q.contractNumber} = '' OR strpos(i."snapshot"->>'contractNumber', ${q.contractNumber}) > 0)
     ), services AS (
       SELECT i.*, s.service FROM scoped i CROSS JOIN LATERAL (
-        SELECT service FROM jsonb_array_elements(i.selections) service WHERE service->>'kind' IN ('HOTEL','FLIGHT','TRANSFER','INSURANCE')
+        SELECT service FROM jsonb_array_elements(i.selections) service WHERE service->>'kind' IN ('HOTEL','FLIGHT','TRANSFER','INSURANCE') AND NOT (service->>'kind' = 'INSURANCE' AND COALESCE(service->'metadata'->>'insuranceAgeSurcharge','false') = 'true')
         UNION ALL SELECT jsonb_build_object('kind','HOTEL','clientKey',i."snapshot"->'hotelSelection'->>'serviceClientKey')
           WHERE jsonb_typeof(i."snapshot"->'hotelSelection') = 'object' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(i.selections) x WHERE x->>'clientKey' = i."snapshot"->'hotelSelection'->>'serviceClientKey')
         UNION ALL SELECT jsonb_build_object('kind','FLIGHT','clientKey',t->>'serviceClientKey','referenceId',t->>'offerId') FROM jsonb_array_elements(i.tickets) t
@@ -43,14 +43,39 @@ export function purchaseSelectionSql(
       AND (s.service->>'kind' <> 'FLIGHT' OR ${floatingOfferIds === undefined} OR s.service->'metadata'->>'contractFlightVersion' = '1' OR COALESCE((SELECT t->>'offerId' FROM jsonb_array_elements(i.tickets) t WHERE t->>'serviceClientKey' = s.service->>'clientKey' LIMIT 1), s.service->>'referenceId') IN (SELECT jsonb_array_elements_text(${JSON.stringify(floatingOfferIds ?? [])}::jsonb)))
     ), facts AS (
       SELECT s."id", s.service->>'kind' AS kind, p.version AS "purchaseVersion", p."coveredServiceClientKeys", s.service->>'clientKey' AS "clientKey",
-        CASE WHEN p."createdAt" IS NOT NULL OR h.at IS NOT NULL OR (f.registered AND ${floatingOfferIds === undefined}) THEN 'REGISTERED'
+        CASE WHEN s.service->>'kind' = 'INSURANCE' THEN CASE WHEN insurance.ready THEN 'REGISTERED' ELSE 'UNREGISTERED' END
+          WHEN p."createdAt" IS NOT NULL OR h.at IS NOT NULL OR (f.registered AND ${floatingOfferIds === undefined}) THEN 'REGISTERED'
           WHEN s.service->>'kind' = 'FLIGHT' AND NOT ${flights !== undefined} AND ${floatingOfferIds === undefined} THEN 'UNKNOWN' ELSE 'UNREGISTERED' END AS status,
         to_char(s."receivedAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "entryAt",
         CASE WHEN s.service->>'kind' = 'FLIGHT' THEN COALESCE(t.ticket->>'departureAt', s.service->'metadata'->>'flightDepartureAt', s.service->'metadata'->>'departureAt', f."departureAt") END AS "departureAt",
         CASE WHEN s.service->>'kind' = 'HOTEL' THEN COALESCE(s.service->'metadata'->>'checkInDate', CASE WHEN s."snapshot"->'hotelSelection'->>'serviceClientKey' = s.service->>'clientKey' THEN s."snapshot"->'hotelSelection'->>'checkInDate' END) END AS "checkInAt",
-        COALESCE(to_char(p."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(h.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), f."purchasedAt") AS "purchasedAt"
+        CASE WHEN s.service->>'kind' = 'INSURANCE' THEN to_char(insurance.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') ELSE COALESCE(to_char(p."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(h.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), f."purchasedAt") END AS "purchasedAt"
       FROM services s
       LEFT JOIN LATERAL (SELECT p."createdAt", p.version, p."coveredServiceClientKeys" FROM "ReservationServicePurchase" p JOIN "ReservationIntake" source_intake ON source_intake."id" = p."intakeId" WHERE source_intake."contractId" = s."contractId" AND source_intake."branchId" = s."branchId" AND source_intake."contractVersion" <= s."contractVersion" AND (p."serviceClientKey" = s.service->>'clientKey' OR p."coveredServiceClientKeys" ? (s.service->>'clientKey')) ORDER BY source_intake."contractVersion" DESC, p.version DESC LIMIT 1) p ON true
+      LEFT JOIN LATERAL (
+        SELECT count(*) > 0 AND bool_and(person.matches = 1 AND person.plan_count = 1) AS ready,
+          CASE WHEN count(*) > 0 AND bool_and(person.matches = 1 AND person.plan_count = 1) THEN max(person.at) END AS at
+        FROM (
+          SELECT assignment->>'customerId' AS customer,
+            (SELECT count(*) FROM reservation_insurance_policies policy
+              WHERE policy."contractId" = s."contractId"
+                AND policy."customerId"::text = assignment->>'customerId'
+                AND policy.status = 'ISSUED' AND NOT policy.sandbox
+                AND policy."cancelledAt" IS NULL AND policy.amount IS NOT NULL AND policy."currencyCode" IS NOT NULL) AS matches,
+            (SELECT max(policy."issuedAt") FROM reservation_insurance_policies policy
+              WHERE policy."contractId" = s."contractId"
+                AND policy."customerId"::text = assignment->>'customerId'
+                AND policy.status = 'ISSUED' AND NOT policy.sandbox
+                AND policy."cancelledAt" IS NULL AND policy.amount IS NOT NULL AND policy."currencyCode" IS NOT NULL) AS at,
+            (SELECT count(*) FROM jsonb_array_elements(s.selections) plan
+              WHERE plan->>'kind' = 'INSURANCE' AND COALESCE(plan->'metadata'->>'insuranceAgeSurcharge','false') <> 'true'
+                AND (assignment->'serviceClientKeys') ? (plan->>'clientKey')) AS plan_count
+          FROM jsonb_array_elements(CASE WHEN jsonb_typeof(s."snapshot"->'passengerAssignments') = 'array'
+            THEN s."snapshot"->'passengerAssignments' ELSE '[]'::jsonb END) assignment
+          WHERE (s."snapshot"->'passengerIds') ? (assignment->>'customerId')
+            AND (assignment->'serviceClientKeys') ? (s.service->>'clientKey')
+        ) person
+      ) insurance ON s.service->>'kind' = 'INSURANCE'
       LEFT JOIN LATERAL (SELECT max(h."createdAt") AS at FROM "ReservationHotelPurchase" h WHERE h."intakeId" = s."id" AND s.service->>'kind' = 'HOTEL') h ON true
       LEFT JOIN LATERAL (SELECT ticket FROM jsonb_array_elements(s.tickets) ticket WHERE ticket->>'serviceClientKey' = s.service->>'clientKey' LIMIT 1) t ON true
       LEFT JOIN LATERAL (SELECT f.* FROM jsonb_to_recordset(${JSON.stringify(flights ?? [])}::jsonb) AS f(id text,"branchId" text,"offerId" text,"referenceId" text,registered boolean,"entryAt" text,"departureAt" text,"purchasedAt" text)
