@@ -52,6 +52,8 @@ describe('native workbench owner services', () => {
   it('uses server-scoped personal files and actual notification counts', async () => {
     const deps = dependencies();
     const result = await loadWorkbenchHome(deps);
+    expect(deps.activity).not.toHaveBeenCalled();
+    expect(deps.notes).not.toHaveBeenCalled();
     expect(deps.notifications).toHaveBeenCalledWith(50);
     expect(deps.documents).toHaveBeenCalledWith({
       personalView: 'OWNED',

@@ -33,8 +33,6 @@ interface Dependencies {
   identity: () => Promise<LoginResponse | null>;
   notifications: typeof notificationsApi.list;
   documents: typeof documentsApi.list;
-  activity: typeof workbenchPersonalApi.activity;
-  notes: typeof workbenchPersonalApi.notes;
   calendar: typeof workbenchPersonalApi.calendar;
   conversations: typeof messagingApi.conversations;
 }
@@ -49,15 +47,13 @@ export async function loadWorkbenchHome(
     },
     notifications: notificationsApi.list,
     documents: documentsApi.list,
-    activity: workbenchPersonalApi.activity,
-    notes: workbenchPersonalApi.notes,
     calendar: workbenchPersonalApi.calendar,
     conversations: messagingApi.conversations,
   };
   const identity = await deps.identity();
   if (!identity) throw new ProfileUnauthorizedError();
-  const [notifications, documents, activity, notes, calendar, conversations] =
-    await Promise.all([
+  const [notifications, documents, calendar, conversations] = await Promise.all(
+    [
       resource(() => deps.notifications(50)),
       identity.user.permissions.includes('documents.metadata.read')
         ? resource(() =>
@@ -70,17 +66,14 @@ export async function loadWorkbenchHome(
             }),
           )
         : Promise.resolve({ status: 'forbidden' } as const),
-      resource(deps.activity),
-      resource(deps.notes),
       resource(deps.calendar),
       resource(deps.conversations),
-    ]);
+    ],
+  );
   return {
     user: identity.user,
     notifications,
     documents,
-    activity,
-    notes,
     calendar,
     conversations,
   };

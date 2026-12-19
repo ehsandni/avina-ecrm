@@ -12,6 +12,12 @@ describe('workbench navigation and presentation', () => {
     expect(normalizeWorkbenchTab('unknown')).toBe('today');
     expect(normalizeWorkbenchTab(null)).toBe('today');
   });
+  it.each(['activity', 'notes', 'stars', 'security'])(
+    'retired destination %s returns to today',
+    (id) => {
+      expect(normalizeWorkbenchTab(id)).toBe('today');
+    },
+  );
   it('places daily packages immediately after personal performance', () => {
     const performance = workbenchTabs.findIndex(([id]) => id === 'performance');
     expect(workbenchTabs[performance + 1]).toEqual([

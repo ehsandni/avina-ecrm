@@ -1,3 +1,12 @@
+## Employee workbench local preview (WORKBENCH-UX-1219, PC-C, 2026-12-19)
+
+The eight-tab workspace starts with unread counts, incoming and outgoing requests, a selectable week, notifications, recent files and a feedback form. Requests, messages, calendar, files, performance, packages and account use responsive controls. Notebook, favorites, activity and the session-log shortcut are absent from this workspace. The separate profile and server-side logging remain intact. Nora retains guide IDs and directs users to available tabs.
+
+The package selector shows only authorized branches in the requested order (نیایش سیر سحر, جهان باستان, قسطی رو, دفتر مرکزی). Three existing branch links were added to the local demo account for review without changing the primary branch. No shared access policy, migration, dependency or production release.
+
+Checked the authenticated local preview on port 3277 at desktop and mobile widths including 320px. Reviewed all eight tabs, the request switch, cross-month date selection and the actual four branch options. Scoped lint, Web typecheck, 338 focused tests, guide generation checks, workflow coverage, the ERP atlas and the Web production build passed.
+
+
 ## Contract route and currency summary preview (PC-C, 2026-12-17)
 
 Centered outbound/return arrows between the city names. The read-only contract summary now shows each amount with its currency symbol, thousands grouping and plus separators on one line when space permits. Decimal strings are preserved. Verified the existing Malaysia demo at desktop 1610x901 and mobile 390x844 with 1,000,000 IRR plus 690.00 USD. Five focused summary tests, scoped lint, Web typecheck and production build pass. Local preview remains on port 3277; no release.

@@ -111,10 +111,16 @@ export function WorkbenchOwnRequests() {
       className="space-y-3"
       aria-labelledby="workbench-own-requests-title"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-black" id="workbench-own-requests-title">
-          درخواست‌های میزکار من
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold" id="workbench-own-requests-title">
+            کارتابل درخواست‌ها
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            درخواست‌های دریافتی را بررسی و وضعیت درخواست‌های ارسالی را پیگیری
+            کنید.
+          </p>
+        </div>
         <div className="flex items-center gap-2">
           <Badge>{visibleRows.length.toLocaleString('fa-IR')} مورد</Badge>
           <Button
@@ -127,7 +133,11 @@ export function WorkbenchOwnRequests() {
           </Button>
         </div>
       </div>
-      <div className="flex gap-2" aria-label="فیلتر درخواست‌ها">
+      <div
+        className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border bg-surface p-1"
+        role="group"
+        aria-label="فیلتر درخواست‌ها"
+      >
         {(
           [
             ['all', 'همه درخواست‌ها'],
@@ -137,7 +147,8 @@ export function WorkbenchOwnRequests() {
         ).map(([value, label]) => (
           <Button
             key={value}
-            variant={mode === value ? 'primary' : 'outline'}
+            variant={mode === value ? 'primary' : 'ghost'}
+            className="max-sm:px-2 max-sm:text-xs max-sm:min-h-11"
             aria-pressed={mode === value}
             onClick={() => setMode(value)}
           >
@@ -152,17 +163,17 @@ export function WorkbenchOwnRequests() {
           description={error}
         />
       ) : null}
-      {!visibleRows.length ? (
+      {!error && !visibleRows.length ? (
         <EmptyState
           icon={ClipboardCheck}
           title="درخواستی در این فهرست نیست"
           description="درخواست‌های دریافتی و ارسالی شما در همین میزکار نمایش داده می‌شوند."
         />
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr))]">
         {visibleRows.map((row) => (
           <Card
-            className="overflow-hidden border-primary/15 bg-gradient-to-br from-surface via-surface to-primary/5 p-0 shadow-sm"
+            className="overflow-hidden min-w-0 flex flex-col justify-between p-0 shadow-none"
             key={row.id}
           >
             <div className="space-y-4 p-5">
@@ -175,7 +186,9 @@ export function WorkbenchOwnRequests() {
                     <p className="truncate text-xs text-muted-foreground">
                       {row.trackingNumber}
                     </p>
-                    <h3 className="mt-1 truncate font-black">{row.subject}</h3>
+                    <h3 className="mt-1 break-words font-bold">
+                      {row.subject}
+                    </h3>
                   </div>
                 </div>
                 {shouldShowWorkbenchRequestStatus(
@@ -216,7 +229,7 @@ export function WorkbenchOwnRequests() {
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between gap-2 border-t border-primary/10 bg-primary/5 px-5 py-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-5 py-3 text-xs text-muted-foreground">
               <Button
                 size="sm"
                 variant="ghost"

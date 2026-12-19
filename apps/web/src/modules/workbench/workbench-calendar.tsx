@@ -47,7 +47,6 @@ import {
   CalendarEventDialog,
   type CalendarEventDraft,
 } from './calendar-event-dialog';
-import { NoteEditor } from './note-editor';
 import { NewRequestDialog } from './new-request-dialog';
 import { workbenchPersonalApi } from './workbench-personal-api';
 
@@ -75,20 +74,22 @@ const emptyEntries: readonly CalendarEntry[] = [];
 
 export function WorkbenchCalendar({
   entries = emptyEntries,
+  initialDate,
   sourceReady = false,
   branchId,
 }: {
   entries?: readonly CalendarEntry[];
+  initialDate?: Date;
   sourceReady?: boolean;
   branchId?: string;
 }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [noteOpen, setNoteOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
-  const [noteEntries, setNoteEntries] = useState<CalendarEntry[]>([]);
   const [today, setToday] = useState(calendarToday);
-  const [anchor, setAnchor] = useState(calendarToday);
-  const [selected, setSelected] = useState(() => toIsoDate(calendarToday()));
+  const [anchor, setAnchor] = useState(() => initialDate ?? calendarToday());
+  const [selected, setSelected] = useState(() =>
+    toIsoDate(initialDate ?? calendarToday()),
+  );
   const [view, setView] = useState<CalendarView>('month');
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEntry | null>(null);
@@ -104,12 +105,7 @@ export function WorkbenchCalendar({
     status: 'open',
   });
   const requestBranchId = branchId ?? availableBranchId;
-  const allEntries = [
-    ...entries,
-    ...connectedEntries,
-    ...localEntries,
-    ...noteEntries,
-  ];
+  const allEntries = [...entries, ...connectedEntries, ...localEntries];
   const filtered = filterCalendar(allEntries, filter);
   const visible = entriesInView(filtered, anchor, view);
   const days = calendarDays(anchor, view);
@@ -124,19 +120,6 @@ export function WorkbenchCalendar({
     setError('');
     try {
       const personal = await workbenchPersonalApi.calendar();
-      const notes = await workbenchPersonalApi.notes();
-      setNoteEntries(
-        notes.data
-          .filter((n) => n.reminderAt)
-          .map((n) => ({
-            id: `note-${n.id}`,
-            title: `یادداشت: ${n.title}`,
-            dueAt: n.reminderAt,
-            status: 'planned',
-            priority: 'normal',
-            href: '/workbench?tab=notes',
-          })),
-      );
       setAvailableBranchId(personal.availableBranchIds?.[0]);
       setLocalEntries(
         personal.data.map((row) => ({
@@ -426,7 +409,6 @@ export function WorkbenchCalendar({
           تقویم من
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge>محدوده: من</Badge>
           <Button
             onClick={() => {
               setEditingEvent(null);
@@ -440,7 +422,7 @@ export function WorkbenchCalendar({
       </div>
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-56 flex-1">
+          <div className="relative min-w-0 basis-56 grow">
             <Search
               aria-hidden="true"
               className="absolute end-3 top-3 size-4 text-muted-foreground"
@@ -467,7 +449,7 @@ export function WorkbenchCalendar({
                 variant={filter.status === status ? 'primary' : 'outline'}
                 aria-pressed={filter.status === status}
                 onClick={() => setFilter({ ...filter, status })}
-                className="rounded-full"
+                className="rounded-lg"
               >
                 {label}
               </Button>
@@ -496,7 +478,7 @@ export function WorkbenchCalendar({
             <div
               role="group"
               aria-label="نمای تقویم"
-              className="flex flex-wrap gap-1 rounded-full bg-muted p-1"
+              className="flex flex-wrap gap-1 rounded-xl bg-muted p-1"
             >
               {views.map(([value, label]) => (
                 <Button
@@ -541,14 +523,17 @@ export function WorkbenchCalendar({
         </div>
         {view === 'month' || view === 'week' ? (
           <div className="overflow-x-auto">
-            <div className="min-w-[560px] px-4 pb-4">
+            <div className="px-1 pb-2 sm:px-4 sm:pb-4">
               <div dir="ltr" className="grid grid-cols-7">
                 {weekdays.map((day) => (
                   <div
                     key={day}
                     className="py-3 text-center text-xs font-semibold text-muted-foreground"
                   >
-                    {day}
+                    <span className="hidden sm:inline">{day}</span>
+                    <span className="sm:hidden" title={day}>
+                      {day.slice(0, 1)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -596,7 +581,7 @@ export function WorkbenchCalendar({
                         setMenu(null);
                       }}
                       className={cn(
-                        'flex min-h-28 min-w-0 flex-col items-start justify-start border-b border-e border-border p-2 text-start transition hover:bg-primary/5 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-32',
+                        'flex min-h-12 min-w-0 flex-col items-center sm:items-start justify-start border-b border-e border-border p-1 sm:p-2 text-start transition hover:bg-primary/5 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-20',
                         parts.month !== selectedMonth.month && view === 'month'
                           ? 'bg-muted/50 text-muted-foreground'
                           : 'bg-surface',
@@ -607,23 +592,28 @@ export function WorkbenchCalendar({
                     >
                       <span
                         className={cn(
-                          'mb-3 inline-block rounded-full px-2 py-1 text-sm font-bold',
+                          'mb-1 inline-block rounded-full px-1 sm:px-2 py-1 text-xs sm:text-sm font-bold',
                           isToday && 'bg-primary text-primary-foreground',
                         )}
                       >
                         {parts.day.toLocaleString('fa-IR')}
-                        {isToday ? ' امروز' : ''}
+                        {isToday && (
+                          <span className="hidden sm:inline"> امروز</span>
+                        )}
                       </span>
+                      {items.length > 0 && (
+                        <span className="size-1.5 rounded-full bg-primary sm:hidden" />
+                      )}
                       {items.slice(0, 2).map((item) => (
                         <span
                           key={item.id}
-                          className="mb-1 block truncate rounded bg-primary/10 px-1 py-1 text-xs text-primary"
+                          className="mb-1 hidden max-w-full sm:block truncate rounded bg-primary/10 px-1 py-1 text-xs text-primary"
                         >
                           {item.title}
                         </span>
                       ))}
                       {items.length > 2 ? (
-                        <span className="text-xs">
+                        <span className="hidden sm:block text-xs">
                           {(items.length - 2).toLocaleString('fa-IR')} مورد دیگر
                         </span>
                       ) : null}
@@ -664,16 +654,6 @@ export function WorkbenchCalendar({
               autoFocus
               onClick={() => {
                 setMenu(null);
-                setNoteOpen(true);
-              }}
-            >
-              یادداشت جدید
-            </Button>
-            <Button
-              role="menuitem"
-              variant="ghost"
-              onClick={() => {
-                setMenu(null);
                 setEditingEvent(null);
                 setEventDialogOpen(true);
               }}
@@ -692,26 +672,6 @@ export function WorkbenchCalendar({
             </Button>
           </div>
         </div>
-      )}
-      {noteOpen && (
-        <NoteEditor
-          open
-          initialDate={selected}
-          onOpenChange={setNoteOpen}
-          onApply={async (draft) => {
-            await workbenchPersonalApi.createNote({
-              title: draft.title,
-              body: draft.body,
-              folder: draft.folder,
-              tags: draft.tags,
-              items: draft.items,
-              pinned: draft.pinned,
-              reminderAt: draft.reminderAt ?? null,
-            });
-            setNoteOpen(false);
-            await load();
-          }}
-        />
       )}
       <NewRequestDialog
         open={requestOpen}

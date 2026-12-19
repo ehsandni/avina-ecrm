@@ -1,14 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
-import { MessageSquareText, Paperclip, Send, X } from 'lucide-react';
-import {
-  Alert,
-  Button,
-  Card,
-  Checkbox,
-  Input,
-  Textarea,
-} from '@/components/ui';
+import { Paperclip, Send, X } from 'lucide-react';
+import { Alert, Button, Checkbox, Input, Textarea } from '@/components/ui';
 import {
   uploadWorkbenchFeedbackFiles,
   workbenchFeedbackApi,
@@ -39,14 +32,7 @@ export function WorkbenchFeedback({
     if (picker.current) picker.current.value = '';
   };
   return (
-    <Card
-      id="workbench-feedback"
-      className="space-y-4 border-violet-200 bg-gradient-to-br from-violet-50 to-indigo-50 p-5 dark:border-violet-400/25 dark:from-violet-950/50 dark:to-indigo-950/40"
-    >
-      <div className="flex items-center gap-2">
-        <MessageSquareText className="size-5 text-primary" aria-hidden="true" />
-        <h2 className="font-bold">نظرسنجی و پیشنهادها</h2>
-      </div>
+    <div className="space-y-4 border-t p-4">
       <p className="text-sm text-muted-foreground">
         نظر، پیشنهاد یا موضوع موردنظر خود را برای منابع انسانی ارسال کنید.
       </p>
@@ -241,6 +227,6 @@ export function WorkbenchFeedback({
           </Button>
         </div>
       </form>
-    </Card>
+    </div>
   );
 }

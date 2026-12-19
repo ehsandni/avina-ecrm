@@ -3,23 +3,18 @@ import type {
   LoginResponse,
   NotificationListResponseV1,
   MessagingConversationsResponseV1,
-  WorkbenchActivityResponseV1,
   WorkbenchCalendarResponseV1,
-  WorkbenchNotesResponseV1,
 } from '@nora/contracts';
 
 export const workbenchTabs = [
-  ['today', 'خانه'],
-  ['requests', 'کارتابل درخواست‌ها'],
+  ['today', 'امروز'],
+  ['requests', 'درخواست‌ها'],
   ['messages', 'پیام‌ها'],
-  ['files', 'فایل‌های من'],
-  ['activity', 'فعالیت‌های من'],
-  ['performance', 'عملکرد من'],
+  ['calendar', 'تقویم'],
+  ['files', 'فایل‌ها'],
+  ['performance', 'عملکرد'],
   ['daily-packages', 'پکیج‌های روز'],
-  ['notes', 'یادداشت‌ها'],
-  ['stars', 'مدارک مهم'],
-  ['calendar', 'تقویم من'],
-  ['account', 'حساب و تنظیمات'],
+  ['account', 'حساب من'],
 ] as const;
 export type WorkbenchTab = (typeof workbenchTabs)[number][0];
 export function normalizeWorkbenchTab(value: string | null): WorkbenchTab {
@@ -33,8 +28,6 @@ export interface WorkbenchHome {
   user: LoginResponse['user'];
   notifications: Resource<NotificationListResponseV1>;
   documents: Resource<DocumentListResponseV1>;
-  activity: Resource<WorkbenchActivityResponseV1>;
-  notes: Resource<WorkbenchNotesResponseV1>;
   calendar: Resource<WorkbenchCalendarResponseV1>;
   conversations: Resource<MessagingConversationsResponseV1>;
 }

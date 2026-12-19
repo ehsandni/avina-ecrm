@@ -728,23 +728,38 @@ export function MessageComposer({
       label.includes(emojiSearch.trim()) || emoji.includes(emojiSearch.trim()),
   );
   return (
-    <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-sky-50/80 via-surface to-violet-50/80 shadow-lg shadow-primary/5 dark:from-sky-950/25 dark:to-violet-950/20">
-      <div className="relative overflow-hidden bg-gradient-to-l from-blue-700 via-blue-600 to-violet-600 p-5 text-white">
-        <span className="absolute -start-8 -top-10 size-28 rounded-full bg-white/10" />
-        <h2 className="relative flex items-center gap-3 text-xl font-black">
-          <span className="grid size-11 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-            <MessageCircleMore aria-hidden="true" className="size-6" />
-          </span>
-          پیام‌رسان داخلی
-        </h2>
+    <Card className="overflow-hidden shadow-none">
+      <div className="flex items-center gap-3 p-4 border-b sm:p-5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
+          <MessageCircleMore aria-hidden="true" className="size-5" />
+        </span>
+        <div>
+          <h2 className="text-lg font-bold">پیام‌رسان داخلی</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            یک گفت‌وگو را باز کنید یا از مخاطبان، همکارتان را انتخاب کنید.
+          </p>
+        </div>
       </div>
-      <div className="grid min-h-[680px] min-w-0 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="min-w-0 space-y-4 overflow-hidden border-b border-primary/15 bg-gradient-to-b from-primary/10 via-sky-100/60 to-violet-100/50 p-4 dark:via-sky-950/20 dark:to-violet-950/20 lg:border-b-0 lg:border-e">
+      <div className="grid min-w-0 lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)]">
+        <aside className="min-w-0 space-y-3 overflow-hidden border-b bg-muted/40 p-3 sm:p-4 lg:border-b-0 lg:border-e">
           <div
             className="grid grid-cols-2 gap-2"
+            role="group"
             aria-label="بخش‌های پیام‌رسان"
           >
             <Button
+              aria-pressed={sidebarMode === 'conversations'}
+              className="min-w-0 px-2 text-sm"
+              variant={sidebarMode === 'conversations' ? 'primary' : 'outline'}
+              onClick={() => setSidebarMode('conversations')}
+            >
+              <MessagesSquare className="size-4" aria-hidden="true" />
+              گفت‌وگوها
+            </Button>
+
+            <Button
+              aria-pressed={sidebarMode === 'units'}
+              className="min-w-0 px-2 text-sm"
               variant={sidebarMode === 'units' ? 'primary' : 'outline'}
               onClick={() => setSidebarMode('units')}
             >
@@ -752,6 +767,8 @@ export function MessageComposer({
               واحدها
             </Button>
             <Button
+              aria-pressed={sidebarMode === 'contacts'}
+              className="min-w-0 px-2 text-sm"
               variant={sidebarMode === 'contacts' ? 'primary' : 'outline'}
               onClick={() => setSidebarMode('contacts')}
             >
@@ -759,18 +776,13 @@ export function MessageComposer({
               مخاطبان
             </Button>
             <Button
+              aria-pressed={sidebarMode === 'groups'}
+              className="min-w-0 px-2 text-sm"
               variant={sidebarMode === 'groups' ? 'primary' : 'outline'}
               onClick={() => setSidebarMode('groups')}
             >
               <UserPlus className="size-4" aria-hidden="true" />
               گروه‌ها
-            </Button>
-            <Button
-              variant={sidebarMode === 'conversations' ? 'primary' : 'outline'}
-              onClick={() => setSidebarMode('conversations')}
-            >
-              <MessagesSquare className="size-4" aria-hidden="true" />
-              گفت‌وگوها
             </Button>
           </div>
           {(sidebarMode === 'conversations' || sidebarMode === 'groups') && (
@@ -999,7 +1011,7 @@ export function MessageComposer({
               <EmptyState
                 icon={Users}
                 title="یک مخاطب انتخاب کنید"
-                description="واحد و قالب را انتخاب کنید، سپس از مخاطبان یا گروه‌ها مقصد پیام را برگزینید."
+                description="برای شروع، یک مخاطب یا گروه را انتخاب کنید."
               />
             </div>
           ) : (

@@ -7,6 +7,7 @@ import {
   resolveWorkbenchGuide,
   workbenchGuideCatalog,
 } from './workbench-guides';
+import { workbenchTabs } from '../workbench/model';
 import { proxyAssistantConversation } from './proxy';
 
 describe('vetted Workbench guidance', () => {
@@ -98,8 +99,8 @@ describe('vetted Workbench guidance', () => {
   });
   it('covers all actual tabs with versioned sources, restrictions and no executable actions', () => {
     expect(workbenchGuideCatalog.version).toBe(1);
-    expect(new Set(workbenchGuideCatalog.topics.map((t) => t.tab)).size).toBe(
-      12,
+    expect(new Set(workbenchGuideCatalog.topics.map((t) => t.tab))).toEqual(
+      new Set([...workbenchTabs.map(([id]) => id), 'call-center']),
     );
     for (const t of workbenchGuideCatalog.topics) {
       if (t.tab === 'call-center')
@@ -163,6 +164,19 @@ describe('vetted Workbench guidance', () => {
       'از میزکار چجور قرارداد بزنم؟',
     ])
       expect(resolveWorkbenchGuide(q)).toBeUndefined();
+  });
+  it.each([
+    'calendar',
+    'files',
+    'requests',
+    'messages',
+    'performance',
+    'daily-packages',
+    'account',
+  ])('uses the main %s guide before legacy redirects', (tab) => {
+    expect(resolveWorkbenchGuide('اینجا چطور کار میکند؟', tab)?.topic?.id).toBe(
+      tab,
+    );
   });
   it('retains a valid topic for follow-up, not arbitrary prior record content', () => {
     expect(

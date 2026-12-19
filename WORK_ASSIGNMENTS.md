@@ -1,3 +1,7 @@
+## WORKBENCH-UX-1219 / PC-C — LOCAL PREVIEW
+
+Employee workbench on codex/pc-c-workbench-ux-1219 from e341054c1. Scope includes Web workbench screens, home fetches, navigation, translations, tests and the matching Nora guide, index and workflow coverage. The user requested local review on port 3277. Activity and session recording, stored notes, documents and the standalone profile are unchanged. No migration, API contract or dependency change.
+
 ## CONTRACT-RELEASE-1217 / PC-C — ACTIVE
 
 Owner authorizes push, PR2247, CI repair, merge and final develop deployment. Reserve generated Nora workflow/atlas inventory refresh for reviewed contract changes and the existing develop voucher-label change, plus own release notes, additive missing Finance English labels, the saved-room output fixture numbering assertion and Sales reference-refresh locale mock exposed by full CI. Preserve concurrent server overlays via existing three-way release tooling. No new dependency or migration authored.

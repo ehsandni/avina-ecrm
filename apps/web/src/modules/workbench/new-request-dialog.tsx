@@ -149,7 +149,7 @@ function NewRequestForm({
         dir="rtl"
         className="max-h-[90dvh] max-w-3xl overflow-y-auto p-0"
       >
-        <div className="border-b bg-gradient-to-l from-primary/15 via-primary/5 to-background px-6 py-6">
+        <div className="border-b bg-muted/60 p-4 pe-12 sm:p-6 sm:pe-14">
           <div className="flex items-start gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
               <ClipboardList className="size-5" aria-hidden="true" />
@@ -157,14 +157,14 @@ function NewRequestForm({
             <div className="space-y-1">
               <DialogTitle>درخواست جدید</DialogTitle>
               <DialogDescription>
-                واحد و کاربر گیرنده را انتخاب کنید؛ درخواست در کارتابل میزکار
-                همان کاربر دریافت می‌شود.
+                واحد و گیرنده را انتخاب کنید. پس از ارسال، وضعیت را در
+                درخواست‌های ارسالی ببینید.
               </DialogDescription>
             </div>
           </div>
         </div>
         <form
-          className="grid gap-5 bg-muted/20 p-6 sm:grid-cols-2"
+          className="grid gap-x-4 gap-y-5 p-4 sm:p-6 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (
