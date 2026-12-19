@@ -50,7 +50,7 @@ describe('package generator workspace', () => {
 
   it('mounts the complete source package generator in the package section', () => {
     expect(sourcePackageGeneratorPath).toBe(
-      '/package-generator/index.html?v=rubi-combo-1219',
+      '/package-generator/index.html?v=rubi-banner-direct-combo-1219',
     );
   });
 
@@ -89,7 +89,7 @@ describe('package generator workspace', () => {
     expect(source).not.toContain('canViewPackageBanner');
     expect(source).not.toContain('PACKAGE_GENERATOR_FORBIDDEN');
     expect(renderToStaticMarkup(<PackageGeneratorWorkspace />)).toContain(
-      'src="/package-generator/index.html?v=rubi-combo-1219"',
+      'src="/package-generator/index.html?v=rubi-banner-direct-combo-1219"',
     );
   });
 
@@ -99,11 +99,12 @@ describe('package generator workspace', () => {
     const loader = readFileSync(resolve(publicRoot, 'mode-loader.js'), 'utf8');
 
     expect(html).toContain(
-      '<script defer src="mode-loader.js?v=combo-1219"></script>',
+      '<script defer src="mode-loader.js?v=direct-combo-1219"></script>',
     );
     expect(html).not.toContain('<script defer src="installment-assets.js">');
     expect(html).not.toContain('<script defer src="sticker-assets.js">');
-    expect(loader).toContain("'installment-assets.js'");
+    expect(loader).not.toContain("'installment-assets.js'");
+    expect(loader).toContain("'banner-direct.js?v=1219'");
     expect(loader).toContain("'sticker-assets.js'");
   });
 });
