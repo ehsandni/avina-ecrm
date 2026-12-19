@@ -1,3 +1,7 @@
+## Request filter title alignment (PC-C, 2026-12-19)
+
+Right-aligned both overview request filter titles with counters at the left edge, following the revised user preference. Local preview only.
+
 ## Request filter badge alignment (PC-C, 2026-12-19)
 
 Overview request filter labels use a symmetric grid. Each badge is positioned at the left edge in the RTL layout, independently of the centered title. Local preview only.

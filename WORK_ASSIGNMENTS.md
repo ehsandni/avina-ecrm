@@ -1,3 +1,7 @@
+## WORKBENCH-FILTER-TEXT-1219 / PC-C — LOCAL PREVIEW
+
+Reserve request filter label alignment in scoped CSS and own status entries for user-requested right alignment. Keep badges at the left edge.
+
 ## WORKBENCH-COUNT-POSITION-1219 / PC-C — LOCAL PREVIEW
 
 Reserve overview request filter markup and scoped CSS to align badges at the left edge while independently centering each label. Local-only styling revision.
