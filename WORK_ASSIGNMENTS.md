@@ -1,3 +1,7 @@
+## WORKBENCH-COUNT-SHAPE-1219 / PC-C — LOCAL PREVIEW
+
+Reserve requestCount styling in workbench.module.css and own status entries for user-requested rounded square badges in the existing local preview.
+
 ## WORKBENCH-NOTICES-1219 / PC-C — LOCAL PREVIEW
 
 Local user-requested unified HR and personal notifications, centered empty state, request filter default/order and real per-filter counts. Reserve workbench UI/model/API and meaningful notification regression tests, localized labels and related guide/inventory/status. No backend or database changes.

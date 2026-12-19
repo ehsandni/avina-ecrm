@@ -607,7 +607,7 @@
   min-width: 1.5rem;
   height: 1.5rem;
   padding-inline: 0.25rem;
-  border-radius: 50%;
+  border-radius: 0.375rem;
   background: var(--secondary);
   color: var(--primary);
   font-size: 0.75rem;

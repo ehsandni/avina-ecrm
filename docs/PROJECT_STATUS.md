@@ -1,3 +1,7 @@
+## Request count badge shape (PC-C, 2026-12-19)
+
+Both overview request counters use a 24px minimum size with 6px rounded corners. Width grows for longer counts. Local preview only.
+
 ## Unified workbench notifications and request counters (PC-C, 2026-12-19)
 
 HR notices use the same overview and full notification list as personal notifications, preserving permission scopes, source-specific read operations, independent source failures and background refresh. The separate HR card is removed. Empty notification text is centered. My requests is first and selected initially, with requests assigned to me second. Each filter displays its complete loaded count before the four-row preview limit. Confirmed local authenticated browser behavior. 231 scoped tests pass. No production changes.
