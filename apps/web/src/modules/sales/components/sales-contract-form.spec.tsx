@@ -257,6 +257,24 @@ describe('compact sales contract form', () => {
     ).toHaveLength(1);
     expect(html).not.toContain('بازه تاریخ سفر (الزامی)');
   });
+  it('keeps the city-tour extra selected without an empty detail panel', () => {
+    fixture.ticketDraft = {
+      ...emptySalesForm,
+      serviceKinds: ['FLIGHT'],
+      additionalServices: ['CITY_TOUR', 'TOUR_GUIDE'],
+    };
+    try {
+      const html = renderToStaticMarkup(<SalesContractForm />);
+      expect(html).toContain('گشت شهری');
+      expect(html).not.toContain('data-contract-service="CITY_TOUR"');
+      expect(html).toContain('data-contract-service="TOUR_GUIDE"');
+      expect(salesPayload(fixture.ticketDraft).services).toContainEqual(
+        expect.objectContaining({ clientKey: 'city-tour', kind: 'OTHER' }),
+      );
+    } finally {
+      fixture.ticketDraft = null;
+    }
+  });
   it('shows a bounded form and compact services without asking for a route date', () => {
     const html = renderToStaticMarkup(<SalesContractForm />);
     expect(html).toContain('max-w-6xl');
@@ -594,11 +612,11 @@ it.each([0, 1, 2])(
 );
 
 it.each([
-  [false, '1960-01-01', false],
+  [false, '1960-01-01', true],
   [true, '1960-01-01', true],
   [true, '2000-01-01', false],
 ] as const)(
-  'scopes the age-insurance notice to selected insurance and the current passenger (%s, %s)',
+  'warns about the current senior passenger and collects insurance surcharge only during pricing (%s, %s)',
   (insured, birthDate, visible) => {
     fixture.step = 0;
     fixture.ticketDraft = {
@@ -613,7 +631,12 @@ it.each([
     try {
       const html = renderToStaticMarkup(<SalesContractForm />);
       expect(html.includes('هزینه بیمه ممکن است بیشتر باشد.')).toBe(visible);
-      expect(html.includes('هزینه اضافه بیمه همین مسافر')).toBe(visible);
+      expect(html).not.toContain('هزینه اضافه بیمه همین مسافر');
+      fixture.step = 1;
+      const pricing = renderToStaticMarkup(<SalesContractForm />);
+      expect(pricing.includes('هزینه اضافه بیمه همین مسافر')).toBe(
+        insured && visible,
+      );
       expect(html).not.toContain(
         'در صورت انتخاب بیمه، فیلد هزینه اضافه فعال می‌شود.',
       );
@@ -834,3 +857,46 @@ it.each([true, false])(
     }
   },
 );
+
+it('allows a senior insured passenger to advance before the reservation quote', () => {
+  fixture.step = 0;
+  fixture.ticketDraft = {
+    ...emptySalesForm,
+    customerId: 'senior',
+    customerName: 'Senior',
+    originId: 'origin',
+    originCountryId: 'country',
+    destinationId: 'destination',
+    destinationCountryId: 'country',
+    departureDate: '2099-10-01',
+    serviceKinds: ['INSURANCE'],
+    serviceDetails: { INSURANCE: { date: '2099-10-01' } },
+    passengers: [
+      { customerId: 'senior', displayName: 'Senior', birthDate: '2030-01-01' },
+    ],
+    tour: {
+      id: 'tour',
+      startsOn: '2099-10-01',
+      endsOn: '2099-10-08',
+      remainingCapacity: 10,
+      package: { name: 'Synthetic tour', hotelIds: [], insuranceId: 'plan' },
+    } as unknown as SalesFormState['tour'],
+    insurancePlan: {
+      id: 'plan',
+      name: 'Plan',
+      code: 'PLAN',
+      recordVersion: 1,
+      insurerId: 'insurer',
+      insurerName: 'Insurer',
+    },
+  };
+  try {
+    const html = renderToStaticMarkup(<SalesContractForm />);
+    expect(html).toContain('هزینه بیمه ممکن است بیشتر باشد.');
+    expect(html).toContain('data-nora-ready="true"');
+    expect(html).not.toContain('هزینه اضافه بیمه همین مسافر');
+  } finally {
+    fixture.ticketDraft = null;
+    fixture.step = 0;
+  }
+});

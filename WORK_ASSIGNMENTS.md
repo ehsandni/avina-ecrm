@@ -1,3 +1,7 @@
+## EXCURSION-CARD-1219 / PC-A
+
+Remove the redundant city-tour detail panel from new contract layout, keeping service selection, pricing and reservation payload. Scope Sales form presentation and regression. Develop merge requested.
+
 ## PASSENGER-AGE-LIST / PC-A
 
 Reservation passenger lists show contract child age bands with a travel-date fallback. No pricing changes.
@@ -14766,3 +14770,7 @@ Reserve Reservations insurance cost projection from issued provider policy recor
 Reserve package-generator banner editor, local assets, pricing import and related tests for editable 1–10 hotel combinations per reference. User requests merge to develop. No migration or dependency changes.
 
 Ready for review. Fixed 9:16 story for all ten counts. Includes generator navigation, pricing bridge consumer, English UI labels, workflow coverage and regression tests. No shared API or database changes.
+
+## SENIOR-INSURANCE-1219 / PC-A
+
+Reserve Sales contract passenger and pricing stages and scoped tests for senior insurance warning and reservation-quoted surcharge. Owner requests develop merge. No schema or dependency changes.
