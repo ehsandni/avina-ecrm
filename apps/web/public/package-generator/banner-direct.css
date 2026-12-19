@@ -1,0 +1,315 @@
+@font-face {
+  font-family: 'B Nazanin';
+  src: url('../fonts/b-nazanin.ttf') format('truetype');
+  font-display: swap;
+}
+#bannerWorkspace:not([hidden]) {
+  display: block !important;
+  max-width: 1180px;
+  margin: auto;
+  width: 100%;
+  padding: 0 12px;
+}
+#bannerWorkspace .banner-controls,
+#bannerWorkspace #banner-columnBar,
+#bannerWorkspace .preview-area > .tip,
+#bannerWorkspace .preview-area > .hint,
+#bannerReference {
+  display: none !important;
+}
+#bannerWorkspace .preview-area {
+  width: 100%;
+  margin: auto;
+  min-width: 0;
+  overflow: visible;
+}
+#bannerWorkspace .preview-area > .toolbar {
+  position: static !important;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#bannerWorkspace .toolbar h1 {
+  font-size: 16px;
+}
+#bannerWorkspace #bannerStatus {
+  margin: 0;
+  width: auto;
+  padding: 6px 10px;
+}
+#bannerWorkspace .direct-bar {
+  position: sticky;
+  top: var(--direct-top, 0px);
+  z-index: 25;
+  background: #fff;
+  border: 1px solid #d5e0ef;
+  box-shadow: 0 5px 16px #04244612;
+  border-radius: 12px;
+  margin: 6px auto 14px;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+}
+.direct-line {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+#bannerWorkspace .direct-bar [hidden] {
+  display: none !important;
+}
+#bannerWorkspace .direct-line :is(input, select, button) {
+  min-height: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 3px 9px;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid #cedded;
+  border-radius: 7px;
+  background: #fff;
+  color: #10345c;
+  font-size: 13px;
+}
+#bannerWorkspace .direct-line button:is(:hover, [aria-pressed='true']) {
+  color: white;
+  background: #104882;
+}
+#bannerWorkspace .direct-line input[type='color'] {
+  padding: 2px;
+  width: 40px;
+}
+#bannerWorkspace .direct-line:disabled {
+  opacity: 0.52;
+}
+#bannerWorkspace #directFont {
+  width: 165px;
+}
+#bannerWorkspace #directSize {
+  width: 70px;
+}
+#bannerWorkspace #directFields label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 640px;
+  min-width: 144px;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 12px;
+}
+#bannerWorkspace #directFields :is(input, select) {
+  flex: 1;
+  min-width: 45px;
+  width: 100%;
+  background: #f4f9ff;
+}
+#bannerPages {
+  max-width: 830px;
+  margin: auto;
+}
+#bannerPages .banner-page [data-edit-id],
+#bannerPages .banner-page [data-logo],
+#bannerPages .banner-page [data-banner-hotel] {
+  pointer-events: auto !important;
+  cursor: pointer;
+}
+#bannerPages .banner-page [data-edit-id] {
+  cursor: text;
+}
+#bannerPages
+  .banner-page
+  :is([data-edit-id], [data-logo], [data-banner-hotel]):hover,
+#bannerPages .direct-selected {
+  outline: 3px dashed #0086eb;
+  outline-offset: -3px;
+}
+#bannerPages .banner-page:has(.direct-selected) {
+  cursor: pointer;
+}
+#bannerWorkspace:has([data-all][aria-pressed='true'])
+  #bannerPages
+  [data-edit-id] {
+  outline: 2px dotted #0095e0;
+  outline-offset: -2px;
+}
+.direct-istanbul {
+  background: linear-gradient(#daefff, #fff);
+  color: #082b69;
+}
+.ib-sky {
+  background: linear-gradient(#dfedff 0%, #fff 72%, #ffffffed 85%, transparent);
+}
+.ib-coast {
+  overflow: hidden;
+}
+.ib-coast img {
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+.ib-photo,
+.ib-card,
+.ib-logo {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.ib-logo img,
+.ib-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ib-photo img {
+  object-fit: cover;
+}
+.ib-card,
+.ib-chip {
+  background: white;
+  border: 2px solid #b6d6ef;
+  border-radius: 18px;
+}
+.ib-text {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+  font-family: Tahoma, Arial;
+  font-weight: 700;
+  line-height: 1.24;
+  color: #082b69;
+}
+.ib-text span {
+  max-width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.ib-english {
+  font-family: Georgia;
+  font-style: italic;
+  color: #0566aa;
+}
+.ib-orange {
+  background: #ff7311;
+  color: white;
+  border-radius: 44px;
+}
+.ib-stars {
+  color: #d98a00;
+}
+.ib-ink,
+.ib-footer {
+  background: #073674;
+  color: white;
+}
+.ib-ink {
+  border-radius: 12px;
+}
+.ib-contact {
+  color: white;
+}
+.ib-amount,
+.ib-contact[data-banner-section='phone'],
+.ib-ink[data-banner-section='hotelPrice'] {
+  direction: ltr;
+}
+.banner-page.antalya_13 .collection-logo {
+  z-index: 5;
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+}
+.banner-page.antalya_13 .collection-logo img {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+.banner-page.antalya_13 .collection-text[data-banner-section='terms'] {
+  line-height: 1;
+}
+@media (max-width: 720px) {
+  #bannerWorkspace .direct-line {
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  #bannerWorkspace .direct-line > * {
+    flex-shrink: 0;
+  }
+  #bannerWorkspace .direct-line label {
+    flex: none !important;
+  }
+  #bannerWorkspace .direct-bar {
+    padding: 5px;
+  }
+  #bannerWorkspace .direct-line button {
+    white-space: nowrap;
+  }
+}
+
+.plane-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 131px;
+  background: linear-gradient(110deg, #082851, #11477b);
+  z-index: 3;
+  border-top: 4px solid #6dc7eb;
+}
+.plane-footer:before,
+.plane-footer:after {
+  position: absolute;
+  content: '';
+  top: 29px;
+  height: 54px;
+  width: 2px;
+  background: #a0d4ff70;
+  left: 310px;
+}
+.plane-footer:after {
+  left: 648px;
+}
+.direct-istanbul .ib-text:not(.ib-contact, .ib-ink, .ib-orange, .ib-stars) {
+  color: var(--banner-primary);
+}
+.direct-istanbul .ib-ink,
+.direct-istanbul .ib-footer {
+  background: var(--banner-primary);
+}
+.direct-istanbul .ib-orange {
+  background: var(--banner-accent);
+}
+.banner-page.antalya_gold
+  .reference-hotel-text[data-banner-section='hotelName'] {
+  border-radius: 8px;
+}
+.banner-page.antalya_gold
+  .reference-hotel-text[data-banner-section='hotelService'] {
+  border-radius: 6px;
+}
+#bannerPages .direct-selected {
+  outline: 3px solid #0e89eb;
+  outline-offset: -3px;
+}
+#bannerPages .banner-page [data-edit-id] {
+  scroll-margin-top: 260px;
+}
+#bannerWorkspace .direct-bar {
+  z-index: 9;
+}
+#bannerWorkspace .direct-bar [data-all][aria-pressed='true'] {
+  background: #123d78;
+  color: white;
+}

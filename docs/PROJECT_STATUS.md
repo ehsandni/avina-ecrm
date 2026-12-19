@@ -1,3 +1,7 @@
+## BANNER-DIRECT-1219 / PC-A
+
+Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.
+
 ## Internal messenger redesign (PC-C, 2026-12-19)
 
 A scoped responsive messenger separates conversation navigation, search, chat header, independently scrolling message history and a bottom composer. Template and attachment controls use disclosure panels; groups, mentions, replies, forwarding and reactions retain their existing handlers. The mobile view switches between the list and active conversation with a back control. Replaced manual height resizing with responsive sizing. Verified a synthetic local message sent to the existing contract-preview test account and mobile back navigation at 390px. Scoped lint, Web TypeScript, 231 scoped tests and the Web production build pass. No production changes.

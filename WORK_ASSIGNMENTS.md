@@ -1,3 +1,7 @@
+## BANNER-DIRECT-1219 / PC-A
+
+Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.
+
 ## WORKBENCH-MESSENGER-1219 / PC-C — LOCAL PREVIEW
 
 Reserve message-composer presentation, new scoped messenger styles, local labels and source inventory. User-directed Telegram/WhatsApp-inspired redesign, preserving messaging APIs and existing behavior. Local preview only.
