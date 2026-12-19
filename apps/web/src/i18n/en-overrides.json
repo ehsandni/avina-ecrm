@@ -8068,5 +8068,6 @@
   "در حال بررسی مسیر ارجاع…": "Checking request routing…",
   "شعبه اصلی حساب هنوز تعیین نشده است.": "The primary branch has not been configured.",
   "درخواست سایر": "Other request",
-  "مسیر ارجاع خودکار برای این درخواست در دسترس نیست.": "Automatic routing is unavailable for this request."
+  "مسیر ارجاع خودکار برای این درخواست در دسترس نیست.": "Automatic routing is unavailable for this request.",
+  "هزینه اضافه بیمه را پس از استعلام از رزرواسیون وارد کنید.": "Enter the additional insurance cost after obtaining a quote from Reservations."
 }

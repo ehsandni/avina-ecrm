@@ -1,3 +1,15 @@
+## EXCURSION-CARD-1219 / PC-A
+
+Remove the redundant city-tour detail panel from new contract layout, keeping service selection, pricing and reservation payload. Scope Sales form presentation and regression. Develop merge requested.
+
+## PASSENGER-AGE-LIST / PC-A
+
+Reservation passenger lists show contract child age bands with a travel-date fallback. No pricing changes.
+
+## BANNER-DIRECT-1219 / PC-A
+
+Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.
+
 ## WORKBENCH-MESSENGER-1219 / PC-C — LOCAL PREVIEW
 
 Reserve message-composer presentation, new scoped messenger styles, local labels and source inventory. User-directed Telegram/WhatsApp-inspired redesign, preserving messaging APIs and existing behavior. Local preview only.
@@ -14766,3 +14778,7 @@ Reserve internal chat interaction UI and read receipts (optional participant tim
 WORKBENCH-INTERACTIONS-1219 local preview complete. Automatic leave and mission routing preserved. Advance, correction and other routing awaits owner decision. No migration.
 
 WORKBENCH-INTERACTIONS-1219 follow-up (PC-C): owner requested live HR employee membership, role-based leave approval and recipient fields after description. Scope includes HR directory, IAM routing, workbench request service, additive recipient-title read contract and focused tests. No migration or dependency changes.
+
+## SENIOR-INSURANCE-1219 / PC-A
+
+Reserve Sales contract passenger and pricing stages and scoped tests for senior insurance warning and reservation-quoted surcharge. Owner requests develop merge. No schema or dependency changes.

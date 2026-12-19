@@ -39,7 +39,7 @@ window.ReferenceBanners=(()=>{
    if(key==='child')content=displayText(price(m.fields.child,m.fields.childUnit));
    if(key==='airline')content=displayText('پرواز '+m.fields.airline)+(m.fields.flight?`<small>${displayText(m.fields.flightLabel+': '+price(m.fields.flight,m.fields.flightUnit))}</small>`:'');
    const color=s.tone==='gold'?'var(--banner-accent)':s.color||'var(--banner-primary)';
-   html+=rect('reference-field '+(s.tone?'tone-'+s.tone:'')+(s.italic?' reference-italic':''),s.rect,`<span data-fit style="${typeStyle(groupFor(key,s),s.size)}">${content}</span>`,`data-banner-section="${key}"`,`background:${backed(s)?'transparent':s.fill};border-radius:${s.radius||0}px;color:${color};`);
+   html+=rect('reference-field '+(s.tone?'tone-'+s.tone:'')+(s.italic?' reference-italic':''),s.rect,`<span data-fit style="${typeStyle(groupFor(key,s),s.size)}">${content}</span>`,`data-banner-section="${key}"`,`background:${design==='antalya_gold'||backed(s)?'transparent':s.fill};border-radius:${s.radius||0}px;color:${color};`);
   }
   for(const key of ['agency','airline']){
    if(!logos.has(key))continue;

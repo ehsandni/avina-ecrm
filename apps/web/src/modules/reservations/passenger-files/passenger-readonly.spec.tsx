@@ -112,3 +112,20 @@ it('places contract category controls inside the existing editable passenger row
   ReservationPassengers({ id: 'request', ageEditor: editor, readOnly: true });
   expect(editor).not.toHaveBeenCalled();
 });
+
+it.each([true, false])(
+  'shows each contract child band in the passenger list (readonly=%s)',
+  (readOnly) => {
+    const passengers = state.values[0] as Record<string, unknown>[];
+    for (const band of ['AGE_2_6', 'AGE_6_12', null])
+      passengers.push({
+        ...passengers[0],
+        id: band ?? 'unknown',
+        ageCategory: 'CHD',
+        childAgeBand: band,
+      });
+    const tree = nodes(ReservationPassengers({ id: 'request', readOnly }));
+    for (const label of ['کودک (2-6)', 'کودک (6-12)', 'کودک'])
+      expect(tree.some((n) => n.props.children === label)).toBe(true);
+  },
+);

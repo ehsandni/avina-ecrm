@@ -1,3 +1,15 @@
+## City-tour contract layout (PC-A, 2026-12-19)
+
+The selected city-tour extra remains in the contract and reservation payload without its redundant informational detail panel.
+
+## PASSENGER-AGE-LIST / PC-A
+
+Reservation passenger lists show contract child age bands with a travel-date fallback. No pricing changes.
+
+## BANNER-DIRECT-1219 / PC-A
+
+Five visual banner templates, on-canvas editing and typography, updated Istanbul and Antalya layouts. Scope limited to package-generator banner assets, loader and associated tests.
+
 ## Internal messenger redesign (PC-C, 2026-12-19)
 
 A scoped responsive messenger separates conversation navigation, search, chat header, independently scrolling message history and a bottom composer. Template and attachment controls use disclosure panels; groups, mentions, replies, forwarding and reactions retain their existing handlers. The mobile view switches between the list and active conversation with a back control. Replaced manual height resizing with responsive sizing. Verified a synthetic local message sent to the existing contract-preview test account and mobile back navigation at 390px. Scoped lint, Web TypeScript, 231 scoped tests and the Web production build pass. No production changes.
@@ -11889,3 +11901,7 @@ Added a lazy-loaded Jahan Bastan story editor with the supplied Kuala Lumpur + S
 Local preview: message context menu with read watermark and reactions, searchable forward selection, double-click reply, conversation removal confirmation, typed request form and automatic primary-branch selection. Advance, attendance correction and other routing awaits owner decision. API build, Web typecheck and lint, 228 Workbench tests, five focused menu tests and 49 API tests passed. Browser verified menus, reply, removal confirmation, and request form. Previous release ea2c140dd deployed and verified separately.
 
 Workbench local follow-up: HR employee membership now supplies recipients and job grade/unit; leave uses unit manager then HR, managers use HR directly, and HR manager uses CEO. Rejection concludes the request. Recipient fields follow description. 34 focused tests passed. Local preview database has zero current employee records; live recipient choices depend on linked active HR employees. No deployment.
+
+## Senior insurance surcharge / PC-A
+
+Sales passenger stage displays a non-blocking over-sixty notice; the contract pricing stage receives the reservation-quoted surcharge for each insured senior and includes it in the existing passenger and contract totals. 52 focused tests pass including the enabled navigation regression with no quote. No schema or dependency changes.

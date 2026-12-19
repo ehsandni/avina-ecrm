@@ -6,6 +6,7 @@ export interface PassengerName {
   firstName: string;
   lastName: string;
   displayName: string;
+  childAgeBand?: 'AGE_2_6' | 'AGE_6_12' | null;
   ageCategory: 'ADL' | 'CHD' | 'INF' | null;
   gender: 'M' | 'F' | null;
   passportFirstName: string | null;

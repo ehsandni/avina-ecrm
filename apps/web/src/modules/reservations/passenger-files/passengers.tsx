@@ -257,7 +257,7 @@ export function ReservationPassengers({
                     row.lastName,
                     row.passportFirstName,
                     row.passportLastName,
-                    row.ageCategory,
+                    passengerAge(row),
                     row.gender,
                     row.birthDate,
                     row.nationalId,
@@ -398,7 +398,7 @@ export function ReservationPassengers({
                   >
                     {ageEditor
                       ? ageEditor(row.id)
-                      : (row.ageCategory ?? 'ثبت نشده')}
+                      : (passengerAge(row) ?? 'ثبت نشده')}
                   </td>
                   <td
                     data-column-label={columns.gender}
@@ -580,4 +580,11 @@ export function ReservationPassengers({
       </Button>
     </div>
   );
+}
+
+function passengerAge(row: PassengerName) {
+  if (row.ageCategory !== 'CHD') return row.ageCategory;
+  if (row.childAgeBand === 'AGE_2_6') return 'کودک (2-6)';
+  if (row.childAgeBand === 'AGE_6_12') return 'کودک (6-12)';
+  return 'کودک';
 }
