@@ -257,6 +257,24 @@ describe('compact sales contract form', () => {
     ).toHaveLength(1);
     expect(html).not.toContain('بازه تاریخ سفر (الزامی)');
   });
+  it('keeps the city-tour extra selected without an empty detail panel', () => {
+    fixture.ticketDraft = {
+      ...emptySalesForm,
+      serviceKinds: ['FLIGHT'],
+      additionalServices: ['CITY_TOUR', 'TOUR_GUIDE'],
+    };
+    try {
+      const html = renderToStaticMarkup(<SalesContractForm />);
+      expect(html).toContain('گشت شهری');
+      expect(html).not.toContain('data-contract-service="CITY_TOUR"');
+      expect(html).toContain('data-contract-service="TOUR_GUIDE"');
+      expect(salesPayload(fixture.ticketDraft).services).toContainEqual(
+        expect.objectContaining({ clientKey: 'city-tour', kind: 'OTHER' }),
+      );
+    } finally {
+      fixture.ticketDraft = null;
+    }
+  });
   it('shows a bounded form and compact services without asking for a route date', () => {
     const html = renderToStaticMarkup(<SalesContractForm />);
     expect(html).toContain('max-w-6xl');
