@@ -788,6 +788,13 @@ it.each([false, true])(
       );
       expect(html.match(/هتل و ترکیب هر اتاق/g)).toHaveLength(1);
       expect(html).toContain('تعداد اتاق');
+      expect(html).toContain('قیمت منتشرشده پکیج');
+      expect(html.indexOf('اقامت و اتاق‌ها')).toBeLessThan(
+        html.indexOf('قیمت منتشرشده پکیج'),
+      );
+      expect(html.indexOf('خروج (چک‌اوت)')).toBeLessThan(
+        html.indexOf('قیمت منتشرشده پکیج'),
+      );
       expect(html).not.toContain('کل اتاق‌های درخواستی');
       expect(html).not.toContain('تعداد اتاق یک‌نفره');
       expect(html).not.toContain('تعداد اتاق دونفره');

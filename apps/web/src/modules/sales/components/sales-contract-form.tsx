@@ -1873,11 +1873,6 @@ export function SalesContractForm() {
                       </div>
                     </section>
                   ) : null}
-                  <PublishedPackageSale
-                    state={state}
-                    onChange={setState}
-                    onCatalog={setPackageCatalog}
-                  />
                   {!showPassengerCounts && ticketCapacityNotice}
                   {step === 0 &&
                   !state.tour &&
@@ -2433,6 +2428,11 @@ export function SalesContractForm() {
                       ) : null}
                     </ContractServiceDetailPanel>
                   ) : null}
+                  <PublishedPackageSale
+                    state={state}
+                    onChange={setState}
+                    onCatalog={setPackageCatalog}
+                  />
                   {step === 0
                     ? detailSteps
                         .filter((key) => key !== 'FLIGHT')
