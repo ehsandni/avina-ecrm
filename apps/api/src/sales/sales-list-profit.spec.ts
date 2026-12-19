@@ -206,6 +206,17 @@ describe('sales list margins', () => {
     expect(
       listProfit(visa, contractProfit(visa, booked, [ticket]), [usd('90')])
         .forecast,
+    ).toEqual([usd('56')]);
+    const extra = {
+      ...tour,
+      servicesDetail: [
+        ...tour.servicesDetail,
+        { kind: 'OTHER' as const, clientKey: 'extra', titleSnapshot: 'Extra' },
+      ],
+    };
+    expect(
+      listProfit(extra, contractProfit(extra, booked, [ticket]), [usd('90')])
+        .forecast,
     ).toBeNull();
     expect(
       listProfit(tour, contractProfit(tour, booked, [ticket]), [
