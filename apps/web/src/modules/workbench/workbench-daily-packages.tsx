@@ -20,6 +20,7 @@ import {
   Skeleton,
 } from '@/components/ui';
 import { DatePicker } from '@/components/ui/date-picker';
+import { dailyPackageBranches } from './daily-package-branches';
 import { tehranDay } from './calendar-model';
 import { WorkbenchSelect } from './workbench-select';
 import { workbenchDate } from './model';
@@ -59,8 +60,9 @@ export function WorkbenchDailyPackages() {
       if (!selected) {
         const options = await workbenchPersonalApi.dailyPackageOptions();
         if (request !== generation.current) return;
-        setBranches(options.data);
-        selected = options.data[0]?.id ?? '';
+        const available = dailyPackageBranches(options.data);
+        setBranches(available);
+        selected = available[0]?.id ?? '';
         if (selected) {
           setBranchId(selected);
           return;
@@ -139,13 +141,13 @@ export function WorkbenchDailyPackages() {
 
   return (
     <div className="space-y-4">
-      <Card className="flex flex-wrap items-center justify-between gap-4 border-sky-200 bg-gradient-to-l from-sky-50 to-violet-50 p-5 dark:border-sky-900 dark:from-sky-950/30 dark:to-violet-950/30">
+      <Card className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5 shadow-none">
         <div className="flex items-center gap-3">
           <PackageOpen className="size-6 text-primary" aria-hidden="true" />
           <div>
             <h2 className="text-lg font-bold">پکیج‌های روز</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              خروجی‌های ارسال‌شده از پک جنریتور برای شعبه شما
+              شعبه و تاریخ را انتخاب کنید تا پکیج‌های همان روز را ببینید.
             </p>
           </div>
         </div>
@@ -158,23 +160,27 @@ export function WorkbenchDailyPackages() {
           به‌روزرسانی
         </Button>
       </Card>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <WorkbenchSelect
-          label="شعبه پکیج"
-          value={branchId}
-          onValueChange={(value) => {
-            closePreview();
-            setBranchId(value);
-            setPage(1);
-            setData(null);
-          }}
-          options={branches.map((branch) => ({
-            value: branch.id,
-            label: branch.name,
-          }))}
-        />
-        <label>
-          <span className="sr-only">روز ارسال پکیج</span>
+      <Card className="grid gap-4 p-4 sm:grid-cols-2 shadow-none">
+        <div className="grid min-w-0 gap-2">
+          <span className="font-semibold text-sm">شعبه پکیج</span>
+          <WorkbenchSelect
+            disabled={!branches.length}
+            label="شعبه پکیج"
+            value={branchId}
+            onValueChange={(value) => {
+              closePreview();
+              setBranchId(value);
+              setPage(1);
+              setData(null);
+            }}
+            options={branches.map((branch) => ({
+              value: branch.id,
+              label: branch.name,
+            }))}
+          />
+        </div>
+        <label className="grid min-w-0 gap-2">
+          <span className="font-semibold text-sm">روز ارسال پکیج</span>
           <DatePicker
             value={date}
             onChange={(value) => {
@@ -187,7 +193,7 @@ export function WorkbenchDailyPackages() {
             placeholder="روز ارسال پکیج"
           />
         </label>
-      </div>
+      </Card>
       {error && (
         <Alert tone="error" title="عملیات پکیج انجام نشد" description={error} />
       )}
@@ -195,17 +201,28 @@ export function WorkbenchDailyPackages() {
         <Skeleton className="h-48" />
       ) : error && !data ? null : !data?.data.length ? (
         <Card className="p-5">
-          <EmptyState
-            icon={PackageOpen}
-            title="پکیجی برای این روز ثبت نشده است"
-            description="در پک جنریتور، دکمه ارسال به پکیج‌های روز را بزنید."
-          />
+          {!branches.length ? (
+            <EmptyState
+              icon={PackageOpen}
+              title="شعبه‌ای برای نمایش پکیج ندارید"
+              description="دسترسی شعبه را با مدیر سامانه بررسی کنید."
+            />
+          ) : (
+            <EmptyState
+              icon={PackageOpen}
+              title="پکیجی برای این روز ثبت نشده است"
+              description="تاریخ یا شعبه دیگری را انتخاب کنید."
+            />
+          )}
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
             {data.data.map((item) => (
-              <Card key={item.id} className="flex min-w-0 flex-col gap-4 p-5">
+              <Card
+                key={item.id}
+                className="flex min-w-0 flex-col gap-3 p-5 shadow-none"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <PackageOpen
                     className="size-8 shrink-0 text-primary"

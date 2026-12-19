@@ -49,25 +49,18 @@ describe('native workbench owner services', () => {
     expect(deps.documents).not.toHaveBeenCalled();
     expect(deps.activity).not.toHaveBeenCalled();
   });
-  it('uses server-scoped personal files and actual notification counts', async () => {
+  it('does not fetch removed personal files and preserves actual notification counts', async () => {
     const deps = dependencies();
     const result = await loadWorkbenchHome(deps);
+    expect(deps.activity).not.toHaveBeenCalled();
+    expect(deps.notes).not.toHaveBeenCalled();
     expect(deps.notifications).toHaveBeenCalledWith(50);
-    expect(deps.documents).toHaveBeenCalledWith({
-      personalView: 'OWNED',
-      page: 1,
-      pageSize: 10,
-      sortBy: 'updatedAt',
-      sortDirection: 'desc',
-    });
+    expect(deps.documents).not.toHaveBeenCalled();
     expect(result.notifications).toMatchObject({
       status: 'ready',
       data: { meta: { unreadCount: 7 } },
     });
-    expect(result.documents).toMatchObject({
-      status: 'ready',
-      data: { meta: { total: 12 } },
-    });
+    expect(result.documents).toEqual({ status: 'forbidden' });
   });
   it('does not request files without document permission', async () => {
     const deps = dependencies();
@@ -87,14 +80,39 @@ describe('native workbench owner services', () => {
       status: 'error',
       message: 'offline',
     });
-    expect(result.documents.status).toBe('ready');
+    expect(result.documents.status).toBe('forbidden');
   });
-  it('keeps a forbidden file response distinct from missing files', async () => {
+  it('does not contact the removed file source even if it would fail', async () => {
     const deps = dependencies();
     deps.documents.mockRejectedValue({ status: 403 });
     expect((await loadWorkbenchHome(deps)).documents).toEqual({
       status: 'forbidden',
     });
+  });
+  it('loads HR notices only when the authenticated account has HR access', async () => {
+    const deps = {
+      ...dependencies(),
+      hrNotifications: vi
+        .fn()
+        .mockResolvedValue([{ id: 'notice-1', readAt: null }]),
+    };
+    await loadWorkbenchHome(deps);
+    expect(deps.hrNotifications).not.toHaveBeenCalled();
+    deps.identity.mockResolvedValue({
+      user: { ...identity.user, permissions: ['hr.self'] },
+    });
+    expect((await loadWorkbenchHome(deps)).hrNotifications).toMatchObject({
+      status: 'ready',
+      data: [{ id: 'notice-1' }],
+    });
+    expect(deps.hrNotifications).toHaveBeenCalledOnce();
+    deps.hrNotifications.mockRejectedValue(new Error('HR unavailable'));
+    const partial = await loadWorkbenchHome(deps);
+    expect(partial.hrNotifications).toEqual({
+      status: 'error',
+      message: 'HR unavailable',
+    });
+    expect(partial.notifications.status).toBe('ready');
   });
   it('only announces read-state changes after a successful owner mutation', async () => {
     vi.mocked(notificationsApi.markRead).mockRejectedValueOnce(

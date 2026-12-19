@@ -12,7 +12,7 @@
 
 ### [راهنمای میزکار من](guides/workbench.md)
 
-- [خانه](guides/workbench.md#home)
+- [امروز در میزکار من](guides/workbench.md#home)
 - [درخواست جدید](guides/workbench.md#request-create)
 - [واحد و کاربر گیرنده](guides/workbench.md#request-recipient)
 - [مرخصی](guides/workbench.md#leave) ← [تأیید و پیگیری مرخصی](guides/workbench.md#leave-approval)، [وضعیت درخواست و رسیدگی](guides/workbench.md#request-status)
@@ -37,7 +37,7 @@
 - [عملکرد من](guides/workbench.md#performance)
 - [پورسانت و مانده شخصی](guides/workbench.md#performance-unavailable)
 - [پکیج‌های روز](guides/workbench.md#daily-packages)
-- [نظرسنجی و پیشنهادها](guides/workbench.md#feedback)
+- [ارسال پیشنهاد به منابع انسانی](guides/workbench.md#feedback)
 - [حساب و تنظیمات](guides/workbench.md#account)
 - [تغییر رمز و نشست‌ها](guides/workbench.md#password)
 - [پیگیری‌های خرید](guides/workbench.md#procurement) ← مرحلهٔ بعد [داشبورد خرید خدمات](guides/purchase.md#dashboard)
@@ -45,7 +45,7 @@
 - [حذف درخواست](guides/workbench.md#request-delete)
 - [قالب‌های یادداشت](guides/workbench.md#note-templates)
 - [نماها و فیلتر تقویم](guides/workbench.md#calendar-views)
-- [درخواست یا یادداشت از تقویم](guides/workbench.md#calendar-request)
+- [درخواست یا رویداد از تقویم](guides/workbench.md#calendar-request)
 - [مأموریت](guides/workbench.md#mission) ← [مأموریت و هزینه‌ها](guides/human-resources.md#expenses)
 - [تأیید و پیگیری مرخصی](guides/workbench.md#leave-approval) ← [وضعیت درخواست و رسیدگی](guides/workbench.md#request-status)
 

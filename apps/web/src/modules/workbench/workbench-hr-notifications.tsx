@@ -119,7 +119,7 @@ export function WorkbenchHrNotifications({
     </ul>
   );
   return (
-    <Card className="space-y-4 p-5">
+    <Card className="space-y-3 p-4 sm:p-5 shadow-none">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-bold">اعلان‌های منابع انسانی</h2>
         {!loading && !error && (
@@ -137,8 +137,7 @@ export function WorkbenchHrNotifications({
         </Button>
       </div>
       <p className="text-sm leading-7 text-muted-foreground">
-        اعلان‌های مجاز شما در آخرین ۱۰۰ اعلان منابع انسانی؛ شامل دامنهٔ شخصی یا
-        تیم و شعب مجاز شما. این فهرست جایگزین کارتابل درخواست‌ها نیست.
+        پیام‌های منابع انسانی برای شما، تیم یا شعبه‌تان.
       </p>
       {loading ? (
         <Skeleton className="h-20" />
@@ -155,9 +154,11 @@ export function WorkbenchHrNotifications({
           اعلان خوانده‌نشده‌ای در این فهرست نیست.
         </p>
       )}
-      <Button variant="outline" size="sm" onClick={() => setShowAll(true)}>
-        مشاهده همه
-      </Button>
+      {notices.length > 5 && (
+        <Button variant="outline" size="sm" onClick={() => setShowAll(true)}>
+          مشاهده همه
+        </Button>
+      )}
       <Dialog open={showAll} onOpenChange={setShowAll}>
         <DialogContent
           dir="rtl"

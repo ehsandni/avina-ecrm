@@ -1,3 +1,55 @@
+## WORKBENCH-MESSENGER-1219 / PC-C — LOCAL PREVIEW
+
+Reserve message-composer presentation, new scoped messenger styles, local labels and source inventory. User-directed Telegram/WhatsApp-inspired redesign, preserving messaging APIs and existing behavior. Local preview only.
+
+## WORKBENCH-STATUS-SELECT-1219 / PC-C — LOCAL PREVIEW
+
+Reserve request status filter markup and related CSS to use the shared site Select, remove redundant count badge and visible status caption. Preserve accessible label. Local preview only.
+
+## WORKBENCH-REQUEST-DESIGN-1219 / PC-C — LOCAL PREVIEW
+
+Reserve requests workspace presentation, request list search/filter controls, scoped styles, related labels and workflow inventory. Local-only redesign authorized by user. Preserve all request actions, permissions and HR feedback submission. Explain existing latest-payslip output without changing payroll behavior.
+
+## WORKBENCH-FEEDBACK-MOVE-1219 / PC-C — LOCAL PREVIEW
+
+User authorizes moving the existing HR feedback form from overview to requests in the same local preview. Reserve today/workspace presentation, guide destinations and generated inventories, own status entries. Preserve existing uncommitted notification-card removal from this chat. No backend changes.
+
+## WORKBENCH-NOTICE-CARD-1219 / PC-C — LOCAL PREVIEW
+
+Reserve overview notification preview removal and own status entries. Keep the top notification action and full dialog. Feedback relocation is a recommendation only.
+
+## WORKBENCH-FILTER-TEXT-1219 / PC-C — LOCAL PREVIEW
+
+Reserve request filter label alignment in scoped CSS and own status entries for user-requested right alignment. Keep badges at the left edge.
+
+## WORKBENCH-COUNT-POSITION-1219 / PC-C — LOCAL PREVIEW
+
+Reserve overview request filter markup and scoped CSS to align badges at the left edge while independently centering each label. Local-only styling revision.
+
+## WORKBENCH-EMPTY-ALIGN-1219 / PC-C — LOCAL PREVIEW
+
+Reserve notification empty-state wrapper and scoped CSS to fix the inherited flex heading alignment. Local preview only.
+
+## WORKBENCH-COUNT-SHAPE-1219 / PC-C — LOCAL PREVIEW
+
+Reserve requestCount styling in workbench.module.css and own status entries for user-requested rounded square badges in the existing local preview.
+
+## WORKBENCH-NOTICES-1219 / PC-C — LOCAL PREVIEW
+
+Local user-requested unified HR and personal notifications, centered empty state, request filter default/order and real per-filter counts. Reserve workbench UI/model/API and meaningful notification regression tests, localized labels and related guide/inventory/status. No backend or database changes.
+
+## WORKBENCH-IDENTITY-1219 / PC-C — LOCAL PREVIEW
+
+Local header revision in existing workbench preview. Reserve workbench-workspace.tsx, scoped identity CSS and own status entries. Show the authenticated display name as the heading and active company underneath. Explain HR notices without changing their behavior.
+
+## WORKBENCH-UX-REVISION-1219 / PC-C — LOCAL PREVIEW
+
+User requested local-only removal of personal files from the workbench, clearer overview and request filter labels. Reserve workbench presentation, home data selection, related labels/tests and generated Nora guide/workflow inventory. Continue the existing isolated branch. No shared backend, dependency or migration changes.
+
+## WORKBENCH-UX-1219 / PC-C — LOCAL PREVIEW
+
+Employee workbench on codex/pc-c-workbench-ux-1219 from e341054c1. Scope includes Web workbench screens, home fetches, navigation, translations, tests and the matching Nora guide, index and workflow coverage. The user requested local review on port 3277. Activity and session recording, stored notes, documents and the standalone profile are unchanged. No migration, API contract or dependency change.
+
 ## RESERVATION-SUMMARY-DIVIDER-1219 / PC-A
 
 Reserve supplier form summary styling, matching preview and PDF markup, focused rendering test and own status notes. Add a navy/teal visual divider before the detail sections. User authorizes develop merge.
@@ -14666,6 +14718,12 @@ Implemented on codex/pc-d-company-books-1217 by owner request. Finance (PC-A), A
 ### SALE-PRICED-TOUR-PERIODS-1219 · PC-A
 
 - Scope: Filter new sales contract departure choices by the published hotel sale catalog, with branch and permission checks.
+  WORKBENCH-UX-1219 / PC-C / LOCAL ACTIVE — Telegram-style messenger and attachment menu, workbench UI and guide only.
+  WORKBENCH-UX-1219 / PC-C — messenger attachment menu complete locally.
+  WORKBENCH-UX-1219 PC-C local — reserve messenger sidebar, theme, creation flows and guide.
+  WORKBENCH-UX-1219 PC-C local — messenger sidebar and theme complete.
+  WORKBENCH-UX-1219 PC-C local — message dates, sender identities and timestamps.
+  WORKBENCH-UX-1219 PC-C — authorized integration and release.
 
 ### SALE-HOTEL-PRICE-ORDER-1219 · PC-A
 

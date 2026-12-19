@@ -1,10 +1,8 @@
 'use client';
-import { WorkbenchFeedback } from './workbench-feedback';
-import { WorkbenchFeedbackDetail } from './workbench-feedback-detail';
-
-import type { NotificationItemV1, WorkbenchActivityV1 } from '@nora/contracts';
+import type { NotificationItemV1 } from '@nora/contracts';
 import {
-  Activity,
+  MessageSquareText,
+  ChevronDown,
   ChartNoAxesCombined,
   PackageOpen,
   ArrowUpLeft,
@@ -12,16 +10,13 @@ import {
   CalendarDays,
   CheckCheck,
   ClipboardList,
-  FileText,
-  Home,
-  Layers3,
+  LayoutDashboard,
   MessageSquare,
   RefreshCw,
   Settings2,
-  ShieldCheck,
-  Star,
-  StickyNote,
   UserRound,
+  Plus,
+  SquarePen,
 } from 'lucide-react';
 import Link from '@/components/access-link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -36,13 +31,13 @@ import {
   DialogDescription,
   DialogTitle,
   EmptyState,
-  PageHeader,
   Skeleton,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
+import { useDisplayLanguage } from '@/i18n/locale-context';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { legalEntitySelectionLabel } from '@/modules/legal-entities/model/context';
 import { NOTIFICATIONS_CHANGED_EVENT } from '@/modules/notifications/api/client';
@@ -56,36 +51,38 @@ import {
   workbenchTabs,
   type WorkbenchHome,
 } from './model';
-import { WorkbenchFiles } from './workbench-files';
 import { WorkbenchCalendar } from './workbench-calendar';
 import { WorkbenchPerformance } from './workbench-performance';
 import { WorkbenchDailyPackages } from './workbench-daily-packages';
-import { WorkbenchNotes } from './workbench-notes';
-import { WorkbenchFavorites } from './workbench-favorites';
 import { MessageComposer } from './message-composer';
 import { PasswordChange } from './password-change';
-import { WorkbenchHrNotifications } from './workbench-hr-notifications';
 import { WorkbenchOwnRequests } from './workbench-own-requests';
 import { WorkbenchProcurementFollowUps } from './workbench-procurement-follow-ups';
 import { NewRequestDialog } from './new-request-dialog';
+import { WorkbenchFeedbackDetail } from './workbench-feedback-detail';
 import {
   PROFILE_PHOTO_CHANGED_EVENT,
   workbenchPersonalApi,
 } from './workbench-personal-api';
+import { WorkbenchToday } from './workbench-today';
+import {
+  HR_WORKBENCH_CHANGED,
+  readWorkbenchHrNotification,
+} from './connections';
+import { pendingHrBellNotifications } from '@/modules/hr/hr-bell-notifications';
+import { WorkbenchFeedback } from './workbench-feedback';
+import ui from './workbench.module.css';
 
-const tabIcons = [
-  Home,
-  ClipboardList,
-  MessageSquare,
-  FileText,
-  Activity,
-  ChartNoAxesCombined,
-  PackageOpen,
-  StickyNote,
-  Star,
-  CalendarDays,
-  Settings2,
-];
+const tabIcons = {
+  today: LayoutDashboard,
+  requests: ClipboardList,
+  messages: MessageSquare,
+  calendar: CalendarDays,
+  performance: ChartNoAxesCombined,
+  'daily-packages': PackageOpen,
+  account: UserRound,
+};
+
 export function WorkbenchWorkspace() {
   const params = useSearchParams();
   const router = useRouter();
@@ -100,7 +97,8 @@ export function WorkbenchWorkspace() {
   const [unauthorized, setUnauthorized] = useState(false);
   const [pendingRead, setPendingRead] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
-  const [noteOpen, setNoteOpen] = useState(false);
+  const english = useDisplayLanguage() === 'en';
+  const [calendarDate, setCalendarDate] = useState<Date>();
   const [requestOpen, setRequestOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [messageLaunch, setMessageLaunch] = useState(0);
@@ -112,7 +110,6 @@ export function WorkbenchWorkspace() {
   const load = useCallback(async () => {
     const request = ++generation.current;
     setLoading(true);
-    setHome(null);
     setError('');
     setUnauthorized(false);
     try {
@@ -120,6 +117,7 @@ export function WorkbenchWorkspace() {
       if (request === generation.current) setHome(result);
     } catch (reason) {
       if (request === generation.current) {
+        setHome(null);
         setUnauthorized(reason instanceof ProfileUnauthorizedError);
         setError(
           reason instanceof Error ? reason.message : 'دریافت میزکار انجام نشد.',
@@ -167,23 +165,29 @@ export function WorkbenchWorkspace() {
   }, [home?.user.id]);
   useEffect(() => {
     const refresh = () => {
-      if (
-        !noteOpen &&
-        !passwordOpen &&
-        !requestOpen &&
-        tab !== 'notes' &&
-        tab !== 'messages'
-      )
-        void load();
+      if (!passwordOpen && !requestOpen && tab === 'today') void load();
     };
     window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+    window.addEventListener(HR_WORKBENCH_CHANGED, refresh);
+    const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refresh();
+    }, 45000);
     return () => {
       window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+      window.removeEventListener(HR_WORKBENCH_CHANGED, refresh);
+      window.clearInterval(refreshTimer);
     };
-  }, [load, noteOpen, passwordOpen, requestOpen, tab]);
+  }, [load, passwordOpen, requestOpen, tab]);
   function selectTab(value: string) {
     const query = new URLSearchParams(params.toString());
-    query.set('tab', normalizeWorkbenchTab(value));
+    const next = normalizeWorkbenchTab(value);
+    if (next === 'today' && tab !== 'today') void load();
+    if (next !== 'calendar') setCalendarDate(undefined);
+    if (next !== 'messages') setMessageLaunch(0);
+    query.delete('conversation');
+    query.delete('request');
+    query.delete('ticket');
+    query.set('tab', next);
     router.replace(`/workbench?${query.toString()}`, { scroll: false });
   }
   async function markRead(id: string) {
@@ -191,7 +195,9 @@ export function WorkbenchWorkspace() {
     setPendingRead(id);
     setActionError('');
     try {
-      await markWorkbenchNotificationRead(id);
+      if (id.startsWith('hr:')) await readWorkbenchHrNotification(id.slice(3));
+      else await markWorkbenchNotificationRead(id);
+      await load();
     } catch (reason) {
       setActionError(
         reason instanceof Error ? reason.message : 'وضعیت اعلان ثبت نشد.',
@@ -201,62 +207,82 @@ export function WorkbenchWorkspace() {
     }
   }
   return (
-    <div className="space-y-6" data-workbench-native>
-      <PageHeader
-        title="میزکار من"
-        description="کارهای روزانه، فایل‌ها و ارتباط شما با بخش‌های نورا."
-        actions={
-          <div
-            data-workbench-actions
-            className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-2 [&>button]:text-xs sm:[&>button]:px-4 sm:[&>button]:text-sm [&_svg]:shrink-0"
-          >
-            <Button
-              disabled={!home || loading}
-              onClick={() => setRequestOpen(true)}
-            >
-              <ClipboardList className="size-4" aria-hidden="true" />
-              درخواست جدید
-            </Button>
-            <Button
-              variant="outline"
-              disabled={!home || loading}
-              onClick={() => {
-                selectTab('messages');
-                setMessageLaunch((current) => current + 1);
-              }}
-            >
-              <MessageSquare className="size-4" aria-hidden="true" />
-              پیام جدید
-            </Button>
-            <Button
-              disabled={!home || loading}
-              onClick={() => {
-                selectTab('notes');
-                setNoteOpen(true);
-              }}
-            >
-              <StickyNote className="size-4" aria-hidden="true" />
-              یادداشت جدید
-            </Button>
-            <Button
-              variant="outline"
-              disabled={loading}
-              onClick={() => void load()}
-            >
-              <RefreshCw className="size-4" aria-hidden="true" />
-              به‌روزرسانی
-            </Button>
+    <div className={ui.workspace} data-workbench-native>
+      <header className={ui.header}>
+        <div className={ui.identity}>
+          <span className={ui.avatar} aria-hidden="true">
+            {profilePhotoUrl ? (
+              // Authenticated object URLs are scoped to this session.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                alt=""
+                className="size-full object-cover"
+                src={profilePhotoUrl}
+              />
+            ) : home ? (
+              profileInitials(home.user.displayName)
+            ) : (
+              <LayoutDashboard />
+            )}
+          </span>
+          <div className="min-w-0">
+            <h1>{home ? home.user.displayName : 'در حال دریافت اطلاعات…'}</h1>
+            {home && (
+              <div className={ui.person}>
+                <span>
+                  {company.loading
+                    ? 'در حال دریافت شرکت فعال…'
+                    : company.error
+                      ? 'شرکت فعال دریافت نشد'
+                      : company.context
+                        ? legalEntitySelectionLabel(
+                            company.context.selection,
+                            company.entities,
+                          )
+                        : 'شرکتی انتخاب نشده است'}
+                </span>
+              </div>
+            )}
           </div>
-        }
-      />
-      {loading ? (
+        </div>
+        <div data-workbench-actions className={ui.actions}>
+          <Button
+            disabled={!home || loading}
+            onClick={() => setRequestOpen(true)}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            درخواست جدید
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!home || loading}
+            onClick={() => {
+              selectTab('messages');
+              setMessageLaunch((current) => current + 1);
+            }}
+          >
+            <SquarePen className="size-4" aria-hidden="true" />
+            پیام جدید
+          </Button>
+          <Button
+            variant="outline"
+            disabled={loading}
+            aria-label="به‌روزرسانی میزکار"
+            title="به‌روزرسانی میزکار"
+            onClick={() => void load()}
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+      {loading && !home ? (
         <div
           aria-label="در حال دریافت میزکار"
           role="status"
           className="space-y-4"
         >
-          <Skeleton className="h-28" />
-          <Skeleton className="h-20" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-24" />
           <Skeleton className="h-64" />
         </div>
       ) : error ? (
@@ -275,349 +301,147 @@ export function WorkbenchWorkspace() {
         </Alert>
       ) : (
         home && (
-          <>
-            <Card className="flex flex-wrap items-center justify-between gap-4 p-5 bg-gradient-to-l from-primary/10 to-surface">
-              <div className="flex min-w-0 items-center gap-4">
-                <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-lg font-black text-primary-foreground">
-                  {profilePhotoUrl ? (
-                    // Authenticated object URLs cannot be rendered through next/image.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      alt=""
-                      className="size-full object-cover"
-                      src={profilePhotoUrl}
-                    />
-                  ) : (
-                    profileInitials(home.user.displayName)
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-xl font-bold break-words">
-                    {home.user.displayName}، روزتان بخیر
+          <Tabs
+            dir={english ? 'ltr' : 'rtl'}
+            value={tab}
+            onValueChange={selectTab}
+            className={ui.body}
+          >
+            <TabsList aria-label="بخش‌های میزکار" className={ui.tabs}>
+              {workbenchTabs.map(([id, label]) => {
+                const Icon = tabIcons[id];
+                return (
+                  <TabsTrigger key={id} value={id} className={ui.tab}>
+                    <Icon aria-hidden="true" />
+                    <span>{label}</span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+            <TabsContent value="today">
+              <WorkbenchToday
+                home={home}
+                onSelect={selectTab}
+                onOpenNotifications={() => setNotificationsOpen(true)}
+                onOpenCalendar={(day) => {
+                  setCalendarDate(day);
+                  selectTab('calendar');
+                }}
+                onNewRequest={() => setRequestOpen(true)}
+              />
+            </TabsContent>
+            <TabsContent value="requests" className={ui.requestsLayout}>
+              <WorkbenchOwnRequests
+                key={`${home.user.id}-${requestsVersion}`}
+                onNewRequest={() => setRequestOpen(true)}
+              />
+              <section
+                className={ui.requestsHelp}
+                aria-label="ارتباط با منابع انسانی"
+              >
+                <h2>ارتباط با منابع انسانی</h2>
+                <p>
+                  پیشنهادها و موضوعات محیط کار را مستقیم برای منابع انسانی ارسال
+                  کنید.
+                </p>
+                <details className={ui.feedback} id="workbench-feedback">
+                  <summary>
+                    <MessageSquareText aria-hidden="true" />
+                    ارسال پیشنهاد به منابع انسانی
+                    <ChevronDown aria-hidden="true" />
+                  </summary>
+                  <WorkbenchFeedback branchId={home.user.branches[0]?.id} />
+                </details>
+              </section>
+              <WorkbenchProcurementFollowUps />
+            </TabsContent>
+            <TabsContent value="messages">
+              <MessageComposer
+                key={`${home.user.id}-${messageLaunch}`}
+                currentUserId={home.user.id}
+                initialConversationId={params.get('conversation')}
+                initialSidebarMode={
+                  messageLaunch ? 'contacts' : 'conversations'
+                }
+              />
+            </TabsContent>
+            <TabsContent value="daily-packages">
+              <WorkbenchDailyPackages key={home.user.id} />
+            </TabsContent>
+            <TabsContent value="calendar">
+              <WorkbenchCalendar
+                {...(calendarDate ? { initialDate: calendarDate } : {})}
+                {...(home.user.branches[0]?.id
+                  ? { branchId: home.user.branches[0].id }
+                  : {})}
+              />
+            </TabsContent>
+            <TabsContent value="performance">
+              <WorkbenchPerformance />
+            </TabsContent>
+            <TabsContent value="account">
+              <div className={ui.account}>
+                <Card className={ui.panel}>
+                  <h2>
+                    <UserRound aria-hidden="true" />
+                    اطلاعات حساب من
                   </h2>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {company.loading
-                      ? 'در حال دریافت شرکت فعال…'
-                      : company.error
-                        ? 'شرکت فعال دریافت نشد'
-                        : company.context
-                          ? legalEntitySelectionLabel(
-                              company.context.selection,
-                              company.entities,
-                            )
-                          : 'شرکتی انتخاب نشده است'}
-                  </p>
-                </div>
-              </div>
-            </Card>
-            <Tabs
-              dir="rtl"
-              value={tab}
-              onValueChange={selectTab}
-              className="space-y-5"
-            >
-              <TabsList
-                aria-label="بخش‌های میزکار"
-                className="grid h-auto w-full grid-cols-3 gap-1.5 rounded-2xl p-1.5 sm:grid-cols-4 sm:gap-1 sm:p-2 xl:grid-cols-11"
-              >
-                {workbenchTabs.map(([id, label], index) => {
-                  const Icon = tabIcons[index]!;
-                  return (
-                    <TabsTrigger
-                      key={id}
-                      value={id}
-                      className="min-h-20 min-w-0 whitespace-normal flex flex-col items-center justify-center gap-2 px-1 py-2 text-center text-xs leading-5 font-semibold sm:min-h-24 sm:gap-3 sm:px-2 sm:py-4 sm:text-base [&>span]:w-full [&>span]:break-words [&>span]:text-center [&>svg]:shrink-0"
-                    >
-                      <Icon className="size-5" aria-hidden="true" />
-                      <span>{label}</span>
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
-              <TabsContent value="today" className="space-y-5">
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <Metric
-                    title="اعلان‌های خوانده‌نشده"
-                    value={
-                      home.notifications.status === 'ready'
-                        ? home.notifications.data.meta.unreadCount
-                        : null
-                    }
-                    detail="اعلان‌های ارسال‌شده برای شما"
-                    icon={Bell}
-                    tone="amber"
-                  />
-                  <Metric
-                    title="فایل‌های من"
-                    value={
-                      home.documents.status === 'ready'
-                        ? home.documents.data.meta.total
-                        : null
-                    }
-                    detail={
-                      home.documents.status === 'forbidden'
-                        ? 'نیازمند دسترسی اسناد'
-                        : 'اسناد متعلق به حساب شما'
-                    }
-                    icon={FileText}
-                    tone="blue"
-                    onClick={() => selectTab('files')}
-                  />
-                  <Metric
-                    title="کارهای شخصی"
-                    value={personalWorkCount(home)}
-                    detail="یادداشت‌های چک‌لیستی و رویدادهای باز"
-                    icon={ClipboardList}
-                    tone="green"
-                    onClick={() => selectTab('notes')}
-                  />
-                  <Metric
-                    title="گفت‌وگوهای داخلی"
-                    value={
-                      home.conversations.status === 'ready'
-                        ? home.conversations.data.data.length
-                        : null
-                    }
-                    detail={conversationMetricDetail(home)}
-                    icon={MessageSquare}
-                    tone="violet"
-                    onClick={() => selectTab('messages')}
-                  />
-                </div>
-                <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                  <div className="space-y-5">
-                    <Card className="p-5">
-                      <h2 className="mb-4 font-bold">دسترسی سریع</h2>
-                      <div className="grid gap-2 sm:grid-cols-3">
-                        <QuickLink href="/profile" label="پروفایل و حساب من" />
-                        <QuickLink
-                          href="/workbench?tab=files"
-                          label="فایل‌های من"
-                        />
-                        <QuickLink
-                          href="/workbench?tab=requests"
-                          label="پیگیری درخواست‌ها"
-                        />
-                      </div>
-                    </Card>
-                    <Card className="p-5">
-                      <div className="mb-4 flex items-center gap-2">
-                        <Bell
-                          className="size-5 text-primary"
-                          aria-hidden="true"
-                        />
-                        <h2 className="font-bold">اعلان‌های من</h2>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="ms-auto"
-                          onClick={() => setNotificationsOpen(true)}
-                        >
-                          مشاهده همه
-                        </Button>
-                      </div>
-                      {actionError && (
-                        <Alert
-                          title="وضعیت اعلان ثبت نشد"
-                          description={actionError}
-                          tone="error"
-                        />
-                      )}
-                      <NotificationFeed
-                        limit={10}
-                        home={home}
-                        pendingRead={pendingRead}
-                        onRead={markRead}
-                      />
-                    </Card>
-                  </div>
-                  <div className="space-y-5">
-                    <WorkbenchFeedback branchId={home.user.branches[0]?.id} />
-                    <WorkbenchHrNotifications
-                      key={home.user.id}
-                      permissions={home.user.permissions}
-                    />
-                    <Card className="p-5">
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <h2 className="font-bold">آخرین فایل‌های من</h2>
-                        <Button asChild variant="outline" size="sm">
-                          <Link href="/workbench?tab=files">مشاهده همه</Link>
-                        </Button>
-                      </div>
-                      {home.documents.status === 'ready' ? (
-                        home.documents.data.data.length ? (
-                          <ul className="space-y-3">
-                            {home.documents.data.data
-                              .slice(0, 10)
-                              .map((file) => (
-                                <li key={file.id}>
-                                  <Link
-                                    className="block rounded-lg p-2 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                                    href={`/documents?document=${encodeURIComponent(file.id)}&returnTo=workbench-today`}
-                                  >
-                                    <span className="font-medium text-sm">
-                                      {file.title}
-                                    </span>
-                                    <span className="block text-xs text-muted-foreground mt-1">
-                                      {file.archiveCode}
-                                    </span>
-                                  </Link>
-                                </li>
-                              ))}
-                          </ul>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">
-                            هنوز سندی متعلق به شما ثبت نشده است.
-                          </p>
-                        )
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          {home.documents.status === 'error'
-                            ? home.documents.message
-                            : 'دسترسی اسناد برای شما فعال نیست.'}
-                        </p>
-                      )}
-                    </Card>
-                  </div>
-                </div>
-              </TabsContent>
-              <TabsContent value="files">
-                <WorkbenchFiles
-                  key={home.user.id}
-                  user={home.user}
-                  onChange={() => void load()}
-                />
-              </TabsContent>
-              <TabsContent value="requests" className="space-y-4">
-                <WorkbenchProcurementFollowUps />
-                <WorkbenchOwnRequests
-                  key={`${home.user.id}-${requestsVersion}`}
-                />
-              </TabsContent>
-              <TabsContent value="messages">
-                <MessageComposer
-                  key={`${home.user.id}-${messageLaunch}`}
-                  currentUserId={home.user.id}
-                  initialConversationId={params.get('conversation')}
-                  initialSidebarMode={messageLaunch ? 'contacts' : 'units'}
-                />
-              </TabsContent>
-              <TabsContent value="stars">
-                <WorkbenchFavorites key={home.user.id} user={home.user} />
-              </TabsContent>
-              <TabsContent value="daily-packages">
-                <WorkbenchDailyPackages key={home.user.id} />
-              </TabsContent>
-              <TabsContent
-                value="notes"
-                forceMount
-                className="data-[state=inactive]:hidden"
-              >
-                <WorkbenchNotes
-                  key={home.user.id}
-                  open={noteOpen}
-                  onOpenChange={setNoteOpen}
-                />
-              </TabsContent>
-              <TabsContent value="activity">
-                <Card className="p-5">
-                  <h2 className="font-bold mb-2">فعالیت‌های ثبت‌شده شما</h2>
-
-                  <ActivityFeed resource={home.activity} />
-                </Card>
-              </TabsContent>
-              <TabsContent value="calendar">
-                <WorkbenchCalendar
-                  {...(home.user.branches[0]?.id
-                    ? { branchId: home.user.branches[0].id }
-                    : {})}
-                />
-              </TabsContent>
-              <TabsContent value="performance">
-                <WorkbenchPerformance />
-              </TabsContent>
-              <TabsContent value="account">
-                <Card className="overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-                  <div className="space-y-6 bg-primary/5 p-6 lg:p-8">
-                    <div className="flex items-center gap-3 border-b border-border pb-5">
-                      <UserRound
-                        className="text-primary size-6"
-                        aria-hidden="true"
-                      />
-                      <div>
-                        <h2 className="text-xl font-bold">
-                          {home.user.displayName}
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          اطلاعات حساب من
-                        </p>
-                      </div>
-                    </div>
-                    <dl className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          نام کاربری
-                        </dt>
-                        <dd className="mt-1 font-medium">
-                          {home.user.username}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">ایمیل</dt>
-                        <dd className="mt-1 break-all">
-                          {home.user.email || 'ثبت نشده'}
-                        </dd>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <dt className="text-xs text-muted-foreground">
-                          شعب مجاز
-                        </dt>
-                        <dd className="mt-2 flex flex-wrap gap-2">
-                          {home.user.branches.map((branch) => (
-                            <Badge key={branch.id}>{branch.name}</Badge>
-                          ))}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                  <div className="space-y-5 p-6 lg:p-8">
+                  <dl>
                     <div>
-                      <h2 className="text-lg font-bold">تنظیمات و امنیت</h2>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        پروفایل، ترجیحات و دسترسی‌های حساب خود را مدیریت کنید.
-                      </p>
+                      <dt>نام و نام خانوادگی</dt>
+                      <dd>{home.user.displayName}</dd>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2 [&>button]:min-h-16 [&>button]:justify-center [&>button]:text-center [&>a]:min-h-16 [&>a]:justify-center [&>a]:text-center">
-                      <PasswordChange
-                        open={passwordOpen}
-                        onOpenChange={setPasswordOpen}
-                        userId={home.user.id}
-                        username={home.user.username}
-                      />
-                      <Button asChild variant="outline">
-                        <Link href="/profile">
-                          <UserRound className="size-4" aria-hidden="true" />
-                          پروفایل من
-                        </Link>
-                      </Button>
-                      <Button asChild variant="outline">
-                        <Link href="/profile?tab=security">
-                          <ShieldCheck className="size-4" aria-hidden="true" />
-                          لاگ نشست‌ها
-                        </Link>
-                      </Button>
-                      <Button asChild variant="outline">
-                        <Link href="/profile?tab=preferences">
-                          <Settings2 className="size-4" aria-hidden="true" />
-                          تنظیمات شخصی
-                        </Link>
-                      </Button>
+                    <div>
+                      <dt>نام کاربری</dt>
+                      <dd>
+                        <bdi>{home.user.username}</bdi>
+                      </dd>
                     </div>
+                    <div>
+                      <dt>ایمیل</dt>
+                      <dd>
+                        <bdi>{home.user.email || 'ثبت نشده'}</bdi>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>شعب مجاز</dt>
+                      <dd>
+                        {home.user.branches.map((branch) => (
+                          <Badge key={branch.id}>{branch.name}</Badge>
+                        ))}
+                      </dd>
+                    </div>
+                  </dl>
+                </Card>
+                <Card className={ui.panel}>
+                  <h2>
+                    <Settings2 aria-hidden="true" />
+                    تنظیمات حساب
+                  </h2>
+                  <div className={ui.accountActions}>
+                    <Button asChild variant="outline">
+                      <Link href="/profile">
+                        <UserRound className="size-4" aria-hidden="true" />
+                        پروفایل من
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link href="/profile?tab=preferences">
+                        <Settings2 className="size-4" aria-hidden="true" />
+                        تنظیمات شخصی
+                      </Link>
+                    </Button>
+                    <PasswordChange
+                      open={passwordOpen}
+                      onOpenChange={setPasswordOpen}
+                      userId={home.user.id}
+                      username={home.user.username}
+                    />
                   </div>
                 </Card>
-              </TabsContent>
-            </Tabs>
-          </>
+              </div>
+            </TabsContent>
+          </Tabs>
         )
       )}
       {home && (
@@ -628,6 +452,13 @@ export function WorkbenchWorkspace() {
           >
             <DialogTitle>همه اعلان‌های دریافتی</DialogTitle>
             <DialogDescription>آخرین ۵۰ اعلان دریافتی سامانه</DialogDescription>
+            {actionError && (
+              <Alert
+                tone="error"
+                title="وضعیت اعلان ثبت نشد"
+                description={actionError}
+              />
+            )}
             <NotificationFeed
               home={home}
               pendingRead={pendingRead}
@@ -667,185 +498,21 @@ export function WorkbenchWorkspace() {
   );
 }
 
-function Metric({
-  title,
-  value,
-  detail,
-  icon: Icon,
-  onClick,
-  tone,
-}: {
-  title: string;
-  value: number | null;
-  detail: string;
-  icon: typeof Bell;
-  onClick?: () => void;
-  tone: 'amber' | 'blue' | 'green' | 'violet';
-}) {
-  const tones = {
-    amber:
-      'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40',
-    blue: 'border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/40',
-    green:
-      'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40',
-    violet:
-      'border-violet-200 bg-violet-50 dark:border-violet-800 dark:bg-violet-950/40',
-  };
-  const content = (
-    <>
-      <span className="flex items-center justify-between gap-2 text-sm font-medium">
-        <span>{title}</span>
-        <Icon className="size-5 text-primary" aria-hidden="true" />
-      </span>
-      <strong className="block my-3 text-3xl font-black text-foreground">
-        {value === null ? '—' : value.toLocaleString('fa-IR')}
-      </strong>
-      <span className="text-xs text-muted-foreground">{detail}</span>
-    </>
-  );
-  return (
-    <Card className={tones[tone]}>
-      {onClick ? (
-        <button
-          type="button"
-          className="w-full rounded-2xl p-5 text-start hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={onClick}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className="p-5">{content}</div>
-      )}
-    </Card>
-  );
-}
-function QuickLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <Layers3 className="size-4 text-primary" aria-hidden="true" />
-      {label}
-      <ArrowUpLeft className="ms-auto size-4" aria-hidden="true" />
-    </Link>
-  );
-}
-
-function personalWorkCount(home: WorkbenchHome): number | null {
-  if (home.notes.status !== 'ready' && home.calendar.status !== 'ready')
-    return null;
-  const checklistItems =
-    home.notes.status === 'ready'
-      ? home.notes.data.data.reduce(
-          (count, note) =>
-            count + note.items.filter((item) => !item.done).length,
-          0,
-        )
-      : 0;
-  const openEvents =
-    home.calendar.status === 'ready'
-      ? home.calendar.data.data.filter(
-          (event) =>
-            event.status !== 'COMPLETED' && event.status !== 'CANCELLED',
-        ).length
-      : 0;
-  return checklistItems + openEvents;
-}
-
-function conversationMetricDetail(home: WorkbenchHome): string {
-  if (home.conversations.status !== 'ready')
-    return home.conversations.status === 'error'
-      ? home.conversations.message
-      : 'گفت‌وگوها قابل مشاهده نیستند';
-  const unread = home.conversations.data.data.reduce(
-    (total, conversation) => total + conversation.unreadCount,
-    0,
-  );
-  return unread
-    ? `${unread.toLocaleString('fa-IR')} پیام خوانده‌نشده`
-    : 'همه پیام‌ها خوانده شده‌اند';
-}
-
-const activityLabels: Readonly<Record<string, string>> = {
-  'workbench.folder.create': 'پوشه یادداشت ایجاد شد',
-  'workbench.note.create': 'یادداشت ایجاد شد',
-  'workbench.note.update': 'یادداشت ویرایش شد',
-  'workbench.note.delete': 'یادداشت حذف شد',
-  'workbench.calendar.create': 'رویداد تقویم ایجاد شد',
-  'workbench.calendar.update': 'رویداد تقویم ویرایش شد',
-  'workbench.calendar.delete': 'رویداد تقویم حذف شد',
-  'iam.profile.update': 'اطلاعات شخصی ویرایش شد',
-};
-
-function ActivityFeed({ resource }: { resource: WorkbenchHome['activity'] }) {
-  if (resource.status !== 'ready')
-    return (
-      <Alert
-        tone="error"
-        title="فعالیت‌ها دریافت نشدند"
-        description={
-          resource.status === 'error'
-            ? resource.message
-            : 'مشاهده فعالیت‌ها مجاز نیست.'
-        }
-      />
-    );
-  if (!resource.data.data.length)
-    return (
-      <EmptyState
-        title="هنوز فعالیتی ثبت نشده است"
-        description="عملیات موفق شما در بخش‌های CRM در این فهرست ثبت می‌شوند."
-      />
-    );
-  return (
-    <ul className="divide-y divide-border">
-      {resource.data.data.map((item) => (
-        <ActivityRow key={item.id} item={item} />
-      ))}
-    </ul>
-  );
-}
-
-function ActivityRow({ item }: { item: WorkbenchActivityV1 }) {
-  return (
-    <li className="flex flex-wrap items-center gap-3 py-4 first:pt-0 last:pb-0">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-        <Activity aria-hidden="true" className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">
-          {activityLabels[item.action] ?? item.action}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {item.entityType}
-          {item.entityId ? ` · ${item.entityId}` : ''}
-        </p>
-      </div>
-      <time
-        className="text-xs text-muted-foreground"
-        dateTime={item.occurredAt}
-      >
-        {workbenchDate(item.occurredAt)}
-      </time>
-    </li>
-  );
-}
-
 function NotificationFeed({
   home,
-  activityOnly = false,
   limit,
   pendingRead,
   onRead,
 }: {
   home: WorkbenchHome;
-  activityOnly?: boolean;
   limit?: number;
   pendingRead: string | null;
   onRead: (id: string) => Promise<void>;
 }) {
-  if (home.notifications.status !== 'ready')
+  if (
+    home.notifications.status !== 'ready' &&
+    home.hrNotifications?.status !== 'ready'
+  )
     return (
       <Alert
         tone="error"
@@ -857,32 +524,83 @@ function NotificationFeed({
         }
       />
     );
-  const items = home.notifications.data.data
-    .filter((item) => !activityOnly || item.actor?.id === home.user.id)
+  const hrItems: NotificationItemV1[] =
+    home.hrNotifications?.status === 'ready'
+      ? pendingHrBellNotifications(home.hrNotifications.data).map((n) => ({
+          id: n.key,
+          sourceModule: 'hr',
+          eventType: 'hr.notification',
+          title: n.title,
+          message: 'منابع انسانی',
+          entityType: 'hr',
+          entityId: n.id,
+          href: n.href,
+          isRead: false,
+          occurredAt: n.occurredAt,
+          actor: null,
+        }))
+      : [];
+  const items = [
+    ...(home.notifications.status === 'ready'
+      ? home.notifications.data.data
+      : []),
+    ...hrItems,
+  ]
+
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
     .slice(0, limit);
+  if (!items.length && home.notifications.status === 'error')
+    return (
+      <Alert
+        tone="error"
+        title="بخشی از اعلان‌ها دریافت نشد"
+        description={home.notifications.message}
+      />
+    );
+  if (!items.length && home.hrNotifications?.status === 'error')
+    return (
+      <Alert
+        tone="error"
+        title="بخشی از اعلان‌ها دریافت نشد"
+        description={home.hrNotifications.message}
+      />
+    );
   if (!items.length)
     return (
-      <EmptyState
-        title={
-          activityOnly ? 'فعالیتی در این فهرست نیست' : 'اعلانی برای شما نیست'
-        }
-        description={
-          activityOnly
-            ? 'آخرین اعلان‌ها، فعالیتی ثبت‌شده با حساب شما ندارند.'
-            : 'اعلان‌های جدید سامانه اینجا نمایش داده می‌شوند.'
-        }
-      />
+      <div className={ui.notificationEmpty}>
+        <EmptyState
+          icon={Bell}
+          title="اعلانی برای شما نیست"
+          description="اعلان‌های جدید سامانه اینجا نمایش داده می‌شوند."
+        />
+      </div>
     );
   return (
     <ul className="divide-y divide-border">
+      {home.notifications.status === 'error' && (
+        <li>
+          <Alert
+            tone="error"
+            title="بخشی از اعلان‌ها دریافت نشد"
+            description={home.notifications.message}
+          />
+        </li>
+      )}
+      {home.hrNotifications?.status === 'error' && (
+        <li>
+          <Alert
+            tone="error"
+            title="بخشی از اعلان‌ها دریافت نشد"
+            description={home.hrNotifications.message}
+          />
+        </li>
+      )}
       {items.map((item) => (
         <NotificationRow
           key={item.id}
           item={item}
           pendingRead={pendingRead}
           onRead={onRead}
-          activityOnly={activityOnly}
         />
       ))}
     </ul>
@@ -892,16 +610,14 @@ function NotificationRow({
   item,
   pendingRead,
   onRead,
-  activityOnly,
 }: {
   item: NotificationItemV1;
   pendingRead: string | null;
   onRead: (id: string) => Promise<void>;
-  activityOnly: boolean;
 }) {
   const href = safeWorkbenchHref(item.href);
   return (
-    <li className="py-4 first:pt-0 last:pb-0">
+    <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-start gap-3">
         <span
           className={`mt-2 size-2 shrink-0 rounded-full ${item.isRead ? 'bg-muted' : 'bg-primary'}`}
@@ -909,7 +625,7 @@ function NotificationRow({
         />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-sm break-words">{item.title}</h3>
-          <p className="my-2 text-sm leading-7 text-muted-foreground break-words">
+          <p className="my-1 text-sm leading-6 text-muted-foreground break-words">
             {item.message}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -924,7 +640,7 @@ function NotificationRow({
                 </Link>
               </Button>
             )}
-            {!item.isRead && !activityOnly && (
+            {!item.isRead && (
               <Button
                 size="sm"
                 variant="ghost"
