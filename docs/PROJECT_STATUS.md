@@ -11808,6 +11808,12 @@ Apply 20261217103000_company_event_books before starting the updated API. It rep
 
 - SALE-HOTEL-PRICE-ORDER-1219: Contract package prices now follow the hotel and stay date section in visual flow.
 
+
+## Sales selected-tour banner removal — PC-C — 2026-12-19
+
+Removed the repeated selected-tour banner, hotel-name badges inside it and its remove-tour action from the new Sales contract form at user request. Existing tour selection, hotel editor, published pricing and service summary are retained. Updated affected rendering tests; 42 focused tests and scoped ESLint pass. No schema or runtime changes. Branch codex/pc-c-remove-tour-banner-1219.
+
+Full Web typecheck cannot pass in this local checkout because the existing API voucher-settings import cannot resolve @nora/contracts and tesseract.js is not installed. No diagnostics concern the changed form or test. Full build is pending dependency-complete CI. Draft PR #2253.
 ## Combined hotel child share (PC-A, 2026-12-19)
 
 Registered combined hotel prices now support the same optional child-with-bed percentage of the matching adult double sale, followed by percent or fixed adjustments. The stored prices are per person for the whole stay, so the double rate is not halved. Blank share preserves current-child adjustments. 18 focused tests and scoped lint pass. No API, schema or dependency changes.
