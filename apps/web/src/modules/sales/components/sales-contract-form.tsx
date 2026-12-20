@@ -2471,9 +2471,6 @@ export function SalesContractForm() {
                 patchState(patch);
                 setPeopleDirty(false);
               }}
-              onAddInfant={() =>
-                updatePassengerCount('infants', passengerCounts.infants + 1)
-              }
             />
           ) : null}
           {step === 0 ? (

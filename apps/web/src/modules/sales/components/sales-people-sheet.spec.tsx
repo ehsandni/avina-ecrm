@@ -24,7 +24,6 @@ describe('Sales uses the Customers entry spreadsheet', () => {
         onDraftChange={vi.fn()}
         onConfirmed={vi.fn()}
         onBusyChange={vi.fn()}
-        onAddInfant={vi.fn()}
       />,
     );
     const header = [...html.matchAll(/<th\b[^>]*>[\s\S]*?<\/th>/g)].find((m) =>
@@ -47,7 +46,6 @@ describe('Sales uses the Customers entry spreadsheet', () => {
         onDraftChange={vi.fn()}
         onConfirmed={vi.fn()}
         onBusyChange={vi.fn()}
-        onAddInfant={vi.fn()}
       />,
     );
     expect(html).not.toContain('نحوه آشنایی');
@@ -66,7 +64,6 @@ describe('Sales uses the Customers entry spreadsheet', () => {
         onDraftChange={vi.fn()}
         onConfirmed={vi.fn()}
         onBusyChange={vi.fn()}
-        onAddInfant={vi.fn()}
       />,
     );
     expect(html).toContain('جدول ورود اطلاعات مشتری و مسافران');
@@ -104,7 +101,7 @@ describe('Sales uses the Customers entry spreadsheet', () => {
     expect(landlineInput).toBeDefined();
     expect(landlineInput).not.toContain('required');
     expect(html).toContain('ایمیل');
-    expect(html).toContain('افزودن نوزاد');
+    expect(html).not.toContain('افزودن نوزاد');
     expect(html).toContain('ثبت و تأیید افراد');
     expect(html).not.toContain('بعد از ثبت ردیف قبل');
     expect(html).not.toContain('افزودن ردیف مسافر');
@@ -121,7 +118,6 @@ describe('Sales uses the Customers entry spreadsheet', () => {
         onDraftChange={vi.fn()}
         onConfirmed={vi.fn()}
         onBusyChange={vi.fn()}
-        onAddInfant={vi.fn()}
       />,
     );
     expect(html).toContain('مشتری و مسافر اول');
@@ -149,7 +145,6 @@ describe('Sales uses the Customers entry spreadsheet', () => {
         onDraftChange={vi.fn()}
         onConfirmed={vi.fn()}
         onBusyChange={vi.fn()}
-        onAddInfant={vi.fn()}
       />,
     );
     expect(html).toContain('نام انگلیسی مطابق پاسپورت');
@@ -197,7 +192,6 @@ it.each([['HOTEL'], ['FLIGHT'], ['FLIGHT', 'HOTEL']] as const)(
         onDraftChange={vi.fn()}
         onConfirmed={vi.fn()}
         onBusyChange={vi.fn()}
-        onAddInfant={vi.fn()}
       />,
     );
     expect(html).toContain('sales-entry-p0-passport-first-name');
@@ -253,7 +247,6 @@ it('allows passport entry for an existing floating-flight passenger before profi
       onDraftChange={vi.fn()}
       onConfirmed={vi.fn()}
       onBusyChange={vi.fn()}
-      onAddInfant={vi.fn()}
     />,
   );
   for (const field of [
@@ -297,7 +290,6 @@ it('keeps transfer selections and places the three hotel stay columns last in th
       onDraftChange={vi.fn()}
       onConfirmed={vi.fn()}
       onBusyChange={vi.fn()}
-      onAddInfant={vi.fn()}
       onGuestStateChange={vi.fn()}
     />,
   );
@@ -333,7 +325,6 @@ it('keeps all duplicate service toggles out of the passenger header', () => {
       onDraftChange={vi.fn()}
       onConfirmed={vi.fn()}
       onBusyChange={vi.fn()}
-      onAddInfant={vi.fn()}
       onGuestStateChange={vi.fn()}
     />,
   );
@@ -351,7 +342,6 @@ it('legacy contracts show customer controls without passenger spreadsheet or com
       onDraftChange={vi.fn()}
       onConfirmed={vi.fn()}
       onBusyChange={vi.fn()}
-      onAddInfant={vi.fn()}
     />,
   );
   expect(html).toContain('مشتری قرارداد قدیمی');
