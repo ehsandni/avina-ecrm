@@ -1,3 +1,7 @@
+## B2B sales history (PC-A)
+
+The agency commercial dossier now displays authorized Sales contracts, settlement status, currency balances, and payment rows using the existing branch-scoped CRM connection service.
+
 ## Ticket and hotel rate UI cleanup (PC-A, 2026-12-20)
 
 Removed marked ticket form helper text and duplicate heading. Selected-hotel removal retains a specific accessible label while displaying only the action. Removed the extra-bed coefficient helper and shortened new rate package submission to ثبت.

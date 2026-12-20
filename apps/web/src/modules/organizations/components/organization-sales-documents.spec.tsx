@@ -18,11 +18,34 @@ const connections = {
       status: 'CONFIRMED',
       settlementStatus: 'UNPAID',
       reservationStatus: 'ACCEPTED',
-      balances: [],
+      balances: [
+        {
+          amount: '1000',
+          currencyCode: 'EUR',
+          confirmedPaid: '400',
+          pendingFinance: '100',
+          outstanding: '600',
+        },
+      ],
       updatedAt: '2026-10-03T00:00:00.000Z',
     },
   ],
-  payments: [],
+  payments: [
+    {
+      id: 'payment-a',
+      contractId: 'contract-a',
+      contractNumber: 'SC-100',
+      amount: '100',
+      currencyCode: 'EUR',
+      dueAt: '2026-10-04',
+      method: 'CASH',
+      description: null,
+      paymentReference: null,
+      check: null,
+      status: 'PENDING_FINANCE_CONFIRMATION',
+      createdAt: '2026-10-03T00:00:00.000Z',
+    },
+  ],
   reservations: [],
   financeExposure: { status: 'UNAVAILABLE', reason: 'NO_EXPOSURE_SNAPSHOT' },
   unavailableSources: {},
@@ -44,6 +67,9 @@ describe('organization Sales artifacts', () => {
     expect(html).not.toContain('خروجی قرارداد / PDF');
     expect(html).toContain('مدارک مسافر · تأیید مالی');
     expect(html).toContain('رسیدهای پرداخت');
+    expect(html).toContain('تسویه‌نشده');
+    expect(html).toContain('۶۰۰');
+    expect(html).toContain('در انتظار تأیید مالی');
     expect(html).not.toContain('آپلود رسید');
   });
 
