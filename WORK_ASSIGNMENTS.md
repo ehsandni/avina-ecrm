@@ -1,3 +1,7 @@
+## AGENCY-SALES-HISTORY-1220 / PC-A
+
+Display existing B2B CRM Sales contract and payment projections in the framework tab. Scope: organization Web presentation and focused checks. No change to Sales or Finance APIs, permissions or persistence. User authorizes develop merge.
+
 ## TICKET-HOTEL-UI-CLEANUP-1220 / PC-A
 
 Scope: remove the marked helper text and duplicate ticket heading, shorten selected-hotel delete and new rate package save labels, and update focused UI checks and inventories. User requests develop merge.
@@ -14810,3 +14814,7 @@ Reserve Sales ticket price cards, flight summary, scoped display tests and trans
 ## RESERVATION-POLISH-1220 / PC-A
 
 Reserve reservation responsibility/general details, insurance policy list, hotel meal reference resolution for contract and reservation outputs, scoped tests and generated inventories. Owner requests develop merge. No schema or dependency changes.
+
+## PURCHASE-LABELS-1220 / PC-A
+
+Reserve purchase inbox flight, hotel, transfer and insurance table labels, link contrast, compact UI and scoped tests. No schema or dependency changes.

@@ -411,6 +411,7 @@ export function TicketPurchaseWorkspace({
           <div className="flex flex-wrap gap-2">
             <Button asChild variant={registered ? 'outline' : 'primary'}>
               <Link
+                className={registered ? undefined : 'text-white!'}
                 href={
                   registered
                     ? '/ticket-purchases?kind=FLIGHT#flight-purchase-inbox'
@@ -768,8 +769,10 @@ export function TicketPurchaseWorkspace({
                       </bdi>
                     </td>
                     <td className="p-3">
-                      <span className="rounded-full bg-primary/10 px-2 py-1 text-primary">
-                        {purchaseStages[item.stage]}
+                      <span className="inline-flex whitespace-nowrap rounded-full bg-primary/10 px-2 py-1 text-primary">
+                        {item.stage === 'UNPRICED'
+                          ? 'ثبت نشده'
+                          : purchaseStages[item.stage]}
                       </span>
                     </td>
                     <td className="p-3">
@@ -777,12 +780,16 @@ export function TicketPurchaseWorkspace({
                         ticketPurchaseEditRow(items, item),
                         canPrice,
                       ) ? (
-                        <Button size="sm" onClick={() => open(item)}>
+                        <Button
+                          size="sm"
+                          className="whitespace-nowrap"
+                          onClick={() => open(item)}
+                        >
                           {item.cost?.purchaseGroup
                             ? 'ویرایش خرید گروهی قبلی'
                             : item.cost
                               ? 'ویرایش قیمت خرید'
-                              : 'ثبت قیمت خرید'}
+                              : 'ثبت'}
                         </Button>
                       ) : (
                         <span>
@@ -806,11 +813,6 @@ export function TicketPurchaseWorkspace({
           </div>
         )}
       </section>
-      <p className="text-sm text-muted-foreground">
-        پس از ثبت قیمت، درخواست به مالی ارسال می‌شود. پرداخت‌های جزئی و مانده در
-        همین جدول قابل پیگیری‌اند. سود قرارداد از قیمت خرید صندلی‌های مسافران
-        همان قرارداد محاسبه می‌شود.
-      </p>
       <Link
         className="inline-flex items-center gap-2 text-sm text-primary max-lg:min-h-11"
         href="/finance/requests"

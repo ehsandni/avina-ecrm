@@ -31,6 +31,8 @@ it('renders accessible flight-day bounds alongside existing search and purchase-
   expect(html).toContain('aria-label="جست‌وجوی پرواز"');
   expect(html).toContain('aria-label="وضعیت خرید"');
   expect(html).toContain('flightView=registered');
+  expect(html).toContain('text-white!');
+  expect(html).not.toContain('پس از ثبت قیمت، درخواست به مالی ارسال می‌شود');
   expect(html).not.toContain('role="alert"');
 });
 
@@ -83,4 +85,9 @@ it('displays the actual registered cost and payment columns while excluding unpr
   expect(html).toContain('1,000');
   expect(html).toContain('4,000');
   expect(html).toContain('overflow-x-auto');
+  fixture.index = 0;
+  const inbox = renderToStaticMarkup(<TicketPurchaseWorkspace />);
+  expect(inbox).toContain('Flight 666');
+  expect(inbox).toMatch(/whitespace-nowrap[^"]*">ثبت نشده<\/span>/);
+  expect(inbox).toMatch(/whitespace-nowrap[^"]*"[^>]*>ثبت<\/button>/);
 });

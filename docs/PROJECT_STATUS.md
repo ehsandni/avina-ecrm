@@ -1,3 +1,7 @@
+## B2B sales history (PC-A)
+
+The agency commercial dossier now displays authorized Sales contracts, settlement status, currency balances, and payment rows using the existing branch-scoped CRM connection service.
+
 ## Ticket and hotel rate UI cleanup (PC-A, 2026-12-20)
 
 Removed marked ticket form helper text and duplicate heading. Selected-hotel removal retains a specific accessible label while displaying only the action. Removed the extra-bed coefficient helper and shortened new rate package submission to ثبت.
@@ -11933,3 +11937,7 @@ Implemented selected compact layout with shared carrier/cabin heading, two fligh
 ## Reservation and insurance list polish (PC-A, 2026-12-20)
 
 Removed redundant responsibility timestamp placeholder and visible audit explanation while retaining the actual audited contact read. Insurance policy list displays the last policy-number segment, requests 15 records per page, and aligns compact actions. Hotel meal output uses the recorded primary master-data plan, preserves explicit contract meals and uses published package board where available. Non-package new contracts persist the referenced primary service. Scoped web (39) and API (59) tests and ESLint passed. No migration or dependency changes.
+
+## Purchase inbox display (PC-A, 2026-12-20)
+
+Shortened unregistered status and purchase actions, removed redundant contract version and explanatory copy, clarified transfer directions, and corrected the registered-flight link contrast. No schema or dependency changes.
