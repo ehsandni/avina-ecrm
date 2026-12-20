@@ -28,7 +28,9 @@ function attribute(node: ts.JsxOpeningElement, name: string): string {
 
 describe('project-wide calendar physical direction', () => {
   for (const path of calendars) {
-    it(`${path}: previous at left, next at right, aligned LTR weekday/day grid`, () => {
+    const isWorkbench = path === 'modules/workbench/workbench-calendar.tsx';
+    const direction = isWorkbench ? 'rtl' : 'ltr';
+    it(path + ': aligned ' + direction + ' arrows and weekday/day grid', () => {
       const source = ts.createSourceFile(
         path,
         readFileSync(join(process.cwd(), 'src', path), 'utf8'),
@@ -46,16 +48,20 @@ describe('project-wide calendar physical direction', () => {
           arrows.push(node);
         if (
           ts.isJsxOpeningElement(node) &&
-          /grid-cols-7|ui\.shiftGrid/.test(attribute(node, 'className'))
+          (isWorkbench
+            ? /ui\.(days|grid)\b/
+            : /grid-cols-7|ui\.shiftGrid/
+          ).test(attribute(node, 'className'))
         )
           grids.push(node);
         ts.forEachChild(node, visit);
       }
       visit(source);
-      expect(arrows.map((arrow) => arrow.tagName.getText())).toEqual([
-        'ChevronLeft',
-        'ChevronRight',
-      ]);
+      expect(arrows.map((arrow) => arrow.tagName.getText())).toEqual(
+        isWorkbench
+          ? ['ChevronRight', 'ChevronLeft']
+          : ['ChevronLeft', 'ChevronRight'],
+      );
       for (const [index, arrow] of arrows.entries()) {
         let button: ts.Node | undefined = arrow.parent;
         while (
@@ -84,10 +90,34 @@ describe('project-wide calendar physical direction', () => {
           container = container.parent;
         expect(
           attribute((container as ts.JsxElement).openingElement, 'dir'),
-        ).toBe('"ltr"');
+        ).toBe(JSON.stringify(direction));
       }
-      expect(grids.length).toBeGreaterThan(0);
-      for (const grid of grids) expect(attribute(grid, 'dir')).toBe('"ltr"');
+      if (isWorkbench) {
+        expect(grids).toHaveLength(2);
+        for (const grid of grids) {
+          let container: ts.Node | undefined = grid.parent;
+          while (
+            container &&
+            !(
+              ts.isJsxElement(container) &&
+              attribute(container.openingElement, 'className') === '{ui.sheet}'
+            )
+          )
+            container = container.parent;
+          expect(container && ts.isJsxElement(container)).toBe(true);
+          expect(
+            attribute((container as ts.JsxElement).openingElement, 'dir'),
+          ).toBe('"rtl"');
+        }
+        const css = readFileSync(
+          join(process.cwd(), 'src/modules/workbench/calendar.module.css'),
+          'utf8',
+        );
+        expect(css).toMatch(/\.days,\s*\.grid\s*\{[^}]*direction:\s*rtl;/);
+      } else {
+        expect(grids.length).toBeGreaterThan(0);
+        for (const grid of grids) expect(attribute(grid, 'dir')).toBe('"ltr"');
+      }
     });
   }
 
