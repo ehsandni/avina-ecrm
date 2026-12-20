@@ -1,3 +1,4 @@
+import { StandaloneHotelSalesService } from './standalone-hotel-sales.service';
 import { FloatingTourPricingController } from './floating-tour-pricing.controller';
 import { FloatingTourPricingService } from './floating-tour-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
@@ -39,6 +40,7 @@ import {
     AuthGuard,
     PermissionGuard,
     PackagePricingService,
+    StandaloneHotelSalesService,
     PackageTourPricingService,
     CharterExcelPricingService,
     FloatingTourPricingService,
@@ -51,6 +53,7 @@ import {
   ],
   exports: [
     PackagePricingService,
+    StandaloneHotelSalesService,
     PackageTourPricingService,
     FloatingTourPricingService,
   ],

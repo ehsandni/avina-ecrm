@@ -95,3 +95,7 @@ PC-C WORKBENCH-RELEASE-1220 — reconcile Workbench RTL calendar regression and 
 PC-C WORKBENCH-RELEASE-1220 — split the ticket purchase rendering assertion into independent test cases for CI. No purchase implementation change.
 
 PC-C WORKBENCH-RELEASE-1220 — reconcile consumer search privacy assertion after concurrent develop merges. Retain the producer restriction to the authorized B2B lists.
+
+## STANDALONE-HOTEL-SALES-1220 / PC-A
+
+Reserve Sales standalone hotel publication, Reservations purchase-rate public projection, package pricing contract/UI and additive migration. Migration owner PC-A for this task.

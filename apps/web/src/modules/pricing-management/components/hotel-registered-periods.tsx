@@ -4,6 +4,7 @@ import type {
   LoginResponse,
   HotelRegisteredPeriodsQueryV1,
   HotelRegisteredPeriodsPageV1,
+  HotelRegisteredPeriodV1,
 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
@@ -15,9 +16,11 @@ import { currencySymbol } from '@/lib/currency-symbol';
 export function HotelRegisteredPeriods({
   session,
   initialBranchId = '',
+  onSelect,
 }: {
   session: LoginResponse;
   initialBranchId?: string;
+  onSelect?: (row: HotelRegisteredPeriodV1) => void;
 }) {
   const initial = {
     branchId: initialBranchId || session.user.branches[0]?.id || '',
@@ -29,6 +32,7 @@ export function HotelRegisteredPeriods({
   const [filters, setFilters] = useState(initial);
   const [query, setQuery] = useState<HotelRegisteredPeriodsQueryV1>(() => ({
     ...initial,
+    ...(onSelect ? { standaloneOnly: true } : {}),
     page: 1,
   }));
   const [refresh, setRefresh] = useState(0);
@@ -81,7 +85,12 @@ export function HotelRegisteredPeriods({
         className="grid gap-3 md:grid-cols-2 lg:grid-cols-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!invalid) setQuery({ ...filters, page: 1 });
+          if (!invalid)
+            setQuery({
+              ...filters,
+              ...(onSelect ? { standaloneOnly: true } : {}),
+              page: 1,
+            });
         }}
       >
         <label className="grid gap-1 text-sm">
@@ -164,7 +173,11 @@ export function HotelRegisteredPeriods({
                 to: '',
               };
               setFilters(empty);
-              setQuery({ ...empty, page: 1 });
+              setQuery({
+                ...empty,
+                ...(onSelect ? { standaloneOnly: true } : {}),
+                page: 1,
+              });
             }}
           >
             پاک‌کردن فیلترها
@@ -212,6 +225,7 @@ export function HotelRegisteredPeriods({
                     'ارز',
                     'نوع بسته',
                     'نسخه',
+                    ...(onSelect ? ['عملیات'] : []),
                   ].map((title) => (
                     <th key={title} scope="col" className="p-2 text-start">
                       {title}
@@ -249,6 +263,17 @@ export function HotelRegisteredPeriods({
                     <td className="p-2">
                       {row.version.toLocaleString('fa-IR')}
                     </td>
+                    {onSelect && (
+                      <td className="p-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onSelect(row)}
+                        >
+                          قیمت‌گذاری
+                        </Button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

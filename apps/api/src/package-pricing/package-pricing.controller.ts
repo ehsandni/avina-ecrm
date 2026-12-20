@@ -17,6 +17,7 @@ import {
 import type {
   HotelRegisteredPeriodsQueryV1,
   PackageListQueryV1,
+  StandaloneHotelSalePublishV1,
   PackageBannerTemplateCreateInputV1,
   PackagePriceVersionCreateInputV1,
   PackagePricingRuleInputV1,
@@ -29,6 +30,7 @@ import { AuthGuard } from '../iam/auth.guard';
 import { RequirePermissions } from '../iam/iam.decorators';
 import type { AuthenticatedRequest } from '../iam/iam.types';
 import { PermissionGuard } from '../iam/permission.guard';
+import { StandaloneHotelSalesService } from './standalone-hotel-sales.service';
 import { PackagePricingService } from './package-pricing.service';
 
 @Controller('sales/pricing')
@@ -37,7 +39,29 @@ export class PackagePricingController {
   constructor(
     @Inject(PackagePricingService)
     private readonly pricing: PackagePricingService,
+    @Inject(StandaloneHotelSalesService)
+    private readonly hotelSales: StandaloneHotelSalesService,
   ) {}
+
+  @Get('hotel-sales/:id')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('package_pricing.cost.read')
+  hotelSale(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.hotelSales.detail(id, req.actor);
+  }
+
+  @Post('hotel-sales/:id/publish')
+  @RequirePermissions('package_pricing.cost.read', 'package_pricing.publish')
+  publishHotelSale(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: StandaloneHotelSalePublishV1,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.hotelSales.publish(id, input, req.actor);
+  }
 
   @Get('hotel-registered-periods')
   @Header('Cache-Control', 'private, no-store')
