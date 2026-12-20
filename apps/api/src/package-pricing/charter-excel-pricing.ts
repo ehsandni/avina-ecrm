@@ -162,7 +162,7 @@ export function charterExcelSales(
         {
           money: childNoBed,
           label: 'کودک بدون تخت',
-          band: { min: 2, maxExclusive: 12 },
+          band: { min: 2, maxExclusive: 6 },
         },
         { money: infant, label: 'نوزاد', band: { min: 0, maxExclusive: 2 } },
       ];
@@ -202,7 +202,7 @@ export function charterExcelSales(
             quote(
               2,
               [double, double, childNoBed],
-              { min: 2, maxExclusive: 12 },
+              { min: 2, maxExclusive: 6 },
               'کودک بدون تخت',
             ),
           ]

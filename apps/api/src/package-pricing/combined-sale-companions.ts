@@ -52,7 +52,7 @@ export function combinedSaleCompanions(
   };
   const withoutBed = (room: Identity) => room.board.includes('کودک بدون تخت');
   for (const [kind, label, min, maxExclusive] of [
-    ['childNoBed', 'کودک بدون تخت', 2, 12],
+    ['childNoBed', 'کودک بدون تخت', 2, 6],
     ['infantFlight', 'نوزاد', 0, 2],
   ] as const) {
     const present = rows.some((row) => {
