@@ -1,3 +1,7 @@
+## Safe server and notification performance improvements (PC-A, 2026-12-20)
+
+Production read-only plans revealed a repeated full telephony retention scan of 11,953 rows and an audit feed scan/sort. Added concurrent indexes to preserve retention and improve those lookups. Global HR and Master Data notifications pause periodic reads when a tab is hidden and refresh on visibility/focus. Event-driven refreshes are preserved.
+
 ## B2B sales history (PC-A)
 
 The agency commercial dossier now displays authorized Sales contracts, settlement status, currency balances, and payment rows using the existing branch-scoped CRM connection service.

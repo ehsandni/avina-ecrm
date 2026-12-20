@@ -1,3 +1,7 @@
+### Performance indexes (2026-12-20)
+
+Telephony retention queries have a partial PostgreSQL index on status and processedAt for rows with an encrypted payload. This SQL-managed index avoids scanning preserved deduplication tombstones. Master Data audit notifications have an index on outcome, occurredAt descending and id descending matching their bounded, ordered read. Both indexes use concurrent creation and leave all existing constraints and rows intact.
+
 ## Flexible hotel stays (2026-12-15)
 
 ReservationHotelRatePack, its immutable ReservationHotelRateBatch and ReservationCombinedHotelRatePack store nullable flexibleNights. NULL preserves the previous date rules. For a flexible rate, checkIn is the first allowed arrival and checkOut the last allowed departure. The actual stay must be fully contained and have exactly flexibleNights nights. A combined stay uses the sum of its destination nights. Single hotel PERSON_STAY tariffs are projected onto the actual travel dates without changing the saved validity or amount. Each flexible pack has its own identity, including when validity dates overlap.
