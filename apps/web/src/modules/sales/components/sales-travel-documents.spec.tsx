@@ -161,6 +161,7 @@ describe('passenger delivery matrix', () => {
     const html = render(['INSURANCE']);
     expect(html).toContain('Passenger a');
     expect(html).toContain('دانلود همه بیمه‌نامه‌ها');
+    expect(html).not.toContain('راهنمای اطلاعات لازم برای بیمه');
     expect(html).not.toContain('بلیط');
     expect(html).not.toContain('واچر');
     const flight = render(['FLIGHT']);

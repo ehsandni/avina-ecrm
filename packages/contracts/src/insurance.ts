@@ -109,6 +109,7 @@ export interface InsurancePolicyRowV1 {
   issuedAt: string | null;
   createdAt: string;
   cancelledAt: string | null;
+  cancelledBy?: string | null;
   notes: string;
   version: number;
 }

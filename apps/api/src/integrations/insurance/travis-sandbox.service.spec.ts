@@ -402,3 +402,42 @@ it('accepts omitted sandbox correlation only with a trusted creation receipt and
     ).rejects.toThrow();
   }
 });
+
+it('requires the insurer Cancel status for the exact policy and reconciles retries', async () => {
+  const row = { policyId: 123, policyNo: 'TEST-123' };
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(response([{ ...row, lastStatus: 'Active' }]))
+    .mockResolvedValueOnce(response({ ...row, lastStatus: 'Cancel' }))
+    .mockResolvedValueOnce(response([{ ...row, lastStatus: 'Cancel' }]))
+    .mockResolvedValueOnce(response([{ ...row, lastStatus: 'Cancel' }]));
+  vi.stubGlobal('fetch', fetcher);
+  const provider = new TravisSandboxService();
+  await provider.cancelPolicy(123, 'TEST-123');
+  expect(fetcher.mock.calls[1]).toEqual([
+    'https://sandboxapi.travis.ir/api/Policies/Cancel',
+    expect.objectContaining({
+      method: 'PUT',
+      body: JSON.stringify({ policyId: 123 }),
+    }),
+  ]);
+  await provider.cancelPolicy(123, 'TEST-123');
+  expect(fetcher).toHaveBeenCalledTimes(4);
+});
+it('does not send cancellation for a mismatched policy or accept an unchanged status', async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      response([{ policyId: 123, policyNo: 'OTHER', lastStatus: 'Active' }]),
+    );
+  vi.stubGlobal('fetch', fetcher);
+  const provider = new TravisSandboxService();
+  await expect(provider.cancelPolicy(123, 'TEST-123')).rejects.toThrow();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  const active = { policyId: 123, policyNo: 'TEST-123', lastStatus: 'Active' };
+  fetcher
+    .mockResolvedValueOnce(response([active]))
+    .mockResolvedValueOnce(response({ policyId: 123 }))
+    .mockResolvedValueOnce(response([active]));
+  await expect(provider.cancelPolicy(123, 'TEST-123')).rejects.toThrow();
+});

@@ -1,3 +1,11 @@
+## SALES-INSURANCE-GUIDE-1220 / PC-A
+
+Remove the insurance requirements disclosure in the Sales passenger document matrix only; reserve its UI, existing regression test and generated workflow metadata. No schema or dependency changes.
+
+## INSURANCE-PROVIDER-CANCEL / PC-A
+
+Reserve insurance provider cancellation, Reservations policy lifecycle and display, optional row actor display field, focused tests and translations. Verified synthetic sandbox cancellation against official Swagger. No database migration.
+
 ## PURCHASE-DEFAULT-PERIOD-1220 / PC-D
 
 Completed Finance and Accounting event routing, daily approval and journal year checks. Verified 72 PostgreSQL integration tests, 35 finance unit tests, 3 localization checks, lint, formatting, types, API build and inventory checks. No schema or dependency changes. Reservation released.

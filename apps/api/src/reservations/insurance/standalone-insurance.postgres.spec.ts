@@ -45,6 +45,9 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
           `CREATE TABLE "${table}" (id uuid PRIMARY KEY)`,
         );
       await db.$executeRawUnsafe(
+        `ALTER TABLE iam_users ADD COLUMN "displayName" varchar(160) NOT NULL DEFAULT 'Synthetic operator'`,
+      );
+      await db.$executeRawUnsafe(
         'ALTER TABLE "ReservationIntake" ADD COLUMN "branchId" uuid, ADD COLUMN snapshot jsonb',
       );
       for (const migration of [
@@ -138,6 +141,7 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
       };
       const provider = {
         policyPdf: vi.fn(async () => Buffer.from('%PDF-synthetic')),
+        cancelPolicy: vi.fn().mockResolvedValue(undefined),
       };
       const crypto = new InsuranceApplicantCrypto(
         new ConfigService({
@@ -201,6 +205,7 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
         customers as never,
         settings as never,
         {} as never,
+        provider as never,
       );
       expect((await policies.list({}, actor)).data).toMatchObject([
         {
@@ -306,7 +311,7 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
       }
       const active: Prisma.ReservationInsurancePolicyUpdateInput = {
         status: 'ISSUED',
-        providerId: 'synthetic-provider',
+        providerId: '12345',
         policyNumber: 'SYNTHETIC-POLICY',
         amount: '123.45',
         currencyCode: 'IRR',
@@ -326,8 +331,6 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
       expect(provider.policyPdf).toHaveBeenCalledTimes(1);
       const cancellation = {
         expectedVersion: 2,
-        reason: 'Correct details',
-        confirmationReference: '',
       };
       await expect(policies.cancel(id, cancellation, other)).rejects.toThrow();
       const cancelled = await policies.cancel(id, cancellation, actor);
@@ -337,6 +340,19 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
         automatic: true,
         version: 3,
       });
+      expect((await policies.list({}, actor)).data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id, cancelledBy: 'Synthetic operator' }),
+        ]),
+      );
+      expect((await policies.history(id, actor)).data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            action: 'CANCELLED',
+            actor: { displayName: 'Synthetic operator' },
+          }),
+        ]),
+      );
       await expect(policies.cancel(id, cancellation, actor)).rejects.toThrow();
       await expect(service.pdf(id, actor)).rejects.toThrow();
       const corrected = {

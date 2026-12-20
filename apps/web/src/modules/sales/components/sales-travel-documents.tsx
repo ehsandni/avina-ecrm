@@ -8,7 +8,6 @@ import {
   FolderOpen,
 } from 'lucide-react';
 import { reservationTickets } from '@/modules/reservations/model/reservation-tickets';
-import { InsuranceRequirements } from '@/modules/reservations/insurance/correction';
 import { useInsuranceDocuments } from '@/modules/reservations/components/reservation-insurance-documents';
 import { useRef, useState } from 'react';
 import { salesApi } from '../api/client';
@@ -484,7 +483,6 @@ export function PassengerDocuments({
               {policies.data?.total === 0 && (
                 <p>بیمه به مسافری تخصیص داده نشده است.</p>
               )}
-              <InsuranceRequirements />
             </>
           )}
           {(error || policies.error) && (
