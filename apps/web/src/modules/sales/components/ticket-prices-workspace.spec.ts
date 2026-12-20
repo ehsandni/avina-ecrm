@@ -256,13 +256,17 @@ describe('ticket price workspace', () => {
     expect(roundTrips).toContain('ثبت درصد جهان باستان');
     expect(html).toContain('9,700,000 IRR');
     expect(html).toContain('24,000,000 IRR');
-    expect(html.indexOf('aria-label="قیمت مقصدهای فروش"')).toBeLessThan(
+    expect(html.indexOf('aria-label="قیمت مقصدهای فروش"')).toBeGreaterThan(
       html.indexOf('ثبت قیمت پایه'),
     );
     expect(html).toContain('value="3"');
     expect(html).toContain('value="4"');
     expect(html).toContain('بلیط برگشت');
-    expect(html).toContain('پس از ثبت قیمت پایه');
+    expect(html).not.toContain('پس از ثبت قیمت پایه');
+    expect(html).not.toContain('ارز هر سه گروه یکسان است');
+    expect(html).toContain('پرواز بزرگسال');
+    expect(html).toContain('پرواز کودک');
+    expect(html).toContain('پرواز نوزاد');
     expect(html).toContain('max="15"');
     expect(html).toContain('max="30"');
     expect(html).toContain('ظرفیت تکمیل شده');

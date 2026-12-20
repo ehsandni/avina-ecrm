@@ -3108,6 +3108,7 @@ model MasterDataAuditEvent {
 
   @@index([resource, entityId, occurredAt])
   @@index([actorUserId, occurredAt])
+  @@index([outcome, occurredAt(sort: Desc), id(sort: Desc)], map: "master_audit_events_outcome_occurredAt_id_idx")
   @@map("master_audit_events")
 }
 
@@ -8858,6 +8859,7 @@ model IntegrationTelephonyInbox {
 
   @@unique([connectionId, externalFingerprint], map: "integration_telephony_inbox_connectionId_externalFingerprint_ke")
   @@index([status, receivedAt])
+  // Partial retention index on (status, processedAt) WHERE encryptedPayload IS NOT NULL is managed by SQL migration.
   @@map("integration_telephony_inbox")
 }
 

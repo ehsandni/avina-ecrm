@@ -11,7 +11,6 @@ export function FlightCabinCapacities({
   references,
   onReference,
   onChange,
-  roundTrip = false,
   disabled = false,
 }: {
   cabins: FlightCabinCapacity[];
@@ -19,7 +18,6 @@ export function FlightCabinCapacities({
   references: readonly Reference[];
   onReference?: ((reference: Reference) => void) | undefined;
   onChange: Dispatch<SetStateAction<FlightCabinCapacity[]>>;
-  roundTrip?: boolean;
   disabled?: boolean;
 }) {
   return (
@@ -28,12 +26,6 @@ export function FlightCabinCapacities({
       className="space-y-3"
       aria-label="کلاس‌های پرواز و ظرفیت"
     >
-      <p className="text-sm text-muted-foreground">
-        هر کلاس ظرفیت و قیمت مستقل دارد.
-        {roundTrip
-          ? ' کلاس‌های اضافه با همین ظرفیت برای رفت و برگشت ثبت می‌شوند.'
-          : ''}
-      </p>
       {cabins.map((cabin, index) => (
         <div
           key={index}

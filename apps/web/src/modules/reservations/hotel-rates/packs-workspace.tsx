@@ -1392,7 +1392,7 @@ export function HotelRatePacksWorkspace({
                           ? 'در حال ذخیره…'
                           : editing
                             ? 'ذخیرهٔ نسخهٔ جدید'
-                            : 'ثبت پکیج نرخ'}
+                            : 'ثبت'}
                       </button>
                     </div>
                   </div>

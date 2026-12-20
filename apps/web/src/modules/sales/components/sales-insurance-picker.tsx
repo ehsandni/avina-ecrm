@@ -118,11 +118,6 @@ export function SalesInsurancePicker({
         />
         صدور خودکار بیمه
       </label>
-      <p className="text-xs text-muted-foreground">
-        با فعال‌کردن این گزینه، هنگام ورود قرارداد به رزرواسیون درخواست صدور
-        بیمهٔ مسافران ارسال می‌شود؛ نتیجه و علت خطا در بیمه‌نامه قابل مشاهده
-        است.
-      </p>
     </section>
   );
 }

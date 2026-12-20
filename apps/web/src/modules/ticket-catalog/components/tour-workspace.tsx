@@ -995,9 +995,6 @@ export function TourWorkspace({
                 </span>
                 <div>
                   <h2 className="text-lg font-black">ساخت پکیج</h2>
-                  <p className="text-sm text-muted-foreground">
-                    بلیت‌ها را انتخاب کنید و نوبت جدید تور را ثبت کنید.
-                  </p>
                 </div>
               </div>
             ) : (

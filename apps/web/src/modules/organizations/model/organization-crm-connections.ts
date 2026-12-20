@@ -27,7 +27,7 @@ const paymentStatus: Record<string, string> = {
   FINANCE_VOIDED: 'باطل‌شده',
   FINANCE_REJECTED: 'ردشده مالی',
 };
-const settlementStatus: Record<string, string> = {
+export const settlementStatus: Record<string, string> = {
   UNPAID: 'تسویه‌نشده',
   PARTIALLY_SETTLED: 'تسویه جزئی',
   SETTLED: 'تسویه‌شده',

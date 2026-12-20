@@ -101,6 +101,70 @@ export function PublishedPackageSale({
       alive = false;
     };
   }, [tourId, onChange, onCatalog]);
+  // Published stays may cover the first booked night before an overnight flight arrives.
+  // Retain manual dates and never invent a different stay or a price from a different hotel.
+  useEffect(() => {
+    if (
+      loadedTourId !== tourId ||
+      !tourId ||
+      combinedTour ||
+      !state.hotel.hotelId
+    )
+      return;
+    onChange((current) => {
+      if (
+        current.tour?.id !== tourId ||
+        current.hotel.hotelId !== state.hotel.hotelId
+      )
+        return current;
+      const hotel = current.hotel;
+      const arrival = salesOutboundHotelCheckIn(current);
+      const stays = new Map<string, { checkIn: string; checkOut: string }>();
+      for (const rate of catalog) {
+        if (
+          rate.hotelId !== hotel.hotelId ||
+          rate.stays?.length ||
+          (hotel.checkInManual !== false && rate.checkIn !== hotel.checkIn) ||
+          (hotel.checkOutManual !== false &&
+            rate.checkOut !== hotel.checkOut) ||
+          (arrival && (rate.checkIn > arrival || rate.checkOut < arrival))
+        )
+          continue;
+        stays.set(rate.checkIn + '/' + rate.checkOut, {
+          checkIn: rate.checkIn,
+          checkOut: rate.checkOut,
+        });
+      }
+      const stay =
+        stays.get(hotel.checkIn + '/' + hotel.checkOut) ??
+        (stays.size === 1 ? [...stays.values()][0] : undefined);
+      if (!stay) return current;
+      const publishedPackageStay = {
+        tourDepartureId: tourId,
+        hotelId: hotel.hotelId,
+        ...stay,
+      };
+      if (
+        JSON.stringify(current.publishedPackageStay) ===
+          JSON.stringify(publishedPackageStay) &&
+        hotel.checkIn === stay.checkIn &&
+        hotel.checkOut === stay.checkOut
+      )
+        return current;
+      return { ...current, publishedPackageStay, hotel: { ...hotel, ...stay } };
+    });
+  }, [
+    catalog,
+    loadedTourId,
+    tourId,
+    combinedTour,
+    state.hotel.hotelId,
+    state.hotel.checkIn,
+    state.hotel.checkOut,
+    state.hotel.checkInManual,
+    state.hotel.checkOutManual,
+    onChange,
+  ]);
   const rooms = state.hotel.rooms ?? [];
   const availableRates =
     loadedTourId === tourId

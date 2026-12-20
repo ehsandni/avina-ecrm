@@ -46,14 +46,15 @@
     label: 'آنتالیا · نیایش سیر · چارتر',
     style: 'antalya-niyayesh',
     image: 'assets/antalya-niyayesh-paired-reference.png',
-    width: 1000, height: 1500, rows: 32, minRows: 32, maxRows: 32,
+    width: 1000, height: 1500, rows: 32, minRows: 0, maxRows: 50, dynamicRows: true,
     color: '#062b60', font: 16,
     body: [51, 238, 892, 1055],
     headerBox: [51, 194, 892, 44],
     date: [515, 128, 120, 45],
     durationBox: [384, 132, 125, 33],
     titleBox: [536, 40, 134, 64],
-    servicesBox: [58, 1300, 875, 19],
+    servicesBox: [51, 1298, 892, 23],
+    servicesFrame: true,
     columns: [32.6, 8, 26.7, 10.6, 11, 11.1],
     referenceColumns: ['hotel', 'service', 'room', 'double', 'single', 'child'],
     columnFonts: {hotel: 15, service: 14, room: 14},
@@ -78,11 +79,12 @@
   };
 
   const nMoney = { commission: [112, 1363, 104, 39], adult: [315, 1358, 138, 45], small: [808, 1351, 139, 53] };
-  const nSchedule = [480, 1337, 222, 58];
+  const nSchedule = [477, 1328, 226, 73];
+  const nChildCard = [734, 1324, 227, 82];
   const nInstagram = [51, 1425, 166, 62];
   niyayesh.artworkLayers = ({ data, title, edits, header, airlineBox }) => crops(niyayesh, [
     niyayesh.body, niyayesh.date, niyayesh.durationBox,
-    [111, 1361, 105, 43], [319, 1358, 125, 44], nMoney.small, nSchedule,
+    [111, 1361, 105, 43], [319, 1358, 125, 44], nChildCard, nSchedule,
     ...(header ? [niyayesh.headerBox] : []), ...(airlineBox ? [airlineBox] : []),
     ...(data ? [niyayesh.servicesBox, nInstagram] : []),
     ...(title ? [niyayesh.titleBox] : []), ...edits.filter(Array.isArray),
@@ -95,9 +97,11 @@
     ].filter(([, leg]) => leg.day || leg.clock).map(([label, leg]) =>
       esc(label + ' ' + leg.day) + ' <bdi dir="ltr">' + esc(leg.clock) + '</bdi>');
     const fares = [fareText(cards.infant, 'هزینه نوزاد'), fareText(cards.childFlight, cards.childFlight?.label)].filter(Boolean);
-    return Object.entries(nMoney).map(([key, box]) => money(cards, key, box)).join('') +
-      place('poster-schedule', nSchedule, [...lines, ...fares].map((line) => '<div>' + line + '</div>').join('')) +
-      place('poster-instagram', nInstagram, '<span lang="fa" dir="rtl">اینستاگرام:</span><bdi dir="ltr">niyayeshseir.co</bdi>');
+    const childIcon = '<svg aria-hidden="true" viewBox="0 0 64 64" width="57" height="57" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M37 9c-9-5-21 1-25 11-2 0-5 3-5 8s3 8 6 8c3 12 13 19 24 19 11 0 21-8 24-19 4-1 6-4 6-8s-2-7-6-8C57 9 44 5 37 9Z" transform="translate(-5 0)"/><path d="M31 9c-5 4-4 8 1 10M24 37q8 8 16 0"/><circle cx="23" cy="27" r="1.5" fill="white"/><circle cx="41" cy="27" r="1.5" fill="white"/></svg>';
+    return place('poster-child-card', nChildCard, childIcon + '<span>کودک بدون تخت</span>') +
+      Object.entries(nMoney).map(([key, box]) => money(cards, key, box)).join('') +
+      place('poster-schedule', nSchedule, lines.map((line) => '<div class="poster-leg">' + line + '</div>').join('') + fares.map((line) => '<div class="poster-extra-fare">' + line + '</div>').join('')) +
+      place('poster-instagram', nInstagram, '<span class="poster-instagram-icon" aria-hidden="true"></span><span lang="fa" dir="rtl">اینستاگرام</span><bdi dir="ltr">@niyayeshseir.co</bdi>');
   };
 
   const jMoney = { adult: [393, 974, 189, 56], small: [607, 974, 202, 56], commission: [844, 974, 195, 56] };

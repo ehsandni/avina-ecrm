@@ -69,7 +69,6 @@ export function ContractServiceSelector({
         aria-label={t(label)}
         aria-checked={selected(key)}
         disabled={disabled}
-        aria-describedby={tour ? 'contract-tour-selection-help' : undefined}
         className={`${styles.card} ${selected(key) ? styles.selected : ''}`}
         {...(key === 'FLIGHT'
           ? {
@@ -117,7 +116,6 @@ export function ContractServiceSelector({
         aria-checked={tour}
         className={`${styles.tour} ${tour ? styles.selected : ''}`}
         onClick={() => onToggle('TOUR')}
-        aria-describedby="contract-tour-selection-help"
       >
         <span className={styles.tourIcon}>
           <MapPinned aria-hidden="true" size={22} />
@@ -132,15 +130,6 @@ export function ContractServiceSelector({
           {tour ? <Check size={13} /> : null}
         </span>
       </button>
-      <p
-        id="contract-tour-selection-help"
-        className={styles.help}
-        role="status"
-      >
-        {tour
-          ? 'خدمات پکیج خودکار انتخاب می‌شوند. برای انتخاب خدمات مستقل، گزینهٔ تور را بردارید.'
-          : 'تور آماده انتخاب کنید یا خدمات دلخواه را با هم ترکیب کنید.'}
-      </p>
       <fieldset className={styles.group}>
         <legend>رفت‌وآمد و اقامت</legend>
         <div className={styles.services}>

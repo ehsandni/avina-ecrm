@@ -212,10 +212,6 @@ export function TicketWorkspace() {
   if (!allowed('ticket-catalog.tab.catalog')) return null;
   return (
     <section dir="rtl">
-      <h2 className="text-lg font-bold">تعریف بلیط قابل فروش</h2>
-      <p className="mb-4 text-sm text-muted-foreground">
-        مسیر، برنامه حرکت و ظرفیت
-      </p>
       <TicketCatalogWorkspace />
     </section>
   );

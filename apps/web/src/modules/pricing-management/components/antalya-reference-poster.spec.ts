@@ -11,6 +11,11 @@ type Poster = {
   width: number;
   height: number;
   referenceColumns: string[];
+  rows: number;
+  minRows?: number;
+  maxRows?: number;
+  dynamicRows?: boolean;
+  servicesFrame?: boolean;
   artworkLayers: (options: {
     title: boolean;
     edits: Box[];
@@ -99,7 +104,10 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   expect(niyayesh).toMatch(
     /poster-schedule.*00:05.*04:20.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
-  expect(niyayesh).toContain('niyayeshseir.co');
+  expect(niyayesh).toContain('@niyayeshseir.co');
+  expect(niyayesh).toContain('poster-child-card');
+  expect(niyayesh).toContain('poster-leg');
+  expect(niyayesh).toContain('poster-instagram-icon');
   expect(niyayesh).not.toContain('54658');
   const jahan = window.TEMPLATES['antalya-jahan']!;
   expect(jahan.withCards(cards).height).toBe(1401);
@@ -123,13 +131,13 @@ it.each([
     retained: [
       [350, 151],
       [948, 216],
-      [776, 1360],
       [512, 1460],
     ],
     removed: [
       [565, 150],
       [688, 260],
       [885, 1370],
+      [776, 1360],
       [555, 1354],
       [150, 1465],
     ],
@@ -174,3 +182,14 @@ it.each([
     expect(removed.some(covered)).toBe(false);
   },
 );
+
+it('uses adaptive table rows only for the Niayesh reference poster', () => {
+  expect(window.TEMPLATES['antalya-niyayesh']).toMatchObject({
+    rows: 32,
+    minRows: 0,
+    maxRows: 50,
+    dynamicRows: true,
+    servicesFrame: true,
+  });
+  expect(window.TEMPLATES['antalya-jahan']!.dynamicRows).toBeUndefined();
+});

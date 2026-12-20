@@ -199,7 +199,7 @@ describe('finance workspace component contract', () => {
     expect(componentSource).not.toContain('<FinanceDeliveryPanel />');
     expect(coreSource).not.toContain('<InboxSpace />');
     expect(liveInboxSource).not.toContain('کارتابل درخواست‌ها');
-    expect(liveInboxSource).toContain('مرکز کنترل مالی');
+    expect(liveInboxSource).not.toContain('مرکز کنترل مالی');
     expect(liveInboxSource).not.toContain('جریان کارتابل بر اساس واحد');
     expect(liveInboxSource).toContain('اولویت‌های نزدیک');
     expect(liveInboxSource).toContain('حساب‌های قابل استفاده');
@@ -229,7 +229,7 @@ describe('finance workspace component contract', () => {
     expect(deliveryPanelSource).toContain('FULL_SETTLEMENT');
     expect(deliveryPanelSource).toContain('MANAGER_EXCEPTION');
     expect(deliveryPanelSource).toContain('بخشی یا همهٔ شماره');
-    expect(deliveryPanelSource).toContain('شرط تحویل مدارک نیستند');
+    expect(deliveryPanelSource).toContain('canApproveReservationDelivery');
     expect(deliveryPanelSource).toContain('صدور مجوز تحویل مدارک');
     expect(deliveryPanelSource).not.toContain(
       'وضعیت پرداخت هر خدمت این قرارداد',

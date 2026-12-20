@@ -19,6 +19,8 @@ it('starts collapsed without loading transfers or displaying controls', () => {
   const client = new QueryClient();
   const html = render(client, false);
   expect(html).toContain('aria-expanded="false"');
+  expect(html).toContain('گردش کارگزاران و مانده خریدها');
+  expect(html).not.toContain('بررسی حواله‌ها، رسیدها و مانده هر کارگزار');
   expect(html).not.toContain('<input');
   expect(client.isFetching()).toBe(0);
 });
