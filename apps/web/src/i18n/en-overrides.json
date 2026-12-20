@@ -8158,5 +8158,22 @@
   "صدور مجدد از اتصال آزمایشی بیمه انجام می‌شود.": "Reissuance uses the insurance sandbox connection.",
   "صدور مجدد فقط پس از ابطال بیمه‌نامه مجاز است.": "Reissuance is allowed only after cancellation of the policy.",
   "علت ابطال": "Cancellation reason",
-  "علت ابطال و اطلاعات تأیید را وارد کنید.": "Enter the cancellation reason and confirmation details."
+  "علت ابطال و اطلاعات تأیید را وارد کنید.": "Enter the cancellation reason and confirmation details.",
+  "ارز تفصیلی مشترک قابل تغییر نیست.": "The currency of a shared detail account cannot be changed.",
+  "این شرکت از قبل تفصیلی دارد و نیازمند تطبیق است.": "This company already has a detail account. Review the existing link.",
+  "برای تفصیلی مشترک، تفصیلی پدر محلی مجاز نیست.": "A shared detail account cannot have a local parent.",
+  "پرونده مشتری حقوقی این آژانس نیازمند بررسی است.": "Review the corporate customer record for this agency.",
+  "تبدیل آژانس دارای تفصیلی به سازمان مستثنا مجاز نیست.": "An agency with a linked detail account cannot become an excluded organization.",
+  "تغییر مالک تفصیلی مشترک مجاز نیست.": "You cannot change the owner of a shared detail account.",
+  "تفصیلی آژانس با کد مشترک مطابقت ندارد.": "The agency detail account does not match the shared code.",
+  "در دفتر": "in ledger",
+  "دفتر فعال یا آژانس مورد انتظار پیدا نشد.": "The active ledger or expected agency was not found.",
+  "سوابق این حساب متعلق به یک دفتر مشخص نیست. ابتدا مغایرت را بررسی کنید.": "This account has records across ledgers. Review the discrepancy first.",
+  "عنوان پرسنل معتبر نیست.": "Invalid staff title.",
+  "فعال نیست.": "is inactive.",
+  "کد پرسنلی در دفتر مقصد نیازمند تطبیق است.": "Review the staff code in the destination ledger.",
+  "مالک کد تفصیلی مشترک یکسان نیست.": "The shared detail code has different owners across ledgers.",
+  "نام آژانس برای عنوان تفصیلی باید حداکثر ۱۶۰ نویسه باشد.": "The agency name used as a detail account title cannot exceed 160 characters.",
+  "· بدون دفتر، شعبه عملیاتی": "· No ledger, operating branch",
+  "قاعده خودکار تعریف نشده است. می‌توانید سند را دستی تنظیم کنید.": "No automated posting rule is configured. You can prepare the journal entry manually."
 }

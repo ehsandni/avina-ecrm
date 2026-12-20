@@ -1,3 +1,11 @@
+## B2B-FINANCE-I18N-1220 / PC-D
+
+Reserve the shared web and API English catalogs for the new agency, book and finance inbox messages only. No schema or dependency changes.
+
+## B2B-FINANCE-ATLAS-1220 / PC-D
+
+Reserve the generated data atlas and workflow coverage for the agency identity migration in #2284. No schema or runtime changes.
+
 ## ERP-PERFORMANCE-SAFE / PC-A
 
 User requests safe performance improvements and develop merge. Reserve two additive index-only migrations (Integration Telephony retention, Master Data audit read path) and corresponding schema comment/index, global notification polling, tests, and generated source inventory. Migration Owner PC-A for this bounded change. Preserve all timing in visible tabs, access controls, retention and data. Release migration ownership after merge.
