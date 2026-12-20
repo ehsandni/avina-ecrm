@@ -70,6 +70,10 @@ export class HotelPurchaseRatesPublicService {
       Prisma.sql`p."archivedAt" IS NULL`,
       latestHotelRatePeriod,
     ];
+    if (query.standaloneOnly)
+      predicates.push(
+        Prisma.sql`p."tourDepartureId" IS NULL AND NOT EXISTS (SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId"=p.id)`,
+      );
     if (query.cityId)
       predicates.push(Prisma.sql`p."cityId" = ${query.cityId}::uuid`);
     if (query.from)
@@ -114,6 +118,28 @@ export class HotelPurchaseRatesPublicService {
       pageSize: 50,
       cities: cities.map(({ id, name }) => ({ id, name })),
     };
+  }
+
+  /** Exact source version for independent hotel pricing. */
+  async standaloneSaleSource(
+    hotelRateId: string,
+    branchIds: readonly string[],
+  ) {
+    if (!branchIds.length) return null;
+    const active = await this.database.client.$queryRaw<{ id: string }[]>`
+      SELECT r.id FROM reservation_hotel_group_rates r
+      JOIN reservation_hotel_rate_batches b ON b.id=r."batchId"
+      JOIN reservation_hotel_rate_packs p ON p.id=b."packId" AND p."currentVersion"=b.version
+      WHERE r.id=${hotelRateId}::uuid AND p."branchId" IN (${Prisma.join(branchIds.map((id) => Prisma.sql`${id}::uuid`))})
+        AND p."archivedAt" IS NULL AND p."tourDepartureId" IS NULL
+        AND NOT EXISTS (SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId"=p.id)
+        AND ${latestHotelRatePeriod}
+    `;
+    if (!active.length) return null;
+    return this.database.client.reservationHotelGroupRate.findUnique({
+      where: { id: hotelRateId },
+      include: { roomRates: { orderBy: { id: 'asc' } }, batch: true },
+    });
   }
 
   async forTour(

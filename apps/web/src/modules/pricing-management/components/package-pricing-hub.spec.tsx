@@ -12,6 +12,8 @@ describe('package pricing hub', () => {
     expect(html).toContain('href="/sales/pricing/floating"');
     expect(html).toContain('بستن پکیج');
     expect(html).toContain('پک جنریتور');
+    expect(html).toContain('فروش هتل');
+    expect(html).toContain('href="/sales/pricing/hotels"');
     expect(html).toContain('href="/sales/pricing/management"');
     expect(html).toContain('href="/sales/pricing/generator"');
   });

@@ -107,7 +107,8 @@ enum AuditOutcome {
 }
 
 model User {
-  coefficientDefaults ReservationHotelCoefficientDefault[]
+  standaloneHotelSalePublications PackagePricingHotelSalePublication[]
+  coefficientDefaults             ReservationHotelCoefficientDefault[]
 
   dailyPostingPolicies      AccountingPostingPolicy[]
   dailyPostingRules         AccountingPostingRule[]
@@ -5930,6 +5931,7 @@ model ReservationHotelRatePackSource {
 }
 
 model ReservationHotelGroupRate {
+  standaloneSales     PackagePricingHotelSalePublication[]
   combinationSources  PackagePricingTourCombinationSource[]
   pricingAdjustments  PackagePricingTourAdjustment[]
   publishedRoomPrices PackagePricingTourPublishedRoomPrice[]
@@ -9870,4 +9872,18 @@ model ReservationHotelCoefficientDefault {
   @@index([hotelId, roomTypeId])
   @@index([updatedByUserId])
   @@map("reservation_hotel_coefficient_defaults")
+}
+
+model PackagePricingHotelSalePublication {
+  id          String                    @id @default(uuid()) @db.Uuid
+  hotelRateId String                    @db.Uuid
+  revision    Int
+  actorId     String                    @db.Uuid
+  prices      Json
+  publishedAt DateTime                  @default(now()) @db.Timestamptz(3)
+  hotelRate   ReservationHotelGroupRate @relation(fields: [hotelRateId], references: [id], onDelete: Restrict)
+  actor       User                      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([hotelRateId, revision])
+  @@map("package_pricing_hotel_sale_publications")
 }
