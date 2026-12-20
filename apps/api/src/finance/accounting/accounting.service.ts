@@ -4,7 +4,11 @@ import {
   validatePurchaseRevision,
 } from './inbox-event-filter';
 import { companyBalances } from './company-balances';
-import { companyKinds, requireSourceBook } from './event-book';
+import {
+  companyKinds,
+  defaultBookPeriod,
+  requireSourceBook,
+} from './event-book';
 import {
   generalBaseFields,
   isGeneralBaseKind,
@@ -3866,13 +3870,27 @@ export class AccountingService {
           v.rule(
             'برای ثبت در تاریخی متفاوت از عملیات، علت حداقل ده‌حرفی ثبت کنید؛ تأیید مستقل سند لازم است.',
           );
+        let periodId = p.periodId ? v.uuid(p.periodId)! : undefined;
+        if (companyKinds.includes(event.kind)) {
+          // A worker has no user-selected year. Unbound sources can only
+          // resume automatically after their own default becomes valid.
+          let bound = event.fiscalPeriodId;
+          if (!bound && actor.sessionId === 'system:financial-event-draft') {
+            const route = await defaultBookPeriod(tx, bookId, event.occurredAt);
+            if (route.lastError) v.rule(route.lastError);
+            bound = route.fiscalPeriodId;
+          }
+          if (bound && periodId && periodId !== bound)
+            v.rule('رویداد مالی به سال یا دفتر دیگری اختصاص دارد.');
+          periodId = bound ?? periodId;
+        }
         const periods = await tx.accountingPeriod.findMany({
           where: {
             bookId,
             status: 'OPEN',
             startDate: { lte: documentDate },
             endDate: { gte: documentDate },
-            ...(p.periodId ? { id: v.uuid(p.periodId)! } : {}),
+            ...(periodId ? { id: periodId } : {}),
           },
         });
         if (periods.length !== 1)

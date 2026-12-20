@@ -6,7 +6,10 @@ import {
   companyTicketRequests,
   purchaseCostBook,
 } from '../ticket-cost/ticket-book-scope';
-import { captureEventPosting } from './daily-posting-source';
+import {
+  captureEventPosting,
+  captureReviewedPosting,
+} from './daily-posting-source';
 import { companyBalances } from './company-balances';
 
 const storage = new FinanceFiscalStorage();
@@ -86,17 +89,13 @@ it('reserves an online sale in the issuer book for review even without an HTTP f
     $queryRaw: vi
       .fn()
       .mockResolvedValueOnce([{ id: 'owner' }])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{ day: '2026-04-04' }])
       .mockResolvedValue([]),
     accountingPostingPolicy: {
-      findMany: async () => [{ bookId: 'owner', timeZone: 'Asia/Tehran' }],
       findUnique: async () => ({
         enabled: true,
         kinds: ['SALES_CONTRACT_CONFIRMED'],
       }),
     },
-    accountingPeriod: { findMany: async () => [{ id: 'open' }] },
     accountingPostingEffect: { findUnique: async () => null },
     financeAccountingEvent: { findFirst: async () => null },
     accountingWorkflow: { findFirst: async () => null },
@@ -106,6 +105,7 @@ it('reserves an online sale in the issuer book for review even without an HTTP f
     tx as never,
     {
       id: 'event',
+      fiscalPeriodId: 'open',
       kind: 'SALES_CONTRACT_CONFIRMED',
       source: 'SALES',
       currency: 'IRR',
@@ -121,18 +121,48 @@ it('reserves an online sale in the issuer book for review even without an HTTP f
     },
   });
 });
-it('totals posted lines once per book without mixing identical codes or missing periods', async () => {
-  const groupBy = vi
-    .fn()
-    .mockResolvedValue([
-      {
-        accountId: 'leaf',
-        _sum: {
-          debit: new Prisma.Decimal('9007199254740993.25'),
-          credit: new Prisma.Decimal('0.2'),
+it('does not move a reserved sale to the year open at approval', async () => {
+  const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([]),
+    financeAccountingEvent: {
+      findFirst: async () => ({
+        fiscalPeriodId: 'original',
+        dailyReservation: {
+          bookId: 'owner',
+          identity: 'SALES_CONTRACT_CONFIRMED:contract:IRR',
         },
+      }),
+    },
+  };
+  await expect(
+    captureReviewedPosting(
+      tx as never,
+      {
+        kind: 'SALES_CONTRACT_CONFIRMED',
+        bookId: 'owner',
+        periodId: 'other',
+        branchId: 'hq',
+        saleDecisionId: 'review',
+        sourceVersion: '1',
+        occurredAt: new Date('2026-04-04'),
+        amount: new Prisma.Decimal('500'),
+        currency: 'IRR',
+        facts: {},
       },
-    ]);
+      'contract',
+    ),
+  ).rejects.toThrow('رویداد مالی به سال یا دفتر دیگری اختصاص دارد');
+});
+it('totals posted lines once per book without mixing identical codes or missing periods', async () => {
+  const groupBy = vi.fn().mockResolvedValue([
+    {
+      accountId: 'leaf',
+      _sum: {
+        debit: new Prisma.Decimal('9007199254740993.25'),
+        credit: new Prisma.Decimal('0.2'),
+      },
+    },
+  ]);
   const tx = {
     accountingBook: {
       findMany: async () =>

@@ -1,3 +1,7 @@
+## PURCHASE-DEFAULT-PERIOD-1220 / PC-D
+
+Website sales, gateway receipts and supplier purchase or payment events captured outside a selected fiscal session now use the owning company's active, open default year when the Tehran source date is within its boundaries. A missing owner or invalid default retains the source with a diagnostic and prevents automatic posting into an arbitrary open year. Explicit fiscal selections remain validated. Replay, daily approval and journal creation preserve a bound period. No migration, backfill, bank mapping or posting rule change.
+
 ## B2B-SEARCH-SCOPE-1220 / PC-D
 
 Keep shared agency code search available in the full B2B list. The consumer reference picker retains its original field allowlist.

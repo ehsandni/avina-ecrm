@@ -1,4 +1,4 @@
-import { companyKinds, eventBook } from './event-book';
+import { companyKinds, defaultBookPeriod, eventBook } from './event-book';
 import type { Prisma } from '@nora/database';
 import { randomUUID } from 'node:crypto';
 import { voidedSalesReceiptEvent } from '../../sales/sales-receipt-void.public';
@@ -309,6 +309,14 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
           : null;
         if (routed && !owner)
           throw new Error('دفتر یکتای فعال شرکت صاحب رویداد پیدا نشد.');
+        if (owner && !period) {
+          const route = await defaultBookPeriod(
+            this.database.client,
+            owner,
+            event.occurredAt,
+          );
+          if (route.lastError) throw new Error(route.lastError);
+        }
         const candidates =
           await this.database.client.accountingConfiguration.findMany({
             where: {
