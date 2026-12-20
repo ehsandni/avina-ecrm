@@ -135,19 +135,14 @@ it('initializes a new candidate with its contract period', () => {
   });
 });
 
-it('requires a cancellation reason and insurer confirmation for a real policy', async () => {
-  h.states = ['Correction', '', false, ''];
+it('submits provider cancellation without a reason or manual confirmation', async () => {
+  h.states = [false, ''];
   h.index = 0;
   const policy = {
     ...target,
     status: 'ISSUED',
-    sandbox: false,
+    sandbox: true,
   } as InsurancePolicyRowV1;
-  const form = InsuranceCancellation({ policy, saved });
-  await form.props.onSubmit({ preventDefault: vi.fn() });
-  expect(h.request).not.toHaveBeenCalled();
-  h.states = ['Correction', 'INSURER-REF', false, ''];
-  h.index = 0;
   h.request.mockResolvedValueOnce({ data: { status: 'CANCELLED' } });
   await InsuranceCancellation({ policy, saved }).props.onSubmit({
     preventDefault: vi.fn(),
@@ -156,11 +151,7 @@ it('requires a cancellation reason and insurer confirmation for a real policy', 
     'policies/policy/cancel',
     expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({
-        expectedVersion: 1,
-        reason: 'Correction',
-        confirmationReference: 'INSURER-REF',
-      }),
+      body: JSON.stringify({ expectedVersion: 1 }),
     }),
   );
   expect(saved).toHaveBeenCalledOnce();

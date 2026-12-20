@@ -1,3 +1,4 @@
+import { TravisSandboxService } from '../../integrations/insurance/travis-sandbox.service';
 import { insuranceContractTrip } from './contract-trip';
 import {
   BadRequestException,
@@ -187,6 +188,8 @@ export class ReservationInsuranceService {
     private readonly settings: InsuranceSettingsService,
     @Inject(CustomerInsuranceIdentity)
     private readonly identities: CustomerInsuranceIdentity,
+    @Inject(TravisSandboxService)
+    private readonly provider: TravisSandboxService,
   ) {}
 
   private authorize(actor: AuthenticatedActor, write = false) {
@@ -383,6 +386,12 @@ export class ReservationInsuranceService {
           include: {
             intake: { select: { snapshot: true, branchId: true } },
             applicant: { select: { displayName: true, branchId: true } },
+            revisions: {
+              where: { action: 'CANCELLED' },
+              orderBy: { version: 'desc' },
+              take: 1,
+              select: { actor: { select: { displayName: true } } },
+            },
           },
           orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
           take: 15,
@@ -406,6 +415,10 @@ export class ReservationInsuranceService {
       if (!branchId) throw new NotFoundException();
       data.push({
         ...this.present(row),
+        cancelledBy:
+          row.status === 'CANCELLED'
+            ? (row.revisions?.[0]?.actor.displayName ?? null)
+            : null,
         contractId: row.contractId,
         branchId,
         contractNumber: row.intake
@@ -643,16 +656,14 @@ export class ReservationInsuranceService {
     this.authorize(actor, true);
     const parsed = Joi.object({
       expectedVersion: Joi.number().integer().min(1).required(),
-      reason: Joi.string().trim().min(1).max(500).required(),
-      confirmationReference: Joi.string().trim().max(200).allow('').required(),
+      reason: Joi.string().trim().max(500).allow('').optional(),
+      confirmationReference: Joi.string().trim().max(200).allow('').optional(),
     }).validate(raw, { convert: false });
     if (parsed.error)
-      throw new BadRequestException('علت ابطال و اطلاعات تأیید را وارد کنید.');
-    const { expectedVersion, reason, confirmationReference } = parsed.value as {
-      expectedVersion: number;
-      reason: string;
-      confirmationReference: string;
-    };
+      throw new BadRequestException(
+        'اطلاعات بیمه تغییر کرده است؛ دوباره دریافت کنید.',
+      );
+    const { expectedVersion } = parsed.value as { expectedVersion: number };
     const row = await this.db.client.reservationInsurancePolicy.findFirst({
       where: {
         id,
@@ -664,55 +675,67 @@ export class ReservationInsuranceService {
     });
     if (!row) throw new NotFoundException();
     if (row.customerId) await this.customers.detail(row.customerId, actor);
-    return this.db.client.$transaction(async (tx) => {
-      await tx.$queryRaw(
-        Prisma.sql`SELECT id FROM reservation_insurance_policies WHERE id = ${id}::uuid FOR UPDATE`,
-      );
-      const current = await tx.reservationInsurancePolicy.findUniqueOrThrow({
-        where: { id },
-      });
-      if (
-        current.version !== expectedVersion ||
-        current.status !== 'ISSUED' ||
-        current.processingUntil
-      )
-        throw new ConflictException(
-          'اطلاعات بیمه تغییر کرده است؛ دوباره دریافت کنید.',
+    return this.db.client.$transaction(
+      async (tx) => {
+        await tx.$queryRaw(
+          Prisma.sql`SELECT id FROM reservation_insurance_policies WHERE id = ${id}::uuid FOR UPDATE`,
         );
-      if (!current.sandbox && !confirmationReference.trim())
-        throw new BadRequestException(
-          'شماره تأیید ابطال از بیمه‌گر الزامی است.',
+        const current = await tx.reservationInsurancePolicy.findUniqueOrThrow({
+          where: { id },
+        });
+        if (
+          current.version !== expectedVersion ||
+          current.status !== 'ISSUED' ||
+          current.processingUntil
+        )
+          throw new ConflictException(
+            'اطلاعات بیمه تغییر کرده است؛ دوباره دریافت کنید.',
+          );
+        // Only the configured insurer environment may cancel its own policies.
+        if (!current.sandbox || current.provider !== 'NOYAN')
+          throw new BadRequestException(
+            'اتصال بیمه‌گر برای ابطال این بیمه‌نامه تنظیم نشده است.',
+          );
+        if (
+          !current.providerId ||
+          !current.policyNumber ||
+          !/^\d+$/.test(current.providerId)
+        )
+          throw new BadRequestException(
+            'شناسه بیمه‌نامه نزد بیمه‌گر معتبر نیست.',
+          );
+        await this.provider.cancelPolicy(
+          Number(current.providerId),
+          current.policyNumber,
         );
-      const saved = await tx.reservationInsurancePolicy.update({
-        where: { id, version: expectedVersion },
-        data: {
-          status: 'CANCELLED',
-          cancelledAt: new Date(),
-          processingUntil: null,
-          nextAttemptAt: null,
-          lastError: null,
-          version: current.version + 1,
-        },
-      });
-      await tx.reservationInsuranceRevision.create({
-        data: {
-          policyId: id,
-          version: saved.version,
-          actorUserId: actor.userId,
-          action: 'CANCELLED',
-          snapshot: {
-            ...this.present(saved),
-            providerId: current.providerId,
-            reason,
-            confirmationReference,
-            cancellationMode: current.sandbox
-              ? 'SANDBOX_LOCAL'
-              : 'PROVIDER_CONFIRMED_MANUALLY',
+        const saved = await tx.reservationInsurancePolicy.update({
+          where: { id, version: expectedVersion },
+          data: {
+            status: 'CANCELLED',
+            cancelledAt: new Date(),
+            processingUntil: null,
+            nextAttemptAt: null,
+            lastError: null,
+            version: current.version + 1,
           },
-        },
-      });
-      return { data: this.present(saved) };
-    });
+        });
+        await tx.reservationInsuranceRevision.create({
+          data: {
+            policyId: id,
+            version: saved.version,
+            actorUserId: actor.userId,
+            action: 'CANCELLED',
+            snapshot: {
+              ...this.present(saved),
+              providerId: current.providerId,
+              cancellationMode: 'PROVIDER_CONFIRMED',
+            },
+          },
+        });
+        return { data: this.present(saved) };
+      },
+      { timeout: 65000 },
+    );
   }
 
   async history(id: string, actor: AuthenticatedActor) {
@@ -738,6 +761,7 @@ export class ReservationInsuranceService {
           action: true,
           snapshot: true,
           createdAt: true,
+          actor: { select: { displayName: true } },
         },
       }),
     };

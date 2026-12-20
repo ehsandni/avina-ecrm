@@ -52,6 +52,7 @@ type InsuranceHistory = {
   version: number;
   action: string;
   createdAt: string;
+  actor?: { displayName: string };
   snapshot?: {
     previousError?: string | null;
     policyNumber?: string | null;
@@ -446,6 +447,9 @@ export function InsurancePolicies({
                           ? 'در حال پردازش'
                           : insuranceStatusLabels[row.status]}
                       </span>
+                      {row.status === 'CANCELLED' && row.cancelledBy && (
+                        <small>ابطال توسط {row.cancelledBy}</small>
+                      )}
                       {row.sandbox && <small>آزمایشی</small>}
                       {row.lastError && <small>{row.lastError}</small>}
                     </td>
@@ -734,7 +738,9 @@ export function InsurancePolicies({
                 {h.snapshot?.policyNumber && (
                   <p dir="ltr">{h.snapshot.policyNumber}</p>
                 )}
-                {h.snapshot?.reason && <p>{h.snapshot.reason}</p>}
+                {h.action === 'CANCELLED' && h.actor && (
+                  <p>ابطال توسط {h.actor.displayName}</p>
+                )}
                 {h.snapshot?.confirmationReference && (
                   <p>{h.snapshot.confirmationReference}</p>
                 )}
@@ -757,19 +763,14 @@ export function InsuranceCancellation({
   policy: InsurancePolicyRowV1;
   saved: () => void;
 }) {
-  const [reason, setReason] = useState('');
-  const [confirmationReference, setConfirmationReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const ready = Boolean(
-    reason.trim() && (policy.sandbox || confirmationReference.trim()),
-  );
   return (
     <form
       className={styles.stack}
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!ready || busy) return;
+        if (busy) return;
         setBusy(true);
         setError('');
         try {
@@ -778,8 +779,6 @@ export function InsuranceCancellation({
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({
               expectedVersion: policy.version,
-              reason: reason.trim(),
-              confirmationReference: confirmationReference.trim(),
             }),
           });
           saved();
@@ -790,39 +789,13 @@ export function InsuranceCancellation({
         }
       }}
     >
-      <p>
-        {policy.sandbox
-          ? 'ابطال این بیمه آزمایشی فقط در سامانه داخلی ثبت می‌شود.'
-          : 'ابتدا ابطال را از بیمه‌گر تأیید بگیرید؛ این فرم تأیید ابطال را ثبت می‌کند.'}
-      </p>
-      <label>
-        علت ابطال
-        <Textarea
-          required
-          maxLength={500}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          disabled={busy}
-        />
-      </label>
-      {!policy.sandbox && (
-        <label>
-          شماره تأیید ابطال از بیمه‌گر
-          <Input
-            required
-            maxLength={200}
-            value={confirmationReference}
-            onChange={(e) => setConfirmationReference(e.target.value)}
-            disabled={busy}
-          />
-        </label>
-      )}
+      <p>درخواست ابطال به بیمه‌گر ارسال می‌شود.</p>
       {error && (
         <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
-      <Button type="submit" disabled={!ready || busy}>
+      <Button type="submit" disabled={busy}>
         تأیید ابطال
       </Button>
     </form>

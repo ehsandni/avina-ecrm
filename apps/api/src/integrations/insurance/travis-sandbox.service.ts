@@ -193,7 +193,8 @@ export class TravisSandboxService {
       | '/api/Plans/Search'
       | '/api/Policies/Create'
       | '/api/Policies/Search'
-      | '/api/Policies/Confirm',
+      | '/api/Policies/Confirm'
+      | '/api/Policies/Cancel',
     body?: object,
     method: 'POST' | 'PUT' = 'POST',
   ): Promise<unknown> {
@@ -254,7 +255,11 @@ export class TravisSandboxService {
           body,
           response.status,
         );
-      if (value.data === undefined || value.data === null) throw invalid();
+      if (
+        path !== '/api/Policies/Cancel' &&
+        (value.data === undefined || value.data === null)
+      )
+        throw invalid();
       return value.data;
     } catch (error) {
       if (error instanceof TravisDiagnosticError) throw error;
@@ -306,6 +311,33 @@ export class TravisSandboxService {
     )) as { policyId?: number };
     if (result?.policyId !== policyId) throw invalid();
   }
+  async cancelPolicy(policyId: number, policyNumber: string) {
+    if (!Number.isSafeInteger(policyId) || policyId < 1 || !policyNumber.trim())
+      throw invalid();
+    const status = async () => {
+      const rows = await this.read('/api/Policies/Search', {
+        policyId,
+        pageNumber: 1,
+        pageSize: 10,
+      });
+      const matches = rows.filter((row) => row.policyId === policyId);
+      if (matches.length !== 1 || matches[0]?.policyNo !== policyNumber)
+        throw invalid();
+      return matches[0].lastStatus;
+    };
+    const before = await status();
+    if (before === 'Cancel') return;
+    if (before !== 'Active') throw invalid();
+    try {
+      await this.request('/api/Policies/Cancel', { policyId }, 'PUT');
+    } catch (error) {
+      // A lost response can still mean the insurer accepted the cancellation.
+      if ((await status()) === 'Cancel') return;
+      throw error;
+    }
+    if ((await status()) !== 'Cancel') throw invalid();
+  }
+
   async policy(
     policyId: number,
     expected?: {

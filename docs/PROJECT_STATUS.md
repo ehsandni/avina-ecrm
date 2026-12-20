@@ -1,3 +1,7 @@
+## Insurance provider cancellation / PC-A
+
+Cancellation requests use the official Travis sandbox PUT Policies/Cancel endpoint and verify exact policy number and Cancel status. Local cancellation and actor revision follow confirmation. User-entered reason and confirmation removed. No migration.
+
 ## PURCHASE-DEFAULT-PERIOD-1220 / PC-D
 
 Website sales, gateway receipts and supplier purchase or payment events captured outside a selected fiscal session now use the owning company's active, open default year when the Tehran source date is within its boundaries. A missing owner or invalid default retains the source with a diagnostic and prevents automatic posting into an arbitrary open year. Explicit fiscal selections remain validated. Replay, daily approval and journal creation preserve a bound period. No migration, backfill, bank mapping or posting rule change.

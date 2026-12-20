@@ -138,6 +138,7 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
       };
       const provider = {
         policyPdf: vi.fn(async () => Buffer.from('%PDF-synthetic')),
+        cancelPolicy: vi.fn().mockResolvedValue(undefined),
       };
       const crypto = new InsuranceApplicantCrypto(
         new ConfigService({
@@ -201,6 +202,7 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
         customers as never,
         settings as never,
         {} as never,
+        provider as never,
       );
       expect((await policies.list({}, actor)).data).toMatchObject([
         {
@@ -306,7 +308,7 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
       }
       const active: Prisma.ReservationInsurancePolicyUpdateInput = {
         status: 'ISSUED',
-        providerId: 'synthetic-provider',
+        providerId: '12345',
         policyNumber: 'SYNTHETIC-POLICY',
         amount: '123.45',
         currencyCode: 'IRR',
@@ -326,8 +328,6 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
       expect(provider.policyPdf).toHaveBeenCalledTimes(1);
       const cancellation = {
         expectedVersion: 2,
-        reason: 'Correct details',
-        confirmationReference: '',
       };
       await expect(policies.cancel(id, cancellation, other)).rejects.toThrow();
       const cancelled = await policies.cancel(id, cancellation, actor);
