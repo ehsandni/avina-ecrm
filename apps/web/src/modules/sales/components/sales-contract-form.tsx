@@ -80,13 +80,7 @@ import { ContractOutputButton } from './contract-output';
 import type { PublishedPackageCatalog } from '../model/contract-review';
 import { ContractReviewPreview } from './contract-review-preview';
 
-import {
-  AlertTriangle,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-} from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from '@/i18n/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1542,7 +1536,7 @@ export function SalesContractForm() {
               undefined
             }
             data-nora-ready={canContinue && !busy ? 'true' : 'false'}
-            className={formDesign.phase}
+            className="sr-only"
           >
             مرحله {step + 1} از {salesSteps.length} · {salesSteps[step]}
           </p>
@@ -1864,11 +1858,6 @@ export function SalesContractForm() {
                               ),
                             )}
                         </div>
-                        <p className="text-xs text-sky-900 dark:text-sky-200">
-                          نوزاد لازم نیست در تعداد صندلی بلیط شمرده شود؛ فقط
-                          بزرگسال و کودک از ظرفیت بلیط کم می‌شوند. هر نوزاد باید
-                          همراه حداقل یک بزرگسال باشد.
-                        </p>
                       </div>
                     </section>
                   ) : null}
@@ -2008,103 +1997,107 @@ export function SalesContractForm() {
                           ? ['TRANSFER']
                           : []),
                       ]),
-                    ].map((key) => (
-                      <ContractServiceDetailPanel
-                        key={key}
-                        service={key}
-                        title={
-                          key === 'CITY_TOUR'
-                            ? 'گشت شهری'
-                            : key === 'TOUR_GUIDE'
-                              ? 'راهنما'
-                              : detailLabel(key)
-                        }
-                        description={
-                          key === 'VISA'
-                            ? 'تعداد متقاضیان و تاریخ مرتبط با درخواست را بررسی کنید.'
-                            : key === 'INSURANCE'
+                    ]
+                      .filter((key) => key !== 'TOUR_GUIDE')
+                      .map((key) => (
+                        <ContractServiceDetailPanel
+                          key={key}
+                          service={key}
+                          title={
+                            key === 'CITY_TOUR'
+                              ? 'گشت شهری'
+                              : key === 'TOUR_GUIDE'
+                                ? 'راهنما'
+                                : detailLabel(key)
+                          }
+                          description={
+                            key === 'INSURANCE'
                               ? 'طرح پوشش و نحوهٔ صدور بیمه را مشخص کنید.'
                               : undefined
-                        }
-                      >
-                        {key === 'VISA' ? (
-                          <ServiceParties
-                            section="VISA"
-                            refreshRevision={referenceRefresh.revision}
-                            state={state}
-                            patch={patchState}
-                            hotels={selectableHotels}
-                            roomTypes={selectableHotelRoomTypes}
-                            rates={hotelRoomRates}
-                          />
-                        ) : null}
-                        {salesStandaloneDateServiceKeys(state).includes(key) ? (
-                          <div className={detailDesign.dateField}>
-                            {' '}
-                            <FormField label="تاریخ" required>
-                              <SalesDatePicker
-                                value={state.serviceDetails?.[key]?.date ?? ''}
-                                onChange={(date) =>
+                          }
+                        >
+                          {key === 'VISA' ? (
+                            <ServiceParties
+                              section="VISA"
+                              refreshRevision={referenceRefresh.revision}
+                              state={state}
+                              patch={patchState}
+                              hotels={selectableHotels}
+                              roomTypes={selectableHotelRoomTypes}
+                              rates={hotelRoomRates}
+                            />
+                          ) : null}
+                          {salesStandaloneDateServiceKeys(state).includes(
+                            key,
+                          ) ? (
+                            <div className={detailDesign.dateField}>
+                              {' '}
+                              <FormField label="تاریخ" required>
+                                <SalesDatePicker
+                                  value={
+                                    state.serviceDetails?.[key]?.date ?? ''
+                                  }
+                                  onChange={(date) =>
+                                    patchState({
+                                      serviceDetails: {
+                                        ...state.serviceDetails,
+                                        [key]: {
+                                          ...state.serviceDetails?.[key],
+                                          date,
+                                        },
+                                      },
+                                    })
+                                  }
+                                />
+                              </FormField>
+                            </div>
+                          ) : null}
+                          {key === 'INSURANCE' && detailSteps.includes(key) ? (
+                            <SalesInsurancePicker
+                              refreshRevision={referenceRefresh.revision}
+                              value={state.insurancePlan}
+                              automaticIssue={
+                                state.insuranceAutomaticIssue === true
+                              }
+                              onAutomaticIssueChange={(
+                                insuranceAutomaticIssue,
+                              ) => patchState({ insuranceAutomaticIssue })}
+                              onChange={(insurancePlan) =>
+                                patchState({ insurancePlan })
+                              }
+                              onReady={setInsuranceReady}
+                            />
+                          ) : null}
+                          {detailSteps.includes(key) &&
+                          !key.startsWith('TRANSFER-') &&
+                          !['VISA', 'INSURANCE', 'TRANSFER'].includes(key) ? (
+                            <FormField label="توضیحات و نیازهای مشتری">
+                              <Textarea
+                                value={state.serviceDetails?.[key]?.notes ?? ''}
+                                onChange={(event) =>
                                   patchState({
                                     serviceDetails: {
                                       ...state.serviceDetails,
                                       [key]: {
                                         ...state.serviceDetails?.[key],
-                                        date,
+                                        notes: event.target.value,
                                       },
                                     },
                                   })
                                 }
                               />
                             </FormField>
-                          </div>
-                        ) : null}
-                        {key === 'INSURANCE' && detailSteps.includes(key) ? (
-                          <SalesInsurancePicker
-                            refreshRevision={referenceRefresh.revision}
-                            value={state.insurancePlan}
-                            automaticIssue={
-                              state.insuranceAutomaticIssue === true
-                            }
-                            onAutomaticIssueChange={(insuranceAutomaticIssue) =>
-                              patchState({ insuranceAutomaticIssue })
-                            }
-                            onChange={(insurancePlan) =>
-                              patchState({ insurancePlan })
-                            }
-                            onReady={setInsuranceReady}
-                          />
-                        ) : null}
-                        {detailSteps.includes(key) &&
-                        !key.startsWith('TRANSFER-') &&
-                        !['VISA', 'INSURANCE', 'TRANSFER'].includes(key) ? (
-                          <FormField label="توضیحات و نیازهای مشتری">
-                            <Textarea
-                              value={state.serviceDetails?.[key]?.notes ?? ''}
-                              onChange={(event) =>
-                                patchState({
-                                  serviceDetails: {
-                                    ...state.serviceDetails,
-                                    [key]: {
-                                      ...state.serviceDetails?.[key],
-                                      notes: event.target.value,
-                                    },
-                                  },
-                                })
-                              }
-                            />
-                          </FormField>
-                        ) : null}
-                        {['TRANSFER', 'CITY_TOUR', 'TOUR_GUIDE'].includes(
-                          key,
-                        ) ? (
-                          <p className={detailDesign.inherited}>
-                            این خدمت برای مسافران قرارداد به رزرواسیون ارسال
-                            می‌شود.
-                          </p>
-                        ) : null}
-                      </ContractServiceDetailPanel>
-                    ))}
+                          ) : null}
+                          {['TRANSFER', 'CITY_TOUR', 'TOUR_GUIDE'].includes(
+                            key,
+                          ) ? (
+                            <p className={detailDesign.inherited}>
+                              این خدمت برای مسافران قرارداد به رزرواسیون ارسال
+                              می‌شود.
+                            </p>
+                          ) : null}
+                        </ContractServiceDetailPanel>
+                      ))}
                   {step === 0 &&
                   state.serviceKinds.includes('HOTEL') &&
                   !usesPublishedCombinedHotels(state) ? (
@@ -2890,10 +2883,6 @@ export function SalesContractForm() {
           </div>
         )}
       </div>
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        <AlertTriangle className="size-4" />
-        Secret، CVV و تصویر چک در این فرم پذیرفته نمی‌شود.
-      </p>
     </form>
   );
 }

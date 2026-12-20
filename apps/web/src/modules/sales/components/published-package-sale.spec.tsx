@@ -231,6 +231,50 @@ it('does not replace outbound-day check-in with a next-day published package sta
   expect(state.packageSaleQuote).toBeUndefined();
 });
 
+it('uses the selected hotel published stay for an overnight flight and retains it during contract edits', async () => {
+  hooks.fetch.mockResolvedValue({
+    data: [{ ...price, hotelId: 'other', checkOut: '2026-10-04' }, price],
+  });
+  state = {
+    ...state,
+    serviceKinds: ['FLIGHT', 'HOTEL'],
+    departureDate: '2026-10-02',
+  };
+  render();
+  await Promise.resolve();
+  render();
+  render();
+  render();
+  expect(state.hotel.checkIn).toBe(price.checkIn);
+  expect(state.hotel.checkOut).toBe(price.checkOut);
+  expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('pub');
+  state = withSalesHotelDates(state, { ...state });
+  expect(state.hotel.checkIn).toBe(price.checkIn);
+  expect(state.hotel.checkOut).toBe(price.checkOut);
+});
+
+it('keeps the published hotel checkout when the return flight is a day later', async () => {
+  state = {
+    ...state,
+    tour: { ...state.tour!, startsOn: '2026-10-01', endsOn: '2026-10-04' },
+    serviceKinds: ['FLIGHT', 'HOTEL'],
+    departureDate: '2026-10-01',
+    returnDate: '2026-10-04',
+  };
+  render();
+  await Promise.resolve();
+  render();
+  render();
+  expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('pub');
+  state = withSalesHotelDates(state, {
+    ...state,
+    hotel: { ...state.hotel, name: 'Hotel' },
+  });
+  render();
+  expect(state.hotel.checkOut).toBe(price.checkOut);
+  expect(state.packageSaleQuote?.items[0]?.publicationId).toBe('pub');
+});
+
 it('sums each tour room composition once without changing package-owned flights', async () => {
   const childPrice = {
     ...price,

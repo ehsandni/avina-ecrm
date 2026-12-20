@@ -1,3 +1,7 @@
+## CONTRACT-UI-PRICING-1220 / PC-A
+
+Scope: remove annotated explanatory UI in Finance delivery, Sales contract and package pricing; align published hotel sale selection and date defaults, and related Web tests and source inventory. User requests develop merge.
+
 ## EXCURSION-CARD-1219 / PC-A
 
 Remove the redundant city-tour detail panel from new contract layout, keeping service selection, pricing and reservation payload. Scope Sales form presentation and regression. Develop merge requested.

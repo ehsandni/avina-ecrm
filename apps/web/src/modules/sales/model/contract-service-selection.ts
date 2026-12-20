@@ -31,6 +31,7 @@ export function clearTourServiceSelection(
     hotelChildAssignments: {},
     hotelArrivesNextDay: false,
     packageSaleAvailable: undefined,
+    publishedPackageStay: undefined,
     packageSaleQuote: undefined,
     packageSaleCommission: undefined,
     publishedPackageHotelIds: undefined,

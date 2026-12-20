@@ -203,16 +203,7 @@ export function FinanceDeliveryPanel() {
               <h2 id="delivery-panel-title" className="mt-1 text-xl font-black">
                 مجوز تحویل مدارک به مشتری
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                این مجوز فقط رابطهٔ شرکت و مشتری را کنترل می‌کند. پرداخت خریدهای
-                کارگزار و وضعیت رزرواسیون، شرط تحویل مدارک نیستند.
-              </p>
             </div>
-          </div>
-          <div className="rounded-2xl border border-blue-200 bg-white/80 px-4 py-3 text-xs leading-5 text-muted-foreground dark:border-blue-900 dark:bg-background/50">
-            مسیرهای مجاز: تأیید دریافت مشتری، تسویه کامل قرارداد، یا استثنای
-            مدیر با دلیل، تأییدکنندهٔ دوم و تاریخ انقضا، یا مجوز رزرواسیون با
-            دلیل.
           </div>
         </div>
       </header>
