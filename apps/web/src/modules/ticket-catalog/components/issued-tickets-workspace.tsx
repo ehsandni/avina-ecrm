@@ -485,58 +485,130 @@ export function IssuedTicketsWorkspace({
           }
         />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {result.rows.map((ticket) => (
-            <Card className="space-y-3 p-4" key={ticket.id}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <strong>
-                    {ticket.origin && ticket.destination
-                      ? `${ticket.origin} ← ${ticket.destination}`
-                      : ticket.hotelName || ticket.serviceTitle}
-                  </strong>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    قرارداد {ticket.contractNumber} •{' '}
-                    {ticket.passengerDisplayName}
-                  </p>
-                </div>
-                {ticket.reportStatus !== 'ALLOCATED' &&
-                  ticket.status !== 'allocated' && (
-                    <Badge>{statusLabels[ticket.status]}</Badge>
-                  )}
-              </div>
-              <p className="text-sm font-semibold">
-                {serviceLabels[ticket.serviceKind ?? 'FLIGHT']}{' '}
-                {ticket.direction === 'OUTBOUND'
-                  ? 'رفت'
-                  : ticket.direction === 'RETURN'
-                    ? 'برگشت'
-                    : ''}{' '}
-                ·{' '}
-                {(ticket.serviceKind === 'HOTEL' && ticket.hotelName) ||
-                  ticket.serviceTitle}
-              </p>
-              {ticket.departureAt ? (
-                <p className="text-sm" dir="ltr">
-                  {reportGregorianTime(
-                    ticket.serviceKind === 'HOTEL'
-                      ? ticket.checkInDate || ticket.departureAt
-                      : ticket.departureAt,
-                  )}
-                  {ticket.serviceKind === 'HOTEL' && ticket.checkOutDate
-                    ? ' → ' + ticket.checkOutDate
-                    : ''}
-                </p>
-              ) : null}
-              {!ticket.serviceKind || ticket.serviceKind === 'FLIGHT' ? (
-                <p className="text-sm">
-                  بلیط: {ticket.ticketNumber || 'ثبت نشده'} • PNR:{' '}
-                  {ticket.pnr || 'ثبت نشده'} • {ticket.airline}
-                </p>
-              ) : null}
-            </Card>
-          ))}
-        </div>
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+            <h2 className="font-bold">گزارش رزروها</h2>
+            <Badge>{result.total.toLocaleString('fa-IR')} ردیف</Badge>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1080px] border-collapse text-right text-sm">
+              <thead className="bg-primary/10 text-primary">
+                <tr>
+                  {[
+                    'نام مسافر',
+                    'شماره قرارداد',
+                    'مسیر / هتل',
+                    'خدمت',
+                    'تاریخ و ساعت',
+                    'ایرلاین',
+                    'شماره بلیط',
+                    'PNR',
+                    'وضعیت',
+                  ].map((label) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className="whitespace-nowrap border-b border-border px-3 py-3 text-xs font-bold"
+                    >
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {result.rows.map((ticket) => {
+                  const flight =
+                    !ticket.serviceKind || ticket.serviceKind === 'FLIGHT';
+                  const hotel = ticket.serviceKind === 'HOTEL';
+                  const departure = hotel
+                    ? ticket.checkInDate || ticket.departureAt
+                    : ticket.departureAt;
+                  const statusTone = {
+                    issued:
+                      'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+                    changed:
+                      'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
+                    refunded:
+                      'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+                    voided:
+                      'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200',
+                    allocated: '',
+                  }[ticket.status];
+                  return (
+                    <tr
+                      key={ticket.id}
+                      className="even:bg-muted/30 hover:bg-primary/5"
+                    >
+                      <td className="px-3 py-3 font-semibold">
+                        <bdi>{ticket.passengerDisplayName}</bdi>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 font-medium tabular-nums text-primary">
+                        <bdi>{ticket.contractNumber}</bdi>
+                      </td>
+                      <td className="px-3 py-3 font-semibold">
+                        {ticket.origin && ticket.destination
+                          ? `${ticket.origin} ← ${ticket.destination}`
+                          : ticket.hotelName || ticket.serviceTitle || '—'}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="whitespace-nowrap font-medium">
+                          {serviceLabels[ticket.serviceKind ?? 'FLIGHT']}{' '}
+                          {ticket.direction === 'OUTBOUND'
+                            ? 'رفت'
+                            : ticket.direction === 'RETURN'
+                              ? 'برگشت'
+                              : ''}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          <bdi>
+                            {(hotel && ticket.hotelName) ||
+                              ticket.serviceTitle ||
+                              ticket.flightNumber ||
+                              '—'}
+                          </bdi>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                        <bdi dir="ltr">
+                          {departure ? reportGregorianTime(departure) : '—'}
+                        </bdi>
+                        {hotel && ticket.checkOutDate ? (
+                          <div
+                            className="text-xs text-muted-foreground text-right"
+                            dir="ltr"
+                          >
+                            {ticket.checkOutDate}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3">
+                        {flight ? ticket.airline || '—' : '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                        <bdi>
+                          {flight ? ticket.ticketNumber || 'ثبت نشده' : '—'}
+                        </bdi>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                        <bdi>{flight ? ticket.pnr || 'ثبت نشده' : '—'}</bdi>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {ticket.reportStatus !== 'ALLOCATED' &&
+                        ticket.status !== 'allocated' ? (
+                          <Badge className={statusTone}>
+                            {statusLabels[ticket.status]}
+                          </Badge>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
       {result.pages > 1 ? (
         <div className="flex items-center justify-center gap-3">

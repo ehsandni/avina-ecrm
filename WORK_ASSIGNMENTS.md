@@ -6,6 +6,10 @@ Display existing B2B CRM Sales contract and payment projections in the framework
 
 Scope: remove the marked helper text and duplicate ticket heading, shorten selected-hotel delete and new rate package save labels, and update focused UI checks and inventories. User requests develop merge.
 
+## RESERVATION-REPORT-TABLE / PC-A
+
+Present issued reservation reports in a responsive table, preserving filters, pagination, status and exports. Develop merge requested.
+
 ## CONTRACT-UI-PRICING-1220 / PC-A
 
 Scope: remove annotated explanatory UI in Finance delivery, Sales contract and package pricing; align published hotel sale selection and date defaults, and related Web tests and source inventory. User requests develop merge.

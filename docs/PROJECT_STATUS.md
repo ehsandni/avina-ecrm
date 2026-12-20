@@ -6,6 +6,10 @@ The agency commercial dossier now displays authorized Sales contracts, settlemen
 
 Removed marked ticket form helper text and duplicate heading. Selected-hotel removal retains a specific accessible label while displaying only the action. Removed the extra-bed coefficient helper and shortened new rate package submission to ثبت.
 
+## RESERVATION-REPORT-TABLE / PC-A
+
+Present issued reservation reports in a responsive table, preserving filters, pagination, status and exports. Develop merge requested.
+
 ## Contract and pricing screen cleanup (PC-A, 2026-12-20)
 
 Removed the annotated explanatory blocks and the redundant guide details panel. Published single-hotel stays can retain their booked first night for overnight flights and are matched to the selected hotel; manual dates remain authoritative.
