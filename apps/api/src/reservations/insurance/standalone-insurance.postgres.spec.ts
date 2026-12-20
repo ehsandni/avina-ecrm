@@ -45,6 +45,9 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
           `CREATE TABLE "${table}" (id uuid PRIMARY KEY)`,
         );
       await db.$executeRawUnsafe(
+        `ALTER TABLE iam_users ADD COLUMN "displayName" varchar(160) NOT NULL DEFAULT 'Synthetic operator'`,
+      );
+      await db.$executeRawUnsafe(
         'ALTER TABLE "ReservationIntake" ADD COLUMN "branchId" uuid, ADD COLUMN snapshot jsonb',
       );
       for (const migration of [
@@ -337,6 +340,19 @@ describe.skipIf(process.env.INSURANCE_POLICY_TEST !== '1')(
         automatic: true,
         version: 3,
       });
+      expect((await policies.list({}, actor)).data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id, cancelledBy: 'Synthetic operator' }),
+        ]),
+      );
+      expect((await policies.history(id, actor)).data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            action: 'CANCELLED',
+            actor: { displayName: 'Synthetic operator' },
+          }),
+        ]),
+      );
       await expect(policies.cancel(id, cancellation, actor)).rejects.toThrow();
       await expect(service.pdf(id, actor)).rejects.toThrow();
       const corrected = {
