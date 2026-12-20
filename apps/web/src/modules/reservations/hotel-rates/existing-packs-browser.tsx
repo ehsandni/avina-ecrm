@@ -36,13 +36,15 @@ export function SavedPackHotelPrices({
 }) {
   const visible = visiblePackHotels(pack, search);
   return (
-    <div className="space-y-4" aria-label="هتل‌های پکیج ذخیره‌شده">
-      <p>
+    <div className={styles.savedHotelGrid} aria-label="هتل‌های پکیج ذخیره‌شده">
+      <p className={styles.savedHotelCount}>
         {visible.length.toLocaleString('fa-IR')} هتل از{' '}
         {pack.rows.length.toLocaleString('fa-IR')} هتل · جست‌وجو اطلاعات سایر
         هتل‌ها را حذف نمی‌کند.
       </p>
-      {!visible.length && <p>هتلی مطابق جست‌وجو پیدا نشد.</p>}
+      {!visible.length && (
+        <p className={styles.savedHotelCount}>هتلی مطابق جست‌وجو پیدا نشد.</p>
+      )}
       {visible.map((row) => {
         const exact = row.roomRates.some((room) => room.occupancyRates?.length);
         const onlyExact =
@@ -55,18 +57,28 @@ export function SavedPackHotelPrices({
         const manual = row.roomRates.some((room) =>
           room.occupancyRates?.some((rate) => rate.manualPricing),
         );
+        const needsWideEditor = row.roomRates.some(
+          (room) =>
+            room.occupancyRates?.length &&
+            !room.occupancyRates.some(
+              (rate) =>
+                rate.manualPricing || rate.amountBasis === 'PERSON_STAY',
+            ),
+        );
         return (
           <article
             key={row.hotelId}
-            className="overflow-hidden rounded-xl border bg-surface"
+            className={
+              needsWideEditor ? styles.savedHotelWide : styles.savedHotelCard
+            }
           >
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3">
-              <div className="min-w-0">
+            <header className={styles.savedHotelHeader}>
+              <div className={styles.savedHotelIdentity}>
                 <h3 className="break-words font-bold">
                   <bdi>{row.hotelName.toUpperCase()}</bdi>
                 </h3>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <bdi className="rounded-md border bg-surface px-2 py-0.5">
+                <div className={styles.savedHotelMeta}>
+                  <bdi className={styles.savedHotelCurrency}>
                     {row.currency}
                   </bdi>
                   {row.brokerName && (
@@ -79,6 +91,7 @@ export function SavedPackHotelPrices({
               {(total || manual || !exact) && onEdit && (
                 <button
                   type="button"
+                  className={styles.savedHotelEdit}
                   disabled={disabled}
                   onClick={() => onEdit(pack.id)}
                 >
@@ -88,7 +101,7 @@ export function SavedPackHotelPrices({
                 </button>
               )}
             </header>
-            <div className="space-y-3 p-3 sm:px-4">
+            <div className={styles.savedHotelBody}>
               {exact && !manual && !total && (
                 <p>
                   قیمت واقعی ترکیبی، کل اتاق در هر شب است؛ پایه و ضرایب قدیمی
@@ -102,7 +115,7 @@ export function SavedPackHotelPrices({
                 </p>
               )}
               {exact && !manual && !total && (
-                <label className="flex items-center gap-3">
+                <label className="flex flex-wrap items-center gap-2 text-xs">
                   {onlyExact
                     ? 'پایهٔ سازگاری نرخ قدیمی (نه قیمت ترکیب)'
                     : 'قیمت پایهٔ هر نفر / هر شب'}
@@ -129,29 +142,26 @@ export function SavedPackHotelPrices({
               {row.roomRates
                 .filter((room) => room.occupancyRates?.length)
                 .map((room) => (
-                  <div
-                    key={room.roomTypeId}
-                    className="grid min-w-0 gap-3 rounded-lg border p-3 lg:grid-cols-[minmax(10rem,1fr)_minmax(0,3fr)] lg:items-start"
-                  >
-                    <h4 className="break-words text-sm font-semibold">
+                  <div key={room.roomTypeId} className={styles.savedHotelRoom}>
+                    <h4 className="break-words text-xs font-semibold">
                       <bdi>{room.roomTypeName}</bdi>
                     </h4>
                     {room.occupancyRates!.some(
                       (rate) => rate.amountBasis === 'PERSON_STAY',
                     ) ? (
                       <dl
-                        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2"
+                        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-1.5"
                         aria-label="قیمت توتال"
                       >
                         {room.occupancyRates!.map((rate) => (
                           <div
                             key={rate.composition}
-                            className="min-w-0 rounded-md bg-muted/50 px-3 py-2"
+                            className="min-w-0 rounded-md bg-muted/50 px-2 py-1"
                           >
                             <dt className="break-words text-xs text-muted-foreground">
                               <bdi>{rate.composition}</bdi>
                             </dt>
-                            <dd className="mt-1 break-words font-semibold tabular-nums">
+                            <dd className="break-words text-sm font-semibold tabular-nums">
                               <bdi dir="ltr">
                                 {rate.amount}{' '}
                                 {currencySymbol(rate.currencyCode)}
@@ -165,7 +175,7 @@ export function SavedPackHotelPrices({
                       ) ? (
                       <div className="overflow-x-auto">
                         <table
-                          className="w-full text-start text-sm [&_td]:px-2 [&_td]:py-2 [&_th]:whitespace-nowrap [&_th]:px-2 [&_th]:py-2 [&_th]:text-start"
+                          className={styles.savedHotelTable}
                           aria-label="قیمت‌های دستی ذخیره‌شده"
                         >
                           <thead className="bg-muted/50">
@@ -672,7 +682,7 @@ export function ExistingPacksBrowser({
       {detailLoading && <p role="status">در حال دریافت هتل‌های پکیج…</p>}
       {opened && (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border bg-muted/40 p-3">
+          <div className={styles.savedPackHeading}>
             <div className="space-y-1">
               <h3 className="font-bold">
                 <bdi>{opened.cityName}</bdi>
