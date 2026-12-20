@@ -190,6 +190,7 @@ export class PackagePricingService {
     if (!actor.permissions.includes('package_pricing.read'))
       throw new ForbiddenException();
     const parsed = Joi.object({
+      standaloneOnly: Joi.boolean(),
       branchId: uuid,
       cityId: uuid,
       search: Joi.string().trim().max(120).allow(''),

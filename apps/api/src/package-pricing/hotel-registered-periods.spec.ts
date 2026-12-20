@@ -160,3 +160,17 @@ it('resolves city metadata through the public Master Data reference, including i
   expect(raw.mock.calls[0]![0].values).toContain(city);
   expect(raw.mock.calls[0]![0].sql).not.toContain('master_cities');
 });
+
+it('lists only independent hotel sources when the standalone filter is set', async () => {
+  const raw = vi.fn().mockResolvedValue([{ total: 0, data: [] }]);
+  const projection = new HotelPurchaseRatesPublicService({
+    client: {
+      $queryRaw: raw,
+      reservationHotelRatePack: { findMany: vi.fn().mockResolvedValue([]) },
+    },
+  } as unknown as DatabaseService);
+  await projection.registeredPeriods([branch], { standaloneOnly: true });
+  expect(raw.mock.calls[0]![0].sql).toContain(
+    'p."tourDepartureId" IS NULL AND NOT EXISTS',
+  );
+});

@@ -4,6 +4,11 @@ import { PackagePricingController } from './package-pricing.controller';
 
 describe('PackagePricingController permission metadata', () => {
   it.each([
+    ['hotelSale', ['package_pricing.cost.read']],
+    [
+      'publishHotelSale',
+      ['package_pricing.cost.read', 'package_pricing.publish'],
+    ],
     ['hotelRegisteredPeriods', ['package_pricing.read']],
     ['pricingTours', ['package_pricing.read']],
     ['tourCosts', ['package_pricing.cost.read']],

@@ -1,3 +1,4 @@
+import { StandaloneHotelSalesService } from '../package-pricing/standalone-hotel-sales.service';
 import { isDeepStrictEqual } from 'node:util';
 import { finalizedHotels } from './sales-finalized-hotels';
 import {
@@ -569,6 +570,9 @@ export class SalesService {
     @Optional()
     @Inject(SalesListProfitService)
     private readonly listProfit?: SalesListProfitService,
+    @Optional()
+    @Inject(StandaloneHotelSalesService)
+    private readonly standaloneHotelSales?: StandaloneHotelSalesService,
   ) {}
 
   async cancellationPolicy(
@@ -627,8 +631,17 @@ export class SalesService {
     const branchId = branch(actor);
     if (!this.hotelRates)
       throw new BadRequestException('سرویس نرخ اتاق هتل در دسترس نیست.');
+    const rooms = await this.hotelRates.availableRoomRates({
+      branchId,
+      ...input,
+    });
     return {
-      data: await this.hotelRates.availableRoomRates({ branchId, ...input }),
+      data: this.standaloneHotelSales
+        ? await this.standaloneHotelSales.available(
+            { branchId, ...input },
+            rooms,
+          )
+        : rooms,
     };
   }
   private async withDefaultHotelMeal<T extends SalesContractCreateRequest>(

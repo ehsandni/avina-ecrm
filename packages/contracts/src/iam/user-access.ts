@@ -434,6 +434,13 @@ export const USER_ACCESS_SCREENS: readonly UserAccessScreen[] = [
     route: '/sales/pricing/floating',
   },
   {
+    id: 'sales.pricing.hotels',
+    inheritFrom: 'sales.pricing.management',
+    group: 'sales',
+    title: 'فروش هتل',
+    route: '/sales/pricing/hotels',
+  },
+  {
     id: 'sales.pricing.generator',
     group: 'sales',
     title: 'ساخت پکیج',
@@ -2375,7 +2382,7 @@ export function canViewScreen(
     return (
       USER_ACCESS_SCREENS.some((screen) => screen.id === id) &&
       (permissions.includes(screenPermission(id)) ||
-        (id === 'sales.pricing.floating' &&
+        ((id === 'sales.pricing.floating' || id === 'sales.pricing.hotels') &&
           canViewScreen(permissions, 'sales.pricing.management'))) &&
       !permissions.includes(denyPermission(id))
     );
