@@ -15,7 +15,7 @@ const time = (value: string | null) =>
         minute: '2-digit',
         second: '2-digit',
       })
-    : 'ثبت نشده';
+    : '';
 export function ReservationResponsibilityView({
   data,
 }: {
@@ -49,17 +49,13 @@ export function ReservationResponsibilityView({
         </strong>
         <span>
           {data.delivery.actorName ??
-            (data.delivery.updatedAt
-              ? 'نام مسئول در دسترس نیست'
-              : 'مسئول: ثبت نشده')}
+            (data.delivery.updatedAt ? 'نام مسئول در دسترس نیست' : null)}
         </span>
-        <time
-          {...(data.delivery.updatedAt
-            ? { dateTime: data.delivery.updatedAt }
-            : {})}
-        >
-          {time(data.delivery.updatedAt)}
-        </time>
+        {data.delivery.updatedAt && (
+          <time dateTime={data.delivery.updatedAt}>
+            {time(data.delivery.updatedAt)}
+          </time>
+        )}
       </div>
     </div>
   );

@@ -180,6 +180,7 @@ export function defaultVoucherSettings(
         saved.text.hotel === h?.hotelNameSnapshot
           ? text.hotel
           : englishOutputName(saved.text.hotel || text.hotel, refs),
+      meal: saved.text.meal?.trim() || text.meal,
       contractPartyName:
         saved.text.contractPartyName ?? text.contractPartyName ?? '',
       leaderLanguage: saved.text.leaderLanguage || 'Persian',
@@ -329,7 +330,14 @@ export function voucherFormData(
     hotel: englishOutputName(v.text.hotel || '-', refs),
     destination: englishOutputName(v.text.city || '-', refs),
     stars: v.text.stars || '-',
-    meal: englishOutputName(v.text.meal || '-', refs),
+    meal: englishOutputName(
+      v.text.meal ||
+        (intake.supplierFormUseSent ||
+        (contractFlightDates && intake.workflow.voucherIssued)
+          ? '-'
+          : d.meal),
+      refs,
+    ),
     roomType: englishOutputName(v.text.roomType || '-', refs),
     checkIn: voucherDate(v.text.checkIn),
     checkOut: voucherDate(v.text.checkOut),

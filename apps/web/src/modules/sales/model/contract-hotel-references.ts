@@ -1,3 +1,4 @@
+import { defaultHotelMealLabel } from '@/modules/master-data/model/hotel-meal';
 import type {
   MasterDataRecord,
   SalesContractOutputV1,
@@ -18,7 +19,7 @@ export function contractHotelReference(
     text(city?.name) ??
     text(attributes?.cityName);
   const website = text(attributes?.website);
-  const mealService = text(attributes?.mealServiceNames);
+  const mealService = defaultHotelMealLabel(hotel);
   return {
     name: text(attributes?.englishName) ?? stay.hotelNameSnapshot,
     ...(cityName ? { city: cityName } : {}),
