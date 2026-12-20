@@ -1,3 +1,7 @@
+## Contract and pricing screen cleanup (PC-A, 2026-12-20)
+
+Removed the annotated explanatory blocks and the redundant guide details panel. Published single-hotel stays can retain their booked first night for overnight flights and are matched to the selected hotel; manual dates remain authoritative.
+
 ## Antalya Niayesh adaptive poster (PC-A, 2026-12-19)
 
 The reference poster uses actual hotel rows, adjusts the canvas and footer, and paginates at 50 hotels. Instagram, the child-without-bed fare card, larger flight times, and a bordered services line were verified in browser PNG exports. No migration or dependency changes.

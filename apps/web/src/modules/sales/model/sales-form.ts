@@ -159,6 +159,14 @@ export interface SalesFormState {
   contractPrices?: SalesMoney[];
   insuranceExtraToman?: Record<string, string>;
   publishedPackageHotelIds?: string[] | undefined;
+  publishedPackageStay?:
+    | {
+        tourDepartureId: string;
+        hotelId: string;
+        checkIn: string;
+        checkOut: string;
+      }
+    | undefined;
   packageSaleAvailable?: boolean | undefined;
   packageSaleCommission?: Record<string, string> | undefined;
   packageSaleQuote?:
@@ -1285,6 +1293,13 @@ export function withSalesHotelDates(
   next: SalesFormState,
 ): SalesFormState {
   const suggestion = (state: SalesFormState, field: 'checkIn' | 'checkOut') => {
+    const published = state.publishedPackageStay;
+    if (
+      published &&
+      published.tourDepartureId === state.tour?.id &&
+      published.hotelId === state.hotel.hotelId
+    )
+      return published[field];
     // An automatic primary checkout ends at the next stay, not the trip return.
     if (field === 'checkOut' && state.hotel.additionalStays?.[0]?.checkInDate)
       return state.hotel.additionalStays[0].checkInDate;
@@ -1601,6 +1616,7 @@ export function salesPayload(
       automaticComponentPricing: false,
       packageSaleQuote: undefined,
       packageSaleAvailable: false,
+      publishedPackageStay: undefined,
       passengerDeductions: {},
       passengerPrices: {},
       passengerHotelPrices: {},

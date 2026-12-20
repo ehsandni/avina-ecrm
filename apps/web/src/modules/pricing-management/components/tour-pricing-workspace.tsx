@@ -1016,9 +1016,6 @@ export function TourPricingWorkspace() {
             </span>
             <div>
               <h2 className="text-lg font-black">بستن قیمت پکیج</h2>
-              <p className="text-sm text-muted-foreground">
-                نوبت ثبت‌شده را انتخاب کنید و قیمت فروش آن را تنظیم کنید.
-              </p>
             </div>
           </div>
           <Button
