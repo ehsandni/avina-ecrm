@@ -14802,3 +14802,5 @@ Reserve Sales ticket price cards, flight summary, scoped display tests and trans
 ## USER-MANAGEMENT-DESIGN-1220 / PC-A
 
 Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes.
+
+CI compatibility follow-up: develop PR 2272 removed finance delivery explanatory copy while the existing component-contract test still asserted that literal. Reserve only the obsolete assertion; verify the independent customer document delivery API and version guard, preserving existing supplier-payment independence checks.
