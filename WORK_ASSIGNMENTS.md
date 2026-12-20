@@ -8,7 +8,7 @@ Reserve the generated data atlas and workflow coverage for the agency identity m
 
 ## TOUR-CHILD-BAND / PC-A
 
-Reserve package pricing fields, hotel labels, no-bed publication for manual, combined and charter rates, floating checkout validation, tests, translations and generated workflow metadata. No schema changes.
+Reserve package pricing fields, hotel labels, no-bed publication for manual, combined and charter rates, floating checkout validation, tests, translations and generated workflow metadata. Align master-selection test expectation with the explicit develop agencyCode search allowlist. No schema changes.
 
 ## DELIVERY-MATRIX / PC-A
 
