@@ -705,6 +705,7 @@ export class PackageTourPricingService {
           : batch?.rows.find((r) => r.id === price.hotelRateId);
         const identity = packageRoomIdentity(price.roomCode);
         if (!row || !identity) continue;
+        let publishedRoomCode = price.roomCode;
         const hotelStay = packageHotelStay(grid, row.batchId);
         const amounts =
           price.currencyAmounts as unknown as TourRoomCurrencyAmount[];
@@ -756,6 +757,22 @@ export class PackageTourPricingService {
                   hotelStay.checkOut,
                 )
               : undefined);
+          // Restrict published no-bed fares without mutating the hotel tariff.
+          if (
+            (childFare === 'WITHOUT_BED' ||
+              childFare === 'WITHOUT_BED_FLIGHT_INCLUDED') &&
+            identity.childAges.length === 1
+          ) {
+            const band = identity.childAges[0]!;
+            if (band.min >= 6 || band.maxExclusive <= 2) continue;
+            identity.childAges = [
+              {
+                min: Math.max(2, band.min),
+                maxExclusive: Math.min(6, band.maxExclusive),
+              },
+            ];
+            if (!combination) publishedRoomCode = packageRoomCode(identity);
+          }
           if (
             identity.childAges.length === 1 &&
             [0, 2].includes(identity.adults)
@@ -829,7 +846,7 @@ export class PackageTourPricingService {
           hotelId: row.hotelId,
           hotelName: row.hotelName,
           roomTypeName: price.roomTypeName ?? '',
-          roomCode: price.roomCode,
+          roomCode: publishedRoomCode,
           checkIn: combination?.stays[0]?.checkIn ?? hotelStay.checkIn,
           checkOut: combination?.stays[0]?.checkOut ?? hotelStay.checkOut,
           ...(combination ? { stays: combination.stays } : {}),
@@ -883,7 +900,7 @@ export class PackageTourPricingService {
           kind: 'childWithoutBed',
           label: 'کودک بدون تخت',
           min: 2,
-          maxExclusive: 12,
+          maxExclusive: 6,
         },
         {
           field: 'infantFlight',

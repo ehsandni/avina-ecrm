@@ -14,7 +14,7 @@ import { Prisma } from '@nora/database';
 import type { MasterDataService } from '../master-data/master-data.service';
 import { floatingHotelKey } from '../package-pricing/floating-tour-import';
 import type { FloatingTourPricingService } from '../package-pricing/floating-tour-pricing.service';
-import { passengerAgeCategory } from '../sales/sales.domain';
+import { passengerAgeCategory, passengerAgeYears } from '../sales/sales.domain';
 import { stableFingerprint } from './site-commerce.policy';
 
 type Product = Awaited<
@@ -301,7 +301,14 @@ export function floatingNativeDraft(
     passengerAgeCategory(p.birthDate, checkIn),
   );
   const withoutBed = new Set(input.childrenWithoutBed);
-  if ([...withoutBed].some((index) => ages[index] !== 'CHD')) throw invalid();
+  if (
+    [...withoutBed].some(
+      (index) =>
+        ages[index] !== 'CHD' ||
+        passengerAgeYears(input.passengers[index]!.birthDate, checkIn) >= 6,
+    )
+  )
+    throw invalid();
   let total = new Decimal(0);
   const passengers: SalesPassengerInput[] = [];
   const groupsByRoom = input.rooms.map((indexes, index) => {
