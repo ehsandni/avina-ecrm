@@ -14810,3 +14810,7 @@ Reserve Sales ticket price cards, flight summary, scoped display tests and trans
 ## RESERVATION-POLISH-1220 / PC-A
 
 Reserve reservation responsibility/general details, insurance policy list, hotel meal reference resolution for contract and reservation outputs, scoped tests and generated inventories. Owner requests develop merge. No schema or dependency changes.
+
+## PURCHASE-LABELS-1220 / PC-A
+
+Reserve purchase inbox flight, hotel, transfer and insurance table labels, link contrast, compact UI and scoped tests. No schema or dependency changes.
