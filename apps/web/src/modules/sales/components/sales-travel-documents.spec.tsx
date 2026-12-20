@@ -120,3 +120,85 @@ describe('Sales hotel voucher availability', () => {
     ).toContain('Hotel voucher');
   });
 });
+
+import { PassengerDocuments } from './sales-travel-documents';
+import { downloadTicketPdf } from '@/modules/reservations/components/reservation-tickets';
+import { saveOutputFiles } from '@/lib/mobile-output';
+import { downloadInsurancePolicies } from '@/modules/reservations/components/reservation-insurance-documents';
+
+vi.mock('@/lib/mobile-output', () => ({ saveOutputFiles: vi.fn() }));
+vi.mock('@/lib/environment', () => ({ getPublicApiBaseUrl: () => '/api/v1' }));
+
+describe('passenger delivery matrix', () => {
+  const intake = (kinds: string[]) =>
+    ({
+      id: 'request',
+      workflow: { branding: {} },
+      snapshot: {
+        contractNumber: 'S-1',
+        passengerIds: ['a', 'b'],
+        passengerAssignments: ['a', 'b'].map((customerId) => ({
+          customerId,
+          displayNameSnapshot: 'Passenger ' + customerId,
+          serviceClientKeys: kinds,
+          ageCategory: 'ADT',
+        })),
+        serviceSelections: kinds.map((kind) => ({ kind, clientKey: kind })),
+        ticketSelections: [],
+      },
+    }) as unknown as ReservationIntakeV1 & { workflow: TravelWorkflowStateV1 };
+  const render = (kinds: string[]) =>
+    renderToStaticMarkup(
+      <PassengerDocuments
+        intake={intake(kinds)}
+        contractId="contract"
+        unbranded={false}
+        setUnbranded={vi.fn()}
+        preview={vi.fn()}
+      />,
+    );
+  it('only shows contracted document categories', () => {
+    const html = render(['INSURANCE']);
+    expect(html).toContain('Passenger a');
+    expect(html).toContain('دانلود همه بیمه‌نامه‌ها');
+    expect(html).not.toContain('بلیط');
+    expect(html).not.toContain('واچر');
+    const flight = render(['FLIGHT']);
+    expect(flight).toContain('دانلود همه بلیط‌ها');
+    expect(flight).not.toContain('بیمه');
+    const hotel = render(['HOTEL']);
+    expect(hotel).toContain('واچر هتل');
+    expect(hotel).not.toContain('<table');
+    expect(hotel).toContain('مفاد قرارداد');
+  });
+  it('requests one scoped all-passenger PDF and saves two independent insurance PDFs', async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response('%PDF-test', {
+          headers: { 'content-type': 'application/pdf' },
+        }),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    try {
+      await downloadTicketPdf(intake(['FLIGHT']), true, undefined, 'contract');
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher).toHaveBeenCalledWith(
+        '/reservations/requests/request/tickets/pdf?unbranded=true&salesContractId=contract',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+      expect(saveOutputFiles).toHaveBeenCalledWith([
+        { name: 'tickets-S-1-all.pdf', blob: expect.any(Blob) },
+      ]);
+      const save = vi.fn();
+      await downloadInsurancePolicies(
+        'sales/contracts/contract/insurance',
+        [{ id: 'one' }, { id: 'two' }],
+        save,
+      );
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(save.mock.calls[0]?.[1]).not.toBe(save.mock.calls[1]?.[1]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
