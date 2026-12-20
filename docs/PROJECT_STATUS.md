@@ -1,3 +1,7 @@
+## B2B-FINANCE-I18N-1220 / PC-D
+
+Add English translations for the 17 new B2B detail sync, bank linking and manual journal labels and errors surfaced by the full application inventory.
+
 ## B2B-FINANCE-ATLAS-1220 / PC-D
 
 Refresh the generated source inventory for the shared agency identity columns and relation added in #2284. No additional migration.
