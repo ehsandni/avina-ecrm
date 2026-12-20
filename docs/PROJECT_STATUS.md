@@ -1,3 +1,7 @@
+## B2B-SEARCH-SCOPE-1220 / PC-D
+
+Keep shared agency code search available in the full B2B list. The consumer reference picker retains its original field allowlist.
+
 ## B2B-FINANCE-I18N-1220 / PC-D
 
 Add English translations for the 17 new B2B detail sync, bank linking and manual journal labels and errors surfaced by the full application inventory.
