@@ -1,6 +1,6 @@
-## User management design 1 (PC-A, 2026-12-20)
+## B2B sales history (PC-A)
 
-The compact directory and tabbed editor separate profile details, branch access, manual permissions and account security. The selected user and existing save flows persist across tabs; mobile stacks the directory and editor. Verified the actual component with synthetic records at 390px, including tab visibility and preserved branch selection.
+The agency commercial dossier now displays authorized Sales contracts, settlement status, currency balances, and payment rows using the existing branch-scoped CRM connection service.
 
 ## Ticket and hotel rate UI cleanup (PC-A, 2026-12-20)
 
@@ -17,6 +17,10 @@ The reference poster uses actual hotel rows, adjusts the canvas and footer, and 
 ## City-tour contract layout (PC-A, 2026-12-19)
 
 The selected city-tour extra remains in the contract and reservation payload without its redundant informational detail panel.
+
+## User management design 1 (PC-A, 2026-12-20)
+
+The compact directory and tabbed editor separate profile details, branch access, manual permissions and account security. The selected user and existing save flows persist across tabs; mobile stacks the directory and editor. Verified the actual component with synthetic records at 390px, including tab visibility and preserved branch selection.
 
 ## PASSENGER-AGE-LIST / PC-A
 
