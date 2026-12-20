@@ -1,6 +1,6 @@
 ## DELIVERY-MATRIX / PC-A
 
-Reserve Sales travel document table, reservation PDF helpers and focused tests. Existing financial gates and service scope preserved.
+Reserve Sales travel document table, reservation PDF helpers and focused tests. Include corresponding English overrides and generated workflow fingerprints. Existing financial gates and service scope preserved.
 
 ## ERP-PERFORMANCE-SAFE / PC-A
 
