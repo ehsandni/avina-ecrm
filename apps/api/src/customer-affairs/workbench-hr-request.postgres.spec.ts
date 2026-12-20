@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseClient } from '@nora/database';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { CustomerAffairsService } from './customer-affairs.service';
@@ -24,8 +24,8 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
     permissions: ['hr.read', 'hr.manage', 'hr.approve'],
   } as unknown as AuthenticatedActor;
   const leave = {
-    from: '2026-11-05',
-    to: '2026-11-05',
+    from: '2099-11-05',
+    to: '2099-11-05',
     mode: 'روزانه',
     reason: 'Synthetic leave reason',
   };
@@ -309,6 +309,27 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
         where: { parentId: record.id, tab: 'minuteLedger' },
       }),
     ).toBe(1);
+    // Future approved leave is reconciled when the attendance date arrives.
+    expect(
+      await db.hrRecord.count({
+        where: {
+          employeeId: employee,
+          tab: 'attendance',
+          values: { path: ['1'], equals: leave.from },
+        },
+      }),
+    ).toBe(0);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(leave.from + 'T18:00:00+03:30'));
+      await service.reviewHrWorkbenchRequest(
+        id,
+        { version: 1, status: 'APPROVED' },
+        actor,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
     const attendance = await db.hrRecord.findFirstOrThrow({
       where: {
         employeeId: employee,
@@ -331,5 +352,38 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       await service.reviewHrWorkbenchRequest(id, { version: 1, status }, actor);
       expect(await db.hrRecord.count({ where: { code: `WB-${id}` } })).toBe(0);
     }
+  }, 30000);
+  it('automatically expires an overdue leave in PostgreSQL and prevents review and leave posting', async () => {
+    const id = await request();
+    await db.customerAffairsTimeline.updateMany({
+      where: { ticketId: id, type: 'WORKBENCH_LEAVE' },
+      data: {
+        summary: JSON.stringify({
+          ...leave,
+          from: '2000-01-02',
+          to: '2000-01-02',
+        }),
+      },
+    });
+    await expect(
+      service.reviewHrWorkbenchRequest(
+        id,
+        { version: 1, status: 'APPROVED' },
+        actor,
+      ),
+    ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
+    await service.expireLeaveRequests();
+    const ticket = await db.customerAffairsTicket.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(ticket.status).toBe('CANCELLED');
+    expect(ticket.resolutionOutcome).toBe('WORKBENCH_HR:EXPIRED');
+    expect(ticket.nextActionAt.toISOString()).toBe('2000-01-01T20:29:59.999Z');
+    expect(await db.hrRecord.count({ where: { code: 'WB-' + id } })).toBe(0);
+    await service.expireLeaveRequests();
+    expect(
+      (await db.customerAffairsTicket.findUniqueOrThrow({ where: { id } }))
+        .version,
+    ).toBe(ticket.version);
   }, 30000);
 });

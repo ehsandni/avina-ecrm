@@ -6,6 +6,7 @@ export function shouldShowWorkbenchRequestStatus(
 }
 
 const requestStatusLabels: Record<string, string> = {
+  EXPIRED: 'باطل‌شده به علت پایان مهلت تأیید',
   NEW: 'در انتظار تأیید',
   APPROVED: 'تأییدشده',
   NEEDS_REVISION: 'نیازمند اصلاح',

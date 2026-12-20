@@ -2,6 +2,7 @@
 import { MissionFields, emptyMission } from './mission-fields';
 import type { WorkbenchMissionV1 } from '@nora/contracts';
 import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
+import { leaveCutoff } from './leave-deadline';
 import { LeaveFields, type LeaveUser } from '@/modules/hr/leave-fields';
 import { DatePicker } from '@/components/ui/date-picker';
 
@@ -111,6 +112,12 @@ function NewRequestForm({
   const routePending = Boolean(
     requestKind && requestKind !== 'other' && !leave && !mission,
   );
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const leaveExpired = !!leave?.from && now >= +leaveCutoff(leave.from);
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -514,6 +521,15 @@ ${body.trim()}`
                 />
               </label>
               <label className="grid gap-2">
+                تاریخ واقعی
+                <DatePicker
+                  value={correction.actualDate}
+                  onChange={(actualDate) =>
+                    setCorrection({ ...correction, actualDate })
+                  }
+                />
+              </label>
+              <label className="grid gap-2">
                 ساعت اشتباه
                 <Input
                   type="time"
@@ -521,15 +537,6 @@ ${body.trim()}`
                   value={correction.wrongTime}
                   onChange={(e) =>
                     setCorrection({ ...correction, wrongTime: e.target.value })
-                  }
-                />
-              </label>
-              <label className="grid gap-2">
-                تاریخ واقعی
-                <DatePicker
-                  value={correction.actualDate}
-                  onChange={(actualDate) =>
-                    setCorrection({ ...correction, actualDate })
                   }
                 />
               </label>
@@ -549,6 +556,7 @@ ${body.trim()}`
           {leave ? (
             <div className="col-span-full min-w-0 [&_fieldset]:bg-surface [--selection-surface:var(--surface)]">
               <LeaveFields
+                compactReason
                 value={leave}
                 onChange={setLeave}
                 users={optionsMatch ? (options?.substituteUsers ?? []) : []}
@@ -556,6 +564,14 @@ ${body.trim()}`
                 disabled={pending || uploading}
                 onBusy={setUploading}
               />
+              {leaveExpired ? (
+                <Alert tone="error" title="مهلت تأیید مرخصی پایان یافته است." />
+              ) : leave?.from ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  تأیید نهایی باید تا ساعت ۲۳:۵۹ روز قبل از شروع مرخصی انجام
+                  شود.
+                </p>
+              ) : null}
             </div>
           ) : null}
           {error ? (
@@ -578,6 +594,7 @@ ${body.trim()}`
                   optionsLoading ||
                   !requestKind ||
                   routePending ||
+                  leaveExpired ||
                   (requestKind === 'advance' &&
                     (!advance.amount ||
                       Number(advance.amount) <= 0 ||

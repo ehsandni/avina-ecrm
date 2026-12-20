@@ -28,6 +28,12 @@ export function PersonalDetailsForm({
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const [readingPhoto, setReadingPhoto] = useState(false);
+  const dirty =
+    !!photo ||
+    readingPhoto ||
+    details.displayName !== initial.displayName ||
+    details.email !== initial.email ||
+    details.phone !== initial.phone;
   const selection = useRef(0);
   const saving = useRef(false);
   const upload = useRef<HTMLInputElement>(null);
@@ -117,6 +123,11 @@ export function PersonalDetailsForm({
         photo,
       );
       setPhoto(null);
+      setDetails({
+        displayName: details.displayName.trim(),
+        email: details.email.trim(),
+        phone: details.phone.trim(),
+      });
       setSaved(true);
     } catch (reason) {
       setError(
@@ -139,8 +150,8 @@ export function PersonalDetailsForm({
       <form onSubmit={(event) => void submit(event)} className="mt-5 space-y-5">
         <fieldset disabled={pending} className="space-y-5">
           <legend className="sr-only">ویرایش اطلاعات شخصی</legend>
-          <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-border bg-muted/30 p-4">
-            <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-primary">
+          <div className="flex flex-wrap items-center gap-5 rounded-2xl bg-muted/50 p-4">
+            <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-primary">
               {preview || initialPhotoUrl ? (
                 // A local object URL is revoked when the selected preview changes.
                 // eslint-disable-next-line @next/next/no-img-element
@@ -198,7 +209,7 @@ export function PersonalDetailsForm({
               </div>
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2">
             <label
               className="space-y-2 text-sm font-bold"
               htmlFor="personal-name"
@@ -280,10 +291,10 @@ export function PersonalDetailsForm({
             اطلاعات شخصی ذخیره شد.
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap justify-start gap-3 border-t border-border pt-5">
           <Button
             type="submit"
-            disabled={!onSave || pending || readingPhoto}
+            disabled={!onSave || pending || readingPhoto || !dirty}
             className="min-w-40 justify-center text-center"
           >
             <Save aria-hidden="true" className="size-4" />
@@ -292,7 +303,7 @@ export function PersonalDetailsForm({
           <Button
             type="button"
             variant="outline"
-            disabled={pending}
+            disabled={pending || !dirty}
             className="justify-center text-center"
             onClick={() => {
               clearPhoto();
@@ -300,7 +311,7 @@ export function PersonalDetailsForm({
               setError('');
             }}
           >
-            بازنشانی فرم
+            لغو تغییرات
           </Button>
         </div>
       </form>

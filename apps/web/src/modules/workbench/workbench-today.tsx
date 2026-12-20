@@ -21,7 +21,8 @@ import {
 } from '@/components/ui/date-picker.utils';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 import { calendarDays, calendarToday, tehranDay } from './calendar-model';
-import { workbenchRequestStatusLabel } from './workbench-request-status';
+import { useRequestPeople } from './request-people';
+import { RequestStatus } from './request-progress';
 import { type WorkbenchHome, type WorkbenchTab } from './model';
 import ui from './workbench.module.css';
 
@@ -69,6 +70,7 @@ function InboxPreview({
   onSelect: () => void;
 }) {
   const [rows, setRows] = useState<WorkbenchRequestItemV1[]>();
+  const personLabel = useRequestPeople(rows);
   const [error, setError] = useState(false);
   const [incoming, setIncoming] = useState(false);
   useEffect(() => {
@@ -106,43 +108,53 @@ function InboxPreview({
           <ChevronLeft aria-hidden="true" className={ui.arrow} />
         </button>
       </div>
-      <div
-        className={`${ui.switcher} ${ui.requestFilters}`}
-        role="group"
-        aria-label="فیلتر درخواست‌ها"
-      >
-        <button
-          type="button"
-          aria-pressed={!incoming}
-          onClick={() => setIncoming(false)}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          className={`${ui.switcher} ${ui.requestFilters}`}
+          role="group"
+          aria-label="فیلتر درخواست‌ها"
         >
-          <span className={ui.requestLabel}>درخواست‌های من</span>
-          <span className={ui.requestCount}>
-            {rows
-              ? rows
-                  .filter(
-                    (r) => r.direction === 'outgoing' || r.direction === 'self',
-                  )
-                  .length.toLocaleString('fa-IR')
-              : '—'}
-          </span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={incoming}
-          onClick={() => setIncoming(true)}
-        >
-          <span className={ui.requestLabel}>درخواست‌های ارجاع‌شده به من</span>
-          <span className={ui.requestCount}>
-            {rows
-              ? rows
-                  .filter(
-                    (r) => r.direction === 'incoming' || r.direction === 'self',
-                  )
-                  .length.toLocaleString('fa-IR')
-              : '—'}
-          </span>
-        </button>
+          <button
+            type="button"
+            aria-pressed={!incoming}
+            onClick={() => setIncoming(false)}
+          >
+            <span className={ui.requestLabel}>درخواست‌های من</span>
+            <span className={ui.requestCount}>
+              {rows
+                ? rows
+                    .filter(
+                      (r) =>
+                        r.direction === 'outgoing' || r.direction === 'self',
+                    )
+                    .length.toLocaleString('fa-IR')
+                : '—'}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={incoming}
+            onClick={() => setIncoming(true)}
+          >
+            <span className={ui.requestLabel}>درخواست‌های ارجاع‌شده به من</span>
+            <span className={ui.requestCount}>
+              {rows
+                ? rows
+                    .filter(
+                      (r) =>
+                        r.direction === 'incoming' || r.direction === 'self',
+                    )
+                    .length.toLocaleString('fa-IR')
+                : '—'}
+            </span>
+          </button>
+        </div>
+        {(error || !list || list.length > 0) && (
+          <Button variant="outline" size="sm" onClick={onNewRequest}>
+            <Plus className="size-4" aria-hidden="true" />
+            درخواست جدید
+          </Button>
+        )}
       </div>
       {error ? (
         <Alert tone="error" title="درخواست‌های من دریافت نشدند" />
@@ -155,20 +167,19 @@ function InboxPreview({
               <Link
                 href={`/workbench?tab=requests&request=${encodeURIComponent(row.id)}`}
               >
+                <span className={ui.requestIcon}>
+                  <ClipboardList aria-hidden="true" />
+                </span>
                 <span className={ui.rowText}>
                   <strong>{row.subject}</strong>
                   <small>
+                    {incoming ? 'فرستنده' : 'گیرنده'} ·{' '}
                     {incoming
-                      ? row.senderName
-                      : row.recipientName ||
-                        row.destinationUnit ||
-                        'برای خودم'}{' '}
-                    · <bdi>{row.trackingNumber}</bdi>
+                      ? personLabel(row, 'sender')
+                      : personLabel(row, 'recipient')}
                   </small>
                 </span>
-                <span className={ui.status}>
-                  {workbenchRequestStatusLabel(row.status)}
-                </span>
+                <RequestStatus row={row} compact />
                 <ChevronLeft className={ui.arrow} aria-hidden="true" />
               </Link>
             </li>
@@ -240,7 +251,7 @@ function Agenda({
           <ChevronLeft className={ui.arrow} aria-hidden="true" />
         </button>
       </div>
-      <div className={ui.week} dir="ltr">
+      <div className={ui.week} dir="rtl">
         {calendarDays(today, 'week').map((day, i) => {
           const iso = toIsoDate(day);
           return (

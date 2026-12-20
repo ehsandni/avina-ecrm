@@ -490,7 +490,7 @@ export function HrInbox({
               <p className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 {workbenchRequestStatusLabel(review.status)}
               </p>
-              {!['APPROVED', 'REJECTED'].includes(review.status) &&
+              {!['APPROVED', 'REJECTED', 'EXPIRED'].includes(review.status) &&
               store.data!.capabilities.approve &&
               store.data!.capabilities.write ? (
                 <>
