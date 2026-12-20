@@ -61,9 +61,7 @@ function fixture(
     masterPaymentMethod: {
       findFirst: vi.fn().mockResolvedValue({ id: 'method' }),
     },
-    $queryRaw: vi
-      .fn()
-      .mockResolvedValue([{ at: new Date('2026-10-18T00:00:00Z') }]),
+    $queryRaw: vi.fn().mockResolvedValue([{ eligible: true }]),
     financeAccountingEvent: financialEventStore(),
     financeProcurementInvoiceRevision: {
       findFirst: vi.fn().mockResolvedValue({

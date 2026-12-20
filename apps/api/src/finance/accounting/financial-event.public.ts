@@ -36,13 +36,13 @@ export async function isNewAccountingSource(
   createdAt: Date | undefined,
 ) {
   if (!createdAt) return false;
-  const [activation] = await tx.$queryRaw<{ at: Date }[]>`
-    SELECT finished_at AS at FROM _prisma_migrations
+  const [activation] = await tx.$queryRaw<{ eligible: boolean | null }[]>`
+    SELECT ${createdAt.toISOString()}::timestamptz >= finished_at AS eligible FROM _prisma_migrations
     WHERE migration_name='20261018120000_financial_accounting_events' AND rolled_back_at IS NULL
     ORDER BY finished_at DESC LIMIT 1`;
-  if (!activation?.at)
+  if (activation?.eligible == null)
     throw new ConflictException('زمان شروع اتصال حسابداری ثبت نشده است.');
-  return createdAt >= activation.at;
+  return activation.eligible;
 }
 
 export async function recordFinancialEvent(

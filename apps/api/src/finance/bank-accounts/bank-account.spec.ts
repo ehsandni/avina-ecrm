@@ -1,3 +1,4 @@
+import { FinanceFiscalStorage } from '../fiscal-context/finance-fiscal-storage';
 import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { denyPermission, type AuthenticatedActor } from '@nora/contracts';
@@ -93,6 +94,39 @@ describe('company bank account owner commands', () => {
     tx: Record<string, unknown>,
     service: BankAccountService;
   let audit: ReturnType<typeof vi.fn>;
+  it('only offers unassigned operational accounts to a manager in the selected book and an authorized branch', async () => {
+    const operational = randomUUID(),
+      bookId = randomUUID();
+    const scoped = { ...actor, branchIds: [branchId, operational] };
+    const accounts = tx.financeSettlementAccount as {
+      findMany: ReturnType<typeof vi.fn>;
+    };
+    const view = new FinanceFiscalStorage();
+    await view.run(
+      { bookId, actorId: actor.userId, isAggregate: false } as never,
+      () => service.list(bankId, '1', scoped, branchId, bookId),
+    );
+    expect(accounts.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          branchId: { in: scoped.branchIds },
+          isExternal: false,
+          OR: [
+            { treasuryBookId: bookId },
+            {
+              treasuryBookId: null,
+              OR: [{ branchId }, { branch: { accountingBooks: { none: {} } } }],
+            },
+          ],
+        }),
+      }),
+    );
+    await expect(
+      view.run({ bookId: randomUUID() } as never, () =>
+        service.list(bankId, '1', scoped, branchId, bookId),
+      ),
+    ).rejects.toThrow();
+  });
   const input = () => ({
     requestId: randomUUID(),
     branchId,
@@ -154,6 +188,9 @@ describe('company bank account owner commands', () => {
       }),
     };
     tx = {
+      accountingBook: {
+        findFirst: vi.fn().mockResolvedValue({ id: randomUUID() }),
+      },
       financeSettlementAccount: accounts,
       financeBankAccountAudit: { create: audit },
       $queryRaw: vi.fn(),

@@ -280,7 +280,7 @@ function BankAccountFields({
     queryKey: [
       'accounting',
       'bank-title-signers',
-      ledger.branchId,
+      current?.branchId ?? ledger.branchId,
       signerSearch,
     ],
     enabled: !!signerSearch.trim(),
@@ -290,7 +290,7 @@ function BankAccountFields({
         kind: 'person',
         status: 'active',
         role: 'all',
-        branchId: ledger.branchId,
+        branchId: current?.branchId ?? ledger.branchId,
         sortBy: 'displayName',
         sortDirection: 'asc',
         page: 1,
@@ -361,7 +361,7 @@ function BankAccountFields({
     const { type, ...values } = draft;
     const payload = {
       ...values,
-      branchId: ledger.branchId,
+      branchId: current?.branchId ?? ledger.branchId,
       treasury: {
         treasuryBookId: ledger.id,
         bankBranchId: branchId,
@@ -843,7 +843,10 @@ function BankAccountFields({
                       onClick={() => onPickExisting(row)}
                       className="me-2"
                     >
-                      {row.title} {row.accountNumber}
+                      {row.title} {row.accountNumber}{' '}
+                      {row.branchId !== ledger.branchId && !row.treasury
+                        ? ' · بدون دفتر، شعبه عملیاتی'
+                        : ''}
                     </Button>
                   ))}
                   {existingPage > 1 && (
