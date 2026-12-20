@@ -229,12 +229,7 @@ describe('finance workspace component contract', () => {
     expect(deliveryPanelSource).toContain('FULL_SETTLEMENT');
     expect(deliveryPanelSource).toContain('MANAGER_EXCEPTION');
     expect(deliveryPanelSource).toContain('بخشی یا همهٔ شماره');
-    expect(deliveryPanelSource).toContain(
-      'financeInboxApi.decideCustomerDocumentDelivery(',
-    );
-    expect(deliveryPanelSource).toContain(
-      'expectedVersion: selected.delivery.version',
-    );
+    expect(deliveryPanelSource).toContain('canApproveReservationDelivery');
     expect(deliveryPanelSource).toContain('صدور مجوز تحویل مدارک');
     expect(deliveryPanelSource).not.toContain(
       'وضعیت پرداخت هر خدمت این قرارداد',

@@ -914,9 +914,11 @@ export function toMasterDataRecord(
   if (resource === 'hotels') {
     const hotelCountry = city?.country as Record<string, unknown> | undefined;
     const hotelRegion = city?.region as Record<string, unknown> | undefined;
-    const relatedMeals =
-      mealServiceLinks?.map(({ mealService: value }) => value) ??
-      (mealService ? [mealService] : []);
+    const relatedMeals = mealServiceLinks?.length
+      ? mealServiceLinks.map(({ mealService: value }) => value)
+      : mealService
+        ? [mealService]
+        : [];
     const relatedRooms =
       roomTypeLinks?.map(({ roomType }) => roomType) ??
       (defaultRoomType ? [defaultRoomType] : []);

@@ -385,8 +385,8 @@ export class ReservationInsuranceService {
             applicant: { select: { displayName: true, branchId: true } },
           },
           orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-          take: 50,
-          skip: (q.page - 1) * 50,
+          take: 15,
+          skip: (q.page - 1) * 15,
         }),
         this.db.client.reservationInsurancePolicy.groupBy({
           by: ['currencyCode', 'status'],
@@ -425,7 +425,7 @@ export class ReservationInsuranceService {
       data,
       count,
       page: q.page,
-      pageSize: 50,
+      pageSize: 15,
       totals: totals.map((r) => ({
         status: r.status,
         currencyCode: r.currencyCode,

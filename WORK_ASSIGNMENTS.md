@@ -1,3 +1,7 @@
+## TICKET-HOTEL-UI-CLEANUP-1220 / PC-A
+
+Scope: remove the marked helper text and duplicate ticket heading, shorten selected-hotel delete and new rate package save labels, and update focused UI checks and inventories. User requests develop merge.
+
 ## CONTRACT-UI-PRICING-1220 / PC-A
 
 Scope: remove annotated explanatory UI in Finance delivery, Sales contract and package pricing; align published hotel sale selection and date defaults, and related Web tests and source inventory. User requests develop merge.
@@ -14799,8 +14803,10 @@ Reserve scoped Antalya Niayesh poster layout, adaptive row sizing/export, social
 
 Reserve Sales ticket price cards, flight summary, scoped display tests and translation. User selected design 3 and authorizes develop merge. No schema or dependency changes.
 
+## RESERVATION-POLISH-1220 / PC-A
+
+Reserve reservation responsibility/general details, insurance policy list, hotel meal reference resolution for contract and reservation outputs, scoped tests and generated inventories. Owner requests develop merge. No schema or dependency changes.
+
 ## USER-MANAGEMENT-DESIGN-1220 / PC-A
 
-Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes.
-
-CI compatibility follow-up: develop PR 2272 removed finance delivery explanatory copy while the existing component-contract test still asserted that literal. Reserve only the obsolete assertion; verify the independent customer document delivery API and version guard, preserving existing supplier-payment independence checks.
+Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes. The incoming develop revision includes the finance regression compatibility change.

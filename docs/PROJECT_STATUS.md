@@ -2,6 +2,10 @@
 
 The compact directory and tabbed editor separate profile details, branch access, manual permissions and account security. The selected user and existing save flows persist across tabs; mobile stacks the directory and editor. Verified the actual component with synthetic records at 390px, including tab visibility and preserved branch selection.
 
+## Ticket and hotel rate UI cleanup (PC-A, 2026-12-20)
+
+Removed marked ticket form helper text and duplicate heading. Selected-hotel removal retains a specific accessible label while displaying only the action. Removed the extra-bed coefficient helper and shortened new rate package submission to ثبت.
+
 ## Contract and pricing screen cleanup (PC-A, 2026-12-20)
 
 Removed the annotated explanatory blocks and the redundant guide details panel. Published single-hotel stays can retain their booked first night for overnight flights and are matched to the selected hotel; manual dates remain authoritative.
@@ -11925,3 +11929,7 @@ Added scoped, versioned cancellation and replacement issuance for contract and s
 ## Ticket-pricing compact cards (PC-A, 2026-12-20)
 
 Implemented selected compact layout with shared carrier/cabin heading, two flight rows, three fare inputs and currency on one row, and concise actions. Different return carrier/cabin details remain visible. Sales destination commissions and tier controls retain their existing handlers. No migration or dependency changes.
+
+## Reservation and insurance list polish (PC-A, 2026-12-20)
+
+Removed redundant responsibility timestamp placeholder and visible audit explanation while retaining the actual audited contact read. Insurance policy list displays the last policy-number segment, requests 15 records per page, and aligns compact actions. Hotel meal output uses the recorded primary master-data plan, preserves explicit contract meals and uses published package board where available. Non-package new contracts persist the referenced primary service. Scoped web (39) and API (59) tests and ESLint passed. No migration or dependency changes.

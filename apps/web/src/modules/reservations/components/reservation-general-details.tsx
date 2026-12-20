@@ -20,6 +20,8 @@ import { travelRequest } from './travel-workflow-form';
 import { useReservationFormReferences } from './reservation-form-sheet';
 import {
   reservationFormData,
+  reservationHotelMeal,
+  reservationPublishedMeal,
   type ReservationFormIntake,
   type ReservationFormReferences,
 } from '../model/reservation-form';
@@ -262,12 +264,6 @@ export function reservationGeneralDetailGroups(
               ? 'غیرفعال'
               : unavailable,
         ],
-        [
-          'ثبت مشاهده در Audit',
-          sensitiveContact
-            ? 'درخواست پشتیبانی'
-            : 'شماره کامل نیازمند مجوز اطلاعات حساس است',
-        ],
       ],
     },
     {
@@ -365,9 +361,14 @@ export function reservationGeneralDetailGroups(
           [
             'سرویس هتل',
             text(
-              stay.hotel.mealServiceId
-                ? references[stay.hotel.mealServiceId]?.name
-                : undefined,
+              reservationHotelMeal(
+                stay.hotel,
+                references,
+                reservationPublishedMeal(
+                  snapshot.serviceSelections,
+                  stay.ordinal,
+                ),
+              ),
             ),
           ],
           ['ورود هتل', date(stay.hotel.checkInDate, hotelCalendar)],
