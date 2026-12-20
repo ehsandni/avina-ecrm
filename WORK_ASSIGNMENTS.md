@@ -9,3 +9,7 @@ User requests safe performance improvements and develop merge. Reserve two addit
 ## FINANCE-INBOX-CLEANUP-1220 / PC-A
 
 Reserve presentation-only finance inbox, broker header, gateway settlement controls and focused tests. No schema or dependency changes.
+
+## USER-MANAGEMENT-DESIGN-1220 / PC-A
+
+Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes.

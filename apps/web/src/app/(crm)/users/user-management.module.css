@@ -348,3 +348,204 @@
     width: 100%;
   }
 }
+
+/* User directory and editor share a flat, compact workspace. */
+.pageHeader {
+  padding: 8px 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.layout {
+  grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
+  gap: 18px;
+}
+.userList {
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+}
+.listHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 8px;
+  font-size: 15px;
+  font-weight: 750;
+}
+.listHeading span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.userCard {
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--border);
+  border-radius: 8px;
+  background: transparent;
+}
+.selectedUser {
+  background: var(--secondary);
+  border-color: var(--border);
+  box-shadow: inset -3px 0 var(--primary);
+}
+.userButton {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 4px;
+  min-width: 0;
+}
+.userAvatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 800;
+}
+.userIdentity {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.userIdentity strong {
+  line-height: 1.6;
+}
+.statusActive,
+.statusInactive {
+  justify-self: start;
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.statusActive {
+  color: #16774e;
+  background: #e7f5eb;
+}
+.statusInactive {
+  color: var(--muted-foreground);
+  background: var(--secondary);
+}
+.userCaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.editor {
+  border-radius: 12px;
+  padding: 22px;
+}
+.editorTitle {
+  margin: 0;
+  font-size: 20px;
+  padding-bottom: 14px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.tabs button {
+  padding: 10px 2px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 650;
+  min-height: 44px;
+}
+.tabs .activeTab {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+.branches[hidden],
+.editor [hidden] {
+  display: none !important;
+}
+.branches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 9px;
+  border-radius: 10px;
+}
+.branches .check {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+}
+.branches .check:has(input:checked) {
+  background: var(--secondary);
+}
+.saveButton {
+  position: static;
+  justify-self: end;
+  width: auto;
+  min-width: 160px;
+  box-shadow: none;
+}
+.securityActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+@media (max-width: 1150px) {
+  .layout {
+    grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .workspace {
+    min-width: 0;
+    gap: 14px;
+  }
+  .pageHeader {
+    padding: 0;
+  }
+  .userList {
+    position: static;
+    max-height: 300px;
+    padding: 10px;
+  }
+  .editor {
+    padding: 15px;
+  }
+  .tabs {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .saveButton {
+    width: 100%;
+  }
+  .branches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px;
+  }
+  .branches .check {
+    overflow-wrap: anywhere;
+  }
+}
