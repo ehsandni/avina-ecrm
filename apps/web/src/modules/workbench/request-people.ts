@@ -50,7 +50,8 @@ export function useRequestPeople(
     const titles = [
       ...new Set(matches.map((user) => user.jobTitle).filter(Boolean)),
     ];
-    const title = identities.size === 1 && titles.length === 1 ? titles[0] : undefined;
+    const title =
+      identities.size === 1 && titles.length === 1 ? titles[0] : undefined;
     return title ? title + ' ' + name : name;
   };
 }

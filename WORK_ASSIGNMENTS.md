@@ -11,14 +11,17 @@ Reserve presentation-only finance inbox, broker header, gateway settlement contr
 Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes.
 
 ## WORKBENCH-INBOX-1220 / PC-C — LOCAL PREVIEW
+
 Workbench request surfaces, HR notice summaries, leave field and scoped tests. No migration or dependency changes.
 
 ## PC-C WORKBENCH-ACCOUNT-1220 — local preview
+
 Account tab, profile navigation, request toolbar and local demo review. No database or dependency changes.
 
 PC-C local review ready. Web scope only, 127 focused tests passed. No deployment.
 
 ## WORKBENCH-CALENDAR-1220 / PC-C — local preview
+
 Continue wb1220 workspace, calendar components, Today week direction, i18n labels and tests only. No dependency or migration changes.
 
 WORKBENCH-CALENDAR-1220 / PC-C — Local review ready. No migration or dependency lock.

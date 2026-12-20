@@ -33,6 +33,6 @@ describe('leave deadline', () => {
     expect(requestActionDeadline(otherRequest)).toBe(row.nextActionAt);
   });
   it('renders the server-reported terminal expiration state', () => {
-    expect(requestStage({...row,status:'EXPIRED'}).tone).toBe('stop');
+    expect(requestStage({ ...row, status: 'EXPIRED' }).tone).toBe('stop');
   });
 });

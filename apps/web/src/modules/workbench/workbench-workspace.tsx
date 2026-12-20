@@ -193,8 +193,7 @@ export function WorkbenchWorkspace() {
     setPendingRead(id);
     setActionError('');
     try {
-      if (id.startsWith('hr:'))
-        await readWorkbenchHrNotification(id.slice(3));
+      if (id.startsWith('hr:')) await readWorkbenchHrNotification(id.slice(3));
       else await markWorkbenchNotificationRead(id);
       await load();
     } catch (reason) {
@@ -225,9 +224,7 @@ export function WorkbenchWorkspace() {
             )}
           </span>
           <div className="min-w-0">
-            <h1>
-              {home ? home.user.displayName : 'در حال دریافت اطلاعات…'}
-            </h1>
+            <h1>{home ? home.user.displayName : 'در حال دریافت اطلاعات…'}</h1>
             {home && (
               <div className={ui.person}>
                 <span>
