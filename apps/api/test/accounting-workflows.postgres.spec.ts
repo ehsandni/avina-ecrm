@@ -155,7 +155,7 @@ describe.skipIf(!url)(
         code: '2026',
         title: 'Fiscal 2026',
       });
-      String(
+      const activePeriodId = String(
         (
           await command('save-period', {
             fiscalYearId: year.id,
@@ -164,6 +164,10 @@ describe.skipIf(!url)(
           })
         ).id,
       );
+      await db.accountingPeriod.update({
+        where: { id: activePeriodId },
+        data: { isDefault: true },
+      });
       typeId = String(
         (
           await command('save-configuration', {
@@ -472,6 +476,7 @@ describe.skipIf(!url)(
               ),
             },
             accountingConfiguration: db.accountingConfiguration,
+            accountingPeriod: db.accountingPeriod,
           },
         } as never,
         service,

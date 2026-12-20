@@ -194,6 +194,70 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
     storage.run({ ...scope, actorId: principal.userId }, () =>
       service.decide(id, action, principal),
     );
+  it('binds website events once to the issuer default within Tehran year boundaries, even without posting rules', async () => {
+    const sale = await create(),
+      foreign = await create(other);
+    await expect(
+      db.$transaction(async (tx) => {
+        const capture = async (
+          instant: string,
+          recordId = randomUUID(),
+          requestId = sale.id,
+        ) => {
+          const id = await recordFinancialEvent(tx, {
+            source: 'SALES',
+            kind: 'SALES_CONTRACT_CONFIRMED',
+            recordId,
+            requestId,
+            occurredAt: new Date(instant),
+            currency: 'IRR',
+            amount: '123',
+            branchId: branch,
+            actorId: user,
+          });
+          return tx.financeAccountingEvent.findUniqueOrThrow({ where: { id } });
+        };
+        const where = { id: scope.period!.id };
+        const first = '2026-03-20T20:30:00Z',
+          record = randomUUID();
+        const saved = await capture(first, record);
+        expect(saved).toMatchObject({
+          fiscalPeriodId: where.id,
+          lastError: null,
+        });
+        expect((await capture('2027-03-20T20:29:59.999Z')).fiscalPeriodId).toBe(
+          where.id,
+        );
+        for (const date of ['2026-03-20T20:29:59.999Z', '2027-03-20T20:30:00Z'])
+          expect(await capture(date)).toMatchObject({
+            fiscalPeriodId: null,
+            lastError: expect.stringContaining('بازه'),
+          });
+        expect(await capture(first, randomUUID(), foreign.id)).toMatchObject({
+          fiscalPeriodId: null,
+          lastError: expect.stringContaining('دفتر'),
+        });
+        await tx.accountingPeriod.update({ where, data: { isDefault: false } });
+        expect(await capture(first, record)).toMatchObject({
+          id: saved.id,
+          fiscalPeriodId: where.id,
+        });
+        expect(await capture(first)).toMatchObject({
+          fiscalPeriodId: null,
+          lastError: expect.stringContaining('پیش‌فرض'),
+        });
+        await tx.accountingPeriod.update({
+          where,
+          data: { isDefault: true, status: 'CLOSED' },
+        });
+        expect(await capture(first)).toMatchObject({
+          fiscalPeriodId: null,
+          lastError: expect.stringContaining('بسته'),
+        });
+        throw new Error('rollback website events');
+      }),
+    ).rejects.toThrow('rollback website events');
+  });
   it('reviews an unpaid sale once, protects its source and reopens changed prices', async () => {
     const sale = await create(),
       foreign = await create(other);
@@ -403,6 +467,25 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         displayNames: async () => [],
       } as never,
     );
+    await expect(
+      db.$transaction(async (tx) => {
+        const id = await recordFinancialEvent(tx, {
+          kind: 'TICKET_PAYABLE',
+          source: 'TICKET',
+          recordId: cost.id,
+          requestId: request.id,
+          branchId: shared.id,
+          actorId: user,
+          occurredAt: new Date('2026-07-01'),
+          amount: '1250000',
+          currency: 'IRR',
+        });
+        expect(
+          await tx.financeAccountingEvent.findUniqueOrThrow({ where: { id } }),
+        ).toMatchObject({ fiscalPeriodId: scope.period!.id });
+        throw new Error('rollback synthetic purchase');
+      }),
+    ).rejects.toThrow('rollback synthetic purchase');
     const getEvents = () =>
       ledger.financialEvents(bookId, maker, {
         inboxSource: 'TICKET',
@@ -446,6 +529,11 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       ).items,
     ).toHaveLength(0);
     const eventId = events.items[0]!.id;
+    expect(
+      await db.financeAccountingEvent.findUniqueOrThrow({
+        where: { id: eventId },
+      }),
+    ).toMatchObject({ fiscalPeriodId: scope.period!.id });
     expect((await prepare()).id).toBe(eventId);
     const run = async (
       action: string,
@@ -491,13 +579,17 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       nature: 'CREDIT',
       parentId: general.id,
     });
-    const post = () =>
+    const post = (periodId?: string) =>
       run('financial-event-journal', {
+        ...(periodId ? { periodId } : {}),
         eventId,
         typeId: type.id,
         debitAccountId: debit.id,
         creditAccountId: credit.id,
       });
+    await expect(post(randomUUID())).rejects.toThrow(
+      'رویداد مالی به سال یا دفتر دیگری اختصاص دارد',
+    );
     let journal = await post();
     expect(journal.status).toBe('DRAFT');
     expect((await post()).id).toBe(journal.id);
@@ -932,6 +1024,11 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       },
     });
     const event = await captureOnline();
+    expect(
+      await db.financeAccountingEvent.findUniqueOrThrow({
+        where: { id: event },
+      }),
+    ).toMatchObject({ fiscalPeriodId: scope.period!.id });
     expect(
       await db.accountingPostingEffect.findUnique({
         where: { eventId: event },
