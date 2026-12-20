@@ -1288,7 +1288,6 @@ export function TicketForm({
             references={references}
             onReference={onReference}
             onChange={setAdditionalCabins}
-            roundTrip={definitionMode === 'round-trip'}
             disabled={readOnly || saving}
           />
         ) : null}

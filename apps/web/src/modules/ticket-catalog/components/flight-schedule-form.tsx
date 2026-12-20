@@ -775,11 +775,6 @@ export function FlightScheduleForm({
               );
             })}
           </div>
-          <p className={styles.help}>
-            {mode === 'round-trip'
-              ? 'عدد زیر هر روز یعنی برگشت چند روز بعد از رفت؛ برگشت‌ها خودکار ساخته می‌شوند.'
-              : 'تمام روزهای تیک‌خورده در بازهٔ انتخاب‌شده به بلیت مستقل تبدیل می‌شوند.'}
-          </p>
           <div className={styles.tableScroll}>
             <table className={styles.table}>
               <thead>
@@ -944,11 +939,6 @@ export function FlightScheduleForm({
               </tbody>
             </table>
           </div>
-          <p className={styles.help}>
-            ساعت رفت و برگشت به وقت تهران است. Min و Max فاصلهٔ روزهای مجاز
-            برگشت در فروش هستند. Min و Max پیش‌فرض برای هر رفت، برابر فاصلهٔ
-            برگشت است و می‌توانید آن را تغییر دهید.
-          </p>
           <div className={styles.options}>
             <FormField
               label="ظرفیت کلاس انتخاب‌شده در هر پرواز"
@@ -1020,7 +1010,6 @@ export function FlightScheduleForm({
             references={references}
             onReference={onReference}
             onChange={setAdditionalCabins}
-            roundTrip={mode === 'round-trip'}
             disabled={saving}
           />
           {previewError ? <Alert tone="error" title={previewError} /> : null}
