@@ -29,7 +29,7 @@ describe('leave deadline', () => {
     expect(requestActionDeadline(row)).toBe('2026-12-21T20:29:59.999Z');
   });
   it('keeps the normal action date for non-leave requests', () => {
-    const { leave: _, ...otherRequest } = row;
+    const otherRequest = { ...row, leave: undefined };
     expect(requestActionDeadline(otherRequest)).toBe(row.nextActionAt);
   });
   it('renders the server-reported terminal expiration state', () => {
