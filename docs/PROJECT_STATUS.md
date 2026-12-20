@@ -1,3 +1,7 @@
+## Ticket and hotel rate UI cleanup (PC-A, 2026-12-20)
+
+Removed marked ticket form helper text and duplicate heading. Selected-hotel removal retains a specific accessible label while displaying only the action. Removed the extra-bed coefficient helper and shortened new rate package submission to ثبت.
+
 ## Contract and pricing screen cleanup (PC-A, 2026-12-20)
 
 Removed the annotated explanatory blocks and the redundant guide details panel. Published single-hotel stays can retain their booked first night for overnight flights and are matched to the selected hotel; manual dates remain authoritative.

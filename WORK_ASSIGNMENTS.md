@@ -1,3 +1,7 @@
+## TICKET-HOTEL-UI-CLEANUP-1220 / PC-A
+
+Scope: remove the marked helper text and duplicate ticket heading, shorten selected-hotel delete and new rate package save labels, and update focused UI checks and inventories. User requests develop merge.
+
 ## CONTRACT-UI-PRICING-1220 / PC-A
 
 Scope: remove annotated explanatory UI in Finance delivery, Sales contract and package pricing; align published hotel sale selection and date defaults, and related Web tests and source inventory. User requests develop merge.

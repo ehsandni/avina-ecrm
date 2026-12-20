@@ -52,8 +52,8 @@ describe('Rendered ticket UI', () => {
     expect(html).toContain('تعریف بلیط جدید');
     expect(html).not.toContain('افزودن نمونه‌ها');
     expect(html).not.toContain('هواپیما • قطار • اتوبوس');
-    expect(html).toContain('تعریف بلیط قابل فروش');
-    expect(html).toContain('مسیر، برنامه حرکت و ظرفیت');
+    expect(html).not.toContain('تعریف بلیط قابل فروش');
+    expect(html).not.toContain('مسیر، برنامه حرکت و ظرفیت');
     expect(html).not.toContain('بلیط‌های صادرشده مسافران');
     expect(html).not.toContain('گزارش صدور، PNR و قرارداد');
     expect(html).not.toContain('شروع پیش‌نمایش');
