@@ -1,6 +1,9 @@
 ## PC-A / Flight publication and fare visibility
 
 Ticket publication rereads the commission trigger result, preserves version checks and shows per-route adult prices. Scope includes website ticket filters, scoped action feedback, translations and tests. No migration.
+## Hotel rate names and double occupancy (PC-A, 2026-12-27)
+
+Saved manual per-person doubles display the effective two-person purchase factor. Rate details, rate search and tour pricing use current English or local hotel names by ID. Combined package previews refresh stay labels when current rates are available. No database or price changes.
 
 ## Avina live notification follow-up (PC-C, 2026-12-26)
 

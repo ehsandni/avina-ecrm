@@ -2249,7 +2249,26 @@ export class PackageTourPricingService {
           },
         },
       });
-    return rows.map((row) => this.toPublication(row));
+    // Resolve names for the package designer without rewriting published prices or contracts.
+    const names = new Map(
+      grid.purchaseBatches.flatMap((batch) =>
+        batch.rows.map((rate) => [rate.hotelId, rate.hotelName] as const),
+      ),
+    );
+    return rows.map((row) => {
+      const publication = this.toPublication(row);
+      if (!publication.hotelCombinations?.length) return publication;
+      return {
+        ...publication,
+        hotelCombinations: publication.hotelCombinations.map((quote) => ({
+          ...quote,
+          stays: quote.stays.map((stay) => ({
+            ...stay,
+            hotelName: names.get(stay.hotelId) || stay.hotelName,
+          })),
+        })),
+      };
+    });
   }
 
   private toDraft(

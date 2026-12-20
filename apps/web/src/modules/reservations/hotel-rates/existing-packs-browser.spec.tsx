@@ -92,6 +92,33 @@ it('requires an explicit preview click instead of reading immediately on file se
   expect(html).not.toContain('پیش‌نمایش ردیف');
 });
 
+it('shows the effective room multiplier without doubling the saved purchase again', () => {
+  const pack = structuredClone(savedPack());
+  const rate = pack.rows[0]!.roomRates[0]!.occupancyRates![0]!;
+  Object.assign(rate, {
+    composition: 'DBL',
+    childAges: [],
+    amount: '184.00',
+    manualPricing: {
+      baseAmount: '92',
+      coefficient: '1',
+      perPersonDouble: true,
+      adjustment: { kind: 'PERCENT', value: '0' },
+    },
+  });
+  const html = renderToStaticMarkup(
+    <SavedPackHotelPrices
+      pack={pack}
+      search="رویال"
+      disabled={false}
+      onChange={vi.fn()}
+    />,
+  );
+  expect(html).toContain('<td>2</td>');
+  expect(html).toContain('184.00');
+  expect(rate.manualPricing?.coefficient).toBe('1');
+});
+
 it('shows saved manual purchase without sale controls without permitting inconsistent direct amount edits', () => {
   const pack = structuredClone(savedPack());
   const rate = pack.rows[0]!.roomRates[0]!.occupancyRates![0]!;

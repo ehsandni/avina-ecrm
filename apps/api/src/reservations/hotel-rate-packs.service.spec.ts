@@ -31,6 +31,52 @@ const actor = (branchId: string) =>
     userId: randomUUID(),
   }) as unknown as AuthenticatedActor;
 
+it('resolves renamed hotels by id for existing rate packs', async () => {
+  const data = input();
+  const row = {
+    ...data.rows[0]!,
+    hotelName: 'Old',
+    brokerName: 'Broker',
+    roomRates: [],
+  };
+  const findFirst = vi.fn().mockResolvedValue({
+    ...data,
+    city: { name: 'City' },
+    currentVersion: 1,
+    versions: [
+      {
+        ...data,
+        version: 1,
+        checkIn: new Date(data.checkIn),
+        checkOut: new Date(data.checkOut),
+        rows: [
+          { ...row, hotel: { name: 'New', englishName: ' Updated Hotel ' } },
+          {
+            ...row,
+            hotelId: randomUUID(),
+            hotel: { name: 'Local', englishName: '' },
+          },
+        ],
+      },
+    ],
+  });
+  const service = new HotelRatePacksService(
+    {
+      client: { reservationHotelRatePack: { findFirst } },
+    } as unknown as DatabaseService,
+    {} as MasterTravelDirectory,
+  );
+  const result = await service.detail(randomUUID(), actor(data.branchId));
+  expect(result.rows.map((r) => r.hotelName)).toEqual([
+    'Updated Hotel',
+    'Local',
+  ]);
+  expect(
+    findFirst.mock.calls[0]![0].include.versions.include.rows.include.hotel
+      .select,
+  ).toMatchObject({ name: true, englishName: true });
+});
+
 describe('versioned Reservations hotel rate packs', () => {
   it('rejects a hotel stay outside its selected departure before writing rates', async () => {
     const data = { ...input(), tourDepartureId: randomUUID() };
