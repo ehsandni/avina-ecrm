@@ -197,6 +197,10 @@ describe.skipIf(!url)(
           })
         ).id,
       );
+      await db.accountingPeriod.update({
+        where: { id: testPeriodId },
+        data: { isDefault: true },
+      });
       typeId = String(
         (
           await command('save-configuration', {
@@ -1443,6 +1447,7 @@ describe.skipIf(!url)(
             ),
           },
           accountingConfiguration: db.accountingConfiguration,
+          accountingPeriod: db.accountingPeriod,
         },
       };
       const dispatcher = new FinancialEventDispatcher(
@@ -2291,7 +2296,8 @@ describe.skipIf(!url)(
         endDate: year + '-12-31',
       });
       const selected = {
-        ...(await db.accountingPeriod.findUniqueOrThrow({
+        ...(await db.accountingPeriod.update({
+          data: { isDefault: true },
           where: { id: String(period.id) },
         })),
         status: 'OPEN' as const,
@@ -2461,6 +2467,11 @@ describe.skipIf(!url)(
         expect(await sales.applyFinanceConfirmation(ack)).toBe('confirmed');
         expect(await sales.applyFinanceConfirmation(ack)).toBe('replayed');
       }
+      expect(
+        await db.financeAccountingEvent.count({
+          where: { branchId: branch.id, fiscalPeriodId: selected.id },
+        }),
+      ).toBe(38);
       const verified = await db.financeAccountingEvent.findFirstOrThrow({
         where: { branchId: branch.id, kind: receipt },
       });
@@ -2642,6 +2653,10 @@ describe.skipIf(!url)(
           fiscalYearId: year.id,
           startDate: yearCode + '-01-01',
           endDate: yearCode + '-12-31',
+        });
+        await db.accountingPeriod.update({
+          where: { id: String(period.id) },
+          data: { isDefault: true },
         });
         const type = await call('save-configuration', {
           kind: 'voucher-types',

@@ -1,3 +1,7 @@
+## PURCHASE-DEFAULT-PERIOD-1220 / PC-D
+
+Completed Finance and Accounting event routing, daily approval and journal year checks. Verified 72 PostgreSQL integration tests, 35 finance unit tests, 3 localization checks, lint, formatting, types, API build and inventory checks. No schema or dependency changes. Reservation released.
+
 ## B2B-SEARCH-SCOPE-1220 / PC-D
 
 Reserve the master repository selection filter and test to keep shared agency code lookups scoped to full organization access. No shared contracts or database changes.

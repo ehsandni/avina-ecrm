@@ -1,4 +1,8 @@
-import { requireSourceBook } from './event-book';
+import {
+  companyKinds,
+  requireSourceBook,
+  sourceFiscalPeriod,
+} from './event-book';
 import { captureEventPosting } from './daily-posting-source';
 import { isReceiptAllocation } from './receipt-funds.public';
 import { financialDate } from './accounting.financial-events';
@@ -157,11 +161,18 @@ export async function recordFinancialEvent(
   const fingerprint = createHash('sha256')
     .update(JSON.stringify(Object.fromEntries(Object.entries(body).sort())))
     .digest('hex');
+  // The financial year is routing metadata. Replays must retain the original
+  // period and fingerprint, even after the company changes its default.
+  const routing = scope
+    ? { fiscalPeriodId: scope.period!.id }
+    : companyKinds.includes(input.kind)
+      ? await sourceFiscalPeriod(tx, input)
+      : {};
   const inserted = await tx.financeAccountingEvent.createMany({
     data: [
       {
         ...body,
-        ...(scope ? { fiscalPeriodId: scope.period!.id } : {}),
+        ...routing,
         sourceKey,
         fingerprint,
       },

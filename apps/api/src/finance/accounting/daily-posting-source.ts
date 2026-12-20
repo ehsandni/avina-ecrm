@@ -154,8 +154,8 @@ export async function captureEventPosting(
   verifiedGateway = false,
 ) {
   const scope = currentFinanceFiscalRequest();
-  let bookId = scope?.bookId,
-    periodId = event.fiscalPeriodId;
+  let bookId = scope?.bookId;
+  const periodId = event.fiscalPeriodId;
   const receipt =
     event.source === 'SALES' &&
     event.kind === 'CUSTOMER_RECEIPT' &&
@@ -182,49 +182,19 @@ export async function captureEventPosting(
   if (scope?.isAggregate)
     throw new ConflictException('دفتر مرکزی فقط برای مشاهده است.');
   if (routed && bookId) await requireSourceBook(tx, event.id, bookId);
-  if (
-    !scope &&
-    (event.kind === 'SALES_CONTRACT_CONFIRMED' ||
-      (verifiedGateway &&
-        receipt?.method === 'ONLINE_GATEWAY' &&
-        receipt.financeConfirmedAt &&
-        receipt.contract.legalEntityId &&
-        receipt.contract.legalEntity?.isActive))
-  ) {
-    const owner = await eventBook(tx, event.id);
-    if (!owner) return;
-    await tx.$queryRaw`SELECT id FROM accounting_books WHERE id=${owner}::uuid FOR SHARE`;
-    const books = await tx.accountingPostingPolicy.findMany({
-      where: {
-        enabled: true,
-        kinds: { has: event.kind },
-        bookId: owner,
-      },
-      take: 2,
-    });
-    if (books.length === 1) {
-      const selected = books[0]!;
-      const [stamp] = await tx.$queryRaw<
-        { day: string }[]
-      >`SELECT to_char(${event.occurredAt}::timestamptz AT TIME ZONE ${selected.timeZone},'YYYY-MM-DD') AS day`;
-      const periods = await tx.accountingPeriod.findMany({
-        where: {
-          bookId: selected.bookId,
-          status: 'OPEN',
-          fiscalYear: { active: true },
-          startDate: { lte: stamp!.day },
-          endDate: { gte: stamp!.day },
-        },
-        take: 2,
-      });
-      if (
-        periods.length === 1 &&
-        (!event.fiscalPeriodId || event.fiscalPeriodId === periods[0]!.id)
-      ) {
-        bookId = selected.bookId;
-        periodId = periods[0]!.id;
-      }
-    }
+  // The event already carries the issuer's default period, even without
+  // a posting policy. Never substitute a different open year by date.
+  if (!scope && routed) {
+    if (!periodId) return;
+    if (
+      verifiedGateway &&
+      event.kind === 'CUSTOMER_RECEIPT' &&
+      (!receipt?.contract.legalEntityId ||
+        !receipt.contract.legalEntity?.isActive)
+    )
+      return;
+    bookId = await eventBook(tx, event.id);
+    if (!bookId) return;
   }
   const sale = event.kind === 'SALES_CONTRACT_CONFIRMED';
   const reviewFirst =
@@ -391,8 +361,16 @@ export async function captureReviewedPosting(
       ...(input.saleDecisionId ? { requestId: recordId } : { recordId }),
     },
     orderBy: { createdAt: 'desc' },
-    select: { id: true, dailyReservation: true },
+    select: { id: true, dailyReservation: true, fiscalPeriodId: true },
   });
+  if (
+    old?.dailyReservation &&
+    old.fiscalPeriodId &&
+    old.fiscalPeriodId !== input.periodId
+  )
+    throw new ConflictException(
+      'رویداد مالی به سال یا دفتر دیگری اختصاص دارد.',
+    );
   if (
     old?.dailyReservation &&
     (old.dailyReservation.bookId !== input.bookId ||
