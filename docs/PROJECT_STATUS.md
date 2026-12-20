@@ -11909,3 +11909,30 @@ Sales passenger stage displays a non-blocking over-sixty notice; the contract pr
 ## Insurance cancellation and reissue / PC-A
 
 Added scoped, versioned cancellation and replacement issuance for contract and standalone policies. Real cancellation records require external insurer confirmation; sandbox cancellation is local only. Existing adapter issues sandbox replacements using fresh correlation and rejects retired provider receipts. Prior number, amount, reason and confirmation remain in revisions and old policy numbers remain searchable. Focused API/Web tests passed; the PostgreSQL gate covers the complete standalone lifecycle. No schema or dependency changes.
+
+## PC-C WORKBENCH-INBOX-1220 — local preview
+Workbench requests, feedback, leave and attendance layout. HR summaries use scoped records, hide employee names on sensitive notices and preserve specific titles. Unknown events keep their original title. No migration. 117 web and 2 HR tests passed.
+
+## Workbench account preview (PC-C, 2026-12-20)
+
+Account identity, branch list, profile settings and sign-in activity are grouped by task. The inbox shows one create action per panel. Local demo snapshots stay outside Git and are read only in development. No migrations.
+
+## Workbench calendar (PC-C, 2026-12-20)
+RTL Saturday-first overview and month/week, selected-day panel, agenda, status search and event form. Local preview only. 128 web tests passed, TypeScript and scoped lint clean. No database or API changes.
+
+PC-C Workbench tracking preview 1220: structured leave fields, current recipient in status, timeline based on recorded approvals only. No workflow changes.
+
+PC-C Inline account 1220: profile links redirect to Workbench Account. Personal editing, MFA status and company remain available. No changes to session recording.
+
+PC-C Leave details: grouped dates, full-width reason and role-based pending labels. Local only.
+
+PC-C Account actions aligned to RTL start.
+
+PC-C Request detail shows available HR directory job titles alongside participant names; local demo HR reviewer title supplied by the user.
+
+PC-C Shared participant display across workbench cards, detail and overview.
+
+## Workbench leave approval deadline (PC-C, 2026-12-20)
+Final approval before Tehran midnight starting the first leave date, with 23:59 shown in UI. Pending requests expire automatically and all review mutations reject expired requests. Periodic sweep persists expiration and corrects legacy deadlines. Actual PostgreSQL test suite passed. No database migration.
+
+PC-C Workbench leave detail and card show request validity deadline computed from leave start, with Tehran time label in details.

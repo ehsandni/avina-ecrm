@@ -128,10 +128,13 @@ export function CalendarEventDialog({
     >
       <DialogContent
         dir="rtl"
-        className="max-h-[90vh] max-w-2xl overflow-y-auto"
+        className="max-h-[90dvh] max-w-xl overflow-y-auto"
       >
-        <DialogTitle className="flex items-center gap-2 pe-10">
-          <CalendarPlus aria-hidden="true" className="size-5 text-primary" />
+        <DialogTitle className="flex items-center gap-3 pe-10 text-lg font-black">
+          <CalendarPlus
+            aria-hidden="true"
+            className="size-10 rounded-xl bg-primary/10 p-2.5 text-primary"
+          />
           {editingEvent ? 'ویرایش رویداد' : 'افزودن رویداد'}
         </DialogTitle>
         <DialogDescription>
@@ -140,10 +143,10 @@ export function CalendarEventDialog({
             : 'تاریخ، توضیحات و پیوست‌های رویداد را وارد کنید.'}
         </DialogDescription>
         <form
-          className="mt-5 space-y-5"
+          className="mt-4 space-y-4 border-t border-border pt-5"
           onSubmit={(event) => void submit(event)}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <label
               className="space-y-2 text-sm font-semibold"
               htmlFor="calendar-event-title"
@@ -196,7 +199,7 @@ export function CalendarEventDialog({
             <Textarea
               id="calendar-event-description"
               value={description}
-              rows={5}
+              rows={3}
               maxLength={2000}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="توضیحات، دستور جلسه یا نکات لازم را بنویسید…"
@@ -223,7 +226,7 @@ export function CalendarEventDialog({
               placeholder="https://example.com"
             />
           </label>
-          <section className="space-y-3 rounded-2xl border border-primary/15 bg-primary/5 p-4">
+          <section className="space-y-3 rounded-xl border border-dashed border-border bg-muted/30 p-4">
             <label
               className="flex items-center gap-2 text-sm font-semibold"
               htmlFor="calendar-event-attachment"
@@ -234,6 +237,7 @@ export function CalendarEventDialog({
             <Input
               id="calendar-event-attachment"
               type="file"
+              className="h-auto cursor-pointer bg-surface file:me-3 file:rounded-lg file:bg-primary/10 file:px-3 file:py-2 file:text-primary"
               accept="application/pdf,image/png,image/jpeg"
               onChange={(event) => {
                 const file = event.target.files?.[0] ?? null;
@@ -276,7 +280,7 @@ export function CalendarEventDialog({
             </p>
           </section>
           {error ? <Alert tone="error" title={error} /> : null}
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
             <Button
               type="button"
               variant="outline"

@@ -1,0 +1,77 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+  font-size: 0.925rem;
+}
+.panel {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  overflow: hidden;
+  box-shadow: 0 4px 16px #11336708;
+}
+.panel svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  color: var(--primary);
+}
+
+.heading {
+  font-size: 1.1rem;
+  font-weight: 800;
+  padding: 1.4rem;
+}
+.panel dl {
+  padding-inline: 1.4rem;
+}
+.panel dl div,
+.action {
+  border-top: 1px solid var(--border);
+  padding-block: 1.2rem;
+}
+.panel dl div,
+.panel dt,
+.action {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.panel dl div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.panel dt,
+.action small {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.panel dd,
+.action {
+  font-weight: 700;
+}
+.action {
+  width: 100%;
+  text-align: start;
+  padding-inline: 1.4rem;
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+.action:hover {
+  background: var(--muted);
+}
+.action small {
+  display: block;
+  margin-top: 0.4rem;
+}
+.action svg:last-child {
+  margin-inline-start: auto;
+}
+@container workbench (max-width:60rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -34,10 +34,53 @@ export function validateWorkbenchLeave(leave: WorkbenchLeaveInputV1) {
     throw new BadRequestException('ساعت شروع و پایان مرخصی معتبر نیست.');
 }
 
-export function workbenchReviewStatus(row: {
+export function leaveApprovalCutoff(from: string): Date {
+  return new Date(from + 'T00:00:00+03:30');
+}
+export function leaveApprovalDeadline(from: string): Date {
+  return new Date(leaveApprovalCutoff(from).getTime() - 1);
+}
+type LeaveReviewRow = {
   status: string;
   resolutionOutcome?: string | null;
-}) {
+  timeline?: readonly { type: string; summary: string }[];
+};
+export function requestLeaveStart(row: LeaveReviewRow): string | undefined {
+  const event = row.timeline?.find((item) => item.type === 'WORKBENCH_LEAVE');
+  if (!event) return undefined;
+  try {
+    const from = (JSON.parse(event.summary) as WorkbenchLeaveInputV1).from;
+    return /^\d{4}-\d{2}-\d{2}$/.test(from) &&
+      Number.isFinite(+leaveApprovalCutoff(from))
+      ? from
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+export function workbenchActionDeadline(
+  row: LeaveReviewRow & { nextActionAt: Date },
+): Date {
+  const from = requestLeaveStart(row);
+  return from ? leaveApprovalDeadline(from) : row.nextActionAt;
+}
+export function leaveApprovalExpired(
+  row: LeaveReviewRow,
+  now = new Date(),
+): boolean {
+  if (row.resolutionOutcome === 'WORKBENCH_HR:EXPIRED') return true;
+  if (
+    ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status) ||
+    ['WORKBENCH_HR:APPROVED', 'WORKBENCH_HR:REJECTED'].includes(
+      row.resolutionOutcome ?? '',
+    )
+  )
+    return false;
+  const from = requestLeaveStart(row);
+  return !!from && now >= leaveApprovalCutoff(from);
+}
+export function workbenchReviewStatus(row: LeaveReviewRow) {
+  if (leaveApprovalExpired(row)) return 'EXPIRED';
   const outcome = row.resolutionOutcome?.replace(/^WORKBENCH_HR:/, '');
   return row.resolutionOutcome?.startsWith('WORKBENCH_HR:') &&
     outcome &&

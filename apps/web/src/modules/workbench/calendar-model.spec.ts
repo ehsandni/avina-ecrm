@@ -113,3 +113,11 @@ describe('Workbench Persian calendar', () => {
     );
   });
 });
+
+it('orders each Persian calendar row from Saturday through Friday, including month boundaries', () => {
+  for (const view of ['month', 'week'] as const) {
+    const days = calendarDays(new Date(2026, 11, 20), view);
+    expect(days.length % 7).toBe(0);
+    days.forEach((date, index) => expect(date.getDay()).toBe((index + 6) % 7));
+  }
+});

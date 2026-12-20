@@ -13,7 +13,6 @@ import {
   LayoutDashboard,
   MessageSquare,
   RefreshCw,
-  Settings2,
   UserRound,
   Plus,
   SquarePen,
@@ -23,9 +22,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  Badge,
   Button,
-  Card,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -55,6 +52,7 @@ import { WorkbenchCalendar } from './workbench-calendar';
 import { WorkbenchPerformance } from './workbench-performance';
 import { WorkbenchDailyPackages } from './workbench-daily-packages';
 import { MessageComposer } from './message-composer';
+import { AccountPanel } from './workbench-account';
 import { PasswordChange } from './password-change';
 import { WorkbenchOwnRequests } from './workbench-own-requests';
 import { WorkbenchProcurementFollowUps } from './workbench-procurement-follow-ups';
@@ -69,7 +67,7 @@ import {
   HR_WORKBENCH_CHANGED,
   readWorkbenchHrNotification,
 } from './connections';
-import { pendingHrBellNotifications } from '@/modules/hr/hr-bell-notifications';
+import { hrBellNotifications } from '@/modules/hr/hr-bell-notifications';
 import { WorkbenchFeedback } from './workbench-feedback';
 import ui from './workbench.module.css';
 
@@ -195,7 +193,8 @@ export function WorkbenchWorkspace() {
     setPendingRead(id);
     setActionError('');
     try {
-      if (id.startsWith('hr:')) await readWorkbenchHrNotification(id.slice(3));
+      if (id.startsWith('hr:'))
+        await readWorkbenchHrNotification(id.slice(3));
       else await markWorkbenchNotificationRead(id);
       await load();
     } catch (reason) {
@@ -226,7 +225,9 @@ export function WorkbenchWorkspace() {
             )}
           </span>
           <div className="min-w-0">
-            <h1>{home ? home.user.displayName : 'در حال دریافت اطلاعات…'}</h1>
+            <h1>
+              {home ? home.user.displayName : 'در حال دریافت اطلاعات…'}
+            </h1>
             {home && (
               <div className={ui.person}>
                 <span>
@@ -339,14 +340,16 @@ export function WorkbenchWorkspace() {
                 className={ui.requestsHelp}
                 aria-label="ارتباط با منابع انسانی"
               >
-                <h2>ارتباط با منابع انسانی</h2>
+                <h2 className="flex items-center gap-2">
+                  <MessageSquareText className="size-5 text-primary" />
+                  ارتباط با منابع انسانی
+                </h2>
                 <p>
                   پیشنهادها و موضوعات محیط کار را مستقیم برای منابع انسانی ارسال
                   کنید.
                 </p>
                 <details className={ui.feedback} id="workbench-feedback">
                   <summary>
-                    <MessageSquareText aria-hidden="true" />
                     ارسال پیشنهاد به منابع انسانی
                     <ChevronDown aria-hidden="true" />
                   </summary>
@@ -386,66 +389,25 @@ export function WorkbenchWorkspace() {
               <WorkbenchPerformance />
             </TabsContent>
             <TabsContent value="account">
-              <div className={ui.account}>
-                <Card className={ui.panel}>
-                  <h2>
-                    <UserRound aria-hidden="true" />
-                    اطلاعات حساب من
-                  </h2>
-                  <dl>
-                    <div>
-                      <dt>نام و نام خانوادگی</dt>
-                      <dd>{home.user.displayName}</dd>
-                    </div>
-                    <div>
-                      <dt>نام کاربری</dt>
-                      <dd>
-                        <bdi>{home.user.username}</bdi>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>ایمیل</dt>
-                      <dd>
-                        <bdi>{home.user.email || 'ثبت نشده'}</bdi>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>شعب مجاز</dt>
-                      <dd>
-                        {home.user.branches.map((branch) => (
-                          <Badge key={branch.id}>{branch.name}</Badge>
-                        ))}
-                      </dd>
-                    </div>
-                  </dl>
-                </Card>
-                <Card className={ui.panel}>
-                  <h2>
-                    <Settings2 aria-hidden="true" />
-                    تنظیمات حساب
-                  </h2>
-                  <div className={ui.accountActions}>
-                    <Button asChild variant="outline">
-                      <Link href="/profile">
-                        <UserRound className="size-4" aria-hidden="true" />
-                        پروفایل من
-                      </Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <Link href="/profile?tab=preferences">
-                        <Settings2 className="size-4" aria-hidden="true" />
-                        تنظیمات شخصی
-                      </Link>
-                    </Button>
-                    <PasswordChange
-                      open={passwordOpen}
-                      onOpenChange={setPasswordOpen}
-                      userId={home.user.id}
-                      username={home.user.username}
-                    />
-                  </div>
-                </Card>
-              </div>
+              <AccountPanel
+                user={home.user}
+                onSaved={(displayName) =>
+                  setHome((prev) =>
+                    prev
+                      ? { ...prev, user: { ...prev.user, displayName } }
+                      : prev,
+                  )
+                }
+                photo={profilePhotoUrl}
+                password={
+                  <PasswordChange
+                    open={passwordOpen}
+                    onOpenChange={setPasswordOpen}
+                    userId={home.user.id}
+                    username={home.user.username}
+                  />
+                }
+              />
             </TabsContent>
           </Tabs>
         )
@@ -454,10 +416,12 @@ export function WorkbenchWorkspace() {
         <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
           <DialogContent
             dir="rtl"
-            className="max-w-3xl max-h-[85vh] overflow-y-auto"
+            className="max-w-2xl max-h-[85dvh] overflow-hidden flex flex-col gap-2"
           >
             <DialogTitle>همه اعلان‌های دریافتی</DialogTitle>
-            <DialogDescription>آخرین ۵۰ اعلان دریافتی سامانه</DialogDescription>
+            <DialogDescription>
+              اعلان‌های سامانه و منابع انسانی
+            </DialogDescription>
             {actionError && (
               <Alert
                 tone="error"
@@ -509,17 +473,19 @@ export function WorkbenchWorkspace() {
   );
 }
 
-function NotificationFeed({
+export function NotificationFeed({
   home,
   limit,
   pendingRead,
   onRead,
 }: {
-  home: WorkbenchHome;
+  home: Pick<WorkbenchHome, 'notifications' | 'hrNotifications'>;
   limit?: number;
   pendingRead: string | null;
   onRead: (id: string) => Promise<void>;
 }) {
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
   if (
     home.notifications.status !== 'ready' &&
     home.hrNotifications?.status !== 'ready'
@@ -537,7 +503,7 @@ function NotificationFeed({
     );
   const hrItems: NotificationItemV1[] =
     home.hrNotifications?.status === 'ready'
-      ? pendingHrBellNotifications(home.hrNotifications.data).map((n) => ({
+      ? hrBellNotifications(home.hrNotifications.data).map((n) => ({
           id: n.key,
           sourceModule: 'hr',
           eventType: 'hr.notification',
@@ -546,7 +512,7 @@ function NotificationFeed({
           entityType: 'hr',
           entityId: n.id,
           href: n.href,
-          isRead: false,
+          isRead: n.isRead,
           occurredAt: n.occurredAt,
           actor: null,
         }))
@@ -560,6 +526,15 @@ function NotificationFeed({
 
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
     .slice(0, limit);
+  const visible = items.filter(
+    (i) =>
+      (filter === 'all' ||
+        (filter === 'hr' ? i.sourceModule === 'hr' : !i.isRead)) &&
+      [i.title, i.message, i.actor?.displayName]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
   if (!items.length && home.notifications.status === 'error')
     return (
       <Alert
@@ -587,34 +562,67 @@ function NotificationFeed({
       </div>
     );
   return (
-    <ul className="divide-y divide-border">
-      {home.notifications.status === 'error' && (
-        <li>
-          <Alert
-            tone="error"
-            title="بخشی از اعلان‌ها دریافت نشد"
-            description={home.notifications.message}
-          />
-        </li>
-      )}
-      {home.hrNotifications?.status === 'error' && (
-        <li>
-          <Alert
-            tone="error"
-            title="بخشی از اعلان‌ها دریافت نشد"
-            description={home.hrNotifications.message}
-          />
-        </li>
-      )}
-      {items.map((item) => (
-        <NotificationRow
-          key={item.id}
-          item={item}
-          pendingRead={pendingRead}
-          onRead={onRead}
+    <>
+      <div className="flex flex-wrap gap-2 border-b pb-3 pt-2">
+        {[
+          ['all', 'همه'],
+          ['unread', 'خوانده‌نشده'],
+          ['hr', 'منابع انسانی'],
+        ].map(([key = 'all', label]) => (
+          <button
+            type="button"
+            key={key}
+            className={ui.noticeFilter}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+          >
+            {label}{' '}
+            {key === 'unread' &&
+              items.filter((i) => !i.isRead).length.toLocaleString('fa-IR')}
+          </button>
+        ))}
+        <input
+          aria-label="جست‌وجوی اعلان‌ها"
+          placeholder="جست‌وجوی اعلان‌ها"
+          className="min-w-0 flex-auto rounded-xl border bg-background px-3 py-2 text-sm"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
         />
-      ))}
-    </ul>
+      </div>
+      <ul className="min-h-0 overflow-y-auto space-y-2 py-2 pe-1">
+        {home.notifications.status === 'error' && (
+          <li>
+            <Alert
+              tone="error"
+              title="بخشی از اعلان‌ها دریافت نشد"
+              description={home.notifications.message}
+            />
+          </li>
+        )}
+        {home.hrNotifications?.status === 'error' && (
+          <li>
+            <Alert
+              tone="error"
+              title="بخشی از اعلان‌ها دریافت نشد"
+              description={home.hrNotifications.message}
+            />
+          </li>
+        )}
+        {!visible.length && (
+          <li className="p-8 text-center text-muted-foreground">
+            اعلانی پیدا نشد
+          </li>
+        )}
+        {visible.map((item) => (
+          <NotificationRow
+            key={item.id}
+            item={item}
+            pendingRead={pendingRead}
+            onRead={onRead}
+          />
+        ))}
+      </ul>
+    </>
   );
 }
 function NotificationRow({
@@ -628,20 +636,33 @@ function NotificationRow({
 }) {
   const href = safeWorkbenchHref(item.href);
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
+    <li className={ui.notice} data-unread={!item.isRead}>
       <div className="flex items-start gap-3">
         <span
           className={`mt-2 size-2 shrink-0 rounded-full ${item.isRead ? 'bg-muted' : 'bg-primary'}`}
           aria-label={item.isRead ? 'خوانده‌شده' : 'خوانده‌نشده'}
         />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-sm break-words">{item.title}</h3>
-          <p className="my-1 text-sm leading-6 text-muted-foreground break-words">
-            {item.message}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {workbenchDate(item.occurredAt)}
-          </p>
+          <div className="mb-1 flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+            <span>
+              {item.sourceModule === 'hr'
+                ? 'منابع انسانی'
+                : item.actor?.displayName || 'سامانه'}
+            </span>
+            <time dateTime={item.occurredAt}>
+              {workbenchDate(item.occurredAt)}
+            </time>
+          </div>
+          <h3 className="font-bold text-sm leading-7 break-words">
+            {item.title}
+          </h3>
+          {item.message &&
+            item.message !== item.title &&
+            item.message !== 'منابع انسانی' && (
+              <p className="my-1 text-sm leading-6 text-muted-foreground break-words">
+                {item.message}
+              </p>
+            )}
           <div className="mt-3 flex flex-wrap gap-2">
             {href && (
               <Button asChild size="sm" variant="outline">

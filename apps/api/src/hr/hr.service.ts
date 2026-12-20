@@ -1,3 +1,4 @@
+import { hrNoticeTitle } from './hr-notice-title';
 import {
   lockMissionFinanceSource,
   missionPettyWhere,
@@ -7217,7 +7218,11 @@ export class HrService {
   async notifications(actor: AuthenticatedActor) {
     const rows = await this.database.client.hrNotification.findMany({
       where: this.notificationScope(actor),
-      include: { reads: { where: { userId: actor.userId } } },
+      include: {
+        record: { select: { tab: true, section: true } },
+        employee: { select: { name: true } },
+        reads: { where: { userId: actor.userId } },
+      },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
@@ -7226,7 +7231,10 @@ export class HrService {
       action: row.action,
       recordId: row.recordId,
       employeeId: row.employeeId,
-      title: row.title,
+      title: hrNoticeTitle(
+        row,
+        this.has(actor, 'hr.read') || this.has(actor, 'hr.manage'),
+      ),
       createdAt: row.createdAt.toISOString(),
       readAt: row.reads[0]?.readAt.toISOString() ?? null,
     }));

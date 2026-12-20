@@ -14786,3 +14786,40 @@ Reserve Sales contract passenger and pricing stages and scoped tests for senior 
 ## INSURANCE-REISSUE-1219 / PC-A
 
 Reserve Reservations insurance policy lifecycle, standalone and contract correction, provider correlation, UI, scoped tests and translations. Owner requests develop merge. No migration or dependency changes.
+
+## WORKBENCH-INBOX-1220 / PC-C — LOCAL PREVIEW
+Workbench request surfaces, HR notice summaries, leave field and scoped tests. No migration or dependency changes.
+
+## PC-C WORKBENCH-ACCOUNT-1220 — local preview
+Account tab, profile navigation, request toolbar and local demo review. No database or dependency changes.
+
+PC-C local review ready. Web scope only, 127 focused tests passed. No deployment.
+
+## WORKBENCH-CALENDAR-1220 / PC-C — local preview
+Continue wb1220 workspace, calendar components, Today week direction, i18n labels and tests only. No dependency or migration changes.
+
+WORKBENCH-CALENDAR-1220 / PC-C — Local review ready. No migration or dependency lock.
+
+PC-C WORKBENCH-TRACK-1220 — local request status, leave details, scoped tests and labels.
+
+WORKBENCH-TRACK-1220 PC-C ready for local review. No database changes.
+
+PC-C ACCOUNT-INLINE-1220 — continue local profile, workbench account, translations.
+
+ACCOUNT-INLINE-1220 PC-C local review. No migrations.
+
+PC-C WORKBENCH-TRACK-1220 follow-up — leave layout and reviewer labels.
+
+PC-C ACCOUNT-INLINE-1220 follow-up: align form actions.
+
+PC-C WORKBENCH-TRACK-1220 follow-up: display directory job titles in request detail.
+
+PC-C WORKBENCH-TRACK-1220 follow-up: shared participant display across request surfaces.
+
+PC-C WORKBENCH-LEAVE-DEADLINE-1220 — customer affairs leave review and workbench/HR UI only, no migration.
+
+WORKBENCH-LEAVE-DEADLINE-1220 PC-C: 51 targeted API tests (including 5 PostgreSQL) and 136 targeted web tests passed. Local review.
+
+WORKBENCH-LEAVE-DEADLINE-1220 PC-C: validity deadline display follow-up.
+
+PC-C WORKBENCH-RELEASE-1220 — consolidated approved Workbench changes on codex/pc-c-workbench-release-1220, merge to develop requested. Local preview files excluded.
