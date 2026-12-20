@@ -1155,14 +1155,12 @@ export function TicketPricesWorkspace({
                         }
                         className="min-w-0 rounded-xl border border-sky-100 bg-surface p-3 shadow-sm dark:border-sky-400/20"
                       >
-                        <div className="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+                        <div className="grid min-w-0 items-start gap-2">
                           <div className="min-w-0">
-                            <div className="mb-2 flex flex-wrap items-center gap-2">
-                              <Badge>
-                                {row.returnOfferId ? 'رفت‌وبرگشت' : 'یک‌طرفه'}
-                              </Badge>
+                            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                               <strong className="text-base font-bold">
                                 <TicketPriceRoute
+                                  compact
                                   origin={
                                     cities[row.offer.originId] ??
                                     row.offer.originId
@@ -1173,9 +1171,14 @@ export function TicketPricesWorkspace({
                                   }
                                 />
                               </strong>
+                              <span className="text-xs text-muted-foreground">
+                                {row.offer.carrierName} ·{' '}
+                                {ticketCabinLabel(row.offer.cabinClassCode)}
+                              </span>
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid gap-0.5">
                               <FlightSummary
+                                hideCarrier
                                 cityCountries={cityCountries}
 
                                 offer={row.offer}
@@ -1183,6 +1186,12 @@ export function TicketPricesWorkspace({
                               />
                               {row.returnOfferId ? (
                                 <FlightSummary
+                                  hideCarrier={
+                                    row.returning?.carrierName ===
+                                      row.offer.carrierName &&
+                                    row.returning?.cabinClassCode ===
+                                      row.offer.cabinClassCode
+                                  }
                                   cityCountries={cityCountries}
 
                                   offer={row.returning}
@@ -1190,154 +1199,9 @@ export function TicketPricesWorkspace({
                                 />
                               ) : null}
                             </div>
-                            {row.base ? (
-                              <div
-                                className={targetStyles.panel}
-                                role="group"
-                                aria-label="قیمت مقصدهای فروش"
-                              >
-                                <div className={targetStyles.heading}>
-                                  مقصد فروش · کمیسیون ٪ · قیمت
-                                </div>
-                                {channels.map((target) => {
-                                  const targetId =
-                                    target.id === DIRECT_TARGET
-                                      ? null
-                                      : target.id;
-                                  const current =
-                                    row.offer.saleCommissions?.find(
-                                      (c) =>
-                                        c.returnOfferId === row.returnOfferId &&
-                                        c.salePriceTargetId === targetId,
-                                    );
-                                  const legacy =
-                                    targetId && !row.returnOfferId
-                                      ? row.offer.targetedStandaloneSalePrices?.find(
-                                          (p) =>
-                                            p.salePriceTarget.id === targetId,
-                                        )
-                                      : undefined;
-                                  const fieldKey = row.id + ':' + target.id;
-                                  const percent =
-                                    percentDrafts[fieldKey] ??
-                                    current?.percent ??
-                                    '0';
-                                  const net =
-                                    legacy &&
-                                    !current &&
-                                    percentDrafts[fieldKey] === undefined
-                                      ? legacy.amount
-                                      : netTicketPrice(
-                                          row.base!.amount,
-                                          percent,
-                                        );
-                                  return (
-                                    <div
-                                      key={target.id}
-                                      className={targetStyles.row}
-                                    >
-                                      <strong className={targetStyles.name}>
-                                        {target.name}
-                                      </strong>
-                                      <Input
-                                        className="h-8 min-w-0 rounded-lg px-1 text-xs"
-                                        aria-label={
-                                          'درصد ' +
-                                          target.name +
-                                          ' برای ' +
-                                          row.id
-                                        }
-                                        inputMode="decimal"
-                                        dir="ltr"
-                                        value={percent}
-                                        onChange={(e) =>
-                                          setPercentDrafts((p) => ({
-                                            ...p,
-                                            [fieldKey]: normalizePercent(
-                                              e.target.value,
-                                            ),
-                                          }))
-                                        }
-                                        aria-invalid={!validPercent(percent)}
-                                      />
-                                      <strong
-                                        dir="ltr"
-                                        className={targetStyles.price}
-                                      >
-                                        {validPercent(percent) &&
-                                        Number(percent) === 100
-                                          ? 'عدم نمایش'
-                                          : net
-                                            ? formatAmount(net) +
-                                              ' ' +
-                                              (legacy &&
-                                              !current &&
-                                              percentDrafts[fieldKey] ===
-                                                undefined
-                                                ? legacy.currencyCode
-                                                : row.base!.currencyCode)
-                                            : 'درصد نامعتبر'}
-                                      </strong>
-                                      <div className={targetStyles.actions}>
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          className="min-h-8 px-2"
-                                          aria-label={'ثبت درصد ' + target.name}
-                                          onClick={() =>
-                                            void saveCommission(
-                                              row,
-                                              target.id,
-                                              false,
-                                            )
-                                          }
-                                          disabled={
-                                            !!saving || !validPercent(percent)
-                                          }
-                                          loading={saving === fieldKey}
-                                        >
-                                          ثبت
-                                        </Button>
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          className="min-h-8 px-2"
-                                          aria-label="کپی درصد برای این مقصد"
-                                          title="برای تمام بلیت‌های قیمت‌دار همین شعبه، حتی خارج از فیلتر"
-                                          onClick={() =>
-                                            void saveCommission(
-                                              row,
-                                              target.id,
-                                              true,
-                                            )
-                                          }
-                                          disabled={
-                                            !!saving || !validPercent(percent)
-                                          }
-                                        >
-                                          <Copy className="size-3" />
-                                          کپی
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <p className="mt-2 text-sm text-muted-foreground">
-                                پس از ثبت قیمت پایه، فیلد مقصدهای فروش باز
-                                می‌شود.
-                              </p>
-                            )}
                           </div>
-                          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem] items-end gap-1 rounded-lg border bg-muted/15 p-2 [&_label]:text-xs">
-                            <FormField
-                              label={
-                                row.returnOfferId
-                                  ? 'قیمت بزرگسال کل رفت‌وبرگشت'
-                                  : 'قیمت بزرگسال یک‌طرفه'
-                              }
-                            >
+                          <div className="grid min-w-0 grid-cols-[repeat(3,minmax(0,1fr))_4.5rem] items-end gap-1.5 [&_label]:text-xs [&>div]:min-w-0">
+                            <FormField label="پرواز بزرگسال">
                               <MoneyInput
                                 className="h-8 rounded-lg px-2 text-xs"
                                 value={draft.amount}
@@ -1357,6 +1221,28 @@ export function TicketPricesWorkspace({
                                 }
                               />
                             </FormField>
+                            <FormField label="پرواز کودک">
+                              <MoneyInput
+                                className="h-8 min-w-0 rounded-lg px-2 text-xs"
+                                value={draft.childAmount ?? ''}
+                                onValueChange={(childAmount) =>
+                                  updateDraft(row, {
+                                    childAmount: childAmount || null,
+                                  })
+                                }
+                              />
+                            </FormField>
+                            <FormField label="پرواز نوزاد">
+                              <MoneyInput
+                                className="h-8 min-w-0 rounded-lg px-2 text-xs"
+                                value={draft.infantAmount ?? ''}
+                                onValueChange={(infantAmount) =>
+                                  updateDraft(row, {
+                                    infantAmount: infantAmount || null,
+                                  })
+                                }
+                              />
+                            </FormField>
                             <FormField label="ارز">
                               <CurrencySelect
                                 value={draft.currencyCode}
@@ -1367,37 +1253,33 @@ export function TicketPricesWorkspace({
                                 }
                               />
                             </FormField>
-                            <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2">
-                              <FormField label="قیمت کودک (۲ تا کمتر از ۱۲)">
-                                <MoneyInput
-                                  className="h-8 min-w-0 rounded-lg px-2 text-xs"
-                                  value={draft.childAmount ?? ''}
-                                  onValueChange={(childAmount) =>
-                                    updateDraft(row, {
-                                      childAmount: childAmount || null,
-                                    })
-                                  }
-                                />
-                              </FormField>
-                              <FormField label="قیمت نوزاد (کمتر از ۲)">
-                                <MoneyInput
-                                  className="h-8 min-w-0 rounded-lg px-2 text-xs"
-                                  value={draft.infantAmount ?? ''}
-                                  onValueChange={(infantAmount) =>
-                                    updateDraft(row, {
-                                      infantAmount: infantAmount || null,
-                                    })
-                                  }
-                                />
-                              </FormField>
-                              <p className="col-span-2 text-[10px] leading-5 text-muted-foreground">
-                                ارز هر سه گروه یکسان است. خالی: کودک برابر
-                                بزرگسال؛ نوزاد بدون هزینه. صفر: رایگان.
-                              </p>
-                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                          <div
+                            className={
+                              draft.tiers ? 'w-full min-w-0' : 'min-w-0 flex-1'
+                            }
+                          >
+                            <TierEditor
+                              draft={draft}
+                              capacity={
+                                row.returning
+                                  ? Math.min(
+                                      row.offer.totalCapacity,
+                                      row.returning.totalCapacity,
+                                    )
+                                  : row.offer.totalCapacity
+                              }
+                              onSave={() => void saveBase(row)}
+                              saving={!!saving || !currencies.length}
+                              onChange={(next) => updateDraft(row, next)}
+                            />
+                          </div>
+                          <div className="flex flex-wrap gap-1">
                             <Button
                               size="sm"
-                              className="col-span-2 min-h-8"
+                              className="min-h-8 px-2 text-xs"
                               onClick={() => void saveBase(row)}
                               disabled={!!saving || !currencies.length}
                               loading={saving === row.id}
@@ -1410,7 +1292,7 @@ export function TicketPricesWorkspace({
                             {row.returnOfferId ? (
                               <Button
                                 size="sm"
-                                className="col-span-2 min-h-8"
+                                className="min-h-8 px-2 text-xs"
                                 variant="outline"
                                 onClick={() => editPair(row)}
                                 disabled={!row.returning}
@@ -1421,6 +1303,129 @@ export function TicketPricesWorkspace({
                             ) : null}
                           </div>
                         </div>
+                        {row.base ? (
+                          <div
+                            className={targetStyles.panel}
+                            role="group"
+                            aria-label="قیمت مقصدهای فروش"
+                          >
+                            <div className={targetStyles.heading}>
+                              مقصد فروش · کمیسیون ٪ · قیمت
+                            </div>
+                            {channels.map((target) => {
+                              const targetId =
+                                target.id === DIRECT_TARGET ? null : target.id;
+                              const current = row.offer.saleCommissions?.find(
+                                (c) =>
+                                  c.returnOfferId === row.returnOfferId &&
+                                  c.salePriceTargetId === targetId,
+                              );
+                              const legacy =
+                                targetId && !row.returnOfferId
+                                  ? row.offer.targetedStandaloneSalePrices?.find(
+                                      (p) => p.salePriceTarget.id === targetId,
+                                    )
+                                  : undefined;
+                              const fieldKey = row.id + ':' + target.id;
+                              const percent =
+                                percentDrafts[fieldKey] ??
+                                current?.percent ??
+                                '0';
+                              const net =
+                                legacy &&
+                                !current &&
+                                percentDrafts[fieldKey] === undefined
+                                  ? legacy.amount
+                                  : netTicketPrice(row.base!.amount, percent);
+                              return (
+                                <div
+                                  key={target.id}
+                                  className={targetStyles.row}
+                                >
+                                  <strong className={targetStyles.name}>
+                                    {target.name}
+                                  </strong>
+                                  <Input
+                                    className="h-8 min-w-0 rounded-lg px-1 text-xs"
+                                    aria-label={
+                                      'درصد ' + target.name + ' برای ' + row.id
+                                    }
+                                    inputMode="decimal"
+                                    dir="ltr"
+                                    value={percent}
+                                    onChange={(e) =>
+                                      setPercentDrafts((p) => ({
+                                        ...p,
+                                        [fieldKey]: normalizePercent(
+                                          e.target.value,
+                                        ),
+                                      }))
+                                    }
+                                    aria-invalid={!validPercent(percent)}
+                                  />
+                                  <strong
+                                    dir="ltr"
+                                    className={targetStyles.price}
+                                  >
+                                    {validPercent(percent) &&
+                                    Number(percent) === 100
+                                      ? 'عدم نمایش'
+                                      : net
+                                        ? formatAmount(net) +
+                                          ' ' +
+                                          (legacy &&
+                                          !current &&
+                                          percentDrafts[fieldKey] === undefined
+                                            ? legacy.currencyCode
+                                            : row.base!.currencyCode)
+                                        : 'درصد نامعتبر'}
+                                  </strong>
+                                  <div className={targetStyles.actions}>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="min-h-8 px-2"
+                                      aria-label={'ثبت درصد ' + target.name}
+                                      onClick={() =>
+                                        void saveCommission(
+                                          row,
+                                          target.id,
+                                          false,
+                                        )
+                                      }
+                                      disabled={
+                                        !!saving || !validPercent(percent)
+                                      }
+                                      loading={saving === fieldKey}
+                                    >
+                                      ثبت
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="min-h-8 px-2"
+                                      aria-label="کپی درصد برای این مقصد"
+                                      title="برای تمام بلیت‌های قیمت‌دار همین شعبه، حتی خارج از فیلتر"
+                                      onClick={() =>
+                                        void saveCommission(
+                                          row,
+                                          target.id,
+                                          true,
+                                        )
+                                      }
+                                      disabled={
+                                        !!saving || !validPercent(percent)
+                                      }
+                                    >
+                                      <Copy className="size-3" />
+                                      کپی
+                                    </Button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : null}
                         {row.base && (
                           <Button
                             asChild
@@ -1442,22 +1447,6 @@ export function TicketPricesWorkspace({
                             </a>
                           </Button>
                         )}
-                        <div className="mt-2 border-t border-sky-100 pt-2">
-                          <TierEditor
-                            draft={draft}
-                            capacity={
-                              row.returning
-                                ? Math.min(
-                                    row.offer.totalCapacity,
-                                    row.returning.totalCapacity,
-                                  )
-                                : row.offer.totalCapacity
-                            }
-                            onSave={() => void saveBase(row)}
-                            saving={!!saving || !currencies.length}
-                            onChange={(next) => updateDraft(row, next)}
-                          />
-                        </div>
                       </article>
                     );
                   })}
@@ -1473,32 +1462,40 @@ export function FlightSummary({
   cityCountries = {},
   offer,
   direction,
+  hideCarrier = false,
 }: {
   cityCountries?: Record<string, string>;
   offer?: TicketOfferV1 | undefined;
   direction: string;
+  hideCarrier?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-sky-50/70 px-2 py-1.5 dark:bg-sky-950/25">
-      <span className="text-sm font-bold text-primary">{direction}</span>
+    <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-1.5 gap-y-0.5 rounded px-1.5 py-1 text-xs odd:bg-sky-50/70 dark:odd:bg-sky-950/25">
+      <span className="font-bold text-primary">{direction}</span>
       {offer ? (
         <>
-          <p className="break-words text-sm font-semibold">
-            {offer.carrierName} · <bdi>{offer.serviceNumber}</bdi>
-            {' · '}
-            {ticketCabinLabel(offer.cabinClassCode)}
-          </p>
-          <p className="text-sm">
-            <bdi>{pricingFlightDate(offer, cityCountries)}</bdi> ·{' '}
-            <bdi>{faTime.format(new Date(offer.departureAt))}</bdi>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            ظرفیت کلاس: {offer.totalCapacity.toLocaleString('fa-IR')} · مانده:{' '}
-            {offer.remainingCapacity.toLocaleString('fa-IR')}
-          </p>
+          <bdi>{offer.serviceNumber}</bdi>
+          <bdi className="text-center">
+            {pricingFlightDate(offer, cityCountries)}
+          </bdi>
+          <bdi className="font-bold">
+            {faTime.format(new Date(offer.departureAt))}
+          </bdi>
+          <span
+            className="text-xs text-muted-foreground"
+            aria-label="مانده / ظرفیت"
+          >
+            {offer.remainingCapacity.toLocaleString('fa-IR')} /{' '}
+            {offer.totalCapacity.toLocaleString('fa-IR')}
+          </span>
+          {!hideCarrier && (
+            <span className="col-span-5 text-xs text-muted-foreground">
+              {offer.carrierName} · {ticketCabinLabel(offer.cabinClassCode)}
+            </span>
+          )}
         </>
       ) : (
-        <p className="text-sm">بلیط برگشت در دسترس نیست</p>
+        <p className="col-span-4">بلیط برگشت در دسترس نیست</p>
       )}
     </div>
   );
@@ -1535,14 +1532,20 @@ function CurrencySelect({
 export function TicketPriceRoute({
   origin,
   destination,
+  compact = false,
 }: {
   origin: string;
   destination: string;
+  compact?: boolean;
 }) {
   return (
     <span dir="rtl" className="inline-flex flex-wrap items-center gap-2">
       <span className="inline-flex items-center gap-1" data-route-end="origin">
-        <small className="text-xs font-normal text-muted-foreground">
+        <small
+          className={
+            compact ? 'sr-only' : 'text-xs font-normal text-muted-foreground'
+          }
+        >
           مبدأ
         </small>
         <bdi>{origin}</bdi>
@@ -1552,7 +1555,11 @@ export function TicketPriceRoute({
         className="inline-flex items-center gap-1"
         data-route-end="destination"
       >
-        <small className="text-xs font-normal text-muted-foreground">
+        <small
+          className={
+            compact ? 'sr-only' : 'text-xs font-normal text-muted-foreground'
+          }
+        >
           مقصد
         </small>
         <bdi>{destination}</bdi>

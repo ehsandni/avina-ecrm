@@ -11913,3 +11913,7 @@ Sales passenger stage displays a non-blocking over-sixty notice; the contract pr
 ## Insurance cancellation and reissue / PC-A
 
 Added scoped, versioned cancellation and replacement issuance for contract and standalone policies. Real cancellation records require external insurer confirmation; sandbox cancellation is local only. Existing adapter issues sandbox replacements using fresh correlation and rejects retired provider receipts. Prior number, amount, reason and confirmation remain in revisions and old policy numbers remain searchable. Focused API/Web tests passed; the PostgreSQL gate covers the complete standalone lifecycle. No schema or dependency changes.
+
+## Ticket-pricing compact cards (PC-A, 2026-12-20)
+
+Implemented selected compact layout with shared carrier/cabin heading, two flight rows, three fare inputs and currency on one row, and concise actions. Different return carrier/cabin details remain visible. Sales destination commissions and tier controls retain their existing handlers. No migration or dependency changes.
