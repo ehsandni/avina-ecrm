@@ -71,3 +71,5 @@ PC-C WORKBENCH-RELEASE-1220 — consolidated approved Workbench changes on codex
 PC-C WORKBENCH-RELEASE-1220 — regenerate source inventory artefacts from integrated develop and Workbench changes for CI.
 
 PC-C WORKBENCH-RELEASE-1220 — reconcile Workbench RTL calendar regression and missing English messages from integrated B2B/accounting changes. Shared translation and test files only.
+
+PC-C WORKBENCH-RELEASE-1220 — split the ticket purchase rendering assertion into independent test cases for CI. No purchase implementation change.

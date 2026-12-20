@@ -47,7 +47,7 @@ it('opens a dedicated price list with registered purchase filters and export', (
   expect(html).not.toContain('value="UNPRICED"');
 });
 
-it('displays the actual registered cost and payment columns while excluding unpriced flights', () => {
+function setPricedAndUnpricedFlights() {
   const purchase = {
     request: {
       id: 'priced',
@@ -78,6 +78,10 @@ it('displays the actual registered cost and payment columns while excluding unpr
       cost: null,
     },
   ];
+}
+
+it('displays the actual registered cost and payment columns while excluding unpriced flights', () => {
+  setPricedAndUnpricedFlights();
   const html = renderToStaticMarkup(<TicketPurchaseWorkspace registered />);
   expect(html).toContain('Flight 452');
   expect(html).not.toContain('Flight 666');
@@ -85,7 +89,10 @@ it('displays the actual registered cost and payment columns while excluding unpr
   expect(html).toContain('1,000');
   expect(html).toContain('4,000');
   expect(html).toContain('overflow-x-auto');
-  fixture.index = 0;
+});
+
+it('renders the unpriced purchase action in the purchase inbox', () => {
+  setPricedAndUnpricedFlights();
   const inbox = renderToStaticMarkup(<TicketPurchaseWorkspace />);
   expect(inbox).toContain('Flight 666');
   expect(inbox).toMatch(/whitespace-nowrap[^"]*">ثبت نشده<\/span>/);
