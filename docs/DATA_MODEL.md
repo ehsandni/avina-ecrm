@@ -1,6 +1,6 @@
 ### Performance indexes (2026-12-20)
 
-Telephony retention queries have a partial PostgreSQL index on status and processedAt for rows with an encrypted payload. This SQL-managed index avoids scanning preserved deduplication tombstones. Master Data audit notifications have an index on outcome, occurredAt descending and id descending matching their bounded, ordered read. Both indexes use concurrent creation and leave all existing constraints and rows intact.
+Telephony retention queries have a partial PostgreSQL index on status and processedAt for rows with an encrypted payload. This SQL-managed index avoids scanning preserved deduplication tombstones. Master Data audit notifications have an index on outcome, occurredAt descending and id descending matching their bounded, ordered read. Both indexes use bounded lock and statement timeouts during creation and leave all existing constraints and rows intact.
 
 ## Flexible hotel stays (2026-12-15)
 
