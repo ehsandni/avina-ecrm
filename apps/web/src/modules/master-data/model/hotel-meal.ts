@@ -1,5 +1,9 @@
 import type { MasterDataRecord } from '@nora/contracts';
 
+export function mealServiceLabel(code?: string, name?: string): string {
+  return code?.startsWith('MEAL_SERVICE_') ? name || code : code || name || '';
+}
+
 export function defaultHotelMealLabel(hotel?: MasterDataRecord): string {
   const attributes = hotel?.attributes;
   if (!attributes) return '';
@@ -14,7 +18,7 @@ export function defaultHotelMealLabel(hotel?: MasterDataRecord): string {
       : -1;
   const codes = parts(attributes.mealServiceCodes);
   const names = parts(attributes.mealServiceNames);
-  if (primary >= 0) return codes[primary] || names[primary] || '';
+  if (primary >= 0) return mealServiceLabel(codes[primary], names[primary]);
   if (ids.length > 1 || codes.length > 1 || names.length > 1) return '';
-  return codes[0] || names[0] || '';
+  return mealServiceLabel(codes[0], names[0]);
 }

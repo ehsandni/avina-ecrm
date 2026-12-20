@@ -1,4 +1,7 @@
-import { defaultHotelMealLabel } from '@/modules/master-data/model/hotel-meal';
+import {
+  defaultHotelMealLabel,
+  mealServiceLabel,
+} from '@/modules/master-data/model/hotel-meal';
 import { packageRoomIdentity, readLegacyServiceParties } from '@nora/contracts';
 import { salesRoomDisplayName } from '@nora/contracts';
 import { readPassengerHotelStays } from '@nora/contracts';
@@ -103,7 +106,8 @@ export function reservationHotelMeal(
     : undefined;
   if (hotel.mealServiceId)
     return text(
-      explicit?.code || explicit?.attributes.englishName || explicit?.name,
+      mealServiceLabel(explicit?.code, explicit?.name) ||
+        explicit?.attributes.englishName,
     );
   return (
     publishedMeal || defaultHotelMealLabel(references[hotel.hotelId]) || '-'
