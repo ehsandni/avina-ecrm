@@ -26,6 +26,10 @@ Production read-only plans revealed a repeated full telephony retention scan of 
 
 Removed the redundant finance control summary and selected help copy. Retained the inbox refresh with the existing filters, settlement creation and error retry, and other financial actions. No schema or dependency changes.
 
+## Saved hotel rate directory (PC-A, 2026-12-20)
+
+Saved package hotel cards use a compact two-column layout when space permits, with tighter headers and manual price rows. Full occupancy editors use the available width. Mobile stacks the cards and retains access to all price columns. Verified in the browser with eight synthetic hotels and 390px mobile width; 171 focused tests and local Web build passed.
+
 ## User management design 1 (PC-A, 2026-12-20)
 
 The compact directory and tabbed editor separate profile details, branch access, manual permissions and account security. The selected user and existing save flows persist across tabs; mobile stacks the directory and editor. Verified the actual component with synthetic records at 390px, including tab visibility and preserved branch selection.

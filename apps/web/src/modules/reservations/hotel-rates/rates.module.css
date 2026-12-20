@@ -819,3 +819,144 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The saved package directory fits two compact hotel cards on wider screens. */
+.savedHotelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.savedHotelCount {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.savedHotelCard,
+.savedHotelWide {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.savedHotelWide {
+  grid-column: 1 / -1;
+}
+.root .savedHotelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  padding: 6px 9px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+}
+.savedHotelIdentity {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.savedHotelIdentity h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.savedHotelMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.savedHotelCurrency {
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  background: var(--surface);
+  border-radius: 4px;
+}
+.root .savedHotelEdit {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 11px;
+  white-space: normal;
+  background: var(--surface);
+}
+.savedHotelBody {
+  display: grid;
+  gap: 5px;
+  padding: 6px 9px;
+  min-width: 0;
+}
+.savedHotelBody > p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.savedHotelRoom {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.savedHotelRoom + .savedHotelRoom {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.root .savedHotelTable {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+}
+.root .savedHotelTable th,
+.root .savedHotelTable td {
+  min-width: 0;
+  padding: 4px 5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.root .savedHotelTable td:last-child {
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.savedPackHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--muted);
+}
+.root .savedPackHeading input {
+  min-height: 32px;
+  padding: 4px 7px;
+}
+@media (max-width: 640px) {
+  .savedHotelGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .root .savedHotelHeader {
+    align-items: flex-start;
+  }
+  .root .savedHotelEdit {
+    min-height: 36px;
+  }
+  .root .savedHotelTable {
+    font-size: 11px;
+  }
+  .root .savedHotelTable th,
+  .root .savedHotelTable td {
+    padding-inline: 3px;
+  }
+}
