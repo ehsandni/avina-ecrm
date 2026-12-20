@@ -55,6 +55,8 @@ it('distinguishes no bank, empty results and read-only settlement history', () =
   const empty = render(<GatewayBankSettlements {...baseProps} open />, client);
   expect(empty).toContain('یک حساب بانکی فعال');
   expect(empty).toContain('تسویه‌ای ثبت نشده');
+  expect(empty).not.toContain('یک واریز بانک می‌تواند');
+  expect(empty).not.toContain('به‌روزرسانی تسویه‌ها');
   client.setQueryData(['gateway-settlements', scope], {
     data: [
       {
