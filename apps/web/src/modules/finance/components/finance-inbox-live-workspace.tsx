@@ -41,7 +41,6 @@ import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  BarChart3,
   Building2,
   CheckCircle2,
   ChevronLeft,
@@ -49,7 +48,6 @@ import {
   Clock3,
   FileUp,
   Landmark,
-  ListFilter,
   PlusCircle,
   RefreshCw,
   RotateCcw,
@@ -486,8 +484,6 @@ function ScopedInbox() {
     };
   }, [accounts, items, data]);
   const selected = items.find(({ id }) => id === selectedId) ?? null;
-  const openCount =
-    data?.summary.openCount ?? items.filter((item) => !isClosed(item)).length;
   const overdueCount =
     data?.summary.overdueCount ??
     items.filter(
@@ -1019,60 +1015,6 @@ function ScopedInbox() {
           {receiptError ? <p role="alert">{receiptError}</p> : null}
         </Card>
       ))}
-      <Card className={`${styles.hero} overflow-hidden p-0`}>
-        <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="border-white/20 bg-white/10 text-white">
-                <BarChart3 className="size-3.5" />
-                مرکز کنترل مالی
-              </Badge>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              className="border-white/20 bg-white/10 text-white hover:bg-white/20"
-              disabled={loading}
-              onClick={() => setRevision((value) => value + 1)}
-              size="sm"
-              variant="outline"
-            >
-              <RefreshCw
-                className={`size-4 ${loading ? 'animate-spin' : ''}`}
-              />
-              به‌روزرسانی
-            </Button>
-            <Button
-              className="bg-white text-slate-900 hover:bg-blue-50"
-              onClick={() => {
-                setApprovalGroup('PENDING');
-                setStatus('OPEN');
-                setCategory('ALL');
-                setSource('ALL');
-              }}
-              size="sm"
-            >
-              <ListFilter className="size-4" />
-              مشاهده موارد باز
-            </Button>
-          </div>
-        </div>
-        <div className="grid border-t border-white/10 sm:grid-cols-3">
-          <div className="border-b border-white/10 p-4 sm:border-b-0 sm:border-l">
-            <p className="text-xs text-blue-200">درخواست‌های این صفحه</p>
-            <p className="mt-1 text-2xl font-black">{items.length}</p>
-          </div>
-          <div className="border-b border-white/10 p-4 sm:border-b-0 sm:border-l">
-            <p className="text-xs text-blue-200">درخواست‌های باز در کل نتایج</p>
-            <p className="mt-1 text-2xl font-black">{openCount}</p>
-          </div>
-          <div className="p-4">
-            <p className="text-xs text-blue-200">سررسید گذشته</p>
-            <p className="mt-1 text-2xl font-black">{overdueCount}</p>
-          </div>
-        </div>
-      </Card>
-
       {permissions?.includes('finance.read') &&
         fiscalScope?.period &&
         fiscalScope.data?.bookId &&
@@ -1203,10 +1145,6 @@ function ScopedInbox() {
                 </span>
                 <div>
                   <p className="font-black">راهنمای اقدام مالی</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    برای دریافت قرارداد، حساب مقصد را تعیین کن؛ برای پرداخت
-                    کارگزار، حساب مبدأ، روش پرداخت و شماره پیگیری را ثبت کن.
-                  </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1391,6 +1329,14 @@ function ScopedInbox() {
             variant="outline"
           >
             پاک‌کردن فیلترها
+          </Button>
+          <Button
+            disabled={loading}
+            onClick={() => setRevision((value) => value + 1)}
+            variant="outline"
+          >
+            <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
+            به‌روزرسانی
           </Button>
         </div>
         <div className="my-4 grid items-end gap-4 sm:grid-cols-3">

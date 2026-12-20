@@ -47,6 +47,9 @@ describe('issued passenger ticket exports', () => {
       expect(html).not.toContain('2026-11-11');
       expect(html).not.toContain('2026-11-15');
       expect(html).toContain('T100');
+      expect(html).toContain('<table');
+      expect(html).toContain('scope="col"');
+      expect(html).toContain('0001');
       expect(html).toContain('Allocated Passenger');
       expect(html).toContain('>صادرشده</');
       expect(html).not.toContain('>تخصیص‌یافته</');
