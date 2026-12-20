@@ -5,11 +5,16 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import type { AuthenticatedActor } from '@nora/contracts';
-import { validateWorkbenchLeave } from './workbench-hr-request.domain';
+import {
+  validateWorkbenchLeave,
+  leaveApprovalDeadline,
+  leaveApprovalExpired,
+  workbenchReviewStatus,
+} from './workbench-hr-request.domain';
 import { CustomerAffairsService } from './customer-affairs.service';
 const leave = {
-  from: '2026-11-05',
-  to: '2026-11-05',
+  from: '2099-11-05',
+  to: '2099-11-05',
   mode: 'روزانه' as const,
   reason: 'دلیل آزمایشی',
 };
@@ -352,5 +357,201 @@ describe('recipient approval before HR', () => {
       ),
     ).rejects.toThrow();
     expect(f.tx.customerAffairsTicket.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('leave approval deadline', () => {
+  const cutoff = new Date('2026-12-22T00:00:00+03:30');
+  const pending = {
+    status: 'NEW',
+    timeline: [
+      {
+        type: 'WORKBENCH_LEAVE',
+        summary: JSON.stringify({
+          ...leave,
+          from: '2026-12-22',
+          to: '2026-12-22',
+        }),
+      },
+    ],
+  };
+  it('uses the end of the preceding Tehran day, including the last minute', async () => {
+    expect(leaveApprovalDeadline('2026-12-22').toISOString()).toBe(
+      '2026-12-21T20:29:59.999Z',
+    );
+    expect(leaveApprovalExpired(pending, new Date(+cutoff - 1))).toBe(false);
+    expect(leaveApprovalExpired(pending, cutoff)).toBe(true);
+    expect(
+      leaveApprovalExpired({ ...pending, status: 'WAITING_CUSTOMER' }, cutoff),
+    ).toBe(true);
+    expect(
+      leaveApprovalExpired(
+        {
+          ...pending,
+          status: 'NEW',
+          timeline: [
+            ...pending.timeline,
+            { type: 'WORKBENCH_RECIPIENT_REVIEW', summary: 'APPROVED' },
+          ],
+        },
+        cutoff,
+      ),
+    ).toBe(true);
+    expect(
+      leaveApprovalExpired(
+        {
+          ...pending,
+          status: 'RESOLVED',
+          resolutionOutcome: 'WORKBENCH_HR:APPROVED',
+        },
+        cutoff,
+      ),
+    ).toBe(false);
+    expect(
+      leaveApprovalExpired(
+        {
+          ...pending,
+          status: 'CANCELLED',
+          resolutionOutcome: 'WORKBENCH_HR:REJECTED',
+        },
+        cutoff,
+      ),
+    ).toBe(false);
+    expect(
+      workbenchReviewStatus({
+        ...pending,
+        status: 'CANCELLED',
+        resolutionOutcome: 'WORKBENCH_HR:EXPIRED',
+      }),
+    ).toBe('EXPIRED');
+    expect(leaveApprovalExpired({ status: 'NEW', timeline: [] }, cutoff)).toBe(
+      false,
+    );
+  });
+  it.each(['APPROVED', 'REJECTED', 'NEEDS_REVISION'])(
+    'blocks late %s for both unit and final approvers',
+    async (status) => {
+      for (const unit of ['فروش', 'منابع انسانی']) {
+        const { service, row, tx, hr } = setup();
+        row.executionUnit = unit;
+        row.timeline[0]!.summary = JSON.stringify({
+          ...leave,
+          from: '2000-01-02',
+          to: '2000-01-02',
+        });
+        await expect(
+          service.reviewHrWorkbenchRequest(
+            'request',
+            { version: 1, status },
+            actor,
+          ),
+        ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
+        expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
+        expect(hr.approveWorkbenchLeave).not.toHaveBeenCalled();
+      }
+    },
+  );
+  it('blocks late substitute approval', async () => {
+    const { service, row, tx } = setup();
+    row.timeline[0]!.summary = JSON.stringify({
+      ...leave,
+      from: '2000-01-02',
+      to: '2000-01-02',
+    });
+    row.timeline.push({ type: 'WORKBENCH_SUBSTITUTE', summary: actor.userId });
+    await expect(
+      service.reviewLeaveSubstitute(
+        'request',
+        { version: 1, status: 'APPROVED' },
+        actor,
+      ),
+    ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
+    expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
+  });
+});
+it('persists expiration for overdue requests, skips final approvals and never writes a leave record', async () => {
+  const { service, tx, row, hr } = setup();
+  const expired = {
+    ...row,
+    timeline: [
+      {
+        type: 'WORKBENCH_LEAVE',
+        summary: JSON.stringify({
+          ...leave,
+          from: '2000-01-02',
+          to: '2000-01-02',
+        }),
+      },
+    ],
+    nextActionAt: new Date(),
+  };
+  const approved = { ...expired, id: 'approved', status: 'RESOLVED' };
+  Object.assign(tx.customerAffairsTicket, {
+    findMany: vi
+      .fn()
+      .mockResolvedValue([{ id: expired.id }, { id: approved.id }]),
+    findUnique: vi
+      .fn()
+      .mockResolvedValueOnce(expired)
+      .mockResolvedValueOnce(approved),
+  });
+  await service.expireLeaveRequests(new Date('2026-12-20T00:00:00Z'));
+  expect(tx.customerAffairsTicket.update).toHaveBeenCalledTimes(1);
+  expect(tx.customerAffairsTicket.update).toHaveBeenCalledWith({
+    where: { id: expired.id },
+    data: expect.objectContaining({
+      status: 'CANCELLED',
+      resolutionOutcome: 'WORKBENCH_HR:EXPIRED',
+      version: { increment: 1 },
+    }),
+  });
+  expect(hr.approveWorkbenchLeave).not.toHaveBeenCalled();
+});
+it('sets the approval deadline when the leave request is created and rejects past dates', async () => {
+  const { service, directory } = setup();
+  Object.assign(directory, {
+    leaveRoute: vi
+      .fn()
+      .mockResolvedValue({ unitId: 'hr', recipientId: 'reviewer' }),
+  });
+  const create = vi
+    .spyOn(service, 'createTicket')
+    .mockResolvedValue({} as never);
+  const input = {
+    subject: 'مرخصی آزمایشی',
+    description: 'توضیحات آزمایشی',
+    priority: 'NORMAL' as const,
+    organizationUnitId: 'hr',
+    executionOwnerUserId: 'reviewer',
+    leave,
+  };
+  await service.createWorkbenchRequest(input, actor, 'branch', 'key');
+  expect(create.mock.calls[0]?.[0].nextActionAt).toBe(
+    '2099-11-04T20:29:59.999Z',
+  );
+  await expect(
+    service.createWorkbenchRequest(
+      { ...input, leave: { ...leave, from: '2000-01-02', to: '2000-01-02' } },
+      actor,
+      'branch',
+      'key',
+    ),
+  ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
+  expect(create).toHaveBeenCalledTimes(1);
+});
+it('corrects the stored deadline for a still-pending legacy leave', async () => {
+  const { service, tx, row } = setup();
+  const ticket = { ...row, nextActionAt: new Date('2099-11-06T00:00:00Z') };
+  Object.assign(tx.customerAffairsTicket, {
+    findMany: vi.fn().mockResolvedValue([{ id: row.id }]),
+    findUnique: vi.fn().mockResolvedValue(ticket),
+  });
+  await service.expireLeaveRequests(new Date('2099-11-04T20:29:00Z'));
+  expect(tx.customerAffairsTicket.update).toHaveBeenCalledWith({
+    where: { id: row.id },
+    data: {
+      nextActionAt: new Date('2099-11-04T20:29:59.999Z'),
+      version: { increment: 1 },
+    },
   });
 });

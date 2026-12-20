@@ -4,20 +4,21 @@ import type { HrNotificationDto } from '@nora/contracts';
 export function pendingHrBellNotifications(
   items: readonly HrNotificationDto[],
 ) {
-  return items
-    .filter((item) => !item.readAt)
-    .map((item) => ({
-      key: `hr:${item.id}`,
-      id: item.id,
-      source: 'hr' as const,
-      title: item.title,
-      description: 'منابع انسانی',
-      href: item.recordId
-        ? `/hr?record=${encodeURIComponent(item.recordId)}`
-        : item.employeeId
-          ? `/hr?section=employee&employee=${encodeURIComponent(item.employeeId)}`
-          : '/hr',
-      occurredAt: item.createdAt,
-      isRead: false,
-    }));
+  return hrBellNotifications(items.filter((item) => !item.readAt));
+}
+export function hrBellNotifications(items: readonly HrNotificationDto[]) {
+  return items.map((item) => ({
+    key: `hr:${item.id}`,
+    id: item.id,
+    source: 'hr' as const,
+    title: item.title,
+    description: 'منابع انسانی',
+    href: item.recordId
+      ? `/hr?record=${encodeURIComponent(item.recordId)}`
+      : item.employeeId
+        ? `/hr?section=employee&employee=${encodeURIComponent(item.employeeId)}`
+        : '/hr',
+    occurredAt: item.createdAt,
+    isRead: Boolean(item.readAt),
+  }));
 }

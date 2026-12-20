@@ -1,5 +1,7 @@
 'use client';
 
+import ui from './account.module.css';
+import { ChevronLeft } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from '@/i18n/link';
 import { Eye, EyeOff, KeyRound } from 'lucide-react';
@@ -137,10 +139,17 @@ export function PasswordChange({
   }
   return (
     <>
-      <Button variant="outline" onClick={() => changeOpen(true)}>
+      <button
+        type="button"
+        className={ui.action}
+        onClick={() => changeOpen(true)}
+      >
         <KeyRound className="size-4" aria-hidden="true" />
-        تغییر رمز عبور
-      </Button>
+        <span>
+          تغییر رمز عبور<small>انتخاب رمز جدید برای حساب</small>
+        </span>
+        <ChevronLeft />
+      </button>
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent
           className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"

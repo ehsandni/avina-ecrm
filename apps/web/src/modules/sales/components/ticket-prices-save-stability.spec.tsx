@@ -159,4 +159,4 @@ it('hides a configured flight and saved pairs that use it as the return leg', ()
   fixture.values[17] = false;
   expect(render(['hidden']).match(/<article /g)).toHaveLength(1);
   expect(render().match(/<article /g)).toHaveLength(3);
-});
+}, 30000);

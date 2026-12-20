@@ -13,6 +13,7 @@ export function LeaveFields({
   users,
   branchId,
   disabled,
+  compactReason,
   onBusy,
 }: {
   value: WorkbenchLeaveInputV1;
@@ -20,8 +21,10 @@ export function LeaveFields({
   users: LeaveUser[];
   branchId: string;
   disabled?: boolean;
+  compactReason?: boolean;
   onBusy?: (busy: boolean) => void;
 }) {
+  const Reason = compactReason ? Input : Textarea;
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
@@ -136,7 +139,7 @@ export function LeaveFields({
       </label>
       <label className="space-y-2 text-sm sm:col-span-2">
         دلیل مرخصی *
-        <Textarea
+        <Reason
           required
           minLength={3}
           maxLength={500}

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from '@/i18n/link';
 import {
   CalendarDays,
+  CalendarCheck2,
+  Clock3,
+  Plus,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
@@ -16,7 +19,6 @@ import {
   Alert,
   Badge,
   Button,
-  Card,
   EmptyState,
   Input,
   Skeleton,
@@ -29,7 +31,8 @@ import {
   parseIsoDate,
   toIsoDate,
 } from '@/components/ui/date-picker.utils';
-import { cn } from '@/lib/utils';
+import ui from './calendar.module.css';
+import { WorkbenchSelect } from './workbench-select';
 import { safeWorkbenchHref } from './model';
 import {
   calendarDays,
@@ -53,12 +56,12 @@ import { workbenchPersonalApi } from './workbench-personal-api';
 const views = [
   ['month', 'ماه'],
   ['week', 'هفته'],
-  ['agenda', 'برنامه'],
+  ['agenda', 'فهرست برنامه‌ها'],
   ['undated', 'بدون تاریخ'],
 ] as const;
 const statuses = [
-  ['open', 'باز'],
-  ['all', 'همه'],
+  ['open', 'برنامه‌های باز'],
+  ['all', 'همه وضعیت‌ها'],
   ...calendarStatusOptions.map(({ value, label }) => [value, label] as const),
 ] as const;
 const weekdays = [
@@ -70,6 +73,15 @@ const weekdays = [
   'پنجشنبه',
   'جمعه',
 ];
+const longDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+});
+const shortDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  month: 'long',
+  day: 'numeric',
+});
 const emptyEntries: readonly CalendarEntry[] = [];
 
 export function WorkbenchCalendar({
@@ -109,9 +121,24 @@ export function WorkbenchCalendar({
   const filtered = filterCalendar(allEntries, filter);
   const visible = entriesInView(filtered, anchor, view);
   const days = calendarDays(anchor, view);
-  const selectedEntries = filtered.filter(
-    (entry) => entry.dueAt && tehranDay(entry.dueAt) === selected,
-  );
+  const byDay = new Map<string, CalendarEntry[]>();
+  for (const item of visible) {
+    const day = item.dueAt && tehranDay(item.dueAt);
+    if (!day) continue;
+    const group = byDay.get(day) ?? [];
+    group.push(item);
+    byDay.set(day, group);
+  }
+  const selectedEntries = byDay.get(selected) ?? [];
+  const selectedDate = parseIsoDate(selected) ?? anchor;
+  const weekLabel =
+    view === 'week'
+      ? shortDate.format(days[0]!) + ' تا ' + shortDate.format(days[6]!)
+      : '';
+  const upcoming = Array.from(byDay)
+    .filter(([day]) => day > selected)
+    .flatMap(([, items]) => items)
+    .slice(0, 3);
   const selectedMonth = calendarParts(anchor, 'persian');
   const hasCalendarSource = sourceReady || !loading;
   const dateLabel = (value: string) => formatCalendarValue(value, 'persian');
@@ -288,11 +315,12 @@ export function WorkbenchCalendar({
       setFilter((currentFilter) => ({ ...currentFilter, status: 'all' }));
   }
   function move(direction: -1 | 1) {
-    setAnchor((current) =>
+    const next =
       view === 'week'
-        ? shiftDays(current, direction * 7)
-        : moveCalendarMonth(current, direction, 'persian'),
-    );
+        ? shiftDays(anchor, direction * 7)
+        : moveCalendarMonth(anchor, direction, 'persian');
+    setAnchor(next);
+    setSelected(toIsoDate(next));
   }
   function goToday() {
     const next = calendarToday();
@@ -306,10 +334,7 @@ export function WorkbenchCalendar({
         {items.map((entry) => {
           const href = safeWorkbenchHref(entry.href ?? null);
           return (
-            <li
-              key={entry.id}
-              className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
-            >
+            <li key={entry.id} className={ui.entry} data-status={entry.status}>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 font-semibold">
@@ -333,7 +358,7 @@ export function WorkbenchCalendar({
                     {entry.description}
                   </p>
                 ) : null}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
                   {entry.linkUrl ? (
                     <Button asChild size="sm" variant="outline">
                       <a href={entry.linkUrl} target="_blank" rel="noreferrer">
@@ -350,7 +375,7 @@ export function WorkbenchCalendar({
                   ) : null}
                 </div>
               </div>
-              <div className="flex items-start gap-3 sm:flex-col sm:items-end">
+              <div className={ui.tools}>
                 {entry.dueAt && tehranDay(entry.dueAt) ? (
                   <time
                     dateTime={entry.dueAt}
@@ -402,237 +427,259 @@ export function WorkbenchCalendar({
     );
   }
   return (
-    <section className="space-y-4" dir="rtl" aria-label="تقویم میزکار من">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-black">
-          <CalendarDays aria-hidden="true" className="size-5 text-primary" />
-          تقویم من
-        </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            onClick={() => {
-              setEditingEvent(null);
-              setEventDialogOpen(true);
-            }}
-          >
-            <CalendarPlus aria-hidden="true" className="size-4" />
-            افزودن رویداد
-          </Button>
-        </div>
-      </div>
-      <Card className="space-y-4 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 basis-56 grow">
-            <Search
-              aria-hidden="true"
-              className="absolute end-3 top-3 size-4 text-muted-foreground"
-            />
-            <Input
-              aria-label="جست‌وجوی برنامه‌ها"
-              placeholder="جست‌وجوی کار یا درخواست…"
-              className="pe-10"
-              value={filter.query}
-              onChange={(event) =>
-                setFilter({ ...filter, query: event.target.value })
-              }
-            />
-          </div>
-          <div
-            role="group"
-            aria-label="وضعیت برنامه‌ها"
-            className="flex flex-wrap gap-2"
-          >
-            {statuses.map(([status, label]) => (
+    <section className={ui.calendar} dir="rtl" aria-label="تقویم میزکار من">
+      <h2 className="sr-only">تقویم من</h2>
+      <header className={ui.header}>
+        <div className={ui.navigation}>
+          <CalendarDays className="size-6 text-primary" aria-hidden="true" />
+          <h3 aria-live="polite">
+            {view === 'undated'
+              ? 'برنامه‌های بدون تاریخ'
+              : view === 'week'
+                ? weekLabel
+                : calendarMonthLabel(anchor, 'persian')}
+          </h3>
+          {view !== 'undated' && (
+            <div dir="rtl" className="flex items-center gap-2">
               <Button
-                key={status}
-                size="sm"
-                variant={filter.status === status ? 'primary' : 'outline'}
-                aria-pressed={filter.status === status}
-                onClick={() => setFilter({ ...filter, status })}
-                className="rounded-lg"
+                variant="outline"
+                size="icon"
+                aria-label={view === 'week' ? 'هفته قبل' : 'ماه قبل'}
+                onClick={() => move(-1)}
               >
-                {label}
+                <ChevronRight aria-hidden="true" className="size-4" />
               </Button>
-            ))}
-          </div>
+              <Button variant="outline" onClick={goToday}>
+                امروز
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={view === 'week' ? 'هفته بعد' : 'ماه بعد'}
+                onClick={() => move(1)}
+              >
+                <ChevronLeft aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          )}
         </div>
-      </Card>
-      {error ? (
-        <Alert tone="error" title="تقویم دریافت نشد" description={error} />
-      ) : null}
-      {loading ? <Skeleton className="h-40" /> : null}
-      <Card className="overflow-hidden">
-        <div className="space-y-4 p-4 sm:p-5">
-          <p className="text-sm text-muted-foreground">
-            تقویم بر اساس موعد اقدام و به وقت تهران است؛ مهلت پاسخ و حل درخواست
-            جداست.
-          </p>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h3 className="min-w-40 font-black" aria-live="polite">
-              {view === 'undated'
-                ? 'برنامه‌های بدون تاریخ'
-                : view === 'week'
-                  ? `${dateLabel(toIsoDate(days[0]!))} تا ${dateLabel(toIsoDate(days[6]!))}`
-                  : calendarMonthLabel(anchor, 'persian')}
-            </h3>
-            <div
-              role="group"
-              aria-label="نمای تقویم"
-              className="flex flex-wrap gap-1 rounded-xl bg-muted p-1"
+        <div role="group" aria-label="نمای تقویم" className={ui.views}>
+          {views.map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={view === value}
+              onClick={() => {
+                setView(value);
+                if (value !== 'undated')
+                  setAnchor(parseIsoDate(selected) ?? anchor);
+              }}
             >
-              {views.map(([value, label]) => (
-                <Button
-                  key={value}
-                  variant={view === value ? 'primary' : 'ghost'}
-                  size="sm"
-                  className="rounded-full"
-                  aria-pressed={view === value}
-                  onClick={() => setView(value)}
-                >
-                  {label}
-                </Button>
+              {label}
+            </button>
+          ))}
+        </div>
+        <Button
+          onClick={() => {
+            setEditingEvent(null);
+            setEventDialogOpen(true);
+          }}
+        >
+          <CalendarPlus aria-hidden="true" className="size-4" />
+          افزودن رویداد
+        </Button>
+      </header>
+      <div className={ui.filters}>
+        <div className={ui.search}>
+          <Search aria-hidden="true" className="size-4" />
+          <Input
+            type="search"
+            aria-label="جست‌وجوی برنامه‌ها"
+            placeholder="جست‌وجوی رویداد یا درخواست…"
+            className="ps-10"
+            value={filter.query}
+            onChange={(event) =>
+              setFilter({ ...filter, query: event.target.value })
+            }
+          />
+        </div>
+        <div className={ui.status}>
+          <WorkbenchSelect
+            label="وضعیت برنامه‌ها"
+            value={filter.status}
+            options={statuses.map(([value, label]) => ({ value, label }))}
+            onValueChange={(status) =>
+              setFilter({
+                ...filter,
+                status: status as CalendarFilter['status'],
+              })
+            }
+          />
+        </div>
+        <span role="status">
+          {visible.length.toLocaleString('fa-IR')} مورد در بازهٔ نمایش
+        </span>
+        <span className={ui.zone}>
+          <Clock3 className="size-4" aria-hidden="true" />
+          به وقت تهران
+        </span>
+      </div>
+      {error && (
+        <Alert tone="error" title="تقویم دریافت نشد" description={error} />
+      )}
+      {loading && <Skeleton className="h-1" />}
+      {view === 'month' || view === 'week' ? (
+        <div className={ui.body}>
+          <div className={ui.sheet} dir="rtl">
+            <div className={ui.days}>
+              {weekdays.map((day) => (
+                <div key={day}>
+                  <span>{day}</span>
+                  <abbr title={day}>{day.slice(0, 1)}</abbr>
+                </div>
               ))}
             </div>
-            {view !== 'undated' ? (
-              <div dir="ltr" className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label={view === 'week' ? 'هفته قبل' : 'ماه قبل'}
-                  onClick={() => move(-1)}
-                >
-                  <ChevronLeft aria-hidden="true" className="size-4" />
-                </Button>
-                <Button variant="outline" onClick={goToday}>
-                  امروز
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label={view === 'week' ? 'هفته بعد' : 'ماه بعد'}
-                  onClick={() => move(1)}
-                >
-                  <ChevronRight aria-hidden="true" className="size-4" />
-                </Button>
-              </div>
-            ) : null}
-          </div>
-          <p className="text-sm text-muted-foreground" role="status">
-            {visible.length.toLocaleString('fa-IR')} مورد در بازهٔ نمایش
-          </p>
-        </div>
-        {view === 'month' || view === 'week' ? (
-          <div className="overflow-x-auto">
-            <div className="px-1 pb-2 sm:px-4 sm:pb-4">
-              <div dir="ltr" className="grid grid-cols-7">
-                {weekdays.map((day) => (
-                  <div
-                    key={day}
-                    className="py-3 text-center text-xs font-semibold text-muted-foreground"
-                  >
-                    <span className="hidden sm:inline">{day}</span>
-                    <span className="sm:hidden" title={day}>
-                      {day.slice(0, 1)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div
-                dir="ltr"
-                className="grid grid-cols-7 overflow-hidden rounded-2xl border border-border"
-              >
-                {days.map((date) => {
-                  const iso = toIsoDate(date);
-                  const parts = calendarParts(date, 'persian');
-                  const isToday = iso === toIsoDate(today);
-                  const items = visible.filter(
-                    (entry) => entry.dueAt && tehranDay(entry.dueAt) === iso,
-                  );
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      aria-label={`${dateLabel(iso)}${isToday ? '، امروز' : ''}، ${items.length.toLocaleString('fa-IR')} برنامه`}
-                      aria-pressed={selected === iso}
-                      onContextMenu={(event) => {
+            <div className={ui.grid} data-view={view}>
+              {days.map((date) => {
+                const iso = toIsoDate(date);
+                const parts = calendarParts(date, 'persian');
+                const isToday = iso === toIsoDate(today);
+                const items = byDay.get(iso) ?? [];
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    aria-label={`${dateLabel(iso)}${isToday ? '، امروز' : ''}، ${items.length.toLocaleString('fa-IR')} برنامه`}
+                    aria-pressed={selected === iso}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      setSelected(iso);
+                      setMenu({
+                        x: Math.min(event.clientX, window.innerWidth - 210),
+                        y: Math.min(event.clientY, window.innerHeight - 160),
+                      });
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === 'ContextMenu' ||
+                        (event.shiftKey && event.key === 'F10')
+                      ) {
                         event.preventDefault();
                         setSelected(iso);
+                        const r = event.currentTarget.getBoundingClientRect();
                         setMenu({
-                          x: Math.min(event.clientX, window.innerWidth - 210),
-                          y: Math.min(event.clientY, window.innerHeight - 160),
+                          x: Math.min(r.left, window.innerWidth - 210),
+                          y: Math.min(r.top, window.innerHeight - 160),
                         });
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          event.key === 'ContextMenu' ||
-                          (event.shiftKey && event.key === 'F10')
-                        ) {
-                          event.preventDefault();
-                          setSelected(iso);
-                          const r = event.currentTarget.getBoundingClientRect();
-                          setMenu({
-                            x: Math.min(r.left, window.innerWidth - 210),
-                            y: Math.min(r.top, window.innerHeight - 160),
-                          });
-                        }
-                      }}
-                      onClick={() => {
-                        setSelected(iso);
-                        setMenu(null);
-                      }}
-                      className={cn(
-                        'flex min-h-12 min-w-0 flex-col items-center sm:items-start justify-start border-b border-e border-border p-1 sm:p-2 text-start transition hover:bg-primary/5 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-20',
-                        parts.month !== selectedMonth.month && view === 'month'
-                          ? 'bg-muted/50 text-muted-foreground'
-                          : 'bg-surface',
-                        isToday && 'border-t-2 border-t-primary',
-                        selected === iso &&
-                          'bg-primary/10 ring-2 ring-inset ring-primary',
-                      )}
-                    >
+                      }
+                    }}
+                    onClick={() => {
+                      setSelected(iso);
+                      setMenu(null);
+                    }}
+
+                    className={ui.cell}
+                    data-outside={
+                      view === 'month' && parts.month !== selectedMonth.month
+                    }
+                    aria-current={isToday ? 'date' : undefined}
+                  >
+                    <span className={ui.number}>
+                      {parts.day.toLocaleString('fa-IR')}
+                    </span>
+                    {items.slice(0, view === 'week' ? 4 : 2).map((item) => (
                       <span
-                        className={cn(
-                          'mb-1 inline-block rounded-full px-1 sm:px-2 py-1 text-xs sm:text-sm font-bold',
-                          isToday && 'bg-primary text-primary-foreground',
-                        )}
+                        key={item.id}
+                        className={ui.pill}
+                        data-status={item.status}
+                        title={item.title}
                       >
-                        {parts.day.toLocaleString('fa-IR')}
-                        {isToday && (
-                          <span className="hidden sm:inline"> امروز</span>
-                        )}
+                        {item.title}
                       </span>
-                      {items.length > 0 && (
-                        <span className="size-1.5 rounded-full bg-primary sm:hidden" />
-                      )}
-                      {items.slice(0, 2).map((item) => (
-                        <span
-                          key={item.id}
-                          className="mb-1 hidden max-w-full sm:block truncate rounded bg-primary/10 px-1 py-1 text-xs text-primary"
-                        >
-                          {item.title}
-                        </span>
-                      ))}
-                      {items.length > 2 ? (
-                        <span className="hidden sm:block text-xs">
-                          {(items.length - 2).toLocaleString('fa-IR')} مورد دیگر
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
+                    ))}
+                    {items.length > (view === 'week' ? 4 : 2) && (
+                      <span className={ui.more}>
+                        +
+                        {(
+                          items.length - (view === 'week' ? 4 : 2)
+                        ).toLocaleString('fa-IR')}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
-        ) : (
-          <div className="px-5 pb-5">{renderEntries(visible)}</div>
-        )}
-      </Card>
-      {view === 'month' || view === 'week' ? (
-        <Card className="p-5">
-          <h3 className="mb-3 font-bold">برنامه‌های {dateLabel(selected)}</h3>
-          {renderEntries(selectedEntries)}
-        </Card>
-      ) : null}
+          <aside className={ui.dayPanel}>
+            <div className={ui.dayHead}>
+              <span className={ui.dateIcon}>
+                {calendarParts(selectedDate, 'persian').day.toLocaleString(
+                  'fa-IR',
+                )}
+              </span>
+              <div>
+                <div className="text-xs text-muted-foreground">برنامه روز</div>
+                <h3 aria-live="polite">{longDate.format(selectedDate)}</h3>
+              </div>
+            </div>
+            {selectedEntries.length ? (
+              renderEntries(selectedEntries)
+            ) : (
+              <div className={ui.empty}>
+                <CalendarCheck2 aria-hidden="true" className="size-8" />
+                <p>
+                  {filter.query || filter.status !== 'all'
+                    ? 'با این فیلتر برنامه‌ای برای این روز پیدا نشد.'
+                    : 'برای این روز برنامه‌ای ندارید.'}
+                </p>
+              </div>
+            )}
+            <div className={ui.shortcuts}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setEditingEvent(null);
+                  setEventDialogOpen(true);
+                }}
+              >
+                <Plus className="size-4" />
+                رویداد جدید
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setRequestOpen(true)}
+              >
+                <FileText className="size-4" />
+                درخواست جدید
+              </Button>
+            </div>
+            {upcoming.length > 0 && (
+              <div className={ui.next}>
+                <h4>برنامه‌های بعدی</h4>
+                {upcoming.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    onClick={() => setSelected(tehranDay(item.dueAt!)!)}
+                  >
+                    <span className="truncate">{item.title}</span>
+                    <time dateTime={item.dueAt!}>
+                      {dateLabel(tehranDay(item.dueAt!)!)}
+                    </time>
+                  </button>
+                ))}
+              </div>
+            )}
+          </aside>
+        </div>
+      ) : (
+        <div className={ui.agenda}>{renderEntries(visible)}</div>
+      )}
+      <footer className={ui.footer}>
+        تقویم بر اساس موعد اقدام است. مهلت پاسخ و حل درخواست جداست.
+      </footer>
       {menu && (
         <div
           className="fixed inset-0 z-50"
@@ -645,7 +692,7 @@ export function WorkbenchCalendar({
             role="menu"
             aria-label="افزودن برنامه"
             style={{ left: menu.x, top: menu.y }}
-            className="absolute grid w-48 gap-1 rounded-xl border bg-surface p-2 shadow-xl"
+            className="absolute grid w-48 gap-1 rounded-2xl border border-border bg-surface p-2 shadow-xl"
             dir="rtl"
           >
             <Button

@@ -52,7 +52,6 @@ describe('consumer-scoped reference selection', () => {
       { legalName: { contains: 'private-id-probe', mode: 'insensitive' } },
       { code: { contains: 'private-id-probe', mode: 'insensitive' } },
       { accountingCode: { contains: 'private-id-probe', mode: 'insensitive' } },
-      { agencyCode: { contains: 'private-id-probe', mode: 'insensitive' } },
       { displayName: { contains: 'private-id-probe', mode: 'insensitive' } },
     ]);
   });
