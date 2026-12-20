@@ -50,10 +50,12 @@ describe('package pricing API client', () => {
       );
     vi.stubGlobal('fetch', fetch);
     await packagePricingApi.tours(activeSession);
+    await packagePricingApi.tours(activeSession, true);
     await packagePricingApi.tourCosts('tour-1', activeSession);
     await packagePricingApi.bannerTemplates('branch-1', activeSession);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       'http://localhost:4000/api/v1/sales/pricing/tour-departures',
+      'http://localhost:4000/api/v1/sales/pricing/tour-departures?futureOnly=true',
       'http://localhost:4000/api/v1/sales/pricing/tour-costs/tour-1',
       'http://localhost:4000/api/v1/sales/pricing/banner-templates?branchId=branch-1',
     ]);

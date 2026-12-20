@@ -103,3 +103,7 @@ PC-C WORKBENCH-RELEASE-1220 — reconcile consumer search privacy assertion afte
 ## STANDALONE-HOTEL-SALES-1220 / PC-A
 
 Reserve Sales standalone hotel publication, Reservations purchase-rate public projection, package pricing contract/UI and additive migration. Migration owner PC-A for this task.
+
+## FUTURE-PRICING-DEPARTURES-1220 / PC-A
+
+Reserve the package-closing tour selection and pricing departure query. No schema or dependency changes.

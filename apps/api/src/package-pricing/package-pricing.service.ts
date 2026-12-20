@@ -220,8 +220,11 @@ export class PackagePricingService {
     );
   }
 
-  async pricingTourDepartures(actor: AuthenticatedActor) {
-    const result = await this.tours.pricingDepartures(actor.branchIds);
+  async pricingTourDepartures(actor: AuthenticatedActor, futureOnly = false) {
+    const result = await this.tours.pricingDepartures(
+      actor.branchIds,
+      futureOnly,
+    );
     const groups = new Map<string, TourDepartureV1[]>();
     for (const tour of result.data) {
       if (!tour.priceGroupId) continue;
