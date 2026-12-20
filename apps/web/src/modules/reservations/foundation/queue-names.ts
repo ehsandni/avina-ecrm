@@ -2,6 +2,10 @@
 import { useEffect, useState } from 'react';
 import { masterDataApi } from '@/modules/master-data/api/client';
 import type { RequestView } from './model';
+import {
+  defaultHotelMealLabel,
+  mealServiceLabel,
+} from '@/modules/master-data/model/hotel-meal';
 import { hotelMealLabel, queueMealName } from './queue-meal';
 import { queueHotelName, queueHotels } from './queue-hotels';
 export function useQueueNames(
@@ -75,7 +79,8 @@ export function useQueueNames(
               }
             }
             names[`hotel-city:${id}`] = cityNames.join(' / ');
-            names[`hotel-meals:${id}`] = hotelMealLabel(data.attributes);
+            names[`hotel-meals:${id}`] =
+              defaultHotelMealLabel(data) || hotelMealLabel(data.attributes);
             const stars = data.attributes.starRating ?? data.attributes.stars;
             if (typeof stars === 'number' || typeof stars === 'string')
               names[`hotel-stars:${id}`] = String(stars);
@@ -84,7 +89,7 @@ export function useQueueNames(
             typeof english === 'string' && english.trim()
               ? english.trim()
               : resource === 'meal-services'
-                ? data.code || data.name
+                ? mealServiceLabel(data.code, data.name)
                 : data.name;
         } catch {
           /* Snapshot fallback; an unavailable name must not conceal a request. */

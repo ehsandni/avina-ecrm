@@ -14806,3 +14806,7 @@ Reserve scoped Antalya Niayesh poster layout, adaptive row sizing/export, social
 ## TICKET-PRICING-MINIMAL-1220 / PC-A
 
 Reserve Sales ticket price cards, flight summary, scoped display tests and translation. User selected design 3 and authorizes develop merge. No schema or dependency changes.
+
+## RESERVATION-POLISH-1220 / PC-A
+
+Reserve reservation responsibility/general details, insurance policy list, hotel meal reference resolution for contract and reservation outputs, scoped tests and generated inventories. Owner requests develop merge. No schema or dependency changes.

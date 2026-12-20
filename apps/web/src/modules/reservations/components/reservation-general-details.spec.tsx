@@ -223,6 +223,7 @@ describe('reservation general details', () => {
       true,
     );
     const content = JSON.stringify(groups);
+    expect(content).not.toContain('ثبت مشاهده در Audit');
 
     for (const expected of [
       'SC-TEST-001',
@@ -230,7 +231,6 @@ describe('reservation general details', () => {
       '09123454321',
       'sample@example.test',
       'آدرس نمونه',
-      'درخواست پشتیبانی',
       'TURKEY',
       'ANTALYA',
       'SAMPLE HOTEL',

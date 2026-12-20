@@ -430,7 +430,10 @@ export function InsurancePolicies({
                         (row.standalone ? 'بدون قرارداد' : '')}
                     </td>
                     <td>{row.passengerName}</td>
-                    <td dir="ltr">{row.policyNumber ?? ''}</td>
+                    <td dir="ltr" title={row.policyNumber ?? undefined}>
+                      {row.policyNumber?.split('/').filter(Boolean).at(-1) ??
+                        ''}
+                    </td>
                     <td>
                       <span
                         className={
@@ -469,8 +472,9 @@ export function InsurancePolicies({
                     </td>
                     <td dir="ltr">{row.issuedAt?.slice(0, 10) ?? '—'}</td>
                     <td>
-                      <div className={styles.actions}>
+                      <div className={styles.policyActions}>
                         <Button
+                          size="sm"
                           variant="outline"
                           disabled={
                             !result.canManage ||
@@ -491,6 +495,7 @@ export function InsurancePolicies({
                         </Button>
                         {result.canManage && row.status === 'ISSUED' && (
                           <Button
+                            size="sm"
                             variant="outline"
                             onClick={() => setCancellation(row)}
                           >
@@ -499,6 +504,7 @@ export function InsurancePolicies({
                         )}
                         {result.canManage && row.status === 'CANCELLED' && (
                           <Button
+                            size="sm"
                             variant="outline"
                             onClick={() =>
                               row.standalone
@@ -511,6 +517,7 @@ export function InsurancePolicies({
                         )}
                         <InsurancePolicyPdfLink policy={row} />
                         <Button
+                          size="sm"
                           variant="outline"
                           onClick={() => void showHistory(row.id)}
                         >
@@ -553,7 +560,10 @@ export function InsurancePolicies({
             <span>{page}</span>
             <Button
               variant="outline"
-              disabled={loading || page * 50 >= (result?.count ?? 0)}
+              disabled={
+                loading ||
+                page * (result?.pageSize ?? 15) >= (result?.count ?? 0)
+              }
               onClick={() => {
                 setLoading(true);
                 setPage(page + 1);
