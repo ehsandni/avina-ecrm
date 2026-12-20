@@ -9,6 +9,14 @@ import { FileText, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { moneyLabel } from '../model/presentation';
+import {
+  connectedFinanceRows,
+  settlementStatus,
+} from '../model/organization-crm-connections';
+import { useDossierBranch } from './use-dossier-branch';
+import { useOrganizationCrmConnections } from './use-organization-crm-connections';
 import { Alert } from '@/components/ui/surfaces';
 import { documentsApi } from '@/modules/documents/api/client';
 import { ContractOutputButton } from '@/modules/sales/components/contract-output';
@@ -52,6 +60,65 @@ function scanLabel(
   )[status];
 }
 
+export function OrganizationSalesHistory({
+  organizationId,
+}: {
+  organizationId: string;
+}) {
+  const { branchId, branches, setBranchId, sessionContextKey, sessionError } =
+    useDossierBranch();
+  const { data, loading, error, refresh } = useOrganizationCrmConnections(
+    organizationId,
+    branchId,
+    sessionContextKey,
+  );
+  return (
+    <section className="mt-5 space-y-3">
+      <div className="panel flex flex-wrap items-end justify-between gap-3 p-4">
+        <h2 className="panel-title">قراردادهای فروش</h2>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="field">
+            <span>شعبه داده‌های فروش</span>
+            <NativeSearchSelect
+              className="input"
+              value={branchId}
+              onChange={(event) => setBranchId(event.target.value)}
+            >
+              {branches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.name}
+                </option>
+              ))}
+            </NativeSearchSelect>
+          </label>
+          <Button
+            variant="outline"
+            disabled={!branchId || !sessionContextKey || Boolean(loading)}
+            onClick={refresh}
+          >
+            به‌روزرسانی
+          </Button>
+        </div>
+      </div>
+      {sessionError || error ? (
+        <Alert
+          tone="warning"
+          title="قراردادهای فروش در دسترس نیست"
+          description={sessionError || error}
+        />
+      ) : loading || !sessionContextKey ? (
+        <p role="status">در حال دریافت اطلاعات…</p>
+      ) : (
+        <OrganizationSalesDocuments
+          organizationId={organizationId}
+          branchId={branchId}
+          sessionContextKey={sessionContextKey}
+          connections={data}
+        />
+      )}
+    </section>
+  );
+}
 export function OrganizationSalesDocuments({
   organizationId,
   branchId,
@@ -109,6 +176,12 @@ export function OrganizationSalesDocuments({
   const contracts = connections?.contracts ?? [];
   const pages = Math.max(1, Math.ceil(contracts.length / pageSize));
   const visible = contracts.slice((page - 1) * pageSize, page * pageSize);
+  const paymentRows = connections
+    ? [
+        ...connectedFinanceRows(connections, 'payments'),
+        ...connectedFinanceRows(connections, 'checks'),
+      ]
+    : [];
 
   async function loadReceipts(contractId: string) {
     const current = ++request.current;
@@ -223,6 +296,14 @@ export function OrganizationSalesDocuments({
               openContractId === contract.id
                 ? (receipts?.payments.flatMap((row) => row.documents) ?? [])
                 : [];
+            const paymentIds = new Set(
+              connections.payments
+                .filter((payment) => payment.contractId === contract.id)
+                .map((payment) => payment.id),
+            );
+            const payments = paymentRows.filter((payment) =>
+              paymentIds.has(payment.id),
+            );
             return (
               <article className="rounded-xl border p-4" key={contract.id}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -246,6 +327,87 @@ export function OrganizationSalesDocuments({
                       رسیدهای پرداخت
                     </Button>
                   </div>
+                </div>
+                <div className="mt-3 overflow-x-auto">
+                  <p className="mb-2 text-sm">
+                    <span>وضعیت تسویه</span> ·{' '}
+                    <strong>
+                      {settlementStatus[contract.settlementStatus] ??
+                        contract.settlementStatus}
+                    </strong>
+                  </p>
+                  <table className="w-full text-sm text-start">
+                    <thead>
+                      <tr className="border-b bg-muted/40">
+                        <th className="p-2">مبلغ قرارداد</th>
+                        <th className="p-2">پرداخت تأییدشده</th>
+                        <th className="p-2">در انتظار مالی</th>
+                        <th className="p-2">مانده</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {contract.balances.map((balance) => (
+                        <tr key={balance.currencyCode} className="border-b">
+                          <td className="p-2">
+                            {moneyLabel(balance.amount, balance.currencyCode)}
+                          </td>
+                          <td className="p-2">
+                            {moneyLabel(
+                              balance.confirmedPaid,
+                              balance.currencyCode,
+                            )}
+                          </td>
+                          <td className="p-2">
+                            {moneyLabel(
+                              balance.pendingFinance,
+                              balance.currencyCode,
+                            )}
+                          </td>
+                          <td className="p-2 font-semibold">
+                            {moneyLabel(
+                              balance.outstanding,
+                              balance.currencyCode,
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {connections.unavailableSources.SALES_PAYMENTS ? (
+                    <Alert
+                      tone="warning"
+                      title="وضعیت پرداخت"
+                      description={
+                        connections.unavailableSources.SALES_PAYMENTS
+                      }
+                    />
+                  ) : payments.length > 0 ? (
+                    <details className="mt-3 rounded-lg border p-3">
+                      <summary className="cursor-pointer font-medium">
+                        <span>پرداخت‌ها</span> ({payments.length})
+                      </summary>
+                      <table className="mt-2 w-full text-sm">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="p-2">شرح</th>
+                            <th className="p-2">مبلغ</th>
+                            <th className="p-2">وضعیت پرداخت</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {payments.map((payment) => (
+                            <tr key={payment.id} className="border-b">
+                              <td className="p-2">{payment.title}</td>
+                              <td className="p-2">
+                                {moneyLabel(payment.amount, payment.currency)}
+                              </td>
+                              <td className="p-2">{payment.status}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </details>
+                  ) : null}
                 </div>
                 {openContractId === contract.id ? (
                   <div className="mt-3 space-y-2 border-t pt-3">

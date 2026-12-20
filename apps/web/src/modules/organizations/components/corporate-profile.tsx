@@ -27,6 +27,7 @@ import { cooperationLabel } from '../model/presentation';
 import { Button } from '@/components/ui/button';
 import { useScreenAccess } from '@/modules/iam/access-context';
 import { OrganizationFinancePreview } from './organization-finance-preview';
+import { OrganizationSalesHistory } from './organization-sales-documents';
 import {
   pushDossierHistory,
   readDossierHistory,
@@ -635,11 +636,22 @@ export function CorporateProfile({
               />
             ))
           ) : operationalView ? (
-            operations(
-              operationalView,
-              () => go('contracts', 'framework'),
-              commercialHeaderActionTargetId,
-            )
+            <>
+              {operations(
+                operationalView,
+                () => go('contracts', 'framework'),
+                commercialHeaderActionTargetId,
+              )}
+              {screen === 'contracts' &&
+              tab === 'framework' &&
+              (roles.includes('AGENCY') ||
+                roles.includes('CORPORATE_CUSTOMER')) ? (
+                <OrganizationSalesHistory
+                  key={organization.id}
+                  organizationId={organization.id}
+                />
+              ) : null}
+            </>
           ) : (
             <CorporateUnavailable
               title={current?.tabs.find(([id]) => id === tab)?.[1] ?? title}
