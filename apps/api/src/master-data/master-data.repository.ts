@@ -1239,7 +1239,6 @@ export class MasterDataRepository {
               'iataCode',
               'icaoCode',
               'accountingCode',
-              'agencyCode',
             ].includes(field),
           ),
           ...(resource === 'organizations' ? ['displayName'] : []),

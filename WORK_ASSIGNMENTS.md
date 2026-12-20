@@ -1,3 +1,7 @@
+## B2B-SEARCH-SCOPE-1220 / PC-D
+
+Reserve the master repository selection filter and test to keep shared agency code lookups scoped to full organization access. No shared contracts or database changes.
+
 ## B2B-FINANCE-I18N-1220 / PC-D
 
 Reserve the shared web and API English catalogs for the new agency, book and finance inbox messages only. No schema or dependency changes.
