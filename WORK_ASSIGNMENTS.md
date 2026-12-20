@@ -14791,6 +14791,10 @@ WORKBENCH-INTERACTIONS-1219 local preview complete. Automatic leave and mission 
 
 WORKBENCH-INTERACTIONS-1219 follow-up (PC-C): owner requested live HR employee membership, role-based leave approval and recipient fields after description. Scope includes HR directory, IAM routing, workbench request service, additive recipient-title read contract and focused tests. No migration or dependency changes.
 
+## USER-MANAGEMENT-DESIGN-1220 / PC-A
+
+Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes.
+
 ## SENIOR-INSURANCE-1219 / PC-A
 
 Reserve Sales contract passenger and pricing stages and scoped tests for senior insurance warning and reservation-quoted surcharge. Owner requests develop merge. No schema or dependency changes.
@@ -14811,6 +14815,6 @@ Reserve Sales ticket price cards, flight summary, scoped display tests and trans
 
 Reserve reservation responsibility/general details, insurance policy list, hotel meal reference resolution for contract and reservation outputs, scoped tests and generated inventories. Owner requests develop merge. No schema or dependency changes.
 
-## USER-MANAGEMENT-DESIGN-1220 / PC-A
+## PURCHASE-LABELS-1220 / PC-A
 
-Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes. The incoming develop revision includes the finance regression compatibility change.
+Reserve purchase inbox flight, hotel, transfer and insurance table labels, link contrast, compact UI and scoped tests. No schema or dependency changes.

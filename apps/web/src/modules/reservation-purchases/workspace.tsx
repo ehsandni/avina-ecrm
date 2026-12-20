@@ -482,15 +482,27 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
                               >
                                 {request.snapshot.contractNumber}
                               </Link>
-                              <p className="mt-1 text-xs font-normal text-muted-foreground">
-                                نسخه قرارداد {request.contractVersion}
-                              </p>
                             </td>
                             <td className="p-4">
-                              <Badge>
-                                {purchaseServiceLabel(request, service)}
-                              </Badge>
-                              <p className="mt-2">{service.titleSnapshot}</p>
+                              {kind !== 'TRANSFER' && (
+                                <Badge>
+                                  {purchaseServiceLabel(request, service)}
+                                </Badge>
+                              )}
+                              <p
+                                className={
+                                  kind === 'TRANSFER'
+                                    ? 'whitespace-nowrap'
+                                    : 'mt-2'
+                                }
+                              >
+                                {service.kind === 'TRANSFER'
+                                  ? service.titleSnapshot.replace(
+                                      /^ترانسفر\s*/,
+                                      '',
+                                    )
+                                  : service.titleSnapshot}
+                              </p>
                             </td>
                             <td className="p-4">
                               <PurchaseDestination
@@ -510,14 +522,14 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
                               <Badge
                                 className={
                                   registered
-                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                                    ? 'whitespace-nowrap bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                    : 'whitespace-nowrap bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
                                 }
                               >
                                 {registered
                                   ? 'خرید ثبت‌شده'
                                   : known
-                                    ? 'خرید ثبت نشده'
+                                    ? 'ثبت نشده'
                                     : 'وضعیت خرید پرواز در دسترس نیست'}
                               </Badge>
                               {purchase?.finance && (
@@ -597,6 +609,7 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
                             <td className="p-4">
                               <Button
                                 variant="outline"
+                                className="whitespace-nowrap"
                                 disabled={
                                   service.kind === 'INSURANCE'
                                     ? false
@@ -607,10 +620,10 @@ function PurchaseHub({ canReadFlights }: { canReadFlights: boolean }) {
                                 onClick={() => open(request, service)}
                               >
                                 {service.kind === 'INSURANCE'
-                                  ? 'مشاهده جزئیات'
+                                  ? 'مشاهده'
                                   : registered
                                     ? 'مشاهده و اصلاح خرید'
-                                    : 'ثبت خرید'}
+                                    : 'ثبت'}
                               </Button>
                             </td>
                           </tr>
