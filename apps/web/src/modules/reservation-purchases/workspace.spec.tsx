@@ -164,7 +164,9 @@ it('renders themed categories alongside both recorded and missing contract servi
   expect(html).toContain('همه خدمات');
   expect(html).toContain('مقصد');
   expect(html).toContain('خرید ثبت‌شده');
-  expect(html).toContain('خرید ثبت نشده');
+  expect(html).toContain('ثبت نشده');
+  expect(html).not.toContain('خرید ثبت نشده');
+  expect(html).not.toContain('نسخه قرارداد');
   expect(html).toContain('در انتظار دریافت هزینه از API بیمه');
   expect(html).toContain('DEMO-42');
   expect(html).toContain('125.50');
@@ -186,7 +188,7 @@ it('renders English labels without translating identifiers or prices', () => {
   const html = render('en');
   expect(html).not.toMatch(/[\u0600-\u06ff]/);
   expect(html).toContain('Hotel purchases');
-  expect(html).toContain('Purchase not recorded');
+  expect(html).toContain('not registered');
   expect(html).toContain('125.50');
   expect(html).toContain('DEMO-42');
 });
@@ -256,7 +258,8 @@ it('renders a combined transfer purchase once with its canonical amount', () => 
   ];
   const html = render('en');
   expect(html.match(/125.50/g)).toHaveLength(1);
-  expect(html).toContain('Round trip transfer');
+  expect(html).toContain('round trip');
+  expect(html).not.toContain('Round trip transfer');
   expect(records.data[0]!.snapshot.serviceSelections[1]!.titleSnapshot).toBe(
     'Return',
   );
