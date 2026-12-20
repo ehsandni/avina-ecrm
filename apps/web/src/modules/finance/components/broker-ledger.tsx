@@ -434,9 +434,6 @@ export function BrokerLedger() {
           <span className="block text-sm font-bold">
             گردش کارگزاران و مانده خریدها
           </span>
-          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-            بررسی حواله‌ها، رسیدها و مانده هر کارگزار به تفکیک ارز
-          </span>
         </span>
         <ChevronDown
           aria-hidden

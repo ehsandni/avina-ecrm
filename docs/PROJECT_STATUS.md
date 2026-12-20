@@ -11937,3 +11937,7 @@ Removed redundant responsibility timestamp placeholder and visible audit explana
 ## Purchase inbox display (PC-A, 2026-12-20)
 
 Shortened unregistered status and purchase actions, removed redundant contract version and explanatory copy, clarified transfer directions, and corrected the registered-flight link contrast. No schema or dependency changes.
+
+## Finance inbox cleanup (PC-A, 2026-12-20)
+
+Removed the redundant finance control summary and selected help copy. Retained the inbox refresh with the existing filters, settlement creation and error retry, and other financial actions. No schema or dependency changes.

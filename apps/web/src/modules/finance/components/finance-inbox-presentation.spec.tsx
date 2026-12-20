@@ -22,6 +22,10 @@ it('keeps contract search and compact filters without removed controls', () => {
   expect(html).toContain('از تاریخ ثبت درخواست');
   expect(html).toContain('تا تاریخ ثبت درخواست');
   for (const removed of [
+    'مرکز کنترل مالی',
+    'درخواست‌های این صفحه',
+    'درخواست‌های باز در کل نتایج',
+    'برای دریافت قرارداد، حساب مقصد را تعیین کن',
     'شناسه شعبه',
     'درخواست‌کننده / ذی‌نفع',
     'سررسید از',

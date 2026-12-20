@@ -14814,3 +14814,7 @@ Reserve reservation responsibility/general details, insurance policy list, hotel
 ## PURCHASE-LABELS-1220 / PC-A
 
 Reserve purchase inbox flight, hotel, transfer and insurance table labels, link contrast, compact UI and scoped tests. No schema or dependency changes.
+
+## FINANCE-INBOX-CLEANUP-1220 / PC-A
+
+Reserve presentation-only finance inbox, broker header, gateway settlement controls and focused tests. No schema or dependency changes.

@@ -3,7 +3,7 @@ import { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { FinanceSettlementAccountV1 } from '@nora/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { Landmark, Plus, RefreshCw, X } from 'lucide-react';
+import { Landmark, Plus, X } from 'lucide-react';
 import { remainingAfterAmount, sumDecimalAmounts } from '../model/finance-core';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
@@ -261,44 +261,23 @@ export function GatewayBankSettlements({
       aria-label="تطبیق واریز بانک"
       className="space-y-4 border-t p-4 text-sm [overflow-wrap:anywhere]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 basis-64 leading-6 text-muted-foreground">
-          یک واریز بانک می‌تواند چند پرداخت درگاه را پوشش دهد. تطبیق آن، دریافت
-          مشتری را دوباره ثبت نمی‌کند.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy || list.isFetching}
-            onClick={() => void list.refetch()}
-          >
-            <RefreshCw className="size-4" />
-            به‌روزرسانی تسویه‌ها
-          </Button>
-          {canManage && banks.length > 0 && (
-            <Button
-              size="sm"
-              aria-expanded={creating}
-              disabled={busy}
-              onClick={() => {
-                setCreating(!creating);
-                setReviewId('');
-                setReviewReason('');
-                fail('');
-                notify('');
-              }}
-            >
-              {creating ? (
-                <X className="size-4" />
-              ) : (
-                <Plus className="size-4" />
-              )}
-              {creating ? 'بستن فرم' : 'ثبت تسویه جدید'}
-            </Button>
-          )}
-        </div>
-      </div>
+      {canManage && banks.length > 0 && (
+        <Button
+          size="sm"
+          aria-expanded={creating}
+          disabled={busy}
+          onClick={() => {
+            setCreating(!creating);
+            setReviewId('');
+            setReviewReason('');
+            fail('');
+            notify('');
+          }}
+        >
+          {creating ? <X className="size-4" /> : <Plus className="size-4" />}
+          {creating ? 'بستن فرم' : 'ثبت تسویه جدید'}
+        </Button>
+      )}
       {!canManage ? (
         <p className="rounded-lg bg-muted p-3">
           دسترسی شما فقط برای مشاهده تسویه‌هاست.
@@ -308,7 +287,7 @@ export function GatewayBankSettlements({
           {accountState === 'loading'
             ? 'در حال دریافت حساب‌ها…'
             : accountState === 'error'
-              ? 'بارگیری حساب‌ها ناموفق بود. از بالای کارتابل، به‌روزرسانی را بزنید.'
+              ? 'دریافت حساب‌ها ناموفق بود. به‌روزرسانی را بزنید.'
               : 'برای ثبت تسویه، ابتدا یک حساب بانکی فعال به این دفتر و شعبه متصل کنید.'}
         </p>
       ) : null}
