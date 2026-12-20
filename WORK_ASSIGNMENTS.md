@@ -1,3 +1,7 @@
+## SALES-INSURANCE-GUIDE-1220 / PC-A
+
+Remove the insurance requirements disclosure in the Sales passenger document matrix only; reserve its UI, existing regression test and generated workflow metadata. No schema or dependency changes.
+
 ## INSURANCE-PROVIDER-CANCEL / PC-A
 
 Reserve insurance provider cancellation, Reservations policy lifecycle and display, optional row actor display field, focused tests and translations. Verified synthetic sandbox cancellation against official Swagger. No database migration.

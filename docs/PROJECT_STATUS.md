@@ -1,3 +1,7 @@
+## Sales insurance guide cleanup (PC-A, 2026-12-20)
+
+Removed the insurance requirements disclosure from the Sales passenger documents dialog; downloads and the Reservations insurance guidance remain available.
+
 ## Insurance provider cancellation / PC-A
 
 Cancellation requests use the official Travis sandbox PUT Policies/Cancel endpoint and verify exact policy number and Cancel status. Local cancellation and actor revision follow confirmation. User-entered reason and confirmation removed. No migration.
