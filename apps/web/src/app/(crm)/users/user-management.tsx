@@ -237,6 +237,9 @@ export function UserManagement() {
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true);
+  const [editorTab, setEditorTab] = useState<
+    'profile' | 'branches' | 'access' | 'security'
+  >('profile');
   const [units, setUnits] = useState<UserUnitOption[]>([]);
   const branchIds = branchSelection ?? defaultNewUserBranches(options.branches);
   const [organizationUnitId, setOrganizationUnitId] = useState('');
@@ -375,6 +378,7 @@ export function UserManagement() {
       item.role.permissions.map(({ permission }) => permission.code),
     );
   function edit(user: UserRow | null) {
+    setEditorTab('profile');
     setTemplateMode(false);
     if (!user) setTitle('');
     setSelected(user);
@@ -586,6 +590,10 @@ export function UserManagement() {
       ) : (
         <div className={styles.layout}>
           <aside className={styles.userList}>
+            <div className={styles.listHeading}>
+              <h2>کاربران</h2>
+              <span>{users.length.toLocaleString('fa-IR')}</span>
+            </div>
             <Input
               aria-label="جست‌وجوی کاربران"
               placeholder="نام، نام کاربری یا نقش"
@@ -639,46 +647,34 @@ export function UserManagement() {
                     className={styles.userButton}
                     onClick={() => edit(user)}
                   >
-                    <strong>{user.displayName}</strong>
-                    <span className="block text-sm text-muted-foreground">
-                      {effectiveRoleLabels(user.roles).join('، ') || 'بدون نقش'}
+                    <span className={styles.userAvatar} aria-hidden="true">
+                      {user.displayName
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part[0])
+                        .join('')}
                     </span>
-                    <span dir="ltr" className="block text-xs">
-                      {user.username}
-                    </span>
-                    <span className="text-xs">
-                      {user.status === 'ACTIVE' ? 'فعال' : 'غیرفعال'}
+                    <span className={styles.userIdentity}>
+                      <strong>{user.displayName}</strong>
+                      <span className={styles.userCaption}>
+                        <span>
+                          {effectiveRoleLabels(user.roles).join('، ') ||
+                            'بدون نقش'}
+                        </span>
+                        <bdi>{user.username}</bdi>
+                      </span>
+                      <span
+                        className={
+                          user.status === 'ACTIVE'
+                            ? styles.statusActive
+                            : styles.statusInactive
+                        }
+                      >
+                        {user.status === 'ACTIVE' ? 'فعال' : 'غیرفعال'}
+                      </span>
                     </span>
                   </button>
-                  {canManage && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void status(user)}
-                    >
-                      {user.status === 'ACTIVE' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
-                    </Button>
-                  )}
-                  {canManage && options.canAssignAll && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      type="button"
-                      disabled={busy || user.id === actor?.userId}
-                      onClick={() => {
-                        setDeleteError('');
-                        setDeleteTarget({
-                          id: user.id,
-                          name: user.displayName,
-                          kind: 'user',
-                        });
-                      }}
-                    >
-                      حذف
-                    </Button>
-                  )}
                 </div>
               ))}
           </aside>
@@ -761,6 +757,30 @@ export function UserManagement() {
                     ? 'تنظیم دسترسی نقش‌ها'
                     : 'تعریف کاربر جدید'}
               </h2>
+              {selected && (
+                <nav aria-label="مدیریت کاربران" className={styles.tabs}>
+                  {(
+                    [
+                      ['profile', 'مشخصات'],
+                      ['branches', 'شعب مجاز'],
+                      ['access', 'دسترسی‌ها'],
+                      ['security', 'امنیت'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={editorTab === id}
+                      className={
+                        editorTab === id ? styles.activeTab : undefined
+                      }
+                      onClick={() => setEditorTab(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              )}
               <fieldset disabled={!canManage || busy} className="grid gap-4">
                 {!selected && !templateMode && (
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -854,7 +874,10 @@ export function UserManagement() {
                       نمایش پیشنهاد دسترسی این نقش
                     </Button>
                   ))}
-                <fieldset className={styles.branches}>
+                <fieldset
+                  hidden={!!selected && editorTab !== 'branches'}
+                  className={styles.branches}
+                >
                   <legend className="font-bold">شعب مجاز</legend>
                   {options.branches.map((branch) => (
                     <Check
@@ -1094,31 +1117,38 @@ export function UserManagement() {
                   </>
                 )}
                 {selected && (
-                  <UserDetailsEditor
-                    key={`${selected.id}:${selected.detailsRevision}`}
-                    user={selected}
-                    units={units}
-                    branchIds={selected.branches.map((item) => item.branch.id)}
-                    canManage={canManage}
-                    request={request}
-                    onSaved={load}
-                  />
+                  <div hidden={editorTab !== 'profile'}>
+                    <UserDetailsEditor
+                      key={`${selected.id}:${selected.detailsRevision}`}
+                      user={selected}
+                      units={units}
+                      branchIds={selected.branches.map(
+                        (item) => item.branch.id,
+                      )}
+                      canManage={canManage}
+                      request={request}
+                      onSaved={load}
+                    />
+                  </div>
                 )}
                 {selected && (
-                  <ManualAccessEditor
-                    ref={manualAccessEditor}
-                    key={selected.id}
-                    userId={selected.id}
-                    canAssignHr={HR_ADMIN_USERNAMES.includes(
-                      selected.username.toLowerCase(),
-                    )}
-                    canManage={canManage}
-                    options={options}
-                    controlLabel={accessControlLabel}
-                    request={request}
-                    onSaved={load}
-                    templates={templates}
-                  />
+                  <div hidden={editorTab !== 'access'}>
+                    <ManualAccessEditor
+                      ref={manualAccessEditor}
+                      showSaveButton={false}
+                      key={selected.id}
+                      userId={selected.id}
+                      canAssignHr={HR_ADMIN_USERNAMES.includes(
+                        selected.username.toLowerCase(),
+                      )}
+                      canManage={canManage}
+                      options={options}
+                      controlLabel={accessControlLabel}
+                      request={request}
+                      onSaved={load}
+                      templates={templates}
+                    />
+                  </div>
                 )}
                 {proposalOpen && !selected && !editingLegacy && (
                   <p className="text-sm text-muted-foreground">
@@ -1126,42 +1156,77 @@ export function UserManagement() {
                     پیشنهاد نقش، ابتدا «تأیید و اعمال پیشنهاد» را بزنید.
                   </p>
                 )}
-                {canManage && (
-                  <Button
-                    type="submit"
-                    disabled={busy || !title}
-                    className={styles.saveButton}
-                  >
-                    {busy
-                      ? 'در حال ذخیره…'
-                      : selected
-                        ? 'ذخیره دسترسی‌های دستی'
-                        : templateMode
-                          ? 'ذخیره دسترسی نقش'
-                          : 'ساخت کاربر با تیک‌های انتخاب‌شده'}
-                  </Button>
-                )}
+                {canManage &&
+                  (!selected ||
+                    editorTab === 'branches' ||
+                    editorTab === 'access') && (
+                    <Button
+                      type="submit"
+                      disabled={busy || !title}
+                      className={styles.saveButton}
+                    >
+                      {busy
+                        ? 'در حال ذخیره…'
+                        : selected
+                          ? 'ذخیره دسترسی‌های دستی'
+                          : templateMode
+                            ? 'ذخیره دسترسی نقش'
+                            : 'ساخت کاربر با تیک‌های انتخاب‌شده'}
+                    </Button>
+                  )}
               </fieldset>
             </form>
+            {selected && editorTab === 'security' && canManage && (
+              <div className={styles.securityActions}>
+                <span>{selected.status === 'ACTIVE' ? 'فعال' : 'غیرفعال'}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void status(selected)}
+                >
+                  {selected.status === 'ACTIVE' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                </Button>
+                {options.canAssignAll && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy || selected.id === actor?.userId}
+                    onClick={() => {
+                      setDeleteError('');
+                      setDeleteTarget({
+                        id: selected.id,
+                        name: selected.displayName,
+                        kind: 'user',
+                      });
+                    }}
+                  >
+                    حذف
+                  </Button>
+                )}
+              </div>
+            )}
             {selected &&
               canManage &&
               options.canAssignAll &&
               selected.id !== actor?.userId && (
-                <UserPasswordReset
-                  key={selected.id}
-                  name={selected.displayName}
-                  disabled={busy}
-                  onReset={async (newPassword) => {
-                    await request('/iam/users/' + selected.id + '/password', {
-                      method: 'PATCH',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        'X-Nora-Password-Change': '1',
-                      },
-                      body: JSON.stringify({ newPassword }),
-                    });
-                  }}
-                />
+                <div hidden={editorTab !== 'security'}>
+                  <UserPasswordReset
+                    key={selected.id}
+                    name={selected.displayName}
+                    disabled={busy}
+                    onReset={async (newPassword) => {
+                      await request('/iam/users/' + selected.id + '/password', {
+                        method: 'PATCH',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'X-Nora-Password-Change': '1',
+                        },
+                        body: JSON.stringify({ newPassword }),
+                      });
+                    }}
+                  />
+                </div>
               )}
           </div>
         </div>

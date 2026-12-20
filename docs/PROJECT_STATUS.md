@@ -1,3 +1,7 @@
+## User management design 1 (PC-A, 2026-12-20)
+
+The compact directory and tabbed editor separate profile details, branch access, manual permissions and account security. The selected user and existing save flows persist across tabs; mobile stacks the directory and editor.
+
 ## Antalya Niayesh adaptive poster (PC-A, 2026-12-19)
 
 The reference poster uses actual hotel rows, adjusts the canvas and footer, and paginates at 50 hotels. Instagram, the child-without-bed fare card, larger flight times, and a bordered services line were verified in browser PNG exports. No migration or dependency changes.

@@ -14794,3 +14794,7 @@ Reserve scoped Antalya Niayesh poster layout, adaptive row sizing/export, social
 ## TICKET-PRICING-MINIMAL-1220 / PC-A
 
 Reserve Sales ticket price cards, flight summary, scoped display tests and translation. User selected design 3 and authorizes develop merge. No schema or dependency changes.
+
+## USER-MANAGEMENT-DESIGN-1220 / PC-A
+
+Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes.
