@@ -5,3 +5,9 @@ User requests safe performance improvements and develop merge. Reserve two addit
 ## FINANCE-INBOX-CLEANUP-1220 / PC-A
 
 Reserve presentation-only finance inbox, broker header, gateway settlement controls and focused tests. No schema or dependency changes.
+
+## B2B-FINANCE-FLOW-1220 / PC-D
+
+Owner-requested integration across B2B and Finance (PC-B/PC-A boundaries). Reserve agency code allocation and public detail sync, settlement scope, purchase and posting diagnostics, isolated tests, project status. No edits to PC-A inbox presentation or dependencies. PC-D reserves migration 20261220120000_agency_ledger_identity and schema for additive nullable agency code and FK, after PC-A index merge #2279. Existing public API shapes retained.
+
+Completed the isolated checks and implementation. Release the migration lock after integration. The production backfill is a separate authorized operation with explicit checks.

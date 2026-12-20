@@ -1060,6 +1060,41 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
         0,
       ),
     ).rejects.toThrow(/سیاست مصوب/);
+    const cash = await run('save-account', {
+      code: '1103',
+      title: 'Synthetic funds',
+      level: 'SUBSIDIARY',
+      nature: 'DEBIT',
+      parentId: general.id,
+    });
+    for (const kind of ['CUSTOMER_RECEIPT', 'RESERVATION_PAYMENT']) {
+      const inflow = kind === 'CUSTOMER_RECEIPT';
+      await run(
+        'daily-rule',
+        {
+          code: kind,
+          kind,
+          currency: 'IRR',
+          effectiveFrom: '2020-01-01',
+          definition: {
+            typeId,
+            lines: [
+              {
+                accountId: inflow ? cash.id : credit.id,
+                side: 'debit',
+                component: 'amount',
+              },
+              {
+                accountId: inflow ? debit.id : cash.id,
+                side: 'credit',
+                component: 'amount',
+              },
+            ],
+          },
+        },
+        0,
+      );
+    }
     for (const kind of [
       'SALES_CONTRACT_CONFIRMED',
       'RESERVATION_PAYABLE',
@@ -1312,6 +1347,36 @@ describe.skipIf(!url)('operational reviews on isolated PostgreSQL', () => {
       expect(lastPage.effects).toEqual([]);
       expect(lastPage.operationTotals).toEqual(firstPage.operationTotals);
       expect(lastPage.balances).toEqual(firstPage.balances);
+      // A prepared settlement must not affect posted-only turnover.
+      const trial = () =>
+        ledger.report(
+          bookId,
+          { periodId: scope.period!.id, priorities: 'SUBSIDIARY' },
+          ledgerActor,
+        );
+      const beforeFunds = await trial();
+      const funds = { date: paidEffect.targetDate, category: 'FUNDS' };
+      const prepared = await run('daily-run', funds);
+      expect(prepared).toMatchObject({ state: 'PREPARED', failed: 0 });
+      expect((await trial()).debit).toBe(beforeFunds.debit);
+      const finalFunds = await run(
+        'daily-finalize',
+        funds,
+        Number(prepared.journalVersion),
+      );
+      expect(finalFunds.state).toBe('POSTED');
+      const afterFunds = await trial();
+      expect(afterFunds.credit).toBe(afterFunds.debit);
+      expect(BigInt(afterFunds.debit) - BigInt(beforeFunds.debit)).toBe(
+        500001000n,
+      );
+      expect(
+        afterFunds.rows.find((r) => r.accountId === cash.id),
+      ).toMatchObject({
+        debit: '300001000',
+        credit: '200000000',
+        balance: '100001000',
+      });
       const revised = await purchase(5, 'hotel-a', '400000000');
       const correctionDecision = randomUUID();
       await decision(revised.id, {

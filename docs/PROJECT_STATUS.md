@@ -5,3 +5,9 @@ Production read-only plans revealed a repeated full telephony retention scan of 
 ## Finance inbox cleanup (PC-A, 2026-12-20)
 
 Removed the redundant finance control summary and selected help copy. Retained the inbox refresh with the existing filters, settlement creation and error retry, and other financial actions. No schema or dependency changes.
+
+## Shared accounting identities and financial posting (PC-D, 2026-12-20)
+
+B2B agencies use the first available global corporate detail number. A new nullable search key mirrors that issued number. The legacy seven-digit identifier and the internal organization key stay intact. Agency, staff and customer details have book-local IDs and a shared code in the three operational books. Bank accounts keep their original branch and require explicit assignment by a finance manager. Mixed or unresolved history blocks assignment.
+
+Only an operator-approved reconciliation may link existing agencies. Run it in a transaction after a verified backup, with both exclusions, count, code order, three-book parity and unchanged journals checked before commit. No automatic financial rules or historical vouchers are created. Synthetic PostgreSQL checks cover 191 agencies, repeat provisioning, unpaid purchase recognition, partial settlement and posted-only turnover.
