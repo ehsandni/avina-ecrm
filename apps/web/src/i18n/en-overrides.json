@@ -8094,5 +8094,20 @@
   "صدور مجدد از اتصال آزمایشی بیمه انجام می‌شود.": "Reissuance uses the insurance sandbox connection.",
   "صدور مجدد فقط پس از ابطال بیمه‌نامه مجاز است.": "Reissuance is allowed only after cancellation of the policy.",
   "علت ابطال": "Cancellation reason",
-  "علت ابطال و اطلاعات تأیید را وارد کنید.": "Enter the cancellation reason and confirmation details."
+  "علت ابطال و اطلاعات تأیید را وارد کنید.": "Enter the cancellation reason and confirmation details.",
+  "اطلاعات بلیط تغییر کرده است. مدارک را دوباره باز کنید.": "Ticket details have changed. Reopen the documents.",
+  "بلیطی برای دانلود موجود نیست.": "No tickets are available for download.",
+  "بیمه به مسافری تخصیص داده نشده است.": "Insurance has not been assigned to any passenger.",
+  "پیش‌نمایش بلیط‌ها": "Preview tickets",
+  "تحویل مدارک به مسافر": "Passenger document delivery",
+  "دانلود بلیط": "Download ticket",
+  "دانلود بیمه‌نامه": "Download insurance policy",
+  "دانلود همه بلیط‌ها": "Download all tickets",
+  "دانلود همه بیمه‌نامه‌ها": "Download all policies",
+  "در حال دریافت اطلاعات بیمه…": "Loading insurance details…",
+  "دریافت گروهی": "Bulk download",
+  "مدارک اختصاصی مسافران": "Individual passenger documents",
+  "مدارک مشترک قرارداد": "Shared contract documents",
+  "یک فایل PDF": "One PDF",
+  "PDF جداگانه •": "Separate PDFs •"
 }

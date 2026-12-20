@@ -380,33 +380,7 @@ export function ReservationTickets({
     setWarning('');
     try {
       await ensureNumbers(all);
-      const parameters = new URLSearchParams();
-      if (unbranded) parameters.set('unbranded', 'true');
-      if (passengerId) parameters.set('passengerId', passengerId);
-      if (salesContractId) parameters.set('salesContractId', salesContractId);
-      const path = `/reservations/requests/${encodeURIComponent(request.id)}/tickets/pdf${parameters.size ? `?${parameters}` : ''}`;
-      const send = () =>
-        fetch(path, { credentials: 'include', cache: 'no-store' });
-      let response = await send();
-      const base = getPublicApiBaseUrl();
-      if (
-        response.status === 401 &&
-        base &&
-        (await refreshAuthenticatedSession(base))
-      )
-        response = await send();
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        throw new Error(result?.message || 'دریافت PDF بلیط انجام نشد.');
-      }
-      if (!response.headers.get('content-type')?.includes('application/pdf'))
-        throw new Error('پاسخ سرور فایل PDF نیست؛ دوباره وارد حساب شوید.');
-      saveOutputFiles([
-        {
-          name: `tickets-${request.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}-${all ? 'all' : 'passenger'}.pdf`,
-          blob: await response.blob(),
-        },
-      ]);
+      await downloadTicketPdf(request, unbranded, passengerId, salesContractId);
     } catch (error) {
       setWarning(
         error instanceof Error ? error.message : 'دریافت PDF بلیط انجام نشد.',
@@ -604,4 +578,38 @@ export function ReservationTickets({
       )}
     </>
   );
+}
+
+export async function downloadTicketPdf(
+  request: ReservationIntakeV1,
+  unbranded: boolean,
+  passengerId?: string,
+  salesContractId?: string,
+) {
+  const parameters = new URLSearchParams();
+  if (unbranded) parameters.set('unbranded', 'true');
+  if (passengerId) parameters.set('passengerId', passengerId);
+  if (salesContractId) parameters.set('salesContractId', salesContractId);
+  const path = `/reservations/requests/${encodeURIComponent(request.id)}/tickets/pdf${parameters.size ? `?${parameters}` : ''}`;
+  const send = () => fetch(path, { credentials: 'include', cache: 'no-store' });
+  let response = await send();
+  const base = getPublicApiBaseUrl();
+  if (
+    response.status === 401 &&
+    base &&
+    (await refreshAuthenticatedSession(base))
+  )
+    response = await send();
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new Error(result?.message || 'دریافت PDF بلیط انجام نشد.');
+  }
+  if (!response.headers.get('content-type')?.includes('application/pdf'))
+    throw new Error('پاسخ سرور فایل PDF نیست؛ دوباره وارد حساب شوید.');
+  saveOutputFiles([
+    {
+      name: `tickets-${request.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}-${passengerId ? 'passenger' : 'all'}.pdf`,
+      blob: await response.blob(),
+    },
+  ]);
 }
