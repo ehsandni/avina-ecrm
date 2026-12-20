@@ -117,8 +117,8 @@ export function TourPriceFields({
               </NativeSearchSelect>
               {field.kind === 'childNoBed' && (
                 <span className="text-xs font-normal text-muted-foreground">
-                  مبلغ کل هر کودک ۲ تا کمتر از ۱۲ سال، برای اتاق‌هایی که نرخ
-                  کودک بدون تخت ندارند.
+                  مبلغ کل هر کودک ۲ تا کمتر از ۶ سال، برای اتاق‌هایی که نرخ کودک
+                  بدون تخت ندارند.
                 </span>
               )}
               {field.kind === 'custom' && (

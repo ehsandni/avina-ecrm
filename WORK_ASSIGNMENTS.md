@@ -10,6 +10,14 @@ Reserve the shared web and API English catalogs for the new agency, book and fin
 
 Reserve the generated data atlas and workflow coverage for the agency identity migration in #2284. No schema or runtime changes.
 
+## TOUR-CHILD-BAND / PC-A
+
+Reserve package pricing fields, hotel labels, no-bed publication for manual, combined and charter rates, floating checkout validation, tests, translations and generated workflow metadata. Align master-selection test expectation with the explicit develop agencyCode search allowlist. No schema changes.
+
+## DELIVERY-MATRIX / PC-A
+
+Reserve Sales travel document table, reservation PDF helpers and focused tests. Include corresponding English overrides and generated workflow fingerprints. Existing financial gates and service scope preserved.
+
 ## ERP-PERFORMANCE-SAFE / PC-A
 
 User requests safe performance improvements and develop merge. Reserve two additive index-only migrations (Integration Telephony retention, Master Data audit read path) and corresponding schema comment/index, global notification polling, tests, and generated source inventory. Migration Owner PC-A for this bounded change. Preserve all timing in visible tabs, access controls, retention and data. Release migration ownership after merge.
@@ -73,3 +81,5 @@ PC-C WORKBENCH-RELEASE-1220 — regenerate source inventory artefacts from integ
 PC-C WORKBENCH-RELEASE-1220 — reconcile Workbench RTL calendar regression and missing English messages from integrated B2B/accounting changes. Shared translation and test files only.
 
 PC-C WORKBENCH-RELEASE-1220 — split the ticket purchase rendering assertion into independent test cases for CI. No purchase implementation change.
+
+PC-C WORKBENCH-RELEASE-1220 — reconcile consumer search privacy assertion after concurrent develop merges. Retain the producer restriction to the authorized B2B lists.
