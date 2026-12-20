@@ -88,7 +88,6 @@ function render(form: SalesFormState = state) {
       onDraftChange={change}
       onConfirmed={vi.fn()}
       onBusyChange={vi.fn()}
-      onAddInfant={vi.fn()}
     />,
   );
 }
