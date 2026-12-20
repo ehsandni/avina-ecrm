@@ -9891,6 +9891,6 @@ model PackagePricingHotelSalePublication {
   hotelRate   ReservationHotelGroupRate @relation(fields: [hotelRateId], references: [id], onDelete: Restrict)
   actor       User                      @relation(fields: [actorId], references: [id], onDelete: Restrict)
 
-  @@unique([hotelRateId, revision])
+  @@unique([hotelRateId, revision], map: "package_pricing_hotel_sale_rate_revision_key")
   @@map("package_pricing_hotel_sale_publications")
 }
