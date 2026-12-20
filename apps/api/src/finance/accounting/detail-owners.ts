@@ -41,6 +41,7 @@ export async function detailOwners(
   tx: Tx,
   book: Book,
   q: Record<string, string>,
+  accessibleBranches?: readonly string[],
 ) {
   const kind = ownerKind(q.kind),
     page = Number(q.page ?? 1),
@@ -85,7 +86,10 @@ export async function detailOwners(
   if (['BANK', 'CASH'].includes(kind)) {
     const accounts = await tx.financeSettlementAccount.findMany({
       where: {
-        branchId: book.branchId,
+        branchId:
+          kind === 'BANK' && accessibleBranches
+            ? { in: [...accessibleBranches] }
+            : book.branchId,
         kind,
         isExternal: false,
         deletedAt: null,
@@ -412,6 +416,7 @@ export async function resolveDetailOwner(
     sourceAccountId?: string | null;
     sourceConfigurationId?: string | null;
   } | null,
+  accessibleBranches?: readonly string[],
 ) {
   const kind = detailOwnerKind(type.title, type.code);
   if (!kind) {
@@ -433,7 +438,8 @@ export async function resolveDetailOwner(
     await tx.$queryRaw`SELECT id FROM "FinanceSettlementAccount" WHERE id=${id}::uuid FOR SHARE`;
   else
     await tx.$queryRaw`SELECT id FROM accounting_configurations WHERE id=${id}::uuid AND "bookId"=${book.id}::uuid FOR SHARE`;
-  const row = (await detailOwners(tx, book, { kind, id })).rows[0];
+  const row = (await detailOwners(tx, book, { kind, id }, accessibleBranches))
+    .rows[0];
   const retained =
     row &&
     existing?.sourceAccountId === row.accountId &&

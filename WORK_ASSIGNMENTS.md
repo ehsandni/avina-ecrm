@@ -1,8 +1,92 @@
+## B2B-SEARCH-SCOPE-1220 / PC-D
 
+Reserve the master repository selection filter and test to keep shared agency code lookups scoped to full organization access. No shared contracts or database changes.
+
+## B2B-FINANCE-I18N-1220 / PC-D
+
+Reserve the shared web and API English catalogs for the new agency, book and finance inbox messages only. No schema or dependency changes.
+
+## B2B-FINANCE-ATLAS-1220 / PC-D
+
+Reserve the generated data atlas and workflow coverage for the agency identity migration in #2284. No schema or runtime changes.
+
+## TOUR-CHILD-BAND / PC-A
+
+Reserve package pricing fields, hotel labels, no-bed publication for manual, combined and charter rates, floating checkout validation, tests, translations and generated workflow metadata. Align master-selection test expectation with the explicit develop agencyCode search allowlist. No schema changes.
+
+## DELIVERY-MATRIX / PC-A
+
+Reserve Sales travel document table, reservation PDF helpers and focused tests. Include corresponding English overrides and generated workflow fingerprints. Existing financial gates and service scope preserved.
+
+## ERP-PERFORMANCE-SAFE / PC-A
+
+User requests safe performance improvements and develop merge. Reserve two additive index-only migrations (Integration Telephony retention, Master Data audit read path) and corresponding schema comment/index, global notification polling, tests, and generated source inventory. Migration Owner PC-A for this bounded change. Preserve all timing in visible tabs, access controls, retention and data. Release migration ownership after merge.
 
 ## FINANCE-INBOX-CLEANUP-1220 / PC-A
 
 Reserve presentation-only finance inbox, broker header, gateway settlement controls and focused tests. No schema or dependency changes.
+
+## SAVED-HOTEL-RATES-COMPACT-1220 / PC-A
+
+Reserve the saved hotel package directory presentation, compact responsive cards and scoped tests. User requests develop merge. No pricing, API, schema or dependency changes.
+
+## USER-MANAGEMENT-DESIGN-1220 / PC-A
+
+Reserve the user management workspace layout, editor tab visibility and responsive styles, plus scoped regression tests. User selected design 1 and authorizes develop merge. No API, permission, schema or dependency changes.
+
+## B2B-FINANCE-FLOW-1220 / PC-D
+
+Owner-requested integration across B2B and Finance (PC-B/PC-A boundaries). Reserve agency code allocation and public detail sync, settlement scope, purchase and posting diagnostics, isolated tests, project status. No edits to PC-A inbox presentation or dependencies. PC-D reserves migration 20261220120000_agency_ledger_identity and schema for additive nullable agency code and FK, after PC-A index merge #2279. Existing public API shapes retained.
+
+Completed the isolated checks and implementation. Release the migration lock after integration. The production backfill is a separate authorized operation with explicit checks.
+
+## WORKBENCH-INBOX-1220 / PC-C — LOCAL PREVIEW
+
+Workbench request surfaces, HR notice summaries, leave field and scoped tests. No migration or dependency changes.
+
+## PC-C WORKBENCH-ACCOUNT-1220 — local preview
+
+Account tab, profile navigation, request toolbar and local demo review. No database or dependency changes.
+
+PC-C local review ready. Web scope only, 127 focused tests passed. No deployment.
+
+## WORKBENCH-CALENDAR-1220 / PC-C — local preview
+
+Continue wb1220 workspace, calendar components, Today week direction, i18n labels and tests only. No dependency or migration changes.
+
+WORKBENCH-CALENDAR-1220 / PC-C — Local review ready. No migration or dependency lock.
+
+PC-C WORKBENCH-TRACK-1220 — local request status, leave details, scoped tests and labels.
+
+WORKBENCH-TRACK-1220 PC-C ready for local review. No database changes.
+
+PC-C ACCOUNT-INLINE-1220 — continue local profile, workbench account, translations.
+
+ACCOUNT-INLINE-1220 PC-C local review. No migrations.
+
+PC-C WORKBENCH-TRACK-1220 follow-up — leave layout and reviewer labels.
+
+PC-C ACCOUNT-INLINE-1220 follow-up: align form actions.
+
+PC-C WORKBENCH-TRACK-1220 follow-up: display directory job titles in request detail.
+
+PC-C WORKBENCH-TRACK-1220 follow-up: shared participant display across request surfaces.
+
+PC-C WORKBENCH-LEAVE-DEADLINE-1220 — customer affairs leave review and workbench/HR UI only, no migration.
+
+WORKBENCH-LEAVE-DEADLINE-1220 PC-C: 51 targeted API tests (including 5 PostgreSQL) and 136 targeted web tests passed. Local review.
+
+WORKBENCH-LEAVE-DEADLINE-1220 PC-C: validity deadline display follow-up.
+
+PC-C WORKBENCH-RELEASE-1220 — consolidated approved Workbench changes on codex/pc-c-workbench-release-1220, merge to develop requested. Local preview files excluded.
+
+PC-C WORKBENCH-RELEASE-1220 — regenerate source inventory artefacts from integrated develop and Workbench changes for CI.
+
+PC-C WORKBENCH-RELEASE-1220 — reconcile Workbench RTL calendar regression and missing English messages from integrated B2B/accounting changes. Shared translation and test files only.
+
+PC-C WORKBENCH-RELEASE-1220 — split the ticket purchase rendering assertion into independent test cases for CI. No purchase implementation change.
+
+PC-C WORKBENCH-RELEASE-1220 — reconcile consumer search privacy assertion after concurrent develop merges. Retain the producer restriction to the authorized B2B lists.
 
 ## STANDALONE-HOTEL-SALES-1220 / PC-A
 

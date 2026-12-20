@@ -33,9 +33,6 @@ export function WorkbenchFeedback({
   };
   return (
     <div className="space-y-4 border-t p-4">
-      <p className="text-sm text-muted-foreground">
-        نظر، پیشنهاد یا موضوع موردنظر خود را برای منابع انسانی ارسال کنید.
-      </p>
       <form
         className="space-y-4"
         onSubmit={async (event) => {
@@ -97,12 +94,6 @@ export function WorkbenchFeedback({
             placeholder="موضوع نظر یا پیشنهاد"
           />
         </label>
-        <div className="space-y-2 text-sm font-semibold">
-          <span>واحد مقصد</span>
-          <div className="rounded-lg border border-border bg-background px-3 py-2 text-foreground">
-            منابع انسانی
-          </div>
-        </div>
         <label className="block space-y-2 text-sm font-semibold">
           <span>متن *</span>
           <Textarea
@@ -120,9 +111,12 @@ export function WorkbenchFeedback({
             className="flex items-center gap-2 text-sm font-semibold"
           >
             <Paperclip className="size-4" aria-hidden="true" />
-            فایل پیوست — اختیاری
+            <span className="block cursor-pointer rounded-xl border border-dashed border-primary/50 bg-primary/5 p-3 text-center text-primary">
+              + فایل پیوست — اختیاری
+            </span>
           </label>
           <Input
+            className="sr-only"
             ref={picker}
             id="workbench-feedback-files"
             type="file"

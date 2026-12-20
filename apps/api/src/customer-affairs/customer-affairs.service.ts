@@ -10,6 +10,10 @@ import {
 import { HrService } from '../hr/hr.service';
 import {
   validateWorkbenchLeave,
+  leaveApprovalCutoff,
+  leaveApprovalDeadline,
+  leaveApprovalExpired,
+  workbenchActionDeadline,
   workbenchReviewStatus,
   isHrRequestUnit,
 } from './workbench-hr-request.domain';
@@ -25,6 +29,9 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
+  type OnModuleInit,
+  type OnModuleDestroy,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -257,7 +264,82 @@ function ticketInput(
 }
 
 @Injectable()
-export class CustomerAffairsService {
+export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
+  private expiryTimer?: ReturnType<typeof setInterval>;
+  private expiryRunning = false;
+  private readonly expiryLogger = new Logger(CustomerAffairsService.name);
+  onModuleInit() {
+    void this.expireLeaveRequests();
+    this.expiryTimer = setInterval(
+      () => void this.expireLeaveRequests(),
+      60_000,
+    );
+    this.expiryTimer.unref();
+  }
+  onModuleDestroy() {
+    if (this.expiryTimer) clearInterval(this.expiryTimer);
+  }
+  async expireLeaveRequests(now = new Date()) {
+    if (this.expiryRunning) return;
+    this.expiryRunning = true;
+    try {
+      let cursor: string | undefined;
+      while (true) {
+        const batch = await this.repository.transaction(async (tx) => {
+          const candidates = await tx.customerAffairsTicket.findMany({
+            where: {
+              category: { startsWith: 'WORKBENCH_' },
+              status: { notIn: ['RESOLVED', 'CANCELLED'] },
+              timeline: { some: { type: 'WORKBENCH_LEAVE' } },
+              ...(cursor ? { id: { gt: cursor } } : {}),
+            },
+            orderBy: { id: 'asc' },
+            take: 100,
+            select: { id: true },
+          });
+          for (const { id } of candidates) {
+            await tx.$queryRaw`SELECT id FROM customer_affairs_tickets WHERE id=${id}::uuid FOR UPDATE`;
+            const ticket = await tx.customerAffairsTicket.findUnique({
+              where: { id },
+              include: { timeline: true },
+            });
+            if (!ticket || ['RESOLVED', 'CANCELLED'].includes(ticket.status))
+              continue;
+            const deadline = workbenchActionDeadline(ticket);
+            const expired = leaveApprovalExpired(ticket, now);
+            if (!expired && +deadline === +ticket.nextActionAt) continue;
+            await tx.customerAffairsTicket.update({
+              where: { id },
+              data: {
+                ...(expired
+                  ? {
+                      status: 'CANCELLED',
+                      resolutionOutcome: 'WORKBENCH_HR:EXPIRED',
+                    }
+                  : {}),
+                nextActionAt: deadline,
+                version: { increment: 1 },
+              },
+            });
+          }
+          return candidates;
+        });
+        if (batch.length < 100) break;
+        cursor = batch[batch.length - 1]!.id;
+      }
+    } catch {
+      this.expiryLogger.error('Leave expiration sweep failed; will retry.');
+    } finally {
+      this.expiryRunning = false;
+    }
+  }
+  private assertLeaveReviewOpen(
+    row: Parameters<typeof leaveApprovalExpired>[0],
+  ) {
+    if (leaveApprovalExpired(row))
+      throw new ConflictException('مهلت تأیید مرخصی پایان یافته است.');
+  }
+
   constructor(
     @Inject(CustomerAffairsRepository)
     private readonly repository: CustomerAffairsRepository,
@@ -1140,6 +1222,11 @@ export class CustomerAffairsService {
             workbenchAssignment.leave,
             actor,
           );
+        if (
+          workbenchAssignment?.leave &&
+          new Date() >= leaveApprovalCutoff(workbenchAssignment.leave.from)
+        )
+          throw new BadRequestException('مهلت تأیید مرخصی پایان یافته است.');
         const row = await tx.customerAffairsTicket.create({
           data: {
             ...this.ticketData(input),
@@ -2318,6 +2405,8 @@ export class CustomerAffairsService {
       );
     if (input.leave) validateWorkbenchLeave(input.leave);
     const now = new Date();
+    if (input.leave && now >= leaveApprovalCutoff(input.leave.from))
+      throw new BadRequestException('مهلت تأیید مرخصی پایان یافته است.');
     return this.createTicket(
       {
         subject: input.subject.trim(),
@@ -2336,7 +2425,10 @@ export class CustomerAffairsService {
               : 'LOW',
         references: [],
         nextAction: 'بررسی درخواست',
-        nextActionAt: new Date(now.getTime() + 86400000).toISOString(),
+        nextActionAt: (input.leave
+          ? leaveApprovalDeadline(input.leave.from)
+          : new Date(now.getTime() + 86400000)
+        ).toISOString(),
       },
       actor,
       branchId,
@@ -2621,7 +2713,7 @@ export class CustomerAffairsService {
           destinationUnit: row.executionUnit,
           status: workbenchReviewStatus(row),
           priority: row.priority,
-          nextActionAt: row.nextActionAt.toISOString(),
+          nextActionAt: workbenchActionDeadline(row).toISOString(),
           updatedAt: row.updatedAt.toISOString(),
           direction: row.timeline?.some(
             (e) =>
@@ -2697,6 +2789,7 @@ export class CustomerAffairsService {
         destinationUnit: row.executionUnit,
         status:
           row.status === 'IN_PROGRESS' &&
+          !leaveApprovalExpired(row) &&
           !row.resolutionOutcome &&
           row.timeline.some(
             (e) =>
@@ -2706,7 +2799,7 @@ export class CustomerAffairsService {
             ? 'NEW'
             : workbenchReviewStatus(row),
         priority: row.priority,
-        nextActionAt: row.nextActionAt.toISOString(),
+        nextActionAt: workbenchActionDeadline(row).toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       })),
     };
@@ -2825,6 +2918,7 @@ export class CustomerAffairsService {
           row.createdByUserId === actor.userId)
       )
         throw new ForbiddenException();
+      this.assertLeaveReviewOpen(row);
       const finalLeaveReviewer =
         isLeave &&
         (await this.requestDirectory!.isFinalLeaveReviewer(
@@ -2860,6 +2954,7 @@ export class CustomerAffairsService {
           throw new ConflictException(
             'گیرنده منابع انسانی در این شعبه تعریف نشده است.',
           );
+        this.assertLeaveReviewOpen(row);
         await tx.customerAffairsTicket.update({
           where: { id },
           data: {
@@ -2976,6 +3071,7 @@ export class CustomerAffairsService {
         if (input.overrideSubstitute !== true)
           throw new ConflictException('SUBSTITUTE_CONFIRM_REQUIRED');
       }
+      this.assertLeaveReviewOpen(row);
       if (input.status === 'APPROVED' && leave) {
         validateWorkbenchLeave(leave);
         await this.hr!.approveWorkbenchLeave(
@@ -2987,6 +3083,7 @@ export class CustomerAffairsService {
           actor,
         );
       }
+      this.assertLeaveReviewOpen(row);
       await tx.customerAffairsTicket.update({
         where: { id },
         data: {
@@ -3071,6 +3168,7 @@ export class CustomerAffairsService {
       );
       if (!row || !invite || row.createdByUserId === actor.userId)
         throw new NotFoundException();
+      this.assertLeaveReviewOpen(row);
       if (invite.outcome === input.status) return;
       if (
         row.version !== input.version ||

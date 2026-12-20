@@ -554,6 +554,29 @@ it.each(['organizations', 'suppliers', 'brokers'] as const)(
   },
 );
 
+it('finds the shared detail code in the full B2B agency list', async () => {
+  const findMany = vi.fn().mockResolvedValue([]);
+  const repository = new MasterDataRepository({
+    client: {
+      masterOrganization: { findMany, count: vi.fn().mockResolvedValue(0) },
+    },
+  } as unknown as DatabaseService);
+  await repository.list('organizations', {
+    organizationRole: 'AGENCY',
+    search: '30000001',
+    status: 'active',
+    sortBy: 'code',
+    sortDirection: 'asc',
+    page: 1,
+    pageSize: 20,
+  });
+  const args = findMany.mock.calls[0]![0];
+  expect(args.where.OR).toContainEqual({
+    agencyCode: { contains: '30000001', mode: 'insensitive' },
+  });
+  expect(args.orderBy).toEqual({ agencyCode: 'asc' });
+});
+
 describe('MasterDataRepository display-order pagination', () => {
   it.each([
     ['countries', 'masterCountry'],

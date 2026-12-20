@@ -20,6 +20,15 @@ describe('authenticated user menu integration', () => {
     'utf8',
   );
 
+  const accountSource = fs.readFileSync(
+    path.resolve(__dirname, '../../modules/workbench/workbench-account.tsx'),
+    'utf8',
+  );
+  const workbenchSource = fs.readFileSync(
+    path.resolve(__dirname, '../../modules/workbench/workbench-workspace.tsx'),
+    'utf8',
+  );
+
   it('shows full placeholder labels without rendering their initials', () => {
     expect(menuSource).toContain('در حال دریافت اطلاعات');
     expect(menuSource).toContain('PROFILE_USER_FALLBACK');
@@ -56,23 +65,25 @@ describe('authenticated user menu integration', () => {
     expect(menuSource).toContain('PROFILE_PHOTO_CHANGED_EVENT');
     expect(menuSource).toContain('URL.createObjectURL(blob)');
     expect(menuSource).toContain('className="size-full object-cover"');
-    expect(profileSource).toContain('uploadProfilePhoto({');
-    expect(profileSource).toContain(
+    expect(accountSource).toContain('uploadProfilePhoto({');
+    expect(accountSource).toContain(
       'window.dispatchEvent(new Event(PROFILE_PHOTO_CHANGED_EVENT))',
     );
   });
 
-  it('keeps access details read-only and separates personal preferences from session logs', () => {
-    expect(profileSource).toContain('شعب مجاز');
-    expect(profileSource).toContain('خلاصه دسترسی‌ها');
-    expect(profileSource).toContain('لاگ نشست‌ها');
-    expect(profileSource).not.toContain('aria-label="بخش‌های پروفایل"');
-    expect(profileSource).toContain('<PersonalDetailsForm');
-    expect(profileSource).toContain('وضعیت MFA');
-    expect(profileSource).not.toMatch(
+  it('redirects profile links to the inline Workbench account and keeps administrative data hidden', () => {
+    expect(profileSource).toContain("redirect('/workbench?tab=account')");
+    expect(workbenchSource).toContain('<AccountPanel');
+    expect(accountSource).toContain('<PersonalDetailsForm');
+    expect(accountSource).toContain('accountMfaStatus()');
+    expect(accountSource).toContain('تأیید دومرحله‌ای');
+    expect(accountSource).not.toMatch(
+      /شعب مجاز|خلاصه دسترسی‌ها|تاریخچه ورود|لاگ نشست‌ها/,
+    );
+    expect(accountSource).not.toMatch(
       /accessToken|refreshToken|document\.cookie|localStorage|type="password"/i,
     );
-    expect(profileSource).not.toMatch(
+    expect(accountSource).not.toMatch(
       /role.*(update|edit)|permission.*(update|edit)/i,
     );
   });

@@ -1515,6 +1515,8 @@ model MasterPaymentMethod {
 }
 
 model MasterOrganization {
+  agencyCode                  String?                      @unique @db.VarChar(8)
+  agencyDetails               AccountingDetail[]
   websiteAgencyAccounts       WebsiteAgencyAccount[]
   accountingCode              String?                      @unique @db.VarChar(7)
   partnerFinanceRequests      FinanceOperationalRequest[]
@@ -3109,6 +3111,7 @@ model MasterDataAuditEvent {
 
   @@index([resource, entityId, occurredAt])
   @@index([actorUserId, occurredAt])
+  @@index([outcome, occurredAt(sort: Desc), id(sort: Desc)], map: "master_audit_events_outcome_occurredAt_id_idx")
   @@map("master_audit_events")
 }
 
@@ -7841,6 +7844,8 @@ model AccountingStandardMapping {
 }
 
 model AccountingDetail {
+  agencyOrganizationId    String?                        @db.Uuid
+  agencyOrganization      MasterOrganization?            @relation(fields: [agencyOrganizationId], references: [id], onDelete: Restrict)
   sourceConfigurationId   String?                        @db.Uuid
   sourceConfiguration     AccountingConfiguration?       @relation("DetailSourceConfiguration", fields: [sourceConfigurationId, bookId], references: [id, bookId], onDelete: Restrict, map: "detail_source_config_fk")
   sourceAccountId         String?                        @db.Uuid
@@ -7906,6 +7911,7 @@ model AccountingDetail {
   templateLines11         AccountingTemplateLine[]       @relation("AccountingTemplateDetail11")
   templateLines12         AccountingTemplateLine[]       @relation("AccountingTemplateDetail12")
 
+  @@unique([agencyOrganizationId, bookId])
   @@unique([bookId, typeId, code])
   @@unique([id, bookId])
   @@index([sourceConfigurationId, bookId], map: "detail_source_config_idx")
@@ -8860,6 +8866,7 @@ model IntegrationTelephonyInbox {
 
   @@unique([connectionId, externalFingerprint], map: "integration_telephony_inbox_connectionId_externalFingerprint_ke")
   @@index([status, receivedAt])
+  // Partial retention index on (status, processedAt) WHERE encryptedPayload IS NOT NULL is managed by SQL migration.
   @@map("integration_telephony_inbox")
 }
 

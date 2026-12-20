@@ -115,6 +115,33 @@ const input = (roomCode: string): FloatingWebsiteBooking => ({
 });
 
 describe('published floating checkout', () => {
+  it('accepts no-bed children from their second birthday up to but excluding six', async () => {
+    const choices = await floatingWebsiteRooms(
+      product as never,
+      { IRR: '1', EUR: '600000' },
+      references as never,
+    );
+    const choice = choices[0]!;
+    const booking = input(choice.roomCode);
+    booking.rooms = [[0, 1, 2]];
+    booking.childrenWithoutBed = [2];
+    booking.passengers.push({
+      ...booking.passengers[0]!,
+      customerId: id(24),
+      birthDate: '2033-10-01',
+    });
+    const rates = { ...choice.ratesIrr, childNoBed: '100' };
+    booking.expectedAmount = '30280100';
+    const draft = () =>
+      floatingNativeDraft(booking, definition as never, [
+        { ...choice, ratesIrr: rates },
+      ]);
+    expect(draft).not.toThrow();
+    booking.passengers[2]!.birthDate = '2029-10-02';
+    expect(draft).not.toThrow();
+    booking.passengers[2]!.birthDate = '2029-10-01';
+    expect(draft).toThrow();
+  });
   it('surfaces exact converted per-person fares and creates a native, inventory-free ERP draft', async () => {
     const choices = await floatingWebsiteRooms(
       product as never,

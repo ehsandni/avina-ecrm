@@ -118,3 +118,12 @@ function parseMfaStatus(value: unknown): IamMfaStatusV1 {
     throw new Error('پاسخ وضعیت احراز هویت دومرحله‌ای معتبر نیست.');
   return data;
 }
+
+export async function accountMfaStatus() {
+  const response = await fetch(
+    getPublicApiBaseUrl() + '/iam/auth/mfa/status',
+    authenticatedGet(),
+  );
+  if (!response.ok) throw new Error('MFA status unavailable');
+  return parseMfaStatus(await response.json());
+}
