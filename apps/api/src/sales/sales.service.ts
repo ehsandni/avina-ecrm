@@ -631,10 +631,10 @@ export class SalesService {
       data: await this.hotelRates.availableRoomRates({ branchId, ...input }),
     };
   }
-  private async withDefaultHotelMeal(
-    input: SalesContractCreateRequest,
+  private async withDefaultHotelMeal<T extends SalesContractCreateRequest>(
+    input: T,
     previous?: SalesContractDetail['hotelSelection'],
-  ): Promise<SalesContractCreateRequest> {
+  ): Promise<T> {
     const hotel = input.hotelSelection;
     if (!hotel || hotel.mealServiceId || !this.references) return input;
     if (previous?.hotelId === hotel.hotelId && previous.mealServiceId)

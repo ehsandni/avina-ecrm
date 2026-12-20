@@ -93,7 +93,7 @@ export function reservationPublishedMeal(
   }
 }
 export function reservationHotelMeal(
-  hotel: { hotelId: string; mealServiceId?: string | null } | undefined,
+  hotel: { hotelId: string; mealServiceId?: string | null } | null | undefined,
   references: ReservationFormReferences,
   publishedMeal = '',
 ): string {
