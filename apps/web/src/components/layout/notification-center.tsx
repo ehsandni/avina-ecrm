@@ -59,6 +59,7 @@ import {
 
 import { newMessagePopup } from './message-popup';
 import { createNotificationFeedGuard } from './notification-feed-guard';
+import { subscribeVisibleNotificationPoll } from './visible-notification-poll';
 
 const SERVER_POLL_INTERVAL_MS = 10_000;
 
@@ -359,15 +360,11 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
 
   useEffect(() => {
     const refresh = () => void loadHr();
-    const initial = window.setTimeout(refresh, 0);
-    const interval = window.setInterval(refresh, 45_000);
+    const unsubscribe = subscribeVisibleNotificationPoll(refresh, 45_000);
     window.addEventListener('nora:hr-server-change', refresh);
-    window.addEventListener('focus', refresh);
     return () => {
-      window.clearTimeout(initial);
-      window.clearInterval(interval);
+      unsubscribe();
       window.removeEventListener('nora:hr-server-change', refresh);
-      window.removeEventListener('focus', refresh);
     };
   }, [loadHr]);
 
@@ -438,12 +435,10 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
   useEffect(() => {
     if (!apiBaseUrl) return;
     const refresh = () => void syncMasterDataFeed();
-    const initialLoad = window.setTimeout(refresh, 0);
-    const interval = window.setInterval(refresh, 30_000);
+    const unsubscribe = subscribeVisibleNotificationPoll(refresh, 30_000);
     window.addEventListener(MASTER_DATA_CHANGED_EVENT, refresh);
     return () => {
-      window.clearTimeout(initialLoad);
-      window.clearInterval(interval);
+      unsubscribe();
       window.removeEventListener(MASTER_DATA_CHANGED_EVENT, refresh);
     };
   }, [apiBaseUrl, syncMasterDataFeed]);
