@@ -313,9 +313,10 @@ export function ManualHotelSelector({
                   <button
                     type="button"
                     disabled={disabled}
+                    aria-label={'حذف هتل ' + hotelRateDisplayName(row.hotel)}
                     onClick={() => onRemove?.(row.hotel.id)}
                   >
-                    حذف هتل <bdi>{hotelRateDisplayName(row.hotel)}</bdi>
+                    حذف هتل
                   </button>
                 </td>
               </tr>
@@ -1015,12 +1016,6 @@ export function HotelCoefficients({
                                   })
                                 }
                               />
-                              {combination.adults === 3 &&
-                                !combination.childAges.length && (
-                                  <small className="block">
-                                    ضریب کل اتاق دوتخته با تخت اضافه
-                                  </small>
-                                )}
                             </td>
                             <td>
                               <button

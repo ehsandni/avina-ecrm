@@ -26,18 +26,18 @@ describe('flight cabin controls', () => {
     expect(html).toContain('ظرفیت کل پرواز:');
     expect(html).toContain('۲۵');
   });
-  it('explains recurring round-trip class capacities and locks the form during saving', () => {
+  it('omits the capacity explanation and locks the form during saving', () => {
     const html = renderToStaticMarkup(
       createElement(FlightCabinCapacities, {
         primaryCapacity: 20,
         cabins: [],
         references: [],
         onChange: vi.fn(),
-        roundTrip: true,
         disabled: true,
       }),
     );
-    expect(html).toContain('برای رفت و برگشت');
+    expect(html).not.toContain('هر کلاس ظرفیت و قیمت مستقل دارد.');
+    expect(html).not.toContain('برای رفت و برگشت');
     expect(html).toContain('<fieldset disabled');
   });
 });

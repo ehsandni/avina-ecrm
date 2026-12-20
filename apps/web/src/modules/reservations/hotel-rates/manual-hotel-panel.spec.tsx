@@ -40,6 +40,10 @@ describe('manual hotel coefficient tables', () => {
       />,
     );
     expect(html).toContain('<bdi>ROYAL WINGS</bdi>');
+    expect(html).toMatch(
+      /aria-label="حذف هتل ROYAL WINGS"[^>]*>حذف هتل<\/button>/,
+    );
+    expect(html).not.toContain('حذف هتل <bdi>');
     expect(html).toContain('نوع اتاق‌های ROYAL WINGS');
     expect(html).not.toContain('رویال وینگز');
   });
@@ -100,6 +104,7 @@ describe('manual hotel coefficient tables', () => {
     expect(html).toContain('قیمت پایه Land View');
     expect(html).not.toContain('قیمت پایه Sea View');
     expect(html).toContain('انتخاب نوع اتاق Sea View');
+    expect(html).not.toContain('ضریب کل اتاق دوتخته با تخت اضافه');
     expect(html).not.toContain('data-source="brokers"');
     expect(html).not.toContain('��ѐ��� ���');
     expect(html).not.toContain('data-source="organizations"');
