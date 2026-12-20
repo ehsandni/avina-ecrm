@@ -793,7 +793,7 @@ export class CustomerService {
       id,
       version: row.version,
       organizationVersion: identity.version,
-      code: row.ledgerCompanyCode ?? '',
+      code: identity.agencyCode ?? row.ledgerCompanyCode ?? '',
       name: identity.name,
       nationalId: identity.nationalId,
       registrationNumber: identity.registrationNumber,

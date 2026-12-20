@@ -289,7 +289,7 @@ function JournalPanel({
                     const errorText = e.lastError?.includes(
                       'قاعده مصوب برای این رویداد تنظیم نشده',
                     )
-                      ? null
+                      ? 'قاعده خودکار تعریف نشده است. می‌توانید سند را دستی تنظیم کنید.'
                       : e.lastError;
                     const shared = sales && e.source === 'TICKET';
                     return (

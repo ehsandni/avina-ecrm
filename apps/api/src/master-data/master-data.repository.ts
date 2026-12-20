@@ -1,3 +1,4 @@
+import { syncAgency } from './agency-ledger';
 import { persistPartnerDossier } from './partner-dossier.persistence';
 import { hasPartnerPhoneRole } from './partner-phone.persistence';
 import { columnFilterWhere } from './catalog-filters';
@@ -290,6 +291,7 @@ const searchFields: Record<MasterDataResource, readonly string[]> = {
     'legalName',
     'code',
     'accountingCode',
+    'agencyCode',
     'nationalId',
     'registrationNumber',
     'economicCode',
@@ -1237,6 +1239,7 @@ export class MasterDataRepository {
               'iataCode',
               'icaoCode',
               'accountingCode',
+              'agencyCode',
             ].includes(field),
           ),
           ...(resource === 'organizations' ? ['displayName'] : []),
@@ -1288,9 +1291,11 @@ export class MasterDataRepository {
       query.sortBy === 'name'
         ? nameField
         : query.sortBy === 'code'
-          ? ['organizations', 'suppliers', 'brokers'].includes(resource)
-            ? 'accountingCode'
-            : codeFields[resource]
+          ? resource === 'organizations' && query.organizationRole === 'AGENCY'
+            ? 'agencyCode'
+            : ['organizations', 'suppliers', 'brokers'].includes(resource)
+              ? 'accountingCode'
+              : codeFields[resource]
           : query.sortBy;
     // Every reference resource except rate history has a persisted displayOrder.
     // Apply it before pagination; sorting only the loaded page loses placement.
@@ -1405,6 +1410,7 @@ export class MasterDataRepository {
   ) {
     const work = async (transaction: Prisma.TransactionClient) => {
       const createData = { ...data };
+      if (resource === 'organizations') delete createData.agencyCode;
       if (resource === 'hotels') {
         await lockHotelIdentificationCodes(transaction);
         if (
@@ -1469,6 +1475,20 @@ export class MasterDataRepository {
         },
         ...(relations(resource) ? { include: relations(resource) } : {}),
       });
+      if (
+        resource === 'organizations' &&
+        Array.isArray(row.roles) &&
+        row.roles.some((role) => role.roleCode === 'AGENCY') &&
+        row.isActive
+      ) {
+        const linked = await syncAgency(
+          transaction,
+          row.id,
+          actorUserId,
+          actorBranchId,
+        );
+        if (linked) row.agencyCode = linked.code;
+      }
       if (resource === 'brokers' && brokerChanges) {
         await applyBrokerLeaders(
           transaction,
@@ -1512,6 +1532,7 @@ export class MasterDataRepository {
     const work = async (transaction: Prisma.TransactionClient) => {
       const model = delegate(transaction, resource);
       const writeData = { ...data };
+      if (resource === 'organizations') delete writeData.agencyCode;
       const dossier = writeData.partnerDossier as
         Record<string, unknown> | undefined;
       delete writeData.partnerDossier;
@@ -1568,6 +1589,20 @@ export class MasterDataRepository {
         },
         ...(relations(resource) ? { include: relations(resource) } : {}),
       });
+      if (
+        resource === 'organizations' &&
+        Array.isArray(row.roles) &&
+        row.roles.some((role) => role.roleCode === 'AGENCY') &&
+        row.isActive
+      ) {
+        const linked = await syncAgency(
+          transaction,
+          row.id,
+          actorUserId,
+          actorBranchId,
+        );
+        if (linked) row.agencyCode = linked.code;
+      }
       if (resource === 'brokers' && brokerChanges) {
         await applyBrokerLeaders(
           transaction,
