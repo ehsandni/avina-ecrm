@@ -14790,3 +14790,7 @@ Reserve Reservations insurance policy lifecycle, standalone and contract correct
 ## ANTALYA-NIYAYESH-FOOTER-1219 / PC-A
 
 Reserve scoped Antalya Niayesh poster layout, adaptive row sizing/export, social footer, fare and travel services, tests. User requests develop merge. No schema or dependency changes.
+
+## TICKET-PRICING-MINIMAL-1220 / PC-A
+
+Reserve Sales ticket price cards, flight summary, scoped display tests and translation. User selected design 3 and authorizes develop merge. No schema or dependency changes.
