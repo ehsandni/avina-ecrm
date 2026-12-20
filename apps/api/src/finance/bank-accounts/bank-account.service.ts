@@ -144,10 +144,26 @@ export class BankAccountService {
         deletedAt: null,
         ...(companyBranchId
           ? {
-              branchId: companyBranchId,
+              branchId:
+                bookId &&
+                actor.permissions.includes('finance.account.manage') &&
+                currentFinanceFiscalRequest()?.bookId === bookId
+                  ? { in: [...actor.branchIds] }
+                  : companyBranchId,
               isExternal: false,
               ...(bookId
-                ? { OR: [{ treasuryBookId: bookId }, { treasuryBookId: null }] }
+                ? {
+                    OR: [
+                      { treasuryBookId: bookId },
+                      {
+                        treasuryBookId: null,
+                        OR: [
+                          { branchId: companyBranchId },
+                          { branch: { accountingBooks: { none: {} } } },
+                        ],
+                      },
+                    ],
+                  }
                 : {}),
             }
           : {
@@ -422,6 +438,30 @@ export class BankAccountService {
             const scope = currentFinanceFiscalRequest();
             if (scope && scope.bookId !== treasury.treasuryBookId)
               throw new ForbiddenException('دفتر شرکت فعال را انتخاب کنید.');
+            // A legacy account may belong to a shared operational branch with no ledger.
+            // Keep its branch and encryption context. Require access to BOTH branches.
+            const crossBranch =
+              !!current &&
+              current.branchId === branchId &&
+              scope?.bookId === treasury.treasuryBookId &&
+              !scope.isAggregate &&
+              scope.actorId === actor.userId &&
+              (await tx.branch.findFirst({
+                where: { id: branchId, accountingBooks: { none: {} } },
+                select: { id: true },
+              }));
+            if (crossBranch && current && !current.treasuryBookId) {
+              const conflicts = await tx.$queryRaw<
+                { id: string }[]
+              >`SELECT f.id FROM finance_accounting_events f
+                WHERE f."settlementAccountId"=${current.id}::uuid AND NOT EXISTS (
+                 SELECT 1 FROM accounting_books b WHERE b.id=${treasury.treasuryBookId}::uuid AND accounting_event_matches_book(f,b)
+                ) LIMIT 1`;
+              if (conflicts.length)
+                throw new ConflictException(
+                  'سوابق این حساب متعلق به یک دفتر مشخص نیست. ابتدا مغایرت را بررسی کنید.',
+                );
+            }
             const type = await tx.accountingConfiguration.findFirst({
               where: {
                 id: treasury.bankAccountTypeId,
@@ -430,7 +470,14 @@ export class BankAccountService {
                 ...(treasury.bankAccountTypeId !== current?.bankAccountTypeId
                   ? { active: true }
                   : {}),
-                book: { branchId },
+                book: crossBranch
+                  ? {
+                      branchId: { in: [...actor.branchIds] },
+                      active: true,
+                      allowsPosting: true,
+                      legalEntity: { isActive: true },
+                    }
+                  : { branchId },
               },
               select: { id: true },
             });

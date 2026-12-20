@@ -1,3 +1,4 @@
+import { shareDetail } from './shared-details.public';
 import {
   inboxEventFilter,
   validatePurchaseRevision,
@@ -2523,6 +2524,28 @@ export class AccountingService {
       if (!row) throw new NotFoundException('رکورد اطلاعات پایه پیدا نشد.');
       this.version(row.version, expected);
       if (
+        entity === 'detail' &&
+        'typeId' in row &&
+        typeof row.typeId === 'string'
+      ) {
+        const type = await tx.accountingConfiguration.findUnique({
+          where: { id: row.typeId },
+        });
+        if (
+          ('agencyOrganizationId' in row && row.agencyOrganizationId) ||
+          (type &&
+            financeCodingProfile(type.code) &&
+            (await tx.accountingDetail.count({
+              where: {
+                code: row.code,
+                bookId: { not: bookId },
+                type: { code: type.code },
+              },
+            })))
+        )
+          v.rule('تفصیلی مشترک را به جای حذف از یک دفتر، غیرفعال کنید.');
+      }
+      if (
         entity === 'configuration' &&
         'kind' in row &&
         (typeof row.kind !== 'string' ||
@@ -4968,8 +4991,26 @@ export class AccountingService {
       let customerId: string | null = null;
       const corporateCustomer = codingProfile?.prefix === '3';
       const codedCustomer = corporateCustomer || codingProfile?.prefix === '4';
-      if (codedCustomer || ['شخص', 'شرکت'].includes(detailType.title)) {
+      if (
+        existing?.agencyOrganizationId &&
+        ((p.customerId && p.customerId !== existing.customerId) ||
+          title !== existing.title)
+      )
+        v.rule('هویت آژانس مشترک از مشتریان B2B خوانده می‌شود.');
+      if (existing?.agencyOrganizationId) {
+        customerId = existing.customerId;
+      } else if (codedCustomer || ['شخص', 'شرکت'].includes(detailType.title)) {
         customerId = v.uuid(p.customerId ?? existing?.customerId, true);
+        if (
+          customerId &&
+          !existing &&
+          corporateCustomer &&
+          (await tx.accountingDetail.findFirst({
+            where: { bookId, customerId, agencyOrganizationId: { not: null } },
+            select: { id: true },
+          }))
+        )
+          v.rule('این آژانس از قبل تفصیلی مشترک دارد. همان کد را انتخاب کنید.');
         if (customerId) {
           const owner = await accountingOwner(
             tx,
@@ -5004,6 +5045,7 @@ export class AccountingService {
         detailType,
         p,
         existing?.typeId === typeId ? existing : null,
+        actor.branchIds,
       );
       const sourceConfigurationId = sourceOwner?.configurationId ?? null,
         sourceAccountId = sourceOwner?.accountId ?? null;
@@ -5039,12 +5081,14 @@ export class AccountingService {
         }),
         active: p.active !== false,
       };
-      return existing
+      const savedDetail = await (existing
         ? tx.accountingDetail.update({
             where: { id },
             data: { ...data, version: { increment: 1 } },
           })
-        : tx.accountingDetail.create({ data: { id, ...data } });
+        : tx.accountingDetail.create({ data: { id, ...data } }));
+      if (codingProfile) await shareDetail(tx, codingProfile, savedDetail);
+      return savedDetail;
     }
     if (action === 'save-account-group' || action === 'save-detail-group') {
       const accountGroup = action === 'save-account-group';
@@ -7848,7 +7892,12 @@ export class AccountingService {
     this.require(actor);
     if (kind === 'detail-owners')
       return this.database.client.$transaction(async (tx) =>
-        detailOwners(tx, await this.book(tx, bookId, actor), query),
+        detailOwners(
+          tx,
+          await this.book(tx, bookId, actor),
+          query,
+          actor.branchIds,
+        ),
       );
     if (kind === 'bank-reconciliation' || kind === 'beneficiaries') {
       if (

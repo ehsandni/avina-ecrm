@@ -253,6 +253,14 @@ function recordValue(
   column: string,
   formatter: Intl.DateTimeFormat,
 ): string | number {
+  if (column === 'code' && typeof record.attributes.agencyCode === 'string')
+    return record.attributes.agencyCode;
+  if (
+    column === 'code' &&
+    record.attributes.agencyCode === null &&
+    String(record.attributes.roleCodes).split(',').includes('AGENCY')
+  )
+    return '';
   if (column === 'code')
     return typeof record.attributes.accountingCode === 'string'
       ? record.attributes.accountingCode
