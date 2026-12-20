@@ -1514,6 +1514,8 @@ model MasterPaymentMethod {
 }
 
 model MasterOrganization {
+  agencyCode                  String?                      @unique @db.VarChar(8)
+  agencyDetails               AccountingDetail[]
   websiteAgencyAccounts       WebsiteAgencyAccount[]
   accountingCode              String?                      @unique @db.VarChar(7)
   partnerFinanceRequests      FinanceOperationalRequest[]
@@ -7840,6 +7842,8 @@ model AccountingStandardMapping {
 }
 
 model AccountingDetail {
+  agencyOrganizationId    String?                        @db.Uuid
+  agencyOrganization      MasterOrganization?            @relation(fields: [agencyOrganizationId], references: [id], onDelete: Restrict)
   sourceConfigurationId   String?                        @db.Uuid
   sourceConfiguration     AccountingConfiguration?       @relation("DetailSourceConfiguration", fields: [sourceConfigurationId, bookId], references: [id, bookId], onDelete: Restrict, map: "detail_source_config_fk")
   sourceAccountId         String?                        @db.Uuid
@@ -7905,6 +7909,7 @@ model AccountingDetail {
   templateLines11         AccountingTemplateLine[]       @relation("AccountingTemplateDetail11")
   templateLines12         AccountingTemplateLine[]       @relation("AccountingTemplateDetail12")
 
+  @@unique([agencyOrganizationId, bookId])
   @@unique([bookId, typeId, code])
   @@unique([id, bookId])
   @@index([sourceConfigurationId, bookId], map: "detail_source_config_idx")

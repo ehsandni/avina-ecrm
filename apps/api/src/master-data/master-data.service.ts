@@ -1434,6 +1434,7 @@ export class MasterDataService {
     return {
       id,
       version: Number(row.version),
+      agencyCode: typeof row.agencyCode === 'string' ? row.agencyCode : null,
       name: String(row.legalName),
       nationalId: String(row.nationalId ?? ''),
       economicCode: String(row.economicCode ?? ''),
