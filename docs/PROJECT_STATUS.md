@@ -1,3 +1,7 @@
+## B2B-FINANCE-ATLAS-1220 / PC-D
+
+Refresh the generated source inventory for the shared agency identity columns and relation added in #2284. No additional migration.
+
 ## Package tour child without bed / PC-A
 
 No-bed rates use ages 2 to under 6 for manual, combined and charter packages. Floating checkout validates exact birthdays. Removed redundant per-hotel dates and stay explanation while preserving selected stay data. No migration.

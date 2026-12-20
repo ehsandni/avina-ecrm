@@ -1,3 +1,7 @@
+## B2B-FINANCE-ATLAS-1220 / PC-D
+
+Reserve the generated data atlas and workflow coverage for the agency identity migration in #2284. No schema or runtime changes.
+
 ## TOUR-CHILD-BAND / PC-A
 
 Reserve package pricing fields, hotel labels, no-bed publication for manual, combined and charter rates, floating checkout validation, tests, translations and generated workflow metadata. No schema changes.
