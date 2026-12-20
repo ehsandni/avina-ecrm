@@ -257,7 +257,7 @@ describe('compact sales contract form', () => {
     ).toHaveLength(1);
     expect(html).not.toContain('بازه تاریخ سفر (الزامی)');
   });
-  it('keeps the city-tour extra selected without an empty detail panel', () => {
+  it('keeps city-tour and guide extras selected without empty detail panels', () => {
     fixture.ticketDraft = {
       ...emptySalesForm,
       serviceKinds: ['FLIGHT'],
@@ -267,9 +267,12 @@ describe('compact sales contract form', () => {
       const html = renderToStaticMarkup(<SalesContractForm />);
       expect(html).toContain('گشت شهری');
       expect(html).not.toContain('data-contract-service="CITY_TOUR"');
-      expect(html).toContain('data-contract-service="TOUR_GUIDE"');
+      expect(html).not.toContain('data-contract-service="TOUR_GUIDE"');
       expect(salesPayload(fixture.ticketDraft).services).toContainEqual(
         expect.objectContaining({ clientKey: 'city-tour', kind: 'OTHER' }),
+      );
+      expect(salesPayload(fixture.ticketDraft).services).toContainEqual(
+        expect.objectContaining({ clientKey: 'tour-guide', kind: 'OTHER' }),
       );
     } finally {
       fixture.ticketDraft = null;

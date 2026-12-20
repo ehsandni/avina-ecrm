@@ -13,7 +13,7 @@ import { transferDirectionColumns } from './transfer-direction-columns';
 import { guestStayColumns } from './guest-stay-columns';
 import { usesRoomDrivenGuests } from '../model/contract-guest-stays';
 import { agencyBuyerContact } from '../model/agency-buyer-contact';
-import { Plus, Check, Search } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import type { CustomerSummary, MasterDataRecord } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { Input, FormField } from '@/components/ui/form-controls';
@@ -63,7 +63,6 @@ export function SalesPeopleSheet({
   onDraftChange,
   onConfirmed,
   onBusyChange,
-  onAddInfant,
   onGuestStateChange,
   onFlightDirectionsChange,
   busy = false,
@@ -78,7 +77,6 @@ export function SalesPeopleSheet({
   onDraftChange: (draft: SalesPeopleDraft) => void;
   onConfirmed: (patch: Partial<SalesFormState>) => void;
   onBusyChange: (busy: boolean) => void;
-  onAddInfant: () => void;
   onGuestStateChange?: (patch: Partial<SalesFormState>) => void;
   busy?: boolean;
 }) {
@@ -850,22 +848,7 @@ export function SalesPeopleSheet({
               >
                 افزودن مسافر (فقط پرواز)
               </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy || counts.adults === 0}
-                onClick={() => {
-                  onDraftChange(draft);
-                  setConfirmed(false);
-                  onAddInfant();
-                }}
-              >
-                <Plus className="size-4" />
-                افزودن نوزاد
-              </Button>
-            )}
+            ) : null}
           </div>
         )}
 

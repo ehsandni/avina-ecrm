@@ -169,11 +169,7 @@ export function ContractJourneySummary({
           <PencilLine aria-hidden="true" size={15} />
           ویرایش مسیر و خدمات
         </Button>
-      ) : (
-        <p className={styles.summaryNote}>
-          خلاصه با تغییر اطلاعات فرم به‌روز می‌شود.
-        </p>
-      )}
+      ) : null}
     </>
   );
   return (

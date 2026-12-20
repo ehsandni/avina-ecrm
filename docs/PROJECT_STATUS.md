@@ -1,6 +1,10 @@
 ## User management design 1 (PC-A, 2026-12-20)
 
-The compact directory and tabbed editor separate profile details, branch access, manual permissions and account security. The selected user and existing save flows persist across tabs; mobile stacks the directory and editor.
+The compact directory and tabbed editor separate profile details, branch access, manual permissions and account security. The selected user and existing save flows persist across tabs; mobile stacks the directory and editor. Verified the actual component with synthetic records at 390px, including tab visibility and preserved branch selection.
+
+## Contract and pricing screen cleanup (PC-A, 2026-12-20)
+
+Removed the annotated explanatory blocks and the redundant guide details panel. Published single-hotel stays can retain their booked first night for overnight flights and are matched to the selected hotel; manual dates remain authoritative.
 
 ## Antalya Niayesh adaptive poster (PC-A, 2026-12-19)
 
