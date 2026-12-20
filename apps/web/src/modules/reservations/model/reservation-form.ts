@@ -1,4 +1,5 @@
-import { readLegacyServiceParties } from '@nora/contracts';
+import { defaultHotelMealLabel } from '@/modules/master-data/model/hotel-meal';
+import { packageRoomIdentity, readLegacyServiceParties } from '@nora/contracts';
 import { salesRoomDisplayName } from '@nora/contracts';
 import { readPassengerHotelStays } from '@nora/contracts';
 import { salesHotelRoomSummary } from '@nora/contracts';
@@ -60,6 +61,55 @@ export function isAggregateReservationForm(intake: ReservationFormIntake) {
   );
 }
 export type ReservationFormReferences = Record<string, MasterDataRecord>;
+export function reservationPublishedMeal(
+  services: ReservationFormIntake['snapshot']['serviceSelections'],
+  ordinal = 1,
+): string {
+  const quote = services.find(
+    (s) => typeof s.metadata?.packagePublishedSale === 'string',
+  )?.metadata?.packagePublishedSale;
+  if (typeof quote !== 'string') return '';
+  try {
+    const items: unknown = JSON.parse(quote)?.items;
+    if (!Array.isArray(items)) return '';
+    return [
+      ...new Set(
+        items.flatMap((item) => {
+          const code = Array.isArray(item?.stayRoomCodes)
+            ? item.stayRoomCodes[ordinal - 1]
+            : ordinal === 1
+              ? item?.roomCode
+              : undefined;
+          const board =
+            typeof code === 'string'
+              ? packageRoomIdentity(code)?.board.split(' · ')[0]?.trim()
+              : undefined;
+          return board ? [board] : [];
+        }),
+      ),
+    ].join(' / ');
+  } catch {
+    return '';
+  }
+}
+export function reservationHotelMeal(
+  hotel: { hotelId: string; mealServiceId?: string | null } | undefined,
+  references: ReservationFormReferences,
+  publishedMeal = '',
+): string {
+  if (!hotel) return '-';
+  const explicit = hotel.mealServiceId
+    ? references[hotel.mealServiceId]
+    : undefined;
+  if (hotel.mealServiceId)
+    return text(
+      explicit?.code || explicit?.attributes.englishName || explicit?.name,
+    );
+  return (
+    publishedMeal || defaultHotelMealLabel(references[hotel.hotelId]) || '-'
+  );
+}
+
 export function reservationHasTourLeader(intake: ReservationFormIntake) {
   return intake.snapshot.serviceSelections.some(
     (service) =>
@@ -365,12 +415,14 @@ export function reservationFormData(
           '-',
       ),
     ),
-    meal: hotel?.mealServiceId
-      ? name(references[hotel.mealServiceId])
-      : text(
-          hotelRecord?.attributes.mealServiceCodes ||
-            hotelRecord?.attributes.mealServiceNames,
-        ),
+    meal: reservationHotelMeal(
+      hotel,
+      references,
+      reservationPublishedMeal(
+        snapshot.serviceSelections,
+        intake.hotelStayOrdinal,
+      ),
+    ),
     roomBreakdown: (hotel?.rooms ?? []).map((r) => ({
       ordinal: r.ordinal,
       roomType: salesRoomDisplayName({

@@ -11917,3 +11917,7 @@ Added scoped, versioned cancellation and replacement issuance for contract and s
 ## Ticket-pricing compact cards (PC-A, 2026-12-20)
 
 Implemented selected compact layout with shared carrier/cabin heading, two flight rows, three fare inputs and currency on one row, and concise actions. Different return carrier/cabin details remain visible. Sales destination commissions and tier controls retain their existing handlers. No migration or dependency changes.
+
+## Reservation and insurance list polish (PC-A, 2026-12-20)
+
+Removed redundant responsibility timestamp placeholder and visible audit explanation while retaining the actual audited contact read. Insurance policy list displays the last policy-number segment, requests 15 records per page, and aligns compact actions. Hotel meal output uses the recorded primary master-data plan, preserves explicit contract meals and uses published package board where available. Non-package new contracts persist the referenced primary service. Scoped web (39) and API (59) tests and ESLint passed. No migration or dependency changes.

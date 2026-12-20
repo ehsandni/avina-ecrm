@@ -631,6 +631,28 @@ export class SalesService {
       data: await this.hotelRates.availableRoomRates({ branchId, ...input }),
     };
   }
+  private async withDefaultHotelMeal(
+    input: SalesContractCreateRequest,
+    previous?: SalesContractDetail['hotelSelection'],
+  ): Promise<SalesContractCreateRequest> {
+    const hotel = input.hotelSelection;
+    if (!hotel || hotel.mealServiceId || !this.references) return input;
+    if (previous?.hotelId === hotel.hotelId && previous.mealServiceId)
+      return {
+        ...input,
+        hotelSelection: { ...hotel, mealServiceId: previous.mealServiceId },
+      };
+    // Published package room codes already carry the actual booked board.
+    if (
+      input.services.some((service) => service.metadata?.packagePublishedSale)
+    )
+      return input;
+    const record = (await this.references.detail('hotels', hotel.hotelId)).data;
+    const primary = record.attributes.mealServiceId;
+    if (typeof primary !== 'string' || !primary) return input;
+    return { ...input, hotelSelection: { ...hotel, mealServiceId: primary } };
+  }
+
   private async assertAdditionalHotelStays(
     input: SalesContractCreateRequest,
     existing?: SalesContractDetail['hotelSelection'],
@@ -1571,6 +1593,7 @@ export class SalesService {
       publishedStays,
     );
     await this.assertHotelRoomCapacity(input, branchId);
+    input = await this.withDefaultHotelMeal(input);
     const customer = await this.customers.resolveSnapshot(
       input.customerId,
       actor,
@@ -1970,6 +1993,10 @@ export class SalesService {
       publishedStays,
     );
     await this.assertHotelRoomCapacity(input, row.branchId);
+    input = await this.withDefaultHotelMeal(
+      input,
+      presentSalesContract(row, undefined, this.buyerCrypto).hotelSelection,
+    );
     for (const passenger of row.passengers) {
       const next = input.passengers.find(
         (p) => p.customerId === passenger.customerId,
