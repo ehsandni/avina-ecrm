@@ -123,7 +123,7 @@
 .poster-money b { font-size: 23px; }
 .poster-money small { font-size: 13px; margin-top: 3px; }
 .package-page.antalya-niyayesh .poster-commission b { font-size: 19px; }
-.package-page.antalya-niyayesh .poster-small { color: #fff; background: #149dad; }
+.package-page.antalya-niyayesh .poster-small { color: #fff; background: transparent; }
 .poster-schedule { display: flex; flex-direction: column; justify-content: center; direction: rtl; font-size: 13px; line-height: 1.15; }
 .poster-schedule div { white-space: nowrap; }
 .package-page.antalya-niyayesh .services-slot { font-size: 12px; color: #0a274f; }
@@ -385,10 +385,10 @@
 
 .package-page:is(.kuala-niyayesh,.kuala-singapore-niyayesh) .poster-airline-mark{background:linear-gradient(#fdfdfd,#e2f5fc)}
 
-.package-page:is(.kuala-niyayesh,.kuala-jahan) .title-slot { white-space: nowrap; font-size: 41px; }
-.package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.hotel,.room,.starRoom) .editable { font-weight: 500; }
-.package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.room,.starRoom) .editable { text-transform: uppercase; }
-.package-page.kuala-niyayesh .poster-airline-mark img { mix-blend-mode: multiply; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan) .title-slot { white-space: nowrap; font-size: 41px; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.hotel,.room,.starRoom) .editable { font-weight: 500; }
+.package-page:is(.kuala-niyayesh,.kuala-jahan) .data-table :is(.room,.starRoom) .editable { text-transform: uppercase; }
+.package-page.kuala-niyayesh .poster-airline-mark img { mix-blend-mode: multiply; }
 .kuala-flight { display: flex; gap: .35em; justify-content: center; align-items: center; background: #fff; white-space: nowrap; font-size: 21px; }
 
 .package-page .kuala-flight-panel {
@@ -423,3 +423,110 @@
 }
 .kuala-flight-panel .kuala-flight-day { text-align: center; }
 .kuala-flight-panel .kuala-flight-clock { font-weight: 800; white-space: nowrap; }
+
+/* Antalya / Niayesh: variable table height and a single clean footer treatment. */
+.package-page.antalya-niyayesh .niyayesh-table-extension {
+  background: #fff;
+  border-inline: 1px solid #19727d;
+}
+.package-page.antalya-niyayesh .niyayesh-table-extension::after {
+  content: '';
+  position: absolute;
+  inset: 0 39px;
+  border-inline: 1px solid #e1e4e6;
+}
+.package-page.antalya-niyayesh .poster-child-card {
+  position: absolute;
+  z-index: 1;
+  background: #129aaa;
+  color: #fff;
+  border-radius: 17px;
+  direction: ltr;
+}
+.package-page.antalya-niyayesh .poster-child-card svg {
+  position: absolute;
+  left: 10px;
+  top: 13px;
+}
+.package-page.antalya-niyayesh .poster-child-card span {
+  position: absolute;
+  left: 75px;
+  right: 7px;
+  top: 5px;
+  text-align: center;
+  font: 600 16px/1.2 'Vazirmatn Variable', Tahoma, sans-serif;
+  direction: rtl;
+}
+.package-page.antalya-niyayesh .poster-small {
+  z-index: 2;
+  background: transparent;
+}
+.package-page.antalya-niyayesh .poster-schedule {
+  font-family: 'Vazirmatn Variable', Tahoma, sans-serif !important;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.15;
+  gap: 2px;
+}
+.package-page.antalya-niyayesh .poster-extra-fare {
+  font-size: .79em;
+  font-weight: 500;
+}
+.package-page.antalya-niyayesh .poster-services-frame {
+  position: absolute;
+  z-index: 0;
+  background: white;
+  border: 1.5px solid #57a9b5;
+  border-radius: 8px;
+}
+.package-page.antalya-niyayesh .services-slot {
+  box-sizing: border-box;
+  padding: 2px 6px;
+  display: block;
+  align-content: center;
+  direction: rtl;
+  text-align: center;
+  font: 600 13px/1.05 'Vazirmatn Variable', Tahoma, sans-serif !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.package-page.antalya-niyayesh .poster-instagram {
+  position: absolute;
+  z-index: 1;
+  gap: 2px;
+  padding-left: 31px;
+  font-family: 'Vazirmatn Variable', Tahoma, sans-serif;
+  font-size: 13px;
+}
+.package-page.antalya-niyayesh .poster-instagram bdi {
+  font: 700 12px/1.2 Arial, sans-serif;
+}
+.package-page.antalya-niyayesh .poster-instagram-icon {
+  position: absolute;
+  left: 9px;
+  top: 15px;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #139da8;
+  border-radius: 8px;
+}
+.package-page.antalya-niyayesh .poster-instagram-icon::before {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  top: 6px;
+  left: 6px;
+  border: 2px solid #139da8;
+  border-radius: 50%;
+}
+.package-page.antalya-niyayesh .poster-instagram-icon::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  right: 3px;
+  top: 3px;
+  background: #139da8;
+}

@@ -1,3 +1,7 @@
+## Antalya Niayesh adaptive poster (PC-A, 2026-12-19)
+
+The reference poster uses actual hotel rows, adjusts the canvas and footer, and paginates at 50 hotels. Instagram, the child-without-bed fare card, larger flight times, and a bordered services line were verified in browser PNG exports. No migration or dependency changes.
+
 ## City-tour contract layout (PC-A, 2026-12-19)
 
 The selected city-tour extra remains in the contract and reservation payload without its redundant informational detail panel.

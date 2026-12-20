@@ -14786,3 +14786,7 @@ Reserve Sales contract passenger and pricing stages and scoped tests for senior 
 ## INSURANCE-REISSUE-1219 / PC-A
 
 Reserve Reservations insurance policy lifecycle, standalone and contract correction, provider correlation, UI, scoped tests and translations. Owner requests develop merge. No migration or dependency changes.
+
+## ANTALYA-NIYAYESH-FOOTER-1219 / PC-A
+
+Reserve scoped Antalya Niayesh poster layout, adaptive row sizing/export, social footer, fare and travel services, tests. User requests develop merge. No schema or dependency changes.
