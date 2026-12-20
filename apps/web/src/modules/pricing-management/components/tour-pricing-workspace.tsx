@@ -242,7 +242,7 @@ export function TourPricingWorkspace() {
     setError('');
     try {
       const currentSession = await packagePricingApi.session();
-      const result = await packagePricingApi.tours(currentSession);
+      const result = await packagePricingApi.tours(currentSession, true);
       setSession(currentSession);
       setTours(result.data);
       const requested = new URL(globalThis.location.href).searchParams;
@@ -997,7 +997,7 @@ export function TourPricingWorkspace() {
                   key,
                   session,
                 );
-                const tours = await packagePricingApi.tours(session);
+                const tours = await packagePricingApi.tours(session, true);
                 setTours(tours.data);
                 if (!unsaved || !grid) {
                   setTourPackageId(data.packageId);

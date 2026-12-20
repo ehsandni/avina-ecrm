@@ -223,3 +223,26 @@ it('hides draft definitions from Sales but keeps them in management and rejects 
     ),
   ).rejects.toThrow('فروش این نوبت متوقف شده است.');
 });
+
+it('limits package-closing choices to outbound departures strictly after now before pagination', async () => {
+  const { service, tx } = fixture();
+  vi.useFakeTimers();
+  try {
+    const now = new Date('2026-12-20T13:03:00Z');
+    vi.setSystemTime(now);
+    await service.pricingDepartures(['branch'], true);
+    expect(tx.tourDeparture.findMany.mock.lastCall?.[0].where).toMatchObject({
+      branchId: { in: ['branch'] },
+      isDeleted: false,
+      isActive: true,
+      outboundOffer: { departureAt: { gt: now } },
+    });
+    expect(tx.tourDeparture.findMany.mock.lastCall?.[0].take).toBe(200);
+    await service.pricingDepartures(['branch']);
+    expect(
+      tx.tourDeparture.findMany.mock.lastCall?.[0].where.outboundOffer,
+    ).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});

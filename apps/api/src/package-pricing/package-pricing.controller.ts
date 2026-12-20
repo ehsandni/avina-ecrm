@@ -87,8 +87,11 @@ export class PackagePricingController {
   @Get('tour-departures')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('package_pricing.read')
-  pricingTours(@Req() req: AuthenticatedRequest) {
-    return this.pricing.pricingTourDepartures(req.actor);
+  pricingTours(
+    @Req() req: AuthenticatedRequest,
+    @Query('futureOnly') futureOnly?: string,
+  ) {
+    return this.pricing.pricingTourDepartures(req.actor, futureOnly === 'true');
   }
 
   @Get('tour-costs/:id')

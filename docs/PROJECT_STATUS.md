@@ -74,3 +74,7 @@ PC-C Workbench leave detail and card show request validity deadline computed fro
 ## Standalone hotel sales (PC-A, 2026-12-20)
 
 Added hotel sales as a fourth pricing workspace with independent hotel purchase-period selection, tariff-level sale prices, percentage increase and versioned publication. Published tariffs feed standalone contract sale defaults. Added standalone hotel publication table; purchase rates stay intact. Legacy rows without explicit occupancy tariffs require a registered room tariff before publication.
+
+## Future package-closing departures (PC-A, 2026-12-20)
+
+Package closing requests only tours whose outbound departure is strictly in the future, applying the query before pagination and price group aggregation. The existing general pricing and historical consumers retain their original scope.

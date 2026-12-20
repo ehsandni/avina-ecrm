@@ -336,13 +336,15 @@ export class TourPublicService {
     };
   }
   /** Public pricing boundary; the consumer authorizes its own permission and branches. */
-  async pricingDepartures(branchIds: readonly string[]) {
+  async pricingDepartures(branchIds: readonly string[], futureOnly = false) {
     if (!branchIds.length) return { version: 1 as const, data: [] };
-    const where = {
+    const now = new Date();
+    const where: Prisma.TourDepartureWhereInput = {
       branchId: { in: [...branchIds] },
       isDeleted: false,
       isActive: true,
-      endsOn: { gte: new Date(new Date().toISOString().slice(0, 10)) },
+      endsOn: { gte: new Date(now.toISOString().slice(0, 10)) },
+      ...(futureOnly ? { outboundOffer: { departureAt: { gt: now } } } : {}),
     };
     const rows = await this.listDepartureRows(where);
     return { version: 1 as const, data: rows.map(departureView) };

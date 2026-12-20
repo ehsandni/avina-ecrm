@@ -269,8 +269,12 @@ export const packagePricingApi = {
     ),
   tours: (
     activeSession: LoginResponse,
+    futureOnly = false,
   ): Promise<{ version: 1; data: readonly TourDepartureV1[] }> =>
-    request('/tour-departures', activeSession),
+    request(
+      futureOnly ? '/tour-departures?futureOnly=true' : '/tour-departures',
+      activeSession,
+    ),
   tourCosts: (
     tourDepartureId: string,
     activeSession: LoginResponse,
