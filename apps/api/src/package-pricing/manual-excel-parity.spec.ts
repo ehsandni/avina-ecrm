@@ -477,7 +477,7 @@ it('publishes the two configured companion fields as bookable per-passenger rate
     ]),
   );
   for (const [kind, label, min, maxExclusive, amount] of [
-    ['childWithoutBed', 'کودک بدون تخت', 2, 12, '509000000'],
+    ['childWithoutBed', 'کودک بدون تخت', 2, 6, '509000000'],
     ['infant', 'نوزاد', 0, 2, '59900000'],
   ] as const) {
     expect(passengerRates?.find((rate) => rate.kind === kind)).toMatchObject({
@@ -508,7 +508,7 @@ it('publishes the two configured companion fields as bookable per-passenger rate
     expect(identity.adults).toBe(2);
     expect(identity.childAges).toEqual([
       { min: 0, maxExclusive: 2 },
-      { min: 2, maxExclusive: 12 },
+      { min: 2, maxExclusive: identity.board.includes('بدون تخت') ? 6 : 12 },
     ]);
     const child = data.find(
       (row) =>
@@ -531,7 +531,7 @@ it('publishes the two configured companion fields as bookable per-passenger rate
   expect(packageRoomIdentity(mixedBeds[0]!.roomCode)).toMatchObject({
     adults: 2,
     childAges: [
-      { min: 2, maxExclusive: 12 },
+      { min: 2, maxExclusive: 6 },
       { min: 2, maxExclusive: 12 },
     ],
   });

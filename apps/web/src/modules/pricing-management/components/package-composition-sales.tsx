@@ -296,10 +296,6 @@ export function PackageCompositionSales({
           اعمال روی ترکیب‌های منتخب
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        قیمت‌ها برای هر نفر در کل اقامت هستند؛ تعداد شب فقط یک بار محاسبه شده
-        است. ردیف‌های گروهی با عنوان «جمع این ترکیب» مشخص شده‌اند.
-      </p>
       {childShare && (
         <p className="text-sm">
           ابتدا سهم کودک از قیمت یک بزرگسال در اتاق دوتخته محاسبه می‌شود، سپس

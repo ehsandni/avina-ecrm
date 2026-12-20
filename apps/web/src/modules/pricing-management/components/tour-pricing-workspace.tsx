@@ -1460,11 +1460,8 @@ export function TourPricingWorkspace() {
                         )
                       }
                     />
-                    {row.hotelName} · {row.brokerName}{' '}
-                    <bdi>
-                      {packageHotelStay(grid, row.batchId).checkIn} —{' '}
-                      {packageHotelStay(grid, row.batchId).checkOut}
-                    </bdi>
+                    {row.hotelName}
+                    {row.brokerName && ' · ' + row.brokerName}
                   </label>
                 ))}
               </div>

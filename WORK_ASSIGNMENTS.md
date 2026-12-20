@@ -10,6 +10,14 @@ Reserve the shared web and API English catalogs for the new agency, book and fin
 
 Reserve the generated data atlas and workflow coverage for the agency identity migration in #2284. No schema or runtime changes.
 
+## TOUR-CHILD-BAND / PC-A
+
+Reserve package pricing fields, hotel labels, no-bed publication for manual, combined and charter rates, floating checkout validation, tests, translations and generated workflow metadata. Align master-selection test expectation with the explicit develop agencyCode search allowlist. No schema changes.
+
+## DELIVERY-MATRIX / PC-A
+
+Reserve Sales travel document table, reservation PDF helpers and focused tests. Include corresponding English overrides and generated workflow fingerprints. Existing financial gates and service scope preserved.
+
 ## ERP-PERFORMANCE-SAFE / PC-A
 
 User requests safe performance improvements and develop merge. Reserve two additive index-only migrations (Integration Telephony retention, Master Data audit read path) and corresponding schema comment/index, global notification polling, tests, and generated source inventory. Migration Owner PC-A for this bounded change. Preserve all timing in visible tabs, access controls, retention and data. Release migration ownership after merge.

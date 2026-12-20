@@ -78,73 +78,8 @@ export function ReservationInsuranceDocuments({
   id: string;
   sales?: boolean;
 }) {
-  const [data, setData] = useState<Summary>();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [revision, setRevision] = useState(0);
-  const path = sales
-    ? `sales/contracts/${encodeURIComponent(id)}/insurance`
-    : `reservations/requests/${encodeURIComponent(id)}/insurance`;
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      void insuranceResponse(path)
-        .then((r) => r.json())
-        .then((value: Summary) => {
-          if (live) {
-            setData(value);
-            setError('');
-          }
-        })
-        .catch((e: unknown) => {
-          if (live)
-            setError(
-              e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.',
-            );
-        });
-    load();
-    const timer = setInterval(load, 10000);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [path, revision]);
-  async function download(policyId?: string) {
-    setBusy(true);
-    setError('');
-    try {
-      const selected =
-        data?.policies.filter(
-          (p): p is typeof p & { id: string } =>
-            p.ready && p.id !== null && (!policyId || p.id === policyId),
-        ) ?? [];
-      const files: OutputFile[] = [];
-      try {
-        await downloadInsurancePolicies(path, selected, (blob, name) => {
-          files.push({ blob, name });
-        });
-      } finally {
-        // Keep completed PDFs accessible even when a later policy fails.
-        saveOutputFiles(files);
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function prepare() {
-    setBusy(true);
-    setError('');
-    try {
-      const response = await insuranceResponse(path + '/prepare', 'POST');
-      setData(await response.json());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { data, error, busy, download, prepare, setRevision } =
+    useInsuranceDocuments(id, sales);
   return (
     <section className="grid gap-3" dir="rtl">
       <p>حالت آزمایشی تراویس؛ نتیجهٔ آزمایش، بیمه‌نامهٔ واقعی مسافر نیست.</p>
@@ -248,4 +183,80 @@ export function SalesInsuranceDocuments({
       </DialogContent>
     </Dialog>
   );
+}
+
+export function useInsuranceDocuments(
+  id: string,
+  sales: boolean,
+  enabled = true,
+) {
+  const [data, setData] = useState<Summary>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const path = sales
+    ? `sales/contracts/${encodeURIComponent(id)}/insurance`
+    : `reservations/requests/${encodeURIComponent(id)}/insurance`;
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    const load = () =>
+      void insuranceResponse(path)
+        .then((r) => r.json())
+        .then((value: Summary) => {
+          if (live) {
+            setData(value);
+            setError('');
+          }
+        })
+        .catch((e: unknown) => {
+          if (live)
+            setError(
+              e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.',
+            );
+        });
+    load();
+    const timer = setInterval(load, 10000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [path, revision, enabled]);
+  async function download(policyId?: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const selected =
+        data?.policies.filter(
+          (p): p is typeof p & { id: string } =>
+            p.ready && p.id !== null && (!policyId || p.id === policyId),
+        ) ?? [];
+      const files: OutputFile[] = [];
+      try {
+        await downloadInsurancePolicies(path, selected, (blob, name) => {
+          files.push({ blob, name });
+        });
+      } finally {
+        // Keep completed PDFs accessible even when a later policy fails.
+        saveOutputFiles(files);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function prepare() {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await insuranceResponse(path + '/prepare', 'POST');
+      setData(await response.json());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { data, error, busy, download, prepare, setRevision };
 }
