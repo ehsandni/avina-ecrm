@@ -1,4 +1,4 @@
-import { ArrowLeft, BadgeDollarSign, PanelsTopLeft } from 'lucide-react';
+import { ArrowLeft, BadgeDollarSign, Hotel, PanelsTopLeft } from 'lucide-react';
 import Link from '@/components/access-link';
 
 import { Card, PageHeader } from '@/components/ui/surfaces';
@@ -34,6 +34,15 @@ const sections = [
     tone: 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
     glow: 'from-violet-400/14',
     labels: ['انتخاب قالب', 'ویرایش محتوای نمایشی', 'پیش‌نمایش زنده RTL'],
+  },
+  {
+    title: 'فروش هتل',
+    description: 'قیمت‌گذاری و انتشار نرخ فروش مستقل هتل از نرخ خرید ثبت‌شده.',
+    href: '/sales/pricing/hotels',
+    icon: Hotel,
+    tone: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+    glow: 'from-amber-400/14',
+    labels: ['قیمت خرید و فروش', 'انتشار قیمت'],
   },
 ] as const;
 

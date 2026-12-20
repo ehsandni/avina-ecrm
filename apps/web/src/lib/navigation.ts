@@ -123,6 +123,10 @@ export const navigationAliases = {
     parentHref: '/sales',
     title: 'مدیریت پکیج',
   },
+  '/sales/pricing/hotels': {
+    parentHref: '/sales',
+    title: 'فروش هتل',
+  },
   '/sales/pricing/floating': {
     parentHref: '/sales',
     title: 'پکیج‌های شناور',
@@ -237,7 +241,10 @@ export function getNavigationBreadcrumbs(
     const parent = navigationItems.find(
       (item) => item.href === alias.parentHref,
     );
-    if (pathname === '/sales/pricing/floating') {
+    if (
+      pathname === '/sales/pricing/floating' ||
+      pathname === '/sales/pricing/hotels'
+    ) {
       return [
         ...(parent ? [{ href: parent.href, title: parent.title }] : []),
         {

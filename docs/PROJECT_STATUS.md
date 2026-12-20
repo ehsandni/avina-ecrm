@@ -70,3 +70,7 @@ PC-C Shared participant display across workbench cards, detail and overview.
 Final approval before Tehran midnight starting the first leave date, with 23:59 shown in UI. Pending requests expire automatically and all review mutations reject expired requests. Periodic sweep persists expiration and corrects legacy deadlines. Actual PostgreSQL test suite passed. No database migration.
 
 PC-C Workbench leave detail and card show request validity deadline computed from leave start, with Tehran time label in details.
+
+## Standalone hotel sales (PC-A, 2026-12-20)
+
+Added hotel sales as a fourth pricing workspace with independent hotel purchase-period selection, tariff-level sale prices, percentage increase and versioned publication. Published tariffs feed standalone contract sale defaults. Added standalone hotel publication table; purchase rates stay intact. Legacy rows without explicit occupancy tariffs require a registered room tariff before publication.

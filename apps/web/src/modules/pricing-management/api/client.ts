@@ -11,6 +11,8 @@ import { localizedFetch } from '@/i18n/localized-fetch';
 
 import type {
   HotelRegisteredPeriodsPageV1,
+  StandaloneHotelSaleV1,
+  StandaloneHotelSalePublishV1,
   HotelRegisteredPeriodsQueryV1,
   LoginResponse,
   PackageBannerFormat,
@@ -220,6 +222,21 @@ export const packagePricingApi = {
   ): Promise<Record<string, string>> =>
     request('/tour-drafts/buy-rates', activeSession),
   session,
+  hotelSale: (id: string, active: LoginResponse) =>
+    request<StandaloneHotelSaleV1>(
+      `/hotel-sales/${encodeURIComponent(id)}`,
+      active,
+    ),
+  publishHotelSale: (
+    id: string,
+    input: StandaloneHotelSalePublishV1,
+    active: LoginResponse,
+  ) =>
+    request<StandaloneHotelSaleV1>(
+      `/hotel-sales/${encodeURIComponent(id)}/publish`,
+      active,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
   hotelRegisteredPeriods: (
     query: HotelRegisteredPeriodsQueryV1,
     activeSession: LoginResponse,
