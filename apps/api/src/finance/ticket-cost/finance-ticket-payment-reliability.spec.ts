@@ -34,13 +34,29 @@ function fixture(currencyCode = 'IRR') {
     rows.push(row);
     return row;
   });
-  const lock = vi.fn();
+  const lock = vi
+    .fn()
+    .mockImplementation(async (query: TemplateStringsArray) =>
+      Array.isArray(query) &&
+      query.join(' ').includes('accounting_event_matches_book')
+        ? [{ id: 'book-a' }]
+        : [],
+    );
   const tx = {
     financeBrokerTransfer: {
       aggregate: vi.fn().mockResolvedValue({ _sum: { amount: null } }),
     },
     financeAccountingEvent: financialEventStore(),
     $queryRaw: lock,
+    accountingPeriod: {
+      findFirst: vi.fn().mockResolvedValue({
+        id: 'period-a',
+        status: 'OPEN',
+        startDate: new Date('2026-01-01'),
+        endDate: new Date('2026-12-31'),
+        fiscalYear: { active: true },
+      }),
+    },
     financeTicketPurchasePaymentRevision: {
       findUnique: vi.fn(
         async ({ where }) => rows.find((row) => row.id === where.id) ?? null,

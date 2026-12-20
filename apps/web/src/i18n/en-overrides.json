@@ -8192,5 +8192,11 @@
   "نرخ مستقل هتل در دسترس نیست.": "The standalone hotel rate is unavailable.",
   "قیمت فروش نامعتبر است.": "Invalid sale price.",
   "تمام نرخ‌های اتاق را وارد کنید.": "Enter all room rates.",
-  "نسخه قیمت تغییر کرده است. دوباره دریافت کنید.": "The price version has changed. Reload it."
+  "نسخه قیمت تغییر کرده است. دوباره دریافت کنید.": "The price version has changed. Reload it.",
+  "درخواست ابطال به بیمه‌گر ارسال می‌شود.": "The cancellation request will be sent to the insurer.",
+  "ابطال توسط": "Cancelled by",
+  "اتصال بیمه‌گر برای ابطال این بیمه‌نامه تنظیم نشده است.": "Insurer connection for cancelling this policy is not configured.",
+  "شناسه بیمه‌نامه نزد بیمه‌گر معتبر نیست.": "The insurer policy identifier is invalid.",
+  "انتشار قیمت ناموفق بود.": "Price publication failed.",
+  "دریافت قیمت ناموفق بود.": "Price retrieval failed."
 }

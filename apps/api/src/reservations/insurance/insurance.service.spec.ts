@@ -129,12 +129,14 @@ function fixture() {
     }),
   };
   const identities = { correction: vi.fn(), saveCorrection: vi.fn() };
+  const provider = { cancelPolicy: vi.fn().mockResolvedValue(undefined) };
   const service = new ReservationInsuranceService(
     db as unknown as DatabaseService,
     workflow as unknown as TravelWorkflowService,
     customers as unknown as CustomerService,
     settings as unknown as InsuranceSettingsService,
     identities as unknown as CustomerInsuranceIdentity,
+    provider as never,
   );
   return {
     input,
@@ -148,6 +150,7 @@ function fixture() {
     workflow,
     settings,
     identities,
+    provider,
     branchId,
   };
 }
@@ -482,46 +485,37 @@ it.each(['', undefined])(
   },
 );
 
-it('requires provider confirmation for a real issued policy and audits the cancelled number', async () => {
+it('cancels the exact sandbox insurer policy before persisting the actor', async () => {
   const f = fixture();
   const issued = {
     ...f.row,
     status: 'ISSUED',
     policyNumber: 'OLD-POLICY',
-    providerId: 'old-provider',
-    sandbox: false,
+    providerId: '123',
+    sandbox: true,
   };
   Object.assign(f.row, issued);
   f.policies.findFirst.mockResolvedValue(issued as never);
   f.policies.findUniqueOrThrow.mockResolvedValue(issued as never);
-  const input = {
-    expectedVersion: 1,
-    reason: 'Correct passport',
-    confirmationReference: '',
-  };
-  await expect(f.service.cancel(f.row.id, input, f.actor)).rejects.toThrow(
-    'شماره تأیید',
-  );
   await expect(
-    f.service.cancel(
-      f.row.id,
-      { ...input, expectedVersion: 2, confirmationReference: 'ref' },
-      f.actor,
-    ),
+    f.service.cancel(f.row.id, { expectedVersion: 2 }, f.actor),
   ).rejects.toThrow('تغییر');
+  expect(f.provider.cancelPolicy).not.toHaveBeenCalled();
+  f.provider.cancelPolicy.mockRejectedValueOnce(new Error('provider failed'));
+  await expect(
+    f.service.cancel(f.row.id, { expectedVersion: 1 }, f.actor),
+  ).rejects.toThrow('provider failed');
   expect(f.policies.update).not.toHaveBeenCalled();
-  await f.service.cancel(
-    f.row.id,
-    { ...input, confirmationReference: 'ref' },
-    f.actor,
-  );
+  await f.service.cancel(f.row.id, { expectedVersion: 1 }, f.actor);
+  expect(f.provider.cancelPolicy).toHaveBeenCalledWith(123, 'OLD-POLICY');
   expect(f.tx.reservationInsuranceRevision.create).toHaveBeenCalledWith({
     data: expect.objectContaining({
       action: 'CANCELLED',
+      actorUserId: f.actor.userId,
       snapshot: expect.objectContaining({
         policyNumber: 'OLD-POLICY',
-        providerId: 'old-provider',
-        confirmationReference: 'ref',
+        providerId: '123',
+        cancellationMode: 'PROVIDER_CONFIRMED',
       }),
     }),
   });
