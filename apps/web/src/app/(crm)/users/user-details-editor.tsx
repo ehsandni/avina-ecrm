@@ -62,7 +62,10 @@ export function UserDetailsEditor({
     }
   }
   return (
-    <section className="grid gap-3" aria-label="ویرایش مشخصات کاربر">
+    <section
+      className="grid gap-4 sm:grid-cols-2"
+      aria-label="ویرایش مشخصات کاربر"
+    >
       <label>
         نام و نام خانوادگی
         <Input
@@ -79,10 +82,20 @@ export function UserDetailsEditor({
         disabled={!canManage || busy}
         onChange={setUnitId}
       />
-      <Button type="button" disabled={!canManage} loading={busy} onClick={save}>
+      <Button
+        className="sm:col-span-2 sm:justify-self-end"
+        type="button"
+        disabled={!canManage}
+        loading={busy}
+        onClick={save}
+      >
         ذخیره مشخصات کاربر
       </Button>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p className="sm:col-span-2" role="status">
+          {message}
+        </p>
+      )}
     </section>
   );
 }

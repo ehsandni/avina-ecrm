@@ -39,6 +39,7 @@ interface Snapshot {
 }
 interface Props {
   ref?: Ref<ManualAccessEditorHandle>;
+  showSaveButton?: boolean;
   templates?: Array<{
     id: string;
     name: string;
@@ -61,6 +62,7 @@ interface Props {
 
 export function ManualAccessEditor({
   ref,
+  showSaveButton = true,
   userId,
   canAssignHr = false,
   canManage,
@@ -227,14 +229,16 @@ export function ManualAccessEditor({
         }}
       />
       {message && <p role="status">{message}</p>}
-      <Button
-        type="button"
-        onClick={() => void save()}
-        disabled={!canManage || busy}
-        loading={busy}
-      >
-        {busy ? 'در حال ذخیره…' : 'ذخیره دسترسی‌های دستی'}
-      </Button>
+      {showSaveButton && (
+        <Button
+          type="button"
+          onClick={() => void save()}
+          disabled={!canManage || busy}
+          loading={busy}
+        >
+          {busy ? 'در حال ذخیره…' : 'ذخیره دسترسی‌های دستی'}
+        </Button>
+      )}
       <Input
         aria-label="جست‌وجوی دسترسی دستی"
         value={search}
