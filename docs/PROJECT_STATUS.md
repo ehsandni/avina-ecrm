@@ -90,3 +90,7 @@ Package closing requests only tours whose outbound departure is strictly in the 
 WORKBENCH-REQUEST-CARD-1220 (PC-C): request cards display summary and leave dates, deadline, status, and HR-linked participant job titles. Optional response fields preserve compatibility. Local review; targeted API 18 and web 120 tests passed. No migrations.
 
 WB-1220-POLICY supersedes the earlier approval deadline. Open requests stay open until a decision. Previously expired records remain terminal. Daily leave closes for filing at the start of the first day, hourly leave at the start of the second day after leave (Tehran). Active and approved requests count against Persian-month quotas. Advances, corrections and missions go to the HR manager, with approved advances forwarded to the unique linked finance recipient. No migration. Verified on disposable PostgreSQL and HTTP.
+
+## HR-DIRECT-VPN-1222 — production attendance connection
+
+Both attendance sources now use the server's existing company VPN directly: primary `.13:2222`, secondary `.15:2222`. Read-only source identity comparison and full/recent native synchronization succeeded with no new or changed punches. The old workstation proxy sockets/services and their recovery timer are stopped/disabled. Destination-specific persistent routes recover on the existing VPN; source identities, permissions, personnel allowlist, date policy and current API/Worker images are preserved. Encrypted DB/config checkpoints were validated and copied off-server. See [acceptance and rollback](tasks/HR-DIRECT-VPN-1222.md).

@@ -1,0 +1,11 @@
+[Unit]
+Description=Restore attendance routes after company VPN reconnects
+
+[Timer]
+OnBootSec=5s
+OnUnitInactiveSec=5s
+AccuracySec=1s
+Unit=rubi-attendance-vpn-route.service
+
+[Install]
+WantedBy=timers.target
