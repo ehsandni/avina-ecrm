@@ -200,6 +200,39 @@ describe('IAM public Workbench request directory', () => {
       units: [{ users: [] }],
     });
   });
+  it('requires a single linked active finance recipient from HR, independently of profile labels', async () => {
+    const { directory, db, units } = setup();
+    const employee = {
+      name: 'عسل شهبازی',
+      unit: 'مالی',
+      userId: recipientId,
+      grade: 'مدیر',
+    };
+    const resolve = () =>
+      directory.advanceFinanceRecipient(
+        db as never,
+        actor,
+        actor.branchIds[0]!,
+      );
+    units.list.mockResolvedValue([{ id: unitId, name: employee.unit }]);
+    units.members.mockResolvedValue([employee]);
+    await expect(resolve()).resolves.toMatchObject({
+      recipient: { id: recipientId },
+    });
+    expect(units.lockEmployee).toHaveBeenCalledWith(
+      db,
+      recipientId,
+      actor.branchIds[0],
+    );
+    units.members.mockResolvedValue([
+      employee,
+      { ...employee, userId: 'ambiguous' },
+    ]);
+    await expect(resolve()).rejects.toThrow('یکتا');
+    units.members.mockResolvedValue([employee]);
+    db.user.findMany.mockResolvedValue([]);
+    await expect(resolve()).rejects.toThrow('واحد فعال');
+  });
   it('routes experts to their unit manager, managers to HR and the HR manager to the CEO', async () => {
     const { directory, db, units } = setup();
     const branchId = actor.branchIds[0]!;
@@ -255,6 +288,12 @@ describe('IAM public Workbench request directory', () => {
         profile: null,
       })),
     );
+    await expect(
+      directory.missionRecipient({ ...actor, userId: 'expert-user' }, branchId),
+    ).resolves.toEqual({ unitId: 'hr', recipientId: 'hr-user' });
+    await expect(
+      directory.missionRecipient({ ...actor, userId: 'hr-user' }, branchId),
+    ).resolves.toEqual({ unitId: 'management', recipientId: 'ceo-user' });
     await expect(
       directory.leaveRoute({ ...actor, userId: 'expert-user' }, branchId),
     ).resolves.toEqual({ unitId: 'sales', recipientId: 'manager-user' });
@@ -488,7 +527,12 @@ describe('Workbench request assignment and delivery', () => {
             { executionOwnerUserId: recipientId },
             {
               timeline: {
-                some: { type: 'WORKBENCH_SUBSTITUTE', summary: recipientId },
+                some: {
+                  type: {
+                    in: ['WORKBENCH_SUBSTITUTE', 'WORKBENCH_ADVANCE_FINANCE'],
+                  },
+                  summary: recipientId,
+                },
               },
             },
           ],

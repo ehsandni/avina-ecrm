@@ -1,9 +1,5 @@
-import type { WorkbenchRequestItemV1 } from '@nora/contracts';
-export function leaveCutoff(from: string) {
-  return new Date(from + 'T00:00:00+03:30');
-}
-export function requestActionDeadline(row: WorkbenchRequestItemV1): string {
-  if (!row.leave) return row.nextActionAt;
-  const cutoff = leaveCutoff(row.leave.from);
-  return Number.isFinite(+cutoff) ? new Date(+cutoff - 1).toISOString() : '';
+export function leaveSubmissionHint(mode: 'روزانه' | 'ساعتی') {
+  return mode === 'روزانه'
+    ? 'ثبت تا ساعت ۲۳:۵۹ روز قبل از شروع مرخصی مجاز است. سقف مرخصی روزانه ۲ روز در هر ماه شمسی است.'
+    : 'ثبت تا ساعت ۲۳:۵۹ روز بعد از مرخصی مجاز است. حداکثر ۴ نوبت در ماه شمسی، روزی یک نوبت و هر نوبت تا ۴ ساعت.';
 }

@@ -2,7 +2,9 @@
 import { MissionFields, emptyMission } from './mission-fields';
 import type { WorkbenchMissionV1 } from '@nora/contracts';
 import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
-import { leaveCutoff } from './leave-deadline';
+import { leaveSubmissionError } from '@nora/contracts';
+import { leaveSubmissionHint } from './leave-deadline';
+import { MoneyInput } from '@/components/ui/money-input';
 import { LeaveFields, type LeaveUser } from '@/modules/hr/leave-fields';
 import { DatePicker } from '@/components/ui/date-picker';
 
@@ -64,7 +66,7 @@ function NewRequestForm({
   const [requestKind, setRequestKind] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [advance, setAdvance] = useState({ amount: '', date: '', reason: '' });
+  const [advance, setAdvance] = useState({ amount: '' });
   const [optionsVersion, setOptionsVersion] = useState(0);
   const [options, setOptions] = useState<{
     branchId: string;
@@ -103,21 +105,19 @@ function NewRequestForm({
   const { unitId: unit, recipientId: recipient } = requestRecipientSelection(
     requestKind !== 'other',
     optionsMatch,
-    mission ? options?.missionRoute : leave ? options?.leaveRoute : undefined,
+    leave ? options?.leaveRoute : options?.missionRoute,
     optionsMatch
       ? (manualRoute ?? defaultRoute)
       : { unitId: '', recipientId: '' },
   );
   const priority = 'NORMAL';
-  const routePending = Boolean(
-    requestKind && requestKind !== 'other' && !leave && !mission,
-  );
+
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const leaveExpired = !!leave?.from && now >= +leaveCutoff(leave.from);
+  const leaveError = leave ? leaveSubmissionError(leave, now) : '';
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -223,26 +223,26 @@ function NewRequestForm({
             void customerAffairsApi
               .createWorkbenchRequest(
                 {
-                  ...(leave ? { leave } : {}),
+                  ...(leave
+                    ? { leave: { ...leave, reason: body.trim() } }
+                    : {}),
                   ...(mission ? { mission } : {}),
                   subject: title.trim(),
-                  description:
-                    requestKind === 'advance'
-                      ? [
-                          body.trim(),
-                          `مبلغ درخواستی: ${advance.amount}`,
-                          `تاریخ مورد نیاز: ${advance.date}`,
-                          `علت درخواست: ${advance.reason.trim()}`,
-                        ]
-                          .filter(Boolean)
-                          .join('\n')
-                      : correction
-                        ? `اصلاح تردد
+                  ...(requestKind === 'advance'
+                    ? {
+                        requestKind: 'advance' as const,
+                        advanceAmountRial: advance.amount,
+                      }
+                    : correction
+                      ? { requestKind: 'correction' as const }
+                      : {}),
+                  description: correction
+                    ? `اصلاح تردد
 تردد اشتباه: ${correction.wrongDate} ${correction.wrongTime}
 تردد واقعی: ${correction.actualDate} ${correction.actualTime}
 
 ${body.trim()}`
-                        : body.trim(),
+                    : body.trim(),
                   organizationUnitId: unit,
                   executionOwnerUserId: recipient,
                   priority,
@@ -309,7 +309,7 @@ ${body.trim()}`
                 disabled={pending || uploading}
                 onClick={() => {
                   setRequestKind('advance');
-                  setAdvance({ amount: '', date: '', reason: '' });
+                  setAdvance({ amount: '' });
                   setLeave(null);
                   setMission(null);
                   setCorrection(null);
@@ -410,15 +410,18 @@ ${body.trim()}`
               className="sm:col-span-2 rounded-xl border bg-muted/40 p-3 text-sm"
               role="status"
             >
-              {routePending
-                ? 'مسیر ارجاع این نوع درخواست هنوز تعیین نشده است.'
-                : !branchId
-                  ? 'شعبه اصلی حساب هنوز تعیین نشده است.'
-                  : optionsLoading
-                    ? 'در حال بررسی مسیر ارجاع…'
-                    : recipient && unit
-                      ? 'گیرنده به‌صورت خودکار تعیین شده است.'
-                      : 'مسیر ارجاع خودکار برای این حساب در دسترس نیست.'}
+              {!branchId
+                ? 'شعبه اصلی حساب هنوز تعیین نشده است.'
+                : optionsLoading
+                  ? 'در حال بررسی مسیر ارجاع…'
+                  : recipient && unit
+                    ? 'درخواست به‌صورت خودکار برای ' +
+                      (options?.units
+                        .find((u) => u.id === unit)
+                        ?.users.find((u) => u.id === recipient)?.displayName ||
+                        'تأییدکننده') +
+                      ' ارسال می‌شود.'
+                    : 'گیرندهٔ خودکار پیدا نشد. از منابع انسانی بخواهید واحد و مدیر مربوط به حساب شما را بررسی کند.'}
             </div>
           )}
           {requestKind && (
@@ -429,7 +432,7 @@ ${body.trim()}`
                 minLength={3}
                 disabled={pending || uploading}
                 rows={5}
-                maxLength={2000}
+                maxLength={leave ? 500 : 2000}
                 placeholder={
                   (
                     {
@@ -466,38 +469,23 @@ ${body.trim()}`
           {requestKind === 'advance' && (
             <fieldset className="sm:col-span-2 grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
               <legend className="px-2 font-semibold">جزئیات مساعده</legend>
-              <label className="grid gap-2 text-sm">
-                مبلغ درخواستی *
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  value={advance.amount}
-                  disabled={pending || uploading}
-                  onChange={(e) =>
-                    setAdvance({ ...advance, amount: e.target.value })
-                  }
-                />
-              </label>
-              <label className="grid gap-2 text-sm">
-                تاریخ مورد نیاز *
-                <DatePicker
-                  value={advance.date}
-                  disabled={pending || uploading}
-                  onChange={(date) => setAdvance({ ...advance, date })}
-                />
-              </label>
               <label className="grid gap-2 text-sm sm:col-span-2">
-                علت درخواست *
-                <Input
-                  required
-                  value={advance.reason}
-                  disabled={pending || uploading}
-                  onChange={(e) =>
-                    setAdvance({ ...advance, reason: e.target.value })
-                  }
-                />
+                مبلغ درخواستی *
+                <span className="relative block" dir="ltr">
+                  <MoneyInput
+                    className="pe-16 text-right tabular-nums"
+                    required
+                    value={advance.amount}
+                    disabled={pending || uploading}
+                    onValueChange={(value) => {
+                      if (/^\d*$/.test(value))
+                        setAdvance({ amount: value.replace(/^0+(?=\d)/, '') });
+                    }}
+                  />
+                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    ریال
+                  </span>
+                </span>
               </label>
             </fieldset>
           )}
@@ -556,7 +544,7 @@ ${body.trim()}`
           {leave ? (
             <div className="col-span-full min-w-0 [&_fieldset]:bg-surface [--selection-surface:var(--surface)]">
               <LeaveFields
-                compactReason
+                hideReason
                 value={leave}
                 onChange={setLeave}
                 users={optionsMatch ? (options?.substituteUsers ?? []) : []}
@@ -564,14 +552,10 @@ ${body.trim()}`
                 disabled={pending || uploading}
                 onBusy={setUploading}
               />
-              {leaveExpired ? (
-                <Alert tone="error" title="مهلت تأیید مرخصی پایان یافته است." />
-              ) : leave?.from ? (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  تأیید نهایی باید تا ساعت ۲۳:۵۹ روز قبل از شروع مرخصی انجام
-                  شود.
-                </p>
-              ) : null}
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {leaveSubmissionHint(leave.mode)}
+              </p>
+              {leaveError && <Alert tone="error" title={leaveError} />}
             </div>
           ) : null}
           {error ? (
@@ -593,13 +577,9 @@ ${body.trim()}`
                   uploading ||
                   optionsLoading ||
                   !requestKind ||
-                  routePending ||
-                  leaveExpired ||
+                  !!leaveError ||
                   (requestKind === 'advance' &&
-                    (!advance.amount ||
-                      Number(advance.amount) <= 0 ||
-                      !advance.date ||
-                      !advance.reason.trim())) ||
+                    !/^[1-9]\d{0,17}$/.test(advance.amount)) ||
                   !branchId ||
                   !recipient ||
                   !unit

@@ -7,6 +7,7 @@ import {
   PencilLine,
   ListChecks,
 } from 'lucide-react';
+import { formatSalesMoney } from '@/components/ui/money-input';
 import { leaveDescription } from './leave-description';
 import { workbenchRequestStatusLabel } from './workbench-request-status';
 
@@ -34,8 +35,10 @@ export function requestStage(
     | 'destinationUnit'
     | 'leave'
     | 'mission'
+    | 'financeForwarded'
+    | 'advanceAmountRial'
     | 'substituteStatus'
-  >,
+  > & { subject?: string },
 ): { tone: keyof typeof styles; label: string } {
   switch (row.status) {
     case 'EXPIRED':
@@ -45,19 +48,29 @@ export function requestStage(
     case 'NEEDS_REVISION':
       return { tone: 'revision', label: 'در انتظار اصلاح درخواست' };
     case 'APPROVED':
-      return { tone: 'done', label: 'تأیید نهایی شد' };
+      return {
+        tone: 'done',
+        label: row.financeForwarded
+          ? 'تأیید نهایی و ارجاع به مالی'
+          : 'تأیید نهایی شد',
+      };
     case 'DONE':
     case 'CLOSED':
       return { tone: 'done', label: workbenchRequestStatusLabel(row.status) };
     case 'NEW': {
-      const action =
-        row.leave || row.mission ? 'در انتظار تأیید' : 'در انتظار بررسی';
+      const automatic =
+        row.leave ||
+        row.mission ||
+        row.advanceAmountRial ||
+        row.subject === 'درخواست اصلاح تردد';
+      const action = automatic ? 'در انتظار تأیید' : 'در انتظار بررسی';
       const unit = row.destinationUnit?.trim();
-      const reviewer = row.leave
+      const reviewer = automatic
         ? unit?.includes('منابع انسانی') ||
+          unit?.includes('سرمایه انسانی') ||
           (row.progress?.managerApproved && !row.progress.hrApproved)
           ? 'مدیر منابع انسانی'
-          : unit?.includes('عامل')
+          : unit?.includes('عامل') || unit === 'مدیریت'
             ? 'مدیرعامل'
             : unit
               ? 'مدیر ' + unit
@@ -96,7 +109,7 @@ export function RequestStatus({
     </span>
   );
 }
-const date = (v: string) =>
+export const requestCalendarDate = (v: string) =>
   new Date(v + 'T00:00:00Z').toLocaleDateString('fa-IR', {
     timeZone: 'UTC',
     year: 'numeric',
@@ -107,14 +120,26 @@ export function RequestFields({ row }: { row: Row }) {
   const l = row.leave;
   const fields = l
     ? ([
-        ['میزان عدم حضور', l.mode],
+        ['مدت مرخصی', l.mode],
         ['جانشین احتمالی', l.substitute || 'بدون جانشین'],
-        ['از تاریخ', date(l.from)],
-        ['تا تاریخ', date(l.to)],
+        [
+          l.mode === 'ساعتی' ? 'تاریخ مرخصی' : 'از تاریخ',
+          requestCalendarDate(l.from),
+        ],
+        [
+          'تا تاریخ',
+          l.mode === 'روزانه' ? requestCalendarDate(l.to) : undefined,
+        ],
         ['ساعت شروع', l.startTime],
         ['ساعت پایان', l.endTime],
         ['نوع مرخصی', l.leaveType, true],
-        ['دلیل مرخصی', l.reason, true],
+        [
+          'دلیل مرخصی',
+          l.reason !== leaveDescription(row.description, l, false).trim()
+            ? l.reason
+            : undefined,
+          true,
+        ],
       ] as const)
     : [];
   return (
@@ -126,6 +151,14 @@ export function RequestFields({ row }: { row: Row }) {
             'شرحی برای این درخواست ثبت نشده است.'}
         </dd>
       </div>
+      {row.advanceAmountRial && (
+        <div className="col-span-full rounded-xl border p-3">
+          <dt className="text-xs text-muted-foreground">مبلغ مساعده</dt>
+          <dd className="mt-1 font-bold">
+            <bdi dir="ltr">{formatSalesMoney(row.advanceAmountRial)}</bdi> ریال
+          </dd>
+        </div>
+      )}
       {fields.map(([name, value, wide]) =>
         value ? (
           <div
@@ -163,7 +196,7 @@ export function RequestProgress({ row }: { row: Row }) {
         <ListChecks className="size-5 text-primary" />
         روند بررسی درخواست
       </h3>
-      <ol aria-label="روند درخواست مرخصی" className="grid gap-1">
+      <ol aria-label="روند بررسی درخواست" className="grid gap-1">
         {steps.map(({ tone, label }, i) => {
           const Icon = icons[tone];
           const current = tone !== 'done' && tone !== 'later';

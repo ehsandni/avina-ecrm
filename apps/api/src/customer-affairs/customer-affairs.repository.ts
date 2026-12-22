@@ -485,7 +485,12 @@ export class CustomerAffairsRepository {
             { executionOwnerUserId: userId },
             {
               timeline: {
-                some: { type: 'WORKBENCH_SUBSTITUTE', summary: userId },
+                some: {
+                  type: {
+                    in: ['WORKBENCH_SUBSTITUTE', 'WORKBENCH_ADVANCE_FINANCE'],
+                  },
+                  summary: userId,
+                },
               },
             },
           ],
@@ -551,7 +556,12 @@ export class CustomerAffairsRepository {
           { executionOwnerUserId: userId },
           {
             timeline: {
-              some: { type: 'WORKBENCH_SUBSTITUTE', summary: userId },
+              some: {
+                type: {
+                  in: ['WORKBENCH_SUBSTITUTE', 'WORKBENCH_ADVANCE_FINANCE'],
+                },
+                summary: userId,
+              },
             },
           },
         ],
@@ -568,6 +578,8 @@ export class CustomerAffairsRepository {
                 'WORKBENCH_MISSION',
                 'WORKBENCH_RECIPIENT_REVIEW',
                 'WORKBENCH_HR_REVIEW',
+                'WORKBENCH_ADVANCE',
+                'WORKBENCH_ADVANCE_FINANCE',
               ],
             },
           },
@@ -616,6 +628,7 @@ export class CustomerAffairsRepository {
               in: [
                 'WORKBENCH_LEAVE',
                 'WORKBENCH_MISSION',
+                'WORKBENCH_ADVANCE',
                 'WORKBENCH_RECIPIENT_REVIEW',
                 'WORKBENCH_SUBSTITUTE',
               ],

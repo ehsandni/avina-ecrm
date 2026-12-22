@@ -7,8 +7,6 @@ import {
 import type { AuthenticatedActor } from '@nora/contracts';
 import {
   validateWorkbenchLeave,
-  leaveApprovalDeadline,
-  leaveApprovalExpired,
   workbenchReviewStatus,
 } from './workbench-hr-request.domain';
 import { CustomerAffairsService } from './customer-affairs.service';
@@ -51,6 +49,12 @@ function setup(status = 'NEW', overrideEligible = false) {
   };
   const notifications = { createWithinTransaction: vi.fn() };
   const directory = {
+    advanceFinanceRecipient: vi
+      .fn()
+      .mockResolvedValue({ recipient: { id: 'finance' } }),
+    missionRecipient: vi
+      .fn()
+      .mockResolvedValue({ unitId: 'hr', recipientId: 'reviewer' }),
     isFinalLeaveReviewer: vi.fn(
       async () => row.executionUnit === 'منابع انسانی',
     ),
@@ -360,198 +364,142 @@ describe('recipient approval before HR', () => {
   });
 });
 
-describe('leave approval deadline', () => {
-  const cutoff = new Date('2026-12-22T00:00:00+03:30');
-  const pending = {
-    status: 'NEW',
-    timeline: [
-      {
-        type: 'WORKBENCH_LEAVE',
-        summary: JSON.stringify({
-          ...leave,
-          from: '2026-12-22',
-          to: '2026-12-22',
-        }),
-      },
-    ],
-  };
-  it('uses the end of the preceding Tehran day, including the last minute', async () => {
-    expect(leaveApprovalDeadline('2026-12-22').toISOString()).toBe(
-      '2026-12-21T20:29:59.999Z',
-    );
-    expect(leaveApprovalExpired(pending, new Date(+cutoff - 1))).toBe(false);
-    expect(leaveApprovalExpired(pending, cutoff)).toBe(true);
-    expect(
-      leaveApprovalExpired({ ...pending, status: 'WAITING_CUSTOMER' }, cutoff),
-    ).toBe(true);
-    expect(
-      leaveApprovalExpired(
-        {
-          ...pending,
-          status: 'NEW',
-          timeline: [
-            ...pending.timeline,
-            { type: 'WORKBENCH_RECIPIENT_REVIEW', summary: 'APPROVED' },
-          ],
-        },
-        cutoff,
-      ),
-    ).toBe(true);
-    expect(
-      leaveApprovalExpired(
-        {
-          ...pending,
-          status: 'RESOLVED',
-          resolutionOutcome: 'WORKBENCH_HR:APPROVED',
-        },
-        cutoff,
-      ),
-    ).toBe(false);
-    expect(
-      leaveApprovalExpired(
-        {
-          ...pending,
-          status: 'CANCELLED',
-          resolutionOutcome: 'WORKBENCH_HR:REJECTED',
-        },
-        cutoff,
-      ),
-    ).toBe(false);
-    expect(
-      workbenchReviewStatus({
-        ...pending,
-        status: 'CANCELLED',
-        resolutionOutcome: 'WORKBENCH_HR:EXPIRED',
-      }),
-    ).toBe('EXPIRED');
-    expect(leaveApprovalExpired({ status: 'NEW', timeline: [] }, cutoff)).toBe(
-      false,
-    );
-  });
-  it.each(['APPROVED', 'REJECTED', 'NEEDS_REVISION'])(
-    'blocks late %s for both unit and final approvers',
-    async (status) => {
-      for (const unit of ['فروش', 'منابع انسانی']) {
-        const { service, row, tx, hr } = setup();
-        row.executionUnit = unit;
-        row.timeline[0]!.summary = JSON.stringify({
-          ...leave,
-          from: '2000-01-02',
-          to: '2000-01-02',
-        });
-        await expect(
-          service.reviewHrWorkbenchRequest(
-            'request',
-            { version: 1, status },
-            actor,
-          ),
-        ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
-        expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
-        expect(hr.approveWorkbenchLeave).not.toHaveBeenCalled();
-      }
+describe('open-ended review', () => {
+  it.each(['فروش', 'منابع انسانی'])(
+    'allows late decisions in %s',
+    async (unit) => {
+      const { row, service, tx } = setup();
+      row.executionUnit = unit;
+      row.timeline[0]!.summary = JSON.stringify({
+        ...leave,
+        from: '2001-01-01',
+        to: '2001-01-01',
+      });
+      await service.reviewHrWorkbenchRequest(
+        row.id,
+        { status: 'APPROVED', version: 1 },
+        actor,
+      );
+      expect(tx.customerAffairsTicket.update).toHaveBeenCalledOnce();
     },
   );
-  it('blocks late substitute approval', async () => {
-    const { service, row, tx } = setup();
-    row.timeline[0]!.summary = JSON.stringify({
-      ...leave,
-      from: '2000-01-02',
-      to: '2000-01-02',
-    });
-    row.timeline.push({ type: 'WORKBENCH_SUBSTITUTE', summary: actor.userId });
+  it('keeps already expired requests terminal', async () => {
+    const { row, service, tx } = setup('CANCELLED');
+    Object.assign(row, { resolutionOutcome: 'WORKBENCH_HR:EXPIRED' });
+    expect(workbenchReviewStatus(row)).toBe('EXPIRED');
     await expect(
-      service.reviewLeaveSubstitute(
-        'request',
-        { version: 1, status: 'APPROVED' },
+      service.reviewHrWorkbenchRequest(
+        row.id,
+        { status: 'APPROVED', version: 1 },
         actor,
       ),
-    ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
+    ).rejects.toThrow();
     expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
   });
 });
-it('persists expiration for overdue requests, skips final approvals and never writes a leave record', async () => {
-  const { service, tx, row, hr } = setup();
-  const expired = {
-    ...row,
-    timeline: [
-      {
-        type: 'WORKBENCH_LEAVE',
-        summary: JSON.stringify({
-          ...leave,
-          from: '2000-01-02',
-          to: '2000-01-02',
-        }),
-      },
-    ],
-    nextActionAt: new Date(),
-  };
-  const approved = { ...expired, id: 'approved', status: 'RESOLVED' };
-  Object.assign(tx.customerAffairsTicket, {
-    findMany: vi
-      .fn()
-      .mockResolvedValue([{ id: expired.id }, { id: approved.id }]),
-    findUnique: vi
-      .fn()
-      .mockResolvedValueOnce(expired)
-      .mockResolvedValueOnce(approved),
-  });
-  await service.expireLeaveRequests(new Date('2026-12-20T00:00:00Z'));
-  expect(tx.customerAffairsTicket.update).toHaveBeenCalledTimes(1);
-  expect(tx.customerAffairsTicket.update).toHaveBeenCalledWith({
-    where: { id: expired.id },
-    data: expect.objectContaining({
-      status: 'CANCELLED',
-      resolutionOutcome: 'WORKBENCH_HR:EXPIRED',
-      version: { increment: 1 },
-    }),
-  });
-  expect(hr.approveWorkbenchLeave).not.toHaveBeenCalled();
-});
-it('sets the approval deadline when the leave request is created and rejects past dates', async () => {
-  const { service, directory } = setup();
-  Object.assign(directory, {
-    leaveRoute: vi
-      .fn()
-      .mockResolvedValue({ unitId: 'hr', recipientId: 'reviewer' }),
-  });
-  const create = vi
-    .spyOn(service, 'createTicket')
-    .mockResolvedValue({} as never);
-  const input = {
-    subject: 'مرخصی آزمایشی',
-    description: 'توضیحات آزمایشی',
-    priority: 'NORMAL' as const,
-    organizationUnitId: 'hr',
-    executionOwnerUserId: 'reviewer',
-    leave,
-  };
-  await service.createWorkbenchRequest(input, actor, 'branch', 'key');
-  expect(create.mock.calls[0]?.[0].nextActionAt).toBe(
-    '2099-11-04T20:29:59.999Z',
-  );
-  await expect(
-    service.createWorkbenchRequest(
-      { ...input, leave: { ...leave, from: '2000-01-02', to: '2000-01-02' } },
-      actor,
-      'branch',
-      'key',
-    ),
-  ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
-  expect(create).toHaveBeenCalledTimes(1);
-});
-it('corrects the stored deadline for a still-pending legacy leave', async () => {
-  const { service, tx, row } = setup();
-  const ticket = { ...row, nextActionAt: new Date('2099-11-06T00:00:00Z') };
-  Object.assign(tx.customerAffairsTicket, {
-    findMany: vi.fn().mockResolvedValue([{ id: row.id }]),
-    findUnique: vi.fn().mockResolvedValue(ticket),
-  });
-  await service.expireLeaveRequests(new Date('2099-11-04T20:29:00Z'));
-  expect(tx.customerAffairsTicket.update).toHaveBeenCalledWith({
-    where: { id: row.id },
-    data: {
-      nextActionAt: new Date('2099-11-04T20:29:59.999Z'),
-      version: { increment: 1 },
+describe('automatic HR review', () => {
+  it.each(['advance', 'correction'] as const)(
+    'forces %s to the HR route',
+    async (requestKind) => {
+      const { service } = setup();
+      const create = vi
+        .spyOn(service, 'createTicket')
+        .mockResolvedValue({} as never);
+      await service.createWorkbenchRequest(
+        {
+          requestKind,
+          ...(requestKind === 'advance'
+            ? { advanceAmountRial: '45000000' }
+            : {}),
+          subject: 'درخواست',
+          description: 'توضیحات',
+          priority: 'NORMAL',
+          organizationUnitId: 'other',
+          executionOwnerUserId: 'another',
+        },
+        actor,
+        'branch',
+        'key',
+      );
+      expect(create.mock.calls[0]?.[6]).toMatchObject({
+        recipientId: 'reviewer',
+        unitId: 'hr',
+      });
     },
+  );
+  it.each(['0', '-1', '1.2', '450,000', '1234567890123456789'])(
+    'rejects invalid raw amount %s',
+    async (amount) => {
+      const { service } = setup();
+      await expect(
+        service.createWorkbenchRequest(
+          {
+            requestKind: 'advance',
+            advanceAmountRial: amount,
+            organizationUnitId: 'hr',
+            executionOwnerUserId: 'reviewer',
+            subject: 'درخواست',
+            description: 'توضیحات',
+            priority: 'NORMAL',
+          },
+          actor,
+          'branch',
+          'key',
+        ),
+      ).rejects.toThrow('ریال');
+    },
+  );
+  it.each(['APPROVED', 'REJECTED', 'NEEDS_REVISION'])(
+    'forwards only approved advances (%s)',
+    async (status) => {
+      const { service, row, tx, notifications, directory } = setup();
+      Object.assign(row, { category: 'WORKBENCH_ADVANCE', timeline: [] });
+      await service.reviewHrWorkbenchRequest(
+        row.id,
+        { version: 1, status },
+        actor,
+      );
+      expect(directory.advanceFinanceRecipient).toHaveBeenCalledTimes(
+        status === 'APPROVED' ? 1 : 0,
+      );
+      if (status === 'APPROVED') {
+        expect(tx.customerAffairsTimeline.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            type: 'WORKBENCH_ADVANCE_FINANCE',
+            summary: 'finance',
+          }),
+        });
+        expect(notifications.createWithinTransaction).toHaveBeenCalledWith(
+          tx,
+          expect.objectContaining({ recipientUserIds: ['finance'] }),
+        );
+        Object.assign(row, {
+          status: 'RESOLVED',
+          resolutionOutcome: 'WORKBENCH_HR:APPROVED',
+        });
+        await service.reviewHrWorkbenchRequest(
+          row.id,
+          { version: 1, status },
+          actor,
+        );
+        expect(directory.advanceFinanceRecipient).toHaveBeenCalledOnce();
+      }
+    },
+  );
+  it('blocks non-assignee and missing finance recipient before any write', async () => {
+    const { service, row, tx, directory } = setup();
+    Object.assign(row, { category: 'WORKBENCH_ADVANCE', timeline: [] });
+    const decision = { version: 1, status: 'APPROVED' };
+    await expect(
+      service.reviewHrWorkbenchRequest(row.id, decision, {
+        ...actor,
+        userId: 'other',
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    directory.advanceFinanceRecipient.mockRejectedValue(new Error('missing'));
+    await expect(
+      service.reviewHrWorkbenchRequest(row.id, decision, actor),
+    ).rejects.toThrow('missing');
+    expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
   });
 });

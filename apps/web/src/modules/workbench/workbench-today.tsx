@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/date-picker.utils';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 import { calendarDays, calendarToday, tehranDay } from './calendar-model';
-import { useRequestPeople } from './request-people';
+import { requestPersonLabel } from './request-people';
 import { RequestStatus } from './request-progress';
 import { type WorkbenchHome, type WorkbenchTab } from './model';
 import ui from './workbench.module.css';
@@ -70,7 +70,6 @@ function InboxPreview({
   onSelect: () => void;
 }) {
   const [rows, setRows] = useState<WorkbenchRequestItemV1[]>();
-  const personLabel = useRequestPeople(rows);
   const [error, setError] = useState(false);
   const [incoming, setIncoming] = useState(false);
   useEffect(() => {
@@ -150,7 +149,7 @@ function InboxPreview({
           </button>
         </div>
         {(error || !list || list.length > 0) && (
-          <Button variant="outline" size="sm" onClick={onNewRequest}>
+          <Button size="sm" onClick={onNewRequest}>
             <Plus className="size-4" aria-hidden="true" />
             درخواست جدید
           </Button>
@@ -175,8 +174,8 @@ function InboxPreview({
                   <small>
                     {incoming ? 'فرستنده' : 'گیرنده'} ·{' '}
                     {incoming
-                      ? personLabel(row, 'sender')
-                      : personLabel(row, 'recipient')}
+                      ? requestPersonLabel(row, 'sender')
+                      : requestPersonLabel(row, 'recipient')}
                   </small>
                 </span>
                 <RequestStatus row={row} compact />
@@ -196,7 +195,7 @@ function InboxPreview({
               ? 'درخواست‌های همکاران برای بررسی اینجا نمایش داده می‌شوند.'
               : 'برای مرخصی، مأموریت یا پیگیری یک موضوع، درخواست ثبت کنید.'}
           </p>
-          <Button variant="outline" size="sm" onClick={onNewRequest}>
+          <Button size="sm" onClick={onNewRequest}>
             <Plus aria-hidden="true" className="size-4" />
             درخواست جدید
           </Button>

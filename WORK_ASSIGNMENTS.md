@@ -107,3 +107,11 @@ Reserve Sales standalone hotel publication, Reservations purchase-rate public pr
 ## FUTURE-PRICING-DEPARTURES-1220 / PC-A
 
 Reserve the package-closing tour selection and pricing departure query. No schema or dependency changes.
+
+PC-C WORKBENCH-REQUEST-CARD-1220 — request card UI, HR participant title projection to Customer Affairs and additive optional Workbench response fields; no migrations or dependency changes.
+
+WORKBENCH-REQUEST-CARD-1220 PC-C: local review ready, targeted tests passed; additive contract only.
+
+PC-C WORKBENCH-REQUEST-FORM-1220 — follow-up on existing Workbench request form and shared leave field presentation; no schema or dependency changes.
+
+- PC-C | WB-1220-POLICY | codex/pc-c-workbench-request-card-1220 | locally verified | Workbench web + Customer Affairs + IAM directory + HR leave policy. Additive contracts producer CA, consumer web, optional discriminators for legacy clients. No migration or dependency lock.
