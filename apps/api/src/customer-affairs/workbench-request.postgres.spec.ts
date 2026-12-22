@@ -404,5 +404,113 @@ describe.skipIf(!enabled)(
         }),
       ).toBe(1);
     }, 30000);
+
+    it('routes all three requests to the HR manager and only the approved advance to the linked finance account', async () => {
+      const http = app.getHttpServer();
+      const hrId = randomUUID(),
+        financeId = randomUUID();
+      for (const [id, unit, name] of [
+        [hrId, 'منابع انسانی', 'مدیر آزمایشی'],
+        [financeId, 'مالی', 'عسل شهبازی'],
+      ] as const) {
+        await client.hrRecord.create({
+          data: {
+            code: randomUUID(),
+            branchId,
+            section: 'organization',
+            tab: 'units',
+            values: [unit],
+            status: 'فعال',
+          },
+        });
+        await client.user.create({
+          data: {
+            id,
+            username: 'wb-' + id,
+            displayName: name,
+            passwordHash: 'synthetic-not-a-usable-login-hash',
+            status: 'ACTIVE',
+            branches: { create: { branchId } },
+          },
+        });
+        await client.hrEmployee.create({
+          data: {
+            branchId,
+            userId: id,
+            personnelCode: id,
+            name,
+            unit,
+            kind: 'تمام‌وقت',
+            grade: 'مدیر',
+            position: 'مدیر',
+            startedAt: new Date('2026-01-01'),
+            status: 'فعال',
+          },
+        });
+        actors.set(id, {
+          ...actors.get(senderId)!,
+          userId: id,
+          ...(id === hrId ? { permissions: ['hr.manage', 'hr.approve'] } : {}),
+        });
+      }
+      const inbox = async (userId: string) =>
+        (
+          await request(http)
+            .get('/customer-affairs/workbench/requests')
+            .set('x-test-actor', userId)
+            .expect(200)
+        ).body.data;
+      for (const fields of [
+        { requestKind: 'advance', advanceAmountRial: '45000000' },
+        { requestKind: 'correction' },
+        {
+          mission: {
+            destination: 'تهران',
+            purpose: 'جلسه',
+            from: '2099-12-01',
+            to: '2099-12-01',
+            startTime: '10:00',
+            endTime: '12:00',
+          },
+        },
+      ]) {
+        const created = await request(http)
+          .post('/customer-affairs/workbench/requests')
+          .set('x-test-actor', senderId)
+          .set('x-branch-id', branchId)
+          .set('idempotency-key', randomUUID())
+          .send({
+            ...fields,
+            subject: 'درخواست آزمایشی',
+            description: 'توضیحات آزمایشی',
+            priority: 'NORMAL',
+            organizationUnitId: reservationUnit,
+            executionOwnerUserId: recipientId,
+          })
+          .expect(201);
+        const id = created.body.data.id;
+        expect(await inbox(hrId)).toContainEqual(
+          expect.objectContaining({ id, recipientReview: true }),
+        );
+        await request(http)
+          .patch('/customer-affairs/workbench/hr-requests/' + id)
+          .set('x-test-actor', hrId)
+          .send({ status: 'APPROVED', version: 1 })
+          .expect(200);
+        expect(await inbox(senderId)).toContainEqual(
+          expect.objectContaining({ id, status: 'APPROVED' }),
+        );
+        const received = (await inbox(financeId)).find(
+          (item: { id: string }) => item.id === id,
+        );
+        if (fields.requestKind === 'advance')
+          expect(received).toMatchObject({
+            advanceAmountRial: '45000000',
+            status: 'APPROVED',
+            financeForwarded: true,
+          });
+        else expect(received).toBeUndefined();
+      }
+    }, 30000);
   },
 );

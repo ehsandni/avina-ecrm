@@ -168,6 +168,9 @@ export class WorkbenchMissionDto {
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) endTime!: string;
 }
 export class WorkbenchRequestDto {
+  @IsOptional() @IsIn(['advance', 'correction']) requestKind?:
+    'advance' | 'correction';
+  @IsOptional() @Matches(/^[1-9]\d{0,17}$/) advanceAmountRial?: string;
   @IsOptional()
   @ValidateNested()
   @Type(() => WorkbenchMissionDto)

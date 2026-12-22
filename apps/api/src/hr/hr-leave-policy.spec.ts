@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertLeaveRequestQuota,
   assertLeaveDeadline,
   assertHourlyLeaveDuration,
   assertHourlyLeaveCount,
@@ -67,10 +68,10 @@ describe('monthly leave policy', () => {
       endTime: '16:00',
     };
     expect(() =>
-      assertLeaveDeadline(hourly, numeric, new Date('2026-11-05T08:00:00Z')),
+      assertLeaveDeadline(hourly, new Date('2026-11-05T08:00:00Z')),
     ).not.toThrow();
     expect(() =>
-      assertLeaveDeadline(hourly, numeric, new Date('2026-11-04T08:00:00Z')),
+      assertLeaveDeadline(hourly, new Date('2026-11-04T08:00:00Z')),
     ).not.toThrow();
     expect(
       leavePolicyValues(['استحقاقی', '2', '8', '1', '14:00', 'خیر', '0'])[4],
@@ -81,49 +82,47 @@ describe('monthly leave policy', () => {
   });
   it('uses Tehran calendar days rather than UTC or rolling 24 hours', () => {
     expect(() =>
-      assertLeaveDeadline(leave, policy, new Date('2026-11-05T20:29:59Z')),
+      assertLeaveDeadline(leave, new Date('2026-11-05T20:29:59Z')),
     ).not.toThrow();
     expect(() =>
-      assertLeaveDeadline(leave, policy, new Date('2026-11-05T20:30:00Z')),
+      assertLeaveDeadline(leave, new Date('2026-11-05T20:30:00Z')),
     ).toThrow();
   });
-  it('allows hourly requests through the exact cutoff, rejects late and past dates', () => {
+  it('accepts four hours through next Tehran day and rejects one extra minute or midnight', () => {
     const hourly = {
       ...leave,
       mode: 'ساعتی' as const,
-      startTime: '14:00',
-      endTime: '17:00',
+      startTime: '11:00',
+      endTime: '15:00',
     };
+    const last = new Date('2026-11-07T20:29:59.999Z');
+    expect(() => assertLeaveDeadline(hourly, last)).not.toThrow();
+    expect(() => assertLeaveDeadline(hourly, new Date(+last + 1))).toThrow();
     expect(() =>
-      assertLeaveDeadline(hourly, policy, new Date('2026-11-06T10:30:00Z')),
-    ).not.toThrow();
-    expect(() =>
-      assertLeaveDeadline(hourly, policy, new Date('2026-11-06T10:30:01Z')),
+      assertLeaveDeadline({ ...hourly, endTime: '15:01' }, last),
     ).toThrow();
     expect(() =>
-      assertLeaveDeadline(hourly, policy, new Date('2026-11-07T05:00:00Z')),
-    ).toThrow();
+      assertLeaveRequestQuota(hourly, [
+        { ...hourly, startTime: '10:00', endTime: '11:00' },
+      ]),
+    ).toThrow('روز');
   });
-  it('uses assigned office end even after leave ends and rejects the next day', () => {
-    const hourly = {
-      ...leave,
-      mode: 'ساعتی' as const,
-      startTime: '09:00',
-      endTime: '10:00',
-    };
-    const end = new Date('2026-11-06T13:30:00Z');
-    expect(() => assertLeaveDeadline(hourly, policy, end, end)).not.toThrow();
+  it('counts days across types and splits at the Persian month boundary', () => {
+    const days = { ...leave, from: '2026-12-20', to: '2026-12-23' };
+    expect(() => assertLeaveRequestQuota(days, [])).not.toThrow();
     expect(() =>
-      assertLeaveDeadline(hourly, policy, new Date(end.getTime() + 1), end),
-    ).toThrow();
+      assertLeaveRequestQuota({ ...days, to: '2026-12-24' }, []),
+    ).toThrow('ماه');
     expect(() =>
-      assertLeaveDeadline(
-        hourly,
-        policy,
-        new Date('2026-11-06T20:30:00Z'),
-        end,
-      ),
-    ).toThrow();
+      assertLeaveRequestQuota(days, [
+        {
+          ...leave,
+          from: '2026-12-19',
+          to: '2026-12-19',
+          leaveType: 'استعلاجی',
+        },
+      ]),
+    ).toThrow('ماه');
   });
   it('counts Jalali months separately and hourly quota independently from daily quota', () => {
     expect([

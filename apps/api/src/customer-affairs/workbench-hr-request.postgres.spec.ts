@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createDatabaseClient, type DatabaseClient } from '@nora/database';
+import {
+  createDatabaseClient,
+  type DatabaseClient,
+  type Prisma,
+} from '@nora/database';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { CustomerAffairsService } from './customer-affairs.service';
 import { CustomerAffairsRepository } from './customer-affairs.repository';
@@ -12,7 +16,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationsRepository } from '../notifications/notifications.repository';
 const enabled = process.env.NORA_RUN_WORKBENCH_REQUEST_POSTGRES_TESTS === '1';
 describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
-  let db: DatabaseClient, service: CustomerAffairsService;
+  let db: DatabaseClient, service: CustomerAffairsService, hr: HrService;
   const branch = randomUUID(),
     sender = randomUUID(),
     reviewer = randomUUID(),
@@ -87,7 +91,7 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
         },
       });
     const database = { client: db };
-    const hr = new HrService(
+    hr = new HrService(
       database as never,
       {} as never,
       {} as never,
@@ -103,6 +107,9 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       {} as never,
       undefined,
       {
+        advanceFinanceRecipient: async () => ({
+          recipient: { id: initialReviewer },
+        }),
         isFinalLeaveReviewer: async (_branch: string, userId: string) =>
           userId === reviewer,
         hrLeaveRecipient: async (
@@ -120,9 +127,12 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
   afterAll(async () => {
     await db?.$disconnect();
   });
-  async function request() {
+  async function request(
+    client: Prisma.TransactionClient = db,
+    payload: typeof leave = leave,
+  ) {
     const id = randomUUID();
-    await db.customerAffairsTicket.create({
+    await client.customerAffairsTicket.create({
       data: {
         id,
         trackingNumber: `TEST-${id.slice(0, 8)}`,
@@ -150,7 +160,7 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
         timeline: {
           create: {
             type: 'WORKBENCH_LEAVE',
-            summary: JSON.stringify(leave),
+            summary: JSON.stringify(payload),
             actorUserId: sender,
             documentVersionIds: [],
           },
@@ -159,6 +169,73 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
     });
     return id;
   }
+
+  it('reserves one hourly filing per date under concurrent submissions and releases it on rejection', async () => {
+    const hourly = {
+      ...leave,
+      mode: 'ساعتی' as const,
+      from: '2099-06-02',
+      to: '2099-06-02',
+      startTime: '08:00',
+      endTime: '12:00',
+    };
+    const submit = () =>
+      db.$transaction(async (tx) => {
+        await hr.validateWorkbenchLeaveSubmission(tx, branch, sender, hourly, {
+          ...actor,
+          userId: sender,
+        });
+        return request(tx, hourly);
+      });
+    const results = await Promise.allSettled([submit(), submit()]);
+    const ids = results.flatMap((r) =>
+      r.status === 'fulfilled' ? [r.value] : [],
+    );
+    expect(ids).toHaveLength(1);
+    expect(
+      String(results.find((r) => r.status === 'rejected')?.reason),
+    ).toContain('در هر روز');
+    await service.reviewHrWorkbenchRequest(
+      ids[0]!,
+      { version: 1, status: 'REJECTED' },
+      actor,
+    );
+    await expect(submit()).resolves.toBeTruthy();
+  }, 30000);
+  it('delivers an approved advance to the finance inbox once and does not give the finance recipient review rights', async () => {
+    const id = await request();
+    await db.customerAffairsTicket.update({
+      where: { id },
+      data: { category: 'WORKBENCH_ADVANCE', subject: 'درخواست مساعده' },
+    });
+    await db.customerAffairsTimeline.updateMany({
+      where: { ticketId: id, type: 'WORKBENCH_LEAVE' },
+      data: { type: 'WORKBENCH_ADVANCE', summary: '45000000', outcome: 'IRR' },
+    });
+    const inbox = async () =>
+      (
+        await service.workbenchRequests({ ...actor, userId: initialReviewer })
+      ).data.find((item) => item.id === id);
+    expect(await inbox()).toBeUndefined();
+    for (let i = 0; i < 2; i++)
+      await service.reviewHrWorkbenchRequest(
+        id,
+        { version: 1, status: 'APPROVED' },
+        actor,
+      );
+    expect(await inbox()).toMatchObject({
+      status: 'APPROVED',
+      direction: 'incoming',
+      financeForwarded: true,
+      advanceAmountRial: '45000000',
+      recipientReview: false,
+    });
+    expect(
+      await db.customerAffairsTimeline.count({
+        where: { ticketId: id, type: 'WORKBENCH_ADVANCE_FINANCE' },
+      }),
+    ).toBe(1);
+  }, 30000);
   it('routes once after recipient consent without consuming leave before HR review', async () => {
     const id = await request();
     await db.customerAffairsTicket.update({
@@ -353,7 +430,7 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       expect(await db.hrRecord.count({ where: { code: `WB-${id}` } })).toBe(0);
     }
   }, 30000);
-  it('automatically expires an overdue leave in PostgreSQL and prevents review and leave posting', async () => {
+  it('accepts late review without expiring an open ticket', async () => {
     const id = await request();
     await db.customerAffairsTimeline.updateMany({
       where: { ticketId: id, type: 'WORKBENCH_LEAVE' },
@@ -365,25 +442,16 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
         }),
       },
     });
-    await expect(
-      service.reviewHrWorkbenchRequest(
-        id,
-        { version: 1, status: 'APPROVED' },
-        actor,
-      ),
-    ).rejects.toThrow('مهلت تأیید مرخصی پایان یافته است.');
-    await service.expireLeaveRequests();
+    await service.reviewHrWorkbenchRequest(
+      id,
+      { version: 1, status: 'REJECTED' },
+      actor,
+    );
     const ticket = await db.customerAffairsTicket.findUniqueOrThrow({
       where: { id },
     });
     expect(ticket.status).toBe('CANCELLED');
-    expect(ticket.resolutionOutcome).toBe('WORKBENCH_HR:EXPIRED');
-    expect(ticket.nextActionAt.toISOString()).toBe('2000-01-01T20:29:59.999Z');
+    expect(ticket.resolutionOutcome).toBe('WORKBENCH_HR:REJECTED');
     expect(await db.hrRecord.count({ where: { code: 'WB-' + id } })).toBe(0);
-    await service.expireLeaveRequests();
-    expect(
-      (await db.customerAffairsTicket.findUniqueOrThrow({ where: { id } }))
-        .version,
-    ).toBe(ticket.version);
   }, 30000);
 });

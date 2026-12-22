@@ -13,7 +13,7 @@ export function LeaveFields({
   users,
   branchId,
   disabled,
-  compactReason,
+  hideReason,
   onBusy,
 }: {
   value: WorkbenchLeaveInputV1;
@@ -21,10 +21,9 @@ export function LeaveFields({
   users: LeaveUser[];
   branchId: string;
   disabled?: boolean;
-  compactReason?: boolean;
+  hideReason?: boolean;
   onBusy?: (busy: boolean) => void;
 }) {
-  const Reason = compactReason ? Input : Textarea;
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
@@ -51,7 +50,7 @@ export function LeaveFields({
         </NativeSearchSelect>
       </label>
       <label className="space-y-2 text-sm">
-        میزان عدم حضور
+        مدت مرخصی
         <NativeSearchSelect
           value={value.mode}
           onChange={(e) =>
@@ -66,8 +65,14 @@ export function LeaveFields({
           <option>ساعتی</option>
         </NativeSearchSelect>
       </label>
-      <label className="space-y-2 text-sm">
-        از تاریخ *
+      <label
+        className={
+          value.mode === 'ساعتی'
+            ? 'space-y-2 text-sm sm:col-span-2'
+            : 'space-y-2 text-sm'
+        }
+      >
+        {value.mode === 'ساعتی' ? 'تاریخ مرخصی *' : 'از تاریخ *'}
         <DatePicker
           value={value.from}
           onChange={(from) =>
@@ -79,19 +84,20 @@ export function LeaveFields({
           }
         />
       </label>
-      <label className="space-y-2 text-sm">
-        تا تاریخ *
-        <DatePicker
-          value={value.to}
-          onChange={(to) =>
-            onChange({
-              ...value,
-              to,
-              from: value.mode === 'ساعتی' ? to : value.from,
-            })
-          }
-        />
-      </label>
+      {value.mode === 'روزانه' && (
+        <label className="space-y-2 text-sm">
+          تا تاریخ *
+          <DatePicker
+            value={value.to}
+            onChange={(to) =>
+              onChange({
+                ...value,
+                to,
+              })
+            }
+          />
+        </label>
+      )}
       {value.mode === 'ساعتی' ? (
         <>
           <label className="space-y-2 text-sm">
@@ -137,16 +143,18 @@ export function LeaveFields({
           ))}
         </NativeSearchSelect>
       </label>
-      <label className="space-y-2 text-sm sm:col-span-2">
-        دلیل مرخصی *
-        <Reason
-          required
-          minLength={3}
-          maxLength={500}
-          value={value.reason}
-          onChange={(e) => onChange({ ...value, reason: e.target.value })}
-        />
-      </label>
+      {!hideReason && (
+        <label className="space-y-2 text-sm sm:col-span-2">
+          دلیل مرخصی *
+          <Textarea
+            required
+            minLength={3}
+            maxLength={500}
+            value={value.reason}
+            onChange={(e) => onChange({ ...value, reason: e.target.value })}
+          />
+        </label>
+      )}
       {value.leaveType === 'استعلاجی' ? (
         <div className="space-y-3 rounded-xl border bg-surface p-3 sm:col-span-2">
           <label className="block space-y-2 text-sm">

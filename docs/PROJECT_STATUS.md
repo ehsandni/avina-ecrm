@@ -86,3 +86,7 @@ Added hotel sales as a fourth pricing workspace with independent hotel purchase-
 ## Future package-closing departures (PC-A, 2026-12-20)
 
 Package closing requests only tours whose outbound departure is strictly in the future, applying the query before pagination and price group aggregation. The existing general pricing and historical consumers retain their original scope.
+
+WORKBENCH-REQUEST-CARD-1220 (PC-C): request cards display summary and leave dates, deadline, status, and HR-linked participant job titles. Optional response fields preserve compatibility. Local review; targeted API 18 and web 120 tests passed. No migrations.
+
+WB-1220-POLICY supersedes the earlier approval deadline. Open requests stay open until a decision. Previously expired records remain terminal. Daily leave closes for filing at the start of the first day, hourly leave at the start of the second day after leave (Tehran). Active and approved requests count against Persian-month quotas. Advances, corrections and missions go to the HR manager, with approved advances forwarded to the unique linked finance recipient. No migration. Verified on disposable PostgreSQL and HTTP.

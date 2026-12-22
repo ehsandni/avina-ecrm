@@ -51,6 +51,69 @@ describe('CustomerAffairsService workbenchRequests', () => {
     ]);
   });
 
+  it('resolves both job titles by linked employee account, including identical display names', async () => {
+    const repository = {
+      workbenchRequests: vi.fn().mockResolvedValue([
+        {
+          id: 'request-1',
+          branchId: 'branch-1',
+          createdByUserId: 'owner-1',
+          executionOwnerUserId: 'receiver-1',
+          createdBy: { displayName: 'همکار' },
+          executionOwner: { displayName: 'همکار' },
+          createdAt: new Date('2026-11-05'),
+          timeline: [],
+          version: 1,
+          trackingNumber: 'CA-T-1',
+          subject: 'درخواست',
+          description: 'شرح',
+          executionUnit: 'منابع انسانی',
+          status: 'NEW',
+          priority: 'NORMAL',
+          nextActionAt: new Date('2026-11-06'),
+          updatedAt: new Date('2026-11-05'),
+        },
+      ]),
+    };
+    const hr = {
+      workbenchParticipantTitles: vi.fn().mockResolvedValue([
+        {
+          userId: 'owner-1',
+          branchId: 'branch-1',
+          grade: 'کارشناس',
+          unit: 'فروش',
+        },
+        {
+          userId: 'receiver-1',
+          branchId: 'branch-1',
+          grade: 'مدیر',
+          unit: 'منابع انسانی',
+        },
+      ]),
+      leaveSubstituteRequests: vi.fn().mockResolvedValue([]),
+    };
+    const service = new CustomerAffairsService(
+      repository as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      undefined,
+      hr as never,
+    );
+    expect((await service.workbenchRequests(actor)).data[0]).toMatchObject({
+      senderJobTitle: 'کارشناس فروش',
+      recipientJobTitle: 'مدیر منابع انسانی',
+    });
+    expect(hr.workbenchParticipantTitles).toHaveBeenCalledWith(actor, [
+      'owner-1',
+      'receiver-1',
+    ]);
+  });
+
   it('shows HR-directed workbench requests only to a branch recipient', async () => {
     const repository = {
       hrWorkbenchRequests: vi.fn().mockResolvedValue([

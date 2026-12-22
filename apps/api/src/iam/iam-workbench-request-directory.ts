@@ -208,13 +208,11 @@ export class IamWorkbenchRequestDirectory {
   }
 
   async missionRecipient(actor: AuthenticatedActor, branchId: string) {
-    const nima = await this.database.client.user.findFirst({
-      where: { id: actor.userId, status: 'ACTIVE', username: 'nima' },
-      select: { id: true },
-    });
-    return nima
+    const route = await this.hrLeaveRecipient(actor, branchId);
+    // The HR manager cannot review their own request.
+    return route.recipientId === actor.userId
       ? this.leaveRoute(actor, branchId)
-      : this.hrLeaveRecipient(actor, branchId);
+      : route;
   }
 
   async hrLeaveRecipient(actor: AuthenticatedActor, branchId: string) {
@@ -235,7 +233,7 @@ export class IamWorkbenchRequestDirectory {
     );
     if (matches.length !== 1)
       throw new BadRequestException(
-        'گیرنده فعال منابع انسانی برای مرخصی در این شعبه به‌صورت یکتا تعریف نشده است.',
+        'مدیر فعال منابع انسانی در این شعبه به‌صورت یکتا تعریف نشده است.',
       );
     return matches[0]!;
   }
@@ -304,6 +302,45 @@ export class IamWorkbenchRequestDirectory {
     );
   }
 
+  async advanceFinanceRecipient(
+    tx: Prisma.TransactionClient,
+    actor: AuthenticatedActor,
+    branchId: string,
+  ) {
+    const find = async () => {
+      const staff = (await this.units.members(branchId, tx)).filter(
+        (person) =>
+          person.userId &&
+          person.name.replace(/[\s‌]/g, '').replace(/ي/g, 'ی') === 'عسلشهبازی',
+      );
+      if (staff.length !== 1)
+        throw new BadRequestException(
+          'برای ارجاع مساعده، حساب فعال و یکتای عسل شهبازی در این شعبه لازم است.',
+        );
+      return staff[0]!;
+    };
+    const employee = await find();
+    const options = await this.options(actor, branchId, tx);
+    const units = options.units.filter(
+      (unit) =>
+        hrBranchName(unit.name) === hrBranchName(employee.unit) &&
+        unit.users.some((u) => u.id === employee.userId),
+    );
+    if (units.length !== 1)
+      throw new BadRequestException(
+        'واحد فعال عسل شهبازی در این شعبه مشخص نیست.',
+      );
+    const resolved = await this.resolve(
+      tx,
+      actor,
+      branchId,
+      units[0]!.id,
+      employee.userId!,
+    );
+    if ((await find()).userId !== resolved.recipient.id)
+      throw new BadRequestException('گیرنده مالی تغییر کرد. دوباره تلاش کنید.');
+    return resolved;
+  }
   async resolve(
     tx: Prisma.TransactionClient,
     actor: AuthenticatedActor,

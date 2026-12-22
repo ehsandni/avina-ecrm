@@ -57,7 +57,12 @@ describe('Workbench queries and personal removal', () => {
             { executionOwnerUserId: 'user' },
             {
               timeline: {
-                some: { type: 'WORKBENCH_SUBSTITUTE', summary: 'user' },
+                some: {
+                  type: {
+                    in: ['WORKBENCH_SUBSTITUTE', 'WORKBENCH_ADVANCE_FINANCE'],
+                  },
+                  summary: 'user',
+                },
               },
             },
           ],

@@ -1,9 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
+  leaveSubmissionError,
   HR_DEFAULT_LEAVE_DAY_MINUTES,
   type WorkbenchLeaveInputV1,
 } from '@nora/contracts';
-import { digits, localClockParts } from './hr.validation';
+import { digits } from './hr.validation';
 import type { HrWorkflowData } from '@nora/contracts';
 import { readLeaveRequestFields } from './hr-legacy-request-fields';
 
@@ -83,31 +84,9 @@ export function parseMonthlyLeavePolicy(values: readonly string[]) {
     cutoff: v[4]!.includes(':') ? v[4]! : '14:00',
   };
 }
-export function assertLeaveDeadline(
-  leave: WorkbenchLeaveInputV1,
-  policy: NonNullable<ReturnType<typeof parseMonthlyLeavePolicy>>,
-  now: Date,
-  workdayEnd?: Date,
-) {
-  const local = localClockParts(now);
-  if (leave.mode === 'روزانه') {
-    const days = (Date.parse(leave.from) - Date.parse(local.date)) / 86400000;
-    if (days < policy.noticeDays)
-      throw new BadRequestException(
-        `درخواست مرخصی روزانه باید حداقل ${policy.noticeDays} روز قبل ثبت شود.`,
-      );
-  } else {
-    const deadline =
-      workdayEnd ?? new Date(`${leave.from}T${policy.cutoff}:00+03:30`);
-    if (
-      leave.from < local.date ||
-      (leave.from === local.date && now.getTime() > deadline.getTime())
-    ) {
-      throw new BadRequestException(
-        'مهلت ثبت مرخصی ساعتی تا پایان ساعت اداری همان روز است.',
-      );
-    }
-  }
+export function assertLeaveDeadline(leave: WorkbenchLeaveInputV1, now: Date) {
+  const error = leaveSubmissionError(leave, now.getTime());
+  if (error) throw new BadRequestException(error);
 }
 export function leaveMonth(date: string) {
   const parts = new Intl.DateTimeFormat('en-u-ca-persian', {
@@ -182,6 +161,29 @@ export function hourlyLeaveCount(
   ).length;
 }
 
+export function assertLeaveRequestQuota(
+  leave: WorkbenchLeaveInputV1,
+  previous: WorkbenchLeaveInputV1[],
+) {
+  if (leave.mode === 'ساعتی') {
+    if (previous.some((p) => p.mode === 'ساعتی' && p.from === leave.from))
+      throw new ConflictException(
+        'در هر روز فقط یک درخواست مرخصی ساعتی مجاز است.',
+      );
+    assertHourlyLeaveCount(leave, previous);
+    return;
+  }
+  const totals = leaveUsage(leave);
+  for (const p of previous) {
+    if (p.mode !== 'روزانه') continue;
+    for (const [month, days] of leaveUsage(p))
+      if (totals.has(month)) totals.set(month, totals.get(month)! + days);
+  }
+  if ([...totals.values()].some((days) => days > 2))
+    throw new ConflictException(
+      'در هر ماه شمسی حداکثر ۲ روز مرخصی روزانه مجاز است.',
+    );
+}
 export function assertHourlyLeaveCount(
   leave: WorkbenchLeaveInputV1,
   previous: WorkbenchLeaveInputV1[],

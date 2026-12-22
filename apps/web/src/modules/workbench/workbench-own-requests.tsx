@@ -3,28 +3,25 @@ import {
   RequestStatus,
   RequestFields,
   RequestProgress,
+  requestCalendarDate,
 } from './request-progress';
 import { MissionDetails, MissionFinanceEditor } from './mission-fields';
-import { leaveDescription } from '@/modules/workbench/leave-description';
 import { hrRequest } from '@/modules/hr/hr-api';
 
 import {
-  Building2,
+  CalendarDays,
   ClipboardCheck,
-  Clock3,
   FileText,
   RefreshCw,
   Search,
   Plus,
   Trash,
-  UserRound,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import {
   Alert,
-  Badge,
   Button,
   Card,
   Dialog,
@@ -35,9 +32,9 @@ import {
   Skeleton,
 } from '@/components/ui';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
-import { requestActionDeadline } from './leave-deadline';
-import { useRequestPeople } from './request-people';
-import { workbenchDate } from './model';
+import { formatSalesMoney } from '@/components/ui/money-input';
+import { requestPersonLabel } from './request-people';
+
 import ui from './workbench.module.css';
 import { WorkbenchSelect } from './workbench-select';
 import { workbenchRequestStatusLabel } from './workbench-request-status';
@@ -57,7 +54,6 @@ export function WorkbenchOwnRequests({
   const [status, setStatus] = useState('all');
   const [rows, setRows] = useState<WorkbenchRequest[]>([]);
   const [selected, setSelected] = useState<WorkbenchRequest | null>(null);
-  const personLabel = useRequestPeople(rows);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
@@ -125,6 +121,8 @@ export function WorkbenchOwnRequests({
         row.subject,
         row.trackingNumber,
         row.senderName,
+        row.senderJobTitle,
+        row.recipientJobTitle,
         row.recipientName,
         row.destinationUnit,
       ]
@@ -278,6 +276,13 @@ export function WorkbenchOwnRequests({
                     <FileText className="size-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {row.direction === 'incoming'
+                        ? 'دریافتی'
+                        : row.direction === 'self'
+                          ? 'برای خودم'
+                          : 'ارسالی'}
+                    </span>
                     <h3 className="mt-1 break-words text-base font-bold">
                       {row.subject}
                     </h3>
@@ -285,48 +290,62 @@ export function WorkbenchOwnRequests({
                 </div>
                 <RequestStatus row={row} />
               </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <Badge>
-                  {row.direction === 'incoming'
-                    ? 'دریافتی'
-                    : row.direction === 'self'
-                      ? 'برای خودم'
-                      : 'ارسالی'}
-                </Badge>
-                <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
-                  <UserRound className="size-3" aria-hidden="true" />
-                  از: {personLabel(row, 'sender')}{' '}
-                  <span aria-hidden="true" className="mx-1">
-                    ←
-                  </span>{' '}
-                  به: {personLabel(row, 'recipient')}
-                </span>
-              </div>
-              <p className="line-clamp-2 text-sm leading-6 text-muted-foreground">
-                {leaveDescription(row.description, row.leave, false) ||
-                  'شرحی برای این درخواست ثبت نشده است.'}
-              </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="flex items-center gap-2 rounded-xl bg-muted/70 px-3 py-2 text-muted-foreground">
-                  <Building2
-                    className="size-4 text-primary"
+              <dl className="grid gap-3 rounded-xl border border-border p-3">
+                <div>
+                  <dt className="text-xs text-muted-foreground">فرستنده</dt>
+                  <dd className="mt-1 break-words text-sm font-semibold">
+                    {requestPersonLabel(row, 'sender')}
+                  </dd>
+                </div>
+                <div className="border-t border-border pt-3">
+                  <dt className="text-xs text-muted-foreground">گیرنده</dt>
+                  <dd className="mt-1 break-words text-sm font-semibold">
+                    {requestPersonLabel(row, 'recipient')}
+                  </dd>
+                </div>
+              </dl>
+              {row.leave && (
+                <div className="flex items-start gap-2 text-sm">
+                  <CalendarDays
+                    className="mt-0.5 size-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
-                  {row.destinationUnit ?? 'واحد مقصد'}
-                </span>
-                <span className="flex items-center gap-2 px-2">
-                  <Clock3 className="size-4 text-primary" />
-                  {row.leave ? 'مهلت اعتبار درخواست' : 'موعد اقدام'}:{' '}
-                  {workbenchDate(requestActionDeadline(row))}
-                </span>
-              </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">تاریخ مرخصی</p>
+                    <p className="mt-1 font-medium">
+                      {requestCalendarDate(row.leave.from)}
+                      {row.leave.from !== row.leave.to &&
+                        ' تا ' + requestCalendarDate(row.leave.to)}
+                      {row.leave.mode === 'ساعتی' &&
+                        row.leave.startTime &&
+                        row.leave.endTime && (
+                          <span className="block" dir="ltr">
+                            {row.leave.startTime} – {row.leave.endTime}
+                          </span>
+                        )}
+                    </p>
+                  </div>
+                </div>
+              )}
+              {row.advanceAmountRial && (
+                <p className="text-sm font-bold">
+                  مبلغ مساعده{' '}
+                  <bdi dir="ltr">{formatSalesMoney(row.advanceAmountRial)}</bdi>{' '}
+                  ریال
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-5 py-3 text-xs text-muted-foreground">
               <Button
                 size="sm"
-                variant="ghost"
+                variant="destructive"
+                className="min-h-11 border-destructive/60 font-semibold disabled:opacity-70"
                 disabled={removing !== null || row.source === 'hr'}
-                aria-label={`حذف درخواست ${row.subject}`}
+                title={
+                  row.source === 'hr'
+                    ? 'حذف این درخواست از این بخش امکان‌پذیر نیست.'
+                    : undefined
+                }
                 onClick={async () => {
                   setRemoving(row.id);
                   try {
@@ -349,11 +368,12 @@ export function WorkbenchOwnRequests({
                 }}
               >
                 <Trash className="size-4" aria-hidden="true" />
+                حذف درخواست
               </Button>
 
               <Button
                 size="sm"
-                variant="outline"
+                className="min-h-11 font-semibold"
                 onClick={() => setSelected(row)}
               >
                 جزئیات درخواست
@@ -452,7 +472,13 @@ export function WorkbenchOwnRequests({
                     </p>
                     {selected.substituteReview &&
                     selected.substituteStatus === 'PENDING' &&
-                    selected.status !== 'EXPIRED' ? (
+                    ![
+                      'APPROVED',
+                      'REJECTED',
+                      'EXPIRED',
+                      'CLOSED',
+                      'CANCELLED',
+                    ].includes(selected.status) ? (
                       <div className="flex gap-2">
                         {(['APPROVED', 'REJECTED'] as const).map((status) => (
                           <Button
@@ -510,34 +536,19 @@ export function WorkbenchOwnRequests({
                   <div className="rounded-xl bg-muted/60 p-3">
                     <dt className="text-xs">فرستنده</dt>
                     <dd className="mt-1 font-semibold text-foreground">
-                      {personLabel(selected, 'sender')}
+                      {requestPersonLabel(selected, 'sender')}
                     </dd>
                   </div>
                   <div className="rounded-xl bg-muted/60 p-3">
                     <dt className="text-xs">گیرنده</dt>
                     <dd className="mt-1 font-semibold text-foreground">
-                      {personLabel(selected, 'recipient')}
+                      {requestPersonLabel(selected, 'recipient')}
                     </dd>
                   </div>
-                  <div className="rounded-xl bg-muted/60 p-3">
+                  <div className="col-span-full rounded-xl bg-muted/60 p-3">
                     <dt className="text-xs">واحد مقصد</dt>
                     <dd className="mt-1 font-semibold text-foreground">
                       {selected.destinationUnit ?? 'تعیین نشده'}
-                    </dd>
-                  </div>
-                  <div className="rounded-xl bg-muted/60 p-3">
-                    <dt className="text-xs">
-                      {selected.leave ? 'مهلت اعتبار درخواست' : 'موعد اقدام'}
-                    </dt>
-                    <dd className="mt-1 font-semibold text-foreground">
-                      <time dateTime={requestActionDeadline(selected)}>
-                        {workbenchDate(requestActionDeadline(selected))}
-                      </time>
-                      {selected.leave && (
-                        <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                          به وقت تهران
-                        </span>
-                      )}
                     </dd>
                   </div>
                 </dl>

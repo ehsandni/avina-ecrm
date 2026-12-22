@@ -1,3 +1,4 @@
+import { pendingWorkbenchLeaves } from '../customer-affairs/workbench-leave-usage.public';
 import { hrNoticeTitle } from './hr-notice-title';
 import {
   lockMissionFinanceSource,
@@ -19,6 +20,7 @@ import type { UploadedDocumentFile } from '../documents/documents.service';
 import {
   leavePolicyValues,
   parseMonthlyLeavePolicy,
+  assertLeaveRequestQuota,
   assertLeaveDeadline,
   assertHourlyLeaveDuration,
   assertMonthlyLeaveQuota,
@@ -3261,6 +3263,7 @@ export class HrService {
     leave: WorkbenchLeaveInputV1,
     actor: AuthenticatedActor,
     fromHrRecord = false,
+    excludeId?: string,
   ) {
     validate.isoDate(leave.from);
     validate.isoDate(leave.to);
@@ -3297,23 +3300,31 @@ export class HrService {
       fromHrRecord &&
       this.has(actor, 'hr.manage') &&
       employee.userId !== actor.userId;
-    if (!canRecordRetroactively) {
-      let workdayEnd: Date | undefined;
-      if (leave.mode === 'ساعتی') {
-        const schedules = await tx.hrRecord.findMany({
-          where: {
-            branchId: employee.branchId,
-            section: 'time',
-            tab: { in: ['shift', 'workingHours'] },
-            deletedAt: null,
-          },
-        });
-        workdayEnd =
-          this.attendanceView(schedules, employee.id, leave.from).shiftEnd ??
-          undefined;
-      }
-      assertLeaveDeadline(leave, policy, new Date(), workdayEnd);
-    }
+
+    // Share the posting lock so a pending ticket becoming an approved record counts exactly once.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${employee.id + ':minute-leave'}, 0))::text`;
+    if (!canRecordRetroactively) assertLeaveDeadline(leave, new Date());
+    const pending = employee.userId
+      ? await pendingWorkbenchLeaves(tx, employee.userId)
+      : [];
+    const records = await tx.hrRecord.findMany({
+      where: {
+        employeeId: employee.id,
+        section: { in: ['requests', 'time'] },
+        tab: { in: ['radanLeave', 'leave'] },
+        deletedAt: null,
+        status: { notIn: ['ردشده', 'لغوشده', 'پیش‌نویس'] },
+        ...(excludeId && { id: { not: excludeId } }),
+      },
+      select: { values: true, data: true },
+    });
+    const previous = [
+      ...pending,
+      ...records.map((item) =>
+        recordLeave(item.values as string[], item.data as HrWorkflowData),
+      ),
+    ];
+    assertLeaveRequestQuota(leave, previous);
     if (leave.substituteUserId) {
       if (
         leave.substituteUserId === employee.userId ||
@@ -3338,6 +3349,23 @@ export class HrService {
         actor.userId,
       );
     }
+  }
+
+  /** Job titles for the authorized request participants supplied by Customer Affairs. */
+  async workbenchParticipantTitles(
+    actor: AuthenticatedActor,
+    userIds: readonly string[],
+  ) {
+    if (!userIds.length) return [];
+    return this.database.client.hrEmployee.findMany({
+      where: {
+        userId: { in: [...new Set(userIds)] },
+        branchId: { in: actor.branchIds },
+        deletedAt: null,
+        status: 'فعال',
+      },
+      select: { userId: true, branchId: true, grade: true, unit: true },
+    });
   }
 
   async leaveSubstituteRequests(
@@ -3374,6 +3402,11 @@ export class HrService {
           updatedAt: r.updatedAt.toISOString(),
           direction: 'incoming',
           senderName: r.employee?.name ?? '',
+          ...(r.employee && {
+            senderJobTitle: [r.employee.grade, r.employee.unit]
+              .filter(Boolean)
+              .join(' '),
+          }),
           recipientName: null,
           substituteReview: true,
           substituteStatus: d.substituteStatus,
@@ -4273,6 +4306,7 @@ export class HrService {
           recordLeave(values, data),
           actor,
           true,
+          row.id,
         );
         if (changed)
           data.substituteStatus = data.substituteUserId ? 'PENDING' : undefined;

@@ -2,7 +2,11 @@ import type {
   WorkbenchMissionV1,
   WorkbenchLeaveInputV1,
 } from '@nora/contracts';
-import { canViewScreen, getHrResource } from '@nora/contracts';
+import {
+  leaveSubmissionCutoff,
+  canViewScreen,
+  getHrResource,
+} from '@nora/contracts';
 import {
   HrConnectionsService,
   type HrInboxSource,
@@ -10,10 +14,6 @@ import {
 import { HrService } from '../hr/hr.service';
 import {
   validateWorkbenchLeave,
-  leaveApprovalCutoff,
-  leaveApprovalDeadline,
-  leaveApprovalExpired,
-  workbenchActionDeadline,
   workbenchReviewStatus,
   isHrRequestUnit,
 } from './workbench-hr-request.domain';
@@ -29,9 +29,6 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
-  Logger,
-  type OnModuleInit,
-  type OnModuleDestroy,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -264,82 +261,7 @@ function ticketInput(
 }
 
 @Injectable()
-export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
-  private expiryTimer?: ReturnType<typeof setInterval>;
-  private expiryRunning = false;
-  private readonly expiryLogger = new Logger(CustomerAffairsService.name);
-  onModuleInit() {
-    void this.expireLeaveRequests();
-    this.expiryTimer = setInterval(
-      () => void this.expireLeaveRequests(),
-      60_000,
-    );
-    this.expiryTimer.unref();
-  }
-  onModuleDestroy() {
-    if (this.expiryTimer) clearInterval(this.expiryTimer);
-  }
-  async expireLeaveRequests(now = new Date()) {
-    if (this.expiryRunning) return;
-    this.expiryRunning = true;
-    try {
-      let cursor: string | undefined;
-      while (true) {
-        const batch = await this.repository.transaction(async (tx) => {
-          const candidates = await tx.customerAffairsTicket.findMany({
-            where: {
-              category: { startsWith: 'WORKBENCH_' },
-              status: { notIn: ['RESOLVED', 'CANCELLED'] },
-              timeline: { some: { type: 'WORKBENCH_LEAVE' } },
-              ...(cursor ? { id: { gt: cursor } } : {}),
-            },
-            orderBy: { id: 'asc' },
-            take: 100,
-            select: { id: true },
-          });
-          for (const { id } of candidates) {
-            await tx.$queryRaw`SELECT id FROM customer_affairs_tickets WHERE id=${id}::uuid FOR UPDATE`;
-            const ticket = await tx.customerAffairsTicket.findUnique({
-              where: { id },
-              include: { timeline: true },
-            });
-            if (!ticket || ['RESOLVED', 'CANCELLED'].includes(ticket.status))
-              continue;
-            const deadline = workbenchActionDeadline(ticket);
-            const expired = leaveApprovalExpired(ticket, now);
-            if (!expired && +deadline === +ticket.nextActionAt) continue;
-            await tx.customerAffairsTicket.update({
-              where: { id },
-              data: {
-                ...(expired
-                  ? {
-                      status: 'CANCELLED',
-                      resolutionOutcome: 'WORKBENCH_HR:EXPIRED',
-                    }
-                  : {}),
-                nextActionAt: deadline,
-                version: { increment: 1 },
-              },
-            });
-          }
-          return candidates;
-        });
-        if (batch.length < 100) break;
-        cursor = batch[batch.length - 1]!.id;
-      }
-    } catch {
-      this.expiryLogger.error('Leave expiration sweep failed; will retry.');
-    } finally {
-      this.expiryRunning = false;
-    }
-  }
-  private assertLeaveReviewOpen(
-    row: Parameters<typeof leaveApprovalExpired>[0],
-  ) {
-    if (leaveApprovalExpired(row))
-      throw new ConflictException('مهلت تأیید مرخصی پایان یافته است.');
-  }
-
+export class CustomerAffairsService {
   constructor(
     @Inject(CustomerAffairsRepository)
     private readonly repository: CustomerAffairsRepository,
@@ -1140,11 +1062,17 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
       unitId: string;
       recipientId: string;
       fingerprint: string;
+      advanceAmountRial?: string;
       leave?: WorkbenchLeaveInputV1;
       mission?: WorkbenchMissionV1;
     },
   ) {
     const branchId = branchScope(actor, requestedBranch);
+    if (
+      !workbenchAssignment &&
+      ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(input.category)
+    )
+      throw new BadRequestException();
     const key = requiredIdempotencyKey(idempotencyValue);
     const hash =
       workbenchAssignment?.fingerprint ??
@@ -1224,9 +1152,9 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
           );
         if (
           workbenchAssignment?.leave &&
-          new Date() >= leaveApprovalCutoff(workbenchAssignment.leave.from)
+          Date.now() >= leaveSubmissionCutoff(workbenchAssignment.leave)
         )
-          throw new BadRequestException('مهلت تأیید مرخصی پایان یافته است.');
+          throw new BadRequestException('مهلت ثبت این مرخصی پایان یافته است.');
         const row = await tx.customerAffairsTicket.create({
           data: {
             ...this.ticketData(input),
@@ -1252,6 +1180,18 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
             updatedByUserId: actor.userId,
           },
         });
+
+        if (workbenchAssignment?.advanceAmountRial)
+          await tx.customerAffairsTimeline.create({
+            data: {
+              ticketId: row.id,
+              type: 'WORKBENCH_ADVANCE',
+              summary: workbenchAssignment.advanceAmountRial,
+              outcome: 'IRR',
+              actorUserId: actor.userId,
+              documentVersionIds: [],
+            },
+          });
         if (workbenchAssignment?.mission)
           await tx.customerAffairsTimeline.create({
             data: {
@@ -2347,7 +2287,23 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
     traceId?: string,
   ) {
     const branchId = branchScope(actor, requestedBranch);
-    if (input.mission && input.leave)
+
+    const kind =
+      input.requestKind ??
+      (input.subject.trim() === 'درخواست اصلاح تردد'
+        ? 'correction'
+        : input.subject.trim() === 'درخواست مساعده'
+          ? 'advance'
+          : undefined);
+    if (
+      kind === 'advance'
+        ? !/^[1-9]\d{0,17}$/.test(input.advanceAmountRial ?? '')
+        : input.advanceAmountRial != null
+    )
+      throw new BadRequestException(
+        'مبلغ مساعده را به ریال و به صورت عدد صحیح مثبت وارد کنید.',
+      );
+    if ([input.mission, input.leave, kind].filter(Boolean).length > 1)
       throw new BadRequestException('نوع درخواست را مشخص کنید.');
     if (input.mission) {
       const mission = input.mission;
@@ -2370,6 +2326,8 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
         start.toISOString().slice(0, 10) > mission.to
       )
         throw new BadRequestException('بازه مأموریت معتبر نیست.');
+    }
+    if (input.mission || kind) {
       const route = await this.requestDirectory!.missionRecipient(
         actor,
         branchId,
@@ -2405,8 +2363,6 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
       );
     if (input.leave) validateWorkbenchLeave(input.leave);
     const now = new Date();
-    if (input.leave && now >= leaveApprovalCutoff(input.leave.from))
-      throw new BadRequestException('مهلت تأیید مرخصی پایان یافته است.');
     return this.createTicket(
       {
         subject: input.subject.trim(),
@@ -2414,7 +2370,12 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
         priority: input.priority,
         channel: 'CHAT',
         contactOccurredAt: now.toISOString(),
-        category: 'WORKBENCH_INTERNAL',
+        category:
+          kind === 'advance'
+            ? 'WORKBENCH_ADVANCE'
+            : kind === 'correction'
+              ? 'WORKBENCH_CORRECTION'
+              : 'WORKBENCH_INTERNAL',
         serviceType: 'INTERNAL_REQUEST',
         impact: input.priority === 'NORMAL' ? 'NORMAL' : 'HIGH',
         urgency:
@@ -2425,10 +2386,7 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
               : 'LOW',
         references: [],
         nextAction: 'بررسی درخواست',
-        nextActionAt: (input.leave
-          ? leaveApprovalDeadline(input.leave.from)
-          : new Date(now.getTime() + 86400000)
-        ).toISOString(),
+        nextActionAt: new Date(now.getTime() + 86400000).toISOString(),
       },
       actor,
       branchId,
@@ -2439,6 +2397,9 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
         unitId: input.organizationUnitId,
         recipientId: input.executionOwnerUserId,
         fingerprint: fingerprint(input),
+        ...(input.advanceAmountRial && {
+          advanceAmountRial: input.advanceAmountRial,
+        }),
         ...(input.leave ? { leave: input.leave } : {}),
         ...(input.mission ? { mission: input.mission } : {}),
       },
@@ -2663,73 +2624,122 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
           own,
         )
       : await this.repository.workbenchRequests(actor.userId, actor.branchIds);
+    const participants = rows.slice(0, 100);
+    const employees =
+      (await this.hr?.workbenchParticipantTitles?.(
+        actor,
+        participants.flatMap((row) =>
+          [row.createdByUserId, row.executionOwnerUserId].filter(
+            (id): id is string => Boolean(id),
+          ),
+        ),
+      )) ?? [];
+    const jobTitle = (userId: string | null, branchId: string) => {
+      const matches = employees.filter(
+        (employee) => employee.userId === userId,
+      );
+      const local = matches.filter(
+        (employee) => employee.branchId === branchId,
+      );
+      const titles = [
+        ...new Set(
+          (local.length ? local : matches)
+            .map((employee) =>
+              [employee.grade, employee.unit].filter(Boolean).join(' '),
+            )
+            .filter(Boolean),
+        ),
+      ];
+      return titles.length === 1 ? titles[0] : undefined;
+    };
     return {
       ...(own && { meta: { ownership: 'mine', hasMore: rows.length > 100 } }),
       data: [
-        ...rows.slice(0, 100).map((row): WorkbenchRequestItemV1 => ({
-          id: row.id,
-          version: row.version,
-          substituteStatus: row.timeline?.find(
-            (e) => e.type === 'WORKBENCH_SUBSTITUTE',
-          )?.outcome as 'PENDING' | 'APPROVED' | 'REJECTED' | undefined,
-          substituteReview: row.timeline?.some(
-            (e) =>
-              e.type === 'WORKBENCH_SUBSTITUTE' && e.summary === actor.userId,
-          ),
-          recipientReview:
-            row.executionOwnerUserId === actor.userId &&
-            row.timeline?.some((e) =>
-              ['WORKBENCH_LEAVE', 'WORKBENCH_MISSION'].includes(e.type),
+        ...participants.map((row): WorkbenchRequestItemV1 => {
+          const amount = row.timeline?.find(
+            (e) => e.type === 'WORKBENCH_ADVANCE',
+          )?.summary;
+          const senderJobTitle = jobTitle(row.createdByUserId, row.branchId);
+          const recipientJobTitle = jobTitle(
+            row.executionOwnerUserId,
+            row.branchId,
+          );
+          return {
+            id: row.id,
+            version: row.version,
+            substituteStatus: row.timeline?.find(
+              (e) => e.type === 'WORKBENCH_SUBSTITUTE',
+            )?.outcome as 'PENDING' | 'APPROVED' | 'REJECTED' | undefined,
+            substituteReview: row.timeline?.some(
+              (e) =>
+                e.type === 'WORKBENCH_SUBSTITUTE' && e.summary === actor.userId,
             ),
-          branchId: row.branchId,
-          mission: row.timeline?.find((e) => e.type === 'WORKBENCH_MISSION')
-            ? (JSON.parse(
-                row.timeline.find((e) => e.type === 'WORKBENCH_MISSION')!
-                  .summary,
-              ) as WorkbenchMissionV1)
-            : undefined,
-          progress: {
-            managerApproved:
-              row.timeline?.some(
-                (e) =>
-                  e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
-                  e.outcome === 'APPROVED',
-              ) ?? false,
-            hrApproved:
-              row.timeline?.some(
-                (e) =>
-                  e.type === 'WORKBENCH_HR_REVIEW' && e.outcome === 'APPROVED',
-              ) ?? false,
-            completed: workbenchReviewStatus(row) === 'APPROVED',
-          },
-          trackingNumber: row.trackingNumber,
-          subject: row.subject,
-          description: row.description,
-          leave: row.timeline?.find((e) => e.type === 'WORKBENCH_LEAVE')
-            ? (JSON.parse(
-                row.timeline.find((e) => e.type === 'WORKBENCH_LEAVE')!.summary,
-              ) as WorkbenchLeaveInputV1)
-            : undefined,
-          destinationUnit: row.executionUnit,
-          status: workbenchReviewStatus(row),
-          priority: row.priority,
-          nextActionAt: workbenchActionDeadline(row).toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-          direction: row.timeline?.some(
-            (e) =>
-              e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
-              e.outcome === 'APPROVED' &&
-              e.actorUserId === actor.userId,
-          )
-            ? 'outgoing'
-            : row.createdByUserId === actor.userId
-              ? row.executionOwnerUserId === actor.userId
-                ? 'self'
-                : 'outgoing'
-              : 'incoming',
-          senderName: row.createdBy?.displayName ?? '',
-          recipientName: row.executionOwner?.displayName ?? null,
-        })),
+            financeForwarded: row.timeline?.some(
+              (e) => e.type === 'WORKBENCH_ADVANCE_FINANCE',
+            ),
+            ...(amount && { advanceAmountRial: amount }),
+            recipientReview:
+              row.executionOwnerUserId === actor.userId &&
+              (['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
+                row.category,
+              ) ||
+                row.timeline?.some((e) =>
+                  ['WORKBENCH_LEAVE', 'WORKBENCH_MISSION'].includes(e.type),
+                )),
+            branchId: row.branchId,
+            mission: row.timeline?.find((e) => e.type === 'WORKBENCH_MISSION')
+              ? (JSON.parse(
+                  row.timeline.find((e) => e.type === 'WORKBENCH_MISSION')!
+                    .summary,
+                ) as WorkbenchMissionV1)
+              : undefined,
+            progress: {
+              managerApproved:
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
+                    e.outcome === 'APPROVED',
+                ) ?? false,
+              hrApproved:
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_HR_REVIEW' &&
+                    e.outcome === 'APPROVED',
+                ) ?? false,
+              completed: workbenchReviewStatus(row) === 'APPROVED',
+            },
+            trackingNumber: row.trackingNumber,
+            subject: row.subject,
+            description: row.description,
+            leave: row.timeline?.find((e) => e.type === 'WORKBENCH_LEAVE')
+              ? (JSON.parse(
+                  row.timeline.find((e) => e.type === 'WORKBENCH_LEAVE')!
+                    .summary,
+                ) as WorkbenchLeaveInputV1)
+              : undefined,
+            destinationUnit: row.executionUnit,
+            status: workbenchReviewStatus(row),
+            priority: row.priority,
+            nextActionAt: row.nextActionAt.toISOString(),
+            updatedAt: row.updatedAt.toISOString(),
+            direction: row.timeline?.some(
+              (e) =>
+                e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
+                e.outcome === 'APPROVED' &&
+                e.actorUserId === actor.userId,
+            )
+              ? 'outgoing'
+              : row.createdByUserId === actor.userId
+                ? row.executionOwnerUserId === actor.userId
+                  ? 'self'
+                  : 'outgoing'
+                : 'incoming',
+            senderName: row.createdBy?.displayName ?? '',
+            recipientName: row.executionOwner?.displayName ?? null,
+            ...(senderJobTitle && { senderJobTitle }),
+            ...(recipientJobTitle && { recipientJobTitle }),
+          };
+        }),
         ...(!own && this.hr
           ? await this.hr.leaveSubstituteRequests(actor)
           : []),
@@ -2785,11 +2795,20 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
           : null,
         trackingNumber: row.trackingNumber,
         subject: row.subject,
-        description: row.description,
+        description: [
+          row.description,
+          ...row.timeline
+            .filter((e) => e.type === 'WORKBENCH_ADVANCE')
+            .map(
+              (e) =>
+                'مبلغ مساعده: ' +
+                e.summary.replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+                ' ریال',
+            ),
+        ].join('\n'),
         destinationUnit: row.executionUnit,
         status:
           row.status === 'IN_PROGRESS' &&
-          !leaveApprovalExpired(row) &&
           !row.resolutionOutcome &&
           row.timeline.some(
             (e) =>
@@ -2799,7 +2818,7 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
             ? 'NEW'
             : workbenchReviewStatus(row),
         priority: row.priority,
-        nextActionAt: workbenchActionDeadline(row).toISOString(),
+        nextActionAt: row.nextActionAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       })),
     };
@@ -2913,12 +2932,15 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
         (event) => event.type === 'WORKBENCH_LEAVE',
       );
       if (
-        isLeave &&
+        (isLeave ||
+          ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
+            row.category,
+          ) ||
+          row.timeline.some((e) => e.type === 'WORKBENCH_MISSION')) &&
         (row.executionOwnerUserId !== actor.userId ||
           row.createdByUserId === actor.userId)
       )
         throw new ForbiddenException();
-      this.assertLeaveReviewOpen(row);
       const finalLeaveReviewer =
         isLeave &&
         (await this.requestDirectory!.isFinalLeaveReviewer(
@@ -2926,7 +2948,14 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
           actor.userId,
           tx,
         ));
-      if (isLeave ? !finalLeaveReviewer : !isHrRequestUnit(row.executionUnit)) {
+      const automatic = ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
+        row.category,
+      );
+      if (
+        isLeave
+          ? !finalLeaveReviewer
+          : !automatic && !isHrRequestUnit(row.executionUnit)
+      ) {
         if (
           row.executionOwnerUserId !== actor.userId ||
           row.createdByUserId === actor.userId
@@ -2954,7 +2983,6 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
           throw new ConflictException(
             'گیرنده منابع انسانی در این شعبه تعریف نشده است.',
           );
-        this.assertLeaveReviewOpen(row);
         await tx.customerAffairsTicket.update({
           where: { id },
           data: {
@@ -3049,7 +3077,8 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
         return { branchId: row.branchId, leave, senderId: row.createdByUserId };
       if (
         row.version !== input.version ||
-        ['APPROVED', 'REJECTED'].includes(workbenchReviewStatus(row))
+        ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status) ||
+        ['APPROVED', 'REJECTED', 'EXPIRED'].includes(workbenchReviewStatus(row))
       )
         throw conflict();
       if (!['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status))
@@ -3071,7 +3100,14 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
         if (input.overrideSubstitute !== true)
           throw new ConflictException('SUBSTITUTE_CONFIRM_REQUIRED');
       }
-      this.assertLeaveReviewOpen(row);
+      const finance =
+        input.status === 'APPROVED' && row.category === 'WORKBENCH_ADVANCE'
+          ? await this.requestDirectory!.advanceFinanceRecipient(
+              tx,
+              actor,
+              row.branchId,
+            )
+          : undefined;
       if (input.status === 'APPROVED' && leave) {
         validateWorkbenchLeave(leave);
         await this.hr!.approveWorkbenchLeave(
@@ -3083,7 +3119,6 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
           actor,
         );
       }
-      this.assertLeaveReviewOpen(row);
       await tx.customerAffairsTicket.update({
         where: { id },
         data: {
@@ -3124,6 +3159,32 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
           }),
         },
       });
+
+      if (finance) {
+        await tx.customerAffairsTimeline.create({
+          data: {
+            ticketId: id,
+            type: 'WORKBENCH_ADVANCE_FINANCE',
+            summary: finance.recipient.id,
+            actorUserId: actor.userId,
+            outcome: 'FORWARDED',
+            documentVersionIds: [],
+            deliveryKey: 'advance-finance:' + id,
+          },
+        });
+        await this.notifications.createWithinTransaction(tx, {
+          recipientUserIds: [finance.recipient.id],
+          actorUserId: actor.userId,
+          sourceModule: 'customer-affairs',
+          eventType: 'ticket.updated',
+          title: 'مساعده تأییدشده برای اقدام مالی',
+          message:
+            'درخواست مساعده پس از تأیید نهایی برای رسیدگی مالی به شما ارجاع شد.',
+          entityType: 'customer-affairs-ticket',
+          entityId: id,
+          href: '/workbench?tab=requests&request=' + id,
+        });
+      }
       await this.notifications.createWithinTransaction(tx, {
         recipientUserIds: [row.createdByUserId],
         actorUserId: actor.userId,
@@ -3168,12 +3229,12 @@ export class CustomerAffairsService implements OnModuleInit, OnModuleDestroy {
       );
       if (!row || !invite || row.createdByUserId === actor.userId)
         throw new NotFoundException();
-      this.assertLeaveReviewOpen(row);
       if (invite.outcome === input.status) return;
       if (
         row.version !== input.version ||
         invite.outcome !== 'PENDING' ||
-        ['APPROVED', 'REJECTED'].includes(workbenchReviewStatus(row))
+        ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status) ||
+        ['APPROVED', 'REJECTED', 'EXPIRED'].includes(workbenchReviewStatus(row))
       )
         throw conflict();
       await tx.customerAffairsTimeline.update({

@@ -28,7 +28,33 @@ export interface WorkbenchLeaveInputV1 {
   attachmentIds?: string[] | undefined;
 }
 
+/** Exclusive Tehran midnight. Hourly leave can be filed through the next day. */
+export function leaveSubmissionCutoff(
+  leave: Pick<WorkbenchLeaveInputV1, 'mode' | 'from'>,
+): number {
+  return (
+    Date.parse(leave.from + 'T00:00:00+03:30') +
+    (leave.mode === 'ساعتی' ? 2 * 86400000 : 0)
+  );
+}
+export function leaveSubmissionError(
+  leave: WorkbenchLeaveInputV1,
+  now: number,
+) {
+  if (leave.from && now >= leaveSubmissionCutoff(leave))
+    return 'مهلت ثبت این مرخصی پایان یافته است.';
+  if (leave.mode === 'ساعتی' && leave.startTime && leave.endTime) {
+    const duration =
+      Date.parse('2000-01-01T' + leave.endTime + ':00Z') -
+      Date.parse('2000-01-01T' + leave.startTime + ':00Z');
+    if (!(duration > 0 && duration <= 4 * 3600000))
+      return 'ساعت پایان باید بعد از شروع و مدت مرخصی حداکثر ۴ ساعت باشد.';
+  }
+  return '';
+}
 export interface WorkbenchRequestInputV1 {
+  requestKind?: 'advance' | 'correction';
+  advanceAmountRial?: string;
   mission?: WorkbenchMissionV1 | undefined;
   subject: string;
   description: string;
@@ -57,6 +83,8 @@ export interface WorkbenchRequestOptionsV1 {
 }
 
 export interface WorkbenchRequestItemV1 {
+  financeForwarded?: boolean;
+  advanceAmountRial?: string;
   branchId?: string;
   mission?: WorkbenchMissionV1 | undefined;
   progress?: {
@@ -76,6 +104,8 @@ export interface WorkbenchRequestItemV1 {
   direction: 'incoming' | 'outgoing' | 'self';
   senderName: string;
   recipientName: string | null;
+  senderJobTitle?: string;
+  recipientJobTitle?: string;
   version?: number | undefined;
   substituteStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | undefined;
   substituteReview?: boolean | undefined;
