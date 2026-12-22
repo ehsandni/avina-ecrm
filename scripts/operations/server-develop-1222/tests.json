@@ -1,0 +1,24 @@
+{
+  "api": [
+    "src/customer-affairs/customer-affairs-workbench-requests.spec.ts",
+    "src/customer-affairs/workbench-hr-request.spec.ts",
+    "src/customer-affairs/workbench-removal.spec.ts",
+    "src/customer-affairs/workbench-request-assignment.spec.ts",
+    "src/hr/hr-leave-policy.spec.ts",
+    "src/package-pricing/hotel-registered-periods.spec.ts",
+    "src/package-pricing/package-pricing.permissions.spec.ts",
+    "src/package-pricing/standalone-hotel-sales.service.spec.ts",
+    "src/ticket-catalog/tour-period-lifecycle.spec.ts",
+    "src/hr/hr-radan-device.client.spec.ts",
+    "src/hr/hr-radan-device.service.spec.ts",
+    "src/hr/hr-device-import.spec.ts",
+    "src/iam/iam-attendance-connector.spec.ts"
+  ],
+  "web": [
+    "src/modules/pricing-management/api/client.spec.ts",
+    "src/modules/pricing-management/components/package-pricing-hub.spec.tsx",
+    "src/modules/sales/components/sales-travel-documents.spec.tsx",
+    "src/modules/workbench/leave-deadline.spec.ts",
+    "src/modules/workbench"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "target": "64d9a757de763f2d124efd3023f1941cfbc5ed62",
+  "parent": "47642687cebf52bc214de18f317c9ae141aa9593",
+  "tree": "a27520c680de9a7aa42db4dcb55d12fb5fe8d1d2",
+  "archive": "catalogue-fix.tar.gz",
+  "archiveHash": "a4546b34b88aaf4d665fe04a884f24a6d1a449b063e3d42386bd54e974814c96",
+  "files": {
+    "WORK_ASSIGNMENTS.md": "3547b5cc04f2454ad82a262c316dfb38306a0e6ad276adfce2be157fcb7a965d",
+    "apps/web/src/i18n/en-overrides.json": "2218eb9b0466647bfc13bbccbb38fead845db0cacd653f8da67f890843e9cdf7",
+    "apps/api/src/common/i18n/en-catalog.json": "f34489b074b75949f022c7c612ae028f6a1e047ecd84e553e8369d4128797920"
+  },
+  "pullRequest": "https://github.com/ehsandni/avina-ecrm/pull/2297"
+}
