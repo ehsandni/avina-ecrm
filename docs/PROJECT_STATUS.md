@@ -1,3 +1,9 @@
+## Follow-up on ERP action notifications (PC-C, 2026-12-24)
+
+PR #2299 now covers the [45 audited operations](tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-45-operations). Web commits `d2b233aca`, `3b6b3516e`, `2da47bb48` and `b95c1e482` add one final result for multi-step forms, show partial saves separately, and distinguish downloads from file preparation, queued work and browser requests. The call recording control, notification inbox and server permissions remain unchanged.
+
+Local checks passed for Web lint, type checking, production build, formatting and the assistant inventories. Vitest reported 6,998 passed and one pre-existing disabled Dashboard test. The run enabled the optional PDF checks and used a synthetic spreadsheet. A local production build showed all four outcomes through the observer at 421 URLs with simulated responses. Additional handler and browser tests used synthetic data. No live business transactions, database migration or dependency changes. Awaiting review on `develop`.
+
 ## ERP action notifications (PC-C, 2026-12-24)
 
 Web commits `e5eda72f1`, `12ae1d5c0`, `29291270e` and `c2fef4311` on `codex/pc-c-erp-action-toasts-1224` extend the Sales lookup design to transient action results across the authenticated app. A successful Workbench request keeps its tracking code visible after the dialog closes. Forms retain field errors and distinguish partial saves, queued exports and spreadsheet results. Background reads, previews and notification polling stay quiet.

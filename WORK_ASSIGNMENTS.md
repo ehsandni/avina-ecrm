@@ -1,6 +1,6 @@
-## ERP-ACTION-TOASTS-AUDIT-1224 / PC-C — ACTIVE
+## ERP-ACTION-TOASTS-AUDIT-1224 / PC-C — DONE
 
-Continue PR #2299 on `codex/pc-c-erp-action-toasts-1224` at 5cc7fb693. Owner requests the 45 audited Web feedback cases, including external toast feedback on the existing call recording download only under [Call Center UI preservation](docs/tasks/CALL-CENTER-UI-PRESERVATION.md). Reserve the affected client handlers, including the related download, export, upload and form-completion paths found during the recheck, shared toast and action observer, Web English catalogue entries, scoped tests, task notes, status and generated workflow metadata. Retain all PC-A and PC-B business logic and data ownership. No panel changes, schema, dependencies, permissions, API or server changes. The independent local messaging edits remain outside this branch.
+Completed the 45 Web cases on `codex/pc-c-erp-action-toasts-1224` for PR #2299. The follow-up also covers related ticket and insurance files, purchase assignment, exports and browser links. The existing recording action uses transient results and keeps the [approved control](docs/tasks/CALL-CENTER-UI-PRESERVATION.md). Released client handlers, shared feedback and observer, English entries, tests, status and workflow inventory. No migration, API, access, dependency or server change. [Scope and verification](docs/tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-45-operations).
 
 ## ERP-ACTION-TOASTS-1224 / PC-C — DONE
 

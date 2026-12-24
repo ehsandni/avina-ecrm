@@ -23,3 +23,39 @@ The Workbench request tracking code and the Sales no-match message stay visible 
 - Search for an unknown customer on the new contract page. The blue search card appears beside the navigation and closes independently.
 - Exercise the Workbench request form with simulated responses. A rejected request leaves the form open with the entered values and a warning. A successful response closes it and displays the tracking code above the workspace. Cancelling leaves the workspace quiet.
 - Test the keyboard close button, a narrow viewport, both directions, both themes, a partial upload, and a background refresh. Run the Web checks and refresh the assistant source inventories when their tracked source fingerprints change.
+
+## Follow-up audit of 45 operations
+
+The numbers below refer to the first 45 entries in the December 24 audit. Each operation has a result in the common viewport. Local field errors and row details remain available for correction.
+
+| Audit entries | Operations | What to verify |
+| --- | --- | --- |
+| 1–2 | Customer with contacts, addresses, companions and documents | One final result. An incomplete save identifies the step to review in the existing record. |
+| 3–4 | Passenger insurance request and test issuance | Saving a request is distinct from a provider test. No production issuance claim. |
+| 5 | Archived contract visibility | The count comes from the response. |
+| 6–10 | Organization document and inline upload, purchase invoice, financial proof, incoming letter file | Staged files, completed uploads and pending verification have different wording. |
+| 11–12 | Tour image, hotel main image and gallery | Failed scans and partial image batches must not attach an incomplete gallery. The same form also labels visa and destination images. |
+| 13 | HR backup | Wait for file handoff. |
+| 14–18 | Niyayesh save, Ghestiroo save and workbook, site and Jahan Bastan connection tests, SEO job | A refresh failure after a write needs a warning. A queued job is informational. |
+| 19 | Hotel rate and occupancy workbook | One batch result. Check exclusions, unchanged rows and partial writes. |
+| 20–25 | Contract or draft, payment receipt, package banner, message attachment, organization sales document, passenger file | Verify the correct file action. Aborted or obsolete requests must remain quiet. |
+| 26–28 | Reservation spreadsheet, insurance CSV, occupancy template | Announce the file once it reaches the browser. |
+| 29–32 | Financial receipt, trial balance, advanced accounting output, journal import template | Preserve existing errors and report the named operation. |
+| 33–37 | Employee contract PDF, HR section PDF, pay document, payroll CSV, leave proof | No employee, account or file identifiers in the card. |
+| 38–41 | Incoming and outgoing letter files, Niyayesh and Ghestiroo workbooks | Distinguish an output ready for selection from an automatic browser download. |
+| 42 | Existing call recording download | Missing audio, denied access, cancellation and successful retrieval. The panel and controls stay unchanged. |
+| 43 | Two-factor enrollment confirmation in Documents | No codes, tokens or recovery data. |
+| 44–45 | HR personal filter, save and remove accounting filters | Local browser wording. A blocked or unreadable store must not be reported as a successful write. |
+
+### Rules for multi-step actions
+
+Apply `formFeedback` from `@/lib/form-feedback` to an individual request when the form owns the outcome. It is an in-memory symbol on the request options. It does not change request headers or data. It leaves concurrent actions and the bell alone. For example, a saved purchase request with failed assignment has one warning. A ticket number saved during PDF generation must not result in an early success. Partial insurance downloads keep the files already collected.
+
+Links with a native `download` attribute use `downloadRequested`. Their information card acknowledges the browser request without claiming successful storage. Selected mobile files ask the user to choose how to save or share them.
+
+### Verification scope
+
+- Run Web ESLint, TypeScript, Vitest, production build and the assistant inventory checks. The integration checks for request deferral cover parallel actions, unchanged API payloads and idempotency, plus stale results and cleanup.
+- A local QA run exercised 223 scenarios using extracted application handlers and simulated dependencies. The lab included failure, partial completion, invalid inputs, stale or cancelled work and retry behavior. It also checked the observer against 464 controller route templates and 17 outcomes per template. The 307 route matches are automatic feedback rules. Other operations include form-owned results and deliberately silent calls.
+- The production Web build ran on loopback with a synthetic actor, intercepted API requests and no external writes. It covered the shared notification path on 421 URL variants, including module screens, accounting pages, guides and alternative routes. The four response states were checked by sending intercepted requests through the page observer. Direct UI checks included the contract lookup and Marketing tabs. Isolated React checks exercised Workbench submission and cancellation, gallery uploads, insurance files, dismissal, pause and retry behavior.
+- These checks do not certify every role, provider or real record. The external services and production data were untouched. A dashboard test previously marked `it.skip` remains disabled. The Web suite also runs the dedicated Dashboard component tests.
