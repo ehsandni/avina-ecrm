@@ -102,3 +102,6 @@ Production API/Web/Worker now run develop `64d9a757de763f2d124efd3023f1941cfbc5e
 ## Workbench personal performance (PC-C, 2026-12-24)
 
 Reorganized the employee dashboard into attendance, leave, pay, sales by selected range and a distinct Persian-month comparison. The profile notice appears only after HR confirms a missing employee. The authenticated self endpoint and payroll permissions are unchanged. The UI accepts the optional PC-C HR fields for today's shift and monthly leave. An older API displays unavailable values until its HR update is present. No migration. Local verification covers desktop and narrow screens on an unlinked account, plus a linked profile in rendering tests.
+## HR-ATTENDANCE-SCHEDULE-1224 — schedule policy
+
+Owner-requested Tehran attendance reads are implemented: five-minute slots at 08:00–10:00 and 16:00–18:00, half-hour slots at 10:00–16:00, existing hourly slots otherwise. Thirty-nine checks pass against both the deployed and repository service variants, including transitions, retries, shutdown and non-overlap; scoped lint/typecheck/build pass. Production activation is coordinated with the concurrent unrelated server release. [Task and acceptance](tasks/HR-ATTENDANCE-SCHEDULE-1224.md).
