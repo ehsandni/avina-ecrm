@@ -1,3 +1,7 @@
+## Child seat rebates (PC-A)
+
+Flight purchase revisions accept an optional fixed childRebate per seat in the invoice currency, including grouped departures. Apply 20261224170000_ticket_child_rebate before deploying the API. Existing revisions default to zero. Sales profit deducts the refund for children assigned to each flight, or the legacy flight party count. Gross supplier invoices, payments, infant treatment and unsold capacity cost are unchanged. No automatic credit posting.
+
 ## Sales insurance guide cleanup (PC-A, 2026-12-20)
 
 Removed the insurance requirements disclosure from the Sales passenger documents dialog; downloads and the Reservations insurance guidance remain available.

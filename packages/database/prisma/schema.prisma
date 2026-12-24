@@ -4910,6 +4910,7 @@ model FinanceTicketPurchaseCostRevision {
   version                  Int
   adultUnitCost            Decimal                                @db.Decimal(24, 4)
   childUnitCost            Decimal                                @db.Decimal(24, 4)
+  childRebate              Decimal                                @default(0) @db.Decimal(24, 4)
   seatCount                Int?
   unitCost                 Decimal?                               @db.Decimal(24, 4)
   invoiceAmount            Decimal                                @db.Decimal(24, 4)

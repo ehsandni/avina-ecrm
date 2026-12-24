@@ -1,3 +1,4 @@
+import { readChildRebate } from './child-rebate';
 import { purchaseCostBook, companyTicketRequests } from './ticket-book-scope';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -55,6 +56,11 @@ export async function recordPurchaseGroup(
   )
     throw new BadRequestException('Invalid grouped purchase.');
   const total = new Prisma.Decimal(input.totalCost);
+  const childRebate = readChildRebate(
+    input.childRebate,
+    total,
+    input.seatCount,
+  );
   const unit = total.div(input.seatCount).toDecimalPlaces(4);
   if (total.lte(0) || unit.lte(0))
     throw new BadRequestException('Invalid grouped purchase amount.');
@@ -66,6 +72,9 @@ export async function recordPurchaseGroup(
       JSON.stringify({
         members,
         seatCount: input.seatCount,
+        ...(childRebate.isZero()
+          ? {}
+          : { childRebate: childRebate.toString() }),
         totalCost: total.toString(),
         currencyCode: input.currencyCode,
         purchaseRateToIrr: input.purchaseRateToIrr ?? null,
@@ -257,6 +266,7 @@ export async function recordPurchaseGroup(
             offerId: r.offerId,
             offerVersion: r.offerVersion,
             version: (previous[i]?.version ?? 0) + 1,
+            childRebate,
             adultUnitCost: unit,
             childUnitCost: new Prisma.Decimal(0),
             invoiceAmount: new Prisma.Decimal(allocations[i]!),

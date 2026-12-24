@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   Download,
 } from 'lucide-react';
+import { validTicketChildRebate } from '@nora/contracts';
 import type {
   FinanceTicketCostCommandV1,
   TicketPurchaseGroupCommandV1,
@@ -79,6 +80,7 @@ export function TicketPurchaseWorkspace({
     [stage, setStage] = useState('ALL');
   const [selected, setSelected] = useState<TicketPurchaseRow | null>(null),
     [seats, setSeats] = useState(''),
+    [childRebate, setChildRebate] = useState(''),
     [unit, setUnit] = useState(''),
     [pricingMode, setPricingMode] = useState<'TOTAL' | 'UNIT'>('TOTAL'),
     [currency, setCurrency] = useState('IRR'),
@@ -266,6 +268,9 @@ export function TicketPurchaseWorkspace({
         ? ticketPurchaseTotal('1', unit)
         : null
       : ticketPurchaseTotal(seats, unit);
+  const rebateInvalid =
+    !!total &&
+    !validTicketChildRebate(childRebate || '0', total, Number(seats));
   function open(item: TicketPurchaseRow) {
     item = ticketPurchaseEditRow(items, item);
     frozen.current = null;
@@ -273,6 +278,7 @@ export function TicketPurchaseWorkspace({
     setFxRates({});
     setSeats(String(item.cost?.seatCount ?? item.request.seatCount ?? ''));
     setPricingMode('TOTAL');
+    setChildRebate(item.cost?.childRebate ?? '');
     setUnit(item.cost?.invoiceAmount ?? '');
     setCurrency(item.cost?.currencyCode ?? 'IRR');
     setPriceError('');
@@ -284,6 +290,7 @@ export function TicketPurchaseWorkspace({
       !selected ||
       busy ||
       !total ||
+      rebateInvalid ||
       !currencies.some((c) => c.code === currency)
     )
       return;
@@ -299,6 +306,7 @@ export function TicketPurchaseWorkspace({
               expectedCostVersion: m.cost?.version ?? 0,
             })),
             seatCount: Number(seats),
+            childRebate: childRebate || '0',
             totalCost: total,
             currencyCode: currency,
             ...(fxRates[currency]
@@ -310,6 +318,7 @@ export function TicketPurchaseWorkspace({
             operationId: crypto.randomUUID(),
             expectedCostVersion: selected.members[0]?.cost?.version ?? 0,
             seatCount: Number(seats),
+            childRebate: childRebate || '0',
             ...(pricingMode === 'TOTAL'
               ? { totalCost: unit }
               : { unitCost: unit }),
@@ -921,6 +930,24 @@ export function TicketPurchaseWorkspace({
                   {total ? formatSalesMoney(total) : '—'} {currency}
                 </strong>
               </div>
+              <label className="space-y-2 sm:col-span-2">
+                <span>نرخ بازگشت کودک</span> <span dir="ltr">{currency}</span>
+                <MoneyInput
+                  value={childRebate}
+                  onValueChange={setChildRebate}
+                  placeholder="0"
+                />
+                {rebateInvalid ? (
+                  <span role="alert" className="block text-sm text-destructive">
+                    نرخ بازگشت کودک باید بین صفر و قیمت خرید یک صندلی باشد.
+                  </span>
+                ) : (
+                  <span className="block text-sm text-muted-foreground">
+                    برای هر کودک ۲ تا ۱۲ سال از هزینه پرواز در سود قرارداد کسر
+                    می‌شود. در صورت نبود بازگشت، صفر وارد کنید.
+                  </span>
+                )}
+              </label>
               <PurchaseFxRate
                 currencyCode={currency}
                 value={fxRates[currency] ?? ''}
@@ -944,6 +971,7 @@ export function TicketPurchaseWorkspace({
                 disabled={
                   busy ||
                   !total ||
+                  rebateInvalid ||
                   !selected?.request.supplierDisplaySnapshot ||
                   !currencies.some((c) => c.code === currency)
                 }

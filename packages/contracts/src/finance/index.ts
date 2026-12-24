@@ -520,6 +520,31 @@ export interface FinanceInboxItemV1 {
   } | null;
 }
 
+/** Fixed child refund in invoice currency. Compare before rounding the seat average. */
+export function validTicketChildRebate(
+  value: unknown,
+  total: string,
+  seats: number | null,
+) {
+  if (
+    typeof value !== 'string' ||
+    !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,4})?$/.test(value)
+  )
+    return false;
+  const units = (amount: string) => {
+    const [whole, fraction = ''] = amount.split('.');
+    return BigInt(whole + fraction.padEnd(4, '0'));
+  };
+  if (units(value) === 0n) return true;
+  return (
+    !!seats &&
+    Number.isSafeInteger(seats) &&
+    seats > 0 &&
+    /^\d+(?:\.\d{1,4})?$/.test(total) &&
+    units(value) * BigInt(seats) <= units(total)
+  );
+}
+
 /** Finance owns these confirmed purchase figures; a catalog estimate is never a cost. */
 export interface FinanceTicketCostCommandV1 {
   purchaseRateToIrr?: string;
@@ -528,6 +553,7 @@ export interface FinanceTicketCostCommandV1 {
   expectedCostVersion?: number;
   /** New ticket purchase flow: the server calculates the invoice from these values. */
   seatCount?: number;
+  childRebate?: string;
   unitCost?: string;
   /** Exact total for all purchased seats; mutually exclusive with unitCost. */
   totalCost?: string;
@@ -566,6 +592,7 @@ export interface FinancePaidTicketCostV1 {
   costRevisionId: string;
   adultUnitCost: string;
   childUnitCost: string;
+  childRebate?: string;
   seatCount?: number | null;
   unitCost?: string | null;
   invoiceAmount: string;

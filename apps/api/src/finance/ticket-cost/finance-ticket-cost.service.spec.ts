@@ -152,6 +152,7 @@ describe('FinanceTicketCostService', () => {
         requestId: data.requestId,
         version: data.version,
         adultUnitCost: data.adultUnitCost,
+        childRebate: data.childRebate,
         childUnitCost: data.childUnitCost,
         seatCount: data.seatCount,
         unitCost: data.unitCost,
@@ -189,6 +190,7 @@ describe('FinanceTicketCostService', () => {
       {
         version: 1,
         seatCount: 3,
+        childRebate: '10.5',
         unitCost: '125.50',
         currencyCode: 'EUR',
       },
@@ -196,6 +198,7 @@ describe('FinanceTicketCostService', () => {
     );
     expect(result).toMatchObject({
       seatCount: 3,
+      childRebate: '10.5',
       unitCost: '125.5',
       invoiceAmount: '376.5',
     });
@@ -274,6 +277,7 @@ it('reads latest recorded ticket costs independently of payment, within the exac
       currencyCode: 'IRR',
       adultUnitCost: '10.0001',
       childUnitCost: '5',
+      childRebate: '0',
       unitCost: null,
       seatCount: undefined,
       invoiceAmount: null,
