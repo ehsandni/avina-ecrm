@@ -1,3 +1,4 @@
+import { downloadRequested } from '@/components/ui/file-feedback';
 import { useEffect, useState } from 'react';
 import { getHrResource, type HrRecordDto } from '@nora/contracts';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
@@ -41,6 +42,9 @@ function Attachment({ id, photo = false }: { id: string; photo?: boolean }) {
             className="text-primary underline"
             href={url}
             download={photo ? 'photo' : 'resume.pdf'}
+            onClick={() =>
+              downloadRequested(photo ? 'دریافت تصویر متقاضی' : 'دریافت رزومه')
+            }
           >
             دانلود {title}
           </a>

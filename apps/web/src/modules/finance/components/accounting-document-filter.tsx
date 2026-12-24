@@ -1,4 +1,5 @@
 'use client';
+import { showActionResult } from '@/components/ui/toast';
 import { accountingDetailLevels } from '@nora/contracts';
 import {
   useState,
@@ -712,10 +713,10 @@ export function AccountingDocumentFilter({
   );
   const [error, setError] = useState('');
   const key = `rubi-document-filters:${book.book.id}${domain !== 'journal' ? ':' + domain : ''}`;
-  const read = () => {
+  const read = (strict = false) => {
     try {
       const records = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown;
-      if (!Array.isArray(records)) return [];
+      if (!Array.isArray(records)) throw new TypeError('Invalid filter list');
       return records
         .filter(
           (r) =>
@@ -725,7 +726,8 @@ export function AccountingDocumentFilter({
             validStoredFilter(r.filter, domain),
         )
         .slice(0, 30) as typeof saved;
-    } catch {
+    } catch (reason) {
+      if (strict) throw reason;
       return [];
     }
   };
@@ -774,14 +776,23 @@ export function AccountingDocumentFilter({
             onClick={() => {
               try {
                 const next = [
-                  ...read().filter((item) => item.name !== name.trim()),
+                  ...read(true).filter((item) => item.name !== name.trim()),
                   { name: name.trim(), filter: value },
                 ].slice(-30);
                 localStorage.setItem(key, JSON.stringify(next));
                 setSaved(next);
                 setError('');
+                showActionResult(
+                  'ذخیره فیلتر سند',
+                  'فیلتر این بخش در همین مرورگر ذخیره شد.',
+                );
               } catch {
                 setError('ذخیره فیلتر در این مرورگر انجام نشد.');
+                showActionResult(
+                  'ذخیره فیلتر سند',
+                  'ذخیره فیلتر در این مرورگر انجام نشد.',
+                  'error',
+                );
               }
             }}
           >
@@ -819,10 +830,31 @@ export function AccountingDocumentFilter({
             disabled={!name}
             onClick={() => {
               try {
-                const next = read().filter((item) => item.name !== name);
+                const current = read(true);
+                const next = current.filter(
+                  (item) => item.name !== name.trim(),
+                );
+                if (current.length === next.length) {
+                  showActionResult(
+                    'حذف فیلتر سند',
+                    'فیلتر موردنظر در این مرورگر پیدا نشد.',
+                    'warning',
+                  );
+                  return;
+                }
                 localStorage.setItem(key, JSON.stringify(next));
                 setSaved(next);
+                setError('');
+                showActionResult(
+                  'حذف فیلتر سند',
+                  'فیلتر از این مرورگر حذف شد.',
+                );
               } catch {
+                showActionResult(
+                  'حذف فیلتر سند',
+                  'حذف فیلتر ذخیره‌شده انجام نشد.',
+                  'error',
+                );
                 setError('حذف فیلتر ذخیره‌شده انجام نشد.');
               }
             }}

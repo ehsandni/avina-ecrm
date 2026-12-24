@@ -1,4 +1,5 @@
 'use client';
+import { withDownloadFeedback } from '@/components/ui/file-feedback';
 import { browserDisplayLanguage } from '@/i18n/language';
 import { translateUiText } from '@/i18n/translate';
 
@@ -79,10 +80,17 @@ export function buildReportPdf(images: readonly Uint8Array[]): Uint8Array {
   return join(parts);
 }
 
-export async function downloadSectionPdf(
+export function downloadSectionPdf(
   title: string,
   reports: readonly SectionReport[],
 ) {
+  return withDownloadFeedback(
+    savePdf(title, reports),
+    'دریافت گزارش منابع انسانی',
+  );
+}
+
+async function savePdf(title: string, reports: readonly SectionReport[]) {
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
   canvas.width = 1240;

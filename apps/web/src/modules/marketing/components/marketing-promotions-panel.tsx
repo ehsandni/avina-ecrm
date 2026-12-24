@@ -351,7 +351,7 @@ export function MarketingPromotionsPanel({
           statusLabels[row.status] ?? row.status,
         ]),
       });
-      downloadStarted();
+      downloadStarted('خروجی پیشنهادهای بازاریابی');
     } catch (caught) {
       onNotice(
         caught instanceof Error

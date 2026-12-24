@@ -62,10 +62,10 @@ export function AccountingAttachments({
       link.href = url;
       link.download = name;
       link.click();
-      downloadStarted();
+      downloadStarted('دریافت پیوست حسابداری');
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (e) {
-      downloadFailed();
+      downloadFailed('دریافت پیوست حسابداری', e);
       setError(e instanceof Error ? e.message : 'دریافت فایل ناموفق بود.');
     }
   }

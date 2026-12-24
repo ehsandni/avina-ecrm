@@ -356,16 +356,20 @@ export function PreviewTable({
             {rows.length && exportable ? (
               <Button
                 onClick={() => {
-                  downloadRowsAsExcel({
-                    filename: title,
-                    sheetName: title,
-                    columns,
-                    rows: filtered.map((row) => [
-                      editedTitles[row.id] ?? row.cells[0] ?? '',
-                      ...row.cells.slice(1),
-                    ]),
-                  });
-                  onNotice(`خروجی اکسل «${title}» دانلود شد.`);
+                  try {
+                    downloadRowsAsExcel({
+                      filename: title,
+                      sheetName: title,
+                      columns,
+                      rows: filtered.map((row) => [
+                        editedTitles[row.id] ?? row.cells[0] ?? '',
+                        ...row.cells.slice(1),
+                      ]),
+                    });
+                    onNotice('دانلود فایل در مرورگر آغاز شد.');
+                  } catch {
+                    onNotice('فایل دریافت نشد. دوباره تلاش کنید.', 'error');
+                  }
                 }}
                 size="sm"
                 variant="outline"

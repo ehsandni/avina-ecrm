@@ -1,4 +1,5 @@
 'use client';
+import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { Plus, Trash2, ArrowRight, Settings2, Download } from 'lucide-react';
 import {
@@ -299,26 +300,28 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
     );
   function exportCsv() {
     if (!draft || !sheet) return;
-    const safe = (s: string) =>
-      `"${s.replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`;
-    const text =
-      '\ufeff' +
-      [
-        ['ردیف', ...PAYROLL_COLUMNS.map(([, v]) => v)].map(safe).join(','),
-        ...calculated.map((row, i) =>
-          [String(i + 1), ...PAYROLL_COLUMNS.map(([k]) => row[k])]
-            .map(safe)
-            .join(','),
+    downloadLocalFile('خروجی کاربرگ حقوق', () => {
+      const safe = (s: string) =>
+        `"${s.replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`;
+      const text =
+        '\ufeff' +
+        [
+          ['ردیف', ...PAYROLL_COLUMNS.map(([, v]) => v)].map(safe).join(','),
+          ...calculated.map((row, i) =>
+            [String(i + 1), ...PAYROLL_COLUMNS.map(([k]) => row[k])]
+              .map(safe)
+              .join(','),
+          ),
+        ].join('\r\n');
+      const url = URL.createObjectURL(
+          new Blob([text], { type: 'text/csv;charset=utf-8' }),
         ),
-      ].join('\r\n');
-    const url = URL.createObjectURL(
-        new Blob([text], { type: 'text/csv;charset=utf-8' }),
-      ),
-      a = document.createElement('a');
-    a.href = url;
-    a.download = `payroll-${sheet.period}.csv`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        a = document.createElement('a');
+      a.href = url;
+      a.download = `payroll-${sheet.period}.csv`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
   }
   async function transition(approve: boolean) {
     if (!sheet || busy || dirty || saving) return;

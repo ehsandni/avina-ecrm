@@ -1,4 +1,5 @@
 'use client';
+import { downloadRequested } from '@/components/ui/file-feedback';
 import { useAccessActor } from '@/modules/iam/access-context';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -1159,6 +1160,7 @@ export function AccountingDocumentList({
         <a
           href={exportFile.url}
           download={exportFile.name}
+          onClick={() => downloadRequested('دریافت خروجی اسناد')}
           className="text-sm underline"
         >
           دریافت {exportFile.name}

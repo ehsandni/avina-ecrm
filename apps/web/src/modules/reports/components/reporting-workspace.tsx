@@ -2269,17 +2269,17 @@ export function ReportingWorkspace({
       });
       setExportState('ready');
       setExportFeedback('فایل آماده شد و دانلود آن آغاز شد.');
-      downloadStarted();
+      downloadStarted('خروجی اکسل گزارش');
     } catch (error) {
       if (error instanceof ReportExportPending) {
         showToast({
-          key: 'دریافت فایل',
+          key: 'خروجی اکسل گزارش',
           tone: 'info',
           title: 'گزارش در حال آماده‌سازی است',
           description: 'درخواست خروجی در صف پردازش قرار گرفت.',
         });
       } else {
-        downloadFailed();
+        downloadFailed('خروجی اکسل گزارش', error);
       }
       setExportState(error instanceof ReportExportPending ? 'queued' : 'error');
       setExportFeedback(

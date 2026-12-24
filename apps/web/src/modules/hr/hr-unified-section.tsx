@@ -1,4 +1,5 @@
 'use client';
+import { showActionResult } from '@/components/ui/toast';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { HrAttendanceActivationForm } from './hr-attendance-activation-form';
 import { ApplicantDetails } from './applicant-details';
@@ -734,17 +735,30 @@ function AccessibleHrSection({
             <>
               <HrButton
                 onClick={() => {
-                  window.localStorage.setItem(
-                    `nora.hr.filters.${source.section}.${source.tab}`,
-                    JSON.stringify({
-                      status,
-                      branchId,
-                      from: range.from,
-                      to: range.to,
-                      expiry,
-                    }),
-                  );
-                  setNotice('فیلتر این بخش ذخیره شد.');
+                  try {
+                    window.localStorage.setItem(
+                      `nora.hr.filters.${source.section}.${source.tab}`,
+                      JSON.stringify({
+                        status,
+                        branchId,
+                        from: range.from,
+                        to: range.to,
+                        expiry,
+                      }),
+                    );
+                    setNotice('فیلتر این بخش ذخیره شد.');
+                    showActionResult(
+                      'ذخیره فیلتر منابع انسانی',
+                      'فیلتر این بخش در همین مرورگر ذخیره شد.',
+                    );
+                  } catch {
+                    setNotice('ذخیره فیلتر در این مرورگر انجام نشد.');
+                    showActionResult(
+                      'ذخیره فیلتر منابع انسانی',
+                      'ذخیره فیلتر در این مرورگر انجام نشد.',
+                      'error',
+                    );
+                  }
                 }}
               >
                 ذخیره فیلتر

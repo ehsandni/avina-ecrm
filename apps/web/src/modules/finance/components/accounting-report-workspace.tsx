@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAccessActor } from '@/modules/iam/access-context';
@@ -158,8 +159,10 @@ export function AccountingReportWorkspace({
       a.href = url;
       a.download = 'accounting-trial-balance.xlsx';
       a.click();
+      downloadStarted('خروجی تراز آزمایشی');
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
+      downloadFailed('خروجی تراز آزمایشی', e);
       setExportError(
         e instanceof Error ? e.message : 'دریافت خروجی ناموفق بود.',
       );

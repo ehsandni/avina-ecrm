@@ -1,4 +1,6 @@
 'use client';
+import { showActionResult } from '@/components/ui/toast';
+import { downloadFailed } from '@/components/ui/file-feedback';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
@@ -360,7 +362,9 @@ export function PackageBannerWorkspace({
         height: template.height,
         filename: 'package-' + packageId + '-v' + validation.value.priceVersion,
       });
-    } catch {
+      showActionResult('دریافت بنر پکیج', 'فایل بنر برای دریافت آماده شد.');
+    } catch (reason) {
+      downloadFailed('دریافت بنر پکیج', reason);
       setExportError('دانلود بنر انجام نشد؛ دوباره تلاش کنید.');
     } finally {
       setExporting(false);

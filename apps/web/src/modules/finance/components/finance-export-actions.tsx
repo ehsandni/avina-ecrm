@@ -103,7 +103,10 @@ export function FinanceExportActions({
     setBusy(true);
     setError('');
     try {
-      await withDownloadFeedback(downloadFinanceExport(query, format));
+      await withDownloadFeedback(
+        downloadFinanceExport(query, format),
+        'خروجی گزارش مالی',
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'خروجی دریافت نشد.');
     } finally {
