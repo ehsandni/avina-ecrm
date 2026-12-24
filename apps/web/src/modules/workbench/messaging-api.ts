@@ -130,6 +130,12 @@ export const messagingApi = {
       `/conversations/${encodeURIComponent(conversationId)}/messages?${query.toString()}`,
     );
   },
+  read(conversationId: string, messageIds: string[]) {
+    return request<{ unreadCount: number }>(
+      `/conversations/${encodeURIComponent(conversationId)}/read`,
+      { ...json({ messageIds }), method: 'PUT' },
+    );
+  },
   send(conversationId: string, input: SendMessagingMessageInputV1) {
     return request<MessagingMessageResponseV1>(
       `/conversations/${encodeURIComponent(conversationId)}/messages`,

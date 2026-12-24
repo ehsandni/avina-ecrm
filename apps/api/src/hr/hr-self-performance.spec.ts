@@ -39,6 +39,32 @@ function fixture() {
   };
 }
 describe('HR self performance public projection', () => {
+  it('uses the assigned hours and the Tehran calendar override, including days off', async () => {
+    const f = fixture();
+    const values = [
+      'A',
+      '07:30',
+      '16:15',
+      '',
+      '',
+      '',
+      '',
+      '2020-01-01',
+      '2099-12-31',
+    ];
+    const data: Record<string, unknown> = {};
+    f.client.hrRecord.findMany.mockImplementation(async (q) =>
+      q.where.tab === 'shift' ? [{ values, data }] : [],
+    );
+    const first = await f.service.get(actor);
+    expect(first.todayShift).toBe('07:30 – 16:15');
+    data.templateSchedule = {
+      [first.todayAttendance!.date]: { values: ['10:00', '18:30'] },
+    };
+    expect((await f.service.get(actor)).todayShift).toBe('10:00 – 18:30');
+    data.templateSchedule = {};
+    expect((await f.service.get(actor)).todayShift).toBeNull();
+  });
   it('allows all staff to read only their own device attendance without granting broader HR access', async () => {
     const f = fixture();
     const result = await f.service.get({ ...actor, permissions: [] }, 30, true);
@@ -50,7 +76,7 @@ describe('HR self performance public projection', () => {
     expect(f.client.hrRecord.count).not.toHaveBeenCalled();
     for (const [query] of f.client.hrRecord.findMany.mock.calls) {
       if (query.where.tab)
-        expect(['attendance', 'checkins']).toContain(query.where.tab);
+        expect(['attendance', 'checkins', 'shift']).toContain(query.where.tab);
       else
         expect(query.where.OR).toContainEqual({
           section: 'time',
@@ -267,7 +293,7 @@ describe('HR self performance public projection', () => {
     });
     expect(JSON.stringify(result)).not.toContain('private');
     expect(f.hr.leaveBalances).toHaveBeenCalledWith(
-      { employeeId: 'employee' },
+      { employeeId: 'employee', asOf: expect.any(String) },
       actor,
     );
   });
@@ -275,7 +301,12 @@ describe('HR self performance public projection', () => {
     const f = fixture();
     const result = await f.service.get({ ...actor, permissions: ['hr.read'] });
     expect(result.payslipVisible).toBe(false);
-    expect(f.client.hrRecord.findMany).toHaveBeenCalledTimes(4);
+    expect(f.client.hrRecord.findMany).toHaveBeenCalledTimes(5);
+    expect(
+      f.client.hrRecord.findMany.mock.calls.some(
+        ([query]) => query.where.section === 'payroll',
+      ),
+    ).toBe(false);
   });
   it('queries job actions only by the signed-in actor and current branches', async () => {
     const f = fixture();

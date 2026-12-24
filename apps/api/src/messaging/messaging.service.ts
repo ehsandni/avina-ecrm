@@ -4,6 +4,7 @@ import {
   type MessagingMessageReactionV1,
 } from '@nora/contracts';
 import {
+  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -183,13 +184,31 @@ export class MessagingService {
       requestedLimit + 1,
       search,
     );
-    if (!search) await this.repository.markRead(conversationId, actor.userId);
+
     const hasMore = rows.length > requestedLimit;
     const page = rows.slice(0, requestedLimit);
     return {
       data: await this.mapMessages([...page].reverse()),
       meta: { nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null },
     };
+  }
+
+  async read(id: string, body: unknown, actor: AuthenticatedActor) {
+    const conversationId = validate.uuid(id, 'گفت‌وگو');
+    await this.assertConversation(conversationId, actor);
+    const ids = (body as { messageIds?: unknown } | null)?.messageIds;
+    if (!Array.isArray(ids) || !ids.length || ids.length > 50)
+      throw new BadRequestException('شناسه پیام‌ها معتبر نیست.');
+    await this.repository.markRead(
+      conversationId,
+      actor.userId,
+      ids.map((value) => validate.uuid(value, 'پیام')),
+    );
+    const counts = await this.repository.unreadCounts(
+      [{ conversationId, lastReadAt: null }],
+      actor.userId,
+    );
+    return { unreadCount: counts.get(conversationId) ?? 0 };
   }
 
   async send(id: string, body: unknown, actor: AuthenticatedActor) {

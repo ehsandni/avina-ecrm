@@ -26,6 +26,7 @@ import {
   assertMonthlyLeaveQuota,
   leaveUsage,
   leaveMonth,
+  monthlyLeaveSummary,
   hourlyLeaveCount,
   assertHourlyLeaveCount,
   MONTHLY_HOURLY_LEAVE_LIMIT,
@@ -5541,6 +5542,11 @@ export class HrService {
     return {
       employeeId: employee.id,
       year,
+      monthlySummary: monthlyLeaveSummary(
+        leaves,
+        asOf.toISOString().slice(0, 10),
+        policy?.hourlyLimitMinutes ?? 240,
+      ),
       monthlyDailyRemaining: policy
         ? Math.max(0, policy.daily - dailyUsed)
         : null,

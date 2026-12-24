@@ -120,6 +120,13 @@ export interface WorkbenchHrPerformanceV1 {
     deficitMinutes?: number | null;
   };
   approvedLeaveCount?: number;
+  monthlyLeave?: {
+    usedDays: number;
+    remainingDays: number;
+    remainingSlots: number;
+    slotMinutes: number;
+  };
+  todayShift?: string | null;
   todayAttendance?: {
     date: string;
     firstIn: string | null;

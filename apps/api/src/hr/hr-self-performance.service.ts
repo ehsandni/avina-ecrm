@@ -4,6 +4,8 @@ import { resolveDeviceDirections } from './hr-device-attendance.domain';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import {
   getHrResource,
+  hrShiftMatchesDate,
+  type HrWorkflowData,
   type AuthenticatedActor,
   type WorkbenchHrPerformanceV1,
   type WorkbenchHrPerformanceRecordV1,
@@ -186,6 +188,49 @@ export class HrSelfPerformanceService {
         ? values.reduce((sum, value) => sum + value, 0)
         : null;
     };
+    const todayRow =
+      canReadHr || allowOwnAttendance
+        ? (
+            await this.database.client.hrRecord.findMany({
+              where: {
+                ...scope,
+                section: 'time',
+                tab: 'shift',
+                status: 'فعال',
+                AND: [
+                  { values: { path: ['7'], lte: today } },
+                  { values: { path: ['8'], gte: today } },
+                ],
+              },
+              orderBy: [
+                { effectiveAt: 'desc' },
+                { createdAt: 'desc' },
+                { id: 'asc' },
+              ],
+              select: { values: true, data: true },
+            })
+          ).find((row) => {
+            const schedule = (row.data as HrWorkflowData | null)
+              ?.templateSchedule;
+            return (
+              hrShiftMatchesDate(row.values as string[], today) &&
+              (!schedule || schedule[today])
+            );
+          })
+        : undefined;
+    const schedule = (todayRow?.data as HrWorkflowData | null)
+      ?.templateSchedule;
+    const [start, end] = schedule
+      ? (schedule[today]?.values ?? [])
+      : ((todayRow?.values as string[] | undefined)?.slice(1, 3) ?? []);
+    const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    const todayShift =
+      start &&
+      end &&
+      validTime.test(digits(start)) &&
+      validTime.test(digits(end))
+        ? `${digits(start)} – ${digits(end)}`
+        : null;
     const [leaves, shifts, payslips, balances, approvedLeaveCount, punches] =
       await Promise.all([
         canReadHr
@@ -240,8 +285,15 @@ export class HrSelfPerformanceService {
             })
           : Promise.resolve([]),
         canReadHr
-          ? this.hr.leaveBalances({ employeeId: employee.id }, actor)
-          : Promise.resolve({ items: [], year: null }),
+          ? this.hr.leaveBalances(
+              { employeeId: employee.id, asOf: today },
+              actor,
+            )
+          : Promise.resolve({
+              items: [],
+              year: null,
+              monthlySummary: undefined,
+            }),
         canReadHr
           ? this.database.client.hrRecord.count({
               where: {
@@ -315,6 +367,8 @@ export class HrSelfPerformanceService {
         overtimeMinutes: total('overtimeMinutes'),
         deficitMinutes: total('deficitMinutes'),
       },
+      ...(balances.monthlySummary && { monthlyLeave: balances.monthlySummary }),
+      todayShift,
       approvedLeaveCount,
       attendanceHistory: history.map(([date, row]) => {
         const data = (row.data ?? {}) as Record<string, unknown>;

@@ -69,6 +69,8 @@ export class MessagingRepository {
           AND c."branchId" = ANY(${branchIds}::uuid[])
           AND m."senderUserId" <> member."userId"
           AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
+        AND NOT EXISTS (SELECT 1 FROM messaging_read_receipts r
+          WHERE r."conversationId" = m."conversationId" AND r."userId" = member."userId" AND r."messageId" = m.id)
       )
       SELECT count(*)::int AS total,
         ARRAY(SELECT id::text FROM unread ORDER BY id LIMIT 10) AS "firstIds",
@@ -314,11 +316,19 @@ export class MessagingRepository {
     });
   }
 
-  markRead(conversationId: string, userId: string) {
-    return this.database.client.messagingMember.update({
-      where: { conversationId_userId: { conversationId, userId } },
-      data: { lastReadAt: new Date() },
-    });
+  async markRead(conversationId: string, userId: string, ids: string[]) {
+    await this.database.client.$executeRaw`
+      INSERT INTO messaging_read_receipts ("conversationId", "userId", "messageId")
+      SELECT m."conversationId", member."userId", m.id
+      FROM messaging_messages m
+      JOIN messaging_members member ON member."conversationId" = m."conversationId"
+      WHERE member."userId" = ${userId}::uuid AND m."conversationId" = ${conversationId}::uuid
+        AND m.id = ANY(${ids}::uuid[]) AND m."senderUserId" <> member."userId"
+        AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
+        AND NOT EXISTS (SELECT 1 FROM messaging_read_receipts r
+          WHERE r."conversationId" = m."conversationId" AND r."userId" = member."userId" AND r."messageId" = m.id)
+      ON CONFLICT DO NOTHING
+    `;
   }
 
   async unreadCounts(
@@ -326,29 +336,21 @@ export class MessagingRepository {
     userId: string,
   ): Promise<Map<string, number>> {
     if (!memberships.length) return new Map();
-    const counts = await this.database.client.messagingMessage.groupBy({
-      by: ['conversationId'],
-      where: {
-        senderUserId: { not: userId },
-        conversation: { members: { some: { userId } } },
-        OR: memberships.map(({ conversationId, lastReadAt }) => ({
-          conversationId,
-          ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
-        })),
-      },
-      _count: { _all: true },
-    });
-    return new Map(counts.map((row) => [row.conversationId, row._count._all]));
-  }
-
-  unreadCount(conversationId: string, userId: string, lastReadAt: Date | null) {
-    return this.database.client.messagingMessage.count({
-      where: {
-        conversationId,
-        senderUserId: { not: userId },
-        ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
-      },
-    });
+    const ids = memberships.map((item) => item.conversationId);
+    const rows = await this.database.client.$queryRaw<
+      { id: string; total: number }[]
+    >`
+      SELECT m."conversationId" AS id, count(*)::int AS total
+      FROM messaging_messages m
+      JOIN messaging_members member ON member."conversationId" = m."conversationId"
+      WHERE member."userId" = ${userId}::uuid AND m."conversationId" = ANY(${ids}::uuid[])
+        AND m."senderUserId" <> member."userId"
+        AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
+        AND NOT EXISTS (SELECT 1 FROM messaging_read_receipts r
+          WHERE r."conversationId" = m."conversationId" AND r."userId" = member."userId" AND r."messageId" = m.id)
+      GROUP BY m."conversationId"
+    `;
+    return new Map(rows.map((row) => [row.id, row.total]));
   }
 
   async createMessage(input: {

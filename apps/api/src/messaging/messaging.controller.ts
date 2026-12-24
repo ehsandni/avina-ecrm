@@ -131,6 +131,15 @@ export class MessagingController {
     return this.service.messages(id, query, request.actor);
   }
 
+  @Put('conversations/:id/read')
+  read(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.service.read(id, body, request.actor);
+  }
+
   @Post('conversations/:id/messages')
   send(
     @Param('id') id: string,
