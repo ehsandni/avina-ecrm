@@ -1,3 +1,4 @@
+import { formFeedback } from '@/lib/form-feedback';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actionFeedback, type ActionResult } from './action-feedback';
 import { createTrackedFetch } from './change-notifications';
@@ -65,6 +66,8 @@ describe('transient ERP outcomes', () => {
       'درخواست مجدد خروجی',
     ],
     ['DELETE', 'documents/id', 'حذف سند'],
+    ['PATCH', 'master-data/hotel-rate-periods/id', 'ویرایش دوره نرخ هتل'],
+    ['POST', 'reservations/requests/id/documents', 'ثبت مدارک رزرو'],
     ['DELETE', 'master-data/hotels/id', 'حذف اطلاعات پایه'],
     ['PATCH', 'master-data/hotels/id/status', 'تغییر وضعیت اطلاعات پایه'],
     ['POST', 'integrations/v1/sites/id/connection', 'ذخیره تنظیمات اتصال'],
@@ -113,6 +116,9 @@ describe('transient ERP outcomes', () => {
     'master-data/hotels',
     'master-data/manifest-templates',
     'master-data/hotel-images',
+    'reservations/requests/id/ticket-documents',
+    'reservations/requests/id/insurance/prepare',
+    'sales/contracts/id/insurance/prepare',
     'iam/auth/refresh',
     'iam/auth/login',
     'iam/auth/logout',
@@ -235,6 +241,34 @@ describe('action feedback and notification history share the existing fetch obse
     expect(toast).not.toHaveBeenCalled();
     await tracked(new URL(base + '/customers'), { method: 'post' });
     expect(toast).toHaveBeenCalledTimes(1);
+  });
+
+  it('defers only the marked step, even with simultaneous writes on the same path', async () => {
+    let finish!: (value: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    const fetcher = vi
+      .fn()
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(Response.json({ ok: true }))
+      .mockRejectedValueOnce(new Error('offline'));
+    const { tracked, bell, toast } = observe(fetcher);
+    const path = base + '/reservations/hotel-rates/packs';
+    const batch = tracked(path, { method: 'POST', ...formFeedback });
+    await tracked(path, { method: 'POST' });
+    finish(Response.json({ ok: true }));
+    await batch;
+    await expect(
+      tracked(path, { method: 'PATCH', ...formFeedback }),
+    ).rejects.toThrow('offline');
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: 'به‌روزرسانی نرخ هتل',
+        tone: 'success',
+      }),
+    );
+    expect(bell).toHaveBeenCalledTimes(2);
   });
 
   it('supports a relative API base and query strings', async () => {

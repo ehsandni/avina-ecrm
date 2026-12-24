@@ -1,3 +1,4 @@
+import { hasFormFeedback } from '@/lib/form-feedback';
 import type { ActionResult } from './action-feedback';
 
 export const CHANGE_NOTIFICATIONS_STORAGE_KEY = 'nora.change-notifications.v1';
@@ -199,6 +200,7 @@ export function createTrackedFetch(
   function reportAction(args: Parameters<typeof fetch>, status: number) {
     if (!onAction) return;
     try {
+      if (hasFormFeedback(args[1])) return;
       const { method, requestUrl } = requestDetails(...args);
       const verb = method.toUpperCase();
       if (!mutationMethods.has(verb)) return;

@@ -28,6 +28,15 @@ export function showToast(message: ToastMessage) {
   }
 }
 
+/** Keep a stable key for retrying the same action. Pass only UI copy, never server text. */
+export function showActionResult(
+  title: string,
+  description: string,
+  tone: ToastTone = 'success',
+) {
+  showToast({ key: title, title, description, tone });
+}
+
 export function failureToast(title: string, status: number): ToastMessage {
   const key = title;
   if (status === 401)

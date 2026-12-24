@@ -1,4 +1,4 @@
-import { showToast } from './toast';
+import { showActionFailure, showToast } from './toast';
 
 export async function copyLink(link: string) {
   try {
@@ -30,20 +30,38 @@ export function documentUploaded() {
   });
 }
 
-export function downloadStarted() {
+/** Native links have no completion callback. Only acknowledge the request. */
+export function downloadRequested(action: string) {
   showToast({
-    key: 'دریافت فایل',
+    key: action,
+    tone: 'info',
+    title: action,
+    description: 'درخواست دریافت فایل به مرورگر فرستاده شد.',
+  });
+}
+
+export function downloadStarted(action?: string) {
+  showToast({
+    key: action ?? 'دریافت فایل',
     tone: 'success',
-    title: 'فایل آماده شد',
+    title: action ?? 'فایل آماده شد',
     description: 'دانلود فایل در مرورگر آغاز شد.',
   });
 }
 
-export function downloadFailed() {
+export function downloadFailed(action?: string, reason?: unknown) {
+  if (reason instanceof Error && reason.name === 'AbortError') return;
+  if (
+    reason &&
+    typeof reason === 'object' &&
+    'status' in reason &&
+    (reason.status === 401 || reason.status === 403 || reason.status === 404)
+  )
+    return showActionFailure(action ?? 'دریافت فایل', reason);
   showToast({
-    key: 'دریافت فایل',
+    key: action ?? 'دریافت فایل',
     tone: 'error',
-    title: 'دریافت فایل ناموفق بود',
+    title: action ?? 'دریافت فایل ناموفق بود',
     description: 'فایل دریافت نشد. دوباره تلاش کنید.',
   });
 }
@@ -51,15 +69,30 @@ export function downloadFailed() {
 /** Call only for a complete download, after file validation and handoff to the browser. */
 export async function withDownloadFeedback<T>(
   download: Promise<T>,
+  action?: string,
 ): Promise<T> {
   try {
     const result = await download;
-    downloadStarted();
+    downloadStarted(action);
     return result;
   } catch (reason) {
-    if (!(reason instanceof Error && reason.name === 'AbortError'))
-      downloadFailed();
+    downloadFailed(action, reason);
     throw reason;
+  }
+}
+
+/** Synchronous, local generation such as blank spreadsheet templates. */
+export function downloadLocalFile(
+  action: string,
+  save: () => void,
+  failure: 'handled' | 'rethrow' = 'handled',
+) {
+  try {
+    save();
+    downloadStarted(action);
+  } catch (reason) {
+    downloadFailed(action, reason);
+    if (failure === 'rethrow') throw reason;
   }
 }
 

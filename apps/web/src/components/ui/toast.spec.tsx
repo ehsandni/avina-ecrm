@@ -12,6 +12,10 @@ import {
 } from './toast';
 import {
   copyLink,
+  downloadStarted,
+  downloadRequested,
+  downloadFailed,
+  downloadLocalFile,
   reportWorkbookImport,
   withDownloadFeedback,
 } from './file-feedback';
@@ -25,6 +29,22 @@ const sample: VisibleToast = {
 
 describe('ERP action toasts', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('only acknowledges a browser-managed link, without claiming the file is saved', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToToasts(listener);
+    try {
+      downloadRequested('دریافت مفاد قرارداد');
+      expect(listener).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          tone: 'info',
+          title: 'دریافت مفاد قرارداد',
+        }),
+      );
+    } finally {
+      unsubscribe();
+    }
+  });
 
   it('renders no stale content on the server', () => {
     expect(renderToStaticMarkup(<ToastViewport />)).toBe('');
@@ -152,6 +172,44 @@ describe('ERP action toasts', () => {
     } finally {
       unsubscribe();
     }
+  });
+
+  it('reports the local handoff only after it succeeds and handles restricted or cancelled files', () => {
+    const events: string[] = [];
+    const release = subscribeToToasts((message) =>
+      events.push(message.tone + ' ' + message.title),
+    );
+    try {
+      downloadLocalFile('sample', () => {
+        events.push('handoff');
+      });
+      downloadLocalFile('report', () => {
+        throw Error('private');
+      });
+      const failure = new Error('test handoff failed');
+      expect(() =>
+        downloadLocalFile(
+          'preserve',
+          () => {
+            throw failure;
+          },
+          'rethrow',
+        ),
+      ).toThrow(failure);
+      downloadFailed('cancel', new DOMException('private', 'AbortError'));
+      downloadFailed('audio', { status: 403, message: 'private' });
+      downloadStarted('contract');
+    } finally {
+      release();
+    }
+    expect(events).toEqual([
+      'handoff',
+      'success sample',
+      'error report',
+      'error preserve',
+      'error audio',
+      'success contract',
+    ]);
   });
 
   it('summarizes each import once and warns for partial or uncertain results', () => {

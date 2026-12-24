@@ -222,10 +222,7 @@ const commands: readonly (readonly [RegExp, string])[] = [
     'ثبت اطلاعات حرکت تور',
   ],
   [/^reservations\/requests\/[^/]+\/passengers\//, 'ویرایش مشخصات مسافر'],
-  [
-    /^reservations\/requests\/[^/]+\/(?:ticket-documents|documents)$/,
-    'ثبت مدارک رزرو',
-  ],
+  [/^reservations\/requests\/[^/]+\/documents$/, 'ثبت مدارک رزرو'],
   [
     /^reservations\/requests\/[^/]+\/supplier-email$/,
     'ارسال ایمیل تأمین‌کننده',
@@ -409,6 +406,11 @@ function actionTitle(method: string, path: string) {
       /^master-data\/(?!manifest-templates\/)[^/]+\/[^/]+$/.test(path)
     )
       return 'حذف اطلاعات پایه';
+    if (
+      method === 'PATCH' &&
+      /^master-data\/hotel-rate-periods\/[^/]+$/.test(path)
+    )
+      return 'ویرایش دوره نرخ هتل';
     if (method === 'PATCH' && /^master-data\/currency-rates\/[^/]+$/.test(path))
       return 'ویرایش نرخ ارز';
     if (method === 'DELETE' && /^documents\/[^/]+$/.test(path))
