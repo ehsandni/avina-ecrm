@@ -1,3 +1,7 @@
+## ERP-ACTION-TOASTS-SYNC-1224 / PC-C — ACTIVE
+
+Reserve the Web catalogue, workflow inventory, and verification notes on `codex/pc-c-erp-action-toasts-1224` for the base update after the completed Workbench PR #2300. Preserve its personal performance, attendance, and read receipt changes. No change to protected branches, migrations or deployed systems.
+
 ## ERP-ACTION-TOASTS-AUDIT-1224 / PC-C — DONE
 
 Completed the 45 Web cases on `codex/pc-c-erp-action-toasts-1224` for PR #2299. The follow-up also covers related ticket and insurance files, purchase assignment, exports and browser links. The existing recording action uses transient results and keeps the [approved control](docs/tasks/CALL-CENTER-UI-PRESERVATION.md). Released client handlers, shared feedback and observer, English entries, tests, status and workflow inventory. No migration, API, access, dependency or server change. [Scope and verification](docs/tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-45-operations).
