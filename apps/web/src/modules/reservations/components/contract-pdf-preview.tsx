@@ -1,4 +1,5 @@
 'use client';
+import { downloadFailed } from '@/components/ui/file-feedback';
 import { saveOutputFiles } from '@/lib/mobile-output';
 import { ContractPreviewFrame } from '@/components/travel/contract-preview-frame';
 
@@ -86,6 +87,7 @@ function ContractPrintLoader({
         },
       ]);
     } catch (reason) {
+      downloadFailed();
       setError(reason instanceof Error ? reason.message : 'دانلود انجام نشد.');
     } finally {
       setDownloading(false);

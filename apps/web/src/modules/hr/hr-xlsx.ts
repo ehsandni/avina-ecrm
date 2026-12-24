@@ -1,3 +1,4 @@
+import { downloadStarted } from '@/components/ui/file-feedback';
 import { browserDisplayLanguage } from '@/i18n/language';
 import { translateUiText } from '@/i18n/translate';
 const encoder = new TextEncoder();
@@ -149,6 +150,7 @@ export function downloadHrXlsx(
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
+  downloadStarted();
   URL.revokeObjectURL(url);
 }
 

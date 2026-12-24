@@ -1,3 +1,4 @@
+import { downloadStarted } from '@/components/ui/file-feedback';
 import {
   buildSearchablePdf,
   type PdfPage,
@@ -84,6 +85,7 @@ function download(bytes: Uint8Array, name: string, type: string) {
   anchor.download = name;
   document.body.appendChild(anchor);
   anchor.click();
+  downloadStarted();
   anchor.remove();
   return { url, name };
 }

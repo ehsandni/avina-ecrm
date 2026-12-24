@@ -1,4 +1,5 @@
 'use client';
+import { withDownloadFeedback } from '@/components/ui/file-feedback';
 
 import {
   ArrowLeft,
@@ -206,7 +207,9 @@ export function AffairsReportPanel({
           onClick={() => {
             setPdfBusy(true);
             setPdfError('');
-            void downloadAffairsReportPdf(report, dateRangeLabel)
+            void withDownloadFeedback(
+              downloadAffairsReportPdf(report, dateRangeLabel),
+            )
               .catch((error: unknown) =>
                 setPdfError(
                   error instanceof Error

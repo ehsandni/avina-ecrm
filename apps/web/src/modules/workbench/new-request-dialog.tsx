@@ -5,6 +5,8 @@ import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
 import { leaveSubmissionError } from '@nora/contracts';
 import { leaveSubmissionHint } from './leave-deadline';
 import { MoneyInput } from '@/components/ui/money-input';
+import { showActionFailure, showToast } from '@/components/ui/toast';
+import { useUiTranslation } from '@/i18n/locale-context';
 import { LeaveFields, type LeaveUser } from '@/modules/hr/leave-fields';
 import { DatePicker } from '@/components/ui/date-picker';
 
@@ -121,7 +123,16 @@ function NewRequestForm({
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const t = useUiTranslation();
+  function warn(description: string) {
+    setError(description);
+    showToast({
+      key: 'ثبت درخواست',
+      tone: 'warning',
+      title: 'درخواست کامل نیست',
+      description,
+    });
+  }
   const submitting = useRef(false);
   const key = useRef<string | null>(null);
   useEffect(() => {
@@ -204,7 +215,7 @@ function NewRequestForm({
               correction &&
               Object.values(correction).some((value) => !value)
             ) {
-              setError('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
+              warn('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
               return;
             }
             if (!branchId || submitting.current) return;
@@ -212,13 +223,12 @@ function NewRequestForm({
               .find((item) => item.id === unit)
               ?.users.find((item) => item.id === recipient);
             if (!member) {
-              setError('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
+              warn('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
               return;
             }
             submitting.current = true;
             setPending(true);
             setError('');
-            setSuccess('');
             key.current ??= crypto.randomUUID();
             void customerAffairsApi
               .createWorkbenchRequest(
@@ -257,18 +267,23 @@ ${body.trim()}`
                 setTitle('');
                 setBody('');
                 key.current = null;
-                setSuccess(
-                  `درخواست برای ${member.displayName} ارسال شد. کد پیگیری: ${response.data.trackingNumber}`,
-                );
+                showToast({
+                  key: 'ثبت درخواست',
+                  tone: 'success',
+                  title: 'درخواست شما با موفقیت ثبت شد',
+                  description: `${t('کد پیگیری')}: ${response.data.trackingNumber}`,
+                  durationMs: 10_000,
+                });
                 onCreated?.({ id: response.data.id, title: title.trim() });
               })
-              .catch((reason) =>
+              .catch((reason) => {
+                showActionFailure('ثبت درخواست', reason);
                 setError(
                   reason instanceof Error
                     ? reason.message
                     : 'ثبت درخواست انجام نشد.',
-                ),
-              )
+                );
+              })
               .finally(() => {
                 submitting.current = false;
                 setPending(false);
@@ -561,11 +576,6 @@ ${body.trim()}`
           {error ? (
             <div className="sm:col-span-2">
               <Alert tone="error" title={error} />
-            </div>
-          ) : null}
-          {success ? (
-            <div className="sm:col-span-2">
-              <Alert title={success} />
             </div>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 sm:col-span-2">

@@ -1,6 +1,13 @@
 'use client';
 
 import Link from '@/i18n/link';
+import {
+  copyLink,
+  documentUploaded,
+  downloadFailed,
+  downloadStarted,
+} from '@/components/ui/file-feedback';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 import { useRouter } from 'next/navigation';
 import {
   Archive,
@@ -554,12 +561,11 @@ export function DocumentsWorkspace() {
 
   async function copyInternalLink(document: DocumentListItemV1) {
     const link = internalShareLink(document.id);
-    try {
-      await navigator.clipboard.writeText(link);
+    if (await copyLink(link)) {
       setCopiedDocumentId(document.id);
       setNotice(`لینک داخلی «${document.title}» کپی شد.`);
       window.setTimeout(() => setCopiedDocumentId(''), 2500);
-    } catch {
+    } else {
       setNotice('کپی خودکار ممکن نبود؛ لینک را از جزئیات سند انتخاب کنید.');
     }
   }
@@ -576,6 +582,7 @@ export function DocumentsWorkspace() {
       if (personalView === 'favorites') await load();
     } catch (caught) {
       setFavoriteIds(favoriteIds);
+      showActionFailure('تغییر نشان سند', caught);
       setNotice(
         caught instanceof Error ? caught.message : 'ذخیره ستاره انجام نشد.',
       );
@@ -688,10 +695,17 @@ export function DocumentsWorkspace() {
       setEditingDocument(response.data);
       if (detail?.id === response.data.id) setDetail(response.data);
       setEditOpen(false);
+      showToast({
+        key: 'ویرایش سند',
+        tone: 'success',
+        title: 'ویرایش سند',
+        description: 'تغییرات ذخیره شد.',
+      });
       setNotice(`تغییرات «${response.data.title}» ذخیره شد.`);
       await load();
       return true;
     } catch (caught) {
+      showActionFailure('ویرایش سند', caught);
       setEditError(
         caught instanceof Error ? caught.message : 'ویرایش سند ناموفق بود.',
       );
@@ -766,6 +780,12 @@ export function DocumentsWorkspace() {
   }
 
   async function submitBulk(action: DocumentBulkActionV1, reason: string) {
+    const title = {
+      ARCHIVE: 'بایگانی اسناد',
+      RESTORE: 'بازیابی اسناد',
+      MARK_COMPLETE: 'تکمیل اسناد',
+      MARK_INCOMPLETE: 'علامت‌گذاری اسناد ناقص',
+    }[action];
     setBulkSubmitting(true);
     setBulkError('');
     try {
@@ -783,11 +803,22 @@ export function DocumentsWorkspace() {
           : undefined,
       );
       setBulkOpen(false);
+      showToast({
+        key: title,
+        tone:
+          response.data.updatedCount === selected.size ? 'success' : 'warning',
+        title,
+        description:
+          response.data.updatedCount === selected.size
+            ? 'تغییرات روی همه موارد انتخاب‌شده اعمال شد.'
+            : 'تغییرات کامل اعمال نشد. نتیجه را در فهرست بررسی کنید.',
+      });
       setNotice(
         `عملیات روی ${response.data.updatedCount.toLocaleString('fa-IR')} سند انجام شد.`,
       );
       await load();
     } catch (caught) {
+      showActionFailure(title, caught);
       setBulkError(
         caught instanceof Error ? caught.message : 'عملیات گروهی ناموفق بود.',
       );
@@ -832,12 +863,14 @@ export function DocumentsWorkspace() {
     setUploadError('');
     try {
       const response = await documentsApi.upload(form);
+      documentUploaded();
       setUploadOpen(false);
       setNotice(`سند ${response.data.archiveCode} ثبت شد.`);
       await load();
       await openDetail(response.data.id);
       return true;
     } catch (caught) {
+      showActionFailure('بارگذاری سند', caught);
       setUploadError(
         caught instanceof Error ? caught.message : 'بارگذاری ناموفق بود.',
       );
@@ -886,6 +919,7 @@ export function DocumentsWorkspace() {
       anchor.href = url;
       anchor.download = document.currentVersion.safeDownloadName;
       anchor.click();
+      downloadStarted();
       URL.revokeObjectURL(url);
     } catch (caught) {
       if (
@@ -893,6 +927,8 @@ export function DocumentsWorkspace() {
         caught.code === 'DOCUMENT_CONFIDENTIAL_CODE_REQUIRED'
       ) {
         promptForConfidentialCode(document.id);
+      } else {
+        downloadFailed();
       }
       setNotice(caught instanceof Error ? caught.message : 'دانلود مجاز نیست.');
       throw caught;

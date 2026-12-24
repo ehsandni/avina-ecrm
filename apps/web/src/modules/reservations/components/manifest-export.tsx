@@ -1,4 +1,6 @@
 'use client';
+import { showToast } from '@/components/ui/toast';
+import { downloadFailed } from '@/components/ui/file-feedback';
 
 import { useEffect, useRef, useState } from 'react';
 import { presentMobileOutput } from '@/lib/mobile-output';
@@ -356,6 +358,15 @@ export function ManifestExport({
         anchor.click();
         anchor.remove();
       }
+      showToast({
+        key: 'دریافت فایل',
+        title: 'خروجی منیفست آماده شد',
+        tone: warnings !== '0' ? 'warning' : 'success',
+        description:
+          warnings !== '0'
+            ? 'برخی ستون‌ها خالی هستند. جزئیات را در فایل بررسی کنید.'
+            : 'فایل برای دریافت آماده است.',
+      });
       setResult(
         contracts +
           ' قرارداد و ' +
@@ -371,6 +382,7 @@ export function ManifestExport({
             : ''),
       );
     } catch (reason) {
+      downloadFailed();
       setError(
         reason instanceof Error ? reason.message : 'MANIFEST آماده نشد.',
       );

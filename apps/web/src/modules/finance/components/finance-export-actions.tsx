@@ -1,4 +1,5 @@
 'use client';
+import { withDownloadFeedback } from '@/components/ui/file-feedback';
 import { useState } from 'react';
 import type { FinanceExportQueryV1 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
@@ -102,7 +103,7 @@ export function FinanceExportActions({
     setBusy(true);
     setError('');
     try {
-      await downloadFinanceExport(query, format);
+      await withDownloadFeedback(downloadFinanceExport(query, format));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'خروجی دریافت نشد.');
     } finally {

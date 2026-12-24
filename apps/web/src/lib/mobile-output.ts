@@ -1,4 +1,5 @@
 import '../../public/package-generator/mobile-output.js';
+import { downloadStarted } from '@/components/ui/file-feedback';
 
 export type OutputFile = { name: string; blob: Blob };
 
@@ -31,4 +32,5 @@ export function saveOutputFiles(files: readonly OutputFile[]) {
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     }
   }
+  downloadStarted();
 }

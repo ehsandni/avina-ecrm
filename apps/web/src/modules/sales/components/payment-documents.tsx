@@ -1,5 +1,6 @@
 'use client';
 import { RECEIPT_FILE_ACCEPT } from '@nora/contracts';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 import { useEffect, useRef, useState } from 'react';
 import type {
   DocumentListItemV1,
@@ -120,6 +121,12 @@ export function PaymentDocuments({
       );
       setFile(null);
       setInputKey((key) => key + 1);
+      showToast({
+        key: 'ثبت مدرک پرداخت',
+        tone: 'success',
+        title: 'مدرک پرداخت ذخیره شد',
+        description: 'تأیید پرداخت را از بخش مالی پیگیری کنید.',
+      });
       setNotice(
         'مدرک ذخیره شد؛ ' +
           paymentDocumentScanLabel(result.data.currentVersion.scanStatus) +
@@ -129,6 +136,7 @@ export function PaymentDocuments({
       await refresh();
     } catch (reason) {
       setError(message(reason));
+      if (submitted) showActionFailure('ثبت مدرک پرداخت', reason);
       // No automatic retry of an upload whose server outcome might be unknown.
       if (
         submitted &&
