@@ -14,6 +14,10 @@ export function nextRadanSyncAt(now: Date): Date {
   const elapsedMs = now.getUTCSeconds() * 1000 + now.getUTCMilliseconds();
   const waitMs =
     (intervalMinutes - (minute % intervalMinutes)) * 60_000 - elapsedMs;
+  const nightlyWaitMs =
+    hour === 23 && minute < 50
+      ? (50 - minute) * 60_000 - elapsedMs
+      : Number.POSITIVE_INFINITY;
 
-  return new Date(timestamp + waitMs);
+  return new Date(timestamp + Math.min(waitMs, nightlyWaitMs));
 }
