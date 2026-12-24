@@ -150,7 +150,37 @@ export function assertMonthlyLeaveQuota(
       throw new ConflictException('سهمیه ماهانه این نوع مرخصی کافی نیست.');
 }
 
+export const MONTHLY_DAILY_LEAVE_LIMIT = 2;
 export const MONTHLY_HOURLY_LEAVE_LIMIT = 4;
+
+export function monthlyLeaveSummary(
+  leaves: WorkbenchLeaveInputV1[],
+  today: string,
+  limitMinutes = 240,
+) {
+  const month = leaveMonth(today);
+  const days = new Set<string>();
+  for (const leave of leaves) {
+    if (leave.mode !== 'روزانه') continue;
+    for (
+      let at = Date.parse(leave.from);
+      at <= Date.parse(leave.to);
+      at += 86400000
+    ) {
+      const date = new Date(at).toISOString().slice(0, 10);
+      if (leaveMonth(date) === month) days.add(date);
+    }
+  }
+  return {
+    usedDays: [...days].filter((date) => date <= today).length,
+    remainingDays: Math.max(0, MONTHLY_DAILY_LEAVE_LIMIT - days.size),
+    remainingSlots: Math.max(
+      0,
+      MONTHLY_HOURLY_LEAVE_LIMIT - hourlyLeaveCount(month, leaves),
+    ),
+    slotMinutes: limitMinutes,
+  };
+}
 
 export function hourlyLeaveCount(
   month: string,
@@ -179,7 +209,7 @@ export function assertLeaveRequestQuota(
     for (const [month, days] of leaveUsage(p))
       if (totals.has(month)) totals.set(month, totals.get(month)! + days);
   }
-  if ([...totals.values()].some((days) => days > 2))
+  if ([...totals.values()].some((days) => days > MONTHLY_DAILY_LEAVE_LIMIT))
     throw new ConflictException(
       'در هر ماه شمسی حداکثر ۲ روز مرخصی روزانه مجاز است.',
     );

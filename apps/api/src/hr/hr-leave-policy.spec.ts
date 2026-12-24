@@ -7,6 +7,7 @@ import {
   assertMonthlyLeaveQuota,
   leavePolicyValues,
   leaveUsage,
+  monthlyLeaveSummary,
   parseMonthlyLeavePolicy,
 } from './hr-leave-policy';
 const policy = parseMonthlyLeavePolicy([
@@ -25,6 +26,29 @@ const leave = {
   reason: 'آزمایش مرخصی',
 };
 describe('monthly leave policy', () => {
+  it('counts only elapsed days in the current Persian month and reserves future leave', () => {
+    const summary = monthlyLeaveSummary(
+      [
+        { ...leave, from: '2026-03-20', to: '2026-03-21' },
+        { ...leave, from: '2026-03-25', to: '2026-03-25' },
+        {
+          ...leave,
+          mode: 'ساعتی',
+          from: '2026-03-22',
+          to: '2026-03-22',
+          startTime: '09:00',
+          endTime: '10:00',
+        },
+      ],
+      '2026-03-23',
+    );
+    expect(summary).toEqual({
+      usedDays: 1,
+      remainingDays: 0,
+      remainingSlots: 3,
+      slotMinutes: 240,
+    });
+  });
   it('requires all quotas and registration deadlines and accepts Persian digits', () => {
     expect(
       parseMonthlyLeavePolicy([

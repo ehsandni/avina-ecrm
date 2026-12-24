@@ -1,15 +1,12 @@
 'use client';
 import type { WorkbenchRequestItemV1 } from '@nora/contracts';
 import {
-  Bell,
   CalendarDays,
   ChevronLeft,
   ClipboardList,
   Inbox,
-  MessageSquare,
   Plus,
   Clock3,
-  type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Skeleton } from '@/components/ui';
@@ -24,41 +21,15 @@ import { calendarDays, calendarToday, tehranDay } from './calendar-model';
 import { requestPersonLabel } from './request-people';
 import { RequestStatus } from './request-progress';
 import { type WorkbenchHome, type WorkbenchTab } from './model';
+import { OverviewPerformance } from './overview-performance';
 import ui from './workbench.module.css';
 
 type TodayProps = {
   home: WorkbenchHome;
   onSelect: (id: WorkbenchTab) => void;
-  onOpenNotifications: () => void;
   onNewRequest: () => void;
   onOpenCalendar: (date: Date) => void;
 };
-
-function OverviewItem({
-  icon: Icon,
-  label,
-  count,
-  onClick,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  count: number | null;
-  onClick: () => void;
-  tone: string;
-}) {
-  const locale = useDisplayLanguage();
-  return (
-    <button type="button" onClick={onClick} data-tone={tone}>
-      <span className={ui.symbol}>
-        <Icon aria-hidden="true" />
-      </span>
-      <span>{label}</span>
-      <strong>{count === null ? '—' : count.toLocaleString(locale)}</strong>
-      <ChevronLeft aria-hidden="true" className={ui.arrow} />
-    </button>
-  );
-}
 
 function InboxPreview({
   revision,
@@ -309,43 +280,12 @@ function Agenda({
 export function WorkbenchToday({
   home,
   onSelect,
-  onOpenNotifications,
   onNewRequest,
   onOpenCalendar,
 }: TodayProps) {
-  const { conversations, notifications } = home;
   return (
     <div className={ui.today}>
-      <div className={ui.overview}>
-        <OverviewItem
-          icon={Bell}
-          tone="amber"
-          label="اعلان‌های خوانده‌نشده"
-          count={
-            notifications.status === 'ready'
-              ? notifications.data.meta.unreadCount +
-                (home.hrNotifications?.status === 'ready'
-                  ? home.hrNotifications.data.filter((n) => !n.readAt).length
-                  : 0)
-              : null
-          }
-          onClick={onOpenNotifications}
-        />
-        <OverviewItem
-          icon={MessageSquare}
-          tone="blue"
-          label="پیام‌های خوانده‌نشده"
-          count={
-            conversations.status === 'ready'
-              ? conversations.data.data.reduce(
-                  (sum, c) => sum + c.unreadCount,
-                  0,
-                )
-              : null
-          }
-          onClick={() => onSelect('messages')}
-        />
-      </div>
+      <OverviewPerformance revision={home} />
       <div className={ui.columns}>
         <div className={ui.stack}>
           <InboxPreview

@@ -1,0 +1,199 @@
+import type {
+  WorkbenchPerformanceResponseV1,
+  WorkbenchHrPerformanceRecordV1,
+} from '@nora/contracts';
+
+export function previewPerformance(response: WorkbenchPerformanceResponseV1) {
+  if (
+    process.env.NODE_ENV !== 'development' ||
+    location.hostname !== 'localhost' ||
+    new URLSearchParams(location.search).get('previewPerformance') !== '1' ||
+    response.hr.status !== 'ready' ||
+    response.hr.data.employee?.personnelCode !== 'DEMO-WB-1224'
+  )
+    return response;
+  const hr = response.hr.data;
+  const date = (i: number) =>
+    new Date(Date.parse(response.generatedAt) + 12600000 - i * 86400000)
+      .toISOString()
+      .slice(0, 10);
+  const month = (i: number) =>
+    new Date(date(i) + 'T12:00Z').toLocaleDateString('fa-IR', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'Asia/Tehran',
+    });
+  const elapsedDay = Number(
+    new Intl.DateTimeFormat('en-US-u-ca-persian', {
+      day: 'numeric',
+      timeZone: 'Asia/Tehran',
+    }).format(new Date(response.generatedAt)),
+  );
+  const record = (
+    id: string,
+    data: Record<string, string>,
+  ): WorkbenchHrPerformanceRecordV1 => ({
+    id,
+    status: 'تأیید شده',
+    updatedAt: response.generatedAt,
+    fields: Object.entries(data).map(([label, value]) => ({ label, value })),
+  });
+  const factor =
+    response.period.days === 30 ? 1 : response.period.days === 90 ? 3 : 12;
+  const attendanceHistory = Array.from(
+    { length: response.period.days },
+    (_, i) => i,
+  )
+    .filter((i) => new Date(date(i)).getUTCDay() !== 5 || i === 0)
+    .map((i) => {
+      const short = new Date(date(i)).getUTCDay() === 4;
+      const lateMinutes = i % 3 === 0 ? 8 : 0;
+      const overtimeMinutes = i % 3 === 1 ? 30 : 0;
+      const deficitMinutes = i % 3 === 2 ? 10 : 0;
+      return {
+        date: date(i),
+        firstIn: lateMinutes ? '09:08' : '09:00',
+        lastOut: short
+          ? deficitMinutes
+            ? '13:50'
+            : overtimeMinutes
+              ? '14:30'
+              : '14:00'
+          : deficitMinutes
+            ? '16:50'
+            : overtimeMinutes
+              ? '17:30'
+              : '17:00',
+        registrationType:
+          i % 4 === 2 ? ('manual' as const) : ('device' as const),
+        lateMinutes,
+        overtimeMinutes,
+        deficitMinutes,
+        dailyPenaltyToman: lateMinutes ? '40000' : '0',
+      };
+    });
+  const sum = (key: 'lateMinutes' | 'overtimeMinutes' | 'deficitMinutes') =>
+    attendanceHistory
+      .filter((row) => row.date >= date(elapsedDay - 1))
+      .reduce((s, row) => s + row[key], 0);
+  const amounts = (count: number) => [
+    { currencyCode: 'IRR', amount: String(count * 185000000) },
+    { currencyCode: 'USD', amount: String(count * 320) },
+  ];
+  const previousDays = Number(
+    new Intl.DateTimeFormat('en-US-u-ca-persian', {
+      day: 'numeric',
+      timeZone: 'Asia/Tehran',
+    }).format(new Date(date(elapsedDay) + 'T12:00Z')),
+  );
+  function period(length: number, previous: boolean) {
+    const counts = Array.from(
+      { length },
+      (_, i) => (previous ? [1, 2, 1, 1, 3] : [2, 1, 3, 2, 1])[i % 5]!,
+    );
+    const contracts = counts.reduce((s, n) => s + n, 0);
+    return {
+      contracts,
+      people: contracts * 2,
+      amounts: amounts(contracts),
+      throughElapsedDay: amounts(
+        counts.slice(0, elapsedDay).reduce((s, n) => s + n, 0),
+      ),
+      daily: counts.map((n, i) => ({ day: i + 1, amounts: amounts(n) })),
+    };
+  }
+  const current = period(elapsedDay, false),
+    previous = period(previousDays, true);
+  const total =
+    current.contracts +
+    previous.daily
+      .slice(-Math.max(0, 30 - elapsedDay))
+      .slice(0, Math.max(0, 30 - elapsedDay))
+      .reduce((s, d) => s + Number(d.amounts[0]!.amount) / 185000000, 0) +
+    (factor - 1) * 48;
+  const routes = ['تهران به استانبول', 'تهران به دبی', 'تهران به کیش'].map(
+    (label, i) => {
+      const contracts = Math.floor((current.contracts + i) / 3),
+        previousContracts = Math.floor((previous.contracts + i) / 3);
+      return {
+        label,
+        originId: 'demo',
+        destinationId: String(i),
+        contracts,
+        previousContracts,
+        people: contracts * 2,
+        previousPeople: previousContracts * 2,
+        amounts: amounts(contracts),
+        previousAmounts: amounts(previousContracts),
+      };
+    },
+  );
+  const sample: WorkbenchPerformanceResponseV1 = {
+    ...response,
+    hr: {
+      status: 'ready',
+      data: {
+        ...hr,
+        attendanceHistory,
+        todayAttendance: attendanceHistory[0]!,
+        todayShift:
+          new Date(date(0)).getUTCDay() === 4
+            ? '09:00 – 14:00'
+            : '09:00 – 17:00',
+        monthlyAttendance: {
+          period: month(0),
+          lateMinutes: sum('lateMinutes'),
+          overtimeMinutes: sum('overtimeMinutes'),
+          deficitMinutes: sum('deficitMinutes'),
+        },
+        approvedLeaveCount: 2 * factor,
+        monthlyLeave: {
+          usedDays: 1,
+          remainingDays: 1,
+          remainingSlots: 3,
+          slotMinutes: 240,
+        },
+        leaveYear: Number(date(0).slice(0, 4)),
+        leaveBalances: [
+          { type: 'استحقاقی', granted: '24', used: '9', balance: '15' },
+        ],
+        shifts: [
+          record('shift', {
+            'عنوان شیفت': 'شیفت اداری',
+            'شنبه تا چهارشنبه': '09:00 – 17:00',
+            پنجشنبه: '09:00 – 14:00',
+          }),
+        ],
+        latestPayslip: hr.payslipVisible
+          ? record('pay', {
+              دوره: month(elapsedDay),
+              'خالص پرداختی': '۴۵٬۸۰۰٬۰۰۰',
+              ارز: 'تومان',
+            })
+          : null,
+      },
+    },
+    sales:
+      response.sales.status === 'ready'
+        ? {
+            status: 'ready',
+            data: {
+              contracts: total + 3 * factor,
+              confirmedContracts: total,
+              customers: total - 5 * factor,
+              amounts: amounts(total),
+              partial: false,
+              monthly: {
+                currentLabel: month(0),
+                previousLabel: month(elapsedDay),
+                elapsedDay,
+                current,
+                previous,
+                routes,
+              },
+            },
+          }
+        : response.sales,
+  };
+  return sample;
+}

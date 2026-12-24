@@ -128,11 +128,13 @@ export function MessageComposer({
   currentUserId,
   initialConversationId,
   initialUnit = 'finance',
+  onUnreadChange,
   initialSidebarMode = 'conversations',
 }: {
   currentUserId: string;
   initialConversationId?: string | null;
   initialUnit?: string;
+  onUnreadChange?: (count: number) => void;
   initialSidebarMode?: SidebarMode;
 }) {
   const [text, setText] = useState('');
@@ -153,6 +155,14 @@ export function MessageComposer({
   const [conversations, setConversations] = useState<MessagingConversationV1[]>(
     [],
   );
+  useEffect(() => {
+    if (conversations) {
+      onUnreadChange?.(
+        conversations.reduce((sum, item) => sum + item.unreadCount, 0),
+      );
+    }
+  }, [conversations, onUnreadChange]);
+
   const [activeId, setSelectedId] = useState<string | null>(null);
   const [mobileList, setMobileList] = useState(true);
   const setActiveId = useCallback((value: string | null) => {
@@ -418,6 +428,79 @@ export function MessageComposer({
       viewport.scrollTop = viewport.scrollHeight;
   }, [messages, searchResults, searching]);
 
+  const unread = active?.unreadCount ?? 0;
+  useEffect(() => {
+    const viewport = messageViewport.current;
+    if (!activeId || !viewport || searching || !unread) return;
+    let disposed = false;
+    const pending = new Set<string>();
+    let timer: number | undefined;
+    const flush = async () => {
+      timer = undefined;
+      if (disposed || !pending.size) return;
+      const ids = [...pending];
+      pending.clear();
+      try {
+        const result = await messagingApi.read(activeId, ids);
+        if (!disposed)
+          setConversations((items) =>
+            items.map((item) =>
+              item.id === activeId
+                ? { ...item, unreadCount: result.unreadCount }
+                : item,
+            ),
+          );
+      } catch {
+        // The next polling cycle observes visible messages again.
+      }
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = entry.target.getAttribute('data-incoming-id');
+          if (
+            !id ||
+            !entry.isIntersecting ||
+            document.hidden ||
+            !document.hasFocus()
+          )
+            continue;
+          const { height, width } = entry.intersectionRect;
+          if (
+            height <
+              Math.min(entry.boundingClientRect.height, viewport.clientHeight) *
+                0.5 ||
+            !width
+          )
+            continue;
+          pending.add(id);
+          observer.unobserve(entry.target);
+        }
+        if (pending.size && timer === undefined)
+          timer = window.setTimeout(flush, 100);
+      },
+      { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+    );
+    const observe = () => {
+      observer.disconnect();
+      if (document.hidden || !document.hasFocus()) return;
+      viewport
+        .querySelectorAll('[data-incoming-id]')
+        .forEach((node) => observer.observe(node));
+    };
+    observe();
+    window.addEventListener('focus', observe);
+    document.addEventListener('visibilitychange', observe);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('focus', observe);
+      document.removeEventListener('visibilitychange', observe);
+      window.clearTimeout(timer);
+      void flush();
+      disposed = true;
+    };
+  }, [activeId, messages, searching, unread, mobileList]);
+
   useEffect(() => {
     if (!activeId || !messageSearch.trim()) return;
     let cancelled = false;
@@ -489,7 +572,6 @@ export function MessageComposer({
           (item) => item.id === initialConversationIdRef.current,
         );
         if (linked) setActiveId(linked.id);
-        else setSelectedId(conversationResponse.data[0]?.id ?? null);
         if (linked) {
           openedFromLink.current = linked.id;
           setSidebarMode('conversations');
@@ -526,29 +608,28 @@ export function MessageComposer({
   useEffect(() => {
     if (!activeId) return;
     let cancelled = false;
-    messagingApi
-      .messages(activeId)
-      .then((response) => {
-        if (!cancelled) {
-          setMessages(response.data);
-          setConversations((current) =>
-            current.map((conversation) =>
-              conversation.id === activeId
-                ? { ...conversation, unreadCount: 0 }
-                : conversation,
-            ),
-          );
-        }
-      })
-      .catch((reason: unknown) => {
-        if (!cancelled)
-          setError(
-            reason instanceof Error
-              ? reason.message
-              : 'دریافت پیام‌ها انجام نشد.',
-          );
-      });
+    const loadVisible = () => {
+      if (document.hidden) return;
+      messagingApi
+        .messages(activeId)
+        .then((response) => {
+          if (!cancelled) {
+            setMessages(response.data);
+          }
+        })
+        .catch((reason: unknown) => {
+          if (!cancelled)
+            setError(
+              reason instanceof Error
+                ? reason.message
+                : 'دریافت پیام‌ها انجام نشد.',
+            );
+        });
+    };
+    loadVisible();
+    document.addEventListener('visibilitychange', loadVisible);
     return () => {
+      document.removeEventListener('visibilitychange', loadVisible);
       cancelled = true;
     };
   }, [activeId]);
@@ -561,11 +642,13 @@ export function MessageComposer({
         const epoch = conversationEpoch.current;
         const conversationResponse = await messagingApi.conversations();
         if (epoch !== conversationEpoch.current) return;
-        if (!cancelled) setConversations(conversationResponse.data);
+        if (cancelled) return;
         if (activeId && !searching) {
           const messageResponse = await messagingApi.messages(activeId);
-          if (!cancelled) setMessages(messageResponse.data);
+          if (cancelled) return;
+          setMessages(messageResponse.data);
         }
+        setConversations(conversationResponse.data);
       } catch {
         // The initial loads report errors; a transient polling failure retries.
       }
@@ -1287,6 +1370,7 @@ export function MessageComposer({
                         }}
                       >
                         <article
+                          data-incoming-id={mine ? undefined : message.id}
                           id={`chat-message-${message.id}`}
                           tabIndex={0}
                           onContextMenu={(event) => {
