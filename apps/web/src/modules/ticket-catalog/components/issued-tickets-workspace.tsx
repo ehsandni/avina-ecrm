@@ -100,7 +100,10 @@ export function IssuedTicketsWorkspace({
     setExportError('');
     setExporting(true);
     try {
-      await withDownloadFeedback(downloadIssuedTicketReport(applied, format));
+      await withDownloadFeedback(
+        downloadIssuedTicketReport(applied, format),
+        'خروجی بلیط‌های صادرشده',
+      );
     } catch (reason) {
       setExportError(
         reason instanceof Error ? reason.message : 'خروجی انجام نشد.',

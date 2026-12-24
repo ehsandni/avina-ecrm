@@ -1,5 +1,6 @@
 'use client';
 
+import { downloadRequested } from '@/components/ui/file-feedback';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Eye, PackageOpen, RefreshCw } from 'lucide-react';
 import type {
@@ -313,6 +314,7 @@ export function WorkbenchDailyPackages() {
               <a
                 href={preview.url}
                 download={`${preview.item.title.replace(/[\\/:*?"<>|]/g, '-')}.${preview.image ? 'png' : 'pdf'}`}
+                onClick={() => downloadRequested('دریافت پکیج روزانه')}
                 className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-primary-foreground"
               >
                 <Download className="size-4" aria-hidden="true" />

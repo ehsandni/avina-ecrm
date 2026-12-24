@@ -1,6 +1,9 @@
 'use client';
 import { showToast } from '@/components/ui/toast';
-import { downloadFailed } from '@/components/ui/file-feedback';
+import {
+  downloadFailed,
+  downloadRequested,
+} from '@/components/ui/file-feedback';
 
 import { useEffect, useRef, useState } from 'react';
 import { presentMobileOutput } from '@/lib/mobile-output';
@@ -359,7 +362,7 @@ export function ManifestExport({
         anchor.remove();
       }
       showToast({
-        key: 'دریافت فایل',
+        key: 'دریافت فایل منیفست',
         title: 'خروجی منیفست آماده شد',
         tone: warnings !== '0' ? 'warning' : 'success',
         description:
@@ -382,7 +385,7 @@ export function ManifestExport({
             : ''),
       );
     } catch (reason) {
-      downloadFailed();
+      downloadFailed('دریافت فایل منیفست', reason);
       setError(
         reason instanceof Error ? reason.message : 'MANIFEST آماده نشد.',
       );
@@ -617,6 +620,9 @@ export function ManifestExport({
                               className="block text-primary underline"
                               href={downloadLink.url}
                               download={downloadLink.fileName}
+                              onClick={() =>
+                                downloadRequested('دریافت فایل منیفست')
+                              }
                             >
                               دریافت فایل منیفست
                             </a>

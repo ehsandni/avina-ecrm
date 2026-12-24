@@ -1,4 +1,3 @@
-import { downloadStarted } from '@/components/ui/file-feedback';
 /** Keep the download target alive until the browser has consumed its blob URL. */
 export function downloadOrganizationFile(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
@@ -9,7 +8,6 @@ export function downloadOrganizationFile(filename: string, blob: Blob) {
   document.body.appendChild(anchor);
   try {
     anchor.click();
-    downloadStarted();
   } finally {
     window.setTimeout(() => {
       anchor.remove();

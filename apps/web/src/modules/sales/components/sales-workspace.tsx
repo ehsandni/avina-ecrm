@@ -461,9 +461,9 @@ export function SalesWorkspace({
       link.remove();
       globalThis.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setExportNotice('فایل Excel نتایج فیلترشده برای دانلود آماده شد.');
-      downloadStarted();
+      downloadStarted('خروجی اکسل قراردادها');
     } catch (cause) {
-      downloadFailed();
+      downloadFailed('خروجی اکسل قراردادها', cause);
       setExportError(
         cause instanceof Error
           ? cause.message

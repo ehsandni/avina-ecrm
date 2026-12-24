@@ -919,7 +919,7 @@ export function DocumentsWorkspace() {
       anchor.href = url;
       anchor.download = document.currentVersion.safeDownloadName;
       anchor.click();
-      downloadStarted();
+      downloadStarted('دریافت سند');
       URL.revokeObjectURL(url);
     } catch (caught) {
       if (
@@ -928,7 +928,7 @@ export function DocumentsWorkspace() {
       ) {
         promptForConfidentialCode(document.id);
       } else {
-        downloadFailed();
+        downloadFailed('دریافت سند', caught);
       }
       setNotice(caught instanceof Error ? caught.message : 'دانلود مجاز نیست.');
       throw caught;

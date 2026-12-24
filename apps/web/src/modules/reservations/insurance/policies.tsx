@@ -1,4 +1,6 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
+import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { useEffect, useState } from 'react';
 import {
   Download,
@@ -251,7 +253,7 @@ export function InsurancePolicies({
     link.href = url;
     link.download = 'insurance-policies-page.csv';
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const statusCount = (status: string) =>
     result?.totals
@@ -264,7 +266,7 @@ export function InsurancePolicies({
         <div className={styles.actions}>
           <Button
             variant="outline"
-            onClick={exportPage}
+            onClick={() => downloadLocalFile('خروجی بیمه‌نامه‌ها', exportPage)}
             disabled={loading || !result?.data.length}
           >
             <Download size={16} />
@@ -886,6 +888,11 @@ export function InsuranceDraft({
   async function save() {
     if (busy) return;
     if (!durationValid) {
+      showActionResult(
+        'درخواست بیمه مسافر',
+        'مدت بیمه را از فهرست مجاز بیمه‌گر انتخاب کنید.',
+        'warning',
+      );
       setError('مدت بیمه را از فهرست مجاز بیمه‌گر انتخاب کنید.');
       return;
     }
@@ -907,8 +914,13 @@ export function InsuranceDraft({
             : undefined,
         }),
       });
+      showActionResult(
+        'درخواست بیمه مسافر',
+        'اطلاعات درخواست ذخیره شد. وضعیت صدور را در فهرست بررسی کنید.',
+      );
       saved();
     } catch (e) {
+      showActionFailure('درخواست بیمه مسافر', e);
       setError(e instanceof Error ? e.message : 'ذخیره انجام نشد.');
     } finally {
       setBusy(false);

@@ -1,5 +1,9 @@
 'use client';
 import {
+  downloadFailed,
+  downloadRequested,
+} from '@/components/ui/file-feedback';
+import {
   Download,
   Plane,
   ShieldCheck,
@@ -66,6 +70,7 @@ export function SalesContractTermsDownload() {
     <a
       href="/contracts/terms.pdf"
       download="مفاد-قرارداد.pdf"
+      onClick={() => downloadRequested('دریافت مفاد قرارداد')}
       aria-label="دانلود PDF مفاد قرارداد"
       className="inline-flex min-h-10 items-center justify-center rounded-lg border border-primary/25 bg-background px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
@@ -294,6 +299,7 @@ export function PassengerDocuments({
       }
       await downloadTicketPdf(current, unbranded, id, contractId);
     } catch (e) {
+      downloadFailed('دریافت بلیط', e);
       setError(e instanceof Error ? e.message : 'دریافت بلیط ناموفق بود.');
     } finally {
       setBusy(false);

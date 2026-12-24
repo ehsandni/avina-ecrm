@@ -1,3 +1,4 @@
+import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { browserDisplayLanguage } from '@/i18n/language';
 import { translateUiText } from '@/i18n/translate';
 // ZIP/XML primitives adapted from the existing customer workbook codec; no customer data is imported.
@@ -222,12 +223,18 @@ export function downloadOrganizationXlsx(
   filename: string,
   rows: readonly (readonly string[])[],
 ) {
-  const bytes = createOrganizationXlsx(rows);
-  downloadOrganizationFile(
-    filename,
-    new Blob([bytes], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    }),
+  downloadLocalFile(
+    'خروجی اکسل سازمان‌ها',
+    () => {
+      const bytes = createOrganizationXlsx(rows);
+      downloadOrganizationFile(
+        filename,
+        new Blob([bytes], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }),
+      );
+    },
+    'rethrow',
   );
 }
 

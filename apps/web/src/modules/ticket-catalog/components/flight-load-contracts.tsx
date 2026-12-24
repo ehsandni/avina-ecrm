@@ -177,11 +177,11 @@ export function FlightLoadContracts({
       link.href = url;
       link.download = `flight-${offer.serviceNumber}-${ticketCalendarDate(offer.departureAt)}.xlsx`;
       link.click();
-      downloadStarted();
+      downloadStarted('خروجی قراردادهای پرواز');
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       if (controller.signal.aborted) return;
-      downloadFailed();
+      downloadFailed('خروجی قراردادهای پرواز', error);
       setExportError(
         error instanceof Error
           ? error.message

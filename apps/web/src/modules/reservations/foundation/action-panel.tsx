@@ -1,4 +1,5 @@
 'use client';
+import { downloadRequested } from '@/components/ui/file-feedback';
 import { useState, type Ref } from 'react';
 import { usePurchaseRegistration } from './use-purchase-completion';
 import {
@@ -226,6 +227,7 @@ export function ContractActionPanel({
                       key={action}
                       href="/contracts/terms.pdf"
                       download="مفاد.pdf"
+                      onClick={() => downloadRequested('دریافت مفاد قرارداد')}
                       className={`${styles.action} ${styles.download}`}
                       aria-label="دریافت PDF مفاد قرارداد"
                     >

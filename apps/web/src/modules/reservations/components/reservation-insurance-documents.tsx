@@ -1,4 +1,6 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
+import { downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getPublicApiBaseUrl } from '@/lib/environment';
@@ -231,16 +233,38 @@ export function useInsuranceDocuments(
           (p): p is typeof p & { id: string } =>
             p.ready && p.id !== null && (!policyId || p.id === policyId),
         ) ?? [];
+      if (!selected.length) {
+        showActionResult(
+          'دریافت بیمه‌نامه',
+          'هنوز بیمه‌نامه‌ای برای دریافت آماده نیست.',
+          'warning',
+        );
+        return;
+      }
       const files: OutputFile[] = [];
       try {
         await downloadInsurancePolicies(path, selected, (blob, name) => {
           files.push({ blob, name });
         });
-      } finally {
-        // Keep completed PDFs accessible even when a later policy fails.
-        saveOutputFiles(files);
+      } catch (reason) {
+        if (!files.length) throw reason;
+        // Keep the valid PDFs, but never announce the entire batch as complete.
+        saveOutputFiles(files, { defer: true });
+        showActionResult(
+          'دریافت بیمه‌نامه',
+          'فقط بخشی از فایل‌ها آماده شد. وضعیت بقیه را در فهرست بررسی کنید.',
+          'warning',
+        );
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : 'دریافت بیمه‌نامه ناموفق بود.',
+        );
+        return;
       }
+      saveOutputFiles(files, { action: 'دریافت بیمه‌نامه' });
     } catch (e) {
+      downloadFailed('دریافت بیمه‌نامه', e);
       setError(e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.');
     } finally {
       setBusy(false);
@@ -251,8 +275,30 @@ export function useInsuranceDocuments(
     setError('');
     try {
       const response = await insuranceResponse(path + '/prepare', 'POST');
-      setData(await response.json());
+      const summary: Summary = await response.json();
+      setData(summary);
+      if (summary.ready && summary.total > 0) {
+        showActionResult(
+          'آماده‌سازی بیمه',
+          'فایل‌های آزمایشی آماده دریافت هستند.',
+        );
+      } else if (
+        summary.policies.some((policy) => !policy.ready && policy.automatic)
+      ) {
+        showActionResult(
+          'آماده‌سازی بیمه',
+          'درخواست آزمایشی ثبت شد. وضعیت هر مسافر را در فهرست بررسی کنید.',
+          'info',
+        );
+      } else {
+        showActionResult(
+          'آماده‌سازی بیمه',
+          'فایل‌ها آماده نیستند. جزئیات را در فهرست بررسی کنید.',
+          'warning',
+        );
+      }
     } catch (e) {
+      showActionFailure('آماده‌سازی بیمه', e);
       setError(e instanceof Error ? e.message : 'دریافت بیمه‌نامه ناموفق بود.');
     } finally {
       setBusy(false);

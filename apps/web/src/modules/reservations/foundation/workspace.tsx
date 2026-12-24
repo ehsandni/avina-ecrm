@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { RefreshCw } from 'lucide-react';
 import Link from '@/components/access-link';
 import { HotelSavingsDashboard } from '../components/hotel-purchase-savings';
@@ -503,9 +504,11 @@ export function ReservationOperationsWorkspace({
                         link.download = `reservations-${new Date().toISOString().slice(0, 10)}.xlsx`;
                         document.body.appendChild(link);
                         link.click();
+                        downloadStarted('خروجی اکسل رزروها');
                         link.remove();
                         setTimeout(() => URL.revokeObjectURL(url), 30000);
-                      } catch {
+                      } catch (reason) {
+                        downloadFailed('خروجی اکسل رزروها', reason);
                         setExportError(
                           'خروجی اکسل آماده نشد؛ دوباره تلاش کنید.',
                         );

@@ -1,4 +1,6 @@
 'use client';
+import { showActionResult, showActionFailure } from '@/components/ui/toast';
+import { downloadFailed } from '@/components/ui/file-feedback';
 import { saveOutputFiles } from '@/lib/mobile-output';
 import { usePublicDocumentLink } from '@/modules/travel-documents/public/use-public-document-link';
 import { travelRequest } from './travel-workflow-form';
@@ -332,6 +334,7 @@ export function ReservationTickets({
   async function ensureNumbers(all: boolean) {
     const targets = all ? tickets : ticket ? [ticket] : [];
     const saved = [...documents];
+    let written = false;
     for (const target of targets) {
       const existing = saved.find(
         (doc) => doc.customerId === target.passengerId,
@@ -346,6 +349,7 @@ export function ReservationTickets({
         ...(manual ? { number: manual } : {}),
         ...(existing ? { expectedNumber: existing.number } : {}),
       });
+      written = true;
       const previous = saved.findIndex(
         (doc) => doc.customerId === data.customerId,
       );
@@ -359,13 +363,22 @@ export function ReservationTickets({
         }));
       });
     }
+    return written;
   }
   async function registerNumber() {
     setIssuing(true);
     setWarning('');
     try {
-      await ensureNumbers(false);
+      const written = await ensureNumbers(false);
+      if (written) showActionResult('ثبت شماره بلیط', 'شماره بلیط ذخیره شد.');
+      else
+        showActionResult(
+          'ثبت شماره بلیط',
+          'شماره بلیط تغییری نکرده است.',
+          'info',
+        );
     } catch (error) {
+      showActionFailure('ثبت شماره بلیط', error);
       setWarning(
         error instanceof Error ? error.message : 'ثبت شماره انجام نشد.',
       );
@@ -382,6 +395,7 @@ export function ReservationTickets({
       await ensureNumbers(all);
       await downloadTicketPdf(request, unbranded, passengerId, salesContractId);
     } catch (error) {
+      downloadFailed('دریافت بلیط', error);
       setWarning(
         error instanceof Error ? error.message : 'دریافت PDF بلیط انجام نشد.',
       );
@@ -606,10 +620,13 @@ export async function downloadTicketPdf(
   }
   if (!response.headers.get('content-type')?.includes('application/pdf'))
     throw new Error('پاسخ سرور فایل PDF نیست؛ دوباره وارد حساب شوید.');
-  saveOutputFiles([
-    {
-      name: `tickets-${request.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}-${passengerId ? 'passenger' : 'all'}.pdf`,
-      blob: await response.blob(),
-    },
-  ]);
+  saveOutputFiles(
+    [
+      {
+        name: `tickets-${request.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}-${passengerId ? 'passenger' : 'all'}.pdf`,
+        blob: await response.blob(),
+      },
+    ],
+    { action: 'دریافت بلیط' },
+  );
 }

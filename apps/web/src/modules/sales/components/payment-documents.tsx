@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { RECEIPT_FILE_ACCEPT } from '@nora/contracts';
 import { showActionFailure, showToast } from '@/components/ui/toast';
 import { useEffect, useRef, useState } from 'react';
@@ -171,9 +172,11 @@ export function PaymentDocuments({
       link.download = item.currentVersion.safeDownloadName;
       document.body.appendChild(link);
       link.click();
+      downloadStarted('دریافت مدرک پرداخت');
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (reason) {
+      downloadFailed('دریافت مدرک پرداخت', reason);
       setError(message(reason));
     } finally {
       setBusy(false);

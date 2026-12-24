@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
 import { useEffect, useRef, useState } from 'react';
@@ -174,6 +175,11 @@ export function InlineDocumentUpload({
     }
     if (!organization) {
       onStaged?.({ input, file });
+      showActionResult(
+        'پیوست مدرک سازمان',
+        'فایل انتخاب شد. پس از ایجاد سازمان ذخیره می‌شود.',
+        'info',
+      );
       setNotice(
         'فایل آماده است و پس از ایجاد سازمان، در اسناد و فایل‌ها ذخیره و متصل می‌شود.',
       );
@@ -213,12 +219,25 @@ export function InlineDocumentUpload({
       }
       setFile(undefined);
       if (grantError !== undefined) {
+        showActionResult(
+          'پیوست مدرک سازمان',
+          'فایل ثبت شد. مجوز موقت سند را دوباره بررسی کنید.',
+          'warning',
+        );
         setError(
           (grantError instanceof Error
             ? grantError.message
             : 'دریافت مجوز موقت سند ناموفق بود.') +
             ' فایل بارگذاری شده است؛ کد را برای ذخیره قرارداد دوباره وارد کنید.',
         );
+      } else if (result.data.currentVersion.scanStatus !== 'CLEAN') {
+        showActionResult(
+          'پیوست مدرک سازمان',
+          'فایل ثبت شد. نتیجه بررسی امنیتی را در اسناد ببینید.',
+          'info',
+        );
+      } else {
+        showActionResult('پیوست مدرک سازمان', 'مدرک ذخیره و در فرم انتخاب شد.');
       }
       setNotice(
         uploadedNotice ??
@@ -228,6 +247,7 @@ export function InlineDocumentUpload({
       );
     } catch (e) {
       if (!request.isCurrent()) return;
+      showActionFailure('پیوست مدرک سازمان', e);
       const unknown =
         !(e instanceof DocumentsApiError) || e.status === 0 || e.status >= 500;
       setUncertain(unknown);
