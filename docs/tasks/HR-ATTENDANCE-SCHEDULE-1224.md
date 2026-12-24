@@ -44,4 +44,28 @@ calculation behavior are retained. No schema, dependency, provider write,
 database dump or configuration-copy backup is required.
 
 Operational inputs/checks live under `/opt/rubi/hr-attendance-schedule-1224/`.
-Production acceptance is recorded here after activation.
+## Production acceptance
+
+Activated at 2026-12-24T10:52:41Z after the concurrent release completed healthy.
+The active API is `rubi-production:hr-attendance-5-30-3516a1b2e-1224-api`, based
+on the then-current `rubi-production:develop-fbfe2f8bd-1224-api`. The schedule
+source revision is `3516a1b2eb93010948c03b537876c66780038a63`.
+
+Revalidated all 42 tests for each startup variant, scoped lint and TypeScript
+build against that new base before activation. The compiled candidate and
+active runtime both pass the 08:00, 10:00, 16:00, 18:00 and 23:50 boundary
+probes. The 75 daily slots include exactly one additional 23:50 execution.
+The first computed future slot at acceptance was 14:30 Tehran (11:00 UTC).
+
+Public API health returned 200. Worker authentication and its namespace link to
+the replacement API pass; its image is unchanged. Other service IDs, all service
+environment hashes and mounts match the pre-activation baseline. API/Worker
+restart counts were zero. Both direct VPN provider origins, the VPN service
+and attendance route timer are retained; the legacy workstation sockets and
+recovery timer remain inactive. The service implementation, including its
+wait-for-slot startup behavior, is unchanged. This schedule task applied no
+migration and created no backup. The unrelated release has its own receipt.
+
+The operational receipt is `/opt/rubi/hr-attendance-schedule-1224/deployed.json`.
+Source policy was delivered in PR #2303, with the nightly addition and activation
+evidence in PR #2304. Reservation released.
