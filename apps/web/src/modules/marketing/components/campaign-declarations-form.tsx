@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure } from '@/components/ui/toast';
 import { currencySymbol } from '@/lib/currency-symbol';
 
 import { useRef, useState } from 'react';
@@ -131,6 +132,7 @@ export function CampaignDeclarationsForm({
         try {
           await onSave(attempt.current.input, attempt.current.key);
         } catch (cause) {
+          showActionFailure('ثبت جزئیات کمپین', cause);
           setError(cause instanceof Error ? cause.message : 'ذخیره انجام نشد.');
         } finally {
           setPending(false);
