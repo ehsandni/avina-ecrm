@@ -1,3 +1,7 @@
+## CHILD-REBATE-TRANSLATION / PC-A
+
+Synchronize the child rebate validation message in the API offline catalog with Web. No migration.
+
 ## CHILD-SEAT-REBATE / PC-A
 
 Implemented ticket purchase revisions, optional childRebate amount in purchase contracts, Finance, Sales profit and ticket workspace. PC-A releases the additive migration and schema lock on integration. Existing callers omit the amount.
