@@ -1,3 +1,4 @@
+import { readChildRebate } from './child-rebate';
 import { verifyTransferProofReplay } from '../payments/transfer-proof';
 import {
   ticketBookWhere,
@@ -64,6 +65,7 @@ type TicketQueueRow = {
   invoiceAmount: Prisma.Decimal;
   currencyCode: string;
   seatCount: number | null;
+  childRebate: Prisma.Decimal;
   unitCost: Prisma.Decimal | null;
   reason: string;
   cumulativePaid: Prisma.Decimal | null;
@@ -214,6 +216,7 @@ export class FinanceTicketCostService {
           'حداقل یکی از نرخ‌های بزرگسال یا کودک لازم است.',
         );
     }
+    const childRebate = readChildRebate(input.childRebate, invoice, seatCount);
     const reason = input.operationId
       ? 'purchase-operation:' +
         input.operationId +
@@ -224,6 +227,9 @@ export class FinanceTicketCostService {
               requestId,
               seatCount,
               unitCost: unitCost?.toString() ?? null,
+              ...(childRebate.isZero()
+                ? {}
+                : { childRebate: childRebate.toString() }),
               adult: adult.toString(),
               child: child.toString(),
               invoice: invoice.toString(),
@@ -295,6 +301,7 @@ export class FinanceTicketCostService {
           offerVersion: request.offerVersion,
           version: (previous?.version ?? 0) + 1,
           adultUnitCost: adult,
+          childRebate,
           childUnitCost: child,
           invoiceAmount: invoice,
           seatCount,
@@ -324,6 +331,7 @@ export class FinanceTicketCostService {
     requestId: string;
     version: number;
     adultUnitCost: Prisma.Decimal;
+    childRebate?: Prisma.Decimal;
     childUnitCost: Prisma.Decimal;
     seatCount: number | null;
     unitCost: Prisma.Decimal | null;
@@ -336,6 +344,7 @@ export class FinanceTicketCostService {
       version: row.version,
       adultUnitCost: row.adultUnitCost.toString(),
       childUnitCost: row.childUnitCost.toString(),
+      childRebate: row.childRebate?.toString() ?? '0',
       seatCount: row.seatCount,
       unitCost: row.unitCost?.toString() ?? null,
       invoiceAmount: row.invoiceAmount.toString(),
@@ -441,6 +450,7 @@ export class FinanceTicketCostService {
                   createdAt: state.createdAt,
                   version: state.costVersion,
                   seatCount: state.seatCount,
+                  childRebate: state.childRebate ?? '0',
                   unitCost: state.unitCost,
                   invoiceAmount: state.invoiceAmount,
                   currencyCode: state.currencyCode,
@@ -780,6 +790,7 @@ export class FinanceTicketCostService {
           offerId: true,
           currencyCode: true,
           adultUnitCost: true,
+          childRebate: true,
           childUnitCost: true,
           unitCost: true,
           seatCount: true,
@@ -816,6 +827,7 @@ export class FinanceTicketCostService {
             currencyCode: row.currencyCode,
             adultUnitCost: row.adultUnitCost.toString(),
             childUnitCost: row.childUnitCost.toString(),
+            childRebate: row.childRebate?.toString() ?? '0',
             unitCost: row.unitCost?.toString() ?? null,
             seatCount: row.seatCount,
             invoiceAmount: row.invoiceAmount?.toString() ?? null,
@@ -867,6 +879,7 @@ export class FinanceTicketCostService {
           costRevisionId: cost.id,
           adultUnitCost: cost.adultUnitCost.toString(),
           childUnitCost: cost.childUnitCost.toString(),
+          childRebate: cost.childRebate?.toString() ?? '0',
           seatCount: cost.seatCount,
           unitCost: cost.unitCost?.toString() ?? null,
           invoiceAmount: cost.invoiceAmount.toString(),
@@ -886,6 +899,7 @@ export class FinanceTicketCostService {
         createdAt: string | null;
         costVersion: number;
         costRevisionId: string;
+        childRebate?: string;
         invoiceAmount: string;
         currencyCode: string;
         seatCount: number | null;
@@ -901,7 +915,7 @@ export class FinanceTicketCostService {
     const rows = await this.database.client.$queryRaw<TicketQueueRow[]>`
       SELECT selected.id AS "requestId", cost.id, cost.version,
              cost."createdAt", cost."invoiceAmount", cost."currencyCode",
-             cost."seatCount", cost."unitCost", cost.reason,
+             cost."seatCount", cost."unitCost", cost."childRebate", cost.reason,
              review."toStatus" AS "reviewStatus",review.reason AS "reviewReason",review."createdAt" AS "decidedAt",
              payment."cumulativePaid", payment."remainingAmount",
              (SELECT count(*)::int
@@ -910,7 +924,7 @@ export class FinanceTicketCostService {
       FROM unnest(${uniqueIds}::uuid[]) AS selected(id)
       JOIN LATERAL (
         SELECT id, version, "createdAt", "invoiceAmount", "currencyCode",
-               "seatCount", "unitCost", reason
+               "seatCount", "unitCost", "childRebate", reason
         FROM "FinanceTicketPurchaseCostRevision"
         WHERE "requestId" = selected.id
         ORDER BY version DESC
@@ -962,6 +976,7 @@ export class FinanceTicketCostService {
         createdAt: row.createdAt.toISOString(),
         costVersion: row.version,
         costRevisionId: row.id,
+        childRebate: row.childRebate?.toString() ?? '0',
         invoiceAmount: row.invoiceAmount.toString(),
         currencyCode: row.currencyCode,
         seatCount: row.seatCount,

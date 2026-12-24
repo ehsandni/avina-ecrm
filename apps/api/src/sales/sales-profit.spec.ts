@@ -147,6 +147,43 @@ describe('actual contract package margin', () => {
     expect(incomplete.complete).toBe(false);
     expect(incomplete.totals[0]?.profitAmount).toBeNull();
   });
+  it('deducts six assigned child refunds once on a 50 seat purchase, including a shared pool', () => {
+    const [adult, child, infant] = contract.passengersDetail;
+    const sale = {
+      ...contract,
+      passengersDetail: [
+        ...Array(44).fill(adult),
+        ...Array(6).fill(child),
+        infant,
+        { ...child, serviceClientKeys: ['other'] },
+      ],
+    };
+    const price = {
+      ...ticket,
+      seatCount: 50,
+      invoiceAmount: '3000000000',
+      unitCost: '60000000',
+    };
+    const cost = (
+      input: typeof price & {
+        childRebate?: string;
+        poolCost?: { totalCost: string; seatCount: number };
+      },
+    ) =>
+      contractProfit(sale, intake, [input]).costs.find(
+        (c) => c.source === 'FINANCE_TICKET',
+      )?.amount;
+    expect(cost(price)).toBe('3000000000');
+    expect(cost({ ...price, childRebate: '0' })).toBe('3000000000');
+    expect(cost({ ...price, childRebate: '12000000' })).toBe('2928000000');
+    expect(
+      cost({
+        ...price,
+        childRebate: '12000000',
+        poolCost: { seatCount: 100, totalCost: '6000000000' },
+      }),
+    ).toBe('2928000000');
+  });
   it('allocates each flight total to the sold adult/child seats, rounds once and keeps infant and other contracts out', () => {
     const priced = {
       ...ticket,

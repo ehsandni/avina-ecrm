@@ -1,3 +1,7 @@
+## CHILD-SEAT-REBATE / PC-A
+
+Implemented ticket purchase revisions, optional childRebate amount in purchase contracts, Finance, Sales profit and ticket workspace. PC-A releases the additive migration and schema lock on integration. Existing callers omit the amount.
+
 ## SALES-INSURANCE-GUIDE-1220 / PC-A
 
 Remove the insurance requirements disclosure in the Sales passenger document matrix only; reserve its UI, existing regression test and generated workflow metadata. No schema or dependency changes.
