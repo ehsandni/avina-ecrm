@@ -1,4 +1,5 @@
 {
+  "نرخ بازگشت کودک باید بین صفر و قیمت خرید یک صندلی باشد.": "The child refund must be between zero and the purchase price of one seat.",
   "مهلت تأیید مرخصی پایان یافته است.": "The leave approval deadline has passed.",
   "پرداخت از اعتبار حساب بیمه انجام می‌شود.": "Payment uses the prepaid insurance account.",
   "هزینه بیمه از API بیمه دریافت می‌شود.": "Insurance costs are received from the insurance API.",
