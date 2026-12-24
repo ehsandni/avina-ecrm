@@ -26,6 +26,9 @@ describe('Tehran attendance schedule', () => {
     ['17:59:59.999', '18:00:00'],
     ['18:00:00', '19:00:00'],
     ['21:20:00', '22:00:00'],
+    ['22:59:59.999', '23:00:00'],
+    ['23:00:00', '23:50:00'],
+    ['23:49:59.999', '23:50:00'],
   ])('moves from %s to %s', (now, next) => {
     expect(nextRadanSyncAt(local(now))).toEqual(local(next));
   });
@@ -37,26 +40,29 @@ describe('Tehran attendance schedule', () => {
   });
 
   it('rolls over at local midnight and year end', () => {
+    expect(nextRadanSyncAt(new Date('2026-12-31T23:50:00+03:30'))).toEqual(
+      new Date('2027-01-01T00:00:00+03:30'),
+    );
     expect(nextRadanSyncAt(new Date('2026-12-31T23:59:59.999+03:30'))).toEqual(
       new Date('2027-01-01T00:00:00+03:30'),
     );
   });
 
-  it('selects all 74 daily slots without catch-up bursts or repeated boundaries', () => {
+  it('selects all 75 daily slots without catch-up bursts or repeated boundaries', () => {
     let cursor = new Date('2026-12-23T23:59:59.999+03:30');
     const end = new Date('2026-12-25T00:00:00+03:30');
     const slots: string[] = [];
-    while (slots.length <= 74) {
+    while (slots.length <= 75) {
       const next = nextRadanSyncAt(cursor);
       expect(next.getTime()).toBeGreaterThan(cursor.getTime());
       if (next >= end) break;
       slots.push(localClockParts(next).time);
       cursor = next;
     }
-    expect(slots).toHaveLength(74);
-    expect(new Set(slots).size).toBe(74);
+    expect(slots).toHaveLength(75);
+    expect(new Set(slots).size).toBe(75);
     expect(slots[0]).toBe('00:00');
-    expect(slots.at(-1)).toBe('23:00');
+    expect(slots.at(-1)).toBe('23:50');
   });
 
   it('rejects invalid dates', () => {

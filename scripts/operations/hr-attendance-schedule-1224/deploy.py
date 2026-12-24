@@ -121,7 +121,7 @@ with (ROOT / 'avina-deploy.lock').open('a') as lock:
     assert {str(p.relative_to(context / 'overlay')) for p in (context / 'overlay').rglob('*') if p.is_file()} == set(files.values())
     image = 'rubi-production:hr-attendance-5-30-' + args.source_commit[:9] + '-1224-api'
     dockerfile = 'FROM ' + before['api']['imageId'] + '\nCOPY overlay/ /workspace/\n'
-    dockerfile += 'LABEL rubi.attendance-schedule-revision="' + args.source_commit + '" rubi.attendance-schedule-policy="tehran-5-30-5-hourly"\n'
+    dockerfile += 'LABEL rubi.attendance-schedule-revision="' + args.source_commit + '" rubi.attendance-schedule-policy="tehran-5-30-5-nightly2350-hourly"\n'
     (context / 'Dockerfile').write_text(dockerfile)
     with (WORK / 'image-build.log').open('w') as log:
         subprocess.run(['docker', 'build', '--network', 'none', '-t', image, str(context)], stdout=log, stderr=subprocess.STDOUT, timeout=900, check=True)
@@ -129,7 +129,7 @@ with (ROOT / 'avina-deploy.lock').open('a') as lock:
     candidate_config = json.loads(run(['docker', 'image', 'inspect', image]))[0]['Config']
     for key in ['Env', 'Cmd', 'Entrypoint', 'User', 'WorkingDir', 'ExposedPorts']:
         assert original_config.get(key) == candidate_config.get(key), key
-    probe = "const assert=require('node:assert/strict');const {nextRadanSyncAt}=require('/workspace/apps/api/dist/hr/hr-radan-sync-schedule.js');for(const [a,b] of [['07:59:59','08:00:00'],['08:00:00','08:05:00'],['10:00:00','10:30:00'],['15:59:59','16:00:00'],['16:00:00','16:05:00'],['18:00:00','19:00:00']])assert.equal(nextRadanSyncAt(new Date('2026-12-24T'+a+'+03:30')).getTime(),new Date('2026-12-24T'+b+'+03:30').getTime());console.log(JSON.stringify({clock:new Date().toISOString(),nextPolicySlot:nextRadanSyncAt(new Date()).toISOString(),timeZone:'Asia/Tehran'}));"
+    probe = "const assert=require('node:assert/strict');const {nextRadanSyncAt}=require('/workspace/apps/api/dist/hr/hr-radan-sync-schedule.js');for(const [a,b] of [['07:59:59','08:00:00'],['08:00:00','08:05:00'],['10:00:00','10:30:00'],['15:59:59','16:00:00'],['16:00:00','16:05:00'],['18:00:00','19:00:00'],['23:00:00','23:50:00'],['23:49:59.999','23:50:00']])assert.equal(nextRadanSyncAt(new Date('2026-12-24T'+a+'+03:30')).getTime(),new Date('2026-12-24T'+b+'+03:30').getTime());console.log(JSON.stringify({clock:new Date().toISOString(),nextPolicySlot:nextRadanSyncAt(new Date()).toISOString(),timeZone:'Asia/Tehran'}));"
     policy = json.loads(run(['docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'node', image, '-e', probe]))
     assert snapshot() == before
     assert hashlib.sha256(COMPOSE.read_bytes()).hexdigest() == validated['composeHash']
