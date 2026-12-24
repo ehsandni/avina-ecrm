@@ -995,7 +995,7 @@ export const masterDataApi = {
   downloadExcel(input: MasterDataExportRequest) {
     return requestFile('/exports/xlsx/download', input).catch(
       (reason: unknown) => {
-        downloadFailed();
+        downloadFailed('خروجی اکسل اطلاعات پایه', reason);
         throw reason;
       },
     );

@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { masterDataDisplayCode } from '@/lib/master-data-display-code';
 
 import { isOptionalOperationReason } from '@nora/contracts';
@@ -277,10 +278,25 @@ export function GenericMasterDataWorkspace({
         return;
       }
       const response = await masterDataApi.export(input);
-      setNotice(
-        `درخواست خروجی PDF ثبت شد (${response.data.status}). تولید فایل منتظر Documents/Worker است.`,
+      const { status } = response.data;
+      const message =
+        status === 'FAILED'
+          ? 'تولید خروجی انجام نشد. دوباره تلاش کنید.'
+          : status === 'COMPLETED'
+            ? 'فایل PDF آماده شد.'
+            : 'درخواست خروجی در صف پردازش قرار گرفت.';
+      setNotice(message);
+      showActionResult(
+        'خروجی PDF اطلاعات پایه',
+        message,
+        status === 'FAILED'
+          ? 'error'
+          : status === 'COMPLETED'
+            ? 'success'
+            : 'info',
       );
     } catch (error) {
+      if (format === 'pdf') showActionFailure('خروجی PDF اطلاعات پایه', error);
       setNotice(
         error instanceof Error ? error.message : 'دریافت خروجی ناموفق بود.',
       );

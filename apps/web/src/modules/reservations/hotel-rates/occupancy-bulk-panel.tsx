@@ -1,4 +1,6 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
+import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { useState } from 'react';
 import { createHotelRateTemplate } from './hotel-rate-template';
 import {
@@ -84,6 +86,11 @@ export function OccupancyBulkPanel({
         `${plan.hotelNames.size.toLocaleString('fa-IR')} هتل و ${plan.priceCount.toLocaleString('fa-IR')} قیمت آماده ثبت است؛ ${review.overriddenRooms.toLocaleString('fa-IR')} ردیف ROOM در بخش هم‌پوشان با قیمت ترکیب مشخص کنار گذاشته شد. تاریخ و نوع اتاق از فایل ثبت می‌شود. هنوز ثبت نشده است.`,
       );
     } catch (e) {
+      showActionResult(
+        'بررسی فایل نرخ هتل',
+        'فایل آماده ثبت نیست. جزئیات خطا را بررسی کنید.',
+        'warning',
+      );
       setError(e instanceof Error ? e.message : 'خواندن فایل ناموفق بود.');
       setMessage('');
     } finally {
@@ -102,6 +109,8 @@ export function OccupancyBulkPanel({
       return;
     lock(true);
     setError('');
+    let wrote = false;
+    const action = 'ورود گروهی نرخ هتل';
     try {
       const result = await registerOccupancyBatch({
         rows: preview.rows,
@@ -111,14 +120,35 @@ export function OccupancyBulkPanel({
         actorId,
         permissions,
         onProgress: setMessage,
+        onWrite: () => {
+          wrote = true;
+        },
         onSaved,
       });
+      const skipped =
+        preview.issues.length || preview.excluded || preview.ignoredRoomCount;
+      showActionResult(
+        action,
+        skipped
+          ? 'برخی ردیف‌ها کنار گذاشته شدند. نتیجه را در جدول بررسی کنید.'
+          : result.created || result.updated
+            ? 'نرخ‌ها ثبت شدند. جزئیات پکیج‌ها را در همین بخش ببینید.'
+            : 'همه پکیج‌ها از قبل به‌روز بودند.',
+        skipped ? 'warning' : 'success',
+      );
       setDone(true);
       onDirtyChange?.(false);
       setMessage(
         `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} پکیج جدید، ${result.updated} پکیج به‌روزرسانی و ${result.unchanged} پکیج بدون تغییر. از کارت «پکیج‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
       );
     } catch (e) {
+      if (wrote)
+        showActionResult(
+          action,
+          'بخشی از اطلاعات ثبت شد. قبل از ادامه، نتیجه را بررسی کنید.',
+          'warning',
+        );
+      else showActionFailure(action, e);
       setError(e instanceof Error ? e.message : 'ثبت ناموفق بود.');
     } finally {
       lock(false);
@@ -133,19 +163,21 @@ export function OccupancyBulkPanel({
       <button
         type="button"
         className="rounded border px-3 py-2"
-        onClick={() => {
-          const template = createHotelRateTemplate();
-          const url = URL.createObjectURL(
-            new Blob([template], {
-              type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            }),
-          );
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = 'package.xlsx';
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }}
+        onClick={() =>
+          downloadLocalFile('دریافت قالب نرخ هتل', () => {
+            const template = createHotelRateTemplate();
+            const url = URL.createObjectURL(
+              new Blob([template], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              }),
+            );
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'package.xlsx';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          })
+        }
       >
         دانلود قالب نرخ هتل
       </button>

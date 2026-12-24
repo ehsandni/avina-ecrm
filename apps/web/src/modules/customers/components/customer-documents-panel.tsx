@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import type {
   CustomerDetail,
   DocumentListItemV1,
@@ -265,6 +266,10 @@ export function CustomerDocumentsPanel({
         form.set('requiresStepUpVerification', 'true');
 
       await customerDocumentsApi.upload(form);
+      showActionResult(
+        'ثبت مدرک مشتری',
+        'مدرک به پرونده مشتری افزوده شد. وضعیت بررسی فایل را در پرونده ببینید.',
+      );
       setUploadOpen(false);
       setFile(null);
       setValues((current) => ({
@@ -278,6 +283,7 @@ export function CustomerDocumentsPanel({
       );
       await load();
     } catch (error) {
+      showActionFailure('ثبت مدرک مشتری', error);
       setMessage(
         error instanceof Error ? error.message : 'بارگذاری مدرک ناموفق بود.',
       );

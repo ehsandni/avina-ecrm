@@ -1,3 +1,4 @@
+import { hasFormFeedback } from '@/lib/form-feedback';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { customersApi, type CustomersApiError } from '../public/entry';
@@ -70,4 +71,47 @@ describe('Customers-owned creation from another form', () => {
       });
     },
   );
+});
+
+it('defers only the customer drawer and workbook steps without adding headers or changing the payload', async () => {
+  process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () =>
+      Response.json({ data: { id: 'customer' } }),
+    );
+  vi.stubGlobal('fetch', fetchMock);
+  const input = {
+    kind: 'person' as const,
+    displayName: 'Test',
+    roles: ['customer' as const],
+  };
+  await customersApi.create(input, 'branch', 'defer');
+  await customersApi.create(input, 'branch');
+  await customersApi.addContact(
+    'customer',
+    { type: 'phone', value: 'test', label: null, isPrimary: true, version: 1 },
+    'defer',
+  );
+  await customersApi.addAddress(
+    'customer',
+    { type: 'home', label: 'test', cityId: null, isPrimary: true, version: 1 },
+    'defer',
+  );
+  await customersApi.addCompanion(
+    'customer',
+    {
+      relatedCustomerId: 'passenger',
+      relationshipType: 'companion',
+      version: 1,
+    },
+    'defer',
+  );
+  expect(fetchMock.mock.calls.map(([, init]) => hasFormFeedback(init))).toEqual(
+    [true, false, true, true, true],
+  );
+  const [first, second] = fetchMock.mock.calls;
+  expect(first![1]?.headers).toEqual(second![1]?.headers);
+  expect(first![1]?.body).toBe(JSON.stringify(input));
+  expect(first![1]?.body).toBe(second![1]?.body);
 });

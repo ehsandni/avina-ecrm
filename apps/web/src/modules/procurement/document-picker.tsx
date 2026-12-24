@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { RECEIPT_FILE_ACCEPT } from '@nora/contracts';
 import { FileUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -115,6 +116,11 @@ export function ProcurementDocumentPicker({
         (candidate) => candidate.id === invoiceOptions.currentUserId,
       ) ?? invoiceOptions.owners[0];
     if (!documentType || !category || !owner) {
+      showActionResult(
+        'پیوست مدرک خرید',
+        'تنظیمات سند خرید را پیش از بارگذاری تکمیل کنید.',
+        'warning',
+      );
       setInvoiceUploadError(
         'تنظیمات نوع سند خرید، دسته‌بندی یا مالک برای بارگذاری فاکتور کامل نیست.',
       );
@@ -160,11 +166,13 @@ export function ProcurementDocumentPicker({
         ...value.filter((item) => item.id !== reference.id),
         reference,
       ]);
+      showActionResult('پیوست مدرک خرید', 'فایل ذخیره و به فرم خرید پیوست شد.');
       setInvoiceUploadSuccess(
         `فایل در اسناد و فایل‌ها ذخیره و به ${uploadLabel} پیوست شد.`,
       );
       if (fileInput.current) fileInput.current.value = '';
     } catch (caught) {
+      showActionFailure('پیوست مدرک خرید', caught);
       setInvoiceUploadError(
         caught instanceof Error
           ? caught.message

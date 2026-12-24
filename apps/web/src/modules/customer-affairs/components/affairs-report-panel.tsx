@@ -209,6 +209,7 @@ export function AffairsReportPanel({
             setPdfError('');
             void withDownloadFeedback(
               downloadAffairsReportPdf(report, dateRangeLabel),
+              'گزارش امور مشتریان',
             )
               .catch((error: unknown) =>
                 setPdfError(

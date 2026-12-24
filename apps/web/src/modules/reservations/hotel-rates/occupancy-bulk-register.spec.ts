@@ -1,3 +1,4 @@
+import { hasFormFeedback } from '@/lib/form-feedback';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -99,17 +100,25 @@ it('creates missing references through owner public APIs, then persists actual d
       ([resource]) => resource !== 'organizations' && resource !== 'brokers',
     ),
   ).toBe(true);
-  expect(api.create).toHaveBeenCalledWith('room-types', {
-    values: { name: 'STANDARD', referenceCapacity: 2 },
-  });
-  expect(api.create).toHaveBeenCalledWith('hotels', {
-    values: {
-      name: 'HOTEL',
-      cityId: 'city',
-      isSaleableReference: 'true',
-      roomTypeIds: ['room-types-STANDARD'],
+  expect(api.create).toHaveBeenCalledWith(
+    'room-types',
+    {
+      values: { name: 'STANDARD', referenceCapacity: 2 },
     },
-  });
+    'defer',
+  );
+  expect(api.create).toHaveBeenCalledWith(
+    'hotels',
+    {
+      values: {
+        name: 'HOTEL',
+        cityId: 'city',
+        isSaleableReference: 'true',
+        roomTypeIds: ['room-types-STANDARD'],
+      },
+    },
+    'defer',
+  );
   // Consumer payload must match the actual producer allowlist, not a permissive mock.
   const producer = readFileSync(
     new URL(
@@ -185,10 +194,15 @@ it('preserves existing room links and uses the existing hotel version guard', as
   api.update.mockResolvedValue({ data: hotel });
   await registerOccupancyBatch(input());
   expect(api.create).not.toHaveBeenCalled();
-  expect(api.update).toHaveBeenCalledWith('hotels', hotel.id, {
-    version: 7,
-    values: { roomTypeIds: ['old-room', room.id] },
-  });
+  expect(api.update).toHaveBeenCalledWith(
+    'hotels',
+    hotel.id,
+    {
+      version: 7,
+      values: { roomTypeIds: ['old-room', room.id] },
+    },
+    'defer',
+  );
 });
 it('reports partial success and uses the same accepted/uncertain pack keys on retry', async () => {
   const hotel = record('hotels', 'HOTEL', {
@@ -217,6 +231,7 @@ it('reports partial success and uses the same accepted/uncertain pack keys on re
   }));
   const options = {
     ...input(),
+    onWrite: vi.fn(),
     rows: [
       rate,
       { ...rate, startsOn: '2026-11-01', endsOnExclusive: '2026-12-01' },
@@ -227,6 +242,10 @@ it('reports partial success and uses the same accepted/uncertain pack keys on re
     .mockRejectedValueOnce(Error('offline'));
   await expect(registerOccupancyBatch(options)).rejects.toThrow('1 از 2');
   expect(options.onSaved).toHaveBeenCalledOnce();
+  expect(options.onWrite).toHaveBeenCalledOnce();
+  expect(
+    api.request.mock.calls.every(([, init]) => hasFormFeedback(init)),
+  ).toBe(true);
   const keys = api.request.mock.calls.map(
     ([, init]) => init.headers['idempotency-key'],
   );

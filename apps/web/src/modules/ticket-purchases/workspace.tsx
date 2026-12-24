@@ -9,7 +9,8 @@ import { PurchaseDestination } from './purchase-destination';
 import { PurchaseFxRate } from '@/modules/finance/purchase-fx/purchase-fx';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { useDisplayLanguage } from '@/i18n/locale-context';
-import { downloadFile } from '@/modules/master-data/api/download-file';
+import { downloadLocalFile } from '@/components/ui/file-feedback';
+import { saveBlob } from '@/modules/master-data/api/download-file';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from '@/i18n/link';
 import {
@@ -250,14 +251,16 @@ export function TicketPurchaseWorkspace({
     .sort(([, a], [, b]) => a.localeCompare(b, language));
 
   function exportRegisteredPrices() {
-    downloadFile(
-      new Blob(
-        [createRegisteredFlightPurchasesXlsx(visible, cityNames, language)],
-        {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        },
+    downloadLocalFile('خروجی خرید پرواز', () =>
+      saveBlob(
+        new Blob(
+          [createRegisteredFlightPurchasesXlsx(visible, cityNames, language)],
+          {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          },
+        ),
+        'registered-flight-purchases.xlsx',
       ),
-      'registered-flight-purchases.xlsx',
     );
   }
   const total =

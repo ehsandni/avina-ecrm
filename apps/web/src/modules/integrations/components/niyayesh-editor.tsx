@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/form-controls';
@@ -631,6 +632,7 @@ export function NiyayeshEditor({
     const payload = catalogueChanges(value, original);
     if (id && !Object.keys(payload).length) {
       setNotice('تغییری در فرم وجود ندارد.');
+      showActionResult('ثبت اطلاعات سایت', 'تغییری در فرم وجود ندارد.', 'info');
       return;
     }
     setBusy(true);
@@ -645,11 +647,19 @@ export function NiyayeshEditor({
         contract.record ?? undefined,
         systemId,
       );
+      if (saved?.id == null || !String(saved.id).trim()) {
+        const warning = 'نتیجه ثبت تأیید نشد. ابتدا فهرست را بررسی کنید.';
+        showActionResult('ثبت اطلاعات سایت', warning, 'warning');
+        setError(warning);
+        return;
+      }
       setNotice(`اطلاعات در سایت ${siteName} ثبت شد.`);
       onSaved();
       setId(String(saved.id));
       setRevision((v) => v + 1);
+      showActionResult('ثبت اطلاعات سایت', 'تغییرات در سایت ثبت شدند.');
     } catch (e) {
+      showActionFailure('ثبت اطلاعات سایت', e);
       setError(e instanceof Error ? e.message : 'ثبت در سایت انجام نشد.');
     } finally {
       setBusy(false);

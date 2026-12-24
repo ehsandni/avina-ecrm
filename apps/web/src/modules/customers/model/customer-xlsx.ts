@@ -1,4 +1,3 @@
-import { downloadStarted } from '@/components/ui/file-feedback';
 import { browserDisplayLanguage } from '@/i18n/language';
 import { loadEnglishUiCatalog, translateUiText } from '@/i18n/translate';
 const encoder = new TextEncoder();
@@ -185,9 +184,11 @@ export function downloadCustomerXlsx(
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
-  anchor.click();
-  downloadStarted();
-  URL.revokeObjectURL(url);
+  try {
+    anchor.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export async function unzipWorkbook(buffer: ArrayBuffer) {

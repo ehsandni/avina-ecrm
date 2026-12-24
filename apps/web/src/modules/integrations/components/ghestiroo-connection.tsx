@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionResult } from '@/components/ui/toast';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Alert, Card } from '@/components/ui/surfaces';
@@ -132,12 +133,20 @@ export function GhestirooConnection({
       controller.abort();
     };
   }, [loadStatus]);
-  async function perform(action: () => Promise<void>) {
+  async function perform(action: () => Promise<void>, testing = false) {
     setBusy(true);
     setError('');
     try {
       await action();
+      if (testing)
+        showActionResult('آزمون اتصال قسطی‌رو', 'ارتباط با سایت تأیید شد.');
     } catch (e) {
+      if (testing)
+        showActionResult(
+          'آزمون اتصال قسطی‌رو',
+          'اتصال تأیید نشد. جزئیات را در فرم بررسی کنید.',
+          'error',
+        );
       setError(e instanceof Error ? e.message : 'عملیات انجام نشد.');
     } finally {
       setBusy(false);
@@ -248,7 +257,7 @@ export function GhestirooConnection({
                     setVerified(
                       `ارتباط تأیید شد: ${result.scopes.map((s) => labels[s] ?? s).join('، ')}`,
                     );
-                  })
+                  }, true)
                 }
               >
                 آزمون اتصال

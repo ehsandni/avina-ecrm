@@ -712,13 +712,17 @@ export function CustomerAffairsNoraWorkspace() {
                                     stage: filter,
                                   })
                                 : api.exportTickets(search, filter, options);
-                            void withDownloadFeedback(work).catch(
-                              (error: unknown) =>
-                                setNotice(
-                                  error instanceof Error
-                                    ? error.message
-                                    : 'خروجی دریافت نشد.',
-                                ),
+                            void withDownloadFeedback(
+                              work,
+                              view === 'leads'
+                                ? 'خروجی سرنخ‌ها'
+                                : 'خروجی تیکت‌ها',
+                            ).catch((error: unknown) =>
+                              setNotice(
+                                error instanceof Error
+                                  ? error.message
+                                  : 'خروجی دریافت نشد.',
+                              ),
                             );
                           }}
                         >
