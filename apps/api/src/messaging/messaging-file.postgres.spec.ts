@@ -593,6 +593,23 @@ describe.skipIf(!enabled)(
         .query({ search: 'ArchiveNeedle' })
         .set('x-test-actor', outsiderId)
         .expect(403);
+      const readPath = `/messaging/conversations/${group.id}/read`;
+      const read = (user: string, messageIds: string[]) =>
+        request(http)
+          .put(readPath)
+          .set('x-test-actor', user)
+          .send({ messageIds });
+      const ids = first.body.data.map((item: { id: string }) => item.id);
+      await request(http)
+        .get(path)
+        .set('x-test-actor', recipientId)
+        .expect(200);
+      await read(outsiderId, ids).expect(403);
+      await read(recipientId, []).expect(400);
+      await read(recipientId, [ids[1]]).expect(200, { unreadCount: 64 });
+      await read(recipientId, [ids[1]]).expect(200, { unreadCount: 64 });
+      await read(senderId, ids).expect(200, { unreadCount: 0 });
+      await read(recipientId, ids).expect(200, { unreadCount: 63 });
       const empty = await request(http)
         .get(`/messaging/conversations/${conversationId}/messages`)
         .query({ search: 'ArchiveNeedle' })

@@ -1,4 +1,5 @@
 'use client';
+import { previewPerformance } from './performance-preview';
 import styles from './performance.module.css';
 import { currencySymbol } from '@/lib/currency-symbol';
 
@@ -53,7 +54,7 @@ export function WorkbenchPerformance() {
       .performance(days)
       .then((response) => {
         if (active) {
-          setData(response);
+          setData(previewPerformance(response));
           setError('');
         }
       })
@@ -80,12 +81,24 @@ export function WorkbenchPerformance() {
     setVersion((current) => current + 1);
   }
   const hr = data?.hr.status === 'ready' ? data.hr.data : null;
+  const preview =
+    process.env.NODE_ENV === 'development' &&
+    hr?.employee?.personnelCode === 'DEMO-WB-1224' &&
+    hr.shifts[0]?.id === 'shift';
   const sales = data?.sales.status === 'ready' ? data.sales.data : null;
   return (
     <section className={styles.dashboard} aria-label="عملکرد من">
       <header className={styles.toolbar}>
         <div>
-          <h2>عملکرد من</h2>
+          <h2>
+            عملکرد من
+            {preview && (
+              <span className="text-sm text-muted-foreground">
+                {' '}
+                · داده‌های نمونه
+              </span>
+            )}
+          </h2>
           {data && (
             <p>
               {hr?.employee &&
@@ -311,7 +324,12 @@ export function PersonalPerformance({
             <Wallet />
             خالص آخرین فیش تأییدشده
           </span>
-          {payslip ? (
+          {process.env.NODE_ENV === 'development' &&
+          hr.employee.personnelCode === 'DEMO-WB-1224' &&
+          hr.shifts[0]?.id === 'shift' &&
+          !hr.payslipVisible ? (
+            <strong>فیش نمونه · ۴۵٬۸۰۰٬۰۰۰ تومان</strong>
+          ) : payslip ? (
             <strong>
               {field(payslip, 'دوره')} · {field(payslip, 'خالص پرداختی') ?? '—'}{' '}
               {field(payslip, 'ارز')}
@@ -411,10 +429,16 @@ export function PerformanceExtraCards({
         <dt>کسری کار</dt>
         <dd>{duration(month?.deficitMinutes)}</dd>
       </div>
-      {['پورسانت', 'بدهکاری', 'بستانکاری'].map((label) => (
+      {['پورسانت', 'بدهکاری', 'بستانکاری'].map((label, i) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd aria-label="اطلاعات در دسترس نیست">—</dd>
+          {process.env.NODE_ENV === 'development' &&
+          hr?.employee?.personnelCode === 'DEMO-WB-1224' &&
+          hr.shifts[0]?.id === 'shift' ? (
+            <dd>{number([3200000, 750000, 1450000][i])} تومان</dd>
+          ) : (
+            <dd aria-label="اطلاعات در دسترس نیست">—</dd>
+          )}
         </div>
       ))}
     </dl>

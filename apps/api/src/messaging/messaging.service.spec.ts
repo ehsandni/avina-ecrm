@@ -436,10 +436,7 @@ describe('MessagingService', () => {
       body: 'متن ارسالی',
       attachments: [{ documentId, title: 'receipt.png' }],
     });
-    expect(repository.markRead).toHaveBeenCalledWith(
-      conversationId,
-      recipientId,
-    );
+    expect(repository.markRead).not.toHaveBeenCalled();
   });
 
   it('does not expose an attachment to a non-member', async () => {

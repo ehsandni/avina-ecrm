@@ -23,10 +23,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
   EmptyState,
   Skeleton,
   Tabs,
@@ -40,7 +36,7 @@ import { legalEntitySelectionLabel } from '@/modules/legal-entities/model/contex
 import { NOTIFICATIONS_CHANGED_EVENT } from '@/modules/notifications/api/client';
 import { ProfileUnauthorizedError } from '@/modules/profile/api/client';
 import { profileInitials } from '@/modules/profile/model/profile';
-import { loadWorkbenchHome, markWorkbenchNotificationRead } from './api';
+import { loadWorkbenchHome } from './api';
 import {
   normalizeWorkbenchTab,
   safeWorkbenchHref,
@@ -63,10 +59,7 @@ import {
   workbenchPersonalApi,
 } from './workbench-personal-api';
 import { WorkbenchToday } from './workbench-today';
-import {
-  HR_WORKBENCH_CHANGED,
-  readWorkbenchHrNotification,
-} from './connections';
+import { HR_WORKBENCH_CHANGED } from './connections';
 import { hrBellNotifications } from '@/modules/hr/hr-bell-notifications';
 import { WorkbenchFeedback } from './workbench-feedback';
 import ui from './workbench.module.css';
@@ -93,12 +86,9 @@ export function WorkbenchWorkspace() {
   const [error, setError] = useState('');
   const [requestsVersion, setRequestsVersion] = useState(0);
   const [unauthorized, setUnauthorized] = useState(false);
-  const [pendingRead, setPendingRead] = useState<string | null>(null);
-  const [actionError, setActionError] = useState('');
   const english = useDisplayLanguage() === 'en';
   const [calendarDate, setCalendarDate] = useState<Date>();
   const [requestOpen, setRequestOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [messageLaunch, setMessageLaunch] = useState(0);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const generation = useRef(0);
@@ -163,7 +153,7 @@ export function WorkbenchWorkspace() {
   }, [home?.user.id]);
   useEffect(() => {
     const refresh = () => {
-      if (!passwordOpen && !requestOpen && tab === 'today') void load();
+      if (!passwordOpen && !requestOpen && tab !== 'messages') void load();
     };
     window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
     window.addEventListener(HR_WORKBENCH_CHANGED, refresh);
@@ -179,7 +169,7 @@ export function WorkbenchWorkspace() {
   function selectTab(value: string) {
     const query = new URLSearchParams(params.toString());
     const next = normalizeWorkbenchTab(value);
-    if (next === 'today' && tab !== 'today') void load();
+    if (next === 'today' || tab === 'messages') void load();
     if (next !== 'calendar') setCalendarDate(undefined);
     if (next !== 'messages') setMessageLaunch(0);
     query.delete('conversation');
@@ -188,22 +178,16 @@ export function WorkbenchWorkspace() {
     query.set('tab', next);
     router.replace(`/workbench?${query.toString()}`, { scroll: false });
   }
-  async function markRead(id: string) {
-    if (pendingRead) return;
-    setPendingRead(id);
-    setActionError('');
-    try {
-      if (id.startsWith('hr:')) await readWorkbenchHrNotification(id.slice(3));
-      else await markWorkbenchNotificationRead(id);
-      await load();
-    } catch (reason) {
-      setActionError(
-        reason instanceof Error ? reason.message : 'وضعیت اعلان ثبت نشد.',
-      );
-    } finally {
-      setPendingRead(null);
-    }
-  }
+  const [liveUnread, setLiveUnread] = useState<number>();
+  const unreadMessages =
+    tab === 'messages' && liveUnread !== undefined
+      ? liveUnread
+      : home?.conversations.status === 'ready'
+        ? home.conversations.data.data.reduce(
+            (sum, item) => sum + item.unreadCount,
+            0,
+          )
+        : 0;
   return (
     <div className={ui.workspace} data-workbench-native>
       <header className={ui.header}>
@@ -311,7 +295,27 @@ export function WorkbenchWorkspace() {
                 return (
                   <TabsTrigger key={id} value={id} className={ui.tab}>
                     <Icon aria-hidden="true" />
-                    <span>{label}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      {label}
+                      {id === 'messages' && unreadMessages > 0 && (
+                        <span className={ui.unreadBadge} dir="ltr">
+                          <span aria-hidden="true">
+                            {unreadMessages > 99
+                              ? english
+                                ? '99+'
+                                : '۹۹+'
+                              : unreadMessages.toLocaleString(
+                                  english ? 'en' : 'fa-IR',
+                                )}
+                          </span>
+                          <span className="sr-only">
+                            {english
+                              ? `${unreadMessages} unread messages`
+                              : `${unreadMessages.toLocaleString('fa-IR')} پیام خوانده‌نشده`}
+                          </span>
+                        </span>
+                      )}
+                    </span>
                   </TabsTrigger>
                 );
               })}
@@ -320,7 +324,6 @@ export function WorkbenchWorkspace() {
               <WorkbenchToday
                 home={home}
                 onSelect={selectTab}
-                onOpenNotifications={() => setNotificationsOpen(true)}
                 onOpenCalendar={(day) => {
                   setCalendarDate(day);
                   selectTab('calendar');
@@ -358,6 +361,7 @@ export function WorkbenchWorkspace() {
             <TabsContent value="messages">
               <MessageComposer
                 key={`${home.user.id}-${messageLaunch}`}
+                onUnreadChange={setLiveUnread}
                 currentUserId={home.user.id}
                 initialConversationId={params.get('conversation')}
                 initialSidebarMode={
@@ -408,31 +412,6 @@ export function WorkbenchWorkspace() {
             </TabsContent>
           </Tabs>
         )
-      )}
-      {home && (
-        <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-          <DialogContent
-            dir="rtl"
-            className="max-w-2xl max-h-[85dvh] overflow-hidden flex flex-col gap-2"
-          >
-            <DialogTitle>همه اعلان‌های دریافتی</DialogTitle>
-            <DialogDescription>
-              اعلان‌های سامانه و منابع انسانی
-            </DialogDescription>
-            {actionError && (
-              <Alert
-                tone="error"
-                title="وضعیت اعلان ثبت نشد"
-                description={actionError}
-              />
-            )}
-            <NotificationFeed
-              home={home}
-              pendingRead={pendingRead}
-              onRead={markRead}
-            />
-          </DialogContent>
-        </Dialog>
       )}
       {feedbackId && /^[0-9a-f-]{36}$/i.test(feedbackId) && (
         <WorkbenchFeedbackDetail
