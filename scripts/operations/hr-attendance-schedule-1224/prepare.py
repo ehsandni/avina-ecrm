@@ -63,7 +63,8 @@ with (WORK / 'validation.lock').open('a') as lock:
             'never overlaps a long-running scheduled pull and stops after destruction',
     }
     for old_title, new_title in titles.items():
-        start, end, previous = block(source, old_title)
+        existing_title = old_title if "it('" + old_title + "'," in source else new_title
+        start, end, previous = block(source, existing_title)
         _, _, replacement = block(desired, new_title)
         source = source[:start] + replacement + source[end:]
     effective = WORK / 'live-hr-radan-device.service.spec.ts'
