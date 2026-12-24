@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { subscribeToToasts } from '@/components/ui/toast';
 
 import { MasterDataApiError, masterDataApi } from './client';
 import type { MasterDataRecord } from '@nora/contracts';
@@ -25,6 +26,70 @@ describe('master data browser client', () => {
     updatedAt: '',
     attributes: { description: 'Prior description', address: 'Prior address' },
   };
+
+  it('keeps the intermediate save quiet and reports only a partial result if the logo fails', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';
+    const receive = vi.fn();
+    const unsubscribe = subscribeToToasts(receive);
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(Response.json({ data: hotel })),
+      );
+      vi.spyOn(masterDataApi, 'uploadLogo').mockImplementation(async () => {
+        expect(receive).not.toHaveBeenCalled();
+        throw new MasterDataApiError('private reason', 409);
+      });
+      const result = await masterDataApi.persistWithLogo({
+        resource: 'hotels',
+        values: { name: 'private name' },
+        logoChange: { kind: 'replace', file: new File(['logo'], 'logo.png') },
+        title: 'private title',
+      });
+      expect(result.warning).toBeTruthy();
+      expect(receive).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ tone: 'warning' }),
+      );
+      expect(JSON.stringify(receive.mock.calls)).not.toContain('private');
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('reports the final success of a retried profile update just once', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';
+    const receive = vi.fn();
+    const unsubscribe = subscribeToToasts(receive);
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: { code: 'CONCURRENT_MODIFICATION' } },
+            { status: 409 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          Response.json({ data: { ...hotel, version: 3 } }),
+        )
+        .mockResolvedValueOnce(
+          Response.json({ data: { ...hotel, version: 4 } }),
+        );
+      vi.stubGlobal('fetch', fetchMock);
+      await masterDataApi.persistWithLogo({
+        resource: 'hotels',
+        existing: hotel,
+        values: { name: 'changed name' },
+        title: 'Hotel',
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(receive).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ tone: 'success' }),
+      );
+    } finally {
+      unsubscribe();
+    }
+  });
 
   it('recovers a stale hotel edit without replacing fields edited by someone else', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';

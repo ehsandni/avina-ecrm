@@ -1,4 +1,6 @@
 import { localizedFetch } from '@/i18n/localized-fetch';
+import { showActionFailure, showToast } from '@/components/ui/toast';
+import { downloadFailed } from '@/components/ui/file-feedback';
 import type {
   MasterCurrencyRateQuoteRequest,
   MasterCurrencyRateRecord,
@@ -257,6 +259,39 @@ async function documentsRequest<T>(
   return response.json() as Promise<T>;
 }
 
+// A record may require a logo, a scan or an optimistic-concurrency retry.
+// Report only the final result and leave the detailed warning in the form.
+async function reportSave<T extends { data: unknown; warning?: string }>(
+  work: Promise<T>,
+  title: string,
+) {
+  try {
+    const result = await work;
+    showToast({
+      key: title,
+      title,
+      tone: result.warning ? 'warning' : 'success',
+      description: result.warning
+        ? 'اطلاعات ذخیره شد. وضعیت فایل را در فرم بررسی کنید.'
+        : 'تغییرات ذخیره شد.',
+    });
+    return result;
+  } catch (reason) {
+    showActionFailure(title, reason);
+    throw reason;
+  }
+}
+
+function reportProfile<T extends { existing?: MasterDataRecord }>(
+  save: (input: T) => Promise<MasterDataPersistWithLogoResult>,
+) {
+  return (input: T) =>
+    reportSave(
+      save(input),
+      input.existing ? 'ویرایش اطلاعات پایه' : 'ثبت اطلاعات پایه',
+    );
+}
+
 export const masterDataApi = {
   async previewLogo(
     input: { resource: MasterDataResource; recordId: string },
@@ -472,166 +507,179 @@ export const masterDataApi = {
       reused: false,
     };
   },
-  async persistManifestTemplate(input: {
-    values: Record<string, string>;
-    file?: File;
-    existing?: MasterDataRecord;
-    title: string;
-  }): Promise<MasterDataPersistWithLogoResult> {
-    if (!input.existing && !input.file)
-      throw new MasterDataApiError('انتخاب فایل XLSX الزامی است.', 400);
-    const values = { ...input.values };
-    delete values.fileReferenceId;
-    const base = input.existing
-      ? await masterDataApi.update('manifest-templates', input.existing.id, {
-          values,
-          version: input.existing.version,
-        })
-      : await masterDataApi.create('manifest-templates', { values });
-    if (!input.file) return base;
+  persistManifestTemplate: reportProfile(
+    async (input: {
+      values: Record<string, string>;
+      file?: File;
+      existing?: MasterDataRecord;
+      title: string;
+    }): Promise<MasterDataPersistWithLogoResult> => {
+      if (!input.existing && !input.file)
+        throw new MasterDataApiError('انتخاب فایل XLSX الزامی است.', 400);
+      const values = { ...input.values };
+      delete values.fileReferenceId;
+      const base = input.existing
+        ? await masterDataApi.update('manifest-templates', input.existing.id, {
+            values,
+            version: input.existing.version,
+          })
+        : await masterDataApi.create('manifest-templates', { values });
+      if (!input.file) return base;
 
-    let uploaded: Awaited<
-      ReturnType<typeof masterDataApi.uploadManifestTemplateFile>
-    >;
-    try {
-      uploaded = await masterDataApi.uploadManifestTemplateFile({
-        file: input.file,
-        recordId: base.data.id,
-        title: input.title,
-      });
-    } catch (error) {
-      if (!input.existing) {
+      let uploaded: Awaited<
+        ReturnType<typeof masterDataApi.uploadManifestTemplateFile>
+      >;
+      try {
+        uploaded = await masterDataApi.uploadManifestTemplateFile({
+          file: input.file,
+          recordId: base.data.id,
+          title: input.title,
+        });
+      } catch (error) {
+        if (!input.existing) {
+          try {
+            await masterDataApi.remove(
+              'manifest-templates',
+              base.data.id,
+              base.data.version,
+            );
+          } catch {
+            throw new MasterDataApiError(
+              `بارگذاری فایل انجام نشد و پیش‌نویس ناقص نیازمند حذف دستی است: ${error instanceof Error ? error.message : 'خطای نامشخص'}`,
+              error instanceof MasterDataApiError ? error.status : 500,
+            );
+          }
+        }
+        throw error;
+      }
+
+      try {
+        const attached = await masterDataApi.update(
+          'manifest-templates',
+          base.data.id,
+          {
+            values: { fileReferenceId: uploaded.id },
+            version: base.data.version,
+          },
+        );
+        const previousFile = String(
+          input.existing?.attributes.fileReferenceId ?? '',
+        ).trim();
+        if (previousFile && previousFile !== uploaded.id) {
+          try {
+            await masterDataApi.archiveManifestTemplateFile(previousFile);
+          } catch (error) {
+            return {
+              ...attached,
+              warning: `قالب جدید متصل شد؛ بایگانی نسخه فایل قبلی نیازمند اقدام مجدد است: ${error instanceof Error ? error.message : 'خطای نامشخص'}`,
+            };
+          }
+        }
+        if (uploaded.scanStatus !== 'CLEAN')
+          return {
+            ...attached,
+            warning:
+              'قالب ذخیره شد و تا پایان اسکن امنیتی اسناد به‌صورت پیش‌نویس باقی می‌ماند.',
+          };
+
         try {
-          await masterDataApi.remove(
+          return await masterDataApi.update(
             'manifest-templates',
             base.data.id,
-            base.data.version,
+            {
+              values: {
+                fileReferenceId: uploaded.id,
+                publicationStatus: 'ACTIVE',
+              },
+              version: attached.data.version,
+            },
           );
-        } catch {
-          throw new MasterDataApiError(
-            `بارگذاری فایل انجام نشد و پیش‌نویس ناقص نیازمند حذف دستی است: ${error instanceof Error ? error.message : 'خطای نامشخص'}`,
-            error instanceof MasterDataApiError ? error.status : 500,
-          );
-        }
-      }
-      throw error;
-    }
-
-    try {
-      const attached = await masterDataApi.update(
-        'manifest-templates',
-        base.data.id,
-        {
-          values: { fileReferenceId: uploaded.id },
-          version: base.data.version,
-        },
-      );
-      const previousFile = String(
-        input.existing?.attributes.fileReferenceId ?? '',
-      ).trim();
-      if (previousFile && previousFile !== uploaded.id) {
-        try {
-          await masterDataApi.archiveManifestTemplateFile(previousFile);
         } catch (error) {
           return {
             ...attached,
-            warning: `قالب جدید متصل شد؛ بایگانی نسخه فایل قبلی نیازمند اقدام مجدد است: ${error instanceof Error ? error.message : 'خطای نامشخص'}`,
+            warning:
+              'فایل با موفقیت اسکن شد، اما فعال‌سازی قالب نیازمند اقدام مجدد است: ' +
+              (error instanceof Error ? error.message : 'خطای نامشخص'),
           };
         }
+      } catch (error) {
+        try {
+          await masterDataApi.archiveManifestTemplateFile(uploaded.id);
+        } catch {
+          // The attach error remains primary; orphan cleanup is retried by Documents.
+        }
+        if (!input.existing) {
+          try {
+            await masterDataApi.remove(
+              'manifest-templates',
+              base.data.id,
+              base.data.version,
+            );
+          } catch {
+            // Preserve the original attach failure and surface the incomplete draft.
+          }
+        }
+        throw new MasterDataApiError(
+          `اتصال فایل به قالب انجام نشد: ${error instanceof Error ? error.message : 'خطای نامشخص'}`,
+          error instanceof MasterDataApiError ? error.status : 500,
+        );
       }
-      if (uploaded.scanStatus !== 'CLEAN')
-        return {
-          ...attached,
-          warning:
-            'قالب ذخیره شد و تا پایان اسکن امنیتی اسناد به‌صورت پیش‌نویس باقی می‌ماند.',
-        };
+    },
+  ),
+  persistWithLogo: reportProfile(
+    async (
+      input: MasterDataPersistWithLogoInput,
+    ): Promise<MasterDataPersistWithLogoResult> => {
+      const baseValues = { ...input.values };
+      delete baseValues.logoFileReference;
+      const base = input.existing
+        ? await masterDataApi.updateFromSnapshot(
+            input.resource,
+            input.existing,
+            baseValues,
+            Boolean(input.logoChange),
+            'defer',
+          )
+        : await masterDataApi.create(
+            input.resource,
+            { values: baseValues },
+            'defer',
+          );
+      if (!input.logoChange) return base;
+
+      const previousLogo = String(
+        input.existing?.attributes.logoFileReference ?? '',
+      ).trim();
+      if (input.logoChange.kind === 'remove') {
+        if (!previousLogo) return base;
+        return masterDataApi.removeLogo({
+          resource: input.resource,
+          recordId: base.data.id,
+          version: base.data.version,
+        });
+      }
 
       try {
-        return await masterDataApi.update('manifest-templates', base.data.id, {
-          values: {
-            fileReferenceId: uploaded.id,
-            publicationStatus: 'ACTIVE',
-          },
-          version: attached.data.version,
+        return await masterDataApi.uploadLogo({
+          file: input.logoChange.file,
+          resource: input.resource,
+          recordId: base.data.id,
+          title: input.title,
+          version: base.data.version,
         });
       } catch (error) {
         return {
-          ...attached,
+          ...base,
           warning:
-            'فایل با موفقیت اسکن شد، اما فعال‌سازی قالب نیازمند اقدام مجدد است: ' +
-            (error instanceof Error ? error.message : 'خطای نامشخص'),
+            error instanceof MasterDataApiError && error.status === 409
+              ? 'رکورد ذخیره شد، اما اتصال لوگو به‌دلیل تغییر هم‌زمان انجام نشد؛ صفحه را تازه‌سازی و دوباره تلاش کنید.'
+              : error instanceof Error
+                ? `رکورد ذخیره شد، اما بدون لوگو باقی ماند: ${error.message}`
+                : 'رکورد ذخیره شد، اما بدون لوگو باقی ماند و بارگذاری باید تکرار شود.',
         };
       }
-    } catch (error) {
-      try {
-        await masterDataApi.archiveManifestTemplateFile(uploaded.id);
-      } catch {
-        // The attach error remains primary; orphan cleanup is retried by Documents.
-      }
-      if (!input.existing) {
-        try {
-          await masterDataApi.remove(
-            'manifest-templates',
-            base.data.id,
-            base.data.version,
-          );
-        } catch {
-          // Preserve the original attach failure and surface the incomplete draft.
-        }
-      }
-      throw new MasterDataApiError(
-        `اتصال فایل به قالب انجام نشد: ${error instanceof Error ? error.message : 'خطای نامشخص'}`,
-        error instanceof MasterDataApiError ? error.status : 500,
-      );
-    }
-  },
-  async persistWithLogo(
-    input: MasterDataPersistWithLogoInput,
-  ): Promise<MasterDataPersistWithLogoResult> {
-    const baseValues = { ...input.values };
-    delete baseValues.logoFileReference;
-    const base = input.existing
-      ? await masterDataApi.updateFromSnapshot(
-          input.resource,
-          input.existing,
-          baseValues,
-          Boolean(input.logoChange),
-        )
-      : await masterDataApi.create(input.resource, { values: baseValues });
-    if (!input.logoChange) return base;
-
-    const previousLogo = String(
-      input.existing?.attributes.logoFileReference ?? '',
-    ).trim();
-    if (input.logoChange.kind === 'remove') {
-      if (!previousLogo) return base;
-      return masterDataApi.removeLogo({
-        resource: input.resource,
-        recordId: base.data.id,
-        version: base.data.version,
-      });
-    }
-
-    try {
-      return await masterDataApi.uploadLogo({
-        file: input.logoChange.file,
-        resource: input.resource,
-        recordId: base.data.id,
-        title: input.title,
-        version: base.data.version,
-      });
-    } catch (error) {
-      return {
-        ...base,
-        warning:
-          error instanceof MasterDataApiError && error.status === 409
-            ? 'رکورد ذخیره شد، اما اتصال لوگو به‌دلیل تغییر هم‌زمان انجام نشد؛ صفحه را تازه‌سازی و دوباره تلاش کنید.'
-            : error instanceof Error
-              ? `رکورد ذخیره شد، اما بدون لوگو باقی ماند: ${error.message}`
-              : 'رکورد ذخیره شد، اما بدون لوگو باقی ماند و بارگذاری باید تکرار شود.',
-      };
-    }
-  },
+    },
+  ),
   async archiveManifestTemplateFile(documentId: string) {
     const detail = await documentsRequest<DocumentDetailResponseV1>(
       `/${encodeURIComponent(documentId)}`,
@@ -675,34 +723,60 @@ export const masterDataApi = {
       { cache: 'no-store' },
     );
   },
-  create(resource: MasterDataResource, body: MasterDataMutationRequest) {
-    return request<{ data: MasterDataRecord }>(`/${resource}`, {
+  create(
+    resource: MasterDataResource,
+    body: MasterDataMutationRequest,
+    feedback?: 'defer',
+  ) {
+    const work = request<{ data: MasterDataRecord }>(`/${resource}`, {
       method: 'POST',
       body: JSON.stringify(body),
     });
+    if (
+      feedback === 'defer' ||
+      resource === 'manifest-templates' ||
+      resource === 'currencies' ||
+      body.values.dossierImport === 'true'
+    )
+      return work;
+    return reportSave(work, 'ثبت اطلاعات پایه');
   },
   update(
     resource: MasterDataResource,
     id: string,
     body: MasterDataMutationRequest,
+    feedback?: 'defer',
   ) {
-    return request<{ data: MasterDataRecord }>(
+    const work = request<{ data: MasterDataRecord }>(
       `/${resource}/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify(body) },
     );
+    if (
+      feedback === 'defer' ||
+      resource === 'manifest-templates' ||
+      resource === 'currencies'
+    )
+      return work;
+    return reportSave(work, 'ویرایش اطلاعات پایه');
   },
   async updateFromSnapshot(
     resource: MasterDataResource,
     existing: MasterDataRecord,
     values: Record<string, string>,
     changesLogo = false,
+    feedback?: 'defer',
   ): Promise<{ data: MasterDataRecord }> {
     const { id } = existing;
     try {
-      return await masterDataApi.update(resource, id, {
-        values,
-        version: existing.version,
-      });
+      return await masterDataApi.update(
+        resource,
+        id,
+        {
+          values,
+          version: existing.version,
+        },
+        feedback,
+      );
     } catch (error) {
       if (
         !(error instanceof MasterDataApiError) ||
@@ -736,10 +810,15 @@ export const masterDataApi = {
         ([key, value]) => profileValue(latest.data, key) !== value.trim(),
       );
       return pending.length
-        ? masterDataApi.update(resource, id, {
-            values: Object.fromEntries(pending),
-            version: latest.data.version,
-          })
+        ? masterDataApi.update(
+            resource,
+            id,
+            {
+              values: Object.fromEntries(pending),
+              version: latest.data.version,
+            },
+            feedback,
+          )
         : latest;
     }
   },
@@ -875,11 +954,15 @@ export const masterDataApi = {
   createOrganizationAddress(
     organizationId: string,
     input: MasterOrganizationAddressMutationV1,
+    feedback?: 'defer',
   ) {
-    return request<{ data: MasterOrganizationAddressV1 }>(
+    const work = request<{ data: MasterOrganizationAddressV1 }>(
       `/organizations/${encodeURIComponent(organizationId)}/addresses`,
       { method: 'POST', body: JSON.stringify(input) },
     );
+    return feedback === 'defer'
+      ? work
+      : reportSave(work, 'ثبت نشانی طرف همکاری');
   },
   updateOrganizationAddress(
     organizationId: string,
@@ -910,7 +993,12 @@ export const masterDataApi = {
     );
   },
   downloadExcel(input: MasterDataExportRequest) {
-    return requestFile('/exports/xlsx/download', input);
+    return requestFile('/exports/xlsx/download', input).catch(
+      (reason: unknown) => {
+        downloadFailed();
+        throw reason;
+      },
+    );
   },
   export(input: MasterDataExportRequest) {
     return request<{ data: MasterDataExportOperation }>('/exports', {

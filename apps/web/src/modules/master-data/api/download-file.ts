@@ -1,3 +1,4 @@
+import { downloadStarted } from '@/components/ui/file-feedback';
 export const DOWNLOAD_OBJECT_URL_TTL_MS = 60_000;
 
 export function downloadFile(blob: Blob, fileName: string) {
@@ -12,6 +13,7 @@ export function downloadFile(blob: Blob, fileName: string) {
   try {
     document.body.append(anchor);
     anchor.click();
+    downloadStarted();
   } finally {
     anchor.remove();
   }

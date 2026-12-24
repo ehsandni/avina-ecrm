@@ -1,4 +1,6 @@
 'use client';
+import { reportWorkbookImport } from '@/components/ui/file-feedback';
+import { showActionFailure } from '@/components/ui/toast';
 import { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import {
@@ -51,9 +53,11 @@ export function OrganizationExcelDialog({
     setStarted(true);
     setError('');
     try {
-      await importOrganizations(rows, setProgress);
+      const results = await importOrganizations(rows, setProgress);
+      reportWorkbookImport(results);
       onImported();
     } catch (caught) {
+      showActionFailure('ورود گروهی اطلاعات', caught);
       setError(
         caught instanceof Error ? caught.message : 'ورود فایل ناموفق بود.',
       );

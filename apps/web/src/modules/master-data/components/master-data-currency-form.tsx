@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 
 import type {
   MasterCurrencyRateRecord,
@@ -75,16 +76,37 @@ export function MasterDataCurrencyForm({
     setNotice('');
     if (!validated.success || !status) return;
     setSaving(true);
+    let detailsSaved = false;
     try {
       await persistCurrencyForm(masterDataApi, {
         ...(saved ? { record: saved } : {}),
         values: validated.values,
         status,
-        onSaved: recordSaved,
+        onSaved: (next) => {
+          detailsSaved = true;
+          recordSaved(next);
+        },
       });
       setValues(validated.values);
       setNotice('مشخصات ارز ذخیره شد.');
+      showToast({
+        key: 'ذخیره ارز',
+        tone: 'success',
+        title: 'مشخصات ارز ذخیره شد.',
+        description: 'وضعیت ارز را در فهرست ارزها ببینید.',
+      });
     } catch (error) {
+      if (detailsSaved) {
+        showToast({
+          key: 'ذخیره ارز',
+          tone: 'warning',
+          title: 'مشخصات ارز ذخیره شد.',
+          description:
+            'تغییر وضعیت ارز تأیید نشد. جزئیات را در فرم بررسی کنید.',
+        });
+      } else {
+        showActionFailure('ذخیره ارز', error);
+      }
       setErrors({
         form: error instanceof Error ? error.message : 'ذخیره ارز ناموفق بود.',
       });

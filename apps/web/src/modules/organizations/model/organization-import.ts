@@ -315,61 +315,77 @@ export async function importOrganizations(
           row.city && row.province
             ? await resolveOrganizationImportCity(row)
             : undefined;
-        const created = await masterDataApi.create('organizations', {
-          values: {
-            legalName: row.legalName,
-            personType: row.personType,
-            nationalId: row.nationalId || null,
-            registrationNumber: row.registrationNumber || null,
-            economicCode: row.economicCode || null,
-            tourismLicenseNumber: row.tourismLicenseNumber || null,
-            roleCodes: row.roleCodes,
-            ...(reviewFields.length
-              ? { importReviewFields: reviewFields.join(',') }
-              : {}),
+        const created = await masterDataApi.create(
+          'organizations',
+          {
+            values: {
+              legalName: row.legalName,
+              personType: row.personType,
+              nationalId: row.nationalId || null,
+              registrationNumber: row.registrationNumber || null,
+              economicCode: row.economicCode || null,
+              tourismLicenseNumber: row.tourismLicenseNumber || null,
+              roleCodes: row.roleCodes,
+              ...(reviewFields.length
+                ? { importReviewFields: reviewFields.join(',') }
+                : {}),
+            },
           },
-        });
+          'defer',
+        );
         const primaryPhone = row.chiefExecutiveMobile || row.officePhone;
         if (primaryPhone || row.email)
-          await masterDataApi.create('organization-contacts', {
-            values: {
-              organizationId: created.data.id,
-              fullName: row.chiefExecutiveName || 'دفتر آژانس',
-              jobTitle: row.chiefExecutiveName ? 'مدیرعامل' : 'دفتر آژانس',
-              nationalId: row.chiefExecutiveNationalId ?? '',
-              phone: primaryPhone ?? '',
-              email: row.email ?? '',
-              preferredChannel: primaryPhone ? 'PHONE' : 'EMAIL',
-              hasWhatsapp: row.chiefExecutiveMobile ? 'true' : 'false',
-              isPrimary: 'true',
+          await masterDataApi.create(
+            'organization-contacts',
+            {
+              values: {
+                organizationId: created.data.id,
+                fullName: row.chiefExecutiveName || 'دفتر آژانس',
+                jobTitle: row.chiefExecutiveName ? 'مدیرعامل' : 'دفتر آژانس',
+                nationalId: row.chiefExecutiveNationalId ?? '',
+                phone: primaryPhone ?? '',
+                email: row.email ?? '',
+                preferredChannel: primaryPhone ? 'PHONE' : 'EMAIL',
+                hasWhatsapp: row.chiefExecutiveMobile ? 'true' : 'false',
+                isPrimary: 'true',
+              },
             },
-          });
+            'defer',
+          );
         if (
           row.officePhone &&
           row.chiefExecutiveMobile &&
           row.officePhone !== row.chiefExecutiveMobile
         )
-          await masterDataApi.create('organization-contacts', {
-            values: {
-              organizationId: created.data.id,
-              fullName: 'دفتر آژانس',
-              jobTitle: 'تلفن ثابت',
-              phone: row.officePhone,
-              preferredChannel: 'PHONE',
-              hasWhatsapp: 'false',
-              isPrimary: 'false',
+          await masterDataApi.create(
+            'organization-contacts',
+            {
+              values: {
+                organizationId: created.data.id,
+                fullName: 'دفتر آژانس',
+                jobTitle: 'تلفن ثابت',
+                phone: row.officePhone,
+                preferredChannel: 'PHONE',
+                hasWhatsapp: 'false',
+                isPrimary: 'false',
+              },
             },
-          });
+            'defer',
+          );
         // Keep a partially supplied location as editable address text, without
         // inventing a city/country foreign key or dropping the supplied value.
         const addressLine = importAddressLine(row);
         if (addressLine)
-          await masterDataApi.createOrganizationAddress(created.data.id, {
-            ...(city ? { countryId: city.countryId, cityId: city.id } : {}),
-            addressLine,
-            label: 'نشانی دفتر مرکزی',
-            isPrimary: true,
-          });
+          await masterDataApi.createOrganizationAddress(
+            created.data.id,
+            {
+              ...(city ? { countryId: city.countryId, cityId: city.id } : {}),
+              addressLine,
+              label: 'نشانی دفتر مرکزی',
+              isPrimary: true,
+            },
+            'defer',
+          );
         results.push({
           ...row,
           code: created.data.code,
