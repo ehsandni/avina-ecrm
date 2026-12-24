@@ -740,11 +740,11 @@ model MessagingConversation {
 }
 
 model MessagingReadReceipt {
-  conversationId String @db.Uuid
-  userId String @db.Uuid
-  messageId String @db.Uuid
-  member MessagingMember @relation(fields: [conversationId, userId], references: [conversationId, userId], onDelete: Cascade)
-  message MessagingMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  conversationId String           @db.Uuid
+  userId         String           @db.Uuid
+  messageId      String           @db.Uuid
+  member         MessagingMember  @relation(fields: [conversationId, userId], references: [conversationId, userId], onDelete: Cascade)
+  message        MessagingMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@id([conversationId, userId, messageId])
   @@index([messageId])
@@ -752,14 +752,14 @@ model MessagingReadReceipt {
 }
 
 model MessagingMember {
-  receipts MessagingReadReceipt[]
-  conversationId String                @db.Uuid
-  userId         String                @db.Uuid
-  role           MessagingMemberRole   @default(MEMBER)
-  joinedAt       DateTime              @default(now()) @db.Timestamptz(3)
-  lastReadAt     DateTime?             @map("last_read_at") @db.Timestamptz(3)
-  conversation   MessagingConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  user           User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  receipts       MessagingReadReceipt[]
+  conversationId String                 @db.Uuid
+  userId         String                 @db.Uuid
+  role           MessagingMemberRole    @default(MEMBER)
+  joinedAt       DateTime               @default(now()) @db.Timestamptz(3)
+  lastReadAt     DateTime?              @map("last_read_at") @db.Timestamptz(3)
+  conversation   MessagingConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@id([conversationId, userId])
   @@index([userId, joinedAt])
@@ -767,7 +767,7 @@ model MessagingMember {
 }
 
 model MessagingMessage {
-  receipts MessagingReadReceipt[]
+  receipts               MessagingReadReceipt[]
   id                     String                       @id @default(uuid()) @db.Uuid
   conversationId         String                       @db.Uuid
   senderUserId           String                       @db.Uuid
