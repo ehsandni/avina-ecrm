@@ -98,3 +98,7 @@ Both attendance sources now use the server's existing company VPN directly: prim
 ## SERVER-DEVELOP-1222 — production update
 
 Production API/Web/Worker now run develop `64d9a757de763f2d124efd3023f1941cfbc5ed62`. Preserved 41 live overlays and current private configuration, fixed 34 missing English labels in #2297, and applied the additive standalone hotel-sale publication migration. Builds/types, 149 API and 133 Web checks, plus final-artifact empty-PostgreSQL migrations, 9 PostgreSQL/HTTP, 2 contract and 3 catalogue checks pass. Runtime health, retained assets, Worker/SEO namespaces, AMI and recording are verified. The direct attendance VPN configuration is preserved. No backup was taken for this update, as explicitly requested. [Release evidence](tasks/SERVER-DEVELOP-1222.md).
+
+## Workbench personal performance (PC-C, 2026-12-24)
+
+Reorganized the employee dashboard into attendance, leave, pay, sales by selected range and a distinct Persian-month comparison. The profile notice appears only after HR confirms a missing employee. The authenticated self endpoint and payroll permissions are unchanged. The UI accepts the optional PC-C HR fields for today's shift and monthly leave. An older API displays unavailable values until its HR update is present. No migration. Local verification covers desktop and narrow screens on an unlinked account, plus a linked profile in rendering tests.

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { WorkbenchHrPerformanceV1 } from '@nora/contracts';
-import { PerformanceExtraCards } from './workbench-performance';
+import {
+  PerformanceExtraCards,
+  PersonalPerformance,
+} from './workbench-performance';
 
 describe('personal performance extra cards', () => {
   it('renders all six cards without presenting missing data as zero', () => {
@@ -84,4 +87,43 @@ it('renders a read-only daily attendance table with source and unknown values', 
   expect(html).toContain('۸۰۰٬۰۰۰ تومان');
   expect(html).toContain('۰ تومان');
   expect(html).not.toMatch(/<input|<button|contenteditable/i);
+});
+
+describe('personal performance profile state', () => {
+  const hr: WorkbenchHrPerformanceV1 = {
+    employee: null,
+    leaves: [],
+    shifts: [],
+    leaveBalances: [],
+    leaveYear: null,
+    payslipVisible: false,
+    latestPayslip: null,
+  };
+  it('only shows the connection notice for a missing profile', () => {
+    const html = renderToStaticMarkup(
+      <PersonalPerformance hr={hr} days={30} />,
+    );
+    expect(html).toContain('اتصال پرونده پرسنلی');
+    expect(html).not.toContain('اولین ورود');
+  });
+  it('shows the linked employee schedule without a connection warning even with no punches', () => {
+    const linked = {
+      ...hr,
+      employee: {
+        name: 'Test',
+        personnelCode: '1',
+        unit: 'Sales',
+        position: 'Test',
+      },
+      todayShift: '09:15 – 15:45',
+      approvedLeaveCount: 0,
+    };
+    const html = renderToStaticMarkup(
+      <PersonalPerformance hr={linked} days={90} />,
+    );
+    expect(html).not.toContain('اتصال پرونده پرسنلی');
+    expect(html).toContain('09:15 – 15:45');
+    expect(html).toContain('۹۰');
+    expect(html).toContain('ترددی در این بازه ثبت نشده است');
+  });
 });
