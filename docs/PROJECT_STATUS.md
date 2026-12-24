@@ -1,3 +1,9 @@
+## ERP action notifications (PC-C, 2026-12-24)
+
+Web commits `e5eda72f1`, `12ae1d5c0`, `29291270e` and `c2fef4311` on `codex/pc-c-erp-action-toasts-1224` extend the Sales lookup design to transient action results across the authenticated app. A successful Workbench request keeps its tracking code visible after the dialog closes. Forms retain field errors and distinguish partial saves, queued exports and spreadsheet results. Background reads, previews and notification polling stay quiet.
+
+Web ESLint, TypeScript, production build with 72 static pages and Vitest passed (6,975 passed, 9 skipped). Verified Sales lookup and Workbench cancellation in the local ERP. Used simulated responses for Workbench submission, mobile layouts, keyboard and theme checks. Refreshed the workflow source fingerprints and the missing existing leave-usage producer entry. Both inventory checks pass. No database or dependency change. [Guide for other teams](docs/tasks/ERP-ACTION-TOASTS-1224.md).
+
 ## Sales insurance guide cleanup (PC-A, 2026-12-20)
 
 Removed the insurance requirements disclosure from the Sales passenger documents dialog; downloads and the Reservations insurance guidance remain available.

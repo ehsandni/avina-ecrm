@@ -983,6 +983,7 @@
 {"kind":"producer-file","id":"apps/api/src/customer-affairs/lead-interest-signals.public.ts","module":"customer-affairs","tableNameReferences":["customer_affairs_leads"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/customer-affairs/support-dashboard.public.ts","module":"customer-affairs","tableNameReferences":["customer_affairs_tickets"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/customer-affairs/ticket-reporting.public.ts","module":"customer-affairs","tableNameReferences":["customer_affairs_tickets"],"access":"internal-only"}
+{"kind":"producer-file","id":"apps/api/src/customer-affairs/workbench-leave-usage.public.ts","module":"customer-affairs","tableNameReferences":["customer_affairs_tickets"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/customers/agency-customer.public.ts","module":"customers","tableNameReferences":["customers"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/customers/agency-passenger-reference.public.ts","module":"customers","tableNameReferences":["customers"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/customers/bank-signers.public.ts","module":"customers","tableNameReferences":["customers"],"access":"internal-only"}

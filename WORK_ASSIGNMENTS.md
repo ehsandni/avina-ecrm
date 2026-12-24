@@ -1,6 +1,6 @@
-## ERP-ACTION-TOASTS-1224 / PC-C — RESERVED
+## ERP-ACTION-TOASTS-1224 / PC-C — DONE
 
-Branch `codex/pc-c-erp-action-toasts-1224` from `origin/develop` at `c0b8091b8`. Owner requests shared transient outcome messages across ERP using the Sales customer lookup as the reference. Reserve the Web toast UI, shell notification integration and action feedback helpers, relevant Sales, Workbench, Marketing and other UI feedback call sites, Web translations, scoped tests, associated workflow metadata if required and these status notes. Keep the notification inbox, protected call center controls, API contracts and business data unchanged. No migration or dependency lock.
+Branch `codex/pc-c-erp-action-toasts-1224` from `c0b8091b8`. Shared action feedback now covers the authenticated Web shell, form completion and file outcomes. The dedicated Sales search popover has been folded into the shared viewport. The inbox and call center controls are unchanged. Released the Web UI, English catalogue, status and generated inventory reservations. No migration, dependency or shared API contract change. [Implementation and checks](docs/tasks/ERP-ACTION-TOASTS-1224.md).
 
 ## SALES-INSURANCE-GUIDE-1220 / PC-A
 
