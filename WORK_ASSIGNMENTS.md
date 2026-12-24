@@ -1,3 +1,7 @@
+## ERP-ACTION-TOASTS-1224 / PC-C — RESERVED
+
+Branch `codex/pc-c-erp-action-toasts-1224` from `origin/develop` at `c0b8091b8`. Owner requests shared transient outcome messages across ERP using the Sales customer lookup as the reference. Reserve the Web toast UI, shell notification integration and action feedback helpers, relevant Sales, Workbench, Marketing and other UI feedback call sites, Web translations, scoped tests, associated workflow metadata if required and these status notes. Keep the notification inbox, protected call center controls, API contracts and business data unchanged. No migration or dependency lock.
+
 ## SALES-INSURANCE-GUIDE-1220 / PC-A
 
 Remove the insurance requirements disclosure in the Sales passenger document matrix only; reserve its UI, existing regression test and generated workflow metadata. No schema or dependency changes.
