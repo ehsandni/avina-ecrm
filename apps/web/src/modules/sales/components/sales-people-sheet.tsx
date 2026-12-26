@@ -14,7 +14,11 @@ import { guestStayColumns } from './guest-stay-columns';
 import { usesRoomDrivenGuests } from '../model/contract-guest-stays';
 import { agencyBuyerContact } from '../model/agency-buyer-contact';
 import { Check, Search, SearchX } from 'lucide-react';
-import { showActionFailure, showToast } from '@/components/ui/toast';
+import {
+  showActionFailure,
+  showActionResult,
+  showToast,
+} from '@/components/ui/toast';
 import type { CustomerSummary, MasterDataRecord } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { Input, FormField } from '@/components/ui/form-controls';
@@ -55,6 +59,20 @@ import {
   type SalesPeopleDraft,
 } from '../model/sales-people-sheet';
 
+function reportFileFailure(reason: unknown) {
+  if (reason instanceof Error && reason.name === 'AbortError') return;
+  showActionResult(
+    'دریافت پرونده ناموفق بود',
+    reason &&
+      typeof reason === 'object' &&
+      'status' in reason &&
+      reason.status === 403
+      ? 'مجوز مشاهده این پرونده را ندارید.'
+      : 'اطلاعات پرونده دریافت نشد. دوباره تلاش کنید.',
+    'error',
+  );
+}
+
 export function SalesPeopleSheet({
   state,
   refreshRevision = 0,
@@ -90,6 +108,7 @@ export function SalesPeopleSheet({
   const notifyCustomerNotFound = useCallback(() => {
     setLookup(null);
     showToast({
+      key: 'sales.customer.search',
       tone: 'info',
       icon: SearchX,
       label: 'اعلان جست‌وجوی مشتری',
@@ -173,6 +192,7 @@ export function SalesPeopleSheet({
       ).data;
       change(editPeopleRow(draft, key, refreshPeopleRow(row, detail)));
     } catch (reason) {
+      reportFileFailure(reason);
       setError(
         reason instanceof Error ? reason.message : 'نمایش اطلاعات مجاز نیست.',
       );
@@ -218,6 +238,7 @@ export function SalesPeopleSheet({
         document.getElementById('sales-entry-' + key + '-first-name')?.focus();
       });
     } catch (reason) {
+      reportFileFailure(reason);
       setError(
         reason instanceof Error ? reason.message : 'پرونده در دسترس نیست.',
       );
@@ -285,6 +306,7 @@ export function SalesPeopleSheet({
         buyerContact: completedBuyer,
       });
     } catch (reason) {
+      reportFileFailure(reason);
       setError(
         reason instanceof Error
           ? reason.message

@@ -1,3 +1,4 @@
+import { hasFormFeedback } from '@/lib/form-feedback';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { subscribeToToasts } from '@/components/ui/toast';
 
@@ -47,6 +48,84 @@ describe('master data browser client', () => {
         title: 'private title',
       });
       expect(result.warning).toBeTruthy();
+      expect(receive).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ tone: 'warning' }),
+      );
+      expect(JSON.stringify(receive.mock.calls)).not.toContain('private');
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('lets geography own the combined save and status result without muting a later standalone change', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';
+    const record = { ...hotel, resource: 'rail-terminals' as const };
+    const receive = vi.fn();
+    const unsubscribe = subscribeToToasts(receive);
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json({ data: record }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await masterDataApi.persistWithLogo(
+        {
+          resource: record.resource,
+          values: { name: 'example' },
+          title: 'test',
+        },
+        'defer',
+      );
+      expect(receive).not.toHaveBeenCalled();
+      await masterDataApi.setStatus(
+        record.resource,
+        record.id,
+        'inactive',
+        record.version,
+        'defer',
+      );
+      await masterDataApi.setStatus(
+        record.resource,
+        record.id,
+        'active',
+        record.version + 1,
+      );
+      expect(fetchMock.mock.calls).toHaveLength(3);
+      expect(hasFormFeedback(fetchMock.mock.calls[1]?.[1])).toBe(true);
+      expect(hasFormFeedback(fetchMock.mock.calls[2]?.[1])).toBe(false);
+      expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
+        status: 'inactive',
+        version: record.version,
+      });
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('keeps the saved record and warns once if removing its logo failed', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';
+    const record = {
+      ...hotel,
+      attributes: { ...hotel.attributes, logoFileReference: 'private-file' },
+    };
+    const receive = vi.fn();
+    const unsubscribe = subscribeToToasts(receive);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: record })),
+    );
+    vi.spyOn(masterDataApi, 'removeLogo').mockRejectedValue(
+      new Error('private-reason'),
+    );
+    try {
+      const response = await masterDataApi.persistWithLogo({
+        resource: 'hotels',
+        existing: record,
+        values: { name: 'example' },
+        title: 'test',
+        logoChange: { kind: 'remove' },
+      });
+      expect(response.data.id).toBe(record.id);
+      expect(response.warning).toContain('حذف لوگو');
       expect(receive).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ tone: 'warning' }),
       );
