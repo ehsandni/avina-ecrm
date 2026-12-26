@@ -5466,6 +5466,65 @@ export class HrService {
       },
     );
   }
+  private approvedMonthlyLeaves(
+    employeeId: string,
+    asOf: Date,
+    owner?: AuthenticatedActor,
+  ) {
+    return this.database.client.hrRecord.findMany({
+      where: {
+        employeeId,
+        ...(owner && {
+          employee: { userId: owner.userId, deletedAt: null, status: 'فعال' },
+          branchId: { in: owner.branchIds },
+        }),
+        deletedAt: null,
+        status: { in: [...validate.APPROVED] },
+        OR: [
+          { section: 'time', tab: 'leave' },
+          { section: 'requests', tab: { in: ['leave', 'radanLeave'] } },
+        ],
+        AND: [
+          {
+            values: {
+              path: ['2'],
+              lte: new Date(asOf.getTime() + 31 * 86400000)
+                .toISOString()
+                .slice(0, 10),
+            },
+          },
+          {
+            values: {
+              path: ['3'],
+              gte: new Date(asOf.getTime() - 31 * 86400000)
+                .toISOString()
+                .slice(0, 10),
+            },
+          },
+        ],
+      },
+      select: { values: true, data: true },
+    });
+  }
+
+  // This projection intentionally omits leave reasons, yearly balances and payroll.
+  async ownMonthlyLeave(
+    actor: AuthenticatedActor,
+    employeeId: string,
+    today: string,
+  ) {
+    const rows = await this.approvedMonthlyLeaves(
+      employeeId,
+      validate.isoDate(today),
+      actor,
+    );
+    return monthlyLeaveSummary(
+      rows.map((r) =>
+        recordLeave(r.values as string[], r.data as HrWorkflowData),
+      ),
+      today,
+    );
+  }
   async leaveBalances(
     input: Record<string, unknown>,
     actor: AuthenticatedActor,
@@ -5506,36 +5565,7 @@ export class HrService {
         employee.branchId,
         'استحقاقی',
       ),
-      this.database.client.hrRecord.findMany({
-        where: {
-          employeeId: employee.id,
-          deletedAt: null,
-          status: { in: [...validate.APPROVED] },
-          OR: [
-            { section: 'time', tab: 'leave' },
-            { section: 'requests', tab: { in: ['leave', 'radanLeave'] } },
-          ],
-          AND: [
-            {
-              values: {
-                path: ['2'],
-                lte: new Date(asOf.getTime() + 31 * 86400000)
-                  .toISOString()
-                  .slice(0, 10),
-              },
-            },
-            {
-              values: {
-                path: ['3'],
-                gte: new Date(asOf.getTime() - 31 * 86400000)
-                  .toISOString()
-                  .slice(0, 10),
-              },
-            },
-          ],
-        },
-        select: { values: true, data: true },
-      }),
+      this.approvedMonthlyLeaves(employee.id, asOf),
     ]);
     const leaves = approved.map((row) =>
       recordLeave(row.values as string[], row.data as HrWorkflowData),
