@@ -20,7 +20,7 @@ window.PackageGeneratorModeLoader = (() => {
     'installment-layouts.js?v=mobile-1214',
     'installment.js',
     'banner-direct.js?v=1219',
-    'banner.js?v=direct-1219',
+    'banner.js?v=export-1226',
   ];
   // The hosted editor already has byte-identical PNGs in assets/. Keep
   // embedded copies for file:// so the standalone editor still works offline.
@@ -30,7 +30,7 @@ window.PackageGeneratorModeLoader = (() => {
     'tourism-collection-assets.js',
     'tourism-collection-clean.js', 'banner-reference-backgrounds.js',
   ]);
-  const stickerSources = ['sticker-assets.js', 'sticker.js?v=mobile-1214'];
+  const stickerSources = ['sticker-assets.js', 'sticker.js?v=export-1226'];
   const header = document.querySelector('.app-header');
   const tabs = document.createElement('nav');
   const status = document.createElement('span');
@@ -145,7 +145,7 @@ window.PackageGeneratorModeLoader = (() => {
     pressed('combo');
     announce('در حال بارگذاری ابزار بنر…');
     try {
-      comboLoad ||= loadSequence(['combo-art.js', 'combo-layout.js', 'combo.js']);
+      comboLoad ||= loadSequence(['combo-art.js', 'combo-layout.js', 'combo.js?v=export-1226']);
       await comboLoad;
       await window.ComboBanner.ready;
       if (requestedMode !== 'combo') return;

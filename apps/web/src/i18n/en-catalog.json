@@ -20100,5 +20100,11 @@
   "ویرایش اطلاعات جغرافیایی": "Edit location record",
   "{count} نفر تا {time} رزرو شد.": "Reserved {count} places until {time}.",
   "بخشی از ردیف‌ها متوقف شد. بقیه به نوبت بعد منتقل شدند.": "Some lines were blocked. The rest were deferred to the next run.",
-  "فهرست به‌روز نشد. برای دیدن آخرین تغییرات، صفحه را تازه کنید.": "The list did not update. Refresh the page to see the latest changes."
+  "فهرست به‌روز نشد. برای دیدن آخرین تغییرات، صفحه را تازه کنید.": "The list did not update. Refresh the page to see the latest changes.",
+  "خروجی پکیج": "Package export",
+  "خروجی گالری پکیج": "Package gallery export",
+  "خروجی بنر ترکیبی": "Combined banner export",
+  "خروجی استیکر": "Sticker export",
+  "فایل خروجی آماده شد.": "Your export is ready.",
+  "خروجی ساخته نشد. تنظیمات را بررسی و دوباره تلاش کنید.": "The export failed. Check your settings and try again."
 }

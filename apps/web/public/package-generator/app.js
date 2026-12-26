@@ -20,6 +20,12 @@ function syncTemplateOptions(country,preferredTemplate){
 function syncTemplateCountry(templateId){
  const country=countryForTemplate(templateId)||$('templateCountry').value;$('templateCountry').value=country;return syncTemplateOptions(country,templateId);
 }
+// Report only an export result to the ERP host. Standalone files keep their local status.
+function reportPackageExport(kind,ok){
+ if(window.parent && window.parent!==window && window.location.origin!=='null'){
+  window.parent.postMessage({type:'rubi-package-export',kind,ok},window.location.origin);
+ }
+}
 function message(t,error=false){
  $('status').textContent=t;$('status').className=error?'error':'';state.lastError=error?t:'';
  const output=$('downloadStatus');if(output){output.textContent=t;output.classList.toggle('error',error);output.hidden=!error&&!state.busy;}
@@ -530,14 +536,15 @@ async function exportPackage(type,publish=false){
    const entries=Object.entries(files);
    const gallery=type==='png' && entries.length>1 && window.RubiMobileOutput?.available() &&
     window.RubiMobileOutput.open(entries.map(([name,bytes])=>({name,blob:new Blob([bytes],{type:'image/png'})})));
-   if(gallery) { message('خروجی آماده شد.'); return; }
+   if(gallery) { reportPackageExport('package',true); message('خروجی آماده شد.'); return; }
    if(entries.length===1){
     const [[filename,bytes]]=entries;
     download(new Blob([bytes],{type:type==='png'?'image/png':'application/pdf'}),filename);
    }else download(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),outputName+'-'+type.toUpperCase()+'.zip');
   }
+  if(!publish)reportPackageExport('package',true);
   message(publish?'پکیج به پکیج‌های روز ارسال شد.':'خروجی آماده شد.');
- }catch(e){message('خروجی ساخته نشد: '+e.message,true);}
+ }catch(e){if(!publish)reportPackageExport('package',false);message('خروجی ساخته نشد: '+e.message,true);}
  finally{
   stage.remove();
   state.busy=false;controls.forEach((c,i)=>c.disabled=disabledBefore[i]);updateWarnings();

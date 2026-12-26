@@ -186,11 +186,11 @@ describe('source package generator archive', () => {
     expect(html).toContain('vendor/html2canvas.js');
     expect(html).toContain('vendor/jspdf.js');
     expect(html).toContain('mode-loader.js');
-    expect(loader).toContain("'banner.js?v=direct-1219'");
+    expect(loader).toContain("'banner.js?v=export-1226'");
     expect(html.indexOf('daily-packages.js')).toBeLessThan(
       html.indexOf('app.js?'),
     );
-    expect(loader).toContain("'sticker.js?v=mobile-1214'");
+    expect(loader).toContain("'sticker.js?v=export-1226'");
     expect(html).toContain('editor-ui.js');
     expect(html).toContain('accept=".xlsx,.docx"');
   });
