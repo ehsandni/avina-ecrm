@@ -121,9 +121,12 @@ export const workbenchPersonalApi = {
         createdAt: string;
       }[];
     }>('/procurement-follow-ups'),
-  performance: (days: string) =>
+  performance: (
+    days: string,
+    filter: { range?: string; from?: string; to?: string } = {},
+  ) =>
     request<WorkbenchPerformanceResponseV1>(
-      `/performance?days=${encodeURIComponent(days)}`,
+      `/performance?${new URLSearchParams({ days, ...filter })}`,
     ),
   notes: () => request<WorkbenchNotesResponseV1>('/notes'),
   createNote: (input: WorkbenchNoteInputV1) =>

@@ -250,3 +250,31 @@ describe('self performance aggregation', () => {
     expect((await f.service.get(actor)).hr.status).toBe('forbidden');
   });
 });
+
+it('forwards exactly the same custom dates to HR and own scoped sales', async () => {
+  const f = fixture();
+  const scoped: AuthenticatedActor = {
+    ...actor,
+    permissions: ['sales.contracts.read.own'],
+  };
+  const response = await f.service.get(scoped, '30', {
+    range: 'custom',
+    from: '2026-01-02',
+    to: '2026-01-04',
+  });
+  expect(response.period.days).toBe(3);
+  expect(f.hr.get).toHaveBeenCalledWith(scoped, 3, true, {
+    from: '2026-01-02',
+    to: '2026-01-04',
+  });
+  expect(f.sales.list).toHaveBeenCalledWith(
+    expect.objectContaining({
+      ownerUserId: 'self',
+      branchId: 'branch',
+      createdFrom: '2026-01-01T20:30:00.000Z',
+      createdTo: '2026-01-04T20:29:59.999Z',
+    }),
+    scoped,
+    1000,
+  );
+});

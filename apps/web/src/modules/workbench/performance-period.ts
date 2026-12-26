@@ -13,3 +13,15 @@ export function performancePeriodLabel(period: string | undefined): string {
   if (dates.some((date) => Number.isNaN(date.getTime()))) return period;
   return dates.map((date) => dateFormatter.format(date)).join(' تا ');
 }
+
+/** The HR ledger uses Gregorian allocation years; display both real boundaries. */
+export function leaveLedgerPeriodLabel(year: number | null): string {
+  if (year == null) return 'دورهٔ ثبت‌شده';
+  const formatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    timeZone: 'Asia/Tehran',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return `${formatter.format(new Date(`${year}-01-01T12:00:00Z`))} تا ${formatter.format(new Date(`${year}-12-31T12:00:00Z`))}`;
+}

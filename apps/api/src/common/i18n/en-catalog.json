@@ -11081,5 +11081,16 @@
   "version برای ویرایش الزامی است.": "version is required for editing.",
   "تاریخ و ساعت تردد را بررسی کنید. تغییر روز نیازمند بررسی منابع انسانی است.": "Check the punch date and time. Changing the date requires HR review.",
   "تردد انتخاب‌شده یکتا نیست یا تغییر کرده است. کارکرد را در منابع انسانی بررسی کنید.": "The selected punch is ambiguous or has changed. Check attendance with HR.",
-  "تغییر تردد در کارکرد اعمال نشد. بازه شیفت را بررسی کنید.": "The attendance correction could not be applied. Check the shift window."
+  "تغییر تردد در کارکرد اعمال نشد. بازه شیفت را بررسی کنید.": "The attendance correction could not be applied. Check the shift window.",
+  "از تاریخ و تا تاریخ را معتبر وارد کنید.": "Enter valid start and end dates.",
+  "اعمال": "Apply",
+  "بازه باید حداکثر ۳۶۶ روز، مرتب و تا امروز باشد.": "Select an ordered range of up to 366 days ending no later than today.",
+  "برای تاریخ دلخواه بازه سفارشی را انتخاب کنید.": "Select a custom range to specify dates.",
+  "به‌علاوه": "Plus",
+  "دفتر مرخصی ·": "Leave ledger ·",
+  "دورهٔ ثبت‌شده": "Recorded period",
+  "سهمیهٔ ثبت‌شده": "Recorded allowance",
+  "فیش نمونه ·": "Sample payslip ·",
+  "ماندهٔ مرخصی": "Remaining leave",
+  "مرخصی مصرف‌شده": "Leave used"
 }

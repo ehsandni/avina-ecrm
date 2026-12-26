@@ -28,7 +28,11 @@ import {
 import { Alert, Button, Skeleton } from '@/components/ui';
 import { workbenchPersonalApi } from './workbench-personal-api';
 import { WorkbenchSelect } from './workbench-select';
-import { workbenchDate } from './model';
+import { DatePicker } from '@/components/ui/date-picker';
+import {
+  performancePeriodLabel,
+  leaveLedgerPeriodLabel,
+} from './performance-period';
 
 const number = (value: number | undefined) =>
   value === undefined ? '—' : value.toLocaleString('fa-IR');
@@ -43,7 +47,10 @@ function date(value: string | undefined) {
   return value;
 }
 export function WorkbenchPerformance() {
-  const [days, setDays] = useState('30');
+  const [range, setRange] = useState('month');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [applied, setApplied] = useState({ range: 'month', from: '', to: '' });
   const [version, setVersion] = useState(0);
   const [data, setData] = useState<WorkbenchPerformanceResponseV1 | null>(null);
   const [error, setError] = useState('');
@@ -51,10 +58,15 @@ export function WorkbenchPerformance() {
   useEffect(() => {
     let active = true;
     void workbenchPersonalApi
-      .performance(days)
+      .performance(
+        '30',
+        applied.range === 'custom' ? applied : { range: applied.range },
+      )
       .then((response) => {
         if (active) {
-          setData(previewPerformance(response));
+          setData(
+            applied.range === 'month' ? previewPerformance(response) : response,
+          );
           setError('');
         }
       })
@@ -67,17 +79,17 @@ export function WorkbenchPerformance() {
     return () => {
       active = false;
     };
-  }, [days, version]);
+  }, [applied, version]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') setVersion((v) => v + 1);
     }, 60000);
     return () => window.clearInterval(timer);
   }, []);
-  function reload(value = days) {
+  function reload() {
     setData(null);
     setError('');
-    setDays(value);
+
     setVersion((current) => current + 1);
   }
   const hr = data?.hr.status === 'ready' ? data.hr.data : null;
@@ -99,32 +111,65 @@ export function WorkbenchPerformance() {
               </span>
             )}
           </h2>
-          {data && (
-            <p>
-              {hr?.employee &&
-                [hr.employee.name, hr.employee.position, hr.employee.unit]
-                  .filter(Boolean)
-                  .join(' · ')}
-              {hr?.employee && ' | '}آخرین دریافت{' '}
-              {workbenchDate(data.generatedAt)}
-            </p>
-          )}
         </div>
         <div className={styles.controls}>
-          <div className={styles.period} role="group" aria-label="بازه زمانی">
-            {['30', '90', '365'].map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={days === value}
-                onClick={() => {
-                  if (days !== value) reload(value);
-                }}
-              >
-                {number(Number(value))} روز اخیر
-              </button>
-            ))}
+          <div className={styles.filterField}>
+            <WorkbenchSelect
+              label="بازه زمانی"
+              valuePrefix="بازه زمانی"
+              value={range}
+              onValueChange={(value) => {
+                setRange(value);
+                if (value !== 'custom') {
+                  setApplied({ range: value, from: '', to: '' });
+                  reload();
+                }
+              }}
+              options={[
+                { value: 'today', label: 'امروز' },
+                { value: 'week', label: 'این هفته' },
+                { value: 'month', label: 'این ماه' },
+                { value: 'quarter', label: 'این فصل' },
+                { value: 'year', label: 'امسال' },
+                { value: 'custom', label: 'بازه سفارشی' },
+              ]}
+            />
           </div>
+          <label className={styles.filterField}>
+            <span className="sr-only">از تاریخ</span>
+            <DatePicker
+              value={from}
+              onChange={(value) => {
+                setFrom(value);
+                setRange('custom');
+              }}
+              placeholder="از تاریخ"
+              aria-label="از تاریخ"
+            />
+          </label>
+          <label className={styles.filterField}>
+            <span className="sr-only">تا تاریخ</span>
+            <DatePicker
+              value={to}
+              onChange={(value) => {
+                setTo(value);
+                setRange('custom');
+              }}
+              placeholder="تا تاریخ"
+              aria-label="تا تاریخ"
+            />
+          </label>
+          {range === 'custom' && (
+            <Button
+              disabled={!from || !to || from > to}
+              onClick={() => {
+                setApplied({ range, from, to });
+                reload();
+              }}
+            >
+              اعمال
+            </Button>
+          )}
           <Button
             variant="outline"
             aria-label="به‌روزرسانی عملکرد"
@@ -164,7 +209,11 @@ export function WorkbenchPerformance() {
                     <ChartNoAxesCombined />
                     فروش من
                   </h3>
-                  <span>{number(data.period.days)} روز اخیر</span>
+                  <span>
+                    {performancePeriodLabel(
+                      `${new Date(data.period.from).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tehran' })} — ${new Date(data.period.to).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tehran' })}`,
+                    )}
+                  </span>
                 </div>
                 <dl className={styles.stats}>
                   <div>
@@ -192,12 +241,7 @@ export function WorkbenchPerformance() {
                 <div className={styles.salesTotal}>
                   <span>مبلغ فروش تأییدشده</span>
                   {sales.amounts.length ? (
-                    sales.amounts.map((item) => (
-                      <strong key={item.currencyCode}>
-                        <bdi>{money(item.amount)}</bdi>{' '}
-                        {currencySymbol(item.currencyCode)}
-                      </strong>
-                    ))
+                    <CurrencyAmounts amounts={sales.amounts} />
                   ) : (
                     <span>
                       {sales.confirmedContracts
@@ -316,7 +360,7 @@ export function PersonalPerformance({
             <CalendarClock />
             کارکرد و دریافتی
           </h3>
-          <span>{hr.monthlyAttendance?.period}</span>
+          <span>{performancePeriodLabel(hr.monthlyAttendance?.period)}</span>
         </div>
         <PerformanceExtraCards hr={hr} />
         <div className={styles.salesTotal}>
@@ -328,11 +372,23 @@ export function PersonalPerformance({
           hr.employee.personnelCode === 'DEMO-WB-1224' &&
           hr.shifts[0]?.id === 'shift' &&
           !hr.payslipVisible ? (
-            <strong>فیش نمونه · ۴۵٬۸۰۰٬۰۰۰ تومان</strong>
+            <span>
+              فیش نمونه ·{' '}
+              <CurrencyAmounts
+                amounts={[{ amount: '45800000', currencyCode: 'تومان' }]}
+              />
+            </span>
           ) : payslip ? (
             <strong>
-              {field(payslip, 'دوره')} · {field(payslip, 'خالص پرداختی') ?? '—'}{' '}
-              {field(payslip, 'ارز')}
+              {field(payslip, 'دوره')} ·{' '}
+              <CurrencyAmounts
+                amounts={[
+                  {
+                    amount: field(payslip, 'خالص پرداختی') ?? '—',
+                    currencyCode: field(payslip, 'ارز') ?? '',
+                  },
+                ]}
+              />
             </strong>
           ) : (
             <span>
@@ -359,23 +415,34 @@ export function PersonalPerformance({
           {hr.shifts.length ? (
             hr.shifts.map((shift) => (
               <div key={shift.id} className={styles.record}>
-                <strong>
-                  {field(shift, 'عنوان شیفت') ??
-                    field(shift, 'شیفت') ??
-                    'برنامه کاری'}{' '}
-                  · {shift.status}
-                </strong>
-                <div>
+                <header className={styles.scheduleHeading}>
+                  <strong>
+                    {field(shift, 'عنوان شیفت') ??
+                      field(shift, 'شیفت') ??
+                      'برنامه کاری'}
+                  </strong>
+                  <span className={styles.scheduleStatus}>{shift.status}</span>
+                </header>
+                <dl className={styles.scheduleRows}>
                   {shift.fields
                     .filter((item) =>
                       /تاریخ|هفته|شنبه|ساعت شروع|ساعت پایان/.test(item.label),
                     )
                     .map((item) => (
-                      <span key={item.label}>
-                        {item.label} {date(item.value)}
-                      </span>
+                      <div key={item.label}>
+                        <dt>{item.label}</dt>
+                        <dd>
+                          <bdi
+                            dir={
+                              /\d{2}:\d{2}/.test(item.value) ? 'ltr' : undefined
+                            }
+                          >
+                            {date(item.value)}
+                          </bdi>
+                        </dd>
+                      </div>
                     ))}
-                </div>
+                </dl>
               </div>
             ))
           ) : (
@@ -385,17 +452,32 @@ export function PersonalPerformance({
         {!!hr.leaveBalances.length && (
           <details className={styles.detail}>
             <summary>
-              دفتر مرخصی سال {number(hr.leaveYear ?? undefined)} میلادی
+              دفتر مرخصی · {leaveLedgerPeriodLabel(hr.leaveYear)}
               <ChevronDown />
             </summary>
             {hr.leaveBalances.map((item) => (
               <div key={item.type} className={styles.record}>
                 <strong>{item.type}</strong>
-                <div>
-                  <span>سهمیه {money(item.granted)} روز</span>
-                  <span>مصرف‌شده {money(item.used)} روز</span>
-                  <span>مانده {money(item.balance)} روز</span>
-                </div>
+                <dl className={styles.leaveMetrics}>
+                  <div>
+                    <dt>سهمیهٔ ثبت‌شده</dt>
+                    <dd>
+                      {money(item.granted)} <span>روز</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>مرخصی مصرف‌شده</dt>
+                    <dd>
+                      {money(item.used)} <span>روز</span>
+                    </dd>
+                  </div>
+                  <div className={styles.leaveRemaining}>
+                    <dt>ماندهٔ مرخصی</dt>
+                    <dd>
+                      {money(item.balance)} <span>روز</span>
+                    </dd>
+                  </div>
+                </dl>
               </div>
             ))}
           </details>
@@ -414,20 +496,26 @@ export function PerformanceExtraCards({
   const duration = (minutes: number | null | undefined) =>
     minutes == null
       ? '—'
-      : `${number(Math.floor(minutes / 60))} ساعت و ${number(minutes % 60)} دقیقه`;
+      : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   return (
     <dl className={styles.work} aria-label="جزئیات کارکرد و مالی من">
       <div>
         <dt>تأخیر</dt>
-        <dd>{duration(month?.lateMinutes)}</dd>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.lateMinutes)}
+        </dd>
       </div>
       <div>
         <dt>اضافه‌کاری</dt>
-        <dd>{duration(month?.overtimeMinutes)}</dd>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.overtimeMinutes)}
+        </dd>
       </div>
       <div>
         <dt>کسری کار</dt>
-        <dd>{duration(month?.deficitMinutes)}</dd>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.deficitMinutes)}
+        </dd>
       </div>
       {['پورسانت', 'بدهکاری', 'بستانکاری'].map((label, i) => (
         <div key={label}>
@@ -792,5 +880,29 @@ export function AttendanceHistory({
         </table>
       </div>
     </section>
+  );
+}
+
+export function CurrencyAmounts({
+  amounts,
+}: {
+  amounts: readonly { amount: string; currencyCode: string }[];
+}) {
+  return (
+    <span className={styles.currencyAmounts}>
+      {amounts.map((item, index) => (
+        <span className={styles.currencyAmount} key={item.currencyCode}>
+          {index > 0 && (
+            <span aria-label="به‌علاوه" className="text-muted-foreground">
+              +
+            </span>
+          )}
+          <strong>
+            <bdi>{money(item.amount)}</bdi>{' '}
+            <bdi>{currencySymbol(item.currencyCode)}</bdi>
+          </strong>
+        </span>
+      ))}
+    </span>
   );
 }
