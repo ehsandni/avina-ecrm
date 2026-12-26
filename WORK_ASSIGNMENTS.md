@@ -212,3 +212,5 @@ PC-C / Package download contrast 1226 / reserve daily-package dialog download li
 PC-C / Work duration foreground 1226 / reserve performance clockDuration CSS only. Apply the existing foreground token to all three work duration values across viewports; preserve attendance styling.
 
 PC-C / Monthly multi-currency totals 1226 / reserve personal monthly comparison amount cells only. Show every currency using the existing amount group; keep chart currency selection scoped to chart. No API changes.
+
+PC-C / Route multi-currency amounts 1226 / reserve route comparison amount cells in Workbench performance. Reuse CurrencyAmounts for current/previous route totals, preserving unavailable state. No API changes.

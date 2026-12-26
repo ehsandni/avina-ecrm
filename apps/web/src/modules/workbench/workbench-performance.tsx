@@ -754,20 +754,18 @@ function MonthlySales({
                       {number(route.people)} / {number(route.previousPeople)}
                     </td>
                     <td className="p-3">
-                      {route.amounts
-                        .map(
-                          (item) =>
-                            `${money(item.amount)} ${currencySymbol(item.currencyCode)}`,
-                        )
-                        .join(' · ') || '—'}
+                      {route.amounts.length ? (
+                        <CurrencyAmounts amounts={route.amounts} />
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className="p-3">
-                      {route.previousAmounts
-                        .map(
-                          (item) =>
-                            `${money(item.amount)} ${currencySymbol(item.currencyCode)}`,
-                        )
-                        .join(' · ') || '—'}
+                      {route.previousAmounts.length ? (
+                        <CurrencyAmounts amounts={route.previousAmounts} />
+                      ) : (
+                        '—'
+                      )}
                     </td>
                   </tr>
                 ))}
