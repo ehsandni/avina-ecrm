@@ -74,6 +74,7 @@ type Publication = {
 export async function publishTicketSelection(input: {
   branchId: string;
   resourceIds: string[];
+  refreshSites?: ReadonlyMap<string, readonly string[]>;
   sites: string[];
   baseUrl: string;
   fetch: typeof fetch;
@@ -125,7 +126,11 @@ export async function publishTicketSelection(input: {
         )
           throw Error('وضعیت انتشار دریافت نشد.');
         if (stored.salesStopped) status = 'stopped';
-        else if (stored.enabled) status = 'already';
+        else if (
+          stored.enabled &&
+          !input.refreshSites?.get(resourceId)?.includes(site)
+        )
+          status = 'already';
         else {
           if (input.signal.aborted) return results;
           const saved = await input.fetch(path, {

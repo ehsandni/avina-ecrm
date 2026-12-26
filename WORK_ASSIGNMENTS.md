@@ -1,3 +1,7 @@
+## FLIGHT-CLEAR-PUBLISH / PC-A
+
+Completed flight sale price removal and explicit site publication defaults. PC-A releases migration ownership on merge of 20261226210000_ticket_sale_clear. Deploy migration before API.
+
 ## ERP-TOAST-CHARTER-1226 / PC-C — DONE
 
 Integrated the updated base of PR #2315 after #2316. Released charter export feedback in the three existing editor controls, host mapping, matching labels and Web tests. Preserved workbook creation and import. Verified three real workbooks and three failed export attempts with synthetic data. No change to production, access or dependencies.

@@ -802,6 +802,8 @@ export class SiteCommerceService {
           isDeliverySite(site)
             ? await this.ticketTarget(site, branchId)
             : undefined,
+          tx,
+          actor.userId,
         );
     } else if (kind === 'floating-tour') {
       const floating = await this.floatingProduct(

@@ -677,6 +677,8 @@ describe('website destination management', () => {
       'flight-a',
       ['branch-a'],
       'target',
+      expect.anything(),
+      actor.userId,
     );
     expect(result.data).toMatchObject({
       siteCode: 'ghestiroo',
@@ -856,6 +858,8 @@ describe('website destination management', () => {
       'ticket-a',
       ['branch-a'],
       'target',
+      expect.anything(),
+      actor.userId,
     );
   });
   it('validates future-site ticket eligibility without using the Niayesh price target', async () => {
@@ -871,6 +875,8 @@ describe('website destination management', () => {
       'ticket-a',
       ['branch-a'],
       undefined,
+      expect.anything(),
+      actor.userId,
     );
   });
   it.each(['other', '__proto__'])('rejects unknown site %s', async (site) => {

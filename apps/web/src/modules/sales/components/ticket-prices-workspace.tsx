@@ -468,9 +468,14 @@ export function TicketPricesWorkspace({
   }
   async function saveBase(row: TicketPriceRow) {
     const draft = drafts[row.id];
-    if (!draft?.amount || !currencies.includes(draft.currencyCode))
+    const clear = draft?.amount === '' && !!row.base;
+    if (
+      !draft ||
+      (!clear && (!draft.amount || !currencies.includes(draft.currencyCode)))
+    )
       return setError('قیمت مثبت و ارز فعال را وارد کنید.');
     if (
+      !clear &&
       !validTierDraft(
         draft,
         row.returning
@@ -489,7 +494,12 @@ export function TicketPricesWorkspace({
         await toursApi.updateRoundTripSalePrice(
           row.offer.id,
           row.returnOfferId,
-          { expectedRevision: row.base?.revision ?? 0, ...draft },
+          {
+            expectedRevision: row.base?.revision ?? 0,
+            ...(clear
+              ? { amount: '', currencyCode: row.base!.currencyCode }
+              : draft),
+          },
           crypto.randomUUID(),
         );
       else
@@ -498,13 +508,23 @@ export function TicketPricesWorkspace({
           {
             expectedRevision: row.base?.revision ?? 0,
             salePriceTargetId: null,
-            ...draft,
+            ...(clear
+              ? { amount: '', currencyCode: row.base!.currencyCode }
+              : draft),
           },
           crypto.randomUUID(),
         );
       const refreshed = await loadTicketPricingOffers();
       setOffers(refreshed.data);
-      setBaseSavedId(row.id);
+      if (clear) {
+        updateDraft(row, {
+          amount: '',
+          tiers: undefined,
+          childAmount: null,
+          infantAmount: null,
+        });
+        setNotice('قیمت فروش حذف شد.');
+      } else setBaseSavedId(row.id);
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : 'ثبت قیمت ناموفق بود.',
@@ -610,14 +630,16 @@ export function TicketPricesWorkspace({
     }
   }
   async function savePair() {
+    const clear = pairDraft.amount === '' && !!currentPair;
     if (
       !outbound ||
       !returnId ||
-      !pairDraft.amount ||
-      !currencies.includes(pairDraft.currencyCode)
+      (!clear &&
+        (!pairDraft.amount || !currencies.includes(pairDraft.currencyCode)))
     )
       return setError('بلیط رفت، برگشت، مبلغ و ارز فعال را کامل کنید.');
     if (
+      !clear &&
       !validTierDraft(
         pairDraft,
         Math.min(
@@ -634,11 +656,22 @@ export function TicketPricesWorkspace({
       await toursApi.updateRoundTripSalePrice(
         outbound.id,
         returnId,
-        { expectedRevision: currentPair?.revision ?? 0, ...pairDraft },
+        {
+          expectedRevision: currentPair?.revision ?? 0,
+          ...(clear
+            ? { amount: '', currencyCode: currentPair!.currencyCode }
+            : pairDraft),
+        },
         crypto.randomUUID(),
       );
       await load();
-      setNotice('قیمت فروش رفت‌وبرگشت ثبت شد و مبنای قراردادهای جدید است.');
+      if (clear)
+        setPairDraft({ amount: '', currencyCode: pairDraft.currencyCode });
+      setNotice(
+        clear
+          ? 'قیمت فروش حذف شد.'
+          : 'قیمت فروش رفت‌وبرگشت ثبت شد و مبنای قراردادهای جدید است.',
+      );
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -963,7 +996,11 @@ export function TicketPricesWorkspace({
               disabled={busy || !!saving}
               loading={saving === 'pair'}
             >
-              {currentPair ? 'ثبت نسخه جدید' : 'ثبت قیمت جفت'}
+              {currentPair && pairDraft.amount === ''
+                ? 'حذف قیمت'
+                : currentPair
+                  ? 'ثبت نسخه جدید'
+                  : 'ثبت قیمت جفت'}
             </Button>
           </div>
         </details>
@@ -1288,9 +1325,11 @@ export function TicketPricesWorkspace({
                               loading={saving === row.id}
                               aria-live="polite"
                             >
-                              {baseSavedId === row.id
-                                ? 'ثبت شد'
-                                : 'ثبت قیمت پایه'}
+                              {row.base && draft.amount === ''
+                                ? 'حذف قیمت'
+                                : baseSavedId === row.id
+                                  ? 'ثبت شد'
+                                  : 'ثبت قیمت پایه'}
                             </Button>
                             {row.returnOfferId ? (
                               <Button

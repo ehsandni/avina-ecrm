@@ -263,6 +263,75 @@ describe('TicketPublicService offer retry', () => {
     );
   });
 
+  it('projects only latest fares and initializes missing site rates only on publication', async () => {
+    const price = {
+      amount: new Prisma.Decimal(100),
+      revision: 1,
+      currencyCode: 'IRR',
+      salePriceTargetId: null,
+    };
+    const pair = { ...price, returnOfferId: 'back' };
+    const row = {
+      ...input,
+      id: 'out',
+      departureAt: new Date(),
+      arrivalAt: new Date(),
+      capacityAllocations: [],
+      capacityHolds: [],
+      standaloneSalePrices: [price],
+      outboundRoundTripSalePrices: [
+        pair,
+        { ...pair, returnOfferId: 'gone', isCleared: true, revision: 2 },
+        { ...pair, returnOfferId: 'gone' },
+      ],
+      saleCommissions: [
+        {
+          salePriceTargetId: 'site',
+          returnOfferId: null,
+          revision: 1,
+          percent: new Prisma.Decimal(100),
+        },
+      ],
+    };
+    const create = vi.fn(({ data }) => Promise.resolve(data));
+    const client = {
+      ticketSaleCommissionRevision: {
+        create,
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      ticketSalePriceTarget: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'site' }),
+      },
+      ticketPublishedOffer: { findFirst: vi.fn().mockResolvedValue(row) },
+    };
+    const service = new TicketPublicService(
+      { client } as unknown as DatabaseService,
+      {} as ProcurementPublicService,
+    );
+    await expect(
+      service.websiteOffer('out', ['branch-1'], 'site'),
+    ).rejects.toThrow();
+    expect(create).not.toHaveBeenCalled();
+    const result = await service.websiteOffer(
+      'out',
+      ['branch-1'],
+      'site',
+      client as unknown as Prisma.TransactionClient,
+      'user-1',
+    );
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(result.standaloneSalePrice).toBeNull();
+    expect(result.roundTripSalePrices).toEqual([
+      expect.objectContaining({ amount: '100', returnOfferId: 'back' }),
+    ]);
+    client.ticketPublishedOffer.findFirst.mockResolvedValue({
+      ...row,
+      standaloneSalePrices: [{ ...price, isCleared: true, revision: 2 }, price],
+    });
+    expect(
+      (await service.websiteOffer('out', ['branch-1'])).standaloneSalePrice,
+    ).toBeNull();
+  });
   it('adds an independent versioned fare for one offer and replays the same command', async () => {
     const offerId = '10000000-0000-4000-8000-000000000010';
     const saved = new Map<string, Record<string, unknown>>();
@@ -310,6 +379,21 @@ describe('TicketPublicService offer retry', () => {
       data: { revision: 1, amount: '2500000', currencyCode: 'IRR' },
     });
     expect(tx.ticketOfferStandaloneSalePrice.create).toHaveBeenCalledTimes(1);
+    const repo = tx.ticketOfferStandaloneSalePrice;
+    repo.findFirst.mockResolvedValue(saved.get('price-key'));
+    const clear = { ...price, expectedRevision: 1, amount: '' };
+    for (let i = 0; i < 2; i++)
+      await expect(
+        service.updateStandaloneSalePrice(offerId, clear, actor, 'clear'),
+      ).resolves.toMatchObject({ data: { amount: '', revision: 2 } });
+    expect(saved.get('clear')).toMatchObject({ isCleared: true });
+    repo.findFirst.mockResolvedValue(saved.get('clear'));
+    await expect(
+      service.updateStandaloneSalePrice(offerId, clear, actor, 'stale'),
+    ).rejects.toThrow();
+    await expect(
+      service.updateStandaloneSalePrice(offerId, price, actor, 'restore'),
+    ).resolves.toMatchObject({ data: { revision: 3 } });
   });
 
   it('stores a versioned combined fare only for a valid reverse pair', async () => {
@@ -392,6 +476,22 @@ describe('TicketPublicService offer retry', () => {
       ),
     ).rejects.toThrow('پله‌های قیمت');
     expect(create).toHaveBeenCalledTimes(1);
+    tx.ticketOfferRoundTripSalePrice.findFirst.mockResolvedValue({
+      revision: 1,
+      amount: new Prisma.Decimal(4500000),
+    });
+    await expect(
+      service.updateRoundTripSalePrice(
+        outboundOfferId,
+        returnOfferId,
+        { amount: '', currencyCode: 'IRR', expectedRevision: 1 },
+        actor,
+        'clear-pair',
+      ),
+    ).resolves.toMatchObject({ data: { amount: '', revision: 2 } });
+    expect(create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({ isCleared: true, returnOfferId }),
+    });
   });
 
   it('does not silently pause departed offers during inventory reads', async () => {

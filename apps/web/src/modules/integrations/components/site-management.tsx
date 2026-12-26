@@ -499,6 +499,14 @@ export function WebsiteDestination({
                 {busy ? 'در حال ثبت…' : 'ذخیره'}
               </Button>
             </div>
+          ) : stored?.enabled && !stored.salesStopped ? (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void save(true, true)}
+            >
+              به‌روزرسانی
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -858,6 +866,25 @@ export function SiteManagement({
               filters={ticketFilters}
               tickets={resources.map((row) => ({
                 id: row.id,
+                refreshSites: destinations
+                  .filter((site) => {
+                    const target = ticketSiteTarget(row.offer, targets, site);
+                    const routes = [
+                      ...(row.offer.baseStandaloneSalePrice ? [null] : []),
+                      ...(row.offer.baseRoundTripSalePrices ?? []).map(
+                        (p) => p.returnOfferId,
+                      ),
+                    ];
+                    return routes.some(
+                      (id) =>
+                        !row.offer.saleCommissions?.some(
+                          (c) =>
+                            c.salePriceTargetId === target?.id &&
+                            c.returnOfferId === id,
+                        ),
+                    );
+                  })
+                  .map((site) => site.code),
                 title: `${row.title} · ${row.detail}`,
               }))}
               loading={loading || Boolean(error)}
@@ -1094,14 +1121,7 @@ function TicketSiteCommission({
   site: (typeof websiteDestinations)[number];
   targets: TicketSalePriceTargetV1[];
 }) {
-  const initialTarget = targets.find(
-    (t) =>
-      t.branchId === offer.branchId &&
-      t.isActive &&
-      (t.code === site.code ||
-        t.name === site.name ||
-        (site.code === 'nss' && t.name === 'نیایش سیر سحر')),
-  );
+  const initialTarget = ticketSiteTarget(offer, targets, site);
   const [target, setTarget] = useState(initialTarget);
   const [pair, setPair] = useState(
     (offer.baseRoundTripSalePrices ?? offer.roundTripSalePrices)?.some(
@@ -1230,5 +1250,20 @@ function TicketSiteCommission({
       {saved ? <p role="status">کمیسیون ذخیره شد.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
+  );
+}
+
+function ticketSiteTarget(
+  offer: TicketOfferV1,
+  targets: TicketSalePriceTargetV1[],
+  site: { code: string; name: string },
+) {
+  return targets.find(
+    (t) =>
+      t.branchId === offer.branchId &&
+      t.isActive &&
+      (t.code === site.code ||
+        t.name === site.name ||
+        (site.code === 'nss' && t.name === 'نیایش سیر سحر')),
   );
 }

@@ -4712,6 +4712,7 @@ model TicketSaleCommissionRevision {
 }
 
 model TicketOfferStandaloneSalePrice {
+  isCleared         Boolean                    @default(false)
   childAmount       Decimal?                   @db.Decimal(20, 4)
   infantAmount      Decimal?                   @db.Decimal(20, 4)
   id                String                     @id @default(uuid()) @db.Uuid
@@ -4759,6 +4760,7 @@ model TicketSalePriceTarget {
 }
 
 model TicketOfferRoundTripSalePrice {
+  isCleared       Boolean                    @default(false)
   childAmount     Decimal?                   @db.Decimal(20, 4)
   infantAmount    Decimal?                   @db.Decimal(20, 4)
   id              String                     @id @default(uuid()) @db.Uuid

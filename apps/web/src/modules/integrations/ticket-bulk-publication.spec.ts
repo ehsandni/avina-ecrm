@@ -283,3 +283,23 @@ it('does not start a write when navigation aborts after reading state', async ()
   ).toEqual([]);
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+
+it('refreshes enabled sites with newly priced routes while preserving stops', async () => {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(response({ enabled: true, version: 4 }))
+    .mockResolvedValueOnce(response({ enabled: true, version: 5 }))
+    .mockResolvedValueOnce(
+      response({ enabled: true, version: 2, salesStopped: true }),
+    );
+  const results = await publishTicketSelection({
+    ...input(),
+    fetch: fetcher,
+    refreshSites: new Map([
+      ['one', ['nss']],
+      ['two', ['nss']],
+    ]),
+  });
+  expect(results.map((r) => r.status)).toEqual(['saved', 'stopped']);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+});

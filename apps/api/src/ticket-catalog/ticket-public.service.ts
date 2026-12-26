@@ -56,6 +56,7 @@ import { MasterTravelDirectory } from '../master-data/master-travel-directory';
 import {
   applySaleCommissions,
   commissionAmount,
+  scopeKey,
   saveTicketSaleCommission,
   type CommissionRow,
 } from './ticket-sale-commissions';
@@ -216,6 +217,7 @@ export class TicketPublicService {
     branchIds: readonly string[],
     salePriceTargetId?: string,
     client: Prisma.TransactionClient = this.database.client,
+    publishingActorId?: string,
   ) {
     if (
       salePriceTargetId &&
@@ -266,6 +268,44 @@ export class TicketPublicService {
       },
     });
     if (!row) throw new BadRequestException('بلیت فعال سایت یافت نشد.');
+    // Only the explicit publication transaction holds the offer lock. Catalog reads never set rates.
+    if (publishingActorId && salePriceTargetId) {
+      const base = this.offerView(row);
+      const routes = [
+        ...(base.baseStandaloneSalePrice ? [null] : []),
+        ...(base.baseRoundTripSalePrices ?? []).map(
+          (price) => price.returnOfferId,
+        ),
+      ];
+      for (const returnOfferId of routes) {
+        if (
+          row.saleCommissions.some(
+            (rate) =>
+              rate.salePriceTargetId === salePriceTargetId &&
+              rate.returnOfferId === returnOfferId,
+          )
+        )
+          continue;
+        const scope = scopeKey(id, returnOfferId, salePriceTargetId);
+        const saved = await client.ticketSaleCommissionRevision.create({
+          data: {
+            offerId: id,
+            returnOfferId,
+            salePriceTargetId,
+            actorUserId: publishingActorId,
+            percent: new Prisma.Decimal(0),
+            revision: 1,
+            scopeKey: scope,
+            commandKey: 'publication:' + randomUUID(),
+            fingerprint: createHash('sha256')
+              .update('publication:zero:' + scope)
+              .digest('hex'),
+          },
+          include: { target: true },
+        });
+        row.saleCommissions.push(saved);
+      }
+    }
     const offer = salePriceTargetId
       ? websiteTargetOffer(this.offerView(row), salePriceTargetId)
       : this.offerView(row);
@@ -634,6 +674,7 @@ export class TicketPublicService {
     capacityHolds: readonly { quantity: number }[];
     saleCommissions?: readonly CommissionRow[];
     standaloneSalePrices: readonly {
+      isCleared?: boolean;
       salePriceTargetId: string | null;
       revision: number;
       amount: Prisma.Decimal;
@@ -651,6 +692,7 @@ export class TicketPublicService {
       } | null;
     }[];
     outboundRoundTripSalePrices: readonly {
+      isCleared?: boolean;
       returnOfferId: string;
       revision: number;
       amount: Prisma.Decimal;
@@ -660,9 +702,10 @@ export class TicketPublicService {
       currencyCode: string;
     }[];
   }): TicketOfferV1 {
-    const directSalePrice = row.standaloneSalePrices.find(
+    const latestBase = row.standaloneSalePrices.find(
       (price) => !price.salePriceTargetId,
     );
+    const directSalePrice = latestBase?.isCleared ? undefined : latestBase;
     return applySaleCommissions(
       {
         saleRoutes: row.saleRoutes ?? [],
@@ -751,24 +794,26 @@ export class TicketPublicService {
               .reverse()
               .map((price) => [
                 price.returnOfferId,
-                {
-                  returnOfferId: price.returnOfferId,
-                  revision: price.revision,
-                  amount: price.amount.toString(),
-                  ...ageFareFields(price),
-                  currencyCode: price.currencyCode,
-                  ...(price.tiers?.length
-                    ? {
-                        tiers: price.tiers.map((tier) => ({
-                          seatCount: tier.seatCount,
-                          amount: tier.amount.toString(),
-                        })),
-                      }
-                    : {}),
-                },
+                price.isCleared
+                  ? null
+                  : {
+                      returnOfferId: price.returnOfferId,
+                      revision: price.revision,
+                      amount: price.amount.toString(),
+                      ...ageFareFields(price),
+                      currencyCode: price.currencyCode,
+                      ...(price.tiers?.length
+                        ? {
+                            tiers: price.tiers.map((tier) => ({
+                              seatCount: tier.seatCount,
+                              amount: tier.amount.toString(),
+                            })),
+                          }
+                        : {}),
+                    },
               ]),
           ).values(),
-        ],
+        ].filter((price) => price !== null),
       },
       row.saleCommissions ?? [],
     );
@@ -1392,6 +1437,7 @@ export class TicketPublicService {
         .optional(),
       expectedRevision: Joi.number().integer().min(0).required(),
       amount: Joi.string()
+        .allow('')
         .pattern(/^(?:0|[1-9]\d{0,15})(?:\.\d{1,4})?$/)
         .required(),
       currencyCode: Joi.string()
@@ -1411,7 +1457,17 @@ export class TicketPublicService {
         .max(40)
         .optional(),
     }).validate(input, { convert: false });
-    if (validation.error || new Prisma.Decimal(input.amount).lte(0))
+    const clear = input?.amount === '';
+    if (
+      validation.error ||
+      (clear
+        ? !input.expectedRevision ||
+          input.tiers ||
+          input.childAmount != null ||
+          input.infantAmount != null ||
+          ('salePriceTargetId' in input && input.salePriceTargetId)
+        : new Prisma.Decimal(input.amount).lte(0))
+    )
       throw new BadRequestException('قیمت فروش تکی یا ارز آن معتبر نیست.');
     const fingerprint = createHash('sha256')
       .update(JSON.stringify({ offerId, ...input }))
@@ -1428,7 +1484,8 @@ export class TicketPublicService {
           });
           if (!offer)
             throw new ForbiddenException('بلیط در شعبه مجاز یافت نشد.');
-          validatePriceTiers(input.tiers, input.amount, offer.totalCapacity);
+          if (!clear)
+            validatePriceTiers(input.tiers, input.amount, offer.totalCapacity);
           const salePriceTargetId = input.salePriceTargetId ?? null;
           if (salePriceTargetId) {
             const target = await tx.ticketSalePriceTarget.findFirst({
@@ -1455,7 +1512,7 @@ export class TicketPublicService {
             return {
               data: {
                 revision: replay.revision,
-                amount: replay.amount.toString(),
+                amount: replay.isCleared ? '' : replay.amount.toString(),
                 ...ageFareFields(replay),
                 currencyCode: replay.currencyCode,
               },
@@ -1465,7 +1522,10 @@ export class TicketPublicService {
             where: { offerId, salePriceTargetId },
             orderBy: { revision: 'desc' },
           });
-          if ((latest?.revision ?? 0) !== input.expectedRevision)
+          if (
+            (latest?.isCleared ? 0 : (latest?.revision ?? 0)) !==
+            input.expectedRevision
+          )
             throw new ConflictException(
               'قیمت بلیط تغییر کرده است؛ فهرست را تازه کنید.',
             );
@@ -1473,9 +1533,12 @@ export class TicketPublicService {
             data: {
               offerId,
               salePriceTargetId,
-              revision: input.expectedRevision + 1,
-              amount: new Prisma.Decimal(input.amount),
-              ...(input.childAmount !== undefined || latest?.childAmount != null
+              revision: (latest?.revision ?? 0) + 1,
+              ...(clear ? { isCleared: true } : {}),
+              amount: clear ? latest!.amount : new Prisma.Decimal(input.amount),
+              ...(!clear &&
+              (input.childAmount !== undefined ||
+                (!latest?.isCleared && latest?.childAmount != null))
                 ? {
                     childAmount:
                       input.childAmount === undefined
@@ -1485,8 +1548,9 @@ export class TicketPublicService {
                           : new Prisma.Decimal(input.childAmount),
                   }
                 : {}),
-              ...(input.infantAmount !== undefined ||
-              latest?.infantAmount != null
+              ...(!clear &&
+              (input.infantAmount !== undefined ||
+                (!latest?.isCleared && latest?.infantAmount != null))
                 ? {
                     infantAmount:
                       input.infantAmount === undefined
@@ -1512,7 +1576,7 @@ export class TicketPublicService {
           return {
             data: {
               revision: price.revision,
-              amount: price.amount.toString(),
+              amount: price.isCleared ? '' : price.amount.toString(),
               ...ageFareFields(price),
               currencyCode: price.currencyCode,
             },
@@ -1561,6 +1625,7 @@ export class TicketPublicService {
         .optional(),
       expectedRevision: Joi.number().integer().min(0).required(),
       amount: Joi.string()
+        .allow('')
         .pattern(/^(?:0|[1-9]\d{0,15})(?:\.\d{1,4})?$/)
         .required(),
       currencyCode: Joi.string()
@@ -1579,7 +1644,17 @@ export class TicketPublicService {
         .max(40)
         .optional(),
     }).validate(input, { convert: false });
-    if (validation.error || new Prisma.Decimal(input.amount).lte(0))
+    const clear = input?.amount === '';
+    if (
+      validation.error ||
+      (clear
+        ? !input.expectedRevision ||
+          input.tiers ||
+          input.childAmount != null ||
+          input.infantAmount != null ||
+          ('salePriceTargetId' in input && input.salePriceTargetId)
+        : new Prisma.Decimal(input.amount).lte(0))
+    )
       throw new BadRequestException(
         'قیمت فروش رفت‌وبرگشت یا ارز آن معتبر نیست.',
       );
@@ -1620,11 +1695,12 @@ export class TicketPublicService {
             throw new BadRequestException(
               'بلیط برگشت باید مسیر معکوس و حرکت پس از بلیط رفت داشته باشد.',
             );
-          validatePriceTiers(
-            input.tiers,
-            input.amount,
-            Math.min(outbound.totalCapacity, returning.totalCapacity),
-          );
+          if (!clear)
+            validatePriceTiers(
+              input.tiers,
+              input.amount,
+              Math.min(outbound.totalCapacity, returning.totalCapacity),
+            );
           const replay = await tx.ticketOfferRoundTripSalePrice.findUnique({
             where: {
               outboundOfferId_returnOfferId_commandKey: {
@@ -1642,7 +1718,7 @@ export class TicketPublicService {
             return {
               data: {
                 revision: replay.revision,
-                amount: replay.amount.toString(),
+                amount: replay.isCleared ? '' : replay.amount.toString(),
                 ...ageFareFields(replay),
                 currencyCode: replay.currencyCode,
               },
@@ -1652,7 +1728,10 @@ export class TicketPublicService {
             where: { outboundOfferId, returnOfferId },
             orderBy: { revision: 'desc' },
           });
-          if ((latest?.revision ?? 0) !== input.expectedRevision)
+          if (
+            (latest?.isCleared ? 0 : (latest?.revision ?? 0)) !==
+            input.expectedRevision
+          )
             throw new ConflictException(
               'قیمت رفت‌وبرگشت تغییر کرده است؛ فهرست را تازه کنید.',
             );
@@ -1660,9 +1739,12 @@ export class TicketPublicService {
             data: {
               outboundOfferId,
               returnOfferId,
-              revision: input.expectedRevision + 1,
-              amount: new Prisma.Decimal(input.amount),
-              ...(input.childAmount !== undefined || latest?.childAmount != null
+              revision: (latest?.revision ?? 0) + 1,
+              ...(clear ? { isCleared: true } : {}),
+              amount: clear ? latest!.amount : new Prisma.Decimal(input.amount),
+              ...(!clear &&
+              (input.childAmount !== undefined ||
+                (!latest?.isCleared && latest?.childAmount != null))
                 ? {
                     childAmount:
                       input.childAmount === undefined
@@ -1672,8 +1754,9 @@ export class TicketPublicService {
                           : new Prisma.Decimal(input.childAmount),
                   }
                 : {}),
-              ...(input.infantAmount !== undefined ||
-              latest?.infantAmount != null
+              ...(!clear &&
+              (input.infantAmount !== undefined ||
+                (!latest?.isCleared && latest?.infantAmount != null))
                 ? {
                     infantAmount:
                       input.infantAmount === undefined
@@ -1699,7 +1782,7 @@ export class TicketPublicService {
           return {
             data: {
               revision: price.revision,
-              amount: price.amount.toString(),
+              amount: price.isCleared ? '' : price.amount.toString(),
               ...ageFareFields(price),
               currencyCode: price.currencyCode,
             },
@@ -2924,6 +3007,7 @@ export class TicketPublicService {
         // standalone fallback when that destination has no visible paired rate.
         if (
           pairPrice &&
+          !pairPrice.isCleared &&
           outbound &&
           returning &&
           (!salePriceTargetId ||
@@ -2973,7 +3057,7 @@ export class TicketPublicService {
                 orderBy: { revision: 'desc' },
                 include: { tiers: { orderBy: { tierIndex: 'asc' } } },
               });
-            if (!fare) {
+            if (!fare || fare.isCleared) {
               if (salePriceTargetId)
                 throw new ConflictException('نرخ مرجع پرواز تغییر کرده است.');
               continue;
