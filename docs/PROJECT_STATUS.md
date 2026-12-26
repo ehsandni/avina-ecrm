@@ -135,3 +135,7 @@ The isolated Web production build for /workbench also passes. The live local API
 
 Moved approval and rejection to the lower-left of the request detail header. Card footer actions now follow the requested physical left-to-right order: Details, Approve, Reject, Delete. Retained revision as a secondary detail action. Browser geometry confirms same-row card order and header placement. Five focused tests and scoped ESLint pass.
 Workbench detail decisions now share one horizontal desktop row with the status badge, with full Approve request and Reject request labels. Browser geometry confirms identical vertical centers and left-side action placement. Scoped lint passes.
+
+## PC-C Workbench routing 1226 — review only
+Use the unique authorized employee branch for options, attachments and submission. Explicit direct managers can belong to another unit. Their approval precedes HR, except for the HR manager whose own executive is final. Advance handoff supports the designated internal Finance login with an active matching unit when there is no HR file. Manual subjects are not routing instructions. API accepts an optional explicit other discriminator, and options return an additive requestBranchId. Update API before Web. No migration, grant changes or production writes.
+Read-only HR/IAM projection replay found a route for 16/16 linked active accounts. Two inactive logins and one unlinked file were excluded. 85 API/HTTP/Postgres and 118 Web tests passed. Attendance decisions do not edit clock data. Finance handoff does not issue payment.
