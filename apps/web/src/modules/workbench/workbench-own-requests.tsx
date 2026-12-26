@@ -16,6 +16,8 @@ import {
   Search,
   Plus,
   Trash,
+  Check,
+  X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -60,6 +62,63 @@ export function WorkbenchOwnRequests({
   const removed = useRef(new Set<string>());
   const reviewLock = useRef(false);
   const [reviewing, setReviewing] = useState(false);
+  const [decision, setDecision] = useState<{
+    row: WorkbenchRequest;
+    status: 'DELETE' | 'APPROVED' | 'REJECTED' | 'NEEDS_REVISION';
+  } | null>(null);
+  const [decisionError, setDecisionError] = useState('');
+  const cancelDecision = useRef<HTMLButtonElement>(null);
+  const canReview = (row: WorkbenchRequest) =>
+    Boolean(
+      row.recipientReview &&
+      row.version !== undefined &&
+      !['APPROVED', 'REJECTED', 'EXPIRED', 'DONE', 'CLOSED'].includes(
+        row.status,
+      ),
+    );
+  function chooseDecision(
+    row: WorkbenchRequest,
+    status: 'DELETE' | 'APPROVED' | 'REJECTED' | 'NEEDS_REVISION',
+  ) {
+    setDecisionError('');
+    setDecision({ row, status });
+  }
+  async function confirmDecision() {
+    if (!decision || reviewLock.current) return;
+    const { row, status } = decision;
+    reviewLock.current = true;
+    setReviewing(true);
+    setDecisionError('');
+    try {
+      if (status === 'DELETE') {
+        setRemoving(row.id);
+        await customerAffairsApi.removeWorkbenchRequest(row.id);
+        removed.current.add(row.id);
+        setRows((current) => current.filter((item) => item.id !== row.id));
+      } else {
+        if (!canReview(row) || row.version === undefined)
+          throw new Error(
+            'درخواست برای رسیدگی در دسترس نیست. فهرست را به‌روزرسانی کنید.',
+          );
+        await customerAffairsApi.reviewHrWorkbenchRequest(
+          row.id,
+          row.version,
+          status,
+        );
+      }
+      setDecision(null);
+      setSelected(null);
+      setRefresh((current) => current + 1);
+    } catch (cause) {
+      setDecisionError(
+        cause instanceof Error ? cause.message : 'ثبت نتیجه انجام نشد.',
+      );
+    } finally {
+      reviewLock.current = false;
+      setReviewing(false);
+      setRemoving(null);
+    }
+  }
   const [refresh, setRefresh] = useState(0);
   const [mode, setMode] = useState<'all' | 'incoming' | 'outgoing'>('outgoing');
   const params = useSearchParams();
@@ -335,48 +394,59 @@ export function WorkbenchOwnRequests({
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-5 py-3 text-xs text-muted-foreground">
+            <div
+              dir="ltr"
+              className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border bg-muted/50 px-4 py-3 text-xs"
+            >
               <Button
+                dir="rtl"
+                size="sm"
+                className="min-h-11 px-2.5 font-semibold"
+                variant={canReview(row) ? 'outline' : 'primary'}
+                onClick={() => setSelected(row)}
+              >
+                جزئیات درخواست
+              </Button>
+              {canReview(row) && (
+                <>
+                  <Button
+                    dir="rtl"
+                    size="sm"
+                    className="min-h-11 px-2.5"
+                    disabled={reviewing}
+                    onClick={() => chooseDecision(row, 'APPROVED')}
+                  >
+                    <Check className="size-4" aria-hidden="true" />
+                    تأیید
+                  </Button>
+                  <Button
+                    dir="rtl"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11 px-2.5 text-destructive"
+                    disabled={reviewing}
+                    onClick={() => chooseDecision(row, 'REJECTED')}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                    رد
+                  </Button>
+                </>
+              )}
+              <Button
+                dir="rtl"
                 size="sm"
                 variant="destructive"
-                className="min-h-11 border-destructive/60 font-semibold disabled:opacity-70"
+                className="min-h-11 border-destructive/60 px-2.5 font-semibold disabled:opacity-70"
                 disabled={removing !== null || row.source === 'hr'}
                 title={
                   row.source === 'hr'
                     ? 'حذف این درخواست از این بخش امکان‌پذیر نیست.'
                     : undefined
                 }
-                onClick={async () => {
-                  setRemoving(row.id);
-                  try {
-                    await customerAffairsApi.removeWorkbenchRequest(row.id);
-                    removed.current.add(row.id);
-                    setRows((current) =>
-                      current.filter((item) => item.id !== row.id),
-                    );
-                    if (selected?.id === row.id) setSelected(null);
-                    setError('');
-                  } catch (reason) {
-                    setError(
-                      reason instanceof Error
-                        ? reason.message
-                        : 'حذف درخواست انجام نشد.',
-                    );
-                  } finally {
-                    setRemoving(null);
-                  }
-                }}
+                onClick={() => chooseDecision(row, 'DELETE')}
               >
                 <Trash className="size-4" aria-hidden="true" />
                 حذف درخواست
-              </Button>
-
-              <Button
-                size="sm"
-                className="min-h-11 font-semibold"
-                onClick={() => setSelected(row)}
-              >
-                جزئیات درخواست
               </Button>
             </div>
           </Card>
@@ -406,60 +476,56 @@ export function WorkbenchOwnRequests({
                         ? 'درخواست دریافتی در میزکار شما'
                         : 'درخواست ارسالی از میزکار شما'}
                     </DialogDescription>
-                    <div className="mt-2">
-                      <RequestStatus row={selected} />
-                    </div>
                   </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <RequestStatus row={selected} />
+                  {canReview(selected) && (
+                    <div
+                      dir="ltr"
+                      className="flex shrink-0 gap-2"
+                      aria-label="رسیدگی به درخواست"
+                    >
+                      <Button
+                        dir="rtl"
+                        size="sm"
+                        className="min-h-11"
+                        disabled={reviewing}
+                        onClick={() => chooseDecision(selected, 'APPROVED')}
+                      >
+                        <Check className="size-4" aria-hidden="true" />
+                        تأیید درخواست
+                      </Button>
+                      <Button
+                        dir="rtl"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 text-destructive"
+                        disabled={reviewing}
+                        onClick={() => chooseDecision(selected, 'REJECTED')}
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                        رد درخواست
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="space-y-4 p-4 sm:p-6">
                 {error ? <Alert tone="error" title={error} /> : null}
 
                 <RequestFields row={selected} />
-                {selected.recipientReview &&
-                !['APPROVED', 'REJECTED', 'EXPIRED'].includes(
-                  selected.status,
-                ) ? (
-                  <div className="flex gap-2">
-                    {(['APPROVED', 'REJECTED', 'NEEDS_REVISION'] as const).map(
-                      (status) => (
-                        <Button
-                          key={status}
-                          disabled={reviewing}
-                          onClick={async () => {
-                            if (reviewLock.current) return;
-                            reviewLock.current = true;
-                            setReviewing(true);
-                            try {
-                              await customerAffairsApi.reviewHrWorkbenchRequest(
-                                selected.id,
-                                selected.version!,
-                                status,
-                              );
-                              setSelected(null);
-                              setRefresh((v) => v + 1);
-                            } catch (e) {
-                              setError(
-                                e instanceof Error
-                                  ? e.message
-                                  : 'ثبت نتیجه انجام نشد.',
-                              );
-                            } finally {
-                              reviewLock.current = false;
-                              setReviewing(false);
-                            }
-                          }}
-                        >
-                          {status === 'APPROVED'
-                            ? 'تأیید درخواست'
-                            : status === 'REJECTED'
-                              ? 'رد'
-                              : 'نیازمند اصلاح'}
-                        </Button>
-                      ),
-                    )}
+                {canReview(selected) && (
+                  <div className="flex justify-end">
+                    <Button
+                      variant="outline"
+                      disabled={reviewing}
+                      onClick={() => chooseDecision(selected, 'NEEDS_REVISION')}
+                    >
+                      نیازمند اصلاح
+                    </Button>
                   </div>
-                ) : null}
+                )}
                 {selected.substituteStatus ? (
                   <div className="space-y-3 rounded-xl border p-4">
                     <p>
@@ -575,6 +641,96 @@ export function WorkbenchOwnRequests({
               </div>
             </div>
           ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={Boolean(decision)}
+        onOpenChange={(open) => {
+          if (!open && !reviewing) setDecision(null);
+        }}
+      >
+        <DialogContent
+          dir="rtl"
+          className="max-w-md p-0"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            cancelDecision.current?.focus();
+          }}
+        >
+          {decision && (
+            <>
+              <div className="space-y-3 p-6">
+                <div
+                  className={
+                    decision.status === 'DELETE' ||
+                    decision.status === 'REJECTED'
+                      ? 'grid size-11 place-items-center rounded-xl bg-destructive/10 text-destructive'
+                      : 'grid size-11 place-items-center rounded-xl bg-primary/10 text-primary'
+                  }
+                >
+                  {decision.status === 'DELETE' ? (
+                    <Trash className="size-5" aria-hidden="true" />
+                  ) : decision.status === 'REJECTED' ? (
+                    <X className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Check className="size-5" aria-hidden="true" />
+                  )}
+                </div>
+                <DialogTitle className="text-lg font-bold">
+                  {decision.status === 'DELETE'
+                    ? 'حذف این درخواست؟'
+                    : decision.status === 'APPROVED'
+                      ? 'تأیید این درخواست؟'
+                      : decision.status === 'REJECTED'
+                        ? 'رد این درخواست؟'
+                        : 'بازگرداندن برای اصلاح؟'}
+                </DialogTitle>
+                <p className="break-words font-semibold">
+                  {decision.row.subject}
+                </p>
+                <DialogDescription>
+                  {decision.status === 'DELETE'
+                    ? 'این درخواست از کارتابل حذف می‌شود. برای ادامه، حذف را تأیید کنید.'
+                    : decision.status === 'APPROVED'
+                      ? 'تأیید شما در گردش بررسی درخواست ثبت می‌شود. ادامه مراحل مطابق مسیر تعیین‌شده انجام خواهد شد.'
+                      : decision.status === 'REJECTED'
+                        ? 'نتیجه رد درخواست برای فرستنده ثبت و ارسال می‌شود.'
+                        : 'درخواست با وضعیت نیازمند اصلاح به فرستنده بازگردانده می‌شود.'}
+                </DialogDescription>
+                {decisionError && <Alert tone="error" title={decisionError} />}
+              </div>
+              <div className="flex flex-wrap justify-end gap-3 border-t bg-muted/30 px-6 py-4">
+                <Button
+                  ref={cancelDecision}
+                  variant="outline"
+                  disabled={reviewing}
+                  onClick={() => setDecision(null)}
+                >
+                  انصراف
+                </Button>
+                <Button
+                  variant={
+                    decision.status === 'DELETE' ||
+                    decision.status === 'REJECTED'
+                      ? 'destructive'
+                      : 'primary'
+                  }
+                  disabled={reviewing}
+                  onClick={() => void confirmDecision()}
+                >
+                  {reviewing
+                    ? 'در حال ثبت…'
+                    : decision.status === 'DELETE'
+                      ? 'بله، حذف درخواست'
+                      : decision.status === 'APPROVED'
+                        ? 'ثبت تأیید'
+                        : decision.status === 'REJECTED'
+                          ? 'ثبت رد درخواست'
+                          : 'ثبت نیاز به اصلاح'}
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </section>

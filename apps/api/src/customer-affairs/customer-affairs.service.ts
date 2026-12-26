@@ -2286,15 +2286,21 @@ export class CustomerAffairsService {
     idempotencyValue: string | undefined,
     traceId?: string,
   ) {
-    const branchId = branchScope(actor, requestedBranch);
+    const requested = branchScope(actor, requestedBranch);
+    const branchId =
+      actor.branchIds.length > 1
+        ? await this.requestDirectory!.requestBranch(actor, requested)
+        : requested;
 
     const kind =
-      input.requestKind ??
-      (input.subject.trim() === 'درخواست اصلاح تردد'
-        ? 'correction'
-        : input.subject.trim() === 'درخواست مساعده'
-          ? 'advance'
-          : undefined);
+      input.requestKind === 'other'
+        ? undefined
+        : (input.requestKind ??
+          (input.subject.trim() === 'درخواست اصلاح تردد'
+            ? 'correction'
+            : input.subject.trim() === 'درخواست مساعده'
+              ? 'advance'
+              : undefined));
     if (
       kind === 'advance'
         ? !/^[1-9]\d{0,17}$/.test(input.advanceAmountRial ?? '')
@@ -2303,7 +2309,10 @@ export class CustomerAffairsService {
       throw new BadRequestException(
         'مبلغ مساعده را به ریال و به صورت عدد صحیح مثبت وارد کنید.',
       );
-    if ([input.mission, input.leave, kind].filter(Boolean).length > 1)
+    if (
+      [input.mission, input.leave, input.requestKind ?? kind].filter(Boolean)
+        .length > 1
+    )
       throw new BadRequestException('نوع درخواست را مشخص کنید.');
     if (input.mission) {
       const mission = input.mission;
@@ -2347,6 +2356,8 @@ export class CustomerAffairsService {
       };
     }
 
+    if (input.executionOwnerUserId === actor.userId)
+      throw new BadRequestException('رسیدگی به درخواست خود مجاز نیست.');
     if (!input.organizationUnitId || !input.executionOwnerUserId)
       throw new BadRequestException('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
     if (input.subject.trim().length < 3 || input.description.trim().length < 3)
@@ -2409,27 +2420,24 @@ export class CustomerAffairsService {
     actor: AuthenticatedActor,
     requestedBranch?: string,
   ) {
+    const branchId = await this.requestDirectory!.requestBranch(
+      actor,
+      branchScope(actor, requestedBranch),
+    );
     return {
       data: {
-        ...(await this.requestDirectory!.options(
-          actor,
-          branchScope(actor, requestedBranch),
-        )),
+        requestBranchId: branchId,
+        ...(await this.requestDirectory!.options(actor, branchId)),
         missionRoute: await this.requestDirectory!.missionRecipient(
           actor,
-          branchScope(actor, requestedBranch),
+          branchId,
         ).catch(() => undefined),
         leaveRoute: await this.requestDirectory!.leaveRoute(
           actor,
-          branchScope(actor, requestedBranch),
+          branchId,
         ).catch(() => undefined),
         substituteUsers: this.hr
-          ? (
-              await this.hr.leaveOptions(
-                branchScope(actor, requestedBranch),
-                actor,
-              )
-            ).users
+          ? (await this.hr.leaveOptions(branchId, actor)).users
           : [],
       },
     };
@@ -2680,9 +2688,12 @@ export class CustomerAffairsService {
             ...(amount && { advanceAmountRial: amount }),
             recipientReview:
               row.executionOwnerUserId === actor.userId &&
-              (['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
-                row.category,
-              ) ||
+              row.createdByUserId !== actor.userId &&
+              ([
+                'WORKBENCH_INTERNAL',
+                'WORKBENCH_ADVANCE',
+                'WORKBENCH_CORRECTION',
+              ].includes(row.category) ||
                 row.timeline?.some((e) =>
                   ['WORKBENCH_LEAVE', 'WORKBENCH_MISSION'].includes(e.type),
                 )),
@@ -2941,12 +2952,17 @@ export class CustomerAffairsService {
           row.createdByUserId === actor.userId)
       )
         throw new ForbiddenException();
+      const manualRequest =
+        row.category === 'WORKBENCH_INTERNAL' &&
+        !isLeave &&
+        !row.timeline.some((e) => e.type === 'WORKBENCH_MISSION');
       const finalLeaveReviewer =
         isLeave &&
         (await this.requestDirectory!.isFinalLeaveReviewer(
           row.branchId,
           actor.userId,
           tx,
+          row.createdByUserId,
         ));
       const automatic = ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
         row.category,
@@ -2954,7 +2970,7 @@ export class CustomerAffairsService {
       if (
         isLeave
           ? !finalLeaveReviewer
-          : !automatic && !isHrRequestUnit(row.executionUnit)
+          : !automatic && (manualRequest || !isHrRequestUnit(row.executionUnit))
       ) {
         if (
           row.executionOwnerUserId !== actor.userId ||
@@ -2968,25 +2984,30 @@ export class CustomerAffairsService {
           (e) => e.type === 'WORKBENCH_MISSION',
         );
         if (
-          (!leaveEvent && !mission) ||
+          (!leaveEvent && !mission && !manualRequest) ||
           row.version !== input.version ||
           !['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status) ||
-          ['RESOLVED', 'CANCELLED'].includes(row.status)
+          ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status)
         )
           throw conflict();
         const hrRoute =
-          input.status === 'APPROVED' && !mission
+          input.status === 'APPROVED' && !mission && !manualRequest
             ? await this.requestDirectory!.hrLeaveRecipient(actor, row.branchId)
             : undefined;
         const recipients = hrRoute ? [hrRoute.recipientId] : [];
-        if (input.status === 'APPROVED' && !mission && !recipients.length)
+        if (
+          input.status === 'APPROVED' &&
+          !mission &&
+          !manualRequest &&
+          !recipients.length
+        )
           throw new ConflictException(
             'گیرنده منابع انسانی در این شعبه تعریف نشده است.',
           );
         await tx.customerAffairsTicket.update({
           where: { id },
           data: {
-            ...(input.status === 'APPROVED' && !mission
+            ...(input.status === 'APPROVED' && !mission && !manualRequest
               ? {
                   executionUnit: hrRoute ? 'منابع انسانی' : row.executionUnit,
                   executionOwnerUserId: recipients[0]!,
@@ -3021,7 +3042,7 @@ export class CustomerAffairsService {
             afterSnapshot: json({
               decision: input.status,
               executionUnit:
-                input.status === 'APPROVED' && !mission
+                input.status === 'APPROVED' && !mission && !manualRequest
                   ? 'منابع انسانی'
                   : row.executionUnit,
             }),
@@ -3039,7 +3060,7 @@ export class CustomerAffairsService {
         });
         await this.notifications.createWithinTransaction(tx, {
           recipientUserIds:
-            input.status === 'APPROVED' && !mission
+            input.status === 'APPROVED' && !mission && !manualRequest
               ? recipients
               : [row.createdByUserId],
           actorUserId: actor.userId,
@@ -3050,7 +3071,7 @@ export class CustomerAffairsService {
           entityType: 'customer-affairs-ticket',
           entityId: id,
           href:
-            input.status === 'APPROVED' && !mission
+            input.status === 'APPROVED' && !mission && !manualRequest
               ? '/hr?section=requests'
               : '/workbench?tab=requests',
         });

@@ -53,7 +53,7 @@ export function leaveSubmissionError(
   return '';
 }
 export interface WorkbenchRequestInputV1 {
-  requestKind?: 'advance' | 'correction';
+  requestKind?: 'advance' | 'correction' | 'other';
   advanceAmountRial?: string;
   mission?: WorkbenchMissionV1 | undefined;
   subject: string;
@@ -66,6 +66,7 @@ export interface WorkbenchRequestInputV1 {
 }
 
 export interface WorkbenchRequestOptionsV1 {
+  requestBranchId?: string;
   missionRoute?: { unitId: string; recipientId: string };
   leaveRoute?: { unitId: string; recipientId: string };
   substituteUsers?:

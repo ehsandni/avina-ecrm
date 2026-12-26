@@ -70,6 +70,7 @@ function NewRequestForm({
   const [optionsVersion, setOptionsVersion] = useState(0);
   const [options, setOptions] = useState<{
     branchId: string;
+    requestBranchId?: string;
     version: number;
     units: WorkbenchRequestOptionsV1['units'];
     substituteUsers?: LeaveUser[] | undefined;
@@ -148,6 +149,7 @@ function NewRequestForm({
           setOptions({
             branchId,
             version: optionsVersion,
+            requestBranchId: data.requestBranchId ?? branchId,
             units: data.units,
             leaveRoute: data.leaveRoute,
             missionRoute: data.missionRoute,
@@ -207,6 +209,10 @@ function NewRequestForm({
               setError('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
               return;
             }
+            if (requestKind === 'other' && title.trim().length < 3) {
+              setError('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
+              return;
+            }
             if (!branchId || submitting.current) return;
             const member = units
               .find((item) => item.id === unit)
@@ -235,7 +241,9 @@ function NewRequestForm({
                       }
                     : correction
                       ? { requestKind: 'correction' as const }
-                      : {}),
+                      : requestKind === 'other'
+                        ? { requestKind: 'other' as const }
+                        : {}),
                   description: correction
                     ? `اصلاح تردد
 تردد اشتباه: ${correction.wrongDate} ${correction.wrongTime}
@@ -247,7 +255,7 @@ ${body.trim()}`
                   executionOwnerUserId: recipient,
                   priority,
                 },
-                branchId,
+                options?.requestBranchId ?? branchId,
                 key.current,
               )
               .then((response) => {
@@ -393,7 +401,7 @@ ${body.trim()}`
                 disabled={pending || uploading}
                 onClick={() => {
                   setRequestKind('other');
-                  setTitle('درخواست سایر');
+                  setTitle('');
                   setBody('');
                   setLeave(null);
                   setMission(null);
@@ -423,6 +431,20 @@ ${body.trim()}`
                       ' ارسال می‌شود.'
                     : 'گیرندهٔ خودکار پیدا نشد. از منابع انسانی بخواهید واحد و مدیر مربوط به حساب شما را بررسی کند.'}
             </div>
+          )}
+          {requestKind === 'other' && (
+            <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
+              موضوع درخواست *
+              <Input
+                required
+                minLength={3}
+                maxLength={200}
+                value={title}
+                disabled={pending || uploading}
+                placeholder="مثلاً بررسی مدارک قرارداد استانبول"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
           )}
           {requestKind && (
             <label className="space-y-2 text-sm font-semibold sm:col-span-2">
@@ -548,7 +570,7 @@ ${body.trim()}`
                 value={leave}
                 onChange={setLeave}
                 users={optionsMatch ? (options?.substituteUsers ?? []) : []}
-                branchId={branchId ?? ''}
+                branchId={options?.requestBranchId ?? branchId ?? ''}
                 disabled={pending || uploading}
                 onBusy={setUploading}
               />

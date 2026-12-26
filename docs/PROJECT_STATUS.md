@@ -125,3 +125,17 @@ Reorganized the employee dashboard into attendance, leave, pay, sales by selecte
 ## HR-ATTENDANCE-SCHEDULE-1224 — schedule policy
 
 Owner-requested Tehran attendance reads are active: five-minute slots at 08:00-10:00 and 16:00-18:00, half-hour slots at 10:00-16:00, an additional daily 23:50 read, and existing hourly slots otherwise. Forty-two checks pass against both deployed and repository service variants; scoped lint/typecheck/build pass. Activated at 2026-12-24 10:52 UTC as a bounded overlay of the completed fbfe2f8bd release; public health, Worker authentication/namespace and direct VPN settings pass. No migration or backup was created by this schedule task. [Task and acceptance](tasks/HR-ATTENDANCE-SCHEDULE-1224.md).
+
+## Workbench request decisions / PC-C 2026-12-26
+
+The Other request form accepts a required subject and uses it as the recipient card title. Deletion requires a confirmation with initial focus on Cancel. Assigned recipients receive explicit approve, reject and revision actions with version checks and duplicate submission protection. Manual internal requests now use the same assigned-recipient decision path with audit and sender notifications. Leave, mission and advance stages retain their existing routing. Local preview supports the same card and dialog states. Local verification passed 59 API and 13 Web tests, including non-owner/self decisions and stale versions, plus TypeScript, lint and an API build. Browser checks cover custom subject, deletion cancellation and confirmation, approval/rejection and mobile/desktop dialogs.
+The isolated Web production build for /workbench also passes. The live local API was rebuilt and its health endpoint verified.
+
+## Workbench request action placement / PC-C 2026-12-26
+
+Moved approval and rejection to the lower-left of the request detail header. Card footer actions now follow the requested physical left-to-right order: Details, Approve, Reject, Delete. Retained revision as a secondary detail action. Browser geometry confirms same-row card order and header placement. Five focused tests and scoped ESLint pass.
+Workbench detail decisions now share one horizontal desktop row with the status badge, with full Approve request and Reject request labels. Browser geometry confirms identical vertical centers and left-side action placement. Scoped lint passes.
+
+## PC-C Workbench routing 1226 — review only
+Use the unique authorized employee branch for options, attachments and submission. Explicit direct managers can belong to another unit. Their approval precedes HR, except for the HR manager whose own executive is final. Advance handoff supports the designated internal Finance login with an active matching unit when there is no HR file. Manual subjects are not routing instructions. API accepts an optional explicit other discriminator, and options return an additive requestBranchId. Update API before Web. No migration, grant changes or production writes.
+Read-only HR/IAM projection replay found a route for 16/16 linked active accounts. Two inactive logins and one unlinked file were excluded. 85 API/HTTP/Postgres and 118 Web tests passed. Attendance decisions do not edit clock data. Finance handoff does not issue payment.
