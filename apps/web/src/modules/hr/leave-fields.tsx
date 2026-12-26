@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useState } from 'react';
 import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -185,6 +186,7 @@ export function LeaveFields({
                     id: string;
                     name: string;
                   }>('/leave-evidence', { method: 'POST', body: form });
+                  if (!document?.id) throw new Error('بارگذاری انجام نشد.');
                   setNames((n) => ({ ...n, [document.id]: document.name }));
                   onChange({
                     ...value,
@@ -193,7 +195,12 @@ export function LeaveFields({
                       document.id,
                     ],
                   });
+                  showActionResult(
+                    'مدرک مرخصی پیوست شد',
+                    'برای تکمیل کار، فرم را ثبت کنید.',
+                  );
                 } catch (cause) {
+                  showActionFailure('بارگذاری مدرک مرخصی', cause);
                   setError(
                     cause instanceof Error
                       ? cause.message

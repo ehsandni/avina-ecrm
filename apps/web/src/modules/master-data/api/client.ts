@@ -1,3 +1,4 @@
+import { formFeedback } from '@/lib/form-feedback';
 import { localizedFetch } from '@/i18n/localized-fetch';
 import { showActionFailure, showToast } from '@/components/ui/toast';
 import { downloadFailed } from '@/components/ui/file-feedback';
@@ -285,11 +286,13 @@ async function reportSave<T extends { data: unknown; warning?: string }>(
 function reportProfile<T extends { existing?: MasterDataRecord }>(
   save: (input: T) => Promise<MasterDataPersistWithLogoResult>,
 ) {
-  return (input: T) =>
-    reportSave(
-      save(input),
-      input.existing ? 'ویرایش اطلاعات پایه' : 'ثبت اطلاعات پایه',
-    );
+  return (input: T, feedback?: 'defer') =>
+    feedback === 'defer'
+      ? save(input)
+      : reportSave(
+          save(input),
+          input.existing ? 'ویرایش اطلاعات پایه' : 'ثبت اطلاعات پایه',
+        );
 }
 
 export const masterDataApi = {
@@ -652,11 +655,19 @@ export const masterDataApi = {
       ).trim();
       if (input.logoChange.kind === 'remove') {
         if (!previousLogo) return base;
-        return masterDataApi.removeLogo({
-          resource: input.resource,
-          recordId: base.data.id,
-          version: base.data.version,
-        });
+        try {
+          return await masterDataApi.removeLogo({
+            resource: input.resource,
+            recordId: base.data.id,
+            version: base.data.version,
+          });
+        } catch {
+          return {
+            ...base,
+            warning:
+              'رکورد ذخیره شد. حذف لوگو تأیید نشد. وضعیت فایل را بررسی کنید.',
+          };
+        }
       }
 
       try {
@@ -843,10 +854,15 @@ export const masterDataApi = {
     id: string,
     status: MasterDataStatus,
     version: number,
+    feedback?: 'defer',
   ) {
     return request<{ data: MasterDataRecord }>(
       `/${resource}/${encodeURIComponent(id)}/status`,
-      { method: 'PATCH', body: JSON.stringify({ status, version }) },
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status, version }),
+        ...(feedback === 'defer' ? formFeedback : {}),
+      },
     );
   },
   currencyRateHistory(query: {

@@ -1,3 +1,4 @@
+import { formFeedback } from '@/lib/form-feedback';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import type {
   IamPersonalProfileResponseV1,
@@ -163,11 +164,11 @@ export const workbenchPersonalApi = {
       { method: 'POST', body: form },
     );
   },
-  createEvent: (input: WorkbenchCalendarEventInputV1) =>
-    request<{ data: WorkbenchCalendarEventV1 }>(
-      '/calendar',
-      json('POST', input),
-    ),
+  createEvent: (input: WorkbenchCalendarEventInputV1, source?: 'request') =>
+    request<{ data: WorkbenchCalendarEventV1 }>('/calendar', {
+      ...json('POST', input),
+      ...(source === 'request' ? formFeedback : {}),
+    }),
   updateEvent: (id: string, input: WorkbenchCalendarEventInputV1) =>
     request<{ data: WorkbenchCalendarEventV1 }>(
       `/calendar/${encodeURIComponent(id)}`,

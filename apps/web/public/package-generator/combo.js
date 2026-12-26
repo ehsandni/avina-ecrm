@@ -307,7 +307,9 @@ window.ComboBanner = (() => {
           result = 'پکیج ارسال شد.';
         } else download(blob, name + '.png');
       }
+      if (type !== 'publish') reportPackageExport('combo', true);
     } catch (error) {
+      if (type !== 'publish') reportPackageExport('combo', false);
       result = error.message || 'ساخت تصویر ناموفق بود.';
     } finally {
       exporting = false;
@@ -327,7 +329,11 @@ window.ComboBanner = (() => {
         return { hotels, prices:{...original?.prices, [key]:price} };
       });
       CharterExport.save(selected, choices.length ? state.cards : {});
-    } catch (error) { $('comboStatus').textContent = error.message; }
+      reportPackageExport('charter', true);
+    } catch (error) {
+      reportPackageExport('charter', false);
+      $('comboStatus').textContent = error.message;
+    }
   };
   $('comboPNG').onclick = () => output('png');
   $('comboPDF').onclick = () => output('pdf');

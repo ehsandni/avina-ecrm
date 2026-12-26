@@ -1,4 +1,6 @@
 'use client';
+import { useDisplayLanguage, useUiTranslation } from '@/i18n/locale-context';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { TicketCapacityHoldRoster } from './ticket-capacity-hold-roster';
 import { TicketCapacityHoldAction } from './ticket-capacity-hold-action';
 import { loadWeekdayOffers } from '../model/load-weekday-edit';
@@ -218,6 +220,8 @@ export function TicketWorkspace() {
 }
 
 function TicketCatalogWorkspace() {
+  const t = useUiTranslation();
+  const language = useDisplayLanguage();
   const [creationBranch, setCreationBranch] = useState('');
   const [formSaving, setFormSaving] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
@@ -305,6 +309,7 @@ function TicketCatalogWorkspace() {
       setPublishedOffers(result.data);
       setPublishedProblem('');
       if (announce) setPublishedNotice('فهرست بلیت‌ها به‌روز شد.');
+      return true;
     } catch (error) {
       setPublishedNotice('');
       setPublishedProblem(
@@ -312,6 +317,7 @@ function TicketCatalogWorkspace() {
           ? error.message
           : 'دریافت بلیط‌های قابل فروش ناموفق بود.',
       );
+      return false;
     } finally {
       if (announce) setPublishedRefreshing(false);
     }
@@ -341,20 +347,24 @@ function TicketCatalogWorkspace() {
     }
   };
   const submitCapacityHold = async () => {
-    if (!capacityHold) return;
+    if (!capacityHold || capacityHoldSaving) return;
+    const warn = (description: string) => {
+      setProblem(description);
+      showActionResult('رزرو موقت ظرفیت', description, 'warning');
+    };
     try {
       if (
         !Number.isSafeInteger(capacityHold.quantity) ||
         capacityHold.quantity < 1
       )
-        throw new Error('تعداد نفرات رزرو باید حداقل ۱ باشد.');
+        return warn('تعداد نفرات رزرو باید حداقل ۱ باشد.');
       const currentOffer =
         publishedOffers.find((offer) => offer.id === capacityHold.offer.id) ??
         capacityHold.offer;
       if (capacityHold.quantity > currentOffer.remainingCapacity)
-        throw new Error('تعداد واردشده از ظرفیت باقی‌مانده بیشتر است.');
+        return warn('تعداد واردشده از ظرفیت باقی‌مانده بیشتر است.');
       if (!capacityHold.requesterName.trim())
-        throw new Error('نام درخواست‌کننده رزرو را وارد کنید.');
+        return warn('نام درخواست‌کننده رزرو را وارد کنید.');
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
       setCapacityHoldSaving(true);
       const base = getPublicApiBaseUrl();
@@ -362,7 +372,7 @@ function TicketCatalogWorkspace() {
       const session = await refreshAuthenticatedSession(base);
       const branchId = capacityHold.offer.branchId;
       if (!session?.user.branches.some((branch) => branch.id === branchId))
-        throw new Error('شعبه مجاز برای رزرو ظرفیت پیدا نشد.');
+        return warn('شعبه مجاز برای رزرو ظرفیت پیدا نشد.');
       const result = await toursApi.temporaryHold(
         capacityHold.offer.id,
         {
@@ -373,13 +383,29 @@ function TicketCatalogWorkspace() {
         branchId,
         browserRandomUuid(),
       );
-      await refreshPublishedOffers();
-      setNotice(
-        `${result.data.quantity.toLocaleString('fa-IR')} نفر تا ${displayTime(result.data.expiresAt, 'Asia/Tehran')} رزرو شد.`,
+      const refreshed = await refreshPublishedOffers();
+      const locale = language === 'en' ? 'en-GB' : 'fa-IR';
+      const expiry = new Date(result.data.expiresAt).toLocaleString(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        hourCycle: 'h23',
+        timeZone: 'Asia/Tehran',
+      });
+      const confirmation = t('{count} نفر تا {time} رزرو شد.')
+        .replace('{count}', result.data.quantity.toLocaleString(locale))
+        .replace('{time}', expiry);
+      setNotice(confirmation);
+      showActionResult(
+        'رزرو موقت ظرفیت',
+        refreshed
+          ? confirmation
+          : confirmation + ' ' + t('فهرست ظرفیت را تازه کنید.'),
+        refreshed ? 'success' : 'warning',
       );
       setProblem('');
       updateCapacityHold(undefined);
     } catch (error) {
+      showActionFailure('رزرو موقت ظرفیت', error);
       setProblem(
         error instanceof Error ? error.message : 'رزرو ظرفیت ناموفق بود.',
       );

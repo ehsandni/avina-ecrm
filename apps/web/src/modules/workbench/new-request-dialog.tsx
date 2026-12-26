@@ -44,6 +44,7 @@ type NewRequestDialogProps = {
   branchId?: string;
   initialDate?: string;
   onCreated?: (request: { id: string; title: string }) => void;
+  addToCalendar?: (request: { id: string; title: string }) => Promise<void>;
 };
 
 export function NewRequestDialog(props: NewRequestDialogProps) {
@@ -55,6 +56,7 @@ function NewRequestForm({
   onOpenChange,
   branchId: initialBranchId,
   onCreated,
+  addToCalendar,
   initialDate,
 }: NewRequestDialogProps) {
   const branchId = initialBranchId;
@@ -283,21 +285,40 @@ ${body.trim()}`
                 options?.requestBranchId ?? branchId,
                 key.current,
               )
-              .then((response) => {
+              .then(async (response) => {
                 setLeave(null);
                 setCorrection(null);
                 onOpenChange(false);
                 setTitle('');
                 setBody('');
                 key.current = null;
+                const request = { id: response.data.id, title: title.trim() };
+                const tracking = `${t('کد پیگیری')}: ${response.data.trackingNumber}`;
+                if (addToCalendar) {
+                  try {
+                    await addToCalendar(request);
+                  } catch {
+                    showToast({
+                      key: 'ثبت درخواست',
+                      tone: 'warning',
+                      title:
+                        'درخواست ثبت شد، اما افزودن آن به تقویم انجام نشد.',
+                      description: tracking,
+                      durationMs: 10_000,
+                    });
+                    return;
+                  }
+                }
                 showToast({
                   key: 'ثبت درخواست',
                   tone: 'success',
-                  title: 'درخواست شما با موفقیت ثبت شد',
-                  description: `${t('کد پیگیری')}: ${response.data.trackingNumber}`,
+                  title: addToCalendar
+                    ? 'درخواست ثبت و به تقویم اضافه شد'
+                    : 'درخواست شما با موفقیت ثبت شد',
+                  description: tracking,
                   durationMs: 10_000,
                 });
-                onCreated?.({ id: response.data.id, title: title.trim() });
+                onCreated?.(request);
               })
               .catch((reason) => {
                 showActionFailure('ثبت درخواست', reason);

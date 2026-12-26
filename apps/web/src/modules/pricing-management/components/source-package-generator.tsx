@@ -1,5 +1,7 @@
 'use client';
 
+import { packageExportFeedback } from './package-export-feedback';
+import { showToast } from '@/components/ui/toast';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDisplayLanguage } from '@/i18n/locale-context';
 
@@ -15,7 +17,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=rubi-antalya-footer-1219';
+  '/package-generator/index.html?v=export-1226';
 
 export function SourcePackageGenerator({
   importData,
@@ -23,6 +25,19 @@ export function SourcePackageGenerator({
   const [loaded, setLoaded] = useState(false);
   const language = useDisplayLanguage();
   const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const onExport = (event: MessageEvent<unknown>) => {
+      const result = packageExportFeedback(
+        event,
+        frame.current?.contentWindow,
+        window.location.origin,
+      );
+      if (result) showToast(result);
+    };
+    window.addEventListener('message', onExport);
+    return () => window.removeEventListener('message', onExport);
+  }, []);
+
   const airline = importData?.airline;
   const sourceId = importData?.sourceId;
   const hotelIds = useMemo(

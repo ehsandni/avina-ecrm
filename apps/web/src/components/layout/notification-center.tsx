@@ -61,7 +61,7 @@ import { newMessagePopup } from './message-popup';
 import { createNotificationFeedGuard } from './notification-feed-guard';
 import { subscribeVisibleNotificationPoll } from './visible-notification-poll';
 import { ToastViewport } from '@/components/ui/toast-viewport';
-import { showToast } from '@/components/ui/toast';
+import { showToast, showActionResult } from '@/components/ui/toast';
 import { actionFeedback } from './action-feedback';
 
 const SERVER_POLL_INTERVAL_MS = 10_000;
@@ -268,8 +268,8 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
 
   function writeHr(operation: () => Promise<unknown>) {
     const settle = hrFeedGuard.current.beginWrite();
-    hrWrites.current = hrWrites.current
-      .then(operation)
+    const write = hrWrites.current.then(operation);
+    hrWrites.current = write
       .then(() => {
         window.dispatchEvent(new Event('nora:hr-server-change'));
       })
@@ -284,13 +284,14 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
         settle();
         if (!hrFeedGuard.current.writing()) void loadHr();
       });
+    return write;
   }
 
   function writeServer(operation: () => Promise<unknown>) {
     pendingWrites.current += 1;
     feedVersion.current += 1;
-    serverWrites.current = serverWrites.current
-      .then(operation)
+    const write = serverWrites.current.then(operation);
+    serverWrites.current = write
       .then(() => undefined)
       .catch((error: unknown) => {
         setServerError(
@@ -303,6 +304,7 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
         pendingWrites.current -= 1;
         if (!pendingWrites.current) void loadServer();
       });
+    return write;
   }
 
   const notifications = useMemo<CenterNotification[]>(
@@ -455,8 +457,12 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
 
   const updateLocalItems = (
     updater: (current: readonly ChangeNotification[]) => ChangeNotification[],
+    onStorageFailure?: () => void,
   ) => {
-    const next = writeStoredNotifications(updater(readStoredNotifications()));
+    const next = writeStoredNotifications(
+      updater(readStoredNotifications()),
+      onStorageFailure,
+    );
     setLocalItems(next);
   };
 
@@ -501,24 +507,44 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
     const readAt = new Date().toISOString();
     const pendingHr = hrItems.filter((item) => !item.readAt);
     setHrItems((current) => current.map((item) => ({ ...item, readAt })));
-    writeHr(async () => {
+    const hrWrite = writeHr(async () => {
       for (const item of pendingHr) await hrApi.readNotification(item.id);
     });
-    updateLocalItems((current) =>
-      current.map((item) => (item.readAt ? item : { ...item, readAt })),
+    let localFailure = false;
+    updateLocalItems(
+      (current) =>
+        current.map((item) => (item.readAt ? item : { ...item, readAt })),
+      () => {
+        localFailure = true;
+      },
     );
     setServerItems((current) =>
       current.map((item) => ({ ...item, isRead: true })),
     );
     setServerUnreadCount(0);
-    writeServer(() => notificationsApi.markAllRead());
+    const serverWrite = writeServer(() => notificationsApi.markAllRead());
+    // Single-item reads and successful bulk reads already update the badge.
+    void Promise.allSettled([hrWrite, serverWrite]).then((results) => {
+      if (
+        localFailure ||
+        results.some((result) => result.status === 'rejected')
+      ) {
+        showActionResult(
+          'خواندن همه اعلان‌ها',
+          'خوانده‌شدن همه اعلان‌ها تأیید نشد. فهرست را دوباره بررسی کنید.',
+          'warning',
+        );
+      }
+    });
   }
 
   function clearRead() {
     setClearError(null);
+    let localFailure = false;
     try {
       setLocalItems(clearReadNotifications());
     } catch {
+      localFailure = true;
       setClearError('ذخیره حذف اعلان در مرورگر انجام نشد.');
     }
     setClearing(true);
@@ -526,7 +552,23 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
       try {
         await notificationsApi.clearRead();
         setServerItems((current) => current.filter((item) => !item.isRead));
+        if (localFailure)
+          showActionResult(
+            'پاک‌سازی اعلان‌ها',
+            'اعلان‌های سرور پاک شدند، اما تغییرات در مرورگر ذخیره نشد.',
+            'warning',
+          );
+        else
+          showActionResult(
+            'پاک‌سازی اعلان‌ها',
+            'اعلان‌های خوانده‌شده پاک شدند.',
+          );
       } catch (error) {
+        showActionResult(
+          'پاک‌سازی اعلان‌ها',
+          'پاک‌سازی کامل نشد. فهرست اعلان‌ها را بررسی کنید.',
+          localFailure ? 'error' : 'warning',
+        );
         setClearError(
           (previous) =>
             previous ??
@@ -912,6 +954,7 @@ export function notificationStorage(
 
   function writeStoredNotifications(
     notifications: readonly ChangeNotification[],
+    onStorageFailure?: () => void,
   ) {
     const dismissed = readDismissedAuditIds();
     const readTimes = readAuditReadTimes();
@@ -941,6 +984,7 @@ export function notificationStorage(
         JSON.stringify(limited),
       );
     } catch {
+      onStorageFailure?.();
       return limited;
     }
     window.dispatchEvent(new Event(CHANGE_NOTIFICATIONS_EVENT));

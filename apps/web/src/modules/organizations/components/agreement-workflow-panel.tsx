@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import {
   isOptionalOperationReason,
   B2B_COOPERATION_LABELS,
@@ -926,6 +927,7 @@ export function AgreementWorkflowPanel({
           ...(grants.length ? { referenceGrants: grants } : {}),
         },
         editorSnapshot.record?.id,
+        'defer',
       );
       if (
         !agreementWorkflowRequestIsCurrent(
@@ -944,6 +946,10 @@ export function AgreementWorkflowPanel({
       setUncertain(false);
       setRefresh((n) => n + 1);
       if (view !== 'agreements') {
+        showActionResult(
+          'قرارداد آژانس ذخیره شد',
+          'سقف‌ها و تضمین‌های قرارداد ثبت شد.',
+        );
         setNotice('قرارداد، سقف‌ها و تضمین‌ها ذخیره شد.');
         return;
       }
@@ -960,6 +966,11 @@ export function AgreementWorkflowPanel({
 
       const revision = savedRecord.revisions[0];
       if (!revision) {
+        showActionResult(
+          'قرارداد آژانس ذخیره شد',
+          'نسخهٔ قابل ارسال دریافت نشد. وضعیت قرارداد را بررسی کنید.',
+          'warning',
+        );
         setDialogError(
           'نسخه ذخیره شد، اما نسخهٔ قابل ارسال از سرور دریافت نشد.',
         );
@@ -978,6 +989,11 @@ export function AgreementWorkflowPanel({
             (documentId) => !codesForPublication[documentId]?.trim(),
           )
         ) {
+          showActionResult(
+            'قرارداد آژانس ذخیره شد',
+            'برای ارسال، کد محرمانگی اسناد را وارد کنید.',
+            'warning',
+          );
           setNotice(
             'نسخه ذخیره شد؛ برای ارسال، کد محرمانگی اسناد را وارد کنید.',
           );
@@ -1009,16 +1025,26 @@ export function AgreementWorkflowPanel({
             role,
             actionWithGrants.referenceGrants,
           ),
+          'defer',
         );
         if (!workflowContextIsCurrent(contextKey)) return;
         setAction(null);
         setReferenceState(null);
         setUncertain(false);
         setDialogError('');
+        showActionResult(
+          'قرارداد آژانس ارسال شد',
+          'نسخهٔ ذخیره‌شده برای بررسی مستقل ارسال شد.',
+        );
         setNotice('نسخه برای تأیید مستقل ارسال شد.');
         setRefresh((n) => n + 1);
       } catch (submitError) {
         if (!workflowContextIsCurrent(contextKey)) return;
+        showActionResult(
+          'قرارداد آژانس ذخیره شد',
+          'ارسال برای بررسی تأیید نشد. پیش از تلاش دوباره وضعیت را بررسی کنید.',
+          'warning',
+        );
         const grantRejected = clearRejectedReferenceGrants(
           submitError,
           proofIds(revision),
@@ -1055,6 +1081,7 @@ export function AgreementWorkflowPanel({
         )
       )
         return;
+      showActionFailure('ذخیره قرارداد آژانس', caught);
       const grantRejected = clearRejectedReferenceGrants(
         caught,
         referenceDocumentIds,

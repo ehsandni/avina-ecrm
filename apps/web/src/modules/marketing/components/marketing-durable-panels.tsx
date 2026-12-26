@@ -389,6 +389,7 @@ export function DurableSegmentsPanel({ onNotice }: { onNotice: Notice }) {
               ) : null}
               {editing || viewing ? (
                 <Button
+                  type="button"
                   aria-label="بستن فرم سگمنت"
                   onClick={() => {
                     setEditorOpen(false);

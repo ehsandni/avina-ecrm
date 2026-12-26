@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useMasterDataColumnFilters } from './master-data-column-filters';
 import {
   MasterDataDateRangeFilter,
@@ -528,7 +529,7 @@ export function MasterDataGeographyWorkspace({
     if (!resourceAllowed) {
       setRecords([]);
       setRequestState('forbidden');
-      return;
+      return false;
     }
     setRequestState('loading');
     const baseQuery: MasterDataListQuery = {
@@ -588,7 +589,7 @@ export function MasterDataGeographyWorkspace({
         setActiveTotal(activeRegions.meta.total + activeCities.meta.total);
         setInternationalTotal(0);
         setRequestState('ready');
-        return;
+        return true;
       }
       const requests: Promise<unknown>[] = [
         masterDataApi.list(resource as MasterDataResource, baseQuery),
@@ -632,6 +633,7 @@ export function MasterDataGeographyWorkspace({
       if (resource === 'countries')
         setGlobalCityTotal(citySummary?.meta.total ?? 0);
       setRequestState('ready');
+      return true;
     } catch (error) {
       setRecords([]);
       setRequestState(
@@ -639,6 +641,7 @@ export function MasterDataGeographyWorkspace({
           ? 'forbidden'
           : 'error',
       );
+      return false;
     }
   }, [
     columnFilters,
@@ -709,64 +712,93 @@ export function MasterDataGeographyWorkspace({
   ) {
     const target = formResource ?? resource;
     const targetDefinition = getMasterDataDefinition(target);
-    if (target === 'countries' || target === 'rail-terminals') {
-      const requestedStatus =
-        values.status === 'inactive' ? 'inactive' : 'active';
-      const mutationValues = { ...values };
-      delete mutationValues.status;
-      const response = await masterDataApi.persistWithLogo({
-        resource: target,
-        values: mutationValues,
-        title:
-          `${targetDefinition.singularLabel} ${values.name ?? selected?.name ?? ''}`.trim(),
-        ...(formMode === 'edit' && selected ? { existing: selected } : {}),
-        ...(logoChange ? { logoChange } : {}),
-      });
-      if (response.warning) {
-        setSelected(response.data);
-        setFormMode('edit');
-        setNotice(response.warning);
-        await load();
-        return;
-      }
-      if (
-        target === 'rail-terminals' &&
-        response.data.status !== requestedStatus
-      ) {
-        try {
-          await masterDataApi.setStatus(
-            target,
-            response.data.id,
-            requestedStatus,
-            response.data.version,
-          );
-        } catch (error) {
+    const title =
+      formMode === 'edit'
+        ? 'ویرایش اطلاعات جغرافیایی'
+        : 'ثبت اطلاعات جغرافیایی';
+    try {
+      if (target === 'countries' || target === 'rail-terminals') {
+        const requestedStatus =
+          values.status === 'inactive' ? 'inactive' : 'active';
+        const mutationValues = { ...values };
+        delete mutationValues.status;
+        const response = await masterDataApi.persistWithLogo(
+          {
+            resource: target,
+            values: mutationValues,
+            title:
+              `${targetDefinition.singularLabel} ${values.name ?? selected?.name ?? ''}`.trim(),
+            ...(formMode === 'edit' && selected ? { existing: selected } : {}),
+            ...(logoChange ? { logoChange } : {}),
+          },
+          'defer',
+        );
+        if (response.warning) {
           setSelected(response.data);
           setFormMode('edit');
-          setNotice(
-            `رکورد ذخیره شد، اما تغییر وضعیت انجام نشد: ${
-              error instanceof Error ? error.message : 'خطای نامشخص'
-            }`,
+          setNotice(response.warning);
+          showActionResult(
+            title,
+            'اطلاعات ذخیره شد. وضعیت فایل را در فرم بررسی کنید.',
+            'warning',
           );
           await load();
           return;
         }
+        if (
+          target === 'rail-terminals' &&
+          response.data.status !== requestedStatus
+        ) {
+          try {
+            await masterDataApi.setStatus(
+              target,
+              response.data.id,
+              requestedStatus,
+              response.data.version,
+              'defer',
+            );
+          } catch (error) {
+            setSelected(response.data);
+            setFormMode('edit');
+            showActionResult(
+              title,
+              'رکورد ذخیره شد. تغییر وضعیت تأیید نشد. وضعیت رکورد را بررسی کنید.',
+              'warning',
+            );
+            setNotice(
+              `رکورد ذخیره شد، اما تغییر وضعیت انجام نشد: ${
+                error instanceof Error ? error.message : 'خطای نامشخص'
+              }`,
+            );
+            await load();
+            return;
+          }
+        }
+        setNotice(
+          `${targetDefinition.singularLabel} با موفقیت ${formMode === 'edit' ? 'ویرایش' : 'ایجاد'} شد.`,
+        );
+      } else if (formMode === 'edit' && selected) {
+        await masterDataApi.updateFromSnapshot(
+          target,
+          selected,
+          values,
+          false,
+          'defer',
+        );
+        setNotice(`${targetDefinition.singularLabel} با موفقیت ویرایش شد.`);
+      } else {
+        await masterDataApi.create(target, { values }, 'defer');
+        setNotice(`${targetDefinition.singularLabel} با موفقیت ایجاد شد.`);
       }
-      setNotice(
-        `${targetDefinition.singularLabel} با موفقیت ${formMode === 'edit' ? 'ویرایش' : 'ایجاد'} شد.`,
-      );
-    } else if (formMode === 'edit' && selected) {
-      await masterDataApi.updateFromSnapshot(target, selected, values);
-      setNotice(`${targetDefinition.singularLabel} با موفقیت ویرایش شد.`);
-    } else {
-      await masterDataApi.create(target, { values });
-      setNotice(`${targetDefinition.singularLabel} با موفقیت ایجاد شد.`);
+    } catch (error) {
+      showActionFailure(title, error);
+      throw error;
     }
     setFormMode(null);
     setFormResource(null);
     setFormInitialValues(undefined);
     setLockedFormFields([]);
-    await load();
+    let refreshed = await load();
     try {
       if (formParent?.kind === 'country')
         await loadCountryCities(formParent.id);
@@ -774,11 +806,19 @@ export function MasterDataGeographyWorkspace({
       if (formParent?.kind === 'airport')
         await loadAirportTerminals(formParent.id);
     } catch {
+      refreshed = false;
       setNotice(
         `${targetDefinition.singularLabel} ذخیره شد، اما تازه‌سازی فهرست زیرمجموعه ناموفق بود. از دکمه تازه‌سازی دوباره تلاش کنید.`,
       );
     }
     setFormParent(undefined);
+    if (refreshed) showActionResult(title, 'تغییرات ذخیره شد.');
+    else
+      showActionResult(
+        title,
+        'رکورد ذخیره شد. برای دیدن آخرین تغییرات، فهرست را تازه کنید.',
+        'warning',
+      );
   }
 
   async function loadCountryCities(id: string) {
@@ -857,9 +897,16 @@ export function MasterDataGeographyWorkspace({
     setSelected(undefined);
     setFormMode(null);
     setNotice('رکورد با موفقیت حذف شد.');
+    let refreshed = true;
     if (records.length === 1 && page > 1) setPage(page - 1);
-    else await load();
-    await refreshExpandedRelations();
+    else refreshed = await load();
+    const relationsRefreshed = await refreshExpandedRelations();
+    if (!refreshed || !relationsRefreshed) {
+      const message =
+        'رکورد حذف شد. برای دیدن آخرین تغییرات، فهرست را تازه کنید.';
+      setNotice(message);
+      showActionResult('حذف اطلاعات پایه', message, 'warning');
+    }
   }
 
   async function refreshExpandedRelations() {
@@ -869,10 +916,7 @@ export function MasterDataGeographyWorkspace({
       ...(expandedAirportId ? [loadAirportTerminals(expandedAirportId)] : []),
     ];
     const results = await Promise.allSettled(refreshes);
-    if (results.some((result) => result.status === 'rejected'))
-      setNotice(
-        'وضعیت ذخیره شد، اما تازه‌سازی بخشی از زیرمجموعه‌ها ناموفق بود.',
-      );
+    return results.every((result) => result.status === 'fulfilled');
   }
 
   async function exportExcel() {

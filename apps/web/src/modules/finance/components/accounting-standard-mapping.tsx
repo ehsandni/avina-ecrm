@@ -383,6 +383,9 @@ export function AccountingStandardCodes({
       await query.refetch();
     }
   };
+  // The standard-code editor lives inside the configuration form. Its controls
+  // must never submit the parent and save unrelated configuration changes.
+  const canSave = !readonly && !!draft?.code.trim() && !!draft?.title.trim();
   return (
     <div className="space-y-2">
       {!entity && (
@@ -416,12 +419,14 @@ export function AccountingStandardCodes({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button
+          type="button"
           disabled={readonly || !data?.entity}
           onClick={() => setDraft({ code: '', title: '', titleEn: '' })}
         >
           جدید — کد استاندارد
         </Button>
         <Button
+          type="button"
           disabled={readonly || !code}
           onClick={() =>
             code &&
@@ -436,6 +441,7 @@ export function AccountingStandardCodes({
           ویرایش کد استاندارد
         </Button>
         <Button
+          type="button"
           disabled={readonly || !code}
           onClick={() => {
             if (window.confirm('کد استاندارد انتخاب‌شده حذف شود؟'))
@@ -445,6 +451,7 @@ export function AccountingStandardCodes({
           حذف کد استاندارد
         </Button>
         <Button
+          type="button"
           disabled={!entity || query.isFetching}
           onClick={() => {
             setDraft(null);
@@ -467,6 +474,13 @@ export function AccountingStandardCodes({
                 className="ms-2 border"
                 maxLength={key === 'code' ? 40 : 160}
                 value={draft[key]}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.nativeEvent.isComposing)
+                    return;
+                  event.preventDefault();
+                  if (canSave && !event.repeat)
+                    void mutate('standard-code-save');
+                }}
                 onChange={(event) =>
                   setDraft({ ...draft, [key]: event.target.value })
                 }
@@ -474,12 +488,15 @@ export function AccountingStandardCodes({
             </label>
           ))}
           <Button
-            disabled={readonly || !draft.code.trim() || !draft.title.trim()}
+            type="button"
+            disabled={!canSave}
             onClick={() => void mutate('standard-code-save')}
           >
             ذخیره کد استاندارد
           </Button>
-          <Button onClick={() => setDraft(null)}>انصراف</Button>
+          <Button type="button" onClick={() => setDraft(null)}>
+            انصراف
+          </Button>
         </div>
       )}
     </div>

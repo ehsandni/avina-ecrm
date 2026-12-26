@@ -337,8 +337,8 @@ window.PackageGallery = (() => {
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         if (!blob) throw Error('ساخت تصویر ناموفق بود.'); download(blob, name + '.png');
       }
-      canvas.width = canvas.height = 0; status('خروجی آماده شد و در دانلودهای مرورگر قرار گرفت.');
-    } catch (error) { status('خروجی ساخته نشد: ' + error.message, true); }
+      canvas.width = canvas.height = 0; reportPackageExport('gallery', true); status('خروجی آماده شد و در دانلودهای مرورگر قرار گرفت.');
+    } catch (error) { reportPackageExport('gallery', false); status('خروجی ساخته نشد: ' + error.message, true); }
     finally { stage.remove(); exporting = false; render(); syncPanel(); }
   }
   new ResizeObserver(() => { if (template()) render(); }).observe(get('pages'));

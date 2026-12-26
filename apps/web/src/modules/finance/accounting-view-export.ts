@@ -104,6 +104,17 @@ export async function exportAccountingView(
   return exportAccountingRows(rows, format);
 }
 
+// Fetching the complete dataset can fail before the file builder takes over.
+// This step has no success toast of its own.
+export async function loadExportData<T>(title: string, request: Promise<T>) {
+  try {
+    return await request;
+  } catch (reason) {
+    downloadFailed(title, reason);
+    throw reason;
+  }
+}
+
 export async function exportAccountingRows(
   rows: string[][],
   format: 'xlsx' | 'pdf',
