@@ -1,3 +1,7 @@
+## ENTRY-RATE-LOCK / PC-A
+
+Reservation hotel rate archive and write guards in API and Web. No migration.
+
 ## SPO-WORKFLOW-INVENTORY / PC-A
 
 Refresh Nora coverage for the rate import and archive screens after #2306 and #2307. No runtime changes.

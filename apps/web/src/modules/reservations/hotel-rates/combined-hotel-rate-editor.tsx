@@ -63,6 +63,7 @@ export function CombinedHotelRateEditor({
   onBusyChange,
   existingBranchId,
   existingPackId,
+  readOnly = false,
   onCloseExisting,
   onSavedVersion,
   onEditingChange,
@@ -70,6 +71,7 @@ export function CombinedHotelRateEditor({
   onBusyChange?: (busy: boolean) => void;
   existingBranchId?: string;
   existingPackId?: string;
+  readOnly?: boolean;
   onCloseExisting?: () => void;
   onSavedVersion?: (version: number) => void;
   onEditingChange?: ((editing: boolean) => void) | undefined;
@@ -114,7 +116,8 @@ export function CombinedHotelRateEditor({
     error: hotelError,
   } = useCombinedRateHotels(routeKey);
   const permissions = session?.user.permissions ?? [];
-  const canWrite = permissions.includes('reservations.hotel_purchase.write');
+  const canWrite =
+    !readOnly && permissions.includes('reservations.hotel_purchase.write');
   const canAddRoom =
     canWrite &&
     permissions.includes('master_data.read') &&
