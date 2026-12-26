@@ -7,7 +7,9 @@ export function previewPerformance(response: WorkbenchPerformanceResponseV1) {
   if (
     process.env.NODE_ENV !== 'development' ||
     location.hostname !== 'localhost' ||
-    new URLSearchParams(location.search).get('previewPerformance') !== '1' ||
+    (new URLSearchParams(location.search).get('previewPerformance') !== '1' &&
+      new URLSearchParams(location.search).get('previewWorkbench') !== '1' &&
+      sessionStorage.getItem('workbench-preview') !== '1') ||
     response.hr.status !== 'ready' ||
     response.hr.data.employee?.personnelCode !== 'DEMO-WB-1224'
   )

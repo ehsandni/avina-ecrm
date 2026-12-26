@@ -417,7 +417,7 @@ describe('automatic HR review', () => {
           organizationUnitId: 'other',
           executionOwnerUserId: 'another',
         },
-        actor,
+        { ...actor, userId: 'sender' },
         'branch',
         'key',
       );
@@ -500,6 +500,73 @@ describe('automatic HR review', () => {
     await expect(
       service.reviewHrWorkbenchRequest(row.id, decision, actor),
     ).rejects.toThrow('missing');
+    expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('Assigned recipient reviews manual workbench requests', () => {
+  it.each(['APPROVED', 'REJECTED', 'NEEDS_REVISION'])(
+    'records %s without requiring HR privileges',
+    async (status) => {
+      const { service, row, tx, notifications, directory } = setup();
+      Object.assign(row, {
+        category: 'WORKBENCH_INTERNAL',
+        executionUnit: 'فروش',
+        timeline: [],
+      });
+      await service.reviewHrWorkbenchRequest(
+        'request',
+        { version: 1, status },
+        { ...actor, permissions: [] },
+      );
+      expect(tx.customerAffairsTicket.update).toHaveBeenCalledWith({
+        where: { id: 'request' },
+        data: expect.objectContaining({
+          resolutionOutcome: 'WORKBENCH_HR:' + status,
+          version: { increment: 1 },
+          updatedByUserId: 'reviewer',
+        }),
+      });
+      expect(directory.hrLeaveRecipient).not.toHaveBeenCalled();
+      expect(notifications.createWithinTransaction).toHaveBeenCalledWith(
+        tx,
+        expect.objectContaining({ recipientUserIds: ['sender'] }),
+      );
+    },
+  );
+  it.each(['sender', 'unassigned'])(
+    'rejects a decision from %s',
+    async (userId) => {
+      const { service, row, tx } = setup();
+      Object.assign(row, {
+        category: 'WORKBENCH_INTERNAL',
+        executionUnit: 'فروش',
+        timeline: [],
+      });
+      await expect(
+        service.reviewHrWorkbenchRequest(
+          'request',
+          { version: 1, status: 'APPROVED' },
+          { ...actor, userId },
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
+    },
+  );
+  it('rejects stale decisions', async () => {
+    const { service, row, tx } = setup();
+    Object.assign(row, {
+      category: 'WORKBENCH_INTERNAL',
+      executionUnit: 'فروش',
+      timeline: [],
+    });
+    await expect(
+      service.reviewHrWorkbenchRequest(
+        'request',
+        { version: 0, status: 'APPROVED' },
+        actor,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.customerAffairsTicket.update).not.toHaveBeenCalled();
   });
 });

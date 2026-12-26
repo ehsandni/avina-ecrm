@@ -46,6 +46,8 @@ describe('IAM public Workbench request directory', () => {
       list: vi.fn().mockResolvedValue([{ id: unitId, name: 'رزرواسیون' }]),
       lock: vi.fn(),
       lockEmployee: vi.fn(),
+      hasPersonnelFile: vi.fn().mockResolvedValue(false),
+      employeeBranches: vi.fn(),
       members: vi
         .fn()
         .mockResolvedValue([{ userId: recipientId, unit: 'رزرواسیون' }]),
@@ -200,6 +202,51 @@ describe('IAM public Workbench request directory', () => {
       units: [{ users: [] }],
     });
   });
+  it('uses only an authorized unique personnel branch and fails closed on ambiguity', async () => {
+    const { units, directory } = setup();
+    const multi = { ...actor, branchIds: ['primary', 'hr', 'other'] };
+    units.employeeBranches.mockResolvedValue(['hr']);
+    await expect(directory.requestBranch(multi, 'primary')).resolves.toBe('hr');
+    await expect(directory.requestBranch(multi, 'outside')).rejects.toThrow();
+    units.employeeBranches.mockResolvedValue(['hr', 'other']);
+    await expect(directory.requestBranch(multi, 'primary')).rejects.toThrow();
+  });
+  it('limits the IAM-only finance handoff to the designated active account and unit', async () => {
+    const { units, directory, db } = setup();
+    units.members.mockResolvedValue([]);
+    units.list.mockResolvedValue([{ id: unitId, name: 'مالی' }]);
+    db.user.findFirst.mockResolvedValue({
+      id: recipientId,
+      displayName: 'عسل شهبازی',
+      username: 'asal',
+    });
+    const resolve = () =>
+      directory.advanceFinanceRecipient(
+        db as never,
+        actor,
+        actor.branchIds[0]!,
+      );
+    await expect(resolve()).resolves.toMatchObject({
+      recipient: { id: recipientId },
+    });
+    expect(db.user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          username: 'asal',
+          status: 'ACTIVE',
+          profile: { organizationUnitId: unitId },
+          branches: {
+            some: { branchId: actor.branchIds[0], branch: { isActive: true } },
+          },
+          b2bOrganizationUser: null,
+        }),
+      }),
+    );
+    units.hasPersonnelFile.mockResolvedValue(true);
+    await expect(resolve()).rejects.toThrow();
+    db.user.findFirst.mockResolvedValue(null);
+    await expect(resolve()).rejects.toThrow();
+  });
   it('requires a single linked active finance recipient from HR, independently of profile labels', async () => {
     const { directory, db, units } = setup();
     const employee = {
@@ -310,8 +357,26 @@ describe('IAM public Workbench request directory', () => {
       directory.isFinalLeaveReviewer(branchId, 'hr-user'),
     ).resolves.toBe(true);
     await expect(
-      directory.isFinalLeaveReviewer(branchId, 'ceo-user'),
+      directory.isFinalLeaveReviewer(
+        branchId,
+        'ceo-user',
+        undefined,
+        'hr-user',
+      ),
     ).resolves.toBe(true);
+    employees[0]!.managerId = 'ceo';
+    await expect(
+      directory.leaveRoute({ ...actor, userId: 'expert-user' }, branchId),
+    ).resolves.toEqual({ unitId: 'management', recipientId: 'ceo-user' });
+    await expect(
+      directory.isFinalLeaveReviewer(
+        branchId,
+        'ceo-user',
+        undefined,
+        'expert-user',
+      ),
+    ).resolves.toBe(false);
+    employees[0]!.managerId = 'manager';
     units.members.mockResolvedValue(
       employees.filter((employee) => employee.id !== 'manager'),
     );
@@ -388,6 +453,28 @@ describe('Workbench request assignment and delivery', () => {
     } as never);
     return { service, tx, repository, notifications, directory };
   }
+  it('keeps an explicit other request manual even with a reserved subject and prevents self-assignment', async () => {
+    const { service, tx } = setup();
+    await service.createWorkbenchRequest(
+      { ...input, subject: 'درخواست مساعده', requestKind: 'other' },
+      actor,
+      undefined,
+      'key',
+    );
+    expect(tx.customerAffairsTicket.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ category: 'WORKBENCH_INTERNAL' }),
+      }),
+    );
+    await expect(
+      service.createWorkbenchRequest(
+        { ...input, executionOwnerUserId: actor.userId },
+        actor,
+        undefined,
+        'other',
+      ),
+    ).rejects.toThrow();
+  });
   it('creates an actual executor FK and atomically notifies that user with a Workbench link', async () => {
     const { service, tx, notifications, directory } = setup();
     await service.createWorkbenchRequest(
@@ -462,7 +549,10 @@ describe('Workbench request assignment and delivery', () => {
     );
     expect(hashes[0]).toBe(hashes[1]);
     await service.createWorkbenchRequest(
-      { ...input, executionOwnerUserId: actor.userId },
+      {
+        ...input,
+        executionOwnerUserId: '55555555-5555-4555-8555-555555555555',
+      },
       actor,
       undefined,
       'key-2',

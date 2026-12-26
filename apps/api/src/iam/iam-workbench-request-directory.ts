@@ -207,6 +207,18 @@ export class IamWorkbenchRequestDirectory {
     };
   }
 
+  async requestBranch(actor: AuthenticatedActor, requested: string) {
+    if (!actor.branchIds.includes(requested)) throw new ForbiddenException();
+    const branches = await this.units.employeeBranches(
+      actor.userId,
+      actor.branchIds,
+    );
+    if (!branches.length || branches.includes(requested)) return requested;
+    if (branches.length !== 1 || !actor.branchIds.includes(branches[0]!))
+      throw new ForbiddenException('شعبه در محدوده دسترسی نیست.');
+    return branches[0]!;
+  }
+
   async missionRecipient(actor: AuthenticatedActor, branchId: string) {
     const route = await this.hrLeaveRecipient(actor, branchId);
     // The HR manager cannot review their own request.
@@ -239,7 +251,8 @@ export class IamWorkbenchRequestDirectory {
   }
   async leaveRoute(actor: AuthenticatedActor, branchId: string) {
     const members = await this.units.members(branchId);
-    const employee = members.find((member) => member.userId === actor.userId);
+    const linked = members.filter((member) => member.userId === actor.userId);
+    const employee = linked.length === 1 ? linked[0] : undefined;
     const options = await this.options(actor, branchId);
     const hr = (unit: string) => /منابع انسانی|سرمایه انسانی/.test(unit);
     const manager = (grade: string) =>
@@ -253,19 +266,27 @@ export class IamWorkbenchRequestDirectory {
         member.organizationBranchId === employee?.organizationBranchId &&
         manager(member.grade),
     );
-    const directManager = sameUnit.find(
-      (member) => member.id === employee?.managerId,
+    const directManager = members.find(
+      (member) =>
+        member.id === employee?.managerId &&
+        manager(member.grade) &&
+        member.organizationBranchId === employee?.organizationBranchId,
     );
     const candidates = !employee
       ? []
       : hr(employee.unit) && manager(employee.grade)
         ? members.filter(
-            (member) => member.name.replace(/[\s‌]/g, '') === 'دانیالالطافی',
+            (member) =>
+              member.id === employee.managerId &&
+              member.unit.trim() === 'مدیریت' &&
+              manager(member.grade),
           )
         : manager(employee.grade)
           ? hrManagers
-          : directManager
-            ? [directManager]
+          : employee.managerId
+            ? directManager
+              ? [directManager]
+              : []
             : sameUnit;
     const routes = options.units.flatMap((unit) =>
       unit.users
@@ -291,6 +312,7 @@ export class IamWorkbenchRequestDirectory {
     branchId: string,
     userId: string,
     tx?: Prisma.TransactionClient,
+    senderId?: string,
   ) {
     const members = await this.units.members(branchId, tx);
     return members.some(
@@ -298,7 +320,15 @@ export class IamWorkbenchRequestDirectory {
         member.userId === userId &&
         ((/منابع انسانی|سرمایه انسانی/.test(member.unit) &&
           ['مدیر', 'مدیر ارشد'].includes(member.grade.trim())) ||
-          member.name.replace(/[\s‌]/g, '') === 'دانیالالطافی'),
+          (member.unit.trim() === 'مدیریت' &&
+            ['مدیر', 'مدیر ارشد'].includes(member.grade.trim()) &&
+            members.some(
+              (sender) =>
+                sender.userId === senderId &&
+                sender.managerId === member.id &&
+                /منابع انسانی|سرمایه انسانی/.test(sender.unit) &&
+                ['مدیر', 'مدیر ارشد'].includes(sender.grade.trim()),
+            ))),
     );
   }
 
@@ -311,6 +341,7 @@ export class IamWorkbenchRequestDirectory {
       const staff = (await this.units.members(branchId, tx)).filter(
         (person) =>
           person.userId &&
+          person.unit.trim() === 'مالی' &&
           person.name.replace(/[\s‌]/g, '').replace(/ي/g, 'ی') === 'عسلشهبازی',
       );
       if (staff.length !== 1)
@@ -319,6 +350,63 @@ export class IamWorkbenchRequestDirectory {
         );
       return staff[0]!;
     };
+    if (!actor.branchIds.includes(branchId)) throw new ForbiddenException();
+    // Only the designated internal finance login can receive without an HR file.
+    const linked = await this.units.members(branchId, tx);
+    if (
+      !linked.some(
+        (person) =>
+          person.name.replace(/[\s‌]/g, '').replace(/ي/g, 'ی') === 'عسلشهبازی',
+      )
+    ) {
+      const financeUnits = (await this.units.list(branchId, tx)).filter(
+        (u) => u.name === 'مالی',
+      );
+      const unit = financeUnits.length === 1 ? financeUnits[0] : undefined;
+      if (!unit)
+        throw new BadRequestException(
+          'واحد فعال عسل شهبازی در این شعبه مشخص نیست.',
+        );
+      const lookup = () =>
+        tx.user.findFirst({
+          where: {
+            username: 'asal',
+            status: 'ACTIVE',
+            b2bOrganizationUser: null,
+            branches: { some: { branchId, branch: { isActive: true } } },
+            profile: { organizationUnitId: unit.id },
+          },
+          select: { id: true, username: true, displayName: true },
+        });
+      const account = await lookup();
+      if (
+        !account ||
+        account.id === actor.userId ||
+        account.displayName.replace(/[\s‌]/g, '').replace(/ي/g, 'ی') !==
+          'عسلشهبازی'
+      )
+        throw new BadRequestException(
+          'برای ارجاع مساعده، حساب فعال و یکتای عسل شهبازی در این شعبه لازم است.',
+        );
+      const id = account.id;
+      await tx.$queryRaw`SELECT id FROM iam_users WHERE id=${id}::uuid FOR SHARE`;
+      await tx.$queryRaw`SELECT user_id FROM iam_user_profiles WHERE user_id=${id}::uuid FOR SHARE`;
+      await tx.$queryRaw`SELECT "userId" FROM iam_user_branches WHERE "userId"=${id}::uuid AND "branchId"=${branchId}::uuid FOR SHARE`;
+      await this.units.lock(tx, unit.id);
+      const current = await lookup();
+      if (
+        current?.id !== id ||
+        current.displayName !== account.displayName ||
+        (await this.units.hasPersonnelFile(tx, id)) ||
+        !(await this.units.list(branchId, tx)).some(
+          (u) => u.id === unit.id && u.name === 'مالی',
+        )
+      )
+        throw new BadRequestException(
+          'گیرنده مالی تغییر کرد. دوباره تلاش کنید.',
+        );
+      return { unit, recipient: account };
+    }
     const employee = await find();
     const options = await this.options(actor, branchId, tx);
     const units = options.units.filter(
