@@ -1,4 +1,7 @@
 {
+  "در هر بازهٔ فایل، فقط نرخ‌های همین فایل فعال می‌مانند. هتل‌ها و نرخ‌های حذف‌شده یا بسته غیرفعال می‌شوند.": "Only rates in this file will remain active for each listed stay. Missing or closed hotels and rates will be deactivated.",
+  "بایگانی کامل بازهٔ": "Archive the entire stay",
+  "برای این ستون چند پکیج یا کارگزار وجود دارد؛ ابتدا بازه را بررسی کنید.": "Multiple packages or brokers match this column. Review the stay first.",
   "مهلت تأیید مرخصی پایان یافته است.": "The leave approval deadline has passed.",
   "پیش‌نمایش نیایش سیر": "Preview Niayesh Seir",
   "پیش‌نمایش جهان باستان": "Preview Jahan Bastan",

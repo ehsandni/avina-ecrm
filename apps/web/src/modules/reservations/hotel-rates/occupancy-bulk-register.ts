@@ -10,7 +10,7 @@ import {
 } from './occupancy-bulk';
 import type { ImportedOccupancy } from './occupancy-import';
 import { loadPackDirectory } from './existing-packs-model';
-import { planOccupancyReimport } from './occupancy-reimport';
+import { matrixTarget, planOccupancyReimport } from './occupancy-reimport';
 import type { PackDetail } from './packs-workspace';
 
 export async function allImportReferences(
@@ -47,6 +47,7 @@ export async function allImportReferences(
 
 export async function registerOccupancyBatch(input: {
   rows: readonly ImportedOccupancy[];
+  closedPeriods?: readonly { checkIn: string; checkOut: string }[];
   branchId: string;
   cityId: string;
   countryId: string;
@@ -56,7 +57,8 @@ export async function registerOccupancyBatch(input: {
   onSaved: () => void;
 }) {
   const { onProgress } = input;
-  const plan = planOccupancyBatch(input.rows);
+  const closed = input.closedPeriods ?? [];
+  const plan = planOccupancyBatch(input.rows, closed.length > 0);
   // Prove payload limits before creating any references. UUID lengths are fixed.
   const fakeId = '00000000-0000-4000-8000-000000000000';
   buildBulkPacks(
@@ -207,6 +209,8 @@ export async function registerOccupancyBatch(input: {
       JSON.stringify([p.checkIn, p.checkOut, columnImport ? null : p.currency]),
     ),
   );
+  for (const p of closed)
+    periods.add(JSON.stringify([p.checkIn, p.checkOut, null]));
   const existing: PackDetail[] = [];
   for (const summary of directory.filter(
     (p) =>
@@ -239,6 +243,16 @@ export async function registerOccupancyBatch(input: {
     existing.push(detail);
   }
   const commands = planOccupancyReimport(packs, existing, columnImport);
+  const archives = closed
+    .map((p) =>
+      matrixTarget(
+        existing,
+        { ...p, branchId: input.branchId, cityId: input.cityId },
+        null,
+      ),
+    )
+    .filter((p) => p !== undefined);
+  const total = commands.length + archives.length;
   let saved = 0;
   let created = 0,
     updated = 0,
@@ -251,7 +265,7 @@ export async function registerOccupancyBatch(input: {
         continue;
       }
       onProgress(
-        `ثبت یا به‌روزرسانی پکیج ${saved + 1} از ${commands.length}؛ ${saved} پکیج بررسی شده است…`,
+        `ثبت یا به‌روزرسانی پکیج ${saved + 1} از ${total}؛ ${saved} پکیج بررسی شده است…`,
       );
       await rateRequest(
         command.id ? `/packs/${encodeURIComponent(command.id)}` : '/packs',
@@ -272,9 +286,17 @@ export async function registerOccupancyBatch(input: {
       if (command.id) updated++;
       else created++;
     }
+    for (const target of archives) {
+      await rateRequest(`/packs/${encodeURIComponent(target.id)}/archive`, {
+        method: 'POST',
+        body: JSON.stringify({ expectedVersion: target.version }),
+      });
+      saved++;
+      updated++;
+    }
   } catch (error) {
     throw Error(
-      `${saved} از ${commands.length} پکیج بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
+      `${saved} از ${total} پکیج بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
     );
   } finally {
     if (saved) input.onSaved();

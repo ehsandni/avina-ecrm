@@ -148,8 +148,11 @@ export function reviewOccupancyBatch(rows: readonly ImportedOccupancy[]) {
     overriddenRooms: resolved.overriddenRooms,
   };
 }
-export function planOccupancyBatch(rows: readonly ImportedOccupancy[]) {
-  if (!rows.length) throw Error('فایل نرخ معتبر ندارد.');
+export function planOccupancyBatch(
+  rows: readonly ImportedOccupancy[],
+  allowClosedOnly = false,
+) {
+  if (!rows.length && !allowClosedOnly) throw Error('فایل نرخ معتبر ندارد.');
   const review = reviewOccupancyBatch(rows);
   if (review.issues.length) throw Error(review.issues[0]);
   const resolved = resolveRoomPrices(canonicalSourceNames(rows));

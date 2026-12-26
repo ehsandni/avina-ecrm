@@ -359,3 +359,46 @@ it('reuses each hotel linked room type when multiple active records have the sam
       .roomRates[0].roomTypeId,
   ).toBe(secondRoom.id);
 });
+
+it('archives only the matching fixed matrix for an entirely closed column', async () => {
+  const saved = {
+    id: 'old',
+    version: 3,
+    branchId: 'branch',
+    cityId: 'city',
+    method: 'STAY',
+    checkIn: rate.startsOn,
+    checkOut: rate.endsOnExclusive,
+    currency: 'EUR',
+    rows: [
+      {
+        hotelId: 'belkon',
+        brokerId: null,
+        roomRates: [
+          {
+            occupancyRates: [
+              { ...rate, exactStay: true, manualPricing: { baseAmount: '32' } },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  api.directory.mockResolvedValue([
+    saved,
+    { ...saved, id: 'unrelated', checkOut: '2026-11-02' },
+  ]);
+  api.request.mockResolvedValue(saved);
+  await registerOccupancyBatch({
+    ...input(),
+    rows: [],
+    closedPeriods: [{ checkIn: saved.checkIn, checkOut: saved.checkOut }],
+  });
+  expect(api.request.mock.calls).toEqual([
+    ['/packs/old'],
+    [
+      '/packs/old/archive',
+      { method: 'POST', body: JSON.stringify({ expectedVersion: 3 }) },
+    ],
+  ]);
+});

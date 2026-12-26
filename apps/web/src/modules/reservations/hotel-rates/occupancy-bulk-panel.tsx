@@ -42,6 +42,7 @@ export function OccupancyBulkPanel({
     excluded: number;
     ignoredRoomCount: number;
     hotelMatrix: boolean;
+    closedPeriods: { checkIn: string; checkOut: string }[];
     matrixSheet?: string[][];
   } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,9 +69,11 @@ export function OccupancyBulkPanel({
       const hotelMatrix = isPackageHotelMatrix(sheet[0] ?? []);
       const parsed = hotelMatrix
         ? parsePackageHotelMatrix(sheet)
-        : occupancyImportRows(sheet);
+        : { ...occupancyImportRows(sheet), closedPeriods: [] };
       const review = reviewOccupancyBatch(parsed.rows);
+      const { closedPeriods } = parsed;
       setPreview({
+        closedPeriods,
         rows: review.rows,
         issues: [...parsed.issues, ...review.issues],
         excluded: parsed.excluded,
@@ -78,7 +81,7 @@ export function OccupancyBulkPanel({
         hotelMatrix,
         ...(hotelMatrix ? { matrixSheet: sheet } : {}),
       });
-      const plan = planOccupancyBatch(review.rows);
+      const plan = planOccupancyBatch(review.rows, closedPeriods.length > 0);
       setPlanReady(true);
       setMessage(
         `${plan.hotelNames.size.toLocaleString('fa-IR')} هتل و ${plan.priceCount.toLocaleString('fa-IR')} قیمت آماده ثبت است؛ ${review.overriddenRooms.toLocaleString('fa-IR')} ردیف ROOM در بخش هم‌پوشان با قیمت ترکیب مشخص کنار گذاشته شد. تاریخ و نوع اتاق از فایل ثبت می‌شود. هنوز ثبت نشده است.`,
@@ -97,7 +100,7 @@ export function OccupancyBulkPanel({
       busy ||
       disabled ||
       done ||
-      (preview.issues.length > 0 && !skipInvalid)
+      (preview.issues.length > 0 && (preview.hotelMatrix || !skipInvalid))
     )
       return;
     lock(true);
@@ -105,6 +108,7 @@ export function OccupancyBulkPanel({
     try {
       const result = await registerOccupancyBatch({
         rows: preview.rows,
+        closedPeriods: preview.closedPeriods,
         branchId,
         countryId,
         cityId,
@@ -177,13 +181,24 @@ export function OccupancyBulkPanel({
       </button>
       {preview && (
         <>
+          {preview.hotelMatrix && (
+            <p className="text-amber-800">
+              در هر بازهٔ فایل، فقط نرخ‌های همین فایل فعال می‌مانند. هتل‌ها و
+              نرخ‌های حذف‌شده یا بسته غیرفعال می‌شوند.{' '}
+              {preview.closedPeriods.map((p) => (
+                <span className="block" key={p.checkIn + p.checkOut}>
+                  بایگانی کامل بازهٔ {p.checkIn} تا {p.checkOut}
+                </span>
+              ))}
+            </p>
+          )}
           <OccupancyImportPreview {...preview} />
           <p>
             هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود.
             نام‌های مبهم یا موارد غیرفعال خودکار تغییر نمی‌کنند. ثبت در چند پکیج
             انجام می‌شود؛ در خطا، ثبت‌های موفق باقی می‌مانند.
           </p>
-          {preview.issues.length > 0 && (
+          {!preview.hotelMatrix && preview.issues.length > 0 && (
             <label className="block text-amber-700">
               <input
                 type="checkbox"
@@ -203,9 +218,10 @@ export function OccupancyBulkPanel({
               disabled ||
               busy ||
               done ||
-              !preview.rows.length ||
+              (!preview.rows.length && !preview.closedPeriods.length) ||
               !planReady ||
-              (preview.issues.length > 0 && !skipInvalid)
+              (preview.issues.length > 0 &&
+                (preview.hotelMatrix || !skipInvalid))
             }
             onClick={() => void save()}
           >
