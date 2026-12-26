@@ -210,3 +210,5 @@ PC-C / Performance clock durations 1226 / reserve extra-card duration presentati
 PC-C / Package download contrast 1226 / reserve daily-package dialog download link only. Set requested white foreground locally at every viewport. No API or data changes.
 
 PC-C / Work duration foreground 1226 / reserve performance clockDuration CSS only. Apply the existing foreground token to all three work duration values across viewports; preserve attendance styling.
+
+PC-C / Monthly multi-currency totals 1226 / reserve personal monthly comparison amount cells only. Show every currency using the existing amount group; keep chart currency selection scoped to chart. No API changes.

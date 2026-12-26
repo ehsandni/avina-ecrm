@@ -571,12 +571,6 @@ function MonthlySales({
   const selected = currencies.includes(currency)
     ? currency
     : (currencies[0] ?? '');
-  const currentAmount =
-    sales.current.amounts.find((item) => item.currencyCode === selected)
-      ?.amount ?? '0';
-  const previousAmount =
-    sales.previous.amounts.find((item) => item.currencyCode === selected)
-      ?.amount ?? '0';
   const previousElapsed =
     sales.previous.throughElapsedDay.find(
       (item) => item.currencyCode === selected,
@@ -641,11 +635,13 @@ function MonthlySales({
               <td>{number(period.contracts)}</td>
               <td>{number(period.people)}</td>
               <td>
-                {selected
-                  ? money(index === 0 ? currentAmount : previousAmount)
-                  : period.contracts
-                    ? '—'
-                    : '۰'}
+                {period.amounts.length ? (
+                  <CurrencyAmounts amounts={period.amounts} />
+                ) : period.contracts ? (
+                  '—'
+                ) : (
+                  '۰'
+                )}
               </td>
             </tr>
           ))}
