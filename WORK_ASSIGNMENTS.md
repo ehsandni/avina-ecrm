@@ -1,6 +1,6 @@
-## ERP-ACTION-TOASTS-TITLES-1226 / PC-C — ACTIVE
+## ERP-ACTION-TOASTS-TITLES-1226 / PC-C — DONE
 
-Continue PR #2299 on `codex/pc-c-erp-action-toasts-1224`. Reserve Web action labels, their test cases, the English catalogue, generated workflow coverage and verification notes. Integrate the updated hotel deletion confirmation from develop, regenerate its workflow fingerprint and make distinct operations identifiable in the shared notification. Extend case 19 to the new closed-period import introduced by #2307, including the batch feedback and its regression tests. Integrate #2306 without changing the new searchable archive. Reserve the existing pack browser date fields and their checks to resolve the failing shared DatePicker contract seen after #2306. Preserve archive semantics, the modal, permissions and external contracts. No migration or dependency lock.
+Completed the PR #2299 follow-up on `codex/pc-c-erp-action-toasts-1224` through develop at `a4dfb0100`. Refined 133 route titles and named all 64 supported accounting commands. Combined #2305–#2308 with the existing form feedback. The hotel spreadsheet now produces a single batch outcome for closed periods. Archive filters use the ERP calendar with the same lower bound and reset behavior. Released the action labels, English catalogue, hotel import and archive controls, tests, generated inventory and verification notes. No migration, access or API change.
 
 ## ERP-ACTION-TOASTS-FILTERS-1226 / PC-C — DONE
 
