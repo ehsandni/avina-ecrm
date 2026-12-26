@@ -1,6 +1,6 @@
 ## Flight sale price removal and publication (PC-A, 2026-12-26)
 
-Clearing a saved one-way or paired base fare appends a cleared revision. The additive 20261226210000_ticket_sale_clear migration must precede the API rollout. Existing revisions remain available for history. Explicit website publication initializes missing destination commissions at zero under the publication lock. Existing percentages, including hidden fares, are preserved. No catalog read writes commission data. API and Web targeted tests passed (636 passed, 36 skipped).
+Clearing a saved one-way or paired base fare appends a cleared revision. The additive 20261226210000_ticket_sale_clear migration must precede the API rollout. Existing revisions remain available for history. Explicit website publication initializes missing destination commissions at zero under the publication lock. Existing percentages, including hidden fares, are preserved. No catalog read writes commission data. Operators can refresh an enabled ticket. Bulk publication revisits enabled tickets with missing site rates and respects sales stops. API and Web targeted tests passed (637 passed, 36 skipped).
 
 ## ERP action notifications across nine navigation groups (PC-C, 2026-12-26)
 

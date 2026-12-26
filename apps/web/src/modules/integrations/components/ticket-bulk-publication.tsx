@@ -22,7 +22,7 @@ export function TicketBulkPublication({
 }: {
   branchId: string;
   filters: TicketPublicationFilters;
-  tickets: { id: string; title: string }[];
+  tickets: { id: string; title: string; refreshSites?: string[] }[];
   loading: boolean;
   onBusy: (busy: boolean) => void;
   onComplete: () => void;
@@ -44,7 +44,7 @@ export function TicketBulkPublication({
   const key = JSON.stringify([
     branchId,
     filters,
-    tickets.map((ticket) => ticket.id),
+    tickets.map((ticket) => [ticket.id, ticket.refreshSites]),
     sites,
   ]);
   const ready =
@@ -68,6 +68,9 @@ export function TicketBulkPublication({
       await publishTicketSelection({
         branchId,
         resourceIds: currentPlan.tickets.map((ticket) => ticket.id),
+        refreshSites: new Map(
+          currentPlan.tickets.map((t) => [t.id, t.refreshSites ?? []]),
+        ),
         sites: currentPlan.sites,
         baseUrl: apiBase,
         fetch: localizedFetch,
