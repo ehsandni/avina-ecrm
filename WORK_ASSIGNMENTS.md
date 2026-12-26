@@ -214,3 +214,5 @@ PC-C / Work duration foreground 1226 / reserve performance clockDuration CSS onl
 PC-C / Monthly multi-currency totals 1226 / reserve personal monthly comparison amount cells only. Show every currency using the existing amount group; keep chart currency selection scoped to chart. No API changes.
 
 PC-C / Route multi-currency amounts 1226 / reserve route comparison amount cells in Workbench performance. Reuse CurrencyAmounts for current/previous route totals, preserving unavailable state. No API changes.
+
+PC-C / Chart currency verification 1226 / reserve cumulative sales legend/tooltips and focused currency regression. Confirm selected currency controls series and percentage; display symbols in legend and tooltips.

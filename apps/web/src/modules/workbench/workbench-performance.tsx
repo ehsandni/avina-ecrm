@@ -552,7 +552,7 @@ function dailySeries(period: WorkbenchMonthlySalesPeriodV1, currency: string) {
   });
 }
 
-function MonthlySales({
+export function MonthlySales({
   sales,
   currency,
   onCurrencyChange,
@@ -698,8 +698,7 @@ function MonthlySales({
                     fill="currentColor"
                   >
                     <title>
-                      روز {number(i + 1)} · {value.toLocaleString('fa-IR')}{' '}
-                      {selected}
+                      {`روز ${number(i + 1)} · ${value.toLocaleString('fa-IR')} ${currencySymbol(selected)}`}
                     </title>
                   </circle>
                 ))}
@@ -708,10 +707,12 @@ function MonthlySales({
           </svg>
           <div className={styles.legend}>
             <span>
-              {sales.currentLabel} · {money(currentElapsed)}
+              {sales.currentLabel} · {money(currentElapsed)}{' '}
+              {currencySymbol(selected)}
             </span>
             <span>
-              {sales.previousLabel} · {money(previousElapsed)}
+              {sales.previousLabel} · {money(previousElapsed)}{' '}
+              {currencySymbol(selected)}
             </span>
           </div>
         </figure>
