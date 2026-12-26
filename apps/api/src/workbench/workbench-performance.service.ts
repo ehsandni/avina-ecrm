@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-} from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import type {
   AuthenticatedActor,
   WorkbenchPerformanceSectionV1,
@@ -19,6 +14,7 @@ import { IamService } from '../iam/iam.service';
 import { SalesService } from '../sales/sales.service';
 import { CustomerService } from '../customers/customer.service';
 import { monthlySales } from './workbench-monthly-sales';
+import { performancePeriod } from './performance-period';
 
 const salesPermissions = [
   'sales.contracts.read.own',
@@ -65,23 +61,29 @@ export class WorkbenchPerformanceService {
   async get(
     actor: AuthenticatedActor,
     daysInput = '30',
+    filter: { range?: string; from?: string; to?: string } = {},
   ): Promise<WorkbenchPerformanceResponseV1> {
-    if (!['30', '90', '365'].includes(daysInput))
-      throw new BadRequestException('بازه عملکرد معتبر نیست.');
-    const days = Number(daysInput);
-    const to = new Date();
-    const from = new Date(to);
-    from.setUTCDate(from.getUTCDate() - days + 1);
-    from.setUTCHours(0, 0, 0, 0);
-    const period = { from: from.toISOString(), to: to.toISOString(), days };
+    const { fromDate, toDate, ...period } = performancePeriod(
+      daysInput,
+      filter,
+    );
+    const days = period.days;
     const [hr, sales, activity] = await Promise.all([
-      section(() => this.hr.get(actor, days, true)),
       section(() =>
-        this.ownSales(actor, period.from.slice(0, 10), period.to.slice(0, 10)),
+        filter.range
+          ? this.hr.get(actor, days, true, { from: fromDate, to: toDate })
+          : this.hr.get(actor, days, true),
       ),
+      section(() => this.ownSales(actor, period.from, period.to)),
       section(() => this.ownActivity(actor, period.from, period.to)),
     ]);
-    return { generatedAt: to.toISOString(), period, hr, sales, activity };
+    return {
+      generatedAt: new Date().toISOString(),
+      period,
+      hr,
+      sales,
+      activity,
+    };
   }
 
   private async ownSales(

@@ -59,6 +59,7 @@ export class HrSelfPerformanceService {
     actor: AuthenticatedActor,
     windowDays?: number,
     allowOwnAttendance = false,
+    range?: { from: string; to: string },
   ): Promise<WorkbenchHrPerformanceV1> {
     const canReadHr = actor.permissions.some((p) =>
       ['hr.self', 'hr.read', 'hr.manage', 'hr.team'].includes(p),
@@ -121,14 +122,16 @@ export class HrSelfPerformanceService {
     )
       monthStart = new Date(monthStart.getTime() - 86400000);
     const requestedFromDate =
-      windowDays === undefined
+      range?.from ??
+      (windowDays === undefined
         ? monthStart.toISOString().slice(0, 10)
         : new Date(
             new Date(`${today}T12:00:00Z`).getTime() -
               (windowDays - 1) * 86400000,
           )
             .toISOString()
-            .slice(0, 10);
+            .slice(0, 10));
+    const rangeEnd = range?.to ?? today;
     const fromDate = attendanceFrom(requestedFromDate);
     const allMonthlyRows = await this.database.client.hrRecord.findMany({
       where: {
@@ -137,7 +140,7 @@ export class HrSelfPerformanceService {
         tab: 'attendance',
         AND: [
           { values: { path: ['1'], gte: fromDate } },
-          { values: { path: ['1'], lte: today } },
+          { values: { path: ['1'], lte: rangeEnd } },
         ],
       },
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
@@ -146,7 +149,20 @@ export class HrSelfPerformanceService {
     const monthlyRows = allMonthlyRows.filter(
       (row) => !inactiveAttendance(row),
     );
-    const todayInactive = allMonthlyRows.some(
+    const todayRows =
+      range && range.to < today
+        ? await this.database.client.hrRecord.findMany({
+            where: {
+              ...scope,
+              section: 'time',
+              tab: 'attendance',
+              values: { path: ['1'], equals: today },
+            },
+            orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+            take: 1001,
+          })
+        : allMonthlyRows;
+    const todayInactive = todayRows.some(
       (row) => (row.values as string[])[1] === today && inactiveAttendance(row),
     );
     if (allMonthlyRows.length > 1000)
@@ -302,7 +318,7 @@ export class HrSelfPerformanceService {
                 ...scope,
                 status: { in: [...APPROVED] },
                 AND: [
-                  { values: { path: ['2'], lte: today } },
+                  { values: { path: ['2'], lte: rangeEnd } },
                   { values: { path: ['3'], gte: fromDate } },
                 ],
                 OR: [
@@ -364,7 +380,7 @@ export class HrSelfPerformanceService {
                 month: 'long',
                 year: 'numeric',
               }).format(new Date())
-            : `${fromDate} — ${today}`,
+            : `${fromDate} — ${rangeEnd}`,
         lateMinutes: total('lateMinutes'),
         overtimeMinutes: total('overtimeMinutes'),
         deficitMinutes: total('deficitMinutes'),

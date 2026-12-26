@@ -196,3 +196,6 @@ PC-C / Workbench quota 1226 / reserve HR self performance projection and tests t
 PC-C / Workbench quota 1226 / reserve three additive correction errors in Web en-overrides and the API offline catalog mirror.
 
 PC-C / Workbench Jalali period 1226 / reserve overview-performance.tsx and display-only period helper. Convert existing ISO range to Persian dates, preserving the reporting interval. No API, schema, dependencies or policy changes.
+
+PC-C / Performance filters 1226 / reserve Workbench performance UI, CSS, personal API, controller/service, HR self projection and scoped tests. Add validated Tehran date bounds without widening user scope. No migration or dependency changes.
+PC-C / Performance filters 1226 / Complete. 33 targeted API tests and 9 Web tests pass; final Sales UTC-boundary rerun 14/14. Web typecheck and API build pass. Browser verified today and 1405/10/01 through 1405/10/04. No production deployment.

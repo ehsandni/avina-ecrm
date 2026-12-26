@@ -70,8 +70,18 @@ export class WorkbenchController {
 
   @Get('performance')
   @Header('Cache-Control', 'private, no-store')
-  performance(@Req() req: AuthenticatedRequest, @Query('days') days?: string) {
-    return this.performanceService.get(req.actor, days);
+  performance(
+    @Req() req: AuthenticatedRequest,
+    @Query('days') days?: string,
+    @Query('range') range?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.performanceService.get(req.actor, days, {
+      ...(range !== undefined && { range }),
+      ...(from !== undefined && { from }),
+      ...(to !== undefined && { to }),
+    });
   }
 
   @Get('procurement-follow-ups')

@@ -1,0 +1,41 @@
+import { expect, test } from 'vitest';
+import { performancePeriod } from './performance-period';
+
+test('resolves Tehran day at a UTC date boundary and Persian month/week', () => {
+  const now = new Date('2026-12-25T21:15:00Z');
+  expect(performancePeriod('30', { range: 'today' }, now)).toMatchObject({
+    fromDate: '2026-12-26',
+    toDate: '2026-12-26',
+    days: 1,
+    from: '2026-12-25T20:30:00.000Z',
+    to: '2026-12-26T20:29:59.999Z',
+  });
+  expect(performancePeriod('30', { range: 'month' }, now).fromDate).toBe(
+    '2026-12-22',
+  );
+  expect(performancePeriod('30', { range: 'week' }, now).days).toBe(1);
+  expect(performancePeriod('30', { range: 'year' }, now).fromDate).toBe(
+    '2026-03-21',
+  );
+});
+
+test('validates inclusive custom boundaries and rejects invalid input', () => {
+  const now = new Date('2026-12-26T09:00:00Z');
+  expect(
+    performancePeriod(
+      '30',
+      { range: 'custom', from: '2026-12-22', to: '2026-12-23' },
+      now,
+    ).days,
+  ).toBe(2);
+  for (const filter of [
+    { range: 'custom', from: '2026-02-30', to: '2026-03-01' },
+    { range: 'custom', from: '2026-12-23', to: '2026-12-22' },
+    { range: 'custom', from: '2025-01-01', to: '2026-12-22' },
+    { range: 'custom', from: '2026-12-23' },
+    { range: 'custom', from: '2026-12-23', to: '2026-12-27' },
+    { range: 'invalid' },
+    { from: '2026-12-23' },
+  ])
+    expect(() => performancePeriod('30', filter, now)).toThrow();
+});
