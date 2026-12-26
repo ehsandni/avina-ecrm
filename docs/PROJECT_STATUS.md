@@ -1,3 +1,7 @@
+## Check-in archive (PC-A)
+
+The hotel rate browser archives stays after their Tehran check-in day. Past rates remain readable, with edits and removal blocked on the Web and API. Spreadsheet preview excludes started stays. No database changes. Web and reservation API tests cover midnight and ongoing stays.
+
 ## Rate workflow inventory (PC-A)
 
 Refreshed the two Web source fingerprints for rate archive and spreadsheet preview.

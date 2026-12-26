@@ -235,7 +235,7 @@ it('saves brokerless packs with real null references and keeps optional input va
 });
 
 it('advances the selected period for manual and Excel saves without removing other hotels', async () => {
-  const data = input();
+  const data = { ...input(), checkIn: '2099-10-01', checkOut: '2099-10-06' };
   const hotel = data.rows[0]!;
   const otherHotel = {
     ...hotel,
@@ -283,6 +283,14 @@ it('advances the selected period for manual and Excel saves without removing oth
     } as unknown as MasterTravelDirectory,
   );
   const revised = { ...data, rows: [{ ...hotel, base: '333.00' }] };
+  await expect(
+    service.create(
+      { ...revised, checkIn: '2000-10-01', checkOut: '2000-10-06' },
+      randomUUID(),
+      actor(data.branchId),
+    ),
+  ).rejects.toThrow('ورود');
+  expect(tx.reservationHotelRatePack.updateMany).not.toHaveBeenCalled();
   expect(
     await service.create(revised, randomUUID(), actor(data.branchId)),
   ).toMatchObject({
