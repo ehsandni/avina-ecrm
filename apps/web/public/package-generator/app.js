@@ -395,7 +395,14 @@ function drawCards(){return ScrollPosition.keep(()=>drawCardsContents());}
  window.PackageCards?.syncTitles();
 }
 const brandButtons=[...$('paired-png').querySelectorAll('[data-brand]')];
+$('charterExcel').addEventListener('click',()=>{
+ if(!state.data||state.busy)return;
+ document.activeElement?.blur();
+ try{CharterExport.save(state.data.groups,state.cards,$('unit').value);}
+ catch(error){message(error.message,true);}
+});
 function syncPosterDownloadButtons(){
+ $('charterExcel').disabled=!state.data?.groups?.length||state.busy;
  const current=profile(),paired=!!current.pairedTemplates;
  $('pdf').hidden=paired;
  $('paired-png').hidden=!paired;

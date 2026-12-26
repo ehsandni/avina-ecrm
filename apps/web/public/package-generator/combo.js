@@ -29,7 +29,7 @@ window.ComboBanner = (() => {
         <strong>بنر ترکیبی</strong>
         <div class="actions">
           <button type="button" id="comboPDF">دانلود PDF</button>
-          <button type="button" id="comboPNG" class="primary">دانلود PNG</button>
+          <button type="button" id="comboExcel">Excel چارتری</button><button type="button" id="comboPNG" class="primary">دانلود PNG</button>
         </div>
       </div>
       <p role="status" id="comboStatus"></p>
@@ -317,6 +317,20 @@ window.ComboBanner = (() => {
       if (result) message(result);
     }
   }
+  $('comboExcel').onclick = () => {
+    try {
+      const pairs = source?.groups.filter(g => g.hotels.length === 2) || [];
+      const key = source?.bannerPriceKey || 'double';
+      const selected = rows.map(r => {
+        const original = pairs[r.index], choice = choices[r.index];
+        const hotels = [r.first, r.second].map((hotel,i) => ({...original?.hotels[i], hotel}));
+        const price = choice && r.price === choice.price && r.unit === choice.unit
+          ? original.prices[key] : { value:r.price, unit:r.unit };
+        return { hotels, prices:{...original?.prices, [key]:price} };
+      });
+      CharterExport.save(selected, choices.length ? state.cards : {});
+    } catch (error) { $('comboStatus').textContent = error.message; }
+  };
   $('comboPNG').onclick = () => output('png');
   $('comboPDF').onclick = () => output('pdf');
   window.PackageDailyPublisher?.register('comboPNG', () => output('publish'));
