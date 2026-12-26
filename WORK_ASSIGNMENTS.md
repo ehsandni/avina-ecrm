@@ -1,3 +1,7 @@
+## ERP-ACTION-TOASTS-FILTERS-1226 / PC-C — ACTIVE
+
+Continue PR #2299 cases 44 and 45 on `codex/pc-c-erp-action-toasts-1224`. Reserve the existing HR and accounting saved-filter controls, their local tests, Web English translations and verification notes. Reproduce blocked browser storage in the existing UI, preserve valid filter behavior and give explicit feedback for user-initiated restore. No changes to the Workbench preview, server, access, contracts, dependencies or migrations.
+
 ## ERP-ACTION-TOASTS-SYNC-1224 / PC-C — DONE
 
 Integrated Workbench #2300 and the latest purchase and attendance updates through develop at `f41cdf771` into the notification branch only. Preserved all translations and concurrent work. The updated Web build, tests and checks passed. Released the catalogue, workflow inventory and verification notes. No change to protected branches or deployed systems.
