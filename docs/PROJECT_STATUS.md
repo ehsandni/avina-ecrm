@@ -118,3 +118,7 @@ Owner-requested Tehran attendance reads are active: five-minute slots at 08:00-1
 
 The Other request form accepts a required subject and uses it as the recipient card title. Deletion requires a confirmation with initial focus on Cancel. Assigned recipients receive explicit approve, reject and revision actions with version checks and duplicate submission protection. Manual internal requests now use the same assigned-recipient decision path with audit and sender notifications. Leave, mission and advance stages retain their existing routing. Local preview supports the same card and dialog states. Local verification passed 59 API and 13 Web tests, including non-owner/self decisions and stale versions, plus TypeScript, lint and an API build. Browser checks cover custom subject, deletion cancellation and confirmation, approval/rejection and mobile/desktop dialogs.
 The isolated Web production build for /workbench also passes. The live local API was rebuilt and its health endpoint verified.
+
+## Workbench request action placement / PC-C 2026-12-26
+
+Moved approval and rejection to the lower-left of the request detail header. Card footer actions now follow the requested physical left-to-right order: Details, Approve, Reject, Delete. Retained revision as a secondary detail action. Browser geometry confirms same-row card order and header placement. Five focused tests and scoped ESLint pass.

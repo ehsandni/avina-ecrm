@@ -394,11 +394,49 @@ export function WorkbenchOwnRequests({
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-5 py-3 text-xs text-muted-foreground">
+            <div
+              dir="ltr"
+              className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border bg-muted/50 px-4 py-3 text-xs"
+            >
               <Button
+                dir="rtl"
+                size="sm"
+                className="min-h-11 px-2.5 font-semibold"
+                variant={canReview(row) ? 'outline' : 'primary'}
+                onClick={() => setSelected(row)}
+              >
+                جزئیات درخواست
+              </Button>
+              {canReview(row) && (
+                <>
+                  <Button
+                    dir="rtl"
+                    size="sm"
+                    className="min-h-11 px-2.5"
+                    disabled={reviewing}
+                    onClick={() => chooseDecision(row, 'APPROVED')}
+                  >
+                    <Check className="size-4" aria-hidden="true" />
+                    تأیید
+                  </Button>
+                  <Button
+                    dir="rtl"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11 px-2.5 text-destructive"
+                    disabled={reviewing}
+                    onClick={() => chooseDecision(row, 'REJECTED')}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                    رد
+                  </Button>
+                </>
+              )}
+              <Button
+                dir="rtl"
                 size="sm"
                 variant="destructive"
-                className="min-h-11 border-destructive/60 font-semibold disabled:opacity-70"
+                className="min-h-11 border-destructive/60 px-2.5 font-semibold disabled:opacity-70"
                 disabled={removing !== null || row.source === 'hr'}
                 title={
                   row.source === 'hr'
@@ -409,38 +447,6 @@ export function WorkbenchOwnRequests({
               >
                 <Trash className="size-4" aria-hidden="true" />
                 حذف درخواست
-              </Button>
-
-              {canReview(row) && (
-                <div className="order-first flex w-full flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    className="min-h-11"
-                    disabled={reviewing}
-                    onClick={() => chooseDecision(row, 'APPROVED')}
-                  >
-                    <Check className="size-4" aria-hidden="true" />
-                    تأیید درخواست
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="min-h-11 text-destructive"
-                    disabled={reviewing}
-                    onClick={() => chooseDecision(row, 'REJECTED')}
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                    رد درخواست
-                  </Button>
-                </div>
-              )}
-              <Button
-                size="sm"
-                className="min-h-11 font-semibold"
-                variant={canReview(row) ? 'outline' : 'primary'}
-                onClick={() => setSelected(row)}
-              >
-                جزئیات درخواست
               </Button>
             </div>
           </Card>
@@ -475,48 +481,47 @@ export function WorkbenchOwnRequests({
                     </div>
                   </div>
                 </div>
+                {canReview(selected) && (
+                  <div
+                    dir="ltr"
+                    className="mt-4 flex flex-wrap gap-2"
+                    aria-label="رسیدگی به درخواست"
+                  >
+                    <Button
+                      dir="rtl"
+                      disabled={reviewing}
+                      onClick={() => chooseDecision(selected, 'APPROVED')}
+                    >
+                      <Check className="size-4" aria-hidden="true" />
+                      تأیید
+                    </Button>
+                    <Button
+                      dir="rtl"
+                      variant="outline"
+                      className="text-destructive"
+                      disabled={reviewing}
+                      onClick={() => chooseDecision(selected, 'REJECTED')}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                      رد
+                    </Button>
+                  </div>
+                )}
               </div>
               <div className="space-y-4 p-4 sm:p-6">
                 {error ? <Alert tone="error" title={error} /> : null}
 
                 <RequestFields row={selected} />
                 {canReview(selected) && (
-                  <section
-                    className="rounded-xl border bg-muted/30 p-4"
-                    aria-label="رسیدگی به درخواست"
-                  >
-                    <h3 className="font-bold">تصمیم شما</h3>
-                    <p className="mt-1 text-muted-foreground">
-                      جزئیات درخواست را بررسی و نتیجه این مرحله را ثبت کنید.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <Button
-                        disabled={reviewing}
-                        onClick={() => chooseDecision(selected, 'APPROVED')}
-                      >
-                        <Check className="size-4" aria-hidden="true" />
-                        تأیید درخواست
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="text-destructive"
-                        disabled={reviewing}
-                        onClick={() => chooseDecision(selected, 'REJECTED')}
-                      >
-                        <X className="size-4" aria-hidden="true" />
-                        رد درخواست
-                      </Button>
-                      <Button
-                        variant="outline"
-                        disabled={reviewing}
-                        onClick={() =>
-                          chooseDecision(selected, 'NEEDS_REVISION')
-                        }
-                      >
-                        نیازمند اصلاح
-                      </Button>
-                    </div>
-                  </section>
+                  <div className="flex justify-end">
+                    <Button
+                      variant="outline"
+                      disabled={reviewing}
+                      onClick={() => chooseDecision(selected, 'NEEDS_REVISION')}
+                    >
+                      نیازمند اصلاح
+                    </Button>
+                  </div>
                 )}
                 {selected.substituteStatus ? (
                   <div className="space-y-3 rounded-xl border p-4">
