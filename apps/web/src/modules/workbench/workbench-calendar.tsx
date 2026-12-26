@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionResult } from '@/components/ui/toast';
 import { useCallback, useEffect, useState } from 'react';
 import Link from '@/i18n/link';
 import {
@@ -195,30 +196,50 @@ export function WorkbenchCalendar({
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load]);
-  async function createEvent(draft: CalendarEventDraft) {
+  async function uploadEventAttachment(
+    input: Parameters<typeof workbenchPersonalApi.uploadCalendarAttachment>[0],
+  ) {
+    try {
+      return await workbenchPersonalApi.uploadCalendarAttachment(input);
+    } catch (reason) {
+      if (!(reason instanceof Error && reason.name === 'AbortError')) {
+        showActionResult(
+          'پیوست رویداد بارگذاری نشد',
+          'تغییرات رویداد ذخیره نشد. فایل را بررسی کنید.',
+          'error',
+        );
+      }
+      throw reason;
+    }
+  }
+
+  async function createEvent(draft: CalendarEventDraft, source?: 'request') {
     const eventBranchId = branchId ?? availableBranchId;
     if (!eventBranchId)
       throw new Error('برای ثبت رویداد باید یک شعبه مجاز داشته باشید.');
     const id = crypto.randomUUID();
     const attachment = draft.attachment
-      ? await workbenchPersonalApi.uploadCalendarAttachment({
+      ? await uploadEventAttachment({
           eventId: id,
           branchId: eventBranchId,
           title: draft.title,
           file: draft.attachment,
         })
       : null;
-    const response = await workbenchPersonalApi.createEvent({
-      id,
-      branchId: eventBranchId,
-      title: draft.title,
-      description: draft.description,
-      dueAt: `${draft.date}T12:00:00+03:30`,
-      linkUrl: draft.linkUrl || null,
-      imageDocumentId: attachment?.data.id ?? null,
-      status: draft.status.toUpperCase() as
-        'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED',
-    });
+    const response = await workbenchPersonalApi.createEvent(
+      {
+        id,
+        branchId: eventBranchId,
+        title: draft.title,
+        description: draft.description,
+        dueAt: `${draft.date}T12:00:00+03:30`,
+        linkUrl: draft.linkUrl || null,
+        imageDocumentId: attachment?.data.id ?? null,
+        status: draft.status.toUpperCase() as
+          'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED',
+      },
+      source,
+    );
     const row = response.data;
     const entry: CalendarEntry = {
       id: row.id,
@@ -257,7 +278,7 @@ export function WorkbenchCalendar({
     const eventBranchId = current.branchId!;
     const expectedVersion = current.version!;
     const attachment = draft.attachment
-      ? await workbenchPersonalApi.uploadCalendarAttachment({
+      ? await uploadEventAttachment({
           eventId: current.id,
           branchId: eventBranchId,
           title: draft.title,
@@ -725,22 +746,25 @@ export function WorkbenchCalendar({
         initialDate={selected}
         {...(requestBranchId ? { branchId: requestBranchId } : {})}
         onOpenChange={setRequestOpen}
-        onCreated={(request) => {
-          setRequestOpen(false);
-          void createEvent({
-            title: `درخواست: ${request.title}`.slice(0, 120),
-            date: selected,
-            description: '',
-            linkUrl: new URL(
-              `/workbench?tab=requests&ticket=${encodeURIComponent(request.id)}`,
-              window.location.origin,
-            ).href,
-            attachment: null,
-            status: 'planned',
-          }).catch(() =>
-            setError('درخواست ثبت شد، اما افزودن آن به تقویم انجام نشد.'),
-          );
-        }}
+        addToCalendar={(request) =>
+          createEvent(
+            {
+              title: `درخواست: ${request.title}`.slice(0, 120),
+              date: selected,
+              description: '',
+              linkUrl: new URL(
+                `/workbench?tab=requests&ticket=${encodeURIComponent(request.id)}`,
+                window.location.origin,
+              ).href,
+              attachment: null,
+              status: 'planned',
+            },
+            'request',
+          ).catch((reason: unknown) => {
+            setError('درخواست ثبت شد، اما افزودن آن به تقویم انجام نشد.');
+            throw reason;
+          })
+        }
       />
       <CalendarEventDialog
         key={`${editingEvent?.id ?? 'new'}-${selected}-${eventDialogOpen ? 'open' : 'closed'}`}

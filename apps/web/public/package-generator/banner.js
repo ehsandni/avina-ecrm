@@ -245,13 +245,13 @@ window.BannerEditor=(()=>{
     if(!window.RubiMobileOutput?.available()||!window.RubiMobileOutput.open([{name:name+'.pdf',blob:pdf.output('blob')}]))pdf.save(name+'.pdf');
    }else if(images.length>1&&window.RubiMobileOutput?.available()&&window.RubiMobileOutput.open(
     images.map((bytes,i)=>({name:name+'-'+(i+1)+'.png',blob:new Blob([bytes],{type:'image/png'})})))) {
-    status('فایل آماده شد.');return;
-   }else if(images.length===1)download(new Blob(images,{type:'image/png'}),name+'.png');else download(new Blob([fflate.zipSync(Object.fromEntries(images.map((b,i)=>[name+'-'+(i+1)+'.png',b])),{level:0})],{type:'application/zip'}),name+'-PNG.zip');status(publish?'پکیج به پکیج‌های روز ارسال شد.':'فایل آماده شد.');
-  }catch(e){status('خروجی ساخته نشد: '+e.message,true);}finally{stage.remove();busy=false;controls.forEach((c,i)=>c.disabled=was[i]);}
+    reportPackageExport('banner',true);status('فایل آماده شد.');return;
+   }else if(images.length===1)download(new Blob(images,{type:'image/png'}),name+'.png');else download(new Blob([fflate.zipSync(Object.fromEntries(images.map((b,i)=>[name+'-'+(i+1)+'.png',b])),{level:0})],{type:'application/zip'}),name+'-PNG.zip');if(!publish)reportPackageExport('banner',true);status(publish?'پکیج به پکیج‌های روز ارسال شد.':'فایل آماده شد.');
+  }catch(e){if(!publish)reportPackageExport('banner',false);status('خروجی ساخته نشد: '+e.message,true);}finally{stage.remove();busy=false;controls.forEach((c,i)=>c.disabled=was[i]);}
  }
  get('bannerExcel').addEventListener('click',()=>{
-  try{CharterExport.banner(model(),state.data,state.cards);}
-  catch(error){status(error.message,true);}
+  try{CharterExport.banner(model(),state.data,state.cards);reportPackageExport('charter',true);}
+  catch(error){reportPackageExport('charter',false);status(error.message,true);}
  });
  window.PackageDailyPublisher?.register('bannerPNG',()=>exportBanner('png',true));get('bannerPNG').addEventListener('click',()=>exportBanner('png'));get('bannerPDF').addEventListener('click',()=>exportBanner('pdf'));let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(render,160);});
  VisaBanner.mount({workspace,model,render,track,imageFile,busy:()=>busy});

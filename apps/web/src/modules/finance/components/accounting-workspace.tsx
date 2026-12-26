@@ -1,4 +1,6 @@
 'use client';
+import { showActionFailure, showToast } from '@/components/ui/toast';
+import { dailyBatchTitle, dailyBatchResult } from '../daily-posting-feedback';
 import { generalBasePages, generalBasePrefix } from '../general-base-routes';
 import { isGeneralBaseKind } from '@nora/contracts';
 import { GeneralCurrencyPage } from './general-base-currency';
@@ -161,6 +163,7 @@ const writableJournalLines = (lines: AccountingLineV1[]) =>
 const statuses: Record<string, string> = journalStates;
 const internalSections: readonly (readonly [string, string])[] = [
   ['general-ledger/documents/list', 'فهرست اسناد'],
+  ['receipts-payments/reports', 'گزارش پرداخت و دریافت'],
 ] as const;
 const sections: readonly (readonly [string, string])[] = [
   ['dashboard', 'داشبورد حسابداری'],
@@ -425,6 +428,7 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
     setBusy(true);
     setError('');
     setNotice('');
+    const batchTitle = dailyBatchTitle(action);
     const signature = JSON.stringify({ bookId, action, payload, version });
     if (pending.current?.signature !== signature)
       pending.current = { signature, key: crypto.randomUUID() };
@@ -435,12 +439,26 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
         ...(version !== undefined ? { expectedVersion: version } : {}),
       });
       pending.current = null;
-      setNotice(
-        action.endsWith('-preview') ? 'پیش‌نمایش آماده شد.' : 'عملیات ثبت شد.',
-      );
-      await refresh();
+      if (batchTitle) {
+        const outcome = dailyBatchResult(batchTitle, result);
+        showToast(outcome);
+        // DailyPostingPanel owns the inline status, including blocked and partial batches.
+      } else {
+        setNotice(
+          action.endsWith('-preview')
+            ? 'پیش‌نمایش آماده شد.'
+            : 'عملیات ثبت شد.',
+        );
+      }
+      // A failure to refresh after a confirmed write must not invite a second write.
+      await refresh().catch(() => {
+        setError(
+          'فهرست به‌روز نشد. برای دیدن آخرین تغییرات، صفحه را تازه کنید.',
+        );
+      });
       return result;
     } catch (e) {
+      if (batchTitle) showActionFailure(batchTitle, e);
       setError(e instanceof Error ? e.message : 'ثبت ناموفق بود.');
       return undefined;
     } finally {
@@ -453,6 +471,7 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
     section === 'general-ledger' ||
     (!sections.some(([route]) => section === route) &&
       [
+        'general/base-information',
         'general-ledger/base-information',
         'general-ledger/accounts',
         'general-ledger/documents',

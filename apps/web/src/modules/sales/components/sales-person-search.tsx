@@ -1,4 +1,5 @@
 'use client';
+import { showToast } from '@/components/ui/toast';
 import { useEffect, useRef, useState } from 'react';
 import type { CustomerSummary } from '@nora/contracts';
 import { salesPeopleApi as customersApi } from '@/modules/customers/api/client';
@@ -29,6 +30,25 @@ export function salesPersonSearchQuery(
   };
 }
 
+function reportLookupFailure(
+  purpose: 'customer' | 'passenger',
+  reason: unknown,
+) {
+  if (reason instanceof Error && reason.name === 'AbortError') return;
+  showToast({
+    key:
+      purpose === 'customer'
+        ? 'sales.customer.search'
+        : 'sales.passenger.search',
+    title:
+      purpose === 'customer'
+        ? 'جست‌وجوی مشتری انجام نشد'
+        : 'جست‌وجوی مسافر انجام نشد',
+    description: 'دریافت نتیجه ممکن نشد. دوباره جست‌وجو کنید.',
+    tone: 'error',
+  });
+}
+
 export function SalesPersonSearch({
   purpose,
   selectedIds,
@@ -53,6 +73,13 @@ export function SalesPersonSearch({
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const lookup = async (nextPage: number, query: string) => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -69,6 +96,7 @@ export function SalesPersonSearch({
       setSubmitted(query);
       setSearched(true);
     } catch (reason) {
+      if (mounted.current) reportLookupFailure(purpose, reason);
       setError(reason instanceof Error ? reason.message : 'جست‌وجو انجام نشد.');
     } finally {
       inFlight.current = false;
@@ -101,6 +129,7 @@ export function SalesPersonSearch({
         })
         .catch((reason) => {
           if (active) {
+            reportLookupFailure(purpose, reason);
             setSubmitted(query);
             setError(
               reason instanceof Error ? reason.message : 'جست‌وجو انجام نشد.',

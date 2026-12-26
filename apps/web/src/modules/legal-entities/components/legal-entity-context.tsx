@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import {
   AlertCircle,
   Building2,
@@ -118,15 +119,29 @@ export function LegalEntityProvider({ children }: { children: ReactNode }) {
         );
         setContext(response.data);
         setFeedback('شرکت فعال با موفقیت تغییر کرد.');
-        const channel =
-          typeof BroadcastChannel === 'undefined'
-            ? null
-            : new BroadcastChannel(channelName);
-        channel?.postMessage({ changedAt: Date.now() });
-        channel?.close();
-        localStorage.setItem(channelName, String(Date.now()));
+        // A storage failure after switching cannot undo the server selection.
+        try {
+          const channel =
+            typeof BroadcastChannel === 'undefined'
+              ? null
+              : new BroadcastChannel(channelName);
+          try {
+            channel?.postMessage({ changedAt: Date.now() });
+          } finally {
+            channel?.close();
+          }
+          localStorage.setItem(channelName, String(Date.now()));
+          showActionResult('تغییر شرکت فعال', 'شرکت فعال با موفقیت تغییر کرد.');
+        } catch {
+          showActionResult(
+            'تغییر شرکت فعال',
+            'شرکت تغییر کرد. زبانه‌های دیگر را تازه کنید.',
+            'warning',
+          );
+        }
         window.setTimeout(() => setFeedback(null), 2500);
       } catch (reason) {
+        showActionFailure('تغییر شرکت فعال', reason);
         setError(
           reason instanceof Error
             ? reason.message

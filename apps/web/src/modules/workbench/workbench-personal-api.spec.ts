@@ -1,3 +1,4 @@
+import { hasFormFeedback } from '@/lib/form-feedback';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/environment', () => ({
@@ -8,6 +9,31 @@ vi.mock('@/lib/auth-session', () => ({
 }));
 
 import { workbenchPersonalApi } from './workbench-personal-api';
+
+describe('calendar action ownership', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lets the request form report its calendar step without silencing a standalone event', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      Response.json({ data: { id: 'event' } }),
+    );
+    vi.stubGlobal('fetch', fetchImpl);
+    const event = {
+      branchId: 'branch',
+      title: 'example',
+      description: '',
+      dueAt: '2026-12-26T12:00:00Z',
+    };
+    await workbenchPersonalApi.createEvent(event, 'request');
+    await workbenchPersonalApi.createEvent(event);
+    expect(
+      fetchImpl.mock.calls.map(([, init]) => hasFormFeedback(init)),
+    ).toEqual([true, false]);
+    for (const [, init] of fetchImpl.mock.calls) {
+      expect(JSON.parse(String(init?.body))).toEqual(event);
+    }
+  });
+});
 
 describe('profile photo save request', () => {
   afterEach(() => vi.unstubAllGlobals());

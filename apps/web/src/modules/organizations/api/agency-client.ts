@@ -1,3 +1,4 @@
+import { formFeedback } from '@/lib/form-feedback';
 import { localizedFetch } from '@/i18n/localized-fetch';
 import type {
   OrganizationActivityQuery,
@@ -340,10 +341,15 @@ export const agencyClient = {
     organizationId: string,
     input: SaveB2bAgreementTermsRequestV1,
     agreementId?: string,
+    feedback?: 'defer',
   ) {
     return b2bRequest<B2bAgreementCaseV1>(
       `/agencies/${encodeURIComponent(organizationId)}/agreements/${agreementId ? encodeURIComponent(agreementId) : 'drafts'}`,
-      { method: agreementId ? 'PUT' : 'POST', body: JSON.stringify(input) },
+      {
+        method: agreementId ? 'PUT' : 'POST',
+        body: JSON.stringify(input),
+        ...(feedback === 'defer' ? formFeedback : {}),
+      },
     );
   },
   agreementAction(
@@ -351,10 +357,15 @@ export const agencyClient = {
     agreementId: string,
     action: 'submit' | 'review',
     input: B2bAgreementActionRequestV1,
+    feedback?: 'defer',
   ) {
     return b2bRequest<B2bAgreementCaseV1>(
       `/agencies/${encodeURIComponent(organizationId)}/agreements/${encodeURIComponent(agreementId)}/${action}`,
-      { method: 'POST', body: JSON.stringify(input) },
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+        ...(feedback === 'defer' ? formFeedback : {}),
+      },
     );
   },
   saveContact(

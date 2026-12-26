@@ -339,6 +339,7 @@ export function MasterDataTravelReferenceForm({
         ) : null}
         <div className="flex justify-end gap-3">
           <Button
+            type="button"
             variant="outline"
             disabled={saving || uploading}
             onClick={() => onOpenChange(false)}

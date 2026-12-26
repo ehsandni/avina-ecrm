@@ -1,3 +1,5 @@
+import { blankAgreementTerms } from '../model/agreement-terms';
+import { hasFormFeedback } from '@/lib/form-feedback';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MasterDataRecord } from '@nora/contracts';
 
@@ -13,6 +15,44 @@ vi.mock('@/lib/auth-session', () => ({ refreshAuthenticatedSession: vi.fn() }));
 afterEach(() => vi.restoreAllMocks());
 
 describe('agency public Master Data adapter', () => {
+  it('defers only the two requests combined by the agreement editor', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ id: 'contract' }));
+    const input = {
+      branchId: 'branch',
+      role: 'AGENCY' as const,
+      requestId: 'save',
+      terms: blankAgreementTerms(),
+    };
+    const submit = {
+      branchId: 'branch',
+      role: 'AGENCY' as const,
+      requestId: 'send',
+      version: 2,
+      reason: 'review',
+    };
+    await agencyClient.saveAgreementTerms('org', input, 'contract', 'defer');
+    await agencyClient.agreementAction(
+      'org',
+      'contract',
+      'submit',
+      submit,
+      'defer',
+    );
+    await agencyClient.agreementAction('org', 'contract', 'submit', submit);
+    await agencyClient.saveAgreementTerms('org', input);
+    expect(fetch.mock.calls.map(([, init]) => hasFormFeedback(init))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(
+      fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body))),
+    ).toEqual([input, submit, submit, input]);
+  });
+
   it('keeps challenge, verify and verified contact in the dedicated no-store B2B namespace', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(
       async () =>

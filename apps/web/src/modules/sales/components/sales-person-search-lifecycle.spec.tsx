@@ -1,3 +1,4 @@
+import { subscribeToToasts } from '@/components/ui/toast';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type * as React from 'react';
@@ -35,7 +36,11 @@ function mount(onEmpty = vi.fn()) {
       onCancel={vi.fn()}
     />,
   );
-  return { onEmpty, cleanup: fixture.effects[0]!() as () => void };
+  const cleanups = fixture.effects.map((effect) => effect());
+  const cleanup = () => {
+    for (const dispose of cleanups) dispose?.();
+  };
+  return { onEmpty, cleanup };
 }
 it('notifies only after an authorized empty result and preserves the customer query scope', async () => {
   fixture.list.mockResolvedValue({ data: [], meta: { total: 0 } });
@@ -54,11 +59,25 @@ it('notifies only after an authorized empty result and preserves the customer qu
   cleanup();
 });
 it('does not turn denied or failed searches into a customer-not-found notification', async () => {
-  fixture.list.mockRejectedValue(new Error('Denied'));
+  const receive = vi.fn();
+  const unsubscribe = subscribeToToasts(receive);
+  fixture.list.mockRejectedValue(new Error('private service response'));
   const { onEmpty, cleanup } = mount();
-  await vi.advanceTimersByTimeAsync(250);
-  expect(onEmpty).not.toHaveBeenCalled();
-  cleanup();
+  try {
+    await vi.advanceTimersByTimeAsync(250);
+    expect(onEmpty).not.toHaveBeenCalled();
+    expect(receive).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        tone: 'error',
+        key: 'sales.customer.search',
+        title: 'جست‌وجوی مشتری انجام نشد',
+      }),
+    );
+    expect(JSON.stringify(receive.mock.calls)).not.toContain('private');
+  } finally {
+    cleanup();
+    unsubscribe();
+  }
 });
 it('ignores a stale empty response after the search closes or the query changes', async () => {
   let resolve!: (value: unknown) => void;
@@ -73,4 +92,27 @@ it('ignores a stale empty response after the search closes or the query changes'
   resolve({ data: [], meta: { total: 0 } });
   await vi.advanceTimersByTimeAsync(0);
   expect(onEmpty).not.toHaveBeenCalled();
+});
+
+it('keeps stale failures silent when the user has left the search', async () => {
+  const receive = vi.fn();
+  const unsubscribe = subscribeToToasts(receive);
+  let reject!: (reason: Error) => void;
+  fixture.list.mockReturnValue(
+    new Promise((_, fail) => {
+      reject = fail;
+    }),
+  );
+  const { onEmpty, cleanup } = mount();
+  try {
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fixture.list).toHaveBeenCalledOnce();
+    cleanup();
+    reject(new Error('private service response'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onEmpty).not.toHaveBeenCalled();
+    expect(receive).not.toHaveBeenCalled();
+  } finally {
+    unsubscribe();
+  }
 });
