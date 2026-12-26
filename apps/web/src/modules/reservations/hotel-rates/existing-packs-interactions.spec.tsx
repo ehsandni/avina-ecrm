@@ -1,5 +1,5 @@
 import { canonicalTestTree } from '@/i18n/test-tree';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import type * as ReactModule from 'react';
 import { SearchCombobox } from '@/components/ui/search-combobox';
@@ -114,7 +114,10 @@ async function open() {
     expect(prices()?.props.pack).toMatchObject({ id: 'pack-1' }),
   );
 }
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-01T12:00:00Z'));
   includeCombined = false;
   harness.cleanups.forEach((cleanup) => cleanup());
   harness.states = [];
