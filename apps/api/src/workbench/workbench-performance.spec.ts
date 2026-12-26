@@ -253,7 +253,10 @@ describe('self performance aggregation', () => {
 
 it('forwards exactly the same custom dates to HR and own scoped sales', async () => {
   const f = fixture();
-  const scoped = { ...actor, permissions: ['sales.contracts.read.own'] };
+  const scoped: AuthenticatedActor = {
+    ...actor,
+    permissions: ['sales.contracts.read.own'],
+  };
   const response = await f.service.get(scoped, '30', {
     range: 'custom',
     from: '2026-01-02',
