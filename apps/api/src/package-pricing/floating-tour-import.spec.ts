@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { strFromU8, strToU8, zipSync, unzipSync } from 'fflate';
 import {
@@ -700,4 +701,56 @@ it('rejects hidden non-anchor prices, overlapping ranges and inconsistent packag
       threeHotels,
     ),
   ).toThrow();
+});
+
+it('round trips the generator charter workbook with one shared fare across three stays', () => {
+  const source = readFileSync(
+    '../web/public/package-generator/charter-export.js',
+    'utf8',
+  );
+  const context = { fflate: { zipSync, strToU8 } } as {
+    fflate: unknown;
+    CharterExport?: {
+      workbook: (groups: unknown[], cards: unknown) => Uint8Array;
+    };
+  };
+  runInNewContext(source, context);
+  const bytes = context.CharterExport!.workbook(
+    [
+      {
+        hotels: threeHotels.map((h, i) => ({
+          hotel: h.name,
+          room: ['Standard', 'Suite', 'Sea View'][i],
+          service: ['UALL', 'BB', 'ALL'][i],
+        })),
+        prices: {
+          double: { parts: [{ currencyCode: 'EUR', amount: '300.25' }] },
+          single: { value: '500', currency: '€' },
+          child: { value: 0, currency: 'EUR' },
+        },
+      },
+    ],
+    {
+      adult: { value: '10000000', unit: 'IRR' },
+      commission: { value: '10', unit: '€' },
+    },
+  );
+  const rows = readFloatingWorkbook(bytes);
+  expect(rows[0]).toEqual(
+    readFloatingWorkbook(buildFloatingTourTemplate(threeStopTour, 3, true))[0],
+  );
+  rows.forEach((r, i) => r.unshift(c(i ? '2027-01-12' : 'departure_date')));
+  const parsed = parseFloatingRows(
+    rows,
+    { ...options, combined: true },
+    threeStopTour,
+    threeHotels,
+  );
+  expect(parsed).toHaveLength(1);
+  expect(parsed[0]?.prices.double).toEqual([
+    { currency: 'EUR', amount: '300.25' },
+    { currency: 'IRR', amount: '10000000' },
+  ]);
+  expect(parsed[0]?.commission).toEqual([{ currency: 'EUR', amount: '10' }]);
+  expect(parsed[0]?.sourceRows).toEqual([2, 3, 4]);
 });
