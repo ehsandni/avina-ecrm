@@ -1,3 +1,7 @@
+## SPO-PERIOD-REPLACE / PC-A
+
+Implemented fixed-stay Excel replacement in Web reservations and tests. No migration or shared locks.
+
 ## CHILD-REBATE-TRANSLATION / PC-A
 
 Synchronize the child rebate validation message in the API offline catalog with Web. No migration.

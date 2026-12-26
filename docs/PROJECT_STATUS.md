@@ -1,3 +1,7 @@
+## Hotel rate matrix replacement (PC-A)
+
+Each valid SPO column replaces the matching fixed stay in the selected branch and city. A fully closed column archives the matching package. Missing dates and flexible or tour-specific packages stay untouched. Invalid matrix rows block submission. Existing data changes only on import. The row-based import remains incremental.
+
 ## Child rebate localization (PC-A)
 
 The API and Web share the same English validation message for invalid child refunds.

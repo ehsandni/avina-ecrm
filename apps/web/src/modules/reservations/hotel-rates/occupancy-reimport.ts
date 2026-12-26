@@ -75,6 +75,42 @@ function mergeRow(previous: Row, incoming: Row): Row {
   return { ...previous, roomRates: rooms };
 }
 
+export function matrixTarget(
+  existing: readonly PackDetail[],
+  period: Pick<BulkPack, 'branchId' | 'cityId' | 'checkIn' | 'checkOut'>,
+  brokerId: string | null,
+) {
+  const matches = existing.filter(
+    (p) =>
+      !p.archivedAt &&
+      !p.tourDepartureId &&
+      !p.flexibleNights &&
+      !p.sharedPeriod &&
+      p.method === 'STAY' &&
+      p.branchId === period.branchId &&
+      p.cityId === period.cityId &&
+      p.checkIn === period.checkIn &&
+      p.checkOut === period.checkOut &&
+      p.rows.some(
+        (row) =>
+          row.brokerId === brokerId &&
+          row.roomRates.some((room) =>
+            room.occupancyRates?.some(
+              (rate) => rate.exactStay && rate.manualPricing,
+            ),
+          ),
+      ),
+  );
+  if (
+    matches.length > 1 ||
+    matches.some((p) => p.rows.some((row) => row.brokerId !== brokerId))
+  )
+    throw Error(
+      'برای این ستون چند پکیج یا کارگزار وجود دارد؛ ابتدا بازه را بررسی کنید.',
+    );
+  return matches[0];
+}
+
 /** Existing pack IDs, not importer chunk boundaries, determine updates. */
 export function planOccupancyReimport(
   incoming: readonly BulkPack[],
@@ -109,50 +145,13 @@ export function planOccupancyReimport(
   const creates: ImportCommand[] = [];
   for (const pack of incoming) {
     if (columnImport) {
-      const matches = existing.filter(
-        (p) =>
-          !p.archivedAt &&
-          !p.tourDepartureId &&
-          p.method === pack.method &&
-          p.branchId === pack.branchId &&
-          p.cityId === pack.cityId &&
-          p.checkIn === pack.checkIn &&
-          p.checkOut === pack.checkOut &&
-          p.rows.some(
-            (old) =>
-              pack.rows.some(
-                (row) =>
-                  row.hotelId === old.hotelId && row.brokerId === old.brokerId,
-              ) &&
-              old.roomRates.some((room) =>
-                room.occupancyRates?.some(
-                  (rate) => rate.exactStay && rate.manualPricing,
-                ),
-              ),
-          ),
-      );
-      if (matches.length > 1)
-        throw Error(
-          'برای این ستون چند پکیج قبلی وجود دارد؛ ابتدا پکیج‌های همان ستون را یکپارچه کنید.',
-        );
-      const target = matches[0];
+      const target = matrixTarget(existing, pack, pack.rows[0]!.brokerId);
       if (!target) creates.push({ body: pack });
-      else {
-        const body = structuredClone(originals.get(target.id)!);
-        for (const row of pack.rows) {
-          const index = body.rows.findIndex(
-            (old) => old.hotelId === row.hotelId,
-          );
-          if (index < 0) body.rows.push(row);
-          else {
-            const old = body.rows[index]!;
-            if (old.brokerId !== row.brokerId || old.currency !== row.currency)
-              throw Error('ارز یا کارگزار هتل با پکیج موجود متفاوت است.');
-            body.rows[index] = mergeRow(old, row);
-          }
-        }
-        updates.set(target.id, { id: target.id, body });
-      }
+      else
+        updates.set(target.id, {
+          id: target.id,
+          body: { ...pack, expectedVersion: target.version },
+        });
       continue;
     }
     const newRows: Row[] = [];

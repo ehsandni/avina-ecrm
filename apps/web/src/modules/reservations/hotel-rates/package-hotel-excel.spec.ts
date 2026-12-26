@@ -35,6 +35,11 @@ it('keeps overlapping durations separate and prices a double per person, a singl
   );
   expect(result.issues).toEqual([]);
   expect(result.excluded).toBe(3);
+  expect(result.closedPeriods.map((p) => p.checkIn)).toEqual([
+    '2027-01-01',
+    '2027-01-02',
+    '2027-01-03',
+  ]);
   const plan = planOccupancyBatch(result.rows);
   const packs = buildBulkPacks(
     plan,
