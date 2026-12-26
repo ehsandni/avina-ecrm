@@ -8255,5 +8255,22 @@
   "کمتر از همین بازه در ماه قبل": "less than the same period last month",
   "درصد تغییر قابل محاسبه نیست؛ فروش ماه قبل صفر است.": "Percentage change is unavailable because sales in the comparison period were zero.",
   "فروش از ابتدای ماه تا روز": "Sales from the start of the month through day",
-  "ام ماه": "of the month"
+  "ام ماه": "of the month",
+  "برای اتاق یا خدمات متفاوت، هر هتل را در یک ردیف بنویسید و سلول‌های قیمت مشترک را ادغام کنید.": "For different rooms or services, use one row per hotel and merge the shared price cells.",
+  "تاریخ حرکت از بلیت نوبت چارتر خوانده می‌شود؛ ستون departure_date در فایل قدیمی نادیده گرفته می‌شود.": "Departure is taken from the charter ticket. The departure_date column in older files is ignored.",
+  "تعداد ردیف‌های اکسل معتبر نیست.": "Invalid Excel row count.",
+  "تعداد هتل‌های ترکیب را بررسی کنید.": "Check the number of hotels in this combination.",
+  "ثبت نهایی فقط پس از بررسی پیش‌نمایش انجام می‌شود.": "Review the preview before submitting.",
+  "خدمات هر هتل را جدا وارد کنید.": "Enter services separately for each hotel.",
+  "قیمت پرواز در ستون flight per person طبق قواعد واردکننده به قیمت اقامت اضافه می‌شود؛ قیمت نهاییِ شامل پرواز را با ستون پرواز خالی وارد کنید.": "Flight per person is added to accommodation. Leave it blank for fares that include flights.",
+  "قیمت کل ترکیب را یک‌بار در همان ردیف وارد کنید. نوع اتاق و خدمات این ردیف برای همهٔ اقامت‌ها استفاده می‌شود.": "Enter the total once. Room and service apply to all stays in this row.",
+  "قیمت هتل را وارد کنید.": "Enter the hotel price.",
+  "کمیسیون در ستون commission جدا از قیمت فروش ثبت می‌شود.": "Commission is recorded separately from the sale price.",
+  "مبلغ بدون واحد، تومان است. برای ارز از EUR یا USD یا TRY و برای ریال از IRR استفاده کنید.": "Amounts without units are in tomans. Use EUR, USD, TRY or IRR for rials.",
+  "نام برگه قیمت تور و عنوان ستون‌ها را تغییر ندهید.": "Keep the sheet name and column headings unchanged.",
+  "نام هتل را وارد کنید.": "Enter the hotel name.",
+  "نام هتل‌ها را به ترتیب اقامت در ستون hotel_name با / یا Alt+Enter جدا کنید.": "Separate hotel names in stay order using / or Alt+Enter in hotel_name.",
+  "نمونه مبلغ چندارزی: 300 EUR + 5000000 IRR. گروه بدون قیمت را خالی بگذارید.": "Multi-currency example: 300 EUR + 5000000 IRR. Leave unavailable rates blank.",
+  "واحد نرخ در قالب چارتری پشتیبانی نمی‌شود.": "Unsupported currency for charter Excel.",
+  "Excel چارتری": "Charter Excel"
 }
