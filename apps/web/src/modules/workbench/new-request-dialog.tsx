@@ -211,6 +211,18 @@ function NewRequestForm({
         </div>
         <form
           className="grid gap-x-4 gap-y-5 p-4 sm:p-6 sm:grid-cols-2"
+          onInvalid={(event) => {
+            // The browser reports every invalid field before it attempts a submit.
+            const first = event.currentTarget.querySelector(
+              'input:invalid, textarea:invalid, select:invalid',
+            );
+            if (!first || first !== event.target) return;
+            if (first.getAttribute('name') === 'requestSubject')
+              warn('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
+            else if (first.getAttribute('name') === 'requestDescription')
+              warn('شرح درخواست را با حداقل ۳ نویسه وارد کنید.');
+            else warn('فیلدهای ضروری درخواست را کامل کنید.');
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             if (
@@ -221,7 +233,7 @@ function NewRequestForm({
               return;
             }
             if (requestKind === 'other' && title.trim().length < 3) {
-              setError('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
+              warn('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
               return;
             }
             if (!branchId || submitting.current) return;
@@ -451,6 +463,7 @@ ${body.trim()}`
             <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
               موضوع درخواست *
               <Input
+                name="requestSubject"
                 required
                 minLength={3}
                 maxLength={200}
@@ -465,6 +478,7 @@ ${body.trim()}`
             <label className="space-y-2 text-sm font-semibold sm:col-span-2">
               <span>شرح درخواست *</span>
               <Textarea
+                name="requestDescription"
                 required
                 minLength={3}
                 disabled={pending || uploading}

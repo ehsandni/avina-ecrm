@@ -39,6 +39,11 @@ import { requestPersonLabel } from './request-people';
 
 import ui from './workbench.module.css';
 import { WorkbenchSelect } from './workbench-select';
+import {
+  canReview,
+  recordWorkbenchDecision,
+  type WorkbenchDecision,
+} from './workbench-request-decision';
 import { workbenchRequestStatusLabel } from './workbench-request-status';
 
 type WorkbenchRequest = Awaited<
@@ -64,22 +69,11 @@ export function WorkbenchOwnRequests({
   const [reviewing, setReviewing] = useState(false);
   const [decision, setDecision] = useState<{
     row: WorkbenchRequest;
-    status: 'DELETE' | 'APPROVED' | 'REJECTED' | 'NEEDS_REVISION';
+    status: WorkbenchDecision;
   } | null>(null);
   const [decisionError, setDecisionError] = useState('');
   const cancelDecision = useRef<HTMLButtonElement>(null);
-  const canReview = (row: WorkbenchRequest) =>
-    Boolean(
-      row.recipientReview &&
-      row.version !== undefined &&
-      !['APPROVED', 'REJECTED', 'EXPIRED', 'DONE', 'CLOSED'].includes(
-        row.status,
-      ),
-    );
-  function chooseDecision(
-    row: WorkbenchRequest,
-    status: 'DELETE' | 'APPROVED' | 'REJECTED' | 'NEEDS_REVISION',
-  ) {
+  function chooseDecision(row: WorkbenchRequest, status: WorkbenchDecision) {
     setDecisionError('');
     setDecision({ row, status });
   }
@@ -90,21 +84,11 @@ export function WorkbenchOwnRequests({
     setReviewing(true);
     setDecisionError('');
     try {
+      if (status === 'DELETE') setRemoving(row.id);
+      await recordWorkbenchDecision(row, status);
       if (status === 'DELETE') {
-        setRemoving(row.id);
-        await customerAffairsApi.removeWorkbenchRequest(row.id);
         removed.current.add(row.id);
         setRows((current) => current.filter((item) => item.id !== row.id));
-      } else {
-        if (!canReview(row) || row.version === undefined)
-          throw new Error(
-            'درخواست برای رسیدگی در دسترس نیست. فهرست را به‌روزرسانی کنید.',
-          );
-        await customerAffairsApi.reviewHrWorkbenchRequest(
-          row.id,
-          row.version,
-          status,
-        );
       }
       setDecision(null);
       setSelected(null);
