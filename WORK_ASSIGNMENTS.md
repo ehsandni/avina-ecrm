@@ -224,3 +224,5 @@ PC-C / Route comparison redesign 1226 / reserve route presentation and CSS. Repl
 PC-C / Cumulative comparison wording 1226 / reserve chart caption and focused assertions. Explain growth/decline against equal elapsed days and zero denominator explicitly. Calculations unchanged.
 
 PC-C / Independent preview currency series 1226 / reserve performance preview and regression. Replace proportional daily USD sample with an independent deterministic distribution; reconcile monthly and route sample totals. Live API data and chart scaling unchanged.
+
+PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preserve dynamic elapsed day.

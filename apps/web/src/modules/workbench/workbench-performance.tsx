@@ -651,7 +651,7 @@ export function MonthlySales({
         <figure className={styles.trend}>
           <figcaption>
             <strong>
-              فروش از ابتدای ماه تا روز {number(sales.elapsedDay)}
+              فروش از ابتدای ماه تا روز {number(sales.elapsedDay)} ام ماه
             </strong>
             <span>
               {change === null ? (
