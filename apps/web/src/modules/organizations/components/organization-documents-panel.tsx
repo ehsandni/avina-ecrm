@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
 import type {
@@ -503,8 +504,10 @@ function OrganizationDocumentUpload({
     setBusy(true);
     try {
       await documentsApi.upload(form);
+      showActionResult('ثبت مدرک سازمان', 'مدرک به پرونده سازمان افزوده شد.');
       onSaved();
     } catch (caught) {
+      showActionFailure('ثبت مدرک سازمان', caught);
       const mayHaveCommitted =
         !(caught instanceof DocumentsApiError) ||
         caught.status === 0 ||

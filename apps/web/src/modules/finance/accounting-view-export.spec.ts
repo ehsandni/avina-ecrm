@@ -1,3 +1,4 @@
+import { subscribeToToasts } from '@/components/ui/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   accountingViewRows,
@@ -27,6 +28,22 @@ class TextAreaField extends Field {
 class SelectField extends Field {}
 afterEach(() => vi.unstubAllGlobals());
 describe('accounting export secret exclusions', () => {
+  it('shows one failure for a current export and ignores stale reports', async () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToToasts(listener);
+    try {
+      await expect(
+        exportAccountingRows([], 'xlsx', () => false),
+      ).rejects.toThrow();
+      expect(listener).not.toHaveBeenCalled();
+      await expect(exportAccountingRows([], 'xlsx')).rejects.toThrow();
+      expect(listener).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ tone: 'error', title: 'خروجی حسابداری' }),
+      );
+    } finally {
+      unsubscribe();
+    }
+  });
   it('never collects a sensitive PEM textarea while retaining public fields', () => {
     vi.stubGlobal('HTMLInputElement', InputField);
     vi.stubGlobal('HTMLTextAreaElement', TextAreaField);

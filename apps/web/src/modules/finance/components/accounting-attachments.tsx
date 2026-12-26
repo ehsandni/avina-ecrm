@@ -1,4 +1,10 @@
 'use client';
+import {
+  documentUploaded,
+  downloadFailed,
+  downloadStarted,
+} from '@/components/ui/file-feedback';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 import { useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -56,8 +62,10 @@ export function AccountingAttachments({
       link.href = url;
       link.download = name;
       link.click();
+      downloadStarted('دریافت پیوست حسابداری');
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (e) {
+      downloadFailed('دریافت پیوست حسابداری', e);
       setError(e instanceof Error ? e.message : 'دریافت فایل ناموفق بود.');
     }
   }
@@ -71,10 +79,17 @@ export function AccountingAttachments({
         reason: reason.trim(),
         version: row.version,
       });
+      showToast({
+        key: 'بایگانی سند',
+        tone: 'success',
+        title: 'بایگانی سند',
+        description: 'پیوست به بایگانی منتقل شد.',
+      });
       setArchiveId('');
       setReason('');
       await list.refetch();
     } catch (e) {
+      showActionFailure('بایگانی سند', e);
       setError(e instanceof Error ? e.message : 'بایگانی پیوست ناموفق بود.');
     } finally {
       setBusy(false);
@@ -140,10 +155,12 @@ export function AccountingAttachments({
       body.set('sourceEntityId', recordId);
       body.set('sourceDisplayLabel', recordTitle);
       await documentsApi.upload(body);
+      documentUploaded();
       setTitle('');
       setFile(null);
       await list.refetch();
     } catch (e) {
+      showActionFailure('بارگذاری سند', e);
       setError(e instanceof Error ? e.message : 'بارگذاری پیوست ناموفق بود.');
     } finally {
       setBusy(false);

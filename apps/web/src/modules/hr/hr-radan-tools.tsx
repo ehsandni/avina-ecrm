@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useRef, useState } from 'react';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { HR_RADAN_LEAVE_TYPES } from '@nora/contracts';
@@ -430,13 +431,15 @@ export function HrBackupButton({ store }: { store: HrStore }) {
               a.href = url;
               a.download = `hr-backup-${new Date().toISOString().slice(0, 10)}.json`;
               a.click();
+              downloadStarted('دریافت نسخه پشتیبان منابع انسانی');
               setTimeout(() => URL.revokeObjectURL(url), 1000);
             })
-            .catch((e) =>
+            .catch((e) => {
+              downloadFailed('دریافت نسخه پشتیبان منابع انسانی', e);
               setError(
                 e instanceof Error ? e.message : 'پشتیبان‌گیری انجام نشد.',
-              ),
-            )
+              );
+            })
             .finally(() => setBusy(false));
         }}
       >

@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { uiConfirm } from '@/i18n/dialogs';
 
@@ -509,9 +510,12 @@ export function DraftForm({
   };
   async function save(mode: 'DRAFT' | 'PUBLISH' = 'DRAFT') {
     if (busyRef.current || receiptUploadRef.current) return;
+    const action =
+      mode === 'PUBLISH' ? 'انتشار درخواست خرید' : 'ذخیره درخواست خرید';
     if (requiresEditReason && !editReason.trim()) {
       setErrorTitle('ذخیره انجام نشد');
       setError('علت اصلاح پس از ارسال لازم است.');
+      showActionResult(action, 'علت اصلاح پس از ارسال لازم است.', 'warning');
       focusControl('proc-edit-reason');
       return;
     }
@@ -520,6 +524,11 @@ export function DraftForm({
       if (issue) {
         setErrorTitle('تأیید و انتشار انجام نشد');
         setError(issue.message);
+        showActionResult(
+          action,
+          'اطلاعات واردشده را بررسی و خطاهای فرم را برطرف کنید.',
+          'warning',
+        );
         focusControl(issue.controlId);
         return;
       }
@@ -550,6 +559,7 @@ export function DraftForm({
         mode === 'PUBLISH',
         canChooseOwner && !baseRequest ? ownerUserId || undefined : undefined,
         editReason || undefined,
+        'defer',
       );
       if (
         baseRequest &&
@@ -563,9 +573,15 @@ export function DraftForm({
             saved,
             { action: 'ASSIGN', ownerUserId },
             crypto.randomUUID(),
+            'defer',
           );
         } catch (caught) {
           setBaseRequest(saved);
+          showActionResult(
+            action,
+            'درخواست ذخیره شد اما مسئول پیگیری تعیین نشد. پرونده را بررسی کنید.',
+            'warning',
+          );
           setErrorTitle('درخواست ذخیره شد؛ تخصیص مسئول پیگیری انجام نشد');
           setError(
             caught instanceof Error
@@ -580,7 +596,14 @@ export function DraftForm({
       }
       rememberSavedRequestFieldOptions(queryClient, saved);
       onSaved(saved);
+      showActionResult(
+        action,
+        mode === 'PUBLISH'
+          ? 'درخواست خرید با موفقیت منتشر شد.'
+          : 'تغییرات درخواست خرید ذخیره شد.',
+      );
     } catch (caught) {
+      showActionFailure(action, caught);
       setError(caught instanceof Error ? caught.message : 'ذخیره انجام نشد.');
       setConflict(
         caught instanceof ProcurementApiError && caught.status === 409,

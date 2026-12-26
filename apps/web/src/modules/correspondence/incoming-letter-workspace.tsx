@@ -1,4 +1,6 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -161,12 +163,17 @@ export function IncomingLetterWorkspace() {
     setUploadError('');
     try {
       const response = await documentsApi.upload(form);
+      showActionResult(
+        'بارگذاری فایل نامه وارده',
+        'فایل نامه در اسناد ثبت شد.',
+      );
       setArchiveCode(response.data.archiveCode);
       setOpen(false);
       setPage(1);
       setRevision((value) => value + 1);
       return true;
     } catch (cause) {
+      showActionFailure('بارگذاری فایل نامه وارده', cause);
       setUploadError(message(cause));
       return false;
     } finally {
@@ -182,8 +189,10 @@ export function IncomingLetterWorkspace() {
       link.href = url;
       link.download = item.currentVersion.safeDownloadName;
       link.click();
+      downloadStarted('دریافت فایل نامه وارده');
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (cause) {
+      downloadFailed('دریافت فایل نامه وارده', cause);
       setError(message(cause));
     }
   }

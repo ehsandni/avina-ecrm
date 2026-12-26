@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { Paperclip, Send, X } from 'lucide-react';
 import { Alert, Button, Checkbox, Input, Textarea } from '@/components/ui';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 import {
   uploadWorkbenchFeedbackFiles,
   workbenchFeedbackApi,
@@ -70,10 +71,17 @@ export function WorkbenchFeedback({
               attachmentDocumentIds,
             });
             reset();
+            showToast({
+              key: 'ارسال نظرسنجی',
+              tone: 'success',
+              title: 'نظر شما ثبت شد',
+              description: 'نظر شما برای منابع انسانی ارسال شد.',
+            });
             setSuccess(
               `نظر شما ثبت و برای منابع انسانی ارسال شد. کد پیگیری: ${result.data.trackingNumber}`,
             );
           } catch (reason) {
+            showActionFailure('ارسال نظرسنجی', reason);
             setError(
               reason instanceof Error
                 ? reason.message

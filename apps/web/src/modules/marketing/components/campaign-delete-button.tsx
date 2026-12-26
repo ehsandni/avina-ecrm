@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -72,8 +73,15 @@ export function CampaignDeleteButton({
                     key,
                   );
                   setOpen(false);
+                  showToast({
+                    key: 'حذف کمپین',
+                    tone: 'success',
+                    title: 'حذف کمپین',
+                    description: 'مورد انتخاب‌شده حذف شد.',
+                  });
                   onDeleted();
                 } catch (reason) {
+                  showActionFailure('حذف کمپین', reason);
                   setError(
                     reason instanceof Error ? reason.message : 'حذف انجام نشد.',
                   );

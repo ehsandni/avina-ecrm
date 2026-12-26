@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import {
   pricingCityCountries,
   pricingFlightDate,
@@ -689,9 +690,11 @@ export function TicketPricesWorkspace({
       link.download = `ticket-prices-${new Date().toISOString().slice(0, 10)}.xlsx`;
       document.body.appendChild(link);
       link.click();
+      downloadStarted('خروجی قیمت بلیط');
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch {
+      downloadFailed('خروجی قیمت بلیط');
       setError('خروجی اکسل قیمت بلیت آماده نشد؛ دوباره تلاش کنید.');
     } finally {
       setExporting(false);

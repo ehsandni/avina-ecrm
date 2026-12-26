@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, type ToastTone } from '@/components/ui/toast';
 
 import {
   isOptionalOperationReason,
@@ -37,7 +38,7 @@ export function MarketingContentLibrary({
   revision: number;
   adding: boolean;
   onAdd: () => void;
-  onNotice: (message: string) => void;
+  onNotice: (message: string, tone?: ToastTone) => void;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState('');
@@ -102,7 +103,10 @@ export function MarketingContentLibrary({
       item.requiresConfidentialAccessCode
     ) {
       canonical(item);
-      onNotice('برای این سند، تأیید دسترسی در بخش اسناد و فایل‌ها لازم است.');
+      onNotice(
+        'برای این سند، تأیید دسترسی در بخش اسناد و فایل‌ها لازم است.',
+        'warning',
+      );
       return;
     }
     setEditor({ item, mode });
@@ -157,6 +161,7 @@ export function MarketingContentLibrary({
           : 'عنوان محتوا در اسناد و فایل‌ها به‌روز شد.',
       );
     } catch (reason) {
+      showActionFailure('ویرایش محتوا', reason);
       setMutationError(
         reason instanceof Error ? reason.message : 'ثبت تغییر انجام نشد.',
       );

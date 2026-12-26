@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormField, Input, Textarea } from '@/components/ui/form-controls';
@@ -274,9 +275,17 @@ export function SiteChat({
       retry.current = null;
       setTick((i) => i + 1);
       setStatus('درخواست برای ' + site.name + ' ثبت شد.');
+      showActionResult(
+        'درخواست پردازش سئو',
+        'درخواست در صف ثبت شد. وضعیت پردازش را در فهرست ببینید.',
+        'info',
+      );
       return true;
     } catch (e) {
-      if (mounted.current) setError(message(e));
+      if (mounted.current) {
+        showActionFailure('درخواست پردازش سئو', e);
+        setError(message(e));
+      }
       return false;
     } finally {
       lock.current = false;

@@ -1,3 +1,4 @@
+import { hasFormFeedback } from '@/lib/form-feedback';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { procurementApi, retryIdentity, commandAttempt } from './api';
 import { emptyDraft } from './model';
@@ -43,6 +44,38 @@ describe('Procurement failure and retry contract', () => {
       draft: request.draft,
     });
     expect(fetcher.mock.calls[0]![1].method).toBe('PATCH');
+    expect(hasFormFeedback(fetcher.mock.calls[0]![1])).toBe(false);
+
+    fetcher.mockImplementation(async () => Response.json(request));
+    await procurementApi.save(
+      request.draft,
+      'new-key',
+      request,
+      undefined,
+      false,
+      undefined,
+      'Corrected specification',
+      'defer',
+    );
+    await procurementApi.command(
+      request,
+      { action: 'ASSIGN', ownerUserId: 'owner' },
+      'assign',
+      'defer',
+    );
+    await procurementApi.command(
+      request,
+      { action: 'ASSIGN', ownerUserId: 'owner' },
+      'standalone',
+    );
+    expect(fetcher.mock.calls.map((call) => hasFormFeedback(call[1]))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+    expect(fetcher.mock.calls[1]![1].body).toBe(fetcher.mock.calls[0]![1].body);
+    expect(fetcher.mock.calls[2]![1].body).toBe(fetcher.mock.calls[3]![1].body);
   });
   it('preserves the server explanation for a forbidden form operation', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000/api/v1';

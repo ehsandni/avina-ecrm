@@ -1,4 +1,6 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
+import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { hotelRateDay } from './hotel-rate-day';
 import { useState } from 'react';
 import { createHotelRateTemplate } from './hotel-rate-template';
@@ -43,6 +45,7 @@ export function OccupancyBulkPanel({
     excluded: number;
     ignoredRoomCount: number;
     hotelMatrix: boolean;
+    skippedPast: boolean;
     closedPeriods: { checkIn: string; checkOut: string }[];
     matrixSheet?: string[][];
   } | null>(null);
@@ -72,27 +75,51 @@ export function OccupancyBulkPanel({
         ? parsePackageHotelMatrix(sheet)
         : { ...occupancyImportRows(sheet), closedPeriods: [] };
       const today = hotelRateDay();
-      const review = reviewOccupancyBatch(
-        parsed.rows.filter((row) => row.startsOn >= today),
-      );
+      const eligibleRows = parsed.rows.filter((row) => row.startsOn >= today);
+      const review = reviewOccupancyBatch(eligibleRows);
       const closedPeriods = parsed.closedPeriods.filter(
         (p) => p.checkIn >= today,
       );
+      const skippedPast =
+        eligibleRows.length < parsed.rows.length ||
+        closedPeriods.length < parsed.closedPeriods.length;
+      const issues = [...parsed.issues, ...review.issues];
       setPreview({
+        skippedPast,
         closedPeriods,
         rows: review.rows,
-        issues: [...parsed.issues, ...review.issues],
+        issues,
         excluded: parsed.excluded,
         ignoredRoomCount: review.ignoredRoomCount,
         hotelMatrix,
         ...(hotelMatrix ? { matrixSheet: sheet } : {}),
       });
+      // In a package matrix even one invalid cell blocks the whole submission.
+      if (hotelMatrix && issues.length) throw Error(issues[0]);
+      if (
+        skippedPast &&
+        !eligibleRows.length &&
+        !closedPeriods.length &&
+        !parsed.issues.length
+      ) {
+        const reason =
+          'تاریخ ورود بازه‌های قابل ثبت گذشته است. تاریخ‌ها را بررسی کنید.';
+        setError(reason);
+        setMessage('');
+        showActionResult('بررسی فایل نرخ هتل', reason, 'warning');
+        return;
+      }
       const plan = planOccupancyBatch(review.rows, closedPeriods.length > 0);
       setPlanReady(true);
       setMessage(
         `${plan.hotelNames.size.toLocaleString('fa-IR')} هتل و ${plan.priceCount.toLocaleString('fa-IR')} قیمت آماده ثبت است؛ ${review.overriddenRooms.toLocaleString('fa-IR')} ردیف ROOM در بخش هم‌پوشان با قیمت ترکیب مشخص کنار گذاشته شد. تاریخ و نوع اتاق از فایل ثبت می‌شود. هنوز ثبت نشده است.`,
       );
     } catch (e) {
+      showActionResult(
+        'بررسی فایل نرخ هتل',
+        'فایل آماده ثبت نیست. جزئیات خطا را بررسی کنید.',
+        'warning',
+      );
       setError(e instanceof Error ? e.message : 'خواندن فایل ناموفق بود.');
       setMessage('');
     } finally {
@@ -111,6 +138,8 @@ export function OccupancyBulkPanel({
       return;
     lock(true);
     setError('');
+    let wrote = false;
+    const action = 'ورود گروهی نرخ هتل';
     try {
       const result = await registerOccupancyBatch({
         rows: preview.rows,
@@ -121,14 +150,64 @@ export function OccupancyBulkPanel({
         actorId,
         permissions,
         onProgress: setMessage,
+        onWrite: () => {
+          wrote = true;
+        },
         onSaved,
       });
+      // A closed matrix cell is an explicit instruction, not a skipped row.
+      const skipped =
+        preview.issues.length ||
+        (!preview.hotelMatrix && preview.excluded) ||
+        preview.ignoredRoomCount;
+      if (preview.skippedPast) {
+        showActionResult(
+          action,
+          'بازه‌های با تاریخ ورود گذشته کنار گذاشته شدند. نتیجه را بررسی کنید.',
+          'warning',
+        );
+      } else if (skipped) {
+        showActionResult(
+          action,
+          'برخی ردیف‌ها کنار گذاشته شدند. نتیجه را در جدول بررسی کنید.',
+          'warning',
+        );
+      } else if (result.archived) {
+        showActionResult(
+          action,
+          result.created || result.updated
+            ? 'نرخ‌ها ثبت و پکیج‌های بازه‌های بسته بایگانی شدند.'
+            : 'پکیج‌های بازه‌های بسته بایگانی شدند.',
+          'success',
+        );
+      } else if (!preview.rows.length && preview.closedPeriods.length) {
+        showActionResult(
+          action,
+          'پکیج فعالی برای بایگانی در بازه‌های بسته پیدا نشد.',
+          'info',
+        );
+      } else {
+        showActionResult(
+          action,
+          result.created || result.updated
+            ? 'نرخ‌ها ثبت شدند. جزئیات پکیج‌ها را در همین بخش ببینید.'
+            : 'همه پکیج‌ها از قبل به‌روز بودند.',
+          'success',
+        );
+      }
       setDone(true);
       onDirtyChange?.(false);
       setMessage(
-        `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} پکیج جدید، ${result.updated} پکیج به‌روزرسانی و ${result.unchanged} پکیج بدون تغییر. از کارت «پکیج‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
+        `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} پکیج جدید، ${result.updated} پکیج به‌روزرسانی، ${result.archived} پکیج بایگانی و ${result.unchanged} پکیج بدون تغییر.${result.created || result.updated || result.unchanged ? ' از کارت «پکیج‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.' : ''}${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
       );
     } catch (e) {
+      if (wrote)
+        showActionResult(
+          action,
+          'بخشی از اطلاعات ثبت شد. قبل از ادامه، نتیجه را بررسی کنید.',
+          'warning',
+        );
+      else showActionFailure(action, e);
       setError(e instanceof Error ? e.message : 'ثبت ناموفق بود.');
     } finally {
       lock(false);
@@ -143,19 +222,21 @@ export function OccupancyBulkPanel({
       <button
         type="button"
         className="rounded border px-3 py-2"
-        onClick={() => {
-          const template = createHotelRateTemplate();
-          const url = URL.createObjectURL(
-            new Blob([template], {
-              type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            }),
-          );
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = 'package.xlsx';
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }}
+        onClick={() =>
+          downloadLocalFile('دریافت قالب نرخ هتل', () => {
+            const template = createHotelRateTemplate();
+            const url = URL.createObjectURL(
+              new Blob([template], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              }),
+            );
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'package.xlsx';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          })
+        }
       >
         دانلود قالب نرخ هتل
       </button>
@@ -235,7 +316,7 @@ export function OccupancyBulkPanel({
             {busy
               ? 'در حال ثبت…'
               : done
-                ? 'ثبت کامل شد'
+                ? 'پردازش فایل تمام شد'
                 : 'ثبت همه هتل‌ها و نرخ‌ها'}
           </button>
         </>

@@ -13,7 +13,7 @@ import {
   resolveHrGroup,
 } from './hr-navigation';
 import { prepareHrCommand } from './hr-commands';
-import { parseSavedHrFilter } from './hr-filters';
+import { parseSavedHrFilter, readSavedHrFilter } from './hr-filters';
 import { buildSearchablePdf, pdfVisualText } from './hr-searchable-pdf';
 import { buildLiveOrganizationNodes } from './hr-organization';
 
@@ -256,5 +256,56 @@ describe('Live HR boundaries and consolidated workflows', () => {
     );
     expect(source).not.toContain('hr-legacy-preview');
     expect(source).not.toContain('sessionStorage');
+  });
+});
+
+describe('explicit HR filter restore', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reports a blocked browser store without leaking the exception', () => {
+    vi.stubGlobal('window', {
+      get localStorage() {
+        throw new Error('restricted HR data');
+      },
+    });
+    const result = readSavedHrFilter('test', []);
+    expect(result.tone).toBe('error');
+    expect(result.message).not.toContain('restricted HR data');
+    expect(result).not.toHaveProperty('filter');
+  });
+  it.each([
+    [null, 'info'],
+    ['{bad', 'warning'],
+    [
+      JSON.stringify({
+        status: '',
+        branchId: 'outside',
+        from: '',
+        to: '',
+        expiry: '',
+      }),
+      'warning',
+    ],
+  ] as const)('leaves the active filter alone on %s', (value, tone) => {
+    vi.stubGlobal('window', { localStorage: { getItem: () => value } });
+    const result = readSavedHrFilter('test', ['allowed']);
+    expect(result.tone).toBe(tone);
+    expect(result).not.toHaveProperty('filter');
+  });
+  it('restores a valid filter from the requested section', () => {
+    const filter = {
+      status: 'active',
+      branchId: 'allowed',
+      from: '',
+      to: '',
+      expiry: '',
+    };
+    const getItem = vi.fn(() => JSON.stringify(filter));
+    vi.stubGlobal('window', { localStorage: { getItem } });
+    expect(readSavedHrFilter('test', ['allowed'])).toMatchObject({
+      tone: 'success',
+      filter,
+    });
+    expect(getItem).toHaveBeenCalledWith('test');
   });
 });

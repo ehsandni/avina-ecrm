@@ -39,3 +39,34 @@ export function parseSavedHrFilter(
     return null;
   }
 }
+
+export function readSavedHrFilter(
+  key: string,
+  allowedBranches: readonly string[],
+) {
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(key);
+  } catch {
+    return {
+      tone: 'error',
+      message: 'خواندن فیلتر در این مرورگر انجام نشد.',
+    } as const;
+  }
+  if (raw === null)
+    return {
+      tone: 'info',
+      message: 'فیلتر ذخیره‌شده‌ای برای این بخش وجود ندارد.',
+    } as const;
+  const filter = parseSavedHrFilter(raw, allowedBranches);
+  if (!filter)
+    return {
+      tone: 'warning',
+      message: 'فیلتر ذخیره‌شده معتبر نیست.',
+    } as const;
+  return {
+    tone: 'success',
+    message: 'فیلتر ذخیره‌شده روی این بخش اعمال شد.',
+    filter,
+  } as const;
+}

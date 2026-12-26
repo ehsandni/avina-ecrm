@@ -1,4 +1,5 @@
 'use client';
+import { withDownloadFeedback } from '@/components/ui/file-feedback';
 
 import { AffairsReportPanel } from './affairs-report-panel';
 import { AffairsSelect } from './affairs-select';
@@ -711,7 +712,12 @@ export function CustomerAffairsNoraWorkspace() {
                                     stage: filter,
                                   })
                                 : api.exportTickets(search, filter, options);
-                            void work.catch((error: unknown) =>
+                            void withDownloadFeedback(
+                              work,
+                              view === 'leads'
+                                ? 'خروجی سرنخ‌ها'
+                                : 'خروجی تیکت‌ها',
+                            ).catch((error: unknown) =>
                               setNotice(
                                 error instanceof Error
                                   ? error.message

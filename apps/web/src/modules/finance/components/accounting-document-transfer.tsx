@@ -1,4 +1,5 @@
 'use client';
+import { downloadRequested } from '@/components/ui/file-feedback';
 import { Fragment, useEffect, useState } from 'react';
 import type {
   AccountingJournalV1,
@@ -493,6 +494,7 @@ export function AccountingDocumentTransfer({
           className="text-primary underline"
           href={exportFile.url}
           download={exportFile.name}
+          onClick={() => downloadRequested('دریافت خروجی انتقال اسناد')}
         >
           دریافت {exportFile.name}
         </a>

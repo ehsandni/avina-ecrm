@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useRef, useState } from 'react';
 import type { FlightLoadContractsV1, TicketOfferV1 } from '@nora/contracts';
 import { ticketCalendarDate } from '@nora/contracts';
@@ -176,14 +177,16 @@ export function FlightLoadContracts({
       link.href = url;
       link.download = `flight-${offer.serviceNumber}-${ticketCalendarDate(offer.departureAt)}.xlsx`;
       link.click();
+      downloadStarted('خروجی قراردادهای پرواز');
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      if (!controller.signal.aborted)
-        setExportError(
-          error instanceof Error
-            ? error.message
-            : 'دریافت گزارش انجام نشد؛ دسترسی و فیلترها را بررسی کنید.',
-        );
+      if (controller.signal.aborted) return;
+      downloadFailed('خروجی قراردادهای پرواز', error);
+      setExportError(
+        error instanceof Error
+          ? error.message
+          : 'دریافت گزارش انجام نشد؛ دسترسی و فیلترها را بررسی کنید.',
+      );
     } finally {
       if (!controller.signal.aborted) setExporting(false);
     }

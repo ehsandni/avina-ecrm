@@ -1,3 +1,4 @@
+import { subscribeToToasts } from '@/components/ui/toast';
 import { isValidElement, type ReactNode } from 'react';
 import type * as React from 'react';
 import { expect, it, vi } from 'vitest';
@@ -57,15 +58,61 @@ it('attaches the image from the first upload response without polling Documents'
     ),
   );
   expect(picker).toBeDefined();
-  picker?.props.onChange({
-    target: {
-      files: [new File(['test'], 'tour.png', { type: 'image/png' })],
-      value: 'tour.png',
+  const listener = vi.fn();
+  const unsubscribe = subscribeToToasts(listener);
+  try {
+    picker?.props.onChange({
+      target: {
+        files: [new File(['test'], 'tour.png', { type: 'image/png' })],
+        value: 'tour.png',
+      },
+    });
+
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith('new-image'));
+    expect(api.tourImageOptions).toHaveBeenCalledWith('branch');
+    expect(api.uploadTourImage).toHaveBeenCalledTimes(1);
+    expect(api.detail).not.toHaveBeenCalled();
+    expect(listener).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ tone: 'success' }),
+    );
+  } finally {
+    unsubscribe();
+  }
+});
+
+it('does not announce success or attach an image that failed scanning', async () => {
+  const onChange = vi.fn();
+  api.tourImageOptions.mockResolvedValue({ data: {} });
+  api.uploadTourImage.mockResolvedValue({
+    data: {
+      id: 'hidden',
+      branchId: 'branch',
+      currentVersion: { scanStatus: 'INFECTED' },
+      capabilities: { viewFile: false },
     },
   });
-
-  await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith('new-image'));
-  expect(api.tourImageOptions).toHaveBeenCalledWith('branch');
-  expect(api.uploadTourImage).toHaveBeenCalledTimes(1);
-  expect(api.detail).not.toHaveBeenCalled();
+  const picker = findPicker(
+    canonicalTestTree(
+      TourImageUpload({ branchId: 'branch', documentId: '', onChange }),
+    ),
+  );
+  const listener = vi.fn();
+  const unsubscribe = subscribeToToasts(listener);
+  try {
+    picker?.props.onChange({
+      target: {
+        files: [new File(['test'], 'tour.png', { type: 'image/png' })],
+        value: 'tour.png',
+      },
+    });
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ tone: 'error' }),
+      ),
+    );
+    expect(onChange).not.toHaveBeenCalled();
+    expect(JSON.stringify(listener.mock.calls)).not.toContain('hidden');
+  } finally {
+    unsubscribe();
+  }
 });

@@ -20,7 +20,6 @@ import {
   Gauge,
   Megaphone,
   MessageSquareText,
-  MousePointerClick,
   Plus,
   Power,
   Route,
@@ -35,6 +34,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { showToast, type ToastTone } from '@/components/ui/toast';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
   FormField,
@@ -445,7 +445,7 @@ function CampaignList({
   segments: readonly SegmentOption[];
   revision: number;
   onOpen: (mode: CampaignFormMode, campaign?: CampaignPreview) => void;
-  onNotice: (message: string) => void;
+  onNotice: (message: string, tone?: ToastTone) => void;
   onDetails: (campaign: CampaignPreview) => void;
 }) {
   const [query, setQuery] = useState<MarketingCampaignQuery>(() =>
@@ -556,6 +556,7 @@ function CampaignList({
                   reason instanceof Error
                     ? reason.message
                     : 'دریافت کمپین‌ها انجام نشد.',
+                  'error',
                 );
               } finally {
                 setExporting(false);
@@ -855,7 +856,7 @@ function CampaignsPanel({
   segments: readonly SegmentOption[];
   revision: number;
   onOpen: (mode: CampaignFormMode, campaign?: CampaignPreview) => void;
-  onNotice: (message: string) => void;
+  onNotice: (message: string, tone?: ToastTone) => void;
   onDetails: (campaign: CampaignPreview) => void;
 }) {
   const [tab, setTab] = useState('list');
@@ -967,7 +968,25 @@ export function MarketingWorkspace({
   const [section, setSection] = useState<MarketingSectionKey | null>(() =>
     resolveMarketingSection(initialSection),
   );
-  const [notice, setNotice] = useState('');
+  const [noticeError, setNoticeError] = useState('');
+  const selectedSection = marketingSections.find(
+    (item) => item.key === section,
+  );
+  const setNotice = useCallback(
+    (message: string, tone: ToastTone = 'success') => {
+      setNoticeError(tone === 'error' ? message : '');
+      showToast({
+        key: 'marketing',
+        title: selectedSection?.title ?? 'مرکز مارکتینگ',
+        tone,
+        description:
+          tone === 'error'
+            ? 'عملیات انجام نشد. جزئیات را در همین بخش بررسی کنید.'
+            : message,
+      });
+    },
+    [selectedSection],
+  );
   const [detailItem, setDetailItem] = useState<MarketingPreviewItem | null>(
     null,
   );
@@ -989,7 +1008,7 @@ export function MarketingWorkspace({
       })
       .catch((reason: unknown) => {
         if (current)
-          setNotice(
+          setNoticeError(
             reason instanceof Error
               ? reason.message
               : 'دریافت کمپین‌ها انجام نشد.',
@@ -1004,7 +1023,7 @@ export function MarketingWorkspace({
       'section',
     );
     setSection(resolveMarketingSection(requestedSection));
-    setNotice('');
+    setNoticeError('');
   }, []);
   useEffect(() => {
     window.addEventListener('popstate', syncSectionFromHistory);
@@ -1026,7 +1045,7 @@ export function MarketingWorkspace({
         }),
       );
       setSection(nextSection);
-      setNotice('');
+      setNoticeError('');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [router],
@@ -1035,9 +1054,6 @@ export function MarketingWorkspace({
     setCampaignDialog(
       campaign ? { open: true, mode, campaign } : { open: true, mode },
     );
-  const selectedSection = marketingSections.find(
-    (item) => item.key === section,
-  );
   const genericSection =
     section && !['process', 'dashboard', 'campaigns'].includes(section)
       ? (section as GenericSectionKey)
@@ -1056,6 +1072,13 @@ export function MarketingWorkspace({
         }
         title={selectedSection?.title ?? 'مرکز مارکتینگ'}
       />
+      <p
+        aria-live="polite"
+        aria-atomic="true"
+        className="text-sm text-destructive empty:sr-only"
+      >
+        {noticeError}
+      </p>
       {section === null ? (
         <MarketingHub
           onSelect={(value) => {
@@ -1090,20 +1113,6 @@ export function MarketingWorkspace({
           ) : null}
         </section>
       )}
-      {notice ? (
-        <div
-          aria-live="polite"
-          data-erp-toast
-          className="fixed bottom-6 left-6 z-[80] flex max-w-md items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground shadow-lg"
-          role="status"
-        >
-          <MousePointerClick
-            aria-hidden="true"
-            className="size-4 shrink-0 text-primary"
-          />
-          <span>{notice}</span>
-        </div>
-      ) : null}
       <Dialog
         open={Boolean(declarationsCampaign)}
         onOpenChange={(open) => {
@@ -1170,6 +1179,7 @@ export function MarketingWorkspace({
                     error instanceof Error
                       ? error.message
                       : 'انتشار پیش‌نویس انجام نشد.',
+                    'error',
                   );
                 }
               }}

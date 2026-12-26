@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionResult } from '@/components/ui/toast';
 import type {
   DocumentAccessPurposeCode,
   DocumentDetailV1,
@@ -114,6 +115,10 @@ export function DocumentStepUpForm({
     setMessage('');
     try {
       await iamMfaApi.confirm({ code });
+      showActionResult(
+        'فعال‌سازی ورود دومرحله‌ای',
+        'تأیید دومرحله‌ای فعال شد. راهنمای ادامه را در فرم ببینید.',
+      );
       setSetup(null);
       setCode('');
       setPhase('verify');
@@ -121,6 +126,11 @@ export function DocumentStepUpForm({
         'Authenticator فعال شد. پس از تغییر کد برنامه، کد جدید را برای نمایش سند وارد کنید.',
       );
     } catch (error) {
+      showActionResult(
+        'فعال‌سازی ورود دومرحله‌ای',
+        'فعال‌سازی تأیید نشد. راهنمای فرم را بررسی کنید.',
+        'error',
+      );
       setMessage(
         error instanceof Error ? error.message : 'تأیید فعال‌سازی ناموفق بود.',
       );

@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure } from '@/components/ui/toast';
 
 import {
   Check,
@@ -694,6 +695,10 @@ export function CampaignForm({
                   await onSave(draft);
                   setSubmitted(true);
                 } catch (error) {
+                  showActionFailure(
+                    mode === 'create' ? 'انتشار کمپین' : 'ویرایش کمپین',
+                    error,
+                  );
                   setSaveError(
                     error instanceof Error
                       ? error.message

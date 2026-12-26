@@ -1,4 +1,5 @@
 'use client';
+import { downloadRequested } from '@/components/ui/file-feedback';
 import { useEffect, useState } from 'react';
 import { getPublicApiBaseUrl } from '@/lib/environment';
 import type {
@@ -408,6 +409,7 @@ export function FloatingTourPricingWorkspace() {
                   : '/templates/floating-tour-price.xlsx'
               }
               download
+              onClick={() => downloadRequested('دریافت قالب قیمت تور')}
             >
               دانلود قالب قیمت تور
             </a>

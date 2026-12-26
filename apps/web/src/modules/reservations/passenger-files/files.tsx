@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useRef, useState } from 'react';
 import Link from '@/i18n/link';
 import type {
@@ -218,10 +219,12 @@ export function ReservationFiles({ id }: { id: string }) {
       a.href = url;
       a.download = item.currentVersion.safeDownloadName;
       a.click();
+      downloadStarted('دریافت مدرک مسافر');
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (e) {
-      if (mounted.current)
-        setError(e instanceof Error ? e.message : 'دریافت فایل انجام نشد.');
+      if (!mounted.current) return;
+      downloadFailed('دریافت مدرک مسافر', e);
+      setError(e instanceof Error ? e.message : 'دریافت فایل انجام نشد.');
     } finally {
       if (mounted.current) setBusy(false);
     }

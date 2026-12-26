@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionResult } from '@/components/ui/toast';
 import { useEffect, useState } from 'react';
 import type {
   IntegrationSystemConfigV1,
@@ -115,8 +116,17 @@ export function SiteApiConnection({
         throw new Error('اطلاعات اتصال این سایت هنوز ثبت نشده است.');
       setVerified(true);
       setNotice('پاسخ API سایت و امضای اتصال تأیید شد.');
+      showActionResult(
+        'آزمون اتصال سایت',
+        'پاسخ API سایت و امضای اتصال تأیید شد.',
+      );
       onSaved();
     } catch (cause) {
+      showActionResult(
+        'آزمون اتصال سایت',
+        'اتصال تأیید نشد. جزئیات را در فرم بررسی کنید.',
+        'error',
+      );
       setError(
         cause instanceof Error ? cause.message : 'آزمون اتصال موفق نبود.',
       );

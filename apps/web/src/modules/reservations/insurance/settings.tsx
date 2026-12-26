@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useEffect, useState } from 'react';
 import {
   insuranceCountryFields,
@@ -185,10 +186,17 @@ function InsuranceSettingsForm({ branchId }: { branchId: string }) {
       }>('provider/test-issuance?' + new URLSearchParams({ branchId }), {
         method: 'POST',
       });
+      if (!result.sandboxOnly || !result.confirmed)
+        throw new Error('صدور آزمایشی تأیید نشد.');
+      showActionResult(
+        'آزمون صدور بیمه',
+        'صدور و تأیید در محیط آزمایشی موفق بود.',
+      );
       setMessage(
         'ساخت و تأیید آزمایشی موفق بود؛ شناسهٔ آزمایشی: ' + result.policyId,
       );
     } catch (e) {
+      showActionFailure('آزمون صدور بیمه', e);
       setError(e instanceof Error ? e.message : 'اطلاعات بیمه دریافت نشد.');
     } finally {
       setProviderBusy(false);

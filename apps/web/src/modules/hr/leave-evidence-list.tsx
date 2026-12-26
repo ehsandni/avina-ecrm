@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useState } from 'react';
 import { FileText } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -52,8 +53,10 @@ export function LeaveEvidenceList({
                   ? decodeURIComponent(file)
                   : `leave-evidence-${index + 1}`;
                 link.click();
+                downloadStarted('دریافت مدرک مرخصی');
                 setTimeout(() => URL.revokeObjectURL(url), 60000);
               } catch (cause) {
+                downloadFailed('دریافت مدرک مرخصی', cause);
                 setError(
                   cause instanceof Error
                     ? cause.message

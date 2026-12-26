@@ -1,4 +1,6 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Alert, Card } from '@/components/ui/surfaces';
@@ -264,13 +266,19 @@ export function GhestirooWorkspace({
   const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
   const [applyCommand, setApplyCommand] = useState('');
   const [saveCommand, setSaveCommand] = useState(crypto.randomUUID());
-  async function perform(job: () => Promise<void>) {
+  async function perform(
+    job: () => Promise<void>,
+    action?: 'download' | 'save' | 'apply',
+  ) {
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await job();
     } catch (e) {
+      if (action === 'download') downloadFailed('دریافت کاربرگ قسطی‌رو', e);
+      if (action === 'save') showActionFailure('ثبت اطلاعات قسطی‌رو', e);
+      if (action === 'apply') showActionFailure('ورود کاربرگ قسطی‌رو', e);
       setError(e instanceof Error ? e.message : 'عملیات انجام نشد.');
     } finally {
       setBusy(false);
@@ -339,6 +347,23 @@ export function GhestirooWorkspace({
       clearTimeout(t);
     };
   }, [branchId, kind]);
+  // A refresh failure after a confirmed external write must not invite a second write.
+  async function refreshSaved(title: string, notice: string, id?: string) {
+    setNotice(notice);
+    try {
+      await load('', id);
+      showActionResult(title, notice);
+    } catch (reason) {
+      showActionResult(
+        title,
+        'ثبت انجام شد. فهرست را دوباره بارگیری کنید.',
+        'warning',
+      );
+      setError(
+        reason instanceof Error ? reason.message : 'دریافت فهرست انجام نشد.',
+      );
+    }
+  }
   async function download(action: string, advanced = false) {
     await perform(async () => {
       const data = await ghestirooApi.workspace(branchId, {
@@ -358,8 +383,9 @@ export function GhestirooWorkspace({
       a.href = url;
       a.download = String(data.filename);
       a.click();
-      URL.revokeObjectURL(url);
-    });
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadStarted('دریافت کاربرگ قسطی‌رو');
+    }, 'download');
   }
   return (
     <Container className={embedded ? 'grid gap-4' : 'grid gap-4 p-5'}>
@@ -448,9 +474,12 @@ export function GhestirooWorkspace({
                     value: schema.value,
                     command: saveCommand,
                   });
-                  await load('', String(result.id));
-                  setNotice('اطلاعات در سایت قسطی‌رو ثبت شد.');
-                });
+                  await refreshSaved(
+                    'ثبت اطلاعات قسطی‌رو',
+                    'اطلاعات در سایت قسطی‌رو ثبت شد.',
+                    String(result.id),
+                  );
+                }, 'save');
               }}
             >
               <Fields
@@ -631,16 +660,29 @@ export function GhestirooWorkspace({
                 }
                 onClick={() =>
                   void perform(async () => {
-                    await ghestirooApi.workspace(branchId, {
+                    const result = await ghestirooApi.workspace(branchId, {
                       action: 'apply',
                       kind,
                       previewId: preview.previewId,
                       command: applyCommand,
                     });
+                    if (result.applied === false) {
+                      showActionResult(
+                        'ورود کاربرگ قسطی‌رو',
+                        'ثبت فایل تأیید نشد. نتیجه بررسی ردیف‌ها را ببینید.',
+                        'warning',
+                      );
+                      setError(
+                        'ثبت فایل تأیید نشد. نتیجه بررسی ردیف‌ها را ببینید.',
+                      );
+                      return;
+                    }
                     setPreview({ ...preview, applied: true });
-                    setNotice('اطلاعات فایل در سایت ثبت شد.');
-                    await load();
-                  })
+                    await refreshSaved(
+                      'ورود کاربرگ قسطی‌رو',
+                      'اطلاعات فایل در سایت ثبت شد.',
+                    );
+                  }, 'apply')
                 }
               >
                 تأیید و ثبت نهایی فایل

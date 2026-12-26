@@ -1,5 +1,6 @@
 import type { WorkbenchMissionV1 } from '@nora/contracts';
 import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
+import { formFeedback } from '@/lib/form-feedback';
 import { localizedFetch } from '@/i18n/localized-fetch';
 import type {
   CustomerAffairsDashboard,
@@ -166,10 +167,10 @@ export const customerAffairsApi = {
     request<{ data: WorkbenchRequestOptionsV1 }>('/workbench/request-options', {
       headers: { 'x-branch-id': branchId },
     }),
-  removeWorkbenchRequest: (id: string) =>
+  removeWorkbenchRequest: (id: string, feedback?: 'defer') =>
     request<{ data: { id: string } }>(
       `/workbench/requests/${encodeURIComponent(id)}`,
-      { method: 'DELETE' },
+      { method: 'DELETE', ...(feedback === 'defer' && formFeedback) },
     ),
   workbenchRequests: (signal?: AbortSignal) =>
     request<{ data: WorkbenchRequestItemV1[] }>(
@@ -200,8 +201,10 @@ export const customerAffairsApi = {
     version: number,
     status: string,
     overrideSubstitute = false,
+    feedback?: 'defer',
   ) =>
     request(`/workbench/hr-requests/${encodeURIComponent(id)}`, {
+      ...(feedback === 'defer' && formFeedback),
       method: 'PATCH',
       body: JSON.stringify({ version, status, overrideSubstitute }),
     }),

@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import chat from './messenger.module.css';
 import { VerbatimText } from '@/i18n/verbatim-text';
@@ -855,9 +856,11 @@ export function MessageComposer({
       anchor.download = fileName;
       document.body.append(anchor);
       anchor.click();
+      downloadStarted('دریافت پیوست پیام');
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (reason) {
+      downloadFailed('دریافت پیوست پیام', reason);
       setError(
         reason instanceof Error
           ? reason.message

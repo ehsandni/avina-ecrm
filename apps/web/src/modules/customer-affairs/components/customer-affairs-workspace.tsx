@@ -1,6 +1,7 @@
 'use client';
 
 import { AffairsSelect } from './affairs-select';
+import { copyLink } from '@/components/ui/file-feedback';
 import type { CustomerSummary } from '@nora/contracts';
 import type {
   CustomerAffairsDashboard,
@@ -1103,7 +1104,7 @@ export function DetailPanel({
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <Input aria-label="پیوند رضایت‌سنجی" readOnly value={surveyUrl} />
               <Button
-                onClick={() => void navigator.clipboard.writeText(surveyUrl)}
+                onClick={() => void copyLink(surveyUrl)}
                 type="button"
                 variant="outline"
               >

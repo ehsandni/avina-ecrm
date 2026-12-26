@@ -1,3 +1,4 @@
+import { formFeedback } from '@/lib/form-feedback';
 import type { MasterDataRecord, MasterDataResource } from '@nora/contracts';
 import { masterDataApi } from '@/modules/master-data/api/client';
 import { rateRequest } from './controls';
@@ -55,6 +56,7 @@ export async function registerOccupancyBatch(input: {
   permissions: readonly string[];
   onProgress: (message: string) => void;
   onSaved: () => void;
+  onWrite?: () => void;
 }) {
   const { onProgress } = input;
   const closed = input.closedPeriods ?? [];
@@ -135,11 +137,16 @@ export async function registerOccupancyBatch(input: {
       roomMap.set(
         name,
         (
-          await masterDataApi.create('room-types', {
-            values: { name, referenceCapacity: capacity },
-          })
+          await masterDataApi.create(
+            'room-types',
+            {
+              values: { name, referenceCapacity: capacity },
+            },
+            'defer',
+          )
         ).data,
       );
+      input.onWrite?.();
     }
   }
   for (const name of plan.hotelNames) {
@@ -154,15 +161,20 @@ export async function registerOccupancyBatch(input: {
     if (!hotel) {
       onProgress(`ایجاد هتل در شهر انتخاب‌شده: ${name}`);
       hotel = (
-        await masterDataApi.create('hotels', {
-          values: {
-            name,
-            cityId: input.cityId,
-            isSaleableReference: 'true',
-            roomTypeIds: [...needed],
+        await masterDataApi.create(
+          'hotels',
+          {
+            values: {
+              name,
+              cityId: input.cityId,
+              isSaleableReference: 'true',
+              roomTypeIds: [...needed],
+            },
           },
-        })
+          'defer',
+        )
       ).data;
+      input.onWrite?.();
     } else {
       const detail = (await masterDataApi.detail('hotels', hotel.id)).data;
       if (
@@ -180,11 +192,17 @@ export async function registerOccupancyBatch(input: {
         .filter(Boolean);
       if ([...needed].some((id) => !attached.includes(id))) {
         hotel = (
-          await masterDataApi.update('hotels', detail.id, {
-            version: detail.version,
-            values: { roomTypeIds: [...new Set([...attached, ...needed])] },
-          })
+          await masterDataApi.update(
+            'hotels',
+            detail.id,
+            {
+              version: detail.version,
+              values: { roomTypeIds: [...new Set([...attached, ...needed])] },
+            },
+            'defer',
+          )
         ).data;
+        input.onWrite?.();
       }
     }
     hotelMap.set(name, hotel);
@@ -256,6 +274,7 @@ export async function registerOccupancyBatch(input: {
   let saved = 0;
   let created = 0,
     updated = 0,
+    archived = 0,
     unchanged = 0;
   try {
     for (const command of commands) {
@@ -270,6 +289,7 @@ export async function registerOccupancyBatch(input: {
       await rateRequest(
         command.id ? `/packs/${encodeURIComponent(command.id)}` : '/packs',
         {
+          ...formFeedback,
           method: command.id ? 'PATCH' : 'POST',
           body: JSON.stringify(command.body),
           headers: {
@@ -282,21 +302,24 @@ export async function registerOccupancyBatch(input: {
           },
         },
       );
+      input.onWrite?.();
       saved++;
       if (command.id) updated++;
       else created++;
     }
     for (const target of archives) {
       await rateRequest(`/packs/${encodeURIComponent(target.id)}/archive`, {
+        ...formFeedback,
         method: 'POST',
         body: JSON.stringify({ expectedVersion: target.version }),
       });
+      input.onWrite?.();
       saved++;
-      updated++;
+      archived++;
     }
   } catch (error) {
     throw Error(
-      `${saved} از ${total} پکیج بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
+      `${saved} از ${total} پکیج بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${archived} بایگانی، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
     );
   } finally {
     if (saved) input.onSaved();
@@ -307,6 +330,7 @@ export async function registerOccupancyBatch(input: {
     hotels: plan.hotelNames.size,
     created,
     updated,
+    archived,
     unchanged,
   };
 }

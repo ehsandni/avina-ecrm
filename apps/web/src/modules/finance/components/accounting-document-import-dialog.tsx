@@ -1,4 +1,5 @@
 'use client';
+import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet, Download, Upload } from 'lucide-react';
@@ -152,7 +153,9 @@ export function AccountingDocumentImportDialog({
             <DocumentIconAction
               label="دریافت اکسل نمونه"
               shortcut="Alt+T"
-              onClick={sample}
+              onClick={() =>
+                downloadLocalFile('دریافت نمونه سند حسابداری', sample)
+              }
             >
               <Download className="size-4" />
             </DocumentIconAction>

@@ -1,4 +1,5 @@
 'use client';
+import { withDownloadFeedback } from '@/components/ui/file-feedback';
 import { browserDisplayLanguage } from '@/i18n/language';
 import { translateUiText } from '@/i18n/translate';
 
@@ -248,9 +249,11 @@ export async function createContractPdf(
   return buildSearchablePdf(pages);
 }
 
-export async function downloadContractPdf(
-  record: HrContractRecord,
-): Promise<void> {
+export function downloadContractPdf(record: HrContractRecord) {
+  return withDownloadFeedback(savePdf(record), 'دریافت قرارداد پرسنلی');
+}
+
+async function savePdf(record: HrContractRecord): Promise<void> {
   const pdf = await createContractPdf(record);
   const blob = new Blob([new Uint8Array(pdf)], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);

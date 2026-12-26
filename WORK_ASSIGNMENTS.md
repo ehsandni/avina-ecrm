@@ -1,3 +1,31 @@
+## ERP-ACTION-TOASTS-WORKBENCH-1226 / PC-C — DONE
+
+Integrated #2310 into PR #2299. Commit `5f3802fd3` covers approval at the current step, rejection, return for revision and deletion. Commit `6168138f9` prevents requests with short or blank text after trimming. Verified the HR inbox keeps its own feedback. Released the Workbench UI, Web client options, tests, English labels, workflow inventory and verification notes. No new API, schema, migration, dependency or deployment work.
+
+## ERP-ACTION-TOASTS-ENTRY-1226 / PC-C — DONE
+
+Integrated #2309 into the PR #2299 branch. Kept check-in locks and date range validation. Past-only and invalid hotel rate files now explain the block, and users see one warning for skipped dates after a mixed import. Added seven Web tests in `625b48b06` and rechecked the active and archived views. Released the package browser, hotel importer, Web labels, tests, workflow inventory and verification notes. No new API, schema, migration, dependency or deployment work.
+
+## ERP-ACTION-TOASTS-TITLES-1226 / PC-C — DONE
+
+Completed the PR #2299 follow-up on `codex/pc-c-erp-action-toasts-1224` through develop at `a4dfb0100`. Refined 133 route titles and named all 64 supported accounting commands. Combined #2305–#2308 with the existing form feedback. The hotel spreadsheet now produces a single batch outcome for closed periods. Archive filters use the ERP calendar with the same lower bound and reset behavior. Released the action labels, English catalogue, hotel import and archive controls, tests, generated inventory and verification notes. No migration, access or API change.
+
+## ERP-ACTION-TOASTS-FILTERS-1226 / PC-C — DONE
+
+Completed PR #2299 cases 44 and 45 on `codex/pc-c-erp-action-toasts-1224`. Reproduced a blocked browser storage read. HR and accounting now report applied, absent, unreadable and invalid saved filters on explicit restore. Rechecked failed writes, retry and removal. Added 13 tests and released the saved-filter controls, tests, English translations and verification notes. No change to the Workbench preview, server, access, contracts, dependencies or migrations.
+
+## ERP-ACTION-TOASTS-SYNC-1224 / PC-C — DONE
+
+Integrated Workbench #2300 and the latest purchase and attendance updates through develop at `f41cdf771` into the notification branch only. Preserved all translations and concurrent work. The updated Web build, tests and checks passed. Released the catalogue, workflow inventory and verification notes. No change to protected branches or deployed systems.
+
+## ERP-ACTION-TOASTS-AUDIT-1224 / PC-C — DONE
+
+Completed the 45 Web cases on `codex/pc-c-erp-action-toasts-1224` for PR #2299. The follow-up also covers related ticket and insurance files, purchase assignment, exports and browser links. The existing recording action uses transient results and keeps the [approved control](docs/tasks/CALL-CENTER-UI-PRESERVATION.md). Released client handlers, shared feedback and observer, English entries, tests, status and workflow inventory. No migration, API, access, dependency or server change. [Scope and verification](docs/tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-45-operations).
+
+## ERP-ACTION-TOASTS-1224 / PC-C — DONE
+
+Branch `codex/pc-c-erp-action-toasts-1224` from `c0b8091b8`. Shared action feedback now covers the authenticated Web shell, form completion and file outcomes. The dedicated Sales search popover has been folded into the shared viewport. The inbox and call center controls are unchanged. Released the Web UI, English catalogue, status and generated inventory reservations. No migration, dependency or shared API contract change. [Implementation and checks](docs/tasks/ERP-ACTION-TOASTS-1224.md).
+
 ## ENTRY-RATE-LOCK / PC-A
 
 Reservation hotel rate archive and write guards in API and Web. No migration.

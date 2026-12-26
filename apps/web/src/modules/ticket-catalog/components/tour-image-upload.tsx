@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Button, Input } from '@/components/ui';
@@ -82,8 +83,13 @@ export function TourImageUpload({
       )
         throw new Error('این تصویر قابل استفاده برای تور نیست.');
       changed.current(data.id);
+      showActionResult(
+        'بارگذاری تصویر تور',
+        'تصویر آماده است. برای اعمال تغییرات، تور را ذخیره کنید.',
+      );
     } catch (reason) {
       if (active.current) {
+        showActionFailure('بارگذاری تصویر تور', reason);
         setError(
           reason instanceof Error
             ? reason.message

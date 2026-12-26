@@ -1,5 +1,7 @@
 'use client';
 import { WebsiteContractPayments } from './website-contract-payments';
+import { showActionFailure, showToast } from '@/components/ui/toast';
+import { downloadFailed, downloadStarted } from '@/components/ui/file-feedback';
 import { FloatingContractPurchaseDialog } from './floating-contract-purchase-dialog';
 import {
   Dialog,
@@ -459,7 +461,9 @@ export function SalesWorkspace({
       link.remove();
       globalThis.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setExportNotice('فایل Excel نتایج فیلترشده برای دانلود آماده شد.');
+      downloadStarted('خروجی اکسل قراردادها');
     } catch (cause) {
+      downloadFailed('خروجی اکسل قراردادها', cause);
       setExportError(
         cause instanceof Error
           ? cause.message
@@ -941,10 +945,21 @@ export function SalesWorkspace({
                   const { id, version } = draftAction.contract;
                   if (draftAction.cancel)
                     await salesApi.cancel(id, version, 'لغو پیش‌نویس');
-                  else await salesApi.confirm(id, version);
+                  else {
+                    await salesApi.confirm(id, version);
+                    showToast({
+                      key: 'تأیید قرارداد',
+                      tone: 'success',
+                      title: 'قرارداد تأیید شد',
+                      description:
+                        'وضعیت جدید در فهرست قراردادها قابل مشاهده است.',
+                    });
+                  }
                   setDraftAction(null);
                   await load();
                 } catch (reason) {
+                  if (!draftAction.cancel)
+                    showActionFailure('تأیید قرارداد', reason);
                   setDraftError(
                     reason instanceof Error
                       ? reason.message

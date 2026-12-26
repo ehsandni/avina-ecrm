@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { documentsApi } from '@/modules/documents/api/client';
@@ -24,10 +25,15 @@ export function FinanceBoundProof({
         'مدرک ذخیره شد؛ پس از پایان اسکن، تازه‌سازی مدرک را بزنید.',
       );
     onSelect({ documentId: id, documentVersionId: saved.currentVersion.id });
+    showActionResult(
+      'پیوست مدرک مالی',
+      'مدرک بررسی و برای این عملیات انتخاب شد.',
+    );
   }
   async function upload(file: File) {
     setBusy(true);
     setError('');
+    let uploaded = false;
     try {
       const options = (await documentsApi.options()).data;
       const type = options.documentTypes.find(
@@ -58,9 +64,17 @@ export function FinanceBoundProof({
       form.set('confidentiality', type.defaultConfidentiality);
       form.set('versionNote', 'ثبت مدرک عملیات مالی');
       const saved = (await documentsApi.upload(form)).data;
+      uploaded = true;
       setDocumentId(saved.id);
       await current(saved.id);
     } catch (e) {
+      if (uploaded)
+        showActionResult(
+          'پیوست مدرک مالی',
+          'مدرک ذخیره شد. وضعیت بررسی فایل را تازه کنید.',
+          'warning',
+        );
+      else showActionFailure('پیوست مدرک مالی', e);
       setError(e instanceof Error ? e.message : 'بارگذاری ناموفق بود.');
     } finally {
       setBusy(false);
@@ -90,7 +104,14 @@ export function FinanceBoundProof({
             setBusy(true);
             setError('');
             void current(documentId)
-              .catch((e) => setError(e.message))
+              .catch((e) => {
+                setError(e.message);
+                showActionResult(
+                  'پیوست مدرک مالی',
+                  'وضعیت بررسی مدرک هنوز تأیید نشده است.',
+                  'warning',
+                );
+              })
               .finally(() => setBusy(false));
           }}
         >

@@ -1,4 +1,6 @@
 'use client';
+import { downloadRequested } from '@/components/ui/file-feedback';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useState } from 'react';
 import { getPublicApiBaseUrl } from '@/lib/environment';
 import { masterDataApi } from '../api/client';
@@ -48,6 +50,15 @@ export function HotelImageStrip({
                 : url
             }
             download={`photo-${index + 1}.webp`}
+            onClick={() =>
+              downloadRequested(
+                subject === 'هتل'
+                  ? 'دریافت تصویر هتل'
+                  : subject === 'ویزا'
+                    ? 'دریافت تصویر ویزا'
+                    : 'دریافت تصویر مقصد',
+              )
+            }
             target="_blank"
             rel="noreferrer"
             className="shrink-0"
@@ -92,22 +103,34 @@ export function HotelImageUpload({
   const galleryUrls = hotelImageUrls(gallery);
   async function upload(files: File[], kind: 'main' | 'gallery') {
     if (!files.length) return;
+    const action =
+      subject === 'هتل'
+        ? 'بارگذاری تصاویر هتل'
+        : subject === 'ویزا'
+          ? 'بارگذاری تصاویر ویزا'
+          : 'بارگذاری تصاویر مقصد';
     setError('');
     if (
       (kind === 'main' && files.length > 1) ||
       (kind === 'gallery' && galleryUrls.length + files.length > 6)
     ) {
+      showActionResult(action, 'گالری حداکثر ۶ عکس می‌پذیرد.', 'warning');
       setError('گالری حداکثر ۶ عکس می‌پذیرد.');
       return;
     }
     if (files.some((file) => file.size > 10 * 1024 * 1024)) {
+      showActionResult(
+        action,
+        'حجم هر عکس باید حداکثر ۱۰ مگابایت باشد.',
+        'warning',
+      );
       setError('حجم هر عکس باید حداکثر ۱۰ مگابایت باشد.');
       return;
     }
     setBusy(true);
     onBusy(true);
+    const urls: string[] = [];
     try {
-      const urls: string[] = [];
       // Two maximum-size files fit inside the upload proxy's request limit.
       for (let offset = 0; offset < files.length; offset += 2) {
         urls.push(
@@ -116,11 +139,24 @@ export function HotelImageUpload({
           )),
         );
       }
+      if (urls.length !== files.length)
+        throw new Error('همه تصاویر دریافت نشدند.');
       onChange(
         kind === 'main' ? 'sourceMainImage' : 'sourceGalleryImages',
         kind === 'main' ? urls[0]! : [...galleryUrls, ...urls].join('|'),
       );
+      showActionResult(
+        action,
+        'بارگذاری کامل شد. برای ثبت تصاویر، فرم را ذخیره کنید.',
+      );
     } catch (cause) {
+      if (urls.length)
+        showActionResult(
+          action,
+          'بارگذاری کامل نشد. تصاویر جدید به فرم اضافه نشدند.',
+          'warning',
+        );
+      else showActionFailure(action, cause);
       setError(
         cause instanceof Error ? cause.message : 'بارگذاری عکس انجام نشد.',
       );

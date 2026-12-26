@@ -60,6 +60,9 @@ import {
 import { newMessagePopup } from './message-popup';
 import { createNotificationFeedGuard } from './notification-feed-guard';
 import { subscribeVisibleNotificationPoll } from './visible-notification-poll';
+import { ToastViewport } from '@/components/ui/toast-viewport';
+import { showToast } from '@/components/ui/toast';
+import { actionFeedback } from './action-feedback';
 
 const SERVER_POLL_INTERVAL_MS = 10_000;
 
@@ -413,6 +416,7 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
   useEffect(() => {
     if (!apiBaseUrl) return;
     const originalFetch = window.fetch.bind(window);
+    let active = true;
     const trackedFetch = createTrackedFetch(
       originalFetch,
       apiBaseUrl,
@@ -425,9 +429,15 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
       },
       newNotificationId,
       () => new Date(),
+      (result) => {
+        if (!active) return;
+        const message = actionFeedback(result);
+        if (message) showToast(message);
+      },
     );
     window.fetch = trackedFetch;
     return () => {
+      active = false;
       if (window.fetch === trackedFetch) window.fetch = originalFetch;
     };
   }, [apiBaseUrl, readStoredNotifications, writeStoredNotifications]);
@@ -541,6 +551,7 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
 
   return (
     <>
+      <ToastViewport />
       {messagePopup &&
         createPortal(
           <aside

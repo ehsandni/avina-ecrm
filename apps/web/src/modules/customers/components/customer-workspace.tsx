@@ -1,4 +1,10 @@
 'use client';
+import {
+  downloadStarted,
+  downloadFailed,
+  downloadLocalFile,
+} from '@/components/ui/file-feedback';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { uiConfirm } from '@/i18n/dialogs';
 
 import { CustomerBasicFields } from './customer-basic-fields';
@@ -857,47 +863,63 @@ export function CustomerDrawer({
       setMessage(null);
       let createdCustomer: CustomerDetail | null = null;
       let createAttempted = false;
+      let pending =
+        'پرونده ایجاد شد. اطلاعات تماس را در همان پرونده بررسی کنید.';
       try {
         createAttempted = true;
         createdCustomer = (
-          await customersApi.create(submittedDraft, createBranchId)
+          await customersApi.create(submittedDraft, createBranchId, 'defer')
         ).data;
         if (primaryPhone.trim()) {
           createdCustomer = (
-            await customersApi.addContact(createdCustomer.id, {
-              type: 'phone',
-              value: primaryPhone.trim(),
-              label: 'اصلی',
-              isPrimary: true,
-              version: createdCustomer.version,
-            })
+            await customersApi.addContact(
+              createdCustomer.id,
+              {
+                type: 'phone',
+                value: primaryPhone.trim(),
+                label: 'اصلی',
+                isPrimary: true,
+                version: createdCustomer.version,
+              },
+              'defer',
+            )
           ).data;
         }
         if (!customerOnlyEntry && primaryEmail.trim()) {
           createdCustomer = (
-            await customersApi.addContact(createdCustomer.id, {
-              type: 'email',
-              value: primaryEmail.trim().toLowerCase(),
-              label: 'اصلی',
-              isPrimary: !primaryPhone.trim(),
-              version: createdCustomer.version,
-            })
+            await customersApi.addContact(
+              createdCustomer.id,
+              {
+                type: 'email',
+                value: primaryEmail.trim().toLowerCase(),
+                label: 'اصلی',
+                isPrimary: !primaryPhone.trim(),
+                version: createdCustomer.version,
+              },
+              'defer',
+            )
           ).data;
         }
 
         if (customerOnlyEntry) {
+          pending = 'پرونده ایجاد شد. نشانی را در همان پرونده بررسی کنید.';
           createdCustomer = (
-            await customersApi.addAddress(createdCustomer.id, {
-              type: 'home',
-              label: address.trim(),
-              cityId: null,
-              isPrimary: true,
-              version: createdCustomer.version,
-            })
+            await customersApi.addAddress(
+              createdCustomer.id,
+              {
+                type: 'home',
+                label: address.trim(),
+                cityId: null,
+                isPrimary: true,
+                version: createdCustomer.version,
+              },
+              'defer',
+            )
           ).data;
         }
 
         if (primaryPassenger?.documents.length) {
+          pending = 'پرونده ایجاد شد. ثبت همه مدارک مسافر تأیید نشد.';
           await uploadPassengerDocuments(
             createdCustomer,
             primaryPassenger.documents,
@@ -906,6 +928,7 @@ export function CustomerDrawer({
 
         for (const companion of submittedCompanions) {
           if (companion.source === 'primaryCustomer') continue;
+          pending = 'پرونده ایجاد شد. ثبت همه همراهان تأیید نشد.';
           let createdCompanion = (
             await customersApi.create(
               {
@@ -927,47 +950,63 @@ export function CustomerDrawer({
                 acquaintanceMethodId: null,
               },
               createBranchId,
+              'defer',
             )
           ).data;
           const passengerId = createdCompanion.id;
           if (companion.phone.trim()) {
             createdCompanion = (
-              await customersApi.addContact(createdCompanion.id, {
-                type: 'phone',
-                value: companion.phone.trim(),
-                label: 'اصلی',
-                isPrimary: true,
-                version: createdCompanion.version,
-              })
+              await customersApi.addContact(
+                createdCompanion.id,
+                {
+                  type: 'phone',
+                  value: companion.phone.trim(),
+                  label: 'اصلی',
+                  isPrimary: true,
+                  version: createdCompanion.version,
+                },
+                'defer',
+              )
             ).data;
           }
           if (companion.email.trim()) {
-            await customersApi.addContact(createdCompanion.id, {
-              type: 'email',
-              value: companion.email.trim().toLowerCase(),
-              label: 'اصلی',
-              isPrimary: !companion.phone.trim(),
-              version: createdCompanion.version,
-            });
+            await customersApi.addContact(
+              createdCompanion.id,
+              {
+                type: 'email',
+                value: companion.email.trim().toLowerCase(),
+                label: 'اصلی',
+                isPrimary: !companion.phone.trim(),
+                version: createdCompanion.version,
+              },
+              'defer',
+            );
           }
           if (companion.documents.length) {
+            pending = 'پرونده ایجاد شد. مدارک و ارتباط همراه را بررسی کنید.';
             await uploadPassengerDocuments(
               createdCompanion,
               companion.documents,
             );
           }
+          pending = 'پرونده ایجاد شد. اتصال همراه به پرونده را بررسی کنید.';
           createdCustomer = (
-            await customersApi.addCompanion(createdCustomer.id, {
-              relatedCustomerId: passengerId,
-              relationshipType: companion.relationshipType,
-              version: createdCustomer.version,
-            })
+            await customersApi.addCompanion(
+              createdCustomer.id,
+              {
+                relatedCustomerId: passengerId,
+                relationshipType: companion.relationshipType,
+                version: createdCustomer.version,
+              },
+              'defer',
+            )
           ).data;
         }
 
         const addedCompanionCount = submittedCompanions.filter(
           (companion) => companion.source === 'new',
         ).length;
+        pending = 'پرونده ذخیره شد. فهرست مشتریان را تازه کنید.';
         await onSaved(
           primaryCustomerIsPassenger && addedCompanionCount
             ? `مشتری به‌عنوان مسافر و ${addedCompanionCount.toLocaleString('fa-IR')} همراه ثبت شدند.`
@@ -978,6 +1017,12 @@ export function CustomerDrawer({
                 : 'مشتری با موفقیت ایجاد شد.',
           createdCustomer,
         );
+        showActionResult(
+          'ثبت مشتری',
+          addedCompanionCount
+            ? 'پرونده مشتری و همراهان ثبت شد.'
+            : 'پرونده مشتری ایجاد شد.',
+        );
       } catch (error) {
         if (createdCustomer) {
           setPartialCustomer(createdCustomer);
@@ -987,6 +1032,14 @@ export function CustomerDrawer({
           !createdCustomer &&
           isUncertainCustomerCreateFailure(error);
         if (uncertain) setCreationOutcomeUncertain(true);
+        if (createdCustomer) showActionResult('ثبت مشتری', pending, 'warning');
+        else if (uncertain)
+          showActionResult(
+            'ثبت مشتری',
+            'نتیجه ثبت مشخص نیست. ابتدا فهرست مشتریان را بررسی کنید.',
+            'warning',
+          );
+        else showActionFailure('ثبت مشتری', error);
         setMessage(
           `${error instanceof Error ? error.message : 'عملیات ناموفق بود.'} ${createdCustomer ? 'پروندهٔ اصلی ایجاد شده، اما تکمیل اطلاعات جانبی ناموفق بود. برای جلوگیری از ثبت تکراری، همین پرونده را انتخاب کنید یا فهرست مشتریان را بررسی کنید.' : uncertain ? 'نتیجهٔ ثبت پرونده مشخص نیست. برای جلوگیری از ثبت تکراری، فهرست مشتریان را بررسی کنید و سپس این فرم را ببندید.' : 'اطلاعات را اصلاح کنید و دوباره تلاش کنید.'}`,
         );
@@ -3224,10 +3277,12 @@ export function CustomerWorkspace() {
           ...rows,
         ],
       );
+      downloadStarted('خروجی اکسل مشتریان');
       setNotice(
         `خروجی حساس XLSX همه ${exportRecords.length.toLocaleString('fa-IR')} رکورد مطابق فیلترهای فعال، همراه با کد ملی و شماره تماس کامل ساخته شد؛ دلیل «درخواست پشتیبانی» برای هر مشاهده در Audit ثبت شد.`,
       );
     } catch (error) {
+      downloadFailed('خروجی اکسل مشتریان', error);
       setNotice(customerSensitiveRevealFeedback(error).message);
     } finally {
       setExporting(false);
@@ -3240,6 +3295,11 @@ export function CustomerWorkspace() {
     try {
       setImportPreview(previewCustomerImport(await parseCustomerXlsx(file)));
     } catch {
+      showActionResult(
+        'بررسی فایل مشتریان',
+        'فایل آماده ثبت نیست. جزئیات خطا را بررسی کنید.',
+        'warning',
+      );
       setNotice(
         'فایل XLSX خوانده نشد؛ قالب، حجم و نبود فرمول یا محتوای فعال را بررسی کنید.',
       );
@@ -3289,36 +3349,48 @@ export function CustomerWorkspace() {
         const firstName = nameParts.slice(0, -1).join(' ');
         try {
           let created = (
-            await customersApi.create({
-              kind: 'person',
-              firstName,
-              lastName,
-              displayName: row.name,
-              nationalId: normalizeNationalId(row.nationalId),
-              birthDate: row.birthDate || null,
-              roles: ['customer'],
-              acquaintanceMethodId: null,
-            })
+            await customersApi.create(
+              {
+                kind: 'person',
+                firstName,
+                lastName,
+                displayName: row.name,
+                nationalId: normalizeNationalId(row.nationalId),
+                birthDate: row.birthDate || null,
+                roles: ['customer'],
+                acquaintanceMethodId: null,
+              },
+              undefined,
+              'defer',
+            )
           ).data;
           if (row.phone) {
             created = (
-              await customersApi.addContact(created.id, {
-                type: 'phone',
-                value: row.phone,
-                label: 'اصلی',
-                isPrimary: true,
-                version: created.version,
-              })
+              await customersApi.addContact(
+                created.id,
+                {
+                  type: 'phone',
+                  value: row.phone,
+                  label: 'اصلی',
+                  isPrimary: true,
+                  version: created.version,
+                },
+                'defer',
+              )
             ).data;
           }
           if (row.email && emailIsValid)
-            await customersApi.addContact(created.id, {
-              type: 'email',
-              value: row.email.toLowerCase(),
-              label: 'اصلی',
-              isPrimary: !row.phone,
-              version: created.version,
-            });
+            await customersApi.addContact(
+              created.id,
+              {
+                type: 'email',
+                value: row.email.toLowerCase(),
+                label: 'اصلی',
+                isPrimary: !row.phone,
+                version: created.version,
+              },
+              'defer',
+            );
           imported += 1;
         } catch (error) {
           if (error instanceof CustomersApiError && error.status === 401)
@@ -3332,11 +3404,27 @@ export function CustomerWorkspace() {
         if ((index + 1) % 10 === 0 || index === rows.length - 1)
           setImportProgress({ completed: index + 1, total: rows.length });
       }
+      const incomplete =
+        failures.length ||
+        warnings.length ||
+        accepted.length < importPreview.length;
       await load();
+      showActionResult(
+        'ورود گروهی مشتریان',
+        incomplete
+          ? 'همه اطلاعات ثبت نشد. پیش از ورود مجدد، نتیجه ردیف‌ها را بررسی کنید.'
+          : 'همه مشتریان فایل ثبت شدند.',
+        incomplete ? 'warning' : 'success',
+      );
       setNotice(
         `${imported.toLocaleString('fa-IR')} مشتری وارد شد.${failures.length ? ` ${failures.length.toLocaleString('fa-IR')} ردیف خطا داشت: ${failures.slice(0, 3).join(' | ')}` : ''}${warnings.length ? ` ایمیل نامعتبر در ${warnings.length.toLocaleString('fa-IR')} ردیف نادیده گرفته شد.` : ''}`,
       );
     } catch (error) {
+      showActionResult(
+        'ورود گروهی مشتریان',
+        'ورود متوقف شد. پیش از ادامه فهرست مشتریان را بررسی کنید.',
+        'warning',
+      );
       setNotice(
         error instanceof Error ? error.message : 'خواندن فایل XLSX ناموفق بود.',
       );
@@ -3426,9 +3514,11 @@ export function CustomerWorkspace() {
           </Button>
           <Button
             onClick={() =>
-              downloadCustomerXlsx('customer-import-template.xlsx', [
-                customerImportHeaders,
-              ])
+              downloadLocalFile('دریافت قالب ورود مشتریان', () =>
+                downloadCustomerXlsx('customer-import-template.xlsx', [
+                  customerImportHeaders,
+                ]),
+              )
             }
             size="lg"
             variant="outline"

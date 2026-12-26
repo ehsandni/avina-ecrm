@@ -1,4 +1,5 @@
 'use client';
+import { downloadFailed } from '@/components/ui/file-feedback';
 import { saveOutputFiles } from '@/lib/mobile-output';
 import { reservationHasTransfer } from '@nora/contracts';
 import {
@@ -231,13 +232,17 @@ export function TravelDocument({
       }
       if (!response.headers.get('content-type')?.includes('application/pdf'))
         throw new Error('پاسخ سرور فایل PDF نیست؛ دوباره وارد حساب شوید.');
-      saveOutputFiles([
-        {
-          name: `${voucher ? 'hotel-voucher' : formScope === 'HOTEL' ? 'reservation-form' : 'transfer-' + formScope.toLowerCase()}-${intake.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}${!voucher && intake.hotelStayKey ? '-' + (intake.snapshot.hotelSelection?.hotelNameSnapshot ?? intake.hotelStayKey).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60) : ''}.pdf`,
-          blob: await response.blob(),
-        },
-      ]);
+      saveOutputFiles(
+        [
+          {
+            name: `${voucher ? 'hotel-voucher' : formScope === 'HOTEL' ? 'reservation-form' : 'transfer-' + formScope.toLowerCase()}-${intake.snapshot.contractNumber.replace(/[^A-Za-z0-9_-]/g, '_')}${!voucher && intake.hotelStayKey ? '-' + (intake.snapshot.hotelSelection?.hotelNameSnapshot ?? intake.hotelStayKey).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60) : ''}.pdf`,
+            blob: await response.blob(),
+          },
+        ],
+        { action: 'دریافت مدارک سفر' },
+      );
     } catch (e) {
+      downloadFailed('دریافت مدارک سفر', e);
       setPrintError(e instanceof Error ? e.message : 'دریافت PDF انجام نشد.');
     } finally {
       setDownloading(false);

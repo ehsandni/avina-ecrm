@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { DatePicker } from '@/components/ui';
 import { legalEntitiesApi } from '@/modules/legal-entities/api/client';
 import { ContractArchive } from '@/modules/legal-entities/components/contract-archive';
@@ -63,10 +64,18 @@ export function SystemManagementWorkspace() {
         sections,
         visible,
       );
+      showActionResult(
+        'نمایش قراردادهای بایگانی',
+        count
+          ? `${count.toLocaleString('fa-IR')} قرارداد به‌روزرسانی شد.`
+          : 'قراردادی برای تغییر پیدا نشد.',
+        count ? 'success' : 'info',
+      );
       setNotice(
         `تنظیم نمایش برای ${count.toLocaleString('fa-IR')} قرارداد اعمال شد.`,
       );
     } catch (error) {
+      showActionFailure('نمایش قراردادهای بایگانی', error);
       setNotice(
         error instanceof Error ? error.message : 'ثبت تغییرات ناموفق بود.',
       );
