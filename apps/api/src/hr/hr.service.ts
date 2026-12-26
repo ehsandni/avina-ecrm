@@ -3232,7 +3232,7 @@ export class HrService {
   ) {
     this.branch(actor, branchId);
     const employee = await tx.hrEmployee.findFirst({
-      where: { branchId, userId: senderId, deletedAt: null, status: 'فعال' },
+      where: { userId: senderId, deletedAt: null, status: 'فعال' },
     });
     if (!employee)
       throw new BadRequestException(
@@ -6422,6 +6422,7 @@ export class HrService {
       senderId,
       actor,
     );
+    branchId = employee.branchId;
     const change = parseWorkbenchCorrection(description);
     const { date, wrong, actual } = change;
     const records = await tx.hrRecord.findMany({
