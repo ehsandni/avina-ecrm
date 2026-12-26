@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useRef, useState } from 'react';
 import type { HrEmployeeDto, HrRecordDto } from '@nora/contracts';
 import { FileText, Plus, Download } from 'lucide-react';
@@ -104,8 +105,10 @@ export function HrPayDocuments({
       link.href = url;
       link.download = record.values[1] || 'document';
       link.click();
+      downloadStarted('دریافت مدرک حقوق');
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (cause) {
+      downloadFailed('دریافت مدرک حقوق', cause);
       setError(
         cause instanceof Error ? cause.message : 'دریافت مدرک انجام نشد.',
       );

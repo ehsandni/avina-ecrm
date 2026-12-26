@@ -6,6 +6,7 @@ import {
 } from '../api/payment-receipts';
 import { validatePaymentEvidenceFile } from '../model/payment-evidence';
 import { DocumentsApiError } from '@/modules/documents/api/client';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 
 import { canSelfServeSalesContract } from '@nora/contracts';
 import { useAccessActor } from '@/modules/iam/access-context';
@@ -440,6 +441,13 @@ export function ContractPayments({
             setReceiptFile(null);
             receiptComplete = true;
           } catch (reason) {
+            showToast({
+              key: 'ثبت پرداخت',
+              tone: 'warning',
+              title: 'پرداخت ثبت شد',
+              description:
+                'ثبت مدرک پرداخت تأیید نشد. مدارک قرارداد را بررسی کنید.',
+            });
             setError(
               reason instanceof Error
                 ? reason.message
@@ -456,10 +464,26 @@ export function ContractPayments({
             );
           }
         }
-        if (receiptComplete) setAdding(false);
+        if (receiptComplete) {
+          setAdding(false);
+          showToast({
+            key: 'ثبت پرداخت',
+            tone: 'success',
+            title: 'پرداخت ثبت شد',
+            description: 'جزئیات پرداخت در قرارداد قابل مشاهده است.',
+          });
+        }
+      } else {
+        showToast({
+          key: 'ثبت پرداخت',
+          tone: 'warning',
+          title: 'وضعیت پرداخت',
+          description: 'پیش از ثبت مجدد، پرداخت‌های این قرارداد را بررسی کنید.',
+        });
       }
       onSaved();
     } catch (reason) {
+      showActionFailure('ثبت پرداخت', reason);
       setError(
         reason instanceof Error ? reason.message : 'ثبت پرداخت ناموفق بود.',
       );

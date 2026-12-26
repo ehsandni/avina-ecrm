@@ -45,11 +45,15 @@ describe('organization import boundaries', () => {
         .spyOn(masterDataApi, 'createOrganizationAddress')
         .mockResolvedValue({ data: {} as never });
       await importOrganizations(rows, () => {});
-      expect(address).toHaveBeenCalledWith('org-1', {
-        addressLine: location.province ? 'استان: تهران' : 'شهر: قم',
-        label: 'نشانی دفتر مرکزی',
-        isPrimary: true,
-      });
+      expect(address).toHaveBeenCalledWith(
+        'org-1',
+        {
+          addressLine: location.province ? 'استان: تهران' : 'شهر: قم',
+          label: 'نشانی دفتر مرکزی',
+          isPrimary: true,
+        },
+        'defer',
+      );
     },
   );
   it('accepts a name-only agency and creates no empty contacts or addresses', async () => {
@@ -279,17 +283,21 @@ describe('organization import boundaries', () => {
       validateOrganizationRows([syntheticOrganizations[0]!]),
       () => {},
     );
-    expect(create).toHaveBeenCalledWith('organizations', {
-      values: {
-        legalName: syntheticOrganizations[0]!.legalName,
-        personType: 'LEGAL',
-        nationalId: syntheticOrganizations[0]!.nationalId,
-        registrationNumber: syntheticOrganizations[0]!.registrationNumber,
-        economicCode: syntheticOrganizations[0]!.economicCode || null,
-        tourismLicenseNumber: syntheticOrganizations[0]!.tourismLicenseNumber,
-        roleCodes: 'AGENCY',
+    expect(create).toHaveBeenCalledWith(
+      'organizations',
+      {
+        values: {
+          legalName: syntheticOrganizations[0]!.legalName,
+          personType: 'LEGAL',
+          nationalId: syntheticOrganizations[0]!.nationalId,
+          registrationNumber: syntheticOrganizations[0]!.registrationNumber,
+          economicCode: syntheticOrganizations[0]!.economicCode || null,
+          tourismLicenseNumber: syntheticOrganizations[0]!.tourismLicenseNumber,
+          roleCodes: 'AGENCY',
+        },
       },
-    });
+      'defer',
+    );
     expect(create).toHaveBeenCalledWith(
       'organization-contacts',
       expect.objectContaining({
@@ -299,10 +307,12 @@ describe('organization import boundaries', () => {
           phone: syntheticOrganizations[0]!.chiefExecutiveMobile,
         }),
       }),
+      'defer',
     );
     expect(createAddress).toHaveBeenCalledWith(
       'org-1',
       expect.objectContaining({ cityId: 'city-1', countryId: 'country-1' }),
+      'defer',
     );
     expect(results[0]).toMatchObject({
       result: 'created',

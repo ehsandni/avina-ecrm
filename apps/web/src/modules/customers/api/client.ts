@@ -1,3 +1,4 @@
+import { formFeedback } from '@/lib/form-feedback';
 import type { LedgerCompanyView, LedgerCompanyInput } from '@nora/contracts';
 import type {
   CustomerDossierResponse,
@@ -130,7 +131,8 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
-const body = (value: unknown): RequestInit => ({
+const body = (value: unknown, feedback?: 'defer'): RequestInit => ({
+  ...(feedback === 'defer' && formFeedback),
   method: 'POST',
   body: JSON.stringify(value),
 });
@@ -245,9 +247,13 @@ export const customersApi = {
   audit(id: string) {
     return request<CustomerAuditResponse>(`/${encodeURIComponent(id)}/audit`);
   },
-  create(input: CustomerMutationRequest, branchId?: string) {
+  create(
+    input: CustomerMutationRequest,
+    branchId?: string,
+    feedback?: 'defer',
+  ) {
     return request<{ data: CustomerDetail }>('', {
-      ...body(input),
+      ...body(input, feedback),
       ...(branchId ? { headers: { 'x-branch-id': branchId } } : {}),
     });
   },
@@ -272,22 +278,26 @@ export const customersApi = {
       },
     );
   },
-  addContact(id: string, input: CustomerContactRequest) {
+  addContact(id: string, input: CustomerContactRequest, feedback?: 'defer') {
     return request<{ data: CustomerDetail }>(
       `/${encodeURIComponent(id)}/contacts`,
-      body(input),
+      body(input, feedback),
     );
   },
-  addAddress(id: string, input: CustomerAddressRequest) {
+  addAddress(id: string, input: CustomerAddressRequest, feedback?: 'defer') {
     return request<{ data: CustomerDetail }>(
       `/${encodeURIComponent(id)}/addresses`,
-      body(input),
+      body(input, feedback),
     );
   },
-  addCompanion(id: string, input: CustomerCompanionRequest) {
+  addCompanion(
+    id: string,
+    input: CustomerCompanionRequest,
+    feedback?: 'defer',
+  ) {
     return request<{ data: CustomerDetail }>(
       `/${encodeURIComponent(id)}/companions`,
-      body(input),
+      body(input, feedback),
     );
   },
   addConsent(id: string, input: CustomerConsentRequest) {

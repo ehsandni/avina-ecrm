@@ -266,7 +266,9 @@ describe('Customer Operations workspace boundaries', () => {
     expect(source).toContain('handleEnterNavigation');
     expect(source).toContain('resizeCompanions');
     expect(source).toContain("roles: ['passenger']");
-    expect(source).toContain('customersApi.addCompanion(createdCustomer.id');
+    expect(source).toMatch(
+      /customersApi\.addCompanion\(\s*createdCustomer\.id,/,
+    );
     expect(source).toContain('customer-primary-email');
     expect(source).toContain("type: 'email'");
     expect(source).toContain(

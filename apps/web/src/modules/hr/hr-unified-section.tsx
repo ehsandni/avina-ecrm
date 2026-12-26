@@ -1,4 +1,5 @@
 'use client';
+import { showActionResult } from '@/components/ui/toast';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { HrAttendanceActivationForm } from './hr-attendance-activation-form';
 import { ApplicantDetails } from './applicant-details';
@@ -49,7 +50,7 @@ import ui from './hr-unified.module.css';
 import { HrRadanTools, HrBackupButton } from './hr-radan-tools';
 import { HrAttendanceEditor } from './hr-attendance-editor';
 import { HrLeaveBalance } from './hr-leave-balance';
-import { parseSavedHrFilter } from './hr-filters';
+import { readSavedHrFilter } from './hr-filters';
 
 type DeviceSyncStatus = {
   state: string;
@@ -734,37 +735,54 @@ function AccessibleHrSection({
             <>
               <HrButton
                 onClick={() => {
-                  window.localStorage.setItem(
-                    `nora.hr.filters.${source.section}.${source.tab}`,
-                    JSON.stringify({
-                      status,
-                      branchId,
-                      from: range.from,
-                      to: range.to,
-                      expiry,
-                    }),
-                  );
-                  setNotice('فیلتر این بخش ذخیره شد.');
+                  try {
+                    window.localStorage.setItem(
+                      `nora.hr.filters.${source.section}.${source.tab}`,
+                      JSON.stringify({
+                        status,
+                        branchId,
+                        from: range.from,
+                        to: range.to,
+                        expiry,
+                      }),
+                    );
+                    setNotice('فیلتر این بخش ذخیره شد.');
+                    showActionResult(
+                      'ذخیره فیلتر منابع انسانی',
+                      'فیلتر این بخش در همین مرورگر ذخیره شد.',
+                    );
+                  } catch {
+                    setNotice('ذخیره فیلتر در این مرورگر انجام نشد.');
+                    showActionResult(
+                      'ذخیره فیلتر منابع انسانی',
+                      'ذخیره فیلتر در این مرورگر انجام نشد.',
+                      'error',
+                    );
+                  }
                 }}
               >
                 ذخیره فیلتر
               </HrButton>
               <HrButton
                 onClick={() => {
-                  const saved = parseSavedHrFilter(
-                    window.localStorage.getItem(
-                      `nora.hr.filters.${source.section}.${source.tab}`,
-                    ),
+                  const result = readSavedHrFilter(
+                    `nora.hr.filters.${source.section}.${source.tab}`,
                     companies.map((item) => item.id),
                   );
-                  if (saved) {
+                  if (result.tone === 'success') {
+                    const saved = result.filter;
                     setStatus(saved.status);
                     setBranchId(saved.branchId);
                     setRange({ from: saved.from, to: saved.to });
                     setExpiry(saved.expiry);
                     setPage(1);
-                  } else
-                    setNotice('فیلتر ذخیره‌شده‌ای برای این بخش وجود ندارد.');
+                  }
+                  setNotice(result.message);
+                  showActionResult(
+                    'بازیابی فیلتر منابع انسانی',
+                    result.message,
+                    result.tone,
+                  );
                 }}
               >
                 فیلتر ذخیره‌شده

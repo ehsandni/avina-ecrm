@@ -13,7 +13,8 @@ import { transferDirectionColumns } from './transfer-direction-columns';
 import { guestStayColumns } from './guest-stay-columns';
 import { usesRoomDrivenGuests } from '../model/contract-guest-stays';
 import { agencyBuyerContact } from '../model/agency-buyer-contact';
-import { Check, Search } from 'lucide-react';
+import { Check, Search, SearchX } from 'lucide-react';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 import type { CustomerSummary, MasterDataRecord } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { Input, FormField } from '@/components/ui/form-controls';
@@ -27,7 +28,6 @@ import {
 } from '@/modules/customers/public/entry';
 import { SalesOrganizationCustomer } from './sales-organization-customer';
 import { SalesPersonSearch } from './sales-person-search';
-import { SalesCustomerNotice } from './sales-customer-notice';
 import { loadSalesAcquaintanceMethods } from '../api/acquaintance-methods';
 import {
   salesPassengerFlightDirections,
@@ -87,10 +87,17 @@ export function SalesPeopleSheet({
   const [calendar, setCalendar] = useState<CustomerCalendarMode>('gregorian');
   const [lookup, setLookup] = useState<string | null>(null);
   const [lookupInRow, setLookupInRow] = useState(false);
-  const [customerNotice, setCustomerNotice] = useState(0);
   const notifyCustomerNotFound = useCallback(() => {
     setLookup(null);
-    setCustomerNotice((revision) => revision + 1);
+    showToast({
+      tone: 'info',
+      icon: SearchX,
+      label: 'اعلان جست‌وجوی مشتری',
+      title: 'مشتری پیدا نشد',
+      description:
+        'نام را بررسی کنید یا مشخصات مشتری جدید را در فرم وارد کنید.',
+      durationMs: 10_000,
+    });
   }, []);
   const [clearKey, setClearKey] = useState<string | null>(null);
   const [acquaintanceMethods, setAcquaintanceMethods] = useState<
@@ -304,7 +311,23 @@ export function SalesPeopleSheet({
       onDraftChange(result.draft);
       onConfirmed(result.patch);
       setConfirmed(true);
+      showToast({
+        key: 'ثبت و تأیید افراد',
+        tone: 'success',
+        title: 'همه مسافران تأیید شدند',
+        description: 'می‌توانید به مرحله بعد بروید.',
+      });
     } catch (reason) {
+      if (reason && typeof reason === 'object' && 'status' in reason) {
+        showActionFailure('ثبت و تأیید افراد', reason);
+      } else {
+        showToast({
+          key: 'ثبت و تأیید افراد',
+          tone: 'warning',
+          title: 'ثبت افراد کامل نشد',
+          description: 'مشخصات مسافران و پیام فرم را بررسی کنید.',
+        });
+      }
       setError(
         reason instanceof Error ? reason.message : 'ثبت افراد کامل نشد.',
       );
@@ -518,12 +541,6 @@ export function SalesPeopleSheet({
   });
   return (
     <>
-      {customerNotice > 0 ? (
-        <SalesCustomerNotice
-          key={customerNotice}
-          onDismiss={() => setCustomerNotice(0)}
-        />
-      ) : null}
       <section
         className={`${peopleStyles.buyer} mb-5`}
         id="nora-contract-buyer"

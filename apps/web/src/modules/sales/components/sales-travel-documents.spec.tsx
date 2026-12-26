@@ -187,9 +187,10 @@ describe('passenger delivery matrix', () => {
         '/reservations/requests/request/tickets/pdf?unbranded=true&salesContractId=contract',
         expect.objectContaining({ credentials: 'include' }),
       );
-      expect(saveOutputFiles).toHaveBeenCalledWith([
-        { name: 'tickets-S-1-all.pdf', blob: expect.any(Blob) },
-      ]);
+      expect(saveOutputFiles).toHaveBeenCalledWith(
+        [{ name: 'tickets-S-1-all.pdf', blob: expect.any(Blob) }],
+        { action: 'دریافت بلیط' },
+      );
       const save = vi.fn();
       await downloadInsurancePolicies(
         'sales/contracts/contract/insurance',

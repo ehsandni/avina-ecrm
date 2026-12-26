@@ -1,6 +1,7 @@
 'use client';
 import { ContractHotelPicker } from './contract-hotel-picker';
 import { useUiTranslation } from '@/i18n/locale-context';
+import { showActionFailure, showToast } from '@/components/ui/toast';
 import formDesign from './contract-form-design.module.css';
 import detailDesign from './contract-service-details.module.css';
 import { ContractServiceDetailPanel } from './contract-service-detail-panel';
@@ -962,6 +963,14 @@ export function SalesContractForm() {
     setBusy(true);
     setSubmitPhase('');
     setError('');
+    let writeStarted = false;
+    const receiptWarning = () =>
+      showToast({
+        key: 'ثبت قرارداد',
+        tone: 'warning',
+        title: 'قرارداد ذخیره شد',
+        description: 'ثبت مدرک پرداخت تأیید نشد. مدارک قرارداد را بررسی کنید.',
+      });
     try {
       if (hotelCapacityError) throw new Error(hotelCapacityError);
       const payload = salesPayload(pricedState);
@@ -987,6 +996,7 @@ export function SalesContractForm() {
           if (file) validatePaymentEvidenceFile(options, file);
       setSubmitPhase('creating');
       setCreatedNumber('');
+      writeStarted = true;
       const response = await submitOrRecover(
         payload,
         draftStorageKey,
@@ -1035,6 +1045,7 @@ export function SalesContractForm() {
             response.data.payments,
           );
         } catch (reason) {
+          receiptWarning();
           setReceiptError(
             reason instanceof Error
               ? reason.message
@@ -1084,11 +1095,30 @@ export function SalesContractForm() {
               /* Keep the actual upload failure when evidence is unavailable. */
             }
             setReceiptError(message);
-            break;
+            receiptWarning();
+            return;
           }
         }
       }
+      showToast({
+        key: 'ثبت قرارداد',
+        tone: 'success',
+        title: isDraft
+          ? 'پیش‌نویس قرارداد ذخیره شد'
+          : 'قرارداد با موفقیت ثبت شد',
+        description: `${t('شماره قرارداد')}: ${response.data.contractNumber}`,
+      });
     } catch (reason) {
+      if (writeStarted || (reason instanceof Error && 'status' in reason)) {
+        showActionFailure('ثبت قرارداد', reason);
+      } else {
+        showToast({
+          tone: 'warning',
+          key: 'ثبت قرارداد',
+          title: 'قرارداد هنوز ثبت نشده است',
+          description: 'اطلاعات و مدارک قرارداد را در فرم بررسی کنید.',
+        });
+      }
       setError(
         reason instanceof Error ? reason.message : 'ثبت قرارداد ناموفق بود.',
       );

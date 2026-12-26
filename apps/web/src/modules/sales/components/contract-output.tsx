@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import {
   canSelfServeSalesContract,
   hasSalesContractSelfService,
@@ -211,9 +212,11 @@ export function ContractOutputButton({
         (draft ? 'draft-contract-' : 'contract-') + contractId + '.pdf';
       document.body.appendChild(link);
       link.click();
+      downloadStarted('دریافت قرارداد');
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (reason) {
+      downloadFailed('دریافت قرارداد', reason);
       setError(reason instanceof Error ? reason.message : 'دانلود ناموفق بود.');
     } finally {
       setDownloading(false);

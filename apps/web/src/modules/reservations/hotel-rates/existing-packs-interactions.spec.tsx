@@ -2,6 +2,7 @@ import { canonicalTestTree } from '@/i18n/test-tree';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import type * as ReactModule from 'react';
+import { DatePicker } from '@/components/ui/date-picker';
 import { SearchCombobox } from '@/components/ui/search-combobox';
 import {
   ExistingPacksBrowser,
@@ -305,4 +306,28 @@ it('deletes the opened package only after confirmation using its version', async
     }),
   );
   await vi.waitFor(() => expect(prices()).toBeUndefined());
+});
+
+it('keeps archive dates ordered in the shared calendar and clears both on return', async () => {
+  await open();
+  const pickers = () =>
+    nodes(render()).filter((item) => item.type === DatePicker);
+  const change = (index: number, date: string) =>
+    (pickers()[index]!.props.onChange as (value: string) => void)(date);
+  expect(pickers()).toHaveLength(0);
+  (button('بایگانی بسته‌ها').props.onClick as () => void)();
+  expect(pickers()).toHaveLength(2);
+  change(0, '2026-07-12');
+  expect(pickers()[1]?.props.minimumDate).toBe('2026-07-12');
+  change(1, '2026-07-20');
+  change(0, '2026-07-15');
+  expect(pickers()[1]?.props.value).toBe('2026-07-20');
+  change(0, '2026-07-25');
+  expect(pickers()[1]?.props.value).toBe('');
+  change(1, '2026-07-28');
+  (button('پکیج‌های موجود').props.onClick as () => void)();
+  expect(pickers()).toHaveLength(0);
+  (button('بایگانی بسته‌ها').props.onClick as () => void)();
+  expect(pickers().map((item) => item.props.value)).toEqual(['', '']);
+  expect(callbacks.onSaved).not.toHaveBeenCalled();
 });

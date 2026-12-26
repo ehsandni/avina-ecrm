@@ -184,8 +184,11 @@ export function downloadCustomerXlsx(
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  try {
+    anchor.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export async function unzipWorkbook(buffer: ArrayBuffer) {

@@ -1,5 +1,7 @@
 'use client';
 
+import { showActionResult, showActionFailure } from '@/components/ui/toast';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
@@ -138,8 +140,22 @@ function Workbook({
       );
       setResult(data);
       if (!apply) setCommand(crypto.randomUUID());
+      if (apply) {
+        const { applied, errors, warnings } = data.result;
+        if (!applied || errors?.length || warnings?.length) {
+          showActionResult(
+            'ورود کاربرگ سایت',
+            applied
+              ? 'فایل ثبت شد. هشدارهای فهرست را بررسی کنید.'
+              : 'ثبت فایل تأیید نشد. نتیجه بررسی ردیف‌ها را ببینید.',
+            'warning',
+          );
+        } else
+          showActionResult('ورود کاربرگ سایت', 'اطلاعات فایل در سایت ثبت شد.');
+      }
       if (data.result.applied) onApplied();
     } catch (e) {
+      if (apply) showActionFailure('ورود کاربرگ سایت', e);
       setError(e instanceof Error ? e.message : 'عملیات انجام نشد.');
     } finally {
       setBusy(false);
@@ -163,8 +179,10 @@ function Workbook({
       a.href = url;
       a.download = data.filename;
       a.click();
-      URL.revokeObjectURL(url);
+      downloadStarted('دریافت کاربرگ سایت');
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
+      downloadFailed('دریافت کاربرگ سایت', e);
       setError(e instanceof Error ? e.message : 'دانلود انجام نشد.');
     } finally {
       setBusy(false);

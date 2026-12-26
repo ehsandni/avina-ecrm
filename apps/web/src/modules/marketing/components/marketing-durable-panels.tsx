@@ -1,4 +1,5 @@
 'use client';
+import type { ToastTone } from '@/components/ui/toast';
 
 import { MARKETING_ASSET_PAGE_SIZE } from '@nora/contracts';
 import type {
@@ -74,7 +75,7 @@ import {
   audienceKindLabels,
 } from '../model/audience-presentation';
 
-type Notice = (message: string) => void;
+type Notice = (message: string, tone?: ToastTone) => void;
 
 function useMarketingData(
   kinds: MarketingAssetKind[],
@@ -284,6 +285,7 @@ export function DurableSegmentsPanel({ onNotice }: { onNotice: Notice }) {
       );
       onNotice(
         reason instanceof Error ? reason.message : 'ذخیره سگمنت انجام نشد.',
+        'error',
       );
     } finally {
       setSaving(false);
@@ -433,6 +435,7 @@ export function DurableSegmentsPanel({ onNotice }: { onNotice: Notice }) {
           } catch (reason) {
             onNotice(
               reason instanceof Error ? reason.message : 'حذف انجام نشد.',
+              'error',
             );
           }
         }}
@@ -929,6 +932,7 @@ export function DurableIntakesPanel({
                       reason instanceof Error
                         ? reason.message
                         : 'ذخیره سرنخ انجام نشد.',
+                      'error',
                     );
                   } finally {
                     setBusy(false);
@@ -1116,6 +1120,7 @@ export function DurableIntakesPanel({
                                     reason instanceof Error
                                       ? reason.message
                                       : 'امتیازدهی انجام نشد.',
+                                    'error',
                                   );
                                 } finally {
                                   setBusy(false);
@@ -1813,10 +1818,12 @@ export function DurableMessagesPanel({
         scheduled
           ? 'ارسال زمان‌بندی‌شده ذخیره شد؛ Provider متصل نیست.'
           : 'پیام به‌صورت رکورد داخلی ذخیره شد؛ ارسال خارجی انجام نشد.',
+        'info',
       );
     } catch (reason) {
       onNotice(
         reason instanceof Error ? reason.message : 'ذخیره پیام انجام نشد.',
+        'error',
       );
     }
   };
@@ -2059,6 +2066,7 @@ export function DurableMessagesPanel({
           } catch (reason) {
             onNotice(
               reason instanceof Error ? reason.message : 'حذف انجام نشد.',
+              'error',
             );
           }
         }}
@@ -2166,6 +2174,7 @@ export function DurableContentPanel({
       await data.load();
       onNotice(
         'رکورد محتوا با نسخه پایدار ذخیره شد؛ انتشار وب‌سایت انجام نشد.',
+        'info',
       );
     } catch (reason) {
       setFormError(
@@ -2173,6 +2182,7 @@ export function DurableContentPanel({
       );
       onNotice(
         reason instanceof Error ? reason.message : 'ذخیره محتوا انجام نشد.',
+        'error',
       );
     } finally {
       setBusy(false);
@@ -2877,12 +2887,16 @@ export function DurableAutomationBuilder({ onNotice }: { onNotice: Notice }) {
               );
               setDraft(automationDraftFromAsset(saved.data));
               await data.load();
-              onNotice('گراف اتوماسیون ذخیره شد؛ هیچ اجرای خارجی انجام نشد.');
+              onNotice(
+                'گراف اتوماسیون ذخیره شد؛ هیچ اجرای خارجی انجام نشد.',
+                'info',
+              );
             } catch (reason) {
               onNotice(
                 reason instanceof Error
                   ? reason.message
                   : 'ذخیره اتوماسیون انجام نشد.',
+                'error',
               );
             }
           }}
@@ -2916,6 +2930,7 @@ export function DurableAutomationBuilder({ onNotice }: { onNotice: Notice }) {
           } catch (reason) {
             onNotice(
               reason instanceof Error ? reason.message : 'حذف انجام نشد.',
+              'error',
             );
           }
         }}

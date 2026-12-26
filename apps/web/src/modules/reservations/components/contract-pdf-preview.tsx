@@ -1,4 +1,5 @@
 'use client';
+import { downloadFailed } from '@/components/ui/file-feedback';
 import { saveOutputFiles } from '@/lib/mobile-output';
 import { ContractPreviewFrame } from '@/components/travel/contract-preview-frame';
 
@@ -79,13 +80,17 @@ function ContractPrintLoader({
         } | null;
         throw new Error(body?.message || 'دانلود PDF قرارداد انجام نشد.');
       }
-      saveOutputFiles([
-        {
-          name: 'contract-' + contractId + '.pdf',
-          blob: await response.blob(),
-        },
-      ]);
+      saveOutputFiles(
+        [
+          {
+            name: 'contract-' + contractId + '.pdf',
+            blob: await response.blob(),
+          },
+        ],
+        { action: 'دریافت قرارداد' },
+      );
     } catch (reason) {
+      downloadFailed('دریافت قرارداد', reason);
       setError(reason instanceof Error ? reason.message : 'دانلود انجام نشد.');
     } finally {
       setDownloading(false);

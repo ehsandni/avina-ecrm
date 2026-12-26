@@ -1,3 +1,4 @@
+import { formFeedback } from '@/lib/form-feedback';
 import type {
   ProcurementBootstrapV1,
   ProcurementDraftV1,
@@ -230,10 +231,12 @@ export const procurementApi = {
     publish = false,
     ownerUserId?: string,
     reason?: string,
+    feedback?: 'defer',
   ) =>
     procurementRequest<ProcurementRequestV1>(
       request ? `/requests/${encodeURIComponent(request.id)}` : '/requests',
       {
+        ...(feedback === 'defer' ? formFeedback : {}),
         method: request ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
         body: JSON.stringify(
@@ -266,10 +269,12 @@ export const procurementApi = {
     request: ProcurementRequestV1,
     body: Record<string, unknown>,
     key: string,
+    feedback?: 'defer',
   ) =>
     procurementRequest<ProcurementRequestV1 & { deleted?: boolean }>(
       `/requests/${encodeURIComponent(request.id)}/commands`,
       {
+        ...(feedback === 'defer' ? formFeedback : {}),
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
         body: JSON.stringify({ expectedVersion: request.version, ...body }),

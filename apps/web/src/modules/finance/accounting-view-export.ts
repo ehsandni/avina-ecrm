@@ -1,3 +1,4 @@
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import {
   buildSearchablePdf,
   type PdfPage,
@@ -83,9 +84,16 @@ function download(bytes: Uint8Array, name: string, type: string) {
   anchor.href = url;
   anchor.download = name;
   document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  return { url, name };
+  try {
+    anchor.click();
+    downloadStarted('خروجی حسابداری');
+    return { url, name };
+  } catch (reason) {
+    URL.revokeObjectURL(url);
+    throw reason;
+  } finally {
+    anchor.remove();
+  }
 }
 
 export async function exportAccountingView(
@@ -100,6 +108,19 @@ export async function exportAccountingRows(
   rows: string[][],
   format: 'xlsx' | 'pdf',
   isCurrent: () => boolean = () => true,
+) {
+  try {
+    return await buildAccountingOutput(rows, format, isCurrent);
+  } catch (reason) {
+    if (isCurrent()) downloadFailed('خروجی حسابداری', reason);
+    throw reason;
+  }
+}
+
+async function buildAccountingOutput(
+  rows: string[][],
+  format: 'xlsx' | 'pdf',
+  isCurrent: () => boolean,
 ) {
   if (!isCurrent()) throw new Error('زمینه گزارش تغییر کرده است.');
   if (!rows.length)

@@ -1,4 +1,8 @@
 'use client';
+import {
+  downloadLocalFile,
+  downloadFailed,
+} from '@/components/ui/file-feedback';
 import { useState } from 'react';
 import type {
   AccountingSnapshotV1,
@@ -90,15 +94,17 @@ export function AccountingAdvancedWorkspace({
       { id: record.id },
       record.version,
     );
-    if (!r) return;
-    const url = URL.createObjectURL(
-        new Blob([r.content], { type: 'application/json;charset=utf-8' }),
-      ),
-      a = document.createElement('a');
-    a.href = url;
-    a.download = r.filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!r) return downloadFailed('دریافت خروجی حسابداری');
+    downloadLocalFile('دریافت خروجی حسابداری', () => {
+      const url = URL.createObjectURL(
+          new Blob([r.content], { type: 'application/json;charset=utf-8' }),
+        ),
+        a = document.createElement('a');
+      a.href = url;
+      a.download = r.filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
   };
   if (section.endsWith('/revaluation'))
     return (

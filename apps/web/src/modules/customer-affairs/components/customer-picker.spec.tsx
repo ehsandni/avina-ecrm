@@ -117,8 +117,8 @@ describe('Customers and passengers picker', () => {
     expect(customersForm).toContain('setCreationOutcomeUncertain(true)');
     expect(customersForm).toContain('isUncertainCustomerCreateFailure(error)');
     expect(customersForm).toContain('بررسی فهرست مشتریان B2c');
-    expect(customersForm).toContain(
-      'customersApi.create(submittedDraft, createBranchId)',
+    expect(customersForm).toMatch(
+      /customersApi\.create\(\s*submittedDraft,\s*createBranchId,\s*'defer',?\s*\)/,
     );
     expect(customersForm).toContain('if (createSubmitting.current) return;');
     expect(customersForm).toContain('validateCustomerEntryRows');

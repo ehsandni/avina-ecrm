@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { DocumentListItemV1 } from '@nora/contracts';
@@ -165,9 +166,11 @@ function Receipt({
       link.download = item.currentVersion.safeDownloadName;
       document.body.appendChild(link);
       link.click();
+      downloadStarted('دریافت رسید مالی');
       link.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
     } catch (reason) {
+      downloadFailed('دریافت رسید مالی', reason);
       setError(
         reason instanceof Error ? reason.message : 'دریافت مدارک ناموفق بود.',
       );

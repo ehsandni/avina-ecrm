@@ -1,5 +1,11 @@
 'use client';
 
+import { showActionResult } from '@/components/ui/toast';
+import {
+  downloadStarted,
+  downloadFailed,
+  downloadRequested,
+} from '@/components/ui/file-feedback';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -206,14 +212,22 @@ export function OutgoingLetterWorkspace({
     setError('');
     try {
       const outputs = await letterDownloads(letter, body, format);
-      presentMobileOutput(() => outputs);
+      const shownOnMobile = presentMobileOutput(() => outputs);
       setFiles(
         outputs.map(({ blob, name }) => ({
           url: URL.createObjectURL(blob),
           name,
         })),
       );
+      showActionResult(
+        'خروجی نامه آماده شد',
+        shownOnMobile
+          ? 'روش ذخیره یا اشتراک فایل را انتخاب کنید.'
+          : 'برای شروع دانلود روی فایل بزنید.',
+        'info',
+      );
     } catch (cause) {
+      downloadFailed('تهیه خروجی نامه', cause);
       setError(
         cause instanceof Error ? cause.message : 'ساخت خروجی ناموفق بود.',
       );
@@ -636,6 +650,7 @@ export function OutgoingLetterWorkspace({
                   key={file.url}
                   href={file.url}
                   download={file.name}
+                  onClick={() => downloadRequested('دریافت خروجی نامه')}
                   className="mt-2 block text-primary underline"
                   dir="ltr"
                 >
@@ -689,8 +704,10 @@ export function OutgoingLetterWorkspace({
                   link.href = url;
                   link.download = file.name;
                   link.click();
+                  downloadStarted('دریافت پیوست نامه');
                   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
                 } catch (cause) {
+                  downloadFailed('دریافت پیوست نامه', cause);
                   setError(
                     cause instanceof Error
                       ? cause.message

@@ -1,3 +1,6 @@
+import { hasFormFeedback } from '@/lib/form-feedback';
+import type { ActionResult } from './action-feedback';
+
 export const CHANGE_NOTIFICATIONS_STORAGE_KEY = 'nora.change-notifications.v1';
 export const CHANGE_NOTIFICATIONS_EVENT = 'nora:change-notifications';
 export const CHANGE_NOTIFICATIONS_LIMIT = 60;
@@ -101,8 +104,8 @@ function relativeApiPath(requestUrl: string, apiBaseUrl: string) {
   let request: URL;
   let configuredBase: URL;
   try {
-    request = new URL(requestUrl, base);
-    configuredBase = new URL(`${base}/`);
+    configuredBase = new URL(`${base}/`, globalThis.location?.origin);
+    request = new URL(requestUrl, globalThis.location?.href ?? configuredBase);
   } catch {
     return null;
   }
@@ -192,9 +195,33 @@ export function createTrackedFetch(
   onNotification: (notification: ChangeNotification) => void,
   createId: () => string,
   now: () => Date,
+  onAction?: (result: ActionResult) => void,
 ): typeof fetch {
+  function reportAction(args: Parameters<typeof fetch>, status: number) {
+    if (!onAction) return;
+    try {
+      if (hasFormFeedback(args[1])) return;
+      const { method, requestUrl } = requestDetails(...args);
+      const verb = method.toUpperCase();
+      if (!mutationMethods.has(verb)) return;
+      const path = relativeApiPath(requestUrl, apiBaseUrl);
+      if (path)
+        onAction({ method: verb, path: path.replace(/\/+$/, ''), status });
+    } catch {
+      // Feedback must not affect the response, the original error or the bell.
+    }
+  }
+
   return async (...args) => {
-    const response = await originalFetch(...args);
+    let response: Response;
+    try {
+      response = await originalFetch(...args);
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError'))
+        reportAction(args, 0);
+      throw error;
+    }
+    if (!response.redirected) reportAction(args, response.status);
     try {
       const { method, requestUrl } = requestDetails(args[0], args[1]);
       const notification = buildChangeNotification(

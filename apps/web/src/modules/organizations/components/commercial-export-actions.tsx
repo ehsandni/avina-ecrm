@@ -1,4 +1,5 @@
 'use client';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useRef, useState } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { downloadOrganizationFile } from '../model/organization-download';
@@ -53,11 +54,13 @@ export function CommercialExportActions({
               : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         }),
       );
+      downloadStarted('خروجی گزارش تجاری');
     } catch (caught) {
-      if (alive.current)
-        setError(
-          caught instanceof Error ? caught.message : 'ساخت خروجی ناموفق بود.',
-        );
+      if (!alive.current) return;
+      downloadFailed('خروجی گزارش تجاری', caught);
+      setError(
+        caught instanceof Error ? caught.message : 'ساخت خروجی ناموفق بود.',
+      );
     } finally {
       running.current = false;
       if (alive.current) setBusy('');

@@ -1,4 +1,6 @@
 'use client';
+import { showActionFailure, type ToastTone } from '@/components/ui/toast';
+import { downloadStarted } from '@/components/ui/file-feedback';
 import type {
   AuthenticatedActor,
   MarketingAssetViewV1,
@@ -98,7 +100,7 @@ export function MarketingPromotionsPanel({
   adding: boolean;
   onAdd: () => void;
   onClose: () => void;
-  onNotice: (message: string) => void;
+  onNotice: (message: string, tone?: ToastTone) => void;
 }) {
   const kind: MarketingPromotionPageQueryV1['kind'] =
     tab === 'specials' ? 'OFFER' : 'COUPON';
@@ -272,6 +274,7 @@ export function MarketingPromotionsPanel({
       attempt.current = null;
       onNotice('پیشنهاد ذخیره شد.');
     } catch (caught) {
+      showActionFailure('ثبت پیشنهاد', caught);
       setFormError(
         caught instanceof Error ? caught.message : 'ثبت پیشنهاد ناموفق بود.',
       );
@@ -313,6 +316,7 @@ export function MarketingPromotionsPanel({
       deleteAttempt.current = null;
       onNotice('حذف شد.');
     } catch (caught) {
+      showActionFailure('حذف پیشنهاد', caught);
       setFormError(
         caught instanceof Error ? caught.message : 'حذف ناموفق بود.',
       );
@@ -347,11 +351,13 @@ export function MarketingPromotionsPanel({
           statusLabels[row.status] ?? row.status,
         ]),
       });
+      downloadStarted('خروجی پیشنهادهای بازاریابی');
     } catch (caught) {
       onNotice(
         caught instanceof Error
           ? caught.message
           : 'دریافت پیشنهادها ناموفق بود.',
+        'error',
       );
     } finally {
       setExporting(false);

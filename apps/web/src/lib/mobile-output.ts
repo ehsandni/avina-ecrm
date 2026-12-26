@@ -1,4 +1,6 @@
+import { showActionResult } from '@/components/ui/toast';
 import '../../public/package-generator/mobile-output.js';
+import { downloadStarted } from '@/components/ui/file-feedback';
 
 export type OutputFile = { name: string; blob: Blob };
 
@@ -16,8 +18,20 @@ export function presentMobileOutput(getFiles: () => readonly OutputFile[]) {
 }
 
 /** Present already authorized files. On desktop keep the normal download behavior. */
-export function saveOutputFiles(files: readonly OutputFile[]) {
-  if (!files.length || presentMobileOutput(() => files)) return;
+export function saveOutputFiles(
+  files: readonly OutputFile[],
+  feedback: { action?: string; defer?: boolean } = {},
+) {
+  if (!files.length) return;
+  if (presentMobileOutput(() => files)) {
+    if (!feedback.defer)
+      showActionResult(
+        feedback.action ?? 'فایل آماده شد',
+        'روش ذخیره یا اشتراک فایل را انتخاب کنید.',
+        'info',
+      );
+    return;
+  }
   for (const { name, blob } of files) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -31,4 +45,5 @@ export function saveOutputFiles(files: readonly OutputFile[]) {
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     }
   }
+  if (!feedback.defer) downloadStarted(feedback.action);
 }

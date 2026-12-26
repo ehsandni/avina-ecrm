@@ -1,4 +1,5 @@
 'use client';
+import { downloadRequested } from '@/components/ui/file-feedback';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
 import type {
@@ -166,6 +167,7 @@ export function HotelImportPanel({
           <a
             href="/templates/hotel-master-template.xlsx"
             download="hotel-master-template.xlsx"
+            onClick={() => downloadRequested('دریافت الگوی ورود هتل‌ها')}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-sky-200 bg-white px-3 text-sm font-semibold text-sky-700 hover:bg-sky-50"
           >
             <Download aria-hidden="true" className="size-4" />

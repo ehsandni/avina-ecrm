@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProcurementRequestV1 } from '@nora/contracts';
@@ -147,8 +148,26 @@ function ExportContent({
     try {
       const job = await procurementApi.createExport(body, identity.current.key);
       setCreated(job);
+      if (job.status === 'FAILED')
+        showActionResult(
+          'خروجی خرید',
+          'تولید فایل انجام نشد. جزئیات را در فهرست خروجی‌ها بررسی کنید.',
+          'error',
+        );
+      else if (job.status === 'COMPLETED')
+        showActionResult(
+          'خروجی خرید',
+          'فایل آماده شد. آن را در فهرست خروجی‌ها ببینید.',
+        );
+      else
+        showActionResult(
+          'خروجی خرید',
+          'درخواست ثبت شد. وضعیت پردازش را در فهرست خروجی‌ها ببینید.',
+          'info',
+        );
       void client.invalidateQueries({ queryKey: ['procurement', 'exports'] });
     } catch (caught) {
+      showActionFailure('خروجی خرید', caught);
       setError(
         caught instanceof Error ? caught.message : 'درخواست خروجی ثبت نشد.',
       );
@@ -332,7 +351,12 @@ function ExportContent({
           )}
           {created && (
             <Alert
-              title="درخواست خروجی ثبت شد"
+              tone={created.status === 'FAILED' ? 'error' : 'info'}
+              title={
+                created.status === 'FAILED'
+                  ? 'تولید خروجی انجام نشد'
+                  : 'درخواست خروجی ثبت شد'
+              }
               description={`وضعیت اولیه: ${labels[created.status]}. وضعیت جاری در فهرست زیر نمایش داده می‌شود.`}
             />
           )}

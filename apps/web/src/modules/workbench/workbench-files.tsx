@@ -1,5 +1,7 @@
 'use client';
 
+import { documentUploaded } from '@/components/ui/file-feedback';
+import { showActionFailure } from '@/components/ui/toast';
 import type {
   DocumentListResponseV1,
   DocumentOptionsResponseV1,
@@ -114,6 +116,7 @@ export function WorkbenchFiles({
     setUploadError('');
     try {
       await documentsApi.upload(form);
+      documentUploaded();
       setUploadOpen(false);
       setFeedback(
         'سند ثبت شد. وضعیت بررسی فایل در جزئیات سند قابل پیگیری است.',
@@ -122,6 +125,7 @@ export function WorkbenchFiles({
       onChange();
       return true;
     } catch (reason) {
+      showActionFailure('بارگذاری سند', reason);
       setUploadError(
         reason instanceof Error ? reason.message : 'بارگذاری انجام نشد.',
       );

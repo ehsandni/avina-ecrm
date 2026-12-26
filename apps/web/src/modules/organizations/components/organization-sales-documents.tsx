@@ -1,5 +1,6 @@
 'use client';
 
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import type {
   B2bCrmConnectionsV1,
   B2bCrmPaymentDocumentV1,
@@ -248,6 +249,7 @@ export function OrganizationSalesDocuments({
           link.download = item.currentVersion.safeDownloadName;
           document.body.appendChild(link);
           link.click();
+          downloadStarted('دریافت رسید فروش سازمان');
           link.remove();
           window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
         },
@@ -258,6 +260,7 @@ export function OrganizationSalesDocuments({
         deliveryContext.current.generation !== expectedDelivery.generation
       )
         return;
+      downloadFailed('دریافت رسید فروش سازمان', caught);
       setError(
         caught instanceof Error ? caught.message : 'دریافت رسید ناموفق بود.',
       );

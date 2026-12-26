@@ -1,3 +1,4 @@
+import { subscribeToToasts } from '@/components/ui/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { presentMobileOutput, saveOutputFiles } from './mobile-output';
 
@@ -12,6 +13,25 @@ afterEach(() => {
 });
 
 describe('device file output', () => {
+  it('keeps partial files available without announcing a successful batch', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToToasts(listener);
+    const open = vi.fn(() => true);
+    vi.stubGlobal('window', {
+      RubiMobileOutput: { available: () => true, open },
+    });
+    try {
+      saveOutputFiles(files.slice(0, 1), { defer: true });
+      expect(open).toHaveBeenCalledExactlyOnceWith([files[0]]);
+      expect(listener).not.toHaveBeenCalled();
+      saveOutputFiles(files, { action: 'دریافت بیمه‌نامه' });
+      expect(listener).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ tone: 'info', title: 'دریافت بیمه‌نامه' }),
+      );
+    } finally {
+      unsubscribe();
+    }
+  });
   it('does not render a second copy of the export on unsupported devices', () => {
     const getFiles = vi.fn(() => files);
     const open = vi.fn();

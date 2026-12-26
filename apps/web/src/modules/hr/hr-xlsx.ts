@@ -1,3 +1,4 @@
+import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { browserDisplayLanguage } from '@/i18n/language';
 import { translateUiText } from '@/i18n/translate';
 const encoder = new TextEncoder();
@@ -140,16 +141,25 @@ export function downloadHrXlsx(
   filename: string,
   rows: readonly (readonly string[])[],
 ) {
-  const url = URL.createObjectURL(
-    new Blob([createHrXlsx(rows)], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    }),
+  downloadLocalFile(
+    'خروجی اکسل منابع انسانی',
+    () => {
+      const url = URL.createObjectURL(
+        new Blob([createHrXlsx(rows)], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }),
+      );
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      try {
+        anchor.click();
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    },
+    'rethrow',
   );
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 /** Reads bounded, non-macro XLSX workbooks, including Excel shared strings. */

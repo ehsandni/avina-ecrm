@@ -1,4 +1,6 @@
 'use client';
+import { showActionResult } from '@/components/ui/toast';
+import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import { useEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { useDisplayLanguage } from '@/i18n/locale-context';
@@ -40,6 +42,11 @@ export function RecordingDownloadAction({
         if (controller.signal.aborted) return;
         setFiles(rows);
         if (!rows.length) {
+          showActionResult(
+            'دریافت فایل صوتی تماس',
+            'فایل صوتی این تماس هنوز در دسترس نیست.',
+            'info',
+          );
           setMessage(
             english
               ? 'No audio file is available for this call yet.'
@@ -70,23 +77,25 @@ export function RecordingDownloadAction({
       anchor.download = `recording-${selected}.wav`;
       document.body.appendChild(anchor);
       anchor.click();
+      downloadStarted('دریافت فایل صوتی تماس');
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (error) {
-      if (!controller.signal.aborted)
-        setMessage(
-          error instanceof RecordingError && [401, 403].includes(error.status)
+      if (controller.signal.aborted) return;
+      downloadFailed('دریافت فایل صوتی تماس', error);
+      setMessage(
+        error instanceof RecordingError && [401, 403].includes(error.status)
+          ? english
+            ? 'You do not have access to this recording. Check your sign-in and permissions.'
+            : 'دسترسی به صوت ندارید؛ ورود و مجوز حساب را بررسی کنید.'
+          : error instanceof RecordingError && error.status === 404
             ? english
-              ? 'You do not have access to this recording. Check your sign-in and permissions.'
-              : 'دسترسی به صوت ندارید؛ ورود و مجوز حساب را بررسی کنید.'
-            : error instanceof RecordingError && error.status === 404
-              ? english
-                ? 'This recording is unavailable or has expired.'
-                : 'فایل صوتی در دسترس نیست یا مهلت نگهداری آن تمام شده است.'
-              : english
-                ? 'Download failed. Please try again.'
-                : 'دانلود انجام نشد. دوباره تلاش کنید.',
-        );
+              ? 'This recording is unavailable or has expired.'
+              : 'فایل صوتی در دسترس نیست یا مهلت نگهداری آن تمام شده است.'
+            : english
+              ? 'Download failed. Please try again.'
+              : 'دانلود انجام نشد. دوباره تلاش کنید.',
+      );
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (pending.current === controller) pending.current = null;

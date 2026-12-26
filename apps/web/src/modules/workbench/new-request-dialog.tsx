@@ -5,6 +5,8 @@ import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
 import { leaveSubmissionError } from '@nora/contracts';
 import { leaveSubmissionHint } from './leave-deadline';
 import { MoneyInput } from '@/components/ui/money-input';
+import { showActionFailure, showToast } from '@/components/ui/toast';
+import { useUiTranslation } from '@/i18n/locale-context';
 import { LeaveFields, type LeaveUser } from '@/modules/hr/leave-fields';
 import { DatePicker } from '@/components/ui/date-picker';
 
@@ -33,6 +35,7 @@ import {
   RequestRecipientFields,
   requestRecipientSelection,
 } from './request-recipient-fields';
+import { requestTextWarning } from './request-text-warning';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 
 type NewRequestDialogProps = {
@@ -122,7 +125,16 @@ function NewRequestForm({
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const t = useUiTranslation();
+  function warn(description: string) {
+    setError(description);
+    showToast({
+      key: 'ثبت درخواست',
+      tone: 'warning',
+      title: 'درخواست کامل نیست',
+      description,
+    });
+  }
   const submitting = useRef(false);
   const key = useRef<string | null>(null);
   useEffect(() => {
@@ -200,17 +212,31 @@ function NewRequestForm({
         </div>
         <form
           className="grid gap-x-4 gap-y-5 p-4 sm:p-6 sm:grid-cols-2"
+          onInvalid={(event) => {
+            // The browser reports every invalid field before it attempts a submit.
+            const first = event.currentTarget.querySelector(
+              'input:invalid, textarea:invalid, select:invalid',
+            );
+            if (!first || first !== event.target) return;
+            const name = first.getAttribute('name');
+            const hint =
+              name === 'requestSubject' || name === 'requestDescription'
+                ? requestTextWarning(title, body)
+                : undefined;
+            warn(hint ?? 'فیلدهای ضروری درخواست را کامل کنید.');
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             if (
               correction &&
               Object.values(correction).some((value) => !value)
             ) {
-              setError('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
+              warn('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
               return;
             }
-            if (requestKind === 'other' && title.trim().length < 3) {
-              setError('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
+            const hint = requestTextWarning(title, body);
+            if (hint) {
+              warn(hint);
               return;
             }
             if (!branchId || submitting.current) return;
@@ -218,13 +244,12 @@ function NewRequestForm({
               .find((item) => item.id === unit)
               ?.users.find((item) => item.id === recipient);
             if (!member) {
-              setError('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
+              warn('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
               return;
             }
             submitting.current = true;
             setPending(true);
             setError('');
-            setSuccess('');
             key.current ??= crypto.randomUUID();
             void customerAffairsApi
               .createWorkbenchRequest(
@@ -265,18 +290,23 @@ ${body.trim()}`
                 setTitle('');
                 setBody('');
                 key.current = null;
-                setSuccess(
-                  `درخواست برای ${member.displayName} ارسال شد. کد پیگیری: ${response.data.trackingNumber}`,
-                );
+                showToast({
+                  key: 'ثبت درخواست',
+                  tone: 'success',
+                  title: 'درخواست شما با موفقیت ثبت شد',
+                  description: `${t('کد پیگیری')}: ${response.data.trackingNumber}`,
+                  durationMs: 10_000,
+                });
                 onCreated?.({ id: response.data.id, title: title.trim() });
               })
-              .catch((reason) =>
+              .catch((reason) => {
+                showActionFailure('ثبت درخواست', reason);
                 setError(
                   reason instanceof Error
                     ? reason.message
                     : 'ثبت درخواست انجام نشد.',
-                ),
-              )
+                );
+              })
               .finally(() => {
                 submitting.current = false;
                 setPending(false);
@@ -436,6 +466,7 @@ ${body.trim()}`
             <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
               موضوع درخواست *
               <Input
+                name="requestSubject"
                 required
                 minLength={3}
                 maxLength={200}
@@ -450,6 +481,7 @@ ${body.trim()}`
             <label className="space-y-2 text-sm font-semibold sm:col-span-2">
               <span>شرح درخواست *</span>
               <Textarea
+                name="requestDescription"
                 required
                 minLength={3}
                 disabled={pending || uploading}
@@ -583,11 +615,6 @@ ${body.trim()}`
           {error ? (
             <div className="sm:col-span-2">
               <Alert tone="error" title={error} />
-            </div>
-          ) : null}
-          {success ? (
-            <div className="sm:col-span-2">
-              <Alert title={success} />
             </div>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 sm:col-span-2">

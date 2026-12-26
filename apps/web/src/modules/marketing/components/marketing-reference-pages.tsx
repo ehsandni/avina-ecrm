@@ -1,4 +1,5 @@
 'use client';
+import type { ToastTone } from '@/components/ui/toast';
 import { MarketingSectionMetrics } from './marketing-section-metrics';
 
 import {
@@ -108,7 +109,7 @@ import {
 } from './marketing-durable-panels';
 
 type DetailSection = MarketingPreviewItem['section'];
-type NoticeHandler = (message: string) => void;
+type NoticeHandler = (message: string, tone?: ToastTone) => void;
 
 interface PreviewRow {
   id: `preview-${string}`;
@@ -355,16 +356,20 @@ export function PreviewTable({
             {rows.length && exportable ? (
               <Button
                 onClick={() => {
-                  downloadRowsAsExcel({
-                    filename: title,
-                    sheetName: title,
-                    columns,
-                    rows: filtered.map((row) => [
-                      editedTitles[row.id] ?? row.cells[0] ?? '',
-                      ...row.cells.slice(1),
-                    ]),
-                  });
-                  onNotice(`خروجی اکسل «${title}» دانلود شد.`);
+                  try {
+                    downloadRowsAsExcel({
+                      filename: title,
+                      sheetName: title,
+                      columns,
+                      rows: filtered.map((row) => [
+                        editedTitles[row.id] ?? row.cells[0] ?? '',
+                        ...row.cells.slice(1),
+                      ]),
+                    });
+                    onNotice('دانلود فایل در مرورگر آغاز شد.');
+                  } catch {
+                    onNotice('فایل دریافت نشد. دوباره تلاش کنید.', 'error');
+                  }
                 }}
                 size="sm"
                 variant="outline"
@@ -440,7 +445,7 @@ export function PreviewTable({
               setStartDate('');
               setEndDate('');
               setPage(1);
-              onNotice(`فیلترهای ${title} پاک شد.`);
+              onNotice(`فیلترهای ${title} پاک شد.`, 'info');
             }}
             variant="outline"
           >
@@ -1091,7 +1096,10 @@ function SegmentBuilder({
               </Button>
               <Button
                 onClick={() =>
-                  onNotice('پیش‌نمایش سگمنت با ۴٬۲۸۰ عضو نمایش داده شد.')
+                  onNotice(
+                    'پیش‌نمایش سگمنت با ۴٬۲۸۰ عضو نمایش داده شد.',
+                    'info',
+                  )
                 }
                 size="sm"
                 variant="outline"
@@ -1205,7 +1213,7 @@ function SegmentBuilder({
             onSubmit={(event) => {
               event.preventDefault();
               if (segmentName.trim().length < 3) {
-                onNotice('نام سگمنت باید حداقل ۳ نویسه باشد.');
+                onNotice('نام سگمنت باید حداقل ۳ نویسه باشد.', 'warning');
                 return;
               }
               const typeLabel = segmentType === 'dynamic' ? 'پویا' : 'دستی';
@@ -1555,7 +1563,10 @@ function LeadScoringPage({ onNotice }: { onNotice: NoticeHandler }) {
                 !Number.isFinite(score) ||
                 score <= 0
               ) {
-                onNotice('عنوان قانون و امتیاز مثبت معتبر وارد کنید.');
+                onNotice(
+                  'عنوان قانون و امتیاز مثبت معتبر وارد کنید.',
+                  'warning',
+                );
                 return;
               }
               if (editor.id) {
@@ -1705,13 +1716,13 @@ function AudienceInputDialog({
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim().length < 3) {
-              onNotice('نام باید حداقل ۳ نویسه باشد.');
+              onNotice('نام باید حداقل ۳ نویسه باشد.', 'warning');
               return;
             }
             if (isCampaignAudience) {
               const count = Number(memberCount);
               if (!Number.isFinite(count) || count < 1) {
-                onNotice('تعداد برآوردی مخاطبان را درست وارد کنید.');
+                onNotice('تعداد برآوردی مخاطبان را درست وارد کنید.', 'warning');
                 return;
               }
               const typeLabels: Record<string, string> = {
@@ -1741,7 +1752,7 @@ function AudienceInputDialog({
               onNotice(`گروه مخاطبان «${name.trim()}» به کمپین افزوده شد.`);
             } else {
               if (utmSource.trim().length < 2 || utmMedium.trim().length < 2) {
-                onNotice('منبع و رسانه رهگیری را کامل وارد کنید.');
+                onNotice('منبع و رسانه رهگیری را کامل وارد کنید.', 'warning');
                 return;
               }
               const typeLabels: Record<string, string> = {
@@ -2317,15 +2328,15 @@ function MessageComposer({ onNotice }: { onNotice: NoticeHandler }) {
           onSubmit={(event) => {
             event.preventDefault();
             if (!selectedChannelCount) {
-              onNotice('حداقل یک کانال برای ارسال انتخاب کنید.');
+              onNotice('حداقل یک کانال برای ارسال انتخاب کنید.', 'warning');
               return;
             }
             if (!message.trim()) {
-              onNotice('متن پیام را وارد کنید.');
+              onNotice('متن پیام را وارد کنید.', 'warning');
               return;
             }
             if (sendMode === 'scheduled' && !scheduledDate) {
-              onNotice('تاریخ ارسال را انتخاب کنید.');
+              onNotice('تاریخ ارسال را انتخاب کنید.', 'warning');
               return;
             }
             onNotice(
@@ -2443,7 +2454,7 @@ function MessageComposer({ onNotice }: { onNotice: NoticeHandler }) {
               <Save aria-hidden="true" className="size-4" /> ذخیره پیش‌نویس
             </Button>
             <Button
-              onClick={() => onNotice('پیش‌نمایش پیام بروزرسانی شد.')}
+              onClick={() => onNotice('پیش‌نمایش پیام بروزرسانی شد.', 'info')}
               type="button"
               variant="outline"
             >
@@ -3174,7 +3185,7 @@ export function ContentPage({
           ? caught.message
           : 'گزینه‌های بارگذاری اسناد دریافت نشد.';
       setUploadError(message);
-      onNotice(message);
+      onNotice(message, 'error');
     } finally {
       setLoadingOptions(false);
     }
@@ -4190,7 +4201,10 @@ function JourneyBuilder({ onNotice }: { onNotice: NoticeHandler }) {
             </Button>
             <Button
               onClick={() =>
-                onNotice('اتوماسیون آزمایشی فعال شد؛ پیام واقعی ارسال نمی‌شود.')
+                onNotice(
+                  'اتوماسیون آزمایشی فعال شد؛ پیام واقعی ارسال نمی‌شود.',
+                  'info',
+                )
               }
             >
               <Power aria-hidden="true" className="size-4" /> فعال‌سازی
@@ -4221,7 +4235,7 @@ function JourneyBuilder({ onNotice }: { onNotice: NoticeHandler }) {
             <div className="h-0.5 bg-border" />
             <button
               className="rounded-2xl border border-amber-300 bg-surface p-5 text-start shadow-sm"
-              onClick={() => onNotice('تنظیمات شرط امتیاز باز شد.')}
+              onClick={() => onNotice('تنظیمات شرط امتیاز باز شد.', 'info')}
               type="button"
             >
               <strong>شرط</strong>
@@ -4236,7 +4250,7 @@ function JourneyBuilder({ onNotice }: { onNotice: NoticeHandler }) {
             <div className="grid gap-5">
               <button
                 className="rounded-2xl border border-blue-300 bg-surface p-5 text-start shadow-sm"
-                onClick={() => onNotice('اقدام مسیر بله باز شد.')}
+                onClick={() => onNotice('اقدام مسیر بله باز شد.', 'info')}
                 type="button"
               >
                 <strong>اگر بله</strong>
@@ -4247,7 +4261,7 @@ function JourneyBuilder({ onNotice }: { onNotice: NoticeHandler }) {
               </button>
               <button
                 className="rounded-2xl border border-violet-300 bg-surface p-5 text-start shadow-sm"
-                onClick={() => onNotice('اقدام مسیر خیر باز شد.')}
+                onClick={() => onNotice('اقدام مسیر خیر باز شد.', 'info')}
                 type="button"
               >
                 <strong>اگر خیر</strong>
@@ -4817,7 +4831,10 @@ function ChannelSettings({ onNotice }: { onNotice: NoticeHandler }) {
       actions={
         <Button
           onClick={() =>
-            onNotice('فرم اتصال سرویس باز شد؛ Credential دریافت نمی‌شود.')
+            onNotice(
+              'فرم اتصال سرویس باز شد؛ Credential دریافت نمی‌شود.',
+              'info',
+            )
           }
         >
           <Plus aria-hidden="true" className="size-4" /> اتصال سرویس
@@ -4911,7 +4928,9 @@ export function MarketingSettingsPage({
               ))}
               <Button
                 className="mt-4"
-                onClick={() => onNotice(`تنظیمات ${title} برای ویرایش باز شد.`)}
+                onClick={() =>
+                  onNotice(`تنظیمات ${title} برای ویرایش باز شد.`, 'info')
+                }
                 variant="outline"
               >
                 <Pencil aria-hidden="true" className="size-4" /> ویرایش تنظیمات
@@ -5177,7 +5196,9 @@ export function MarketingSettingsPage({
     <Panel
       actions={
         <Button
-          onClick={() => onNotice('تغییرات تنظیمات عمومی در Preview ذخیره شد.')}
+          onClick={() =>
+            onNotice('تغییرات تنظیمات عمومی در Preview ذخیره شد.', 'info')
+          }
         >
           <Save aria-hidden="true" className="size-4" /> ذخیره تغییرات
         </Button>
@@ -5203,7 +5224,7 @@ export function MarketingSettingsPage({
               value={value}
             />
             <Button
-              onClick={() => onNotice(`ویرایش «${label}» فعال شد.`)}
+              onClick={() => onNotice(`ویرایش «${label}» فعال شد.`, 'info')}
               size="sm"
               variant="outline"
             >
@@ -5657,7 +5678,7 @@ export function MarketingReferenceSection({
     if (primaryAction.behavior === 'submit') return;
     if (primaryAction.behavior === 'builder') {
       setTab('builder');
-      onNotice('سازنده سفر مشتری باز شد.');
+      onNotice('سازنده سفر مشتری باز شد.', 'info');
       return;
     }
     if (primaryAction.behavior === 'form') {
@@ -5757,7 +5778,7 @@ export function MarketingReferenceSection({
                 onOpen={onOpen}
                 onUseScenario={(title) => {
                   setTab('builder');
-                  onNotice(`سناریوی «${title}» در سازنده بارگذاری شد.`);
+                  onNotice(`سناریوی «${title}» در سازنده بارگذاری شد.`, 'info');
                 }}
                 tab={key}
               />
@@ -5827,7 +5848,9 @@ export function CampaignDetailReference({
         <Badge className={statusClass(status)}>{status}</Badge>
         <div className="flex flex-wrap gap-2">
           <Button
-            onClick={() => onNotice('یک کپی آزمایشی از کمپین ساخته شد.')}
+            onClick={() =>
+              onNotice('یک کپی آزمایشی از کمپین ساخته شد.', 'info')
+            }
             size="sm"
             variant="outline"
           >
@@ -5984,7 +6007,9 @@ export function CampaignDetailReference({
                     </p>
                     <Button
                       className="mt-4"
-                      onClick={() => onNotice(`برنامه ${label} باز شد.`)}
+                      onClick={() =>
+                        onNotice(`برنامه ${label} باز شد.`, 'info')
+                      }
                       size="sm"
                       variant="outline"
                     >
@@ -6391,7 +6416,9 @@ export function CampaignDetailReference({
                 <button
                   className="flex items-center gap-3 rounded-xl border border-border p-4 text-start hover:bg-muted/30"
                   key={title}
-                  onClick={() => onNotice(`جزئیات فعالیت «${title}» باز شد.`)}
+                  onClick={() =>
+                    onNotice(`جزئیات فعالیت «${title}» باز شد.`, 'info')
+                  }
                   type="button"
                 >
                   <Clock3 aria-hidden="true" className="size-5 text-primary" />

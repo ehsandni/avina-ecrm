@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionResult } from '@/components/ui/toast';
 import { useEffect, useRef, useState } from 'react';
 import type {
   IntegrationSystemConfigV1,
@@ -56,7 +57,7 @@ export function JahanBastanConnection({
       });
     return () => controller.abort();
   }, [branchId, system.id, revision]);
-  async function perform(job: () => Promise<void>) {
+  async function perform(job: () => Promise<void>, testing = false) {
     setBusy(true);
     setError('');
     setMessage('');
@@ -64,6 +65,12 @@ export function JahanBastanConnection({
     try {
       await job();
     } catch (cause) {
+      if (active.current && testing)
+        showActionResult(
+          'آزمون اتصال جهان باستان',
+          'اتصال تأیید نشد. جزئیات را در فرم بررسی کنید.',
+          'error',
+        );
       if (active.current)
         setError(
           cause instanceof Error ? cause.message : 'عملیات اتصال انجام نشد.',
@@ -239,9 +246,13 @@ export function JahanBastanConnection({
               if (active.current) {
                 setVerified(true);
                 setMessage('هویت سایت، کاربر، شعبه و پاسخ واقعی API تأیید شد.');
+                showActionResult(
+                  'آزمون اتصال جهان باستان',
+                  'اتصال سایت و هویت شعبه تأیید شد.',
+                );
                 onSaved();
               }
-            })
+            }, true)
           }
         >
           آزمون اتصال همین سایت

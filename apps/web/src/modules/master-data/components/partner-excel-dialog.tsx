@@ -1,4 +1,5 @@
 'use client';
+import { reportWorkbookImport } from '@/components/ui/file-feedback';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
@@ -110,7 +111,8 @@ export function PartnerExcelDialog({
             setBusy(true);
             setStarted(true);
             try {
-              await importPartners(resource, rows, setRows);
+              const results = await importPartners(resource, rows, setRows);
+              reportWorkbookImport(results);
               onImported();
             } finally {
               pending.current = false;

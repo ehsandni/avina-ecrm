@@ -1,5 +1,6 @@
 'use client';
 
+import { downloadRequested } from '@/components/ui/file-feedback';
 import {
   createContext,
   forwardRef,
@@ -349,6 +350,7 @@ export function AccountingOperations({
           <a
             href={file.url}
             download={file.name}
+            onClick={() => downloadRequested('دریافت خروجی حسابداری')}
             className="text-primary underline"
           >
             دانلود فایل آماده: {file.name}

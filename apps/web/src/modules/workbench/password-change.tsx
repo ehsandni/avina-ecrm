@@ -1,6 +1,7 @@
 'use client';
 
 import ui from './account.module.css';
+import { showToast } from '@/components/ui/toast';
 import { ChevronLeft } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from '@/i18n/link';
@@ -119,6 +120,12 @@ export function PasswordChange({
     const invalid = passwordChangeError(current, next, confirmation);
     if (invalid) {
       setError(invalid);
+      showToast({
+        key: 'تغییر رمز عبور',
+        title: 'تغییر رمز عبور',
+        tone: 'warning',
+        description: invalid,
+      });
       return;
     }
     submitting.current = true;
@@ -127,7 +134,19 @@ export function PasswordChange({
     try {
       await submitPasswordChange(current, next, userId);
       setSuccess(true);
+      showToast({
+        key: 'تغییر رمز عبور',
+        title: 'رمز عبور تغییر کرد',
+        tone: 'success',
+        description: 'برای ورود بعدی از رمز جدید استفاده کنید.',
+      });
     } catch (reason) {
+      showToast({
+        key: 'تغییر رمز عبور',
+        title: 'تغییر رمز عبور',
+        tone: 'error',
+        description: 'نتیجه تأیید نشد. پیام فرم را بررسی کنید.',
+      });
       setError(
         reason instanceof Error ? reason.message : 'تغییر رمز انجام نشد.',
       );
