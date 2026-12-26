@@ -166,3 +166,5 @@ Personal performance now accepts validated custom and Tehran/Persian calendar pr
 Shift details use labelled rows and isolated LTR time ranges. Annual leave metrics use separate definition-list cells with a restrained remaining-balance emphasis. Gregorian HR allocation year boundaries are rendered as the exact Persian date interval, without grouped year numerals. No ledger semantics or data changed.
 
 Performance filter controls now show their labels inline: range prefix and from/to placeholders. Accessible names remain explicit; query behavior is unchanged.
+
+Work duration metrics now display accumulated hours and minutes as HH:mm with attendance-style typography. Unknown duration remains unavailable and financial amounts are unchanged.

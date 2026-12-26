@@ -29,8 +29,8 @@ describe('personal performance extra cards', () => {
       },
     } as WorkbenchHrPerformanceV1;
     const html = renderToStaticMarkup(<PerformanceExtraCards hr={hr} />);
-    expect(html).toContain('۰ ساعت و ۰ دقیقه');
-    expect(html).toContain('۲ ساعت و ۵ دقیقه');
+    expect(html).toContain('00:00');
+    expect(html).toContain('02:05');
     expect(html).not.toContain('مهر ۱۴۰۵');
     expect(html).not.toContain('به عملکرد متصل نشده');
     expect(html.match(/>—</g)).toHaveLength(4);
@@ -47,7 +47,9 @@ it('renders measured own work deficit', () => {
     },
   } as WorkbenchHrPerformanceV1;
   const html = renderToStaticMarkup(<PerformanceExtraCards hr={hr} />);
-  expect(html).toContain('۱ ساعت و ۱۵ دقیقه');
+  expect(html).toContain('01:15');
+  expect(html).toContain('00:05');
+  expect(html).toContain('00:30');
 });
 
 it('renders a read-only daily attendance table with source and unknown values', async () => {

@@ -496,20 +496,26 @@ export function PerformanceExtraCards({
   const duration = (minutes: number | null | undefined) =>
     minutes == null
       ? '—'
-      : `${number(Math.floor(minutes / 60))} ساعت و ${number(minutes % 60)} دقیقه`;
+      : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   return (
     <dl className={styles.work} aria-label="جزئیات کارکرد و مالی من">
       <div>
         <dt>تأخیر</dt>
-        <dd>{duration(month?.lateMinutes)}</dd>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.lateMinutes)}
+        </dd>
       </div>
       <div>
         <dt>اضافه‌کاری</dt>
-        <dd>{duration(month?.overtimeMinutes)}</dd>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.overtimeMinutes)}
+        </dd>
       </div>
       <div>
         <dt>کسری کار</dt>
-        <dd>{duration(month?.deficitMinutes)}</dd>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.deficitMinutes)}
+        </dd>
       </div>
       {['پورسانت', 'بدهکاری', 'بستانکاری'].map((label, i) => (
         <div key={label}>

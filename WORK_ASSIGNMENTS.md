@@ -204,3 +204,5 @@ PC-C / Performance schedule and leave readability 1226 / reserve personal perfor
 PC-C / Performance detail readability 1226 / Complete. Ten focused display tests pass. Browser verified expanded shifts and leave metrics at mobile width. Gregorian allocation bounds shown faithfully in Persian dates.
 
 PC-C / Performance inline filter labels 1226 / reserve performance toolbar and optional display prefix in WorkbenchSelect. Move visible field titles into controls while retaining accessible names. No API or data changes.
+
+PC-C / Performance clock durations 1226 / reserve extra-card duration presentation and CSS. Format accumulated minutes as HHH:mm without 24-hour wrapping; preserve unknown values and monetary fields.
