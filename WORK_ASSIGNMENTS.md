@@ -1,6 +1,6 @@
-## ERP-ACTION-TOASTS-SYNC-1224 / PC-C — ACTIVE
+## ERP-ACTION-TOASTS-SYNC-1224 / PC-C — DONE
 
-Reserve the Web catalogue, workflow inventory, and verification notes on `codex/pc-c-erp-action-toasts-1224` for the base update after the completed Workbench PR #2300. Preserve its personal performance, attendance, and read receipt changes. No change to protected branches, migrations or deployed systems.
+Integrated Workbench #2300 and the latest purchase and attendance updates through develop at `f41cdf771` into the notification branch only. Preserved all translations and concurrent work. The updated Web build, tests and checks passed. Released the catalogue, workflow inventory and verification notes. No change to protected branches or deployed systems.
 
 ## ERP-ACTION-TOASTS-AUDIT-1224 / PC-C — DONE
 

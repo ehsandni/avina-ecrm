@@ -2,7 +2,7 @@
 
 PR #2299 now covers the [45 audited operations](tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-45-operations). Web commits `d2b233aca`, `3b6b3516e`, `2da47bb48` and `b95c1e482` add one final result for multi-step forms, show partial saves separately, and distinguish downloads from file preparation, queued work and browser requests. The call recording control, notification inbox and server permissions remain unchanged.
 
-Local checks passed for Web lint, type checking, production build, formatting and the assistant inventories. Vitest reported 6,998 passed and one pre-existing disabled Dashboard test. The run enabled the optional PDF checks and used a synthetic spreadsheet. A local production build showed all four outcomes through the observer at 421 URLs with simulated responses. Additional handler and browser tests used synthetic data. No live business transactions, database migration or dependency changes. Awaiting review on `develop`.
+The branch was rechecked on 2026-12-26 against develop at `f41cdf771`. Web lint, type checking, production build, formatting and the assistant inventories passed. Vitest reported 7,000 passed in 989 files, with one pre-existing disabled Dashboard test. The run enabled the optional PDF checks and used a synthetic spreadsheet. A local production build showed all four outcomes through the observer at 421 URLs with simulated responses. Additional handler and browser tests used synthetic data. This PR adds no migration or dependency and made no live transactions. Awaiting review for develop.
 
 ## ERP action notifications (PC-C, 2026-12-24)
 
