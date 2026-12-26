@@ -1,3 +1,4 @@
+import { assertRateEditable } from './hotel-rate-lock';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   hotelRateBrokerFields,
@@ -446,6 +447,7 @@ export class HotelRatePacksService {
       method: input.method,
     };
     if (current) {
+      assertRateEditable(input.checkIn);
       const changed = await tx.reservationHotelRatePack.updateMany({
         where: { id, currentVersion: current.currentVersion, archivedAt: null },
         data: { ...attributes, currentVersion: version },
@@ -750,6 +752,8 @@ export class HotelRatePacksService {
           );
       }
     }
+    assertRateEditable(pack.checkIn);
+    assertRateEditable(input.checkIn);
     const rows = await this.references(input);
     try {
       return await this.db.client.$transaction(async (tx) => {
@@ -821,6 +825,7 @@ export class HotelRatePacksService {
       if (!pack) throw new NotFoundException();
       if (pack.archivedAt)
         return { id, archivedAt: pack.archivedAt.toISOString() };
+      assertRateEditable(pack.checkIn);
       const archivedAt = new Date();
       const independent =
         !pack.flexibleNights &&

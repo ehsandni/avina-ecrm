@@ -34,6 +34,7 @@ it('archives only the matching version, preserves the row and makes repeat reque
   const row = {
     branchId: input.branchId,
     archivedAt: null as Date | null,
+    checkIn: new Date('2099-01-01'),
     version: 3,
   };
   const table = {

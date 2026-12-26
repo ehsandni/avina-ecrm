@@ -1,5 +1,8 @@
 'use client';
+import { DatePicker } from '@/components/ui/date-picker';
+import { hotelRateDay } from './hotel-rate-day';
 import { Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { currencySymbol } from '@/lib/currency-symbol';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -10,6 +13,7 @@ import type { PackDetail } from './packs-workspace';
 import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
 import {
   type DirectoryPack,
+  filterPackArchive,
   isCombinedPack,
   loadCombinedDirectory,
   loadPackDirectory,
@@ -281,11 +285,20 @@ export function ExistingPacksBrowser({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [page, setPage] = useState(1);
   const [combinedBusy, setCombinedBusy] = useState(false);
+  const [archived, setArchived] = useState(false);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const saver = useRef(new PackPriceSave());
   const original = useRef<PackDetail | null>(null);
   const saveInFlight = useRef(false);
 
   const selected = packs.find((pack) => pack.id === packId);
+  const [today, setToday] = useState(() => hotelRateDay());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(hotelRateDay()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const locked = archived || Boolean(selected && selected.checkIn < today);
   const combined = selected && isCombinedPack(selected) ? selected : undefined;
   const combinedId = combined?.id;
   const handleCombinedBusy = useCallback(
@@ -397,7 +410,14 @@ export function ExistingPacksBrowser({
 
   async function removePack() {
     const target = combined ?? detail;
-    if (!target || !canWrite || dirty || combinedBusy || saveInFlight.current)
+    if (
+      !target ||
+      locked ||
+      !canWrite ||
+      dirty ||
+      combinedBusy ||
+      saveInFlight.current
+    )
       return;
     saveInFlight.current = true;
     setBusy(true);
@@ -426,7 +446,8 @@ export function ExistingPacksBrowser({
   }
 
   async function save() {
-    if (!detail || !canWrite || !dirty || saveInFlight.current) return;
+    if (!detail || locked || !canWrite || !dirty || saveInFlight.current)
+      return;
     saveInFlight.current = true;
     setBusy(true);
     onLockChange(true);
@@ -453,7 +474,10 @@ export function ExistingPacksBrowser({
 
   const opened =
     detail?.id === packId && detail.cityId === cityId ? detail : null;
-  const visiblePacks = packs.filter((pack) => matchesPackCity(pack, cityId));
+  const directory = filterPackArchive(packs, today, archived, from, to);
+  const visiblePacks = directory.filter((pack) =>
+    matchesPackCity(pack, cityId),
+  );
   const pageSize = 12;
   const lastPage = Math.max(1, Math.ceil(visiblePacks.length / pageSize));
   const currentPage = Math.min(page, lastPage);
@@ -463,7 +487,26 @@ export function ExistingPacksBrowser({
       aria-labelledby="existing-packs-title"
     >
       <div className={styles.toolbar}>
-        <h2 id="existing-packs-title">پکیج‌های موجود · شهر، تاریخ و هتل</h2>
+        <h2 id="existing-packs-title">
+          {archived ? 'بایگانی بسته‌ها' : 'پکیج‌های موجود · شهر، تاریخ و هتل'}
+        </h2>
+        <button
+          type="button"
+          aria-pressed={archived}
+          disabled={busy || dirty || combinedBusy || Boolean(combined)}
+          onClick={() =>
+            navigate(() => {
+              setArchived(!archived);
+              setPackId('');
+              setCityId('');
+              setFrom('');
+              setTo('');
+              setPage(1);
+            })
+          }
+        >
+          {archived ? 'پکیج‌های موجود' : 'بایگانی بسته‌ها'}
+        </button>
         <button
           type="button"
           disabled={busy || dirty || loading || Boolean(combined)}
@@ -476,6 +519,44 @@ export function ExistingPacksBrowser({
         </button>
       </div>
       {loading && <p role="status">در حال دریافت فهرست کامل پکیج‌ها…</p>}
+      {archived && <p>بازه‌های با تاریخ ورود گذشته فقط قابل مشاهده‌اند.</p>}
+      {archived && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            از تاریخ
+            <DatePicker
+              value={from}
+              disabled={busy || dirty || Boolean(combined)}
+              className="block w-full rounded-lg border p-3"
+              onChange={(value) => {
+                setFrom(value);
+                setPackId('');
+                setPage(1);
+              }}
+            />
+          </label>
+          <label>
+            تا تاریخ
+            <DatePicker
+              value={to}
+              disabled={busy || dirty || Boolean(combined)}
+              className="block w-full rounded-lg border p-3"
+              onChange={(value) => {
+                setTo(value);
+                setPackId('');
+                setPage(1);
+              }}
+            />
+          </label>
+        </div>
+      )}
+      {!loading && !visiblePacks.length && !error && (
+        <p>
+          {archived
+            ? 'بایگانی بسته‌ها خالی است.'
+            : 'پکیجی در این بازه وجود ندارد.'}
+        </p>
+      )}
       {!loading && !packs.length && !error && (
         <p>در این شعبه هنوز پکیج‌ای ثبت نشده است.</p>
       )}
@@ -487,7 +568,7 @@ export function ExistingPacksBrowser({
           id={`${fieldId}-city`}
           label="شهر پکیج‌های موجود"
           value={cityId}
-          options={packCities(packs)}
+          options={packCities(directory)}
           disabled={busy || loading || Boolean(combined)}
           onValueChange={(id) =>
             navigate(() => {
@@ -508,12 +589,12 @@ export function ExistingPacksBrowser({
               id={`${fieldId}-pack`}
               label="تاریخ پکیج‌های شهر"
               value={packId}
-              options={packsForCity(packs, cityId)}
+              options={packsForCity(directory, cityId)}
               disabled={
                 busy || loading || !visiblePacks.length || Boolean(combined)
               }
               onValueChange={(id) => {
-                const pack = packs.find((item) => item.id === id);
+                const pack = directory.find((item) => item.id === id);
                 if (pack) selectPack(pack);
                 else navigate(() => setPackId(''));
               }}
@@ -525,6 +606,7 @@ export function ExistingPacksBrowser({
             title="حذف پکیج"
             className="shrink-0 rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"
             disabled={
+              locked ||
               !canWrite ||
               busy ||
               dirty ||
@@ -641,32 +723,43 @@ export function ExistingPacksBrowser({
         </div>
       )}
       {confirmDelete && (opened || combined) && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+        <Dialog
+          open={confirmDelete}
+          onOpenChange={(open) => {
+            if (!busy && !combinedBusy) setConfirmDelete(open);
+          }}
         >
-          <p>این پکیج حذف شود؟</p>
-          <button
-            type="button"
-            disabled={busy || combinedBusy}
-            onClick={() => void removePack()}
+          <DialogContent
+            role="alertdialog"
+            aria-describedby={undefined}
+            showCloseButton={!busy && !combinedBusy}
           >
-            حذف پکیج
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirmDelete(false)}
-          >
-            انصراف
-          </button>
-        </div>
+            <DialogTitle>این پکیج حذف شود؟</DialogTitle>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={busy || combinedBusy}
+                onClick={() => void removePack()}
+              >
+                حذف پکیج
+              </button>
+              <button
+                type="button"
+                disabled={busy || combinedBusy}
+                onClick={() => setConfirmDelete(false)}
+              >
+                انصراف
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
       {combined && (
         <CombinedHotelRateEditor
           key={combined.id}
           existingBranchId={branchId}
           existingPackId={combined.id}
+          readOnly={locked}
           onCloseExisting={() => navigate(() => setPackId(''))}
           onBusyChange={handleCombinedBusy}
           onEditingChange={onCombinedEditingChange}
@@ -711,8 +804,8 @@ export function ExistingPacksBrowser({
           <SavedPackHotelPrices
             pack={opened}
             search={search}
-            disabled={!canWrite || busy || !!opened.sharedPeriod}
-            {...(onEdit
+            disabled={locked || !canWrite || busy || !!opened.sharedPeriod}
+            {...(!locked && onEdit
               ? { onEdit: (id: string) => navigate(() => onEdit(id)) }
               : {})}
             onChange={(updated) => {
@@ -726,7 +819,9 @@ export function ExistingPacksBrowser({
             <button
               className={styles.primary}
               type="button"
-              disabled={!canWrite || busy || !dirty || !!opened.sharedPeriod}
+              disabled={
+                locked || !canWrite || busy || !dirty || !!opened.sharedPeriod
+              }
               onClick={() => void save()}
             >
               {busy ? 'در حال ثبت…' : 'ثبت تغییرات قیمت · نسخهٔ جدید'}

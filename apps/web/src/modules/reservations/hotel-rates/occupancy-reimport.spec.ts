@@ -164,3 +164,64 @@ it('extends the same matrix pack when a later upload adds another hotel in anoth
     'USD',
   ]);
 });
+
+function matrix() {
+  const pack = incoming();
+  pack.rows[0]!.roomRates[0]!.occupancyRates = [
+    {
+      ...rate,
+      exactStay: true,
+      manualPricing: {
+        baseAmount: '50',
+        coefficient: '2',
+        adjustment: { kind: 'AMOUNT', value: '0' },
+      },
+    },
+  ];
+  const previous = stored();
+  previous.rows[0]!.roomRates[0]!.occupancyRates = structuredClone(
+    pack.rows[0]!.roomRates[0]!.occupancyRates,
+  );
+  return { pack, previous };
+}
+it('replaces the full fixed column including deleted hotels, rooms and compositions', () => {
+  const { pack, previous } = matrix();
+  const hotel = previous.rows[0]!;
+  previous.rows.push({ ...hotel, hotelId: 'belkon' });
+  hotel.roomRates.push({ ...hotel.roomRates[0]!, roomTypeId: 'obsolete' });
+  hotel.roomRates[0]!.occupancyRates!.push({ ...rate, adults: 1 });
+  pack.rows[0]!.roomRates[0]!.occupancyRates[0]!.amount = '120';
+  const commands = planOccupancyReimport([pack], [previous], true);
+  expect(commands).toEqual([
+    { id: 'pack', body: { ...pack, expectedVersion: 7 }, unchanged: false },
+  ]);
+  expect(previous.rows).toHaveLength(2);
+});
+it('matches a completely new hotel list by exact dates and scope only', () => {
+  const { pack, previous } = matrix();
+  pack.rows[0]!.hotelId = 'new';
+  for (const change of [
+    { checkOut: '2026-11-02' },
+    { checkIn: '2026-09-30' },
+    { branchId: 'other' },
+    { cityId: 'other' },
+    { flexibleNights: 5 },
+    { tourDepartureId: 'tour' },
+    { sharedPeriod: true },
+    { archivedAt: '2026-09-01' },
+  ]) {
+    const commands = planOccupancyReimport(
+      [pack],
+      [previous, { ...previous, id: 'other', ...change }],
+      true,
+    );
+    expect(commands.map((c) => c.id)).toEqual(['pack']);
+  }
+  expect(() =>
+    planOccupancyReimport(
+      [pack],
+      [previous, { ...previous, id: 'duplicate' }],
+      true,
+    ),
+  ).toThrow();
+});

@@ -150,5 +150,12 @@ export function parsePackageHotelMatrix(
       );
     }
   });
-  return { rows: result, issues, excluded };
+  const openColumns = new Set(result.map((row) => row.sourceColumn));
+  const closedPeriods =
+    excluded && !issues.length
+      ? periods
+          .filter((p) => !openColumns.has(p.index))
+          .map((p) => ({ checkIn: p.startsOn, checkOut: p.endsOnExclusive }))
+      : [];
+  return { rows: result, issues, excluded, closedPeriods };
 }
