@@ -26,14 +26,12 @@ function fixture() {
     hrAuditEvent: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const hr = {
-    ownMonthlyLeave: vi
-      .fn()
-      .mockResolvedValue({
-        remainingDays: 2,
-        remainingSlots: 4,
-        slotMinutes: 240,
-        usedDays: 0,
-      }),
+    ownMonthlyLeave: vi.fn().mockResolvedValue({
+      remainingDays: 2,
+      remainingSlots: 4,
+      slotMinutes: 240,
+      usedDays: 0,
+    }),
     dailyPenalties: vi.fn().mockResolvedValue(new Map()),
     leaveBalances: vi.fn().mockResolvedValue({
       year: 2026,
