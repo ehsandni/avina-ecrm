@@ -19951,5 +19951,8 @@
   "بایگانی،": "archived,",
   "پکیج بایگانی و": "packages archived and",
   "پکیج بدون تغییر.": "packages unchanged.",
-  "پکیج به‌روزرسانی،": "packages updated,"
+  "پکیج به‌روزرسانی،": "packages updated,",
+  "تاریخ ورود بازه‌های قابل ثبت گذشته است. تاریخ‌ها را بررسی کنید.": "All eligible check-in dates have passed. Review the dates in the file.",
+  "بازه‌های با تاریخ ورود گذشته کنار گذاشته شدند. نتیجه را بررسی کنید.": "Stays with past check-in dates were skipped. Review the results.",
+  "پردازش فایل تمام شد": "File processing finished"
 }

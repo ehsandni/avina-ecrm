@@ -45,6 +45,7 @@ export function OccupancyBulkPanel({
     excluded: number;
     ignoredRoomCount: number;
     hotelMatrix: boolean;
+    skippedPast: boolean;
     closedPeriods: { checkIn: string; checkOut: string }[];
     matrixSheet?: string[][];
   } | null>(null);
@@ -74,21 +75,40 @@ export function OccupancyBulkPanel({
         ? parsePackageHotelMatrix(sheet)
         : { ...occupancyImportRows(sheet), closedPeriods: [] };
       const today = hotelRateDay();
-      const review = reviewOccupancyBatch(
-        parsed.rows.filter((row) => row.startsOn >= today),
-      );
+      const eligibleRows = parsed.rows.filter((row) => row.startsOn >= today);
+      const review = reviewOccupancyBatch(eligibleRows);
       const closedPeriods = parsed.closedPeriods.filter(
         (p) => p.checkIn >= today,
       );
+      const skippedPast =
+        eligibleRows.length < parsed.rows.length ||
+        closedPeriods.length < parsed.closedPeriods.length;
+      const issues = [...parsed.issues, ...review.issues];
       setPreview({
+        skippedPast,
         closedPeriods,
         rows: review.rows,
-        issues: [...parsed.issues, ...review.issues],
+        issues,
         excluded: parsed.excluded,
         ignoredRoomCount: review.ignoredRoomCount,
         hotelMatrix,
         ...(hotelMatrix ? { matrixSheet: sheet } : {}),
       });
+      // In a package matrix even one invalid cell blocks the whole submission.
+      if (hotelMatrix && issues.length) throw Error(issues[0]);
+      if (
+        skippedPast &&
+        !eligibleRows.length &&
+        !closedPeriods.length &&
+        !parsed.issues.length
+      ) {
+        const reason =
+          'تاریخ ورود بازه‌های قابل ثبت گذشته است. تاریخ‌ها را بررسی کنید.';
+        setError(reason);
+        setMessage('');
+        showActionResult('بررسی فایل نرخ هتل', reason, 'warning');
+        return;
+      }
       const plan = planOccupancyBatch(review.rows, closedPeriods.length > 0);
       setPlanReady(true);
       setMessage(
@@ -140,7 +160,13 @@ export function OccupancyBulkPanel({
         preview.issues.length ||
         (!preview.hotelMatrix && preview.excluded) ||
         preview.ignoredRoomCount;
-      if (skipped) {
+      if (preview.skippedPast) {
+        showActionResult(
+          action,
+          'بازه‌های با تاریخ ورود گذشته کنار گذاشته شدند. نتیجه را بررسی کنید.',
+          'warning',
+        );
+      } else if (skipped) {
         showActionResult(
           action,
           'برخی ردیف‌ها کنار گذاشته شدند. نتیجه را در جدول بررسی کنید.',
@@ -290,7 +316,7 @@ export function OccupancyBulkPanel({
             {busy
               ? 'در حال ثبت…'
               : done
-                ? 'ثبت کامل شد'
+                ? 'پردازش فایل تمام شد'
                 : 'ثبت همه هتل‌ها و نرخ‌ها'}
           </button>
         </>
