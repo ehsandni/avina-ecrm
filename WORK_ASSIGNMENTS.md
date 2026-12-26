@@ -1,3 +1,7 @@
+## SPO-WORKFLOW-INVENTORY / PC-A
+
+Refresh Nora coverage for the rate import and archive screens after #2306 and #2307. No runtime changes.
+
 ## SPO-PERIOD-REPLACE / PC-A
 
 Implemented fixed-stay Excel replacement in Web reservations and tests. No migration or shared locks.

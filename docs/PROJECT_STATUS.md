@@ -1,3 +1,7 @@
+## Rate workflow inventory (PC-A)
+
+Refreshed the two Web source fingerprints for rate archive and spreadsheet preview.
+
 ## Hotel rate matrix replacement (PC-A)
 
 Each valid SPO column replaces the matching fixed stay in the selected branch and city. A fully closed column archives the matching package. Missing dates and flexible or tour-specific packages stay untouched. Invalid matrix rows block submission. Existing data changes only on import. The row-based import remains incremental.
