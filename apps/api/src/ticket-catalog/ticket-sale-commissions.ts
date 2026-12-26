@@ -185,7 +185,7 @@ const schema = Joi.object({
   expectedBaseRevision: Joi.number().integer().min(1).required(),
   copyToAll: Joi.boolean().optional(),
 });
-const scopeKey = (
+export const scopeKey = (
   offerId: string,
   returnId: string | null,
   targetId: string | null,
@@ -310,7 +310,8 @@ export async function saveTicketSaleCommission(
             )
               pairs.set(price.returnOfferId, price);
           return [
-            ...(offer.standaloneSalePrices[0]
+            ...(offer.standaloneSalePrices[0] &&
+            !offer.standaloneSalePrices[0].isCleared
               ? [
                   {
                     offer,
@@ -319,11 +320,13 @@ export async function saveTicketSaleCommission(
                   },
                 ]
               : []),
-            ...[...pairs.values()].map((base) => ({
-              offer,
-              returnId: base.returnOfferId,
-              base,
-            })),
+            ...[...pairs.values()]
+              .filter((price) => !price.isCleared)
+              .map((base) => ({
+                offer,
+                returnId: base.returnOfferId,
+                base,
+              })),
           ];
         });
         const sourceItem = items.find(
