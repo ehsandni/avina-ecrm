@@ -122,3 +122,4 @@ The isolated Web production build for /workbench also passes. The live local API
 ## Workbench request action placement / PC-C 2026-12-26
 
 Moved approval and rejection to the lower-left of the request detail header. Card footer actions now follow the requested physical left-to-right order: Details, Approve, Reject, Delete. Retained revision as a secondary detail action. Browser geometry confirms same-row card order and header placement. Five focused tests and scoped ESLint pass.
+Workbench detail decisions now share one horizontal desktop row with the status badge, with full Approve request and Reject request labels. Browser geometry confirms identical vertical centers and left-side action placement. Scoped lint passes.

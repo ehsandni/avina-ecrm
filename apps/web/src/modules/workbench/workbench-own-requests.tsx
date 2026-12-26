@@ -476,37 +476,40 @@ export function WorkbenchOwnRequests({
                         ? 'درخواست دریافتی در میزکار شما'
                         : 'درخواست ارسالی از میزکار شما'}
                     </DialogDescription>
-                    <div className="mt-2">
-                      <RequestStatus row={selected} />
-                    </div>
                   </div>
                 </div>
-                {canReview(selected) && (
-                  <div
-                    dir="ltr"
-                    className="mt-4 flex flex-wrap gap-2"
-                    aria-label="رسیدگی به درخواست"
-                  >
-                    <Button
-                      dir="rtl"
-                      disabled={reviewing}
-                      onClick={() => chooseDecision(selected, 'APPROVED')}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <RequestStatus row={selected} />
+                  {canReview(selected) && (
+                    <div
+                      dir="ltr"
+                      className="flex shrink-0 gap-2"
+                      aria-label="رسیدگی به درخواست"
                     >
-                      <Check className="size-4" aria-hidden="true" />
-                      تأیید
-                    </Button>
-                    <Button
-                      dir="rtl"
-                      variant="outline"
-                      className="text-destructive"
-                      disabled={reviewing}
-                      onClick={() => chooseDecision(selected, 'REJECTED')}
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                      رد
-                    </Button>
-                  </div>
-                )}
+                      <Button
+                        dir="rtl"
+                        size="sm"
+                        className="min-h-11"
+                        disabled={reviewing}
+                        onClick={() => chooseDecision(selected, 'APPROVED')}
+                      >
+                        <Check className="size-4" aria-hidden="true" />
+                        تأیید درخواست
+                      </Button>
+                      <Button
+                        dir="rtl"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 text-destructive"
+                        disabled={reviewing}
+                        onClick={() => chooseDecision(selected, 'REJECTED')}
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                        رد درخواست
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="space-y-4 p-4 sm:p-6">
                 {error ? <Alert tone="error" title={error} /> : null}

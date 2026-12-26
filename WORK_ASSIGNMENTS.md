@@ -147,3 +147,4 @@ HR-ATTENDANCE-SCHEDULE-1224 acceptance: daily 23:50 included, 75 Tehran slots/da
 PC-C / Workbench all-section local preview 1226 / reserve localized-fetch development hook and workbench preview fixture; existing tab UI. No migration.
 PC-C / Workbench request actions 1226 / reserve request form, request inbox, scoped customer affairs review service and tests. Existing local preview files belong to same PC-C and are preserved. No migration. Completed. Local tests, builds and browser checks pass. Reservation released.
 PC-C / Workbench request action placement 1226 / request inbox action layout only, following owner annotations. No workflow changes. Completed. Reservation released.
+PC-C / Detail status inline decisions 1226 / reserve request detail header layout and labels. No workflow changes. Completed. Reservation released.
