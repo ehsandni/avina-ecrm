@@ -1,5 +1,6 @@
 'use client';
 import { Trash2 } from 'lucide-react';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { currencySymbol } from '@/lib/currency-symbol';
 
@@ -511,35 +512,34 @@ export function ExistingPacksBrowser({
       {loading && <p role="status">در حال دریافت فهرست کامل پکیج‌ها…</p>}
       {archived && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>
-            از تاریخ
-            <input
-              type="date"
+          <div>
+            <label htmlFor={`${fieldId}-from`}>از تاریخ</label>
+            <DatePicker
+              id={`${fieldId}-from`}
               value={from}
               disabled={busy || dirty || Boolean(combined)}
-              className="block w-full rounded-lg border p-3"
-              onChange={(event) => {
-                setFrom(event.target.value);
+              onChange={(value) => {
+                setFrom(value);
+                if (value && to && to < value) setTo('');
                 setPackId('');
                 setPage(1);
               }}
             />
-          </label>
-          <label>
-            تا تاریخ
-            <input
-              type="date"
+          </div>
+          <div>
+            <label htmlFor={`${fieldId}-to`}>تا تاریخ</label>
+            <DatePicker
+              id={`${fieldId}-to`}
               value={to}
-              min={from}
+              minimumDate={from}
               disabled={busy || dirty || Boolean(combined)}
-              className="block w-full rounded-lg border p-3"
-              onChange={(event) => {
-                setTo(event.target.value);
+              onChange={(value) => {
+                setTo(value);
                 setPackId('');
                 setPage(1);
               }}
             />
-          </label>
+          </div>
         </div>
       )}
       {!loading && !visiblePacks.length && !error && (
