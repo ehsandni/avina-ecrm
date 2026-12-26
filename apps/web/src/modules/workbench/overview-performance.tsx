@@ -5,6 +5,7 @@ import type { WorkbenchPerformanceResponseV1 } from '@nora/contracts';
 import { CalendarDays, Clock3, Timer } from 'lucide-react';
 import { Alert, Button, Skeleton } from '@/components/ui';
 import { workbenchPersonalApi } from './workbench-personal-api';
+import { performancePeriodLabel } from './performance-period';
 
 const count = (value: number | null | undefined) =>
   value == null ? '—' : value.toLocaleString('fa-IR');
@@ -50,7 +51,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
     },
     {
       title: 'کارکرد ماه',
-      period: month?.period ?? 'ماه جاری',
+      period: performancePeriodLabel(month?.period),
       icon: Timer,
       monthly: true,
       rows: [
