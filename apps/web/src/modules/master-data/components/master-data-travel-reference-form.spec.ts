@@ -33,6 +33,14 @@ function render(
   );
 }
 describe('travel reference form fields', () => {
+  it('keeps cancellation separate from saving an edited travel reference', () => {
+    const html = render('transfer-types');
+    expect(html).toMatch(
+      /<button[^>]*type="button"[^>]*>[^<]*انصراف[^<]*<\/button>/,
+    );
+    expect(html).toContain('type="submit"');
+  });
+
   it.each([
     ['create', false],
     ['edit', true],

@@ -62,6 +62,11 @@ export function DocumentStepUpForm({
   async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (code.length !== 6) {
+      showActionResult(
+        'دسترسی به سند',
+        'کد شش‌رقمی را کامل وارد کنید.',
+        'warning',
+      );
       setMessage('کد شش‌رقمی Authenticator را کامل وارد کنید.');
       return;
     }
@@ -80,6 +85,17 @@ export function DocumentStepUpForm({
         error.code === 'IAM_MFA_NOT_ENROLLED'
       ) {
         setPhase('enroll');
+        showActionResult(
+          'دسترسی به سند',
+          'ابتدا ورود دومرحله‌ای را فعال کنید.',
+          'warning',
+        );
+      } else if (!(error instanceof Error && error.name === 'AbortError')) {
+        showActionResult(
+          'دسترسی به سند تأیید نشد',
+          'راهنمای دسترسی را در فرم بررسی کنید.',
+          'error',
+        );
       }
       setMessage(
         error instanceof Error ? error.message : 'اعتبارسنجی ناموفق بود.',
@@ -91,7 +107,14 @@ export function DocumentStepUpForm({
 
   async function beginSetup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!password) return setMessage('رمز عبور فعلی را وارد کنید.');
+    if (!password) {
+      showActionResult(
+        'شروع فعال‌سازی ورود دومرحله‌ای',
+        'رمز عبور فعلی را وارد کنید.',
+        'warning',
+      );
+      return setMessage('رمز عبور فعلی را وارد کنید.');
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -100,6 +123,12 @@ export function DocumentStepUpForm({
       setPassword('');
       setCode('');
     } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError'))
+        showActionResult(
+          'شروع فعال‌سازی ورود دومرحله‌ای',
+          'فعال‌سازی آغاز نشد. راهنمای فرم را بررسی کنید.',
+          'error',
+        );
       setMessage(
         error instanceof Error ? error.message : 'شروع فعال‌سازی ناموفق بود.',
       );
@@ -110,7 +139,14 @@ export function DocumentStepUpForm({
 
   async function confirmSetup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (code.length !== 6) return setMessage('کد شش‌رقمی را کامل وارد کنید.');
+    if (code.length !== 6) {
+      showActionResult(
+        'فعال‌سازی ورود دومرحله‌ای',
+        'کد شش‌رقمی را کامل وارد کنید.',
+        'warning',
+      );
+      return setMessage('کد شش‌رقمی را کامل وارد کنید.');
+    }
     setBusy(true);
     setMessage('');
     try {

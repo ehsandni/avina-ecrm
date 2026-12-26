@@ -9,7 +9,10 @@ import { DocumentIconAction } from './accounting-document-filter';
 import { FinanceJournalReadView } from './finance-source-references';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AccountingDate } from './accounting-date';
-import { exportAccountingRows } from '../accounting-view-export';
+import {
+  exportAccountingRows,
+  loadExportData,
+} from '../accounting-view-export';
 import { accountingApi } from '../api/accounting-api';
 
 type Figures = {
@@ -92,10 +95,12 @@ export function AccountingJournalFigures({
     setExporting(true);
     setError('');
     try {
-      const all = await accountingApi.analytical<Figures>(
-        book.book.id,
-        'document-turnover',
-        { ...request, export: 'true' },
+      const all = await loadExportData(
+        'دریافت اطلاعات گردش حساب',
+        accountingApi.analytical<Figures>(book.book.id, 'document-turnover', {
+          ...request,
+          export: 'true',
+        }),
       );
       const file = await exportAccountingRows(
         [['گردش حساب'], headers, ...all.rows.map(cells)],

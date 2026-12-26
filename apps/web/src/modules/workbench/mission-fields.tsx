@@ -1,4 +1,5 @@
 'use client';
+import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useEffect, useState } from 'react';
 import Image from '@/i18n/image';
 import type { WorkbenchMissionV1 } from '@nora/contracts';
@@ -132,6 +133,7 @@ export function MissionFields({
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (!file || !branchId) return;
+                e.target.value = '';
                 setUploading(true);
                 onBusy?.(true);
                 setError('');
@@ -143,11 +145,17 @@ export function MissionFields({
                     '/mission-evidence',
                     { method: 'POST', body: form },
                   );
+                  if (!doc?.id) throw new Error('بارگذاری انجام نشد.');
                   updateFinance('attachmentIds', [
                     ...finance.attachmentIds,
                     doc.id,
                   ]);
+                  showActionResult(
+                    'مدرک مأموریت پیوست شد',
+                    'برای تکمیل کار، فرم را ثبت کنید.',
+                  );
                 } catch (cause) {
+                  showActionFailure('بارگذاری مدرک مأموریت', cause);
                   setError(
                     cause instanceof Error
                       ? cause.message

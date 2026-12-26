@@ -1,3 +1,11 @@
+## ERP-TOAST-CHARTER-1226 / PC-C — DONE
+
+Integrated the updated base of PR #2315 after #2316. Released charter export feedback in the three existing editor controls, host mapping, matching labels and Web tests. Preserved workbook creation and import. Verified three real workbooks and three failed export attempts with synthetic data. No change to production, access or dependencies.
+
+## ERP-TOAST-GAPS-1226 / PC-C — DONE
+
+Completed [39 audited outcomes](docs/tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-39-outcomes) on `codex/pc-c-erp-toast-gaps-1226` from develop `e497117b7`. Released the scoped Web observer, form handlers, package export result callbacks, labels, tests and inventory. Local checks passed with one existing Dashboard skip. No API, data, migration, access or dependency changes. No merge or deployment performed.
+
 ## ERP-ACTION-TOASTS-WORKBENCH-1226 / PC-C — DONE
 
 Integrated #2310 into PR #2299. Commit `5f3802fd3` covers approval at the current step, rejection, return for revision and deletion. Commit `6168138f9` prevents requests with short or blank text after trimming. Verified the HR inbox keeps its own feedback. Released the Workbench UI, Web client options, tests, English labels, workflow inventory and verification notes. No new API, schema, migration, dependency or deployment work.

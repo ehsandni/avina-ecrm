@@ -66,8 +66,19 @@ const accountingActions = new Map<string, string>([
   ['cancel', 'حذف سند حسابداری'],
   ['restore', 'بازیابی پیش‌نویس سند'],
   ['reverse', 'ایجاد پیش‌نویس برگشتی'],
+  // Running and finalizing a batch can return BLOCKED or ERROR with HTTP 200.
+  // The accounting workspace handles those two after reading the result.
+  ['daily-policy', 'ذخیره سیاست ثبت روزانه'],
+  ['daily-rule', 'ذخیره قاعده ثبت روزانه'],
+  ['daily-override', 'اصلاح دستی آرتیکل روزانه'],
+  ['daily-retry', 'ارسال مجدد عملیات روزانه'],
   ['daily-correct', 'اصلاح آرتیکل روزانه'],
   ['workflow-cancel', 'لغو گردش کار حسابداری'],
+  ['bank-statement-import', 'ورود صورتحساب بانکی'],
+  ['bank-statement-match', 'تطبیق ردیف بانکی'],
+  ['bank-statement-unmatch', 'لغو تطبیق ردیف بانکی'],
+  ['bank-statement-match-check', 'تطبیق چک'],
+  ['bank-statement-unmatch-check', 'لغو تطبیق چک'],
   ['bank-statement-finalize', 'نهایی کردن صورتحساب بانکی'],
   ['save-book', 'ذخیره دفتر حسابداری'],
   ['save-beneficiary', 'ذخیره ذی‌نفع'],
@@ -81,6 +92,14 @@ const accountingActions = new Map<string, string>([
   ['year-end-final', 'نهایی کردن پایان سال مالی'],
   ['document-import-run', 'ورود اسناد حسابداری'],
   ['document-transfer-run', 'انتقال اسناد حسابداری'],
+  ['general-document-date', 'تغییر تاریخ سند کل'],
+  ['save-detail-type-conversion', 'ذخیره مبدل نوع تفصیل'],
+  ['delete-detail-type-conversion', 'حذف مبدل نوع تفصیل'],
+  ['standard-map', 'ثبت نگاشت کد استاندارد'],
+  ['standard-unmap', 'حذف نگاشت کد استاندارد'],
+  ['standard-code-save', 'ذخیره کد استاندارد'],
+  ['standard-code-delete', 'حذف کد استاندارد'],
+  ['save-subsidiary-mappings', 'ذخیره نگاشت دفتر کل فرعی'],
   ['general-document-issue', 'صدور سند کل'],
   ['delete-base-record', 'حذف اطلاعات پایه حسابداری'],
   ['revaluation-run', 'اجرای تسعیر ارز'],
@@ -580,6 +599,9 @@ function actionTitle(method: string, path: string) {
 }
 
 const successDetails: Readonly<Record<string, string>> = {
+  'ارسال مجدد عملیات روزانه': 'عملیات برای بررسی مجدد آماده شد.',
+  'اصلاح دستی آرتیکل روزانه':
+    'اصلاح ذخیره شد. وضعیت ثبت روزانه را در کارتابل بررسی کنید.',
   'حذف پکیج هتل': 'پکیج از فهرست پکیج‌های فعال حذف شد.',
   'ابطال دریافت': 'دریافت انتخاب‌شده باطل شد.',
   'حذف سند حسابداری': 'سند به فهرست اسناد حذف‌شده منتقل شد.',

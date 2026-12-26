@@ -39,7 +39,10 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { AccountingButton } from './accounting-operations';
 import { accountingApi } from '../api/accounting-api';
 import { journalDisplayTotals } from '../accounting-money';
-import { exportAccountingRows } from '../accounting-view-export';
+import {
+  exportAccountingRows,
+  loadExportData,
+} from '../accounting-view-export';
 import {
   AccountingDocumentFilter,
   DocumentIconAction,
@@ -682,20 +685,25 @@ export function AccountingDocumentList({
     setExporting(true);
     setExportError('');
     try {
-      const result = await accountingApi.journals(book.book.id, {
-        export: 'true',
-        ...(mode === 'list' || mode === 'review'
-          ? { includeAttachments: 'true' }
-          : {}),
-        ...(mode === 'list' && view === 'editable' ? { editable: 'true' } : {}),
-        ...(mode === 'revaluation' ? { sourceKind: 'revaluation' } : {}),
-        filter: JSON.stringify(condition),
-        contractNumber,
-        status,
-        excludeCancelled: status ? '' : 'true',
-        ...(sort ? { sort, direction } : {}),
-        ...(groupBy ? { group: groupBy } : {}),
-      });
+      const result = await loadExportData(
+        'دریافت اطلاعات فهرست اسناد',
+        accountingApi.journals(book.book.id, {
+          export: 'true',
+          ...(mode === 'list' || mode === 'review'
+            ? { includeAttachments: 'true' }
+            : {}),
+          ...(mode === 'list' && view === 'editable'
+            ? { editable: 'true' }
+            : {}),
+          ...(mode === 'revaluation' ? { sourceKind: 'revaluation' } : {}),
+          filter: JSON.stringify(condition),
+          contractNumber,
+          status,
+          excludeCancelled: status ? '' : 'true',
+          ...(sort ? { sort, direction } : {}),
+          ...(groupBy ? { group: groupBy } : {}),
+        }),
+      );
       const output = await exportAccountingRows(
         [
           [
