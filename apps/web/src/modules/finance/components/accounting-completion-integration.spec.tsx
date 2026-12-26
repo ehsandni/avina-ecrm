@@ -202,6 +202,21 @@ describe('prepared accounting screen integration', () => {
       items.find((item) => item.href === '/finance/accounting/' + route)?.title,
     ).toBe('صدور سند دستی');
   });
+  it('recognizes the general base-information group without accepting arbitrary children', () => {
+    const route = 'general/base-information';
+    const missing = 'مسیر حسابداری تعریف نشده است';
+    expect(render(route)).not.toContain(missing);
+    expect(render(route + '/unknown')).toContain(missing);
+  });
+
+  it('reaches daily posting from the existing payments report only with a loaded book', () => {
+    const route = 'receipts-payments/reports';
+    const panel = 'ثبت روزانه و کارتابل خطاهای حسابداری';
+    expect(render(route)).toContain(panel);
+    expect(render(route, true)).not.toContain(panel);
+    expect(render(route + '/unknown')).not.toContain(panel);
+  });
+
   it('mounts standard mapping and turnover in the authorized book workspace', () => {
     expect(render('general-ledger/reports/legal-reports/mappings')).toContain(
       'جستجوی کد استاندارد',

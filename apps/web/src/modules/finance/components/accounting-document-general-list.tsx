@@ -29,7 +29,10 @@ import {
   emptyDocumentFilter,
 } from './accounting-document-filter';
 import { accountingApi } from '../api/accounting-api';
-import { exportAccountingRows } from '../accounting-view-export';
+import {
+  exportAccountingRows,
+  loadExportData,
+} from '../accounting-view-export';
 
 type Row = {
   id: string;
@@ -165,10 +168,13 @@ export function AccountingDocumentGeneralList({
     setExporting(true);
     setExportError('');
     try {
-      const exported = await accountingApi.analytical<Result>(
-        book.book.id,
-        'general-document-list',
-        { export: 'true', sort, direction, filter, groupBy },
+      const exported = await loadExportData(
+        'دریافت اطلاعات اسناد کل',
+        accountingApi.analytical<Result>(
+          book.book.id,
+          'general-document-list',
+          { export: 'true', sort, direction, filter, groupBy },
+        ),
       );
       await exportAccountingRows(
         [

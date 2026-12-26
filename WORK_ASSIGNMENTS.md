@@ -1,3 +1,7 @@
+## ERP-TOAST-GAPS-1226 / PC-C — ACTIVE
+
+Owner-requested follow-up to #2299 from 6a09a1031 on `codex/pc-c-erp-toast-gaps-1226`. Reserve Web action notifications for the 39 reviewed outcomes and related gaps, including the shared observer, toast utilities, notification header and scoped UI handlers and tests across the nine menu groups. Reserve the corresponding English catalogue entries and offline mirror, workflow fingerprints, scope notes and verification status. Keep domain ownership, access, API contracts, data, dependencies, migrations, production and local previews unchanged.
+
 ## ERP-ACTION-TOASTS-WORKBENCH-1226 / PC-C — DONE
 
 Integrated #2310 into PR #2299. Commit `5f3802fd3` covers approval at the current step, rejection, return for revision and deletion. Commit `6168138f9` prevents requests with short or blank text after trimming. Verified the HR inbox keeps its own feedback. Released the Workbench UI, Web client options, tests, English labels, workflow inventory and verification notes. No new API, schema, migration, dependency or deployment work.

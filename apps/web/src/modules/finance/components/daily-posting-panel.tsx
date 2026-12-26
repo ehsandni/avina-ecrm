@@ -1,4 +1,5 @@
 'use client';
+import { dailyBatchTitle, dailyBatchResult } from '../daily-posting-feedback';
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -336,7 +337,13 @@ export function DailyPostingPanel({
       version,
     );
     if (response) {
-      setNotice(response.reason ?? states[response.state ?? ''] ?? 'ذخیره شد.');
+      const title = dailyBatchTitle(action);
+      setNotice(
+        response.reason ??
+          (title
+            ? dailyBatchResult(title, response).description
+            : (states[response.state ?? ''] ?? 'ذخیره شد.')),
+      );
       await query.refetch();
     }
   };
