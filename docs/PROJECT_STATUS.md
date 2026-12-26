@@ -161,3 +161,6 @@ Attendance range labels now use explicit Persian calendar dates and Tehran time.
 
 ## PC-C Performance filters 1226
 Personal performance now accepts validated custom and Tehran/Persian calendar presets with scoped HR, Sales and activity reads. Current-day attendance and current-month quota remain explicitly current. Currency values render side by side with symbols and plus separators, without conversion. Removed the identity/refresh subtitle. Local sample data remains limited to the month preview; other ranges read the real local API. No migration or permission changes.
+
+## PC-C Performance detail readability 1226
+Shift details use labelled rows and isolated LTR time ranges. Annual leave metrics use separate definition-list cells with a restrained remaining-balance emphasis. Gregorian HR allocation year boundaries are rendered as the exact Persian date interval, without grouped year numerals. No ledger semantics or data changed.

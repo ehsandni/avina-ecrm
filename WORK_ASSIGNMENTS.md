@@ -199,3 +199,6 @@ PC-C / Workbench Jalali period 1226 / reserve overview-performance.tsx and displ
 
 PC-C / Performance filters 1226 / reserve Workbench performance UI, CSS, personal API, controller/service, HR self projection and scoped tests. Add validated Tehran date bounds without widening user scope. No migration or dependency changes.
 PC-C / Performance filters 1226 / Complete. 33 targeted API tests and 9 Web tests pass; final Sales UTC-boundary rerun 14/14. Web typecheck and API build pass. Browser verified today and 1405/10/01 through 1405/10/04. No production deployment.
+
+PC-C / Performance schedule and leave readability 1226 / reserve personal performance sections, CSS and Persian ledger period formatter. Preserve existing ledger allocation semantics; show its real year bounds in Persian dates. No migration or database writes.
+PC-C / Performance detail readability 1226 / Complete. Ten focused display tests pass. Browser verified expanded shifts and leave metrics at mobile width. Gregorian allocation bounds shown faithfully in Persian dates.

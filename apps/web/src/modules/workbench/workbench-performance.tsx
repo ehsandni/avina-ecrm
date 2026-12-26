@@ -29,7 +29,10 @@ import { Alert, Button, Skeleton } from '@/components/ui';
 import { workbenchPersonalApi } from './workbench-personal-api';
 import { WorkbenchSelect } from './workbench-select';
 import { DatePicker } from '@/components/ui/date-picker';
-import { performancePeriodLabel } from './performance-period';
+import {
+  performancePeriodLabel,
+  leaveLedgerPeriodLabel,
+} from './performance-period';
 
 const number = (value: number | undefined) =>
   value === undefined ? '—' : value.toLocaleString('fa-IR');
@@ -410,23 +413,34 @@ export function PersonalPerformance({
           {hr.shifts.length ? (
             hr.shifts.map((shift) => (
               <div key={shift.id} className={styles.record}>
-                <strong>
-                  {field(shift, 'عنوان شیفت') ??
-                    field(shift, 'شیفت') ??
-                    'برنامه کاری'}{' '}
-                  · {shift.status}
-                </strong>
-                <div>
+                <header className={styles.scheduleHeading}>
+                  <strong>
+                    {field(shift, 'عنوان شیفت') ??
+                      field(shift, 'شیفت') ??
+                      'برنامه کاری'}
+                  </strong>
+                  <span className={styles.scheduleStatus}>{shift.status}</span>
+                </header>
+                <dl className={styles.scheduleRows}>
                   {shift.fields
                     .filter((item) =>
                       /تاریخ|هفته|شنبه|ساعت شروع|ساعت پایان/.test(item.label),
                     )
                     .map((item) => (
-                      <span key={item.label}>
-                        {item.label} {date(item.value)}
-                      </span>
+                      <div key={item.label}>
+                        <dt>{item.label}</dt>
+                        <dd>
+                          <bdi
+                            dir={
+                              /\d{2}:\d{2}/.test(item.value) ? 'ltr' : undefined
+                            }
+                          >
+                            {date(item.value)}
+                          </bdi>
+                        </dd>
+                      </div>
                     ))}
-                </div>
+                </dl>
               </div>
             ))
           ) : (
@@ -436,17 +450,32 @@ export function PersonalPerformance({
         {!!hr.leaveBalances.length && (
           <details className={styles.detail}>
             <summary>
-              دفتر مرخصی سال {number(hr.leaveYear ?? undefined)} میلادی
+              دفتر مرخصی · {leaveLedgerPeriodLabel(hr.leaveYear)}
               <ChevronDown />
             </summary>
             {hr.leaveBalances.map((item) => (
               <div key={item.type} className={styles.record}>
                 <strong>{item.type}</strong>
-                <div>
-                  <span>سهمیه {money(item.granted)} روز</span>
-                  <span>مصرف‌شده {money(item.used)} روز</span>
-                  <span>مانده {money(item.balance)} روز</span>
-                </div>
+                <dl className={styles.leaveMetrics}>
+                  <div>
+                    <dt>سهمیهٔ ثبت‌شده</dt>
+                    <dd>
+                      {money(item.granted)} <span>روز</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>مرخصی مصرف‌شده</dt>
+                    <dd>
+                      {money(item.used)} <span>روز</span>
+                    </dd>
+                  </div>
+                  <div className={styles.leaveRemaining}>
+                    <dt>ماندهٔ مرخصی</dt>
+                    <dd>
+                      {money(item.balance)} <span>روز</span>
+                    </dd>
+                  </div>
+                </dl>
               </div>
             ))}
           </details>
