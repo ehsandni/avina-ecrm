@@ -47,7 +47,8 @@ export function AccountingStandardReport({
     [exportError, setExportError] = useState('');
   const query = useQuery({
     queryKey: [
-      'accounting-standard-report',
+      'accounting',
+      'standard-report',
       book.book.id,
       standardId,
       periodId,

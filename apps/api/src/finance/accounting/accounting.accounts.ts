@@ -39,6 +39,7 @@ export async function executeAccountSetup(
   expected: number | undefined,
   actor: AuthenticatedActor,
   actorName = actor.userId,
+  allowedTargetBookIds?: readonly string[],
 ) {
   if (action === 'save-subsidiary-mappings') {
     if (
@@ -102,7 +103,9 @@ export async function executeAccountSetup(
         !target ||
         target.bookId === bookId ||
         !target.book.active ||
-        !actor.branchIds.includes(target.book.branchId)
+        !actor.branchIds.includes(target.book.branchId) ||
+        (allowedTargetBookIds !== undefined &&
+          !allowedTargetBookIds.includes(target.bookId))
       )
         v.rule('معین اصلی و معین فرعی باید در دو دفتر مجاز و متفاوت باشند.');
       for (const level of accountingDetailLevels) {

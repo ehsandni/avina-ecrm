@@ -61,6 +61,15 @@ export class AccountingController {
   snapshot(@Param('bookId') id: string, @Req() request: AuthenticatedRequest) {
     return this.accounting.snapshot(id, request.actor);
   }
+  @Get('books/:bookId/subsidiary-mapping-targets')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('finance.read', 'finance.account.manage')
+  subsidiaryMappingTargets(
+    @Param('bookId') bookId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.accounting.subsidiaryMappingTargets(bookId, request.actor);
+  }
   @Get('books/:bookId/detail-code-suggestion')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('finance.read', 'finance.account.manage')

@@ -18,6 +18,10 @@ export const accountingApi = {
       body: JSON.stringify(payload),
     }),
   snapshot: (id: string) => apiRequest<AccountingSnapshotV1>(`${base}/${id}`),
+  subsidiaryMappingTargets: (bookId: string) =>
+    apiRequest<Pick<AccountingSnapshotV1, 'book' | 'accounts' | 'details'>[]>(
+      `${base}/${bookId}/subsidiary-mapping-targets`,
+    ),
   detailCodeSuggestion: (bookId: string, typeId: string) =>
     apiRequest<{ code: string | null }>(
       `${base}/${bookId}/detail-code-suggestion?${new URLSearchParams({ typeId })}`,

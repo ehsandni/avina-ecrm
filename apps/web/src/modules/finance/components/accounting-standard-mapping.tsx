@@ -58,7 +58,8 @@ export function AccountingStandardMapping({
     [mappedSelected, setMappedSelected] = useState<string[]>([]);
   const query = useQuery({
     queryKey: [
-      'accounting-standard-mapping',
+      'accounting',
+      'standard-mapping',
       book.book.id,
       standardId,
       entityId,
@@ -341,7 +342,7 @@ export function AccountingStandardCodes({
       titleEn: string;
     } | null>(null);
   const metadata = useQuery({
-    queryKey: ['accounting-standard-entities', bookId, standardId],
+    queryKey: ['accounting', 'standard-entities', bookId, standardId],
     enabled: !!standardId,
     queryFn: () =>
       accountingApi.analytical<StandardMapping>(bookId, 'standard-mapping', {
@@ -350,7 +351,7 @@ export function AccountingStandardCodes({
   });
   const entity = metadata.data?.entities.find((row) => row.rowId === rowId);
   const query = useQuery({
-    queryKey: ['accounting-standard-codes', bookId, standardId, entity?.id],
+    queryKey: ['accounting', 'standard-codes', bookId, standardId, entity?.id],
     enabled: !!entity,
     queryFn: () =>
       accountingApi.analytical<StandardMapping>(bookId, 'standard-mapping', {
