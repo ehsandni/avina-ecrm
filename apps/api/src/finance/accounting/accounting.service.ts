@@ -489,6 +489,50 @@ export class AccountingService {
       ...(scope ?? {}),
     };
   }
+  private async subsidiaryTargetBooks(
+    tx: Tx,
+    bookId: string,
+    actor: AuthenticatedActor,
+  ) {
+    this.require(actor, 'finance.account.manage');
+    await this.book(tx, bookId, actor);
+    const scope = await this.ledgerCompanies?.current(actor);
+    return tx.accountingBook.findMany({
+      where: {
+        id: { not: bookId },
+        active: true,
+        branchId: { in: actor.branchIds },
+        ...(scope
+          ? { legalEntityId: { in: scope.companies.map((row) => row.id) } }
+          : {}),
+      },
+      orderBy: { code: 'asc' },
+    });
+  }
+  async subsidiaryMappingTargets(bookId: string, actor: AuthenticatedActor) {
+    const books = await this.subsidiaryTargetBooks(
+      this.database.client,
+      bookId,
+      actor,
+    );
+    const ids = books.map((row) => row.id);
+    if (!ids.length) return [];
+    const [accounts, details] = await Promise.all([
+      this.database.client.accountingAccount.findMany({
+        where: { bookId: { in: ids }, level: 'SUBSIDIARY', active: true },
+        orderBy: { code: 'asc' },
+      }),
+      this.database.client.accountingDetail.findMany({
+        where: { bookId: { in: ids }, active: true },
+        orderBy: { code: 'asc' },
+      }),
+    ]);
+    return books.map((book) => ({
+      book,
+      accounts: accounts.filter((row) => row.bookId === book.id),
+      details: details.filter((row) => row.bookId === book.id),
+    }));
+  }
   async createBook(input: unknown, actor: AuthenticatedActor) {
     this.require(actor, 'finance.account.manage');
     const p = v.object(input);
@@ -2498,6 +2542,11 @@ export class AccountingService {
       expected,
       actor,
       actorName,
+      action === 'save-subsidiary-mappings'
+        ? (await this.subsidiaryTargetBooks(tx, bookId, actor)).map(
+            (row) => row.id,
+          )
+        : undefined,
     );
     if (setupResult !== undefined) return setupResult;
     if (action === 'delete-base-record') {

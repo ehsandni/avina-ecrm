@@ -8,7 +8,7 @@ import {
 } from '@nora/contracts';
 import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { useState } from 'react';
-import { useQuery, useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type {
   AccountingSnapshotV1,
   AccountingSubsidiaryMappingV1,
@@ -39,19 +39,11 @@ export function AccountingSubsidiaryMapping({
 }) {
   const { context } = useLegalEntityContext();
   const companyKey = context?.selection ?? 'pending';
-  const books = useQuery({
-    queryKey: ['accounting', 'books', companyKey],
-    queryFn: accountingApi.books,
+  const destination = useQuery({
+    queryKey: ['accounting', 'mapping-targets', book.book.id, companyKey],
+    queryFn: () => accountingApi.subsidiaryMappingTargets(book.book.id),
   });
-  const others = useQueries({
-    queries: (books.data?.books ?? [])
-      .filter((row) => row.id !== book.book.id && row.active)
-      .map((row) => ({
-        queryKey: ['accounting', 'mapping-target', row.id],
-        queryFn: () => accountingApi.snapshot(row.id),
-      })),
-  });
-  const targets = others.flatMap((query) => (query.data ? [query.data] : []));
+  const targets = destination.data ?? [];
   const [rows, setRows] = useState<Mapping[]>(book.subsidiaryMappings ?? []);
   const [versions, setVersions] = useState(book.subsidiaryMappings ?? []);
   const accounts = book.accounts.filter((row) => row.level === 'SUBSIDIARY');
@@ -194,7 +186,7 @@ export function AccountingSubsidiaryMapping({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      {others.some((query) => query.error) ? (
+      {destination.error ? (
         <p role="alert" className="text-destructive">
           دریافت اطلاعات دفتر فرعی ناموفق بود.
         </p>
@@ -496,9 +488,7 @@ export function AccountingSubsidiaryMapping({
         </fieldset>
         <Button
           type="submit"
-          disabled={
-            busy || others.some((query) => query.isPending || query.error)
-          }
+          disabled={busy || destination.isPending || !!destination.error}
         >
           ذخیره
         </Button>

@@ -1,3 +1,7 @@
+## Avina live notification follow-up (PC-C, 2026-12-26)
+
+Live testing with the user-confirmed demo account reproduced stale coding-standard entity versions after a metadata save and an empty subsidiary destination list caused by using the ordinary current-company book query. The [follow-up](tasks/ERP-TOAST-LIVE-ACCEPTANCE-1226.md) records the fixes, the additive Finance directory contract, its matching write allowlist, and the synthetic data approach. Ordinary company scoping and dual-control approval remain intact. Converter save, leave evidence and mission evidence uploads now have confirmed live outcomes. The remaining live acceptance work is in progress and all 39 outcomes are not yet certified.
+
 ## Flight sale price removal and publication (PC-A, 2026-12-26)
 
 Clearing a saved one-way or paired base fare appends a cleared revision. The additive 20261226210000_ticket_sale_clear migration must precede the API rollout. Existing revisions remain available for history. Explicit website publication initializes missing destination commissions at zero under the publication lock. Existing percentages, including hidden fares, are preserved. No catalog read writes commission data. Operators can refresh an enabled ticket. Bulk publication revisits enabled tickets with missing site rates and respects sales stops. API and Web targeted tests passed (637 passed, 36 skipped).
