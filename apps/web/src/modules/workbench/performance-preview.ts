@@ -94,14 +94,43 @@ export function previewPerformance(response: WorkbenchPerformanceResponseV1) {
       (_, i) => (previous ? [1, 2, 1, 1, 3] : [2, 1, 3, 2, 1])[i % 5]!,
     );
     const contracts = counts.reduce((s, n) => s + n, 0);
+    // Independent daily currency mix makes currency switching visible in preview.
+    const daily = counts.map((n, i) => ({
+      day: i + 1,
+      amounts: [
+        { currencyCode: 'IRR', amount: String(n * 185000000) },
+        {
+          currencyCode: 'USD',
+          amount: String(
+            n *
+              (previous
+                ? [240, 560, 180, 400, 320][i % 5]!
+                : [480, 160, 240, 600, 200][i % 5]!),
+          ),
+        },
+      ],
+    }));
+    const sum = (rows: typeof daily) =>
+      ['IRR', 'USD'].map((currencyCode) => ({
+        currencyCode,
+        amount: String(
+          rows.reduce(
+            (value, row) =>
+              value +
+              Number(
+                row.amounts.find((item) => item.currencyCode === currencyCode)!
+                  .amount,
+              ),
+            0,
+          ),
+        ),
+      }));
     return {
       contracts,
       people: contracts * 2,
-      amounts: amounts(contracts),
-      throughElapsedDay: amounts(
-        counts.slice(0, elapsedDay).reduce((s, n) => s + n, 0),
-      ),
-      daily: counts.map((n, i) => ({ day: i + 1, amounts: amounts(n) })),
+      amounts: sum(daily),
+      throughElapsedDay: sum(daily.slice(0, elapsedDay)),
+      daily,
     };
   }
   const current = period(elapsedDay, false),
@@ -113,6 +142,23 @@ export function previewPerformance(response: WorkbenchPerformanceResponseV1) {
       .slice(0, Math.max(0, 30 - elapsedDay))
       .reduce((s, d) => s + Number(d.amounts[0]!.amount) / 185000000, 0) +
     (factor - 1) * 48;
+  function routeAmounts(monthData: ReturnType<typeof period>, index: number) {
+    const counts = [0, 1, 2].map((i) =>
+      Math.floor((monthData.contracts + i) / 3),
+    );
+    const before = counts.slice(0, index).reduce((a, b) => a + b, 0);
+    return monthData.amounts.map((item) => ({
+      currencyCode: item.currencyCode,
+      amount: String(
+        monthData.contracts
+          ? Math.floor(
+              (Number(item.amount) * (before + counts[index]!)) /
+                monthData.contracts,
+            ) - Math.floor((Number(item.amount) * before) / monthData.contracts)
+          : 0,
+      ),
+    }));
+  }
   const routes = ['تهران به استانبول', 'تهران به دبی', 'تهران به کیش'].map(
     (label, i) => {
       const contracts = Math.floor((current.contracts + i) / 3),
@@ -125,8 +171,8 @@ export function previewPerformance(response: WorkbenchPerformanceResponseV1) {
         previousContracts,
         people: contracts * 2,
         previousPeople: previousContracts * 2,
-        amounts: amounts(contracts),
-        previousAmounts: amounts(previousContracts),
+        amounts: routeAmounts(current, i),
+        previousAmounts: routeAmounts(previous, i),
       };
     },
   );
