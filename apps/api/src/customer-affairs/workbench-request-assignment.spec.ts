@@ -549,7 +549,10 @@ describe('Workbench request assignment and delivery', () => {
     );
     expect(hashes[0]).toBe(hashes[1]);
     await service.createWorkbenchRequest(
-      { ...input, executionOwnerUserId: '55555555-5555-4555-8555-555555555555' },
+      {
+        ...input,
+        executionOwnerUserId: '55555555-5555-4555-8555-555555555555',
+      },
       actor,
       undefined,
       'key-2',
