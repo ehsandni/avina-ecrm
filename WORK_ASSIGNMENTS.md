@@ -1,6 +1,6 @@
 ## ERP-ACTION-TOASTS-TITLES-1226 / PC-C — ACTIVE
 
-Continue PR #2299 on `codex/pc-c-erp-action-toasts-1224`. Reserve Web action labels, their test cases, the English catalogue, generated workflow coverage and verification notes. Integrate the updated hotel deletion confirmation from develop, regenerate its workflow fingerprint and make distinct operations identifiable in the shared notification. Extend case 19 to the new closed-period import introduced by #2307, including the batch feedback and its regression tests. Integrate #2306 without changing the new searchable archive. Preserve the modal, panel controls, permissions and external contracts. No migration or dependency lock.
+Continue PR #2299 on `codex/pc-c-erp-action-toasts-1224`. Reserve Web action labels, their test cases, the English catalogue, generated workflow coverage and verification notes. Integrate the updated hotel deletion confirmation from develop, regenerate its workflow fingerprint and make distinct operations identifiable in the shared notification. Extend case 19 to the new closed-period import introduced by #2307, including the batch feedback and its regression tests. Integrate #2306 without changing the new searchable archive. Reserve the existing pack browser date fields and their checks to resolve the failing shared DatePicker contract seen after #2306. Preserve archive semantics, the modal, permissions and external contracts. No migration or dependency lock.
 
 ## ERP-ACTION-TOASTS-FILTERS-1226 / PC-C — DONE
 
