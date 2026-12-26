@@ -289,11 +289,13 @@ export class HrSelfPerformanceService {
               { employeeId: employee.id, asOf: today },
               actor,
             )
-          : Promise.resolve({
-              items: [],
-              year: null,
-              monthlySummary: undefined,
-            }),
+          : this.hr
+              .ownMonthlyLeave(actor, employee.id, today)
+              .then((monthlySummary) => ({
+                items: [],
+                year: null,
+                monthlySummary,
+              })),
         canReadHr
           ? this.database.client.hrRecord.count({
               where: {

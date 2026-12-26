@@ -26,6 +26,12 @@ function fixture() {
     hrAuditEvent: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const hr = {
+    ownMonthlyLeave: vi.fn().mockResolvedValue({
+      remainingDays: 2,
+      remainingSlots: 4,
+      slotMinutes: 240,
+      usedDays: 0,
+    }),
     dailyPenalties: vi.fn().mockResolvedValue(new Map()),
     leaveBalances: vi.fn().mockResolvedValue({
       year: 2026,
@@ -65,10 +71,21 @@ describe('HR self performance public projection', () => {
     data.templateSchedule = {};
     expect((await f.service.get(actor)).todayShift).toBeNull();
   });
-  it('allows all staff to read only their own device attendance without granting broader HR access', async () => {
+  it('allows all staff to read only their own attendance and quota without granting broader HR access', async () => {
     const f = fixture();
     const result = await f.service.get({ ...actor, permissions: [] }, 30, true);
     expect(result.employee?.personnelCode).toBe('100');
+    expect(result.monthlyLeave).toMatchObject({
+      remainingDays: 2,
+      remainingSlots: 4,
+      slotMinutes: 240,
+    });
+    expect(f.hr.ownMonthlyLeave).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'self' }),
+      'employee',
+      expect.any(String),
+    );
+    expect(result.leaveBalances).toEqual([]);
     expect(result.payslipVisible).toBe(false);
     expect(result.leaves).toEqual([]);
     expect(result.shifts).toEqual([]);

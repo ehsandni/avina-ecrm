@@ -3129,6 +3129,19 @@ export class CustomerAffairsService {
               row.branchId,
             )
           : undefined;
+      if (
+        input.status === 'APPROVED' &&
+        row.category === 'WORKBENCH_CORRECTION'
+      ) {
+        await this.hr!.approveWorkbenchCorrection(
+          tx,
+          row.branchId,
+          row.createdByUserId,
+          row.id,
+          row.description,
+          actor,
+        );
+      }
       if (input.status === 'APPROVED' && leave) {
         validateWorkbenchLeave(leave);
         await this.hr!.approveWorkbenchLeave(

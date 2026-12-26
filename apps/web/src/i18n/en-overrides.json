@@ -8235,5 +8235,8 @@
   "واحد فعال عسل شهبازی در این شعبه مشخص نیست.": "Asal Shahbazi does not have a defined active unit in this branch.",
   "وصول وجه تأیید شد.": "Receipt of funds confirmed.",
   "وضعیت ایندکس این صفحه": "Indexing status of this page",
-  "ویرایش تحریریه فقط برای پیش‌نویس خصوصی در حال بازبینی در دسترس است.": "Editorial editing is available only for private drafts under review."
+  "ویرایش تحریریه فقط برای پیش‌نویس خصوصی در حال بازبینی در دسترس است.": "Editorial editing is available only for private drafts under review.",
+  "تاریخ و ساعت تردد را بررسی کنید. تغییر روز نیازمند بررسی منابع انسانی است.": "Check the punch date and time. Changing the date requires HR review.",
+  "تردد انتخاب‌شده یکتا نیست یا تغییر کرده است. کارکرد را در منابع انسانی بررسی کنید.": "The selected punch is ambiguous or has changed. Check attendance with HR.",
+  "تغییر تردد در کارکرد اعمال نشد. بازه شیفت را بررسی کنید.": "The attendance correction could not be applied. Check the shift window."
 }
