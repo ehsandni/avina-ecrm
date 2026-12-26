@@ -70,6 +70,7 @@ function NewRequestForm({
   const [optionsVersion, setOptionsVersion] = useState(0);
   const [options, setOptions] = useState<{
     branchId: string;
+    requestBranchId?: string;
     version: number;
     units: WorkbenchRequestOptionsV1['units'];
     substituteUsers?: LeaveUser[] | undefined;
@@ -148,6 +149,7 @@ function NewRequestForm({
           setOptions({
             branchId,
             version: optionsVersion,
+            requestBranchId: data.requestBranchId ?? branchId,
             units: data.units,
             leaveRoute: data.leaveRoute,
             missionRoute: data.missionRoute,
@@ -239,7 +241,9 @@ function NewRequestForm({
                       }
                     : correction
                       ? { requestKind: 'correction' as const }
-                      : {}),
+                      : requestKind === 'other'
+                        ? { requestKind: 'other' as const }
+                        : {}),
                   description: correction
                     ? `اصلاح تردد
 تردد اشتباه: ${correction.wrongDate} ${correction.wrongTime}
@@ -251,7 +255,7 @@ ${body.trim()}`
                   executionOwnerUserId: recipient,
                   priority,
                 },
-                branchId,
+                options?.requestBranchId ?? branchId,
                 key.current,
               )
               .then((response) => {
@@ -566,7 +570,7 @@ ${body.trim()}`
                 value={leave}
                 onChange={setLeave}
                 users={optionsMatch ? (options?.substituteUsers ?? []) : []}
-                branchId={branchId ?? ''}
+                branchId={options?.requestBranchId ?? branchId ?? ''}
                 disabled={pending || uploading}
                 onBusy={setUploading}
               />

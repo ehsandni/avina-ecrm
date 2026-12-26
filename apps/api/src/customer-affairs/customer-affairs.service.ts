@@ -2286,15 +2286,21 @@ export class CustomerAffairsService {
     idempotencyValue: string | undefined,
     traceId?: string,
   ) {
-    const branchId = branchScope(actor, requestedBranch);
+    const requested = branchScope(actor, requestedBranch);
+    const branchId =
+      actor.branchIds.length > 1
+        ? await this.requestDirectory!.requestBranch(actor, requested)
+        : requested;
 
     const kind =
-      input.requestKind ??
-      (input.subject.trim() === 'درخواست اصلاح تردد'
-        ? 'correction'
-        : input.subject.trim() === 'درخواست مساعده'
-          ? 'advance'
-          : undefined);
+      input.requestKind === 'other'
+        ? undefined
+        : (input.requestKind ??
+          (input.subject.trim() === 'درخواست اصلاح تردد'
+            ? 'correction'
+            : input.subject.trim() === 'درخواست مساعده'
+              ? 'advance'
+              : undefined));
     if (
       kind === 'advance'
         ? !/^[1-9]\d{0,17}$/.test(input.advanceAmountRial ?? '')
@@ -2303,7 +2309,10 @@ export class CustomerAffairsService {
       throw new BadRequestException(
         'مبلغ مساعده را به ریال و به صورت عدد صحیح مثبت وارد کنید.',
       );
-    if ([input.mission, input.leave, kind].filter(Boolean).length > 1)
+    if (
+      [input.mission, input.leave, input.requestKind ?? kind].filter(Boolean)
+        .length > 1
+    )
       throw new BadRequestException('نوع درخواست را مشخص کنید.');
     if (input.mission) {
       const mission = input.mission;
@@ -2347,6 +2356,8 @@ export class CustomerAffairsService {
       };
     }
 
+    if (input.executionOwnerUserId === actor.userId)
+      throw new BadRequestException('رسیدگی به درخواست خود مجاز نیست.');
     if (!input.organizationUnitId || !input.executionOwnerUserId)
       throw new BadRequestException('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
     if (input.subject.trim().length < 3 || input.description.trim().length < 3)
@@ -2409,27 +2420,24 @@ export class CustomerAffairsService {
     actor: AuthenticatedActor,
     requestedBranch?: string,
   ) {
+    const branchId = await this.requestDirectory!.requestBranch(
+      actor,
+      branchScope(actor, requestedBranch),
+    );
     return {
       data: {
-        ...(await this.requestDirectory!.options(
-          actor,
-          branchScope(actor, requestedBranch),
-        )),
+        requestBranchId: branchId,
+        ...(await this.requestDirectory!.options(actor, branchId)),
         missionRoute: await this.requestDirectory!.missionRecipient(
           actor,
-          branchScope(actor, requestedBranch),
+          branchId,
         ).catch(() => undefined),
         leaveRoute: await this.requestDirectory!.leaveRoute(
           actor,
-          branchScope(actor, requestedBranch),
+          branchId,
         ).catch(() => undefined),
         substituteUsers: this.hr
-          ? (
-              await this.hr.leaveOptions(
-                branchScope(actor, requestedBranch),
-                actor,
-              )
-            ).users
+          ? (await this.hr.leaveOptions(branchId, actor)).users
           : [],
       },
     };
@@ -2954,6 +2962,7 @@ export class CustomerAffairsService {
           row.branchId,
           actor.userId,
           tx,
+          row.createdByUserId,
         ));
       const automatic = ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
         row.category,

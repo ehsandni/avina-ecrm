@@ -101,6 +101,15 @@ export class HrWorkbenchRequestUnits {
     });
   }
 
+  async hasPersonnelFile(tx: Prisma.TransactionClient, userId: string) {
+    return Boolean(
+      await tx.hrEmployee.findFirst({
+        where: { userId },
+        select: { id: true },
+      }),
+    );
+  }
+
   async lockEmployee(
     tx: Prisma.TransactionClient,
     userId: string,

@@ -417,7 +417,7 @@ describe('automatic HR review', () => {
           organizationUnitId: 'other',
           executionOwnerUserId: 'another',
         },
-        actor,
+        { ...actor, userId: 'sender' },
         'branch',
         'key',
       );
