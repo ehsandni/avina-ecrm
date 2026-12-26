@@ -180,3 +180,5 @@ Route-level monthly sales amounts now share the symbol and plus-separated curren
 Cumulative sales chart currency binding verified with independent IRR/USD series and growth rates. Legend and point tooltips display the selected symbol. Monthly and route totals continue to show all currencies.
 
 Route comparison counts now show separate labelled rows for the actual current and previous Persian month in both contract and passenger columns.
+
+Route comparison now uses a card for each route with current and previous month panels, aligned contract/passenger counts and their own currency totals. At 600px and below, the month panels stack without horizontal scrolling. All calculations unchanged.

@@ -724,75 +724,67 @@ export function MonthlySales({
             <ChevronDown />
           </summary>
           <div
-            className={styles.scroll}
-            tabIndex={0}
+            className={styles.routeCards}
             role="region"
             aria-label="مقایسه مسیرهای فروش"
           >
-            <table className="w-full min-w-[920px] text-right text-sm">
-              <caption className="sr-only">فروش به تفکیک مسیر</caption>
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="p-3">مسیر</th>
-                  <th scope="col" className="p-3">
-                    تعداد قراردادها
-                  </th>
-                  <th scope="col" className="p-3">
-                    تعداد مسافران
-                  </th>
-                  <th className="p-3">مبلغ ماه جاری</th>
-                  <th className="p-3">مبلغ ماه قبل</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.routes.map((route) => (
-                  <tr
-                    key={`${route.originId}:${route.destinationId}`}
-                    className="border-t border-border"
-                  >
-                    <td className="p-3">{route.label}</td>
-                    <td className="p-3">
-                      <dl className={styles.routeCounts}>
+            {sales.routes.map((route) => (
+              <article
+                className={styles.routeCard}
+                key={`${route.originId}:${route.destinationId}`}
+              >
+                <h4 className={styles.routeTitle}>{route.label}</h4>
+                <div className={styles.routeMonths}>
+                  {[
+                    {
+                      month: sales.currentLabel,
+                      label: 'ماه جاری',
+                      contracts: route.contracts,
+                      people: route.people,
+                      amounts: route.amounts,
+                    },
+                    {
+                      month: sales.previousLabel,
+                      label: 'ماه قبل',
+                      contracts: route.previousContracts,
+                      people: route.previousPeople,
+                      amounts: route.previousAmounts,
+                    },
+                  ].map((period, index) => (
+                    <section
+                      className={styles.routeMonth}
+                      key={index}
+                      aria-label={`${route.label} · ${period.month}`}
+                    >
+                      <header>
+                        <span>{period.label}</span>
+                        <strong>{period.month}</strong>
+                      </header>
+                      <dl className={styles.routeMetrics}>
                         <div>
-                          <dt>{sales.currentLabel}</dt>
-                          <dd>{number(route.contracts)}</dd>
+                          <dt>قرارداد تأییدشده</dt>
+                          <dd>{number(period.contracts)}</dd>
                         </div>
                         <div>
-                          <dt>{sales.previousLabel}</dt>
-                          <dd>{number(route.previousContracts)}</dd>
+                          <dt>تعداد مسافران</dt>
+                          <dd>{number(period.people)}</dd>
+                        </div>
+                        <div className={styles.routeRevenue}>
+                          <dt>مبلغ فروش</dt>
+                          <dd>
+                            {period.amounts.length ? (
+                              <CurrencyAmounts amounts={period.amounts} />
+                            ) : (
+                              '—'
+                            )}
+                          </dd>
                         </div>
                       </dl>
-                    </td>
-                    <td className="p-3">
-                      <dl className={styles.routeCounts}>
-                        <div>
-                          <dt>{sales.currentLabel}</dt>
-                          <dd>{number(route.people)}</dd>
-                        </div>
-                        <div>
-                          <dt>{sales.previousLabel}</dt>
-                          <dd>{number(route.previousPeople)}</dd>
-                        </div>
-                      </dl>
-                    </td>
-                    <td className="p-3">
-                      {route.amounts.length ? (
-                        <CurrencyAmounts amounts={route.amounts} />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {route.previousAmounts.length ? (
-                        <CurrencyAmounts amounts={route.previousAmounts} />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </section>
+                  ))}
+                </div>
+              </article>
+            ))}
           </div>
         </details>
       )}

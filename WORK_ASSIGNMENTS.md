@@ -218,3 +218,5 @@ PC-C / Route multi-currency amounts 1226 / reserve route comparison amount cells
 PC-C / Chart currency verification 1226 / reserve cumulative sales legend/tooltips and focused currency regression. Confirm selected currency controls series and percentage; display symbols in legend and tooltips.
 
 PC-C / Route count clarity 1226 / reserve route contract and passenger count cells and local CSS. Replace ambiguous slash-separated counts with individually labelled Persian month rows. No calculation or API changes.
+
+PC-C / Route comparison redesign 1226 / reserve route presentation and CSS. Replace the wide ambiguous table with per-route cards containing paired labelled month summaries. No data or API changes.
