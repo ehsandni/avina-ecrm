@@ -1,3 +1,4 @@
+import { AccountingStandardCodes } from './accounting-standard-mapping';
 import { TooltipProvider } from '@/components/ui/overlays';
 import type { ComponentProps, ReactNode } from 'react';
 import type * as AccountingOperationsModule from './accounting-operations';
@@ -215,6 +216,26 @@ describe('prepared accounting screen integration', () => {
     expect(render(route)).toContain(panel);
     expect(render(route, true)).not.toContain(panel);
     expect(render(route + '/unknown')).not.toContain(panel);
+  });
+
+  it('keeps standard code actions from submitting the surrounding configuration form', () => {
+    const client = new QueryClient();
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <form>
+          <AccountingStandardCodes
+            bookId="book-b"
+            standardId="standard"
+            rowId="row"
+            readonly={false}
+            run={async () => undefined}
+          />
+        </form>
+      </QueryClientProvider>,
+    );
+    const controls = html.match(/<button\b[^>]*>/g) ?? [];
+    expect(controls).toHaveLength(4);
+    for (const control of controls) expect(control).toContain('type="button"');
   });
 
   it('mounts standard mapping and turnover in the authorized book workspace', () => {
