@@ -1,3 +1,4 @@
+import { assertRateEditable } from './hotel-rate-lock';
 import {
   BadRequestException,
   Body,
@@ -324,11 +325,17 @@ export class CombinedHotelRatePacksService {
     return this.db.client.$transaction(async (tx) => {
       const row = await tx.reservationCombinedHotelRatePack.findFirst({
         where: { id, branchId: { in: actor.branchIds } },
-        select: { branchId: true, archivedAt: true, version: true },
+        select: {
+          branchId: true,
+          archivedAt: true,
+          version: true,
+          checkIn: true,
+        },
       });
       if (!row) throw new NotFoundException();
       this.authorize(actor, row.branchId, true);
       if (row.archivedAt && row.version === expectedVersion + 1) return { id };
+      assertRateEditable(row.checkIn);
       const updated = await tx.reservationCombinedHotelRatePack.updateMany({
         where: {
           id,
@@ -463,6 +470,10 @@ export class CombinedHotelRatePacksService {
       throw new ConflictException(
         'نسخهٔ بسته تغییر کرده است. بسته را دوباره باز کنید.',
       );
+    if (prior) {
+      assertRateEditable(prior.checkIn);
+      assertRateEditable(checkIn);
+    }
     const routeIds = route?.map(({ cityId }) => cityId) ?? [
       firstCityId,
       secondCityId,

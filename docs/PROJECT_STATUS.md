@@ -10,6 +10,10 @@ Web commits `e5eda72f1`, `12ae1d5c0`, `29291270e` and `c2fef4311` on `codex/pc-c
 
 Web ESLint, TypeScript, production build with 72 static pages and Vitest passed (6,975 passed, 9 skipped). Verified Sales lookup and Workbench cancellation in the local ERP. Used simulated responses for Workbench submission, mobile layouts, keyboard and theme checks. Refreshed the workflow source fingerprints and the missing existing leave-usage producer entry. Both inventory checks pass. No database or dependency change. [Guide for other teams](docs/tasks/ERP-ACTION-TOASTS-1224.md).
 
+## Check-in archive (PC-A)
+
+The hotel rate browser archives stays after their Tehran check-in day. Past rates remain readable, with edits and removal blocked on the Web and API. Spreadsheet preview excludes started stays. No database changes. Web and reservation API tests cover midnight and ongoing stays.
+
 ## Rate workflow inventory (PC-A)
 
 Refreshed the two Web source fingerprints for rate archive and spreadsheet preview.

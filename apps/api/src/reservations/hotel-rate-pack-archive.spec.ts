@@ -1,3 +1,4 @@
+import { assertRateEditable } from './hotel-rate-lock';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthenticatedActor } from '@nora/contracts';
 import type { DatabaseService } from '../database/database.service';
@@ -16,8 +17,8 @@ function fixture(archivedAt: Date | null = null) {
     currentVersion: 3,
     archivedAt,
     cityId: 'city',
-    checkIn: new Date('2026-10-13'),
-    checkOut: new Date('2026-10-16'),
+    checkIn: new Date('2099-10-13'),
+    checkOut: new Date('2099-10-16'),
     currency: 'EUR',
     method: 'STAY',
     tourDepartureId: null,
@@ -147,4 +148,24 @@ it('does not make the older copy active when the latest period is archived', asy
     }),
     data: { archivedAt: new Date(result.archivedAt) },
   });
+});
+
+it('locks check-in at Tehran midnight without waiting for checkout', () => {
+  const arrival = new Date('2026-12-25');
+  expect(() =>
+    assertRateEditable(arrival, new Date('2026-12-25T20:29:59Z')),
+  ).not.toThrow();
+  expect(() =>
+    assertRateEditable(arrival, new Date('2026-12-25T20:30:00Z')),
+  ).toThrow('ورود');
+});
+it('prevents archiving a started stay through a direct request', async () => {
+  const { service, tx } = fixture();
+  tx.reservationHotelRatePack.findFirst.mockResolvedValueOnce({
+    branchId: 'branch',
+    checkIn: new Date('2000-01-01'),
+    checkOut: new Date('2099-01-01'),
+  });
+  await expect(service.archive('pack', 3, actor)).rejects.toThrow('ورود');
+  expect(tx.reservationHotelRatePack.updateMany).not.toHaveBeenCalled();
 });

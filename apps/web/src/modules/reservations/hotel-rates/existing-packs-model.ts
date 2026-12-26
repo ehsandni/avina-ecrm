@@ -65,7 +65,7 @@ export function filterPackArchive(
 ) {
   return packs.filter(
     (pack) =>
-      pack.checkOut < today === archived &&
+      pack.checkIn < today === archived &&
       (!from || pack.checkOut >= from) &&
       (!to || pack.checkIn <= to),
   );

@@ -1,4 +1,5 @@
 'use client';
+import { hotelRateDay } from './hotel-rate-day';
 import { Trash2 } from 'lucide-react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
@@ -292,6 +293,12 @@ export function ExistingPacksBrowser({
   const saveInFlight = useRef(false);
 
   const selected = packs.find((pack) => pack.id === packId);
+  const [today, setToday] = useState(() => hotelRateDay());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(hotelRateDay()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const locked = archived || Boolean(selected && selected.checkIn < today);
   const combined = selected && isCombinedPack(selected) ? selected : undefined;
   const combinedId = combined?.id;
   const handleCombinedBusy = useCallback(
@@ -403,7 +410,14 @@ export function ExistingPacksBrowser({
 
   async function removePack() {
     const target = combined ?? detail;
-    if (!target || !canWrite || dirty || combinedBusy || saveInFlight.current)
+    if (
+      !target ||
+      locked ||
+      !canWrite ||
+      dirty ||
+      combinedBusy ||
+      saveInFlight.current
+    )
       return;
     saveInFlight.current = true;
     setBusy(true);
@@ -432,7 +446,8 @@ export function ExistingPacksBrowser({
   }
 
   async function save() {
-    if (!detail || !canWrite || !dirty || saveInFlight.current) return;
+    if (!detail || locked || !canWrite || !dirty || saveInFlight.current)
+      return;
     saveInFlight.current = true;
     setBusy(true);
     onLockChange(true);
@@ -459,12 +474,6 @@ export function ExistingPacksBrowser({
 
   const opened =
     detail?.id === packId && detail.cityId === cityId ? detail : null;
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Tehran',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
   const directory = filterPackArchive(packs, today, archived, from, to);
   const visiblePacks = directory.filter((pack) =>
     matchesPackCity(pack, cityId),
@@ -510,6 +519,7 @@ export function ExistingPacksBrowser({
         </button>
       </div>
       {loading && <p role="status">در حال دریافت فهرست کامل پکیج‌ها…</p>}
+      {archived && <p>بازه‌های با تاریخ ورود گذشته فقط قابل مشاهده‌اند.</p>}
       {archived && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -598,6 +608,7 @@ export function ExistingPacksBrowser({
             title="حذف پکیج"
             className="shrink-0 rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"
             disabled={
+              locked ||
               !canWrite ||
               busy ||
               dirty ||
@@ -750,6 +761,7 @@ export function ExistingPacksBrowser({
           key={combined.id}
           existingBranchId={branchId}
           existingPackId={combined.id}
+          readOnly={locked}
           onCloseExisting={() => navigate(() => setPackId(''))}
           onBusyChange={handleCombinedBusy}
           onEditingChange={onCombinedEditingChange}
@@ -794,8 +806,8 @@ export function ExistingPacksBrowser({
           <SavedPackHotelPrices
             pack={opened}
             search={search}
-            disabled={!canWrite || busy || !!opened.sharedPeriod}
-            {...(onEdit
+            disabled={locked || !canWrite || busy || !!opened.sharedPeriod}
+            {...(!locked && onEdit
               ? { onEdit: (id: string) => navigate(() => onEdit(id)) }
               : {})}
             onChange={(updated) => {
@@ -809,7 +821,9 @@ export function ExistingPacksBrowser({
             <button
               className={styles.primary}
               type="button"
-              disabled={!canWrite || busy || !dirty || !!opened.sharedPeriod}
+              disabled={
+                locked || !canWrite || busy || !dirty || !!opened.sharedPeriod
+              }
               onClick={() => void save()}
             >
               {busy ? 'در حال ثبت…' : 'ثبت تغییرات قیمت · نسخهٔ جدید'}

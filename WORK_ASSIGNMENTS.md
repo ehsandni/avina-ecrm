@@ -22,6 +22,10 @@ Completed the 45 Web cases on `codex/pc-c-erp-action-toasts-1224` for PR #2299. 
 
 Branch `codex/pc-c-erp-action-toasts-1224` from `c0b8091b8`. Shared action feedback now covers the authenticated Web shell, form completion and file outcomes. The dedicated Sales search popover has been folded into the shared viewport. The inbox and call center controls are unchanged. Released the Web UI, English catalogue, status and generated inventory reservations. No migration, dependency or shared API contract change. [Implementation and checks](docs/tasks/ERP-ACTION-TOASTS-1224.md).
 
+## ENTRY-RATE-LOCK / PC-A
+
+Reservation hotel rate archive and write guards in API and Web. No migration.
+
 ## SPO-WORKFLOW-INVENTORY / PC-A
 
 Refresh Nora coverage for the rate import and archive screens after #2306 and #2307. No runtime changes.

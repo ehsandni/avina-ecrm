@@ -1,6 +1,7 @@
 'use client';
 import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { downloadLocalFile } from '@/components/ui/file-feedback';
+import { hotelRateDay } from './hotel-rate-day';
 import { useState } from 'react';
 import { createHotelRateTemplate } from './hotel-rate-template';
 import {
@@ -72,8 +73,13 @@ export function OccupancyBulkPanel({
       const parsed = hotelMatrix
         ? parsePackageHotelMatrix(sheet)
         : { ...occupancyImportRows(sheet), closedPeriods: [] };
-      const review = reviewOccupancyBatch(parsed.rows);
-      const { closedPeriods } = parsed;
+      const today = hotelRateDay();
+      const review = reviewOccupancyBatch(
+        parsed.rows.filter((row) => row.startsOn >= today),
+      );
+      const closedPeriods = parsed.closedPeriods.filter(
+        (p) => p.checkIn >= today,
+      );
       setPreview({
         closedPeriods,
         rows: review.rows,
@@ -247,6 +253,7 @@ export function OccupancyBulkPanel({
               ))}
             </p>
           )}
+          <p>بازه‌های با تاریخ ورود گذشته در ثبت اکسل نادیده گرفته می‌شوند.</p>
           <OccupancyImportPreview {...preview} />
           <p>
             هتل و نوع اتاقِ موجود نبود، در مقصد انتخاب‌شده ایجاد و متصل می‌شود.
