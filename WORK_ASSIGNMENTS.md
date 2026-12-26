@@ -214,3 +214,23 @@ PC-C / Performance detail readability 1226 / Complete. Ten focused display tests
 PC-C / Performance inline filter labels 1226 / reserve performance toolbar and optional display prefix in WorkbenchSelect. Move visible field titles into controls while retaining accessible names. No API or data changes.
 
 PC-C / Performance clock durations 1226 / reserve extra-card duration presentation and CSS. Format accumulated minutes as HHH:mm without 24-hour wrapping; preserve unknown values and monetary fields.
+
+PC-C / Package download contrast 1226 / reserve daily-package dialog download link only. Set requested white foreground locally at every viewport. No API or data changes.
+
+PC-C / Work duration foreground 1226 / reserve performance clockDuration CSS only. Apply the existing foreground token to all three work duration values across viewports; preserve attendance styling.
+
+PC-C / Monthly multi-currency totals 1226 / reserve personal monthly comparison amount cells only. Show every currency using the existing amount group; keep chart currency selection scoped to chart. No API changes.
+
+PC-C / Route multi-currency amounts 1226 / reserve route comparison amount cells in Workbench performance. Reuse CurrencyAmounts for current/previous route totals, preserving unavailable state. No API changes.
+
+PC-C / Chart currency verification 1226 / reserve cumulative sales legend/tooltips and focused currency regression. Confirm selected currency controls series and percentage; display symbols in legend and tooltips.
+
+PC-C / Route count clarity 1226 / reserve route contract and passenger count cells and local CSS. Replace ambiguous slash-separated counts with individually labelled Persian month rows. No calculation or API changes.
+
+PC-C / Route comparison redesign 1226 / reserve route presentation and CSS. Replace the wide ambiguous table with per-route cards containing paired labelled month summaries. No data or API changes.
+
+PC-C / Cumulative comparison wording 1226 / reserve chart caption and focused assertions. Explain growth/decline against equal elapsed days and zero denominator explicitly. Calculations unchanged.
+
+PC-C / Independent preview currency series 1226 / reserve performance preview and regression. Replace proportional daily USD sample with an independent deterministic distribution; reconcile monthly and route sample totals. Live API data and chart scaling unchanged.
+
+PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preserve dynamic elapsed day.

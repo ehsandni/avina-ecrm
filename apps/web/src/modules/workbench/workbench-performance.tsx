@@ -552,7 +552,7 @@ function dailySeries(period: WorkbenchMonthlySalesPeriodV1, currency: string) {
   });
 }
 
-function MonthlySales({
+export function MonthlySales({
   sales,
   currency,
   onCurrencyChange,
@@ -571,12 +571,6 @@ function MonthlySales({
   const selected = currencies.includes(currency)
     ? currency
     : (currencies[0] ?? '');
-  const currentAmount =
-    sales.current.amounts.find((item) => item.currencyCode === selected)
-      ?.amount ?? '0';
-  const previousAmount =
-    sales.previous.amounts.find((item) => item.currencyCode === selected)
-      ?.amount ?? '0';
   const previousElapsed =
     sales.previous.throughElapsedDay.find(
       (item) => item.currencyCode === selected,
@@ -641,11 +635,13 @@ function MonthlySales({
               <td>{number(period.contracts)}</td>
               <td>{number(period.people)}</td>
               <td>
-                {selected
-                  ? money(index === 0 ? currentAmount : previousAmount)
-                  : period.contracts
-                    ? '—'
-                    : '۰'}
+                {period.amounts.length ? (
+                  <CurrencyAmounts amounts={period.amounts} />
+                ) : period.contracts ? (
+                  '—'
+                ) : (
+                  '۰'
+                )}
               </td>
             </tr>
           ))}
@@ -654,14 +650,27 @@ function MonthlySales({
       {selected && (
         <figure className={styles.trend}>
           <figcaption>
-            <strong>فروش تجمعی تا روز {number(sales.elapsedDay)} هر ماه</strong>
+            <strong>
+              فروش از ابتدای ماه تا روز {number(sales.elapsedDay)} ام ماه
+            </strong>
             <span>
-              تغییر فروش{' '}
-              <bdi dir="ltr">
-                {change === null
-                  ? '—'
-                  : `${change > 0 ? '+' : ''}${change.toLocaleString('fa-IR', { maximumFractionDigits: 1 })}٪`}
-              </bdi>
+              {change === null ? (
+                'درصد تغییر قابل محاسبه نیست؛ فروش ماه قبل صفر است.'
+              ) : change === 0 ? (
+                'بدون تغییر نسبت به همین بازه در ماه قبل'
+              ) : (
+                <>
+                  <bdi>
+                    {Math.abs(change).toLocaleString('fa-IR', {
+                      maximumFractionDigits: 1,
+                    })}
+                    ٪
+                  </bdi>{' '}
+                  {change > 0
+                    ? 'بیشتر از همین بازه در ماه قبل'
+                    : 'کمتر از همین بازه در ماه قبل'}
+                </>
+              )}
             </span>
           </figcaption>
           <svg
@@ -702,8 +711,7 @@ function MonthlySales({
                     fill="currentColor"
                   >
                     <title>
-                      روز {number(i + 1)} · {value.toLocaleString('fa-IR')}{' '}
-                      {selected}
+                      {`روز ${number(i + 1)} · ${value.toLocaleString('fa-IR')} ${currencySymbol(selected)}`}
                     </title>
                   </circle>
                 ))}
@@ -712,10 +720,12 @@ function MonthlySales({
           </svg>
           <div className={styles.legend}>
             <span>
-              {sales.currentLabel} · {money(currentElapsed)}
+              {sales.currentLabel} · {money(currentElapsed)}{' '}
+              {currencySymbol(selected)}
             </span>
             <span>
-              {sales.previousLabel} · {money(previousElapsed)}
+              {sales.previousLabel} · {money(previousElapsed)}{' '}
+              {currencySymbol(selected)}
             </span>
           </div>
         </figure>
@@ -727,56 +737,67 @@ function MonthlySales({
             <ChevronDown />
           </summary>
           <div
-            className={styles.scroll}
-            tabIndex={0}
+            className={styles.routeCards}
             role="region"
             aria-label="مقایسه مسیرهای فروش"
           >
-            <table className="w-full min-w-[920px] text-right text-sm">
-              <caption className="sr-only">فروش به تفکیک مسیر</caption>
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="p-3">مسیر</th>
-                  <th className="p-3">قرارداد جاری / قبل</th>
-                  <th className="p-3">نفرات جاری / قبل</th>
-                  <th className="p-3">مبلغ ماه جاری</th>
-                  <th className="p-3">مبلغ ماه قبل</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.routes.map((route) => (
-                  <tr
-                    key={`${route.originId}:${route.destinationId}`}
-                    className="border-t border-border"
-                  >
-                    <td className="p-3">{route.label}</td>
-                    <td className="p-3">
-                      {number(route.contracts)} /{' '}
-                      {number(route.previousContracts)}
-                    </td>
-                    <td className="p-3">
-                      {number(route.people)} / {number(route.previousPeople)}
-                    </td>
-                    <td className="p-3">
-                      {route.amounts
-                        .map(
-                          (item) =>
-                            `${money(item.amount)} ${currencySymbol(item.currencyCode)}`,
-                        )
-                        .join(' · ') || '—'}
-                    </td>
-                    <td className="p-3">
-                      {route.previousAmounts
-                        .map(
-                          (item) =>
-                            `${money(item.amount)} ${currencySymbol(item.currencyCode)}`,
-                        )
-                        .join(' · ') || '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {sales.routes.map((route) => (
+              <article
+                className={styles.routeCard}
+                key={`${route.originId}:${route.destinationId}`}
+              >
+                <h4 className={styles.routeTitle}>{route.label}</h4>
+                <div className={styles.routeMonths}>
+                  {[
+                    {
+                      month: sales.currentLabel,
+                      label: 'ماه جاری',
+                      contracts: route.contracts,
+                      people: route.people,
+                      amounts: route.amounts,
+                    },
+                    {
+                      month: sales.previousLabel,
+                      label: 'ماه قبل',
+                      contracts: route.previousContracts,
+                      people: route.previousPeople,
+                      amounts: route.previousAmounts,
+                    },
+                  ].map((period, index) => (
+                    <section
+                      className={styles.routeMonth}
+                      key={index}
+                      aria-label={`${route.label} · ${period.month}`}
+                    >
+                      <header>
+                        <span>{period.label}</span>
+                        <strong>{period.month}</strong>
+                      </header>
+                      <dl className={styles.routeMetrics}>
+                        <div>
+                          <dt>قرارداد تأییدشده</dt>
+                          <dd>{number(period.contracts)}</dd>
+                        </div>
+                        <div>
+                          <dt>تعداد مسافران</dt>
+                          <dd>{number(period.people)}</dd>
+                        </div>
+                        <div className={styles.routeRevenue}>
+                          <dt>مبلغ فروش</dt>
+                          <dd>
+                            {period.amounts.length ? (
+                              <CurrencyAmounts amounts={period.amounts} />
+                            ) : (
+                              '—'
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+                  ))}
+                </div>
+              </article>
+            ))}
           </div>
         </details>
       )}
