@@ -8,6 +8,70 @@ const base = 'https://erp.example/api/v1';
 describe('transient ERP outcomes', () => {
   it.each([
     ['POST', 'workbench/notes', 'ثبت یادداشت'],
+    ['POST', 'reservations/hotel-rates/packs/selected/archive', 'حذف پکیج هتل'],
+    [
+      'POST',
+      'reservations/hotel-rates/combined-packs/selected/archive',
+      'حذف پکیج هتل',
+    ],
+    ['POST', 'reservations/hotel-rates/packs/ranges', 'ثبت بازه‌های پکیج هتل'],
+    ['PATCH', 'reservations/hotel-rates/packs/item', 'ویرایش پکیج هتل'],
+    ['POST', 'finance/inbox/sales/sale/receipt/void', 'ابطال دریافت'],
+    [
+      'POST',
+      'finance/receipt-allocations/receipt/item/reverse',
+      'برگشت تخصیص دریافت',
+    ],
+    ['POST', 'finance/followup/views/name/remove', 'حذف نمای پیگیری مالی'],
+    [
+      'POST',
+      'finance/accounting/books/book/tax/type/item/delete',
+      'حذف اطلاعات مالیاتی',
+    ],
+    ['PATCH', 'finance/banks/bank/accounts/item', 'ویرایش حساب بانکی'],
+    ['POST', 'hr/attendance/device/sync', 'همگام‌سازی دستگاه حضور و غیاب'],
+    ['POST', 'hr/attendance/close', 'بستن دوره کارکرد'],
+    ['POST', 'hr/shifts/item/assign', 'تخصیص شیفت'],
+    ['POST', 'customer-affairs/tickets/item/reopen', 'بازگشایی تیکت'],
+    ['POST', 'customer-affairs/tickets/item/close', 'بستن تیکت'],
+    [
+      'PATCH',
+      'customer-affairs/workbench/requests/id/substitute',
+      'بررسی جانشینی مرخصی',
+    ],
+    ['DELETE', 'messaging/conversations/room/members/person', 'حذف عضو گروه'],
+    [
+      'PUT',
+      'messaging/conversations/room/members/person/owner',
+      'انتقال مالکیت گروه',
+    ],
+    [
+      'POST',
+      'sales/site-commerce/v1/site/profiles/hotel/item/withdraw',
+      'لغو انتشار در سایت',
+    ],
+    ['PATCH', 'sales/contracts/item/notice', 'ویرایش یادداشت قرارداد'],
+    [
+      'POST',
+      'b2b/agencies/item/agreements/drafts',
+      'ذخیره پیش‌نویس قرارداد آژانس',
+    ],
+    ['DELETE', 'iam/access-options/roles/role', 'حذف نقش کاربری'],
+    [
+      'POST',
+      'settings/procurement-approval-policies/item/deactivate',
+      'غیرفعال‌سازی قاعده تأیید خرید',
+    ],
+    [
+      'POST',
+      'system-management/v1/sessions/users/person/revoke',
+      'پایان دادن به نشست‌های کاربر',
+    ],
+    ['DELETE', 'finance/banks/id/accounts/id', 'حذف حساب بانکی'],
+    ['DELETE', 'b2b/agencies/id/agreed-rates/id', 'حذف نرخ توافقی آژانس'],
+    ['DELETE', 'b2b/agencies/id/signatories/id', 'حذف صاحب امضای آژانس'],
+    ['DELETE', 'master-data/currency-rates/id', 'حذف نرخ ارز'],
+    ['DELETE', 'master-data/organizations/id/addresses/id', 'حذف نشانی سازمان'],
     ['PATCH', 'messaging/conversations/id', 'ویرایش گروه'],
     ['DELETE', 'messaging/conversations/id', 'حذف گفت‌وگو'],
     ['PATCH', 'workbench/notes/id', 'ویرایش یادداشت'],
@@ -39,19 +103,19 @@ describe('transient ERP outcomes', () => {
     [
       'POST',
       'finance/accounting/books/id/actions/journal-save',
-      'ثبت تغییرات سند حسابداری',
+      'ذخیره سند حسابداری',
     ],
     ['POST', 'hr/employees', 'ثبت کارمند'],
     ['POST', 'hr/leave/minutes', 'ثبت تغییرات مانده مرخصی'],
     [
       'POST',
       'finance/accounting/books/id/actions/submit',
-      'ثبت تغییرات سند حسابداری',
+      'ارسال سند برای تأیید',
     ],
     [
       'POST',
       'finance/accounting/books/id/actions/document-import-run',
-      'ثبت تغییرات حسابداری',
+      'ورود اسناد حسابداری',
     ],
     ['PATCH', 'hr/employees/id', 'ویرایش پرونده کارمند'],
     ['DELETE', 'hr/employees/id', 'حذف کارمند'],
@@ -86,7 +150,44 @@ describe('transient ERP outcomes', () => {
   );
 
   it.each([
+    ['cancel', 'حذف سند حسابداری'],
+    ['restore', 'بازیابی پیش‌نویس سند'],
+    ['reverse', 'ایجاد پیش‌نویس برگشتی'],
+    ['post', 'ثبت قطعی سند حسابداری'],
+    ['approve', 'تأیید سند حسابداری'],
+    ['journal-delete-documents', 'حذف اسناد حسابداری'],
+    ['journal-statement-cancel', 'ابطال اعلامیه بدهکار و بستانکار'],
+    ['unreview-documents', 'لغو بررسی اسناد انتخابی'],
+    ['close-period', 'بستن دوره مالی'],
+    ['delete-period', 'حذف دوره مالی'],
+    ['delete-base-record', 'حذف اطلاعات پایه حسابداری'],
+    ['document-transfer-run', 'انتقال اسناد حسابداری'],
+    ['financial-rule-disable', 'غیرفعال‌سازی قاعده مالی'],
+    ['automatic-run', 'صدور سند خودکار'],
+  ])(
+    'names the specific accounting command %s on success and failure',
+    (command, title) => {
+      const path = 'finance/accounting/books/book/actions/' + command;
+      for (const [status, tone] of [
+        [200, 'success'],
+        [409, 'warning'],
+        [503, 'error'],
+      ] as const) {
+        expect(actionFeedback({ method: 'POST', path, status })).toMatchObject({
+          title,
+          tone,
+          key: title,
+        });
+      }
+    },
+  );
+
+  it.each([
     'customers/registration-lookup',
+    'reservations/hotel-rates/packs/item/calculate',
+    'finance/inbox/unknown',
+    'hr/shifts/item/check',
+    'sales/pricing/packages/item/forecast',
     'customers/duplicate-candidates',
     'sales/people/registration-lookup',
     'sales/pricing/quotes',
@@ -264,7 +365,7 @@ describe('action feedback and notification history share the existing fetch obse
     ).rejects.toThrow('offline');
     expect(toast).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        title: 'به‌روزرسانی نرخ هتل',
+        title: 'ذخیره پکیج هتل',
         tone: 'success',
       }),
     );
