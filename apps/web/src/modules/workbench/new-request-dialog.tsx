@@ -35,6 +35,7 @@ import {
   RequestRecipientFields,
   requestRecipientSelection,
 } from './request-recipient-fields';
+import { requestTextWarning } from './request-text-warning';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 
 type NewRequestDialogProps = {
@@ -217,11 +218,12 @@ function NewRequestForm({
               'input:invalid, textarea:invalid, select:invalid',
             );
             if (!first || first !== event.target) return;
-            if (first.getAttribute('name') === 'requestSubject')
-              warn('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
-            else if (first.getAttribute('name') === 'requestDescription')
-              warn('شرح درخواست را با حداقل ۳ نویسه وارد کنید.');
-            else warn('فیلدهای ضروری درخواست را کامل کنید.');
+            const name = first.getAttribute('name');
+            const hint =
+              name === 'requestSubject' || name === 'requestDescription'
+                ? requestTextWarning(title, body)
+                : undefined;
+            warn(hint ?? 'فیلدهای ضروری درخواست را کامل کنید.');
           }}
           onSubmit={(event) => {
             event.preventDefault();
@@ -232,8 +234,9 @@ function NewRequestForm({
               warn('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
               return;
             }
-            if (requestKind === 'other' && title.trim().length < 3) {
-              warn('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
+            const hint = requestTextWarning(title, body);
+            if (hint) {
+              warn(hint);
               return;
             }
             if (!branchId || submitting.current) return;
