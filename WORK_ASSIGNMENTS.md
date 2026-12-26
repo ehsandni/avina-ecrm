@@ -206,3 +206,5 @@ PC-C / Performance detail readability 1226 / Complete. Ten focused display tests
 PC-C / Performance inline filter labels 1226 / reserve performance toolbar and optional display prefix in WorkbenchSelect. Move visible field titles into controls while retaining accessible names. No API or data changes.
 
 PC-C / Performance clock durations 1226 / reserve extra-card duration presentation and CSS. Format accumulated minutes as HHH:mm without 24-hour wrapping; preserve unknown values and monetary fields.
+
+PC-C / Package download contrast 1226 / reserve daily-package dialog download link only. Set requested white foreground locally at every viewport. No API or data changes.

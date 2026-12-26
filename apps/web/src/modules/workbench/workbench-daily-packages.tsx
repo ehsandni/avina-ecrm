@@ -315,7 +315,7 @@ export function WorkbenchDailyPackages() {
                 href={preview.url}
                 download={`${preview.item.title.replace(/[\\/:*?"<>|]/g, '-')}.${preview.image ? 'png' : 'pdf'}`}
                 onClick={() => downloadRequested('دریافت پکیج روزانه')}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-primary-foreground"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-white!"
               >
                 <Download className="size-4" aria-hidden="true" />
                 دریافت پکیج

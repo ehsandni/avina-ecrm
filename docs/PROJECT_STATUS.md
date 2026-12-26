@@ -168,3 +168,5 @@ Shift details use labelled rows and isolated LTR time ranges. Annual leave metri
 Performance filter controls now show their labels inline: range prefix and from/to placeholders. Accessible names remain explicit; query behavior is unchanged.
 
 Work duration metrics now display accumulated hours and minutes as HH:mm with attendance-style typography. Unknown duration remains unavailable and financial amounts are unchanged.
+
+Package preview download uses a locally enforced white foreground, including its inherited icon color, at all responsive widths. No global theme tokens changed.
