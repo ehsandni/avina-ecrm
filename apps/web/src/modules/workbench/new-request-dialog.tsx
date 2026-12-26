@@ -207,6 +207,10 @@ function NewRequestForm({
               setError('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
               return;
             }
+            if (requestKind === 'other' && title.trim().length < 3) {
+              setError('موضوع درخواست را با حداقل ۳ نویسه وارد کنید.');
+              return;
+            }
             if (!branchId || submitting.current) return;
             const member = units
               .find((item) => item.id === unit)
@@ -393,7 +397,7 @@ ${body.trim()}`
                 disabled={pending || uploading}
                 onClick={() => {
                   setRequestKind('other');
-                  setTitle('درخواست سایر');
+                  setTitle('');
                   setBody('');
                   setLeave(null);
                   setMission(null);
@@ -423,6 +427,20 @@ ${body.trim()}`
                       ' ارسال می‌شود.'
                     : 'گیرندهٔ خودکار پیدا نشد. از منابع انسانی بخواهید واحد و مدیر مربوط به حساب شما را بررسی کند.'}
             </div>
+          )}
+          {requestKind === 'other' && (
+            <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
+              موضوع درخواست *
+              <Input
+                required
+                minLength={3}
+                maxLength={200}
+                value={title}
+                disabled={pending || uploading}
+                placeholder="مثلاً بررسی مدارک قرارداد استانبول"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
           )}
           {requestKind && (
             <label className="space-y-2 text-sm font-semibold sm:col-span-2">

@@ -2680,9 +2680,12 @@ export class CustomerAffairsService {
             ...(amount && { advanceAmountRial: amount }),
             recipientReview:
               row.executionOwnerUserId === actor.userId &&
-              (['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
-                row.category,
-              ) ||
+              row.createdByUserId !== actor.userId &&
+              ([
+                'WORKBENCH_INTERNAL',
+                'WORKBENCH_ADVANCE',
+                'WORKBENCH_CORRECTION',
+              ].includes(row.category) ||
                 row.timeline?.some((e) =>
                   ['WORKBENCH_LEAVE', 'WORKBENCH_MISSION'].includes(e.type),
                 )),
@@ -2941,6 +2944,10 @@ export class CustomerAffairsService {
           row.createdByUserId === actor.userId)
       )
         throw new ForbiddenException();
+      const manualRequest =
+        row.category === 'WORKBENCH_INTERNAL' &&
+        !isLeave &&
+        !row.timeline.some((e) => e.type === 'WORKBENCH_MISSION');
       const finalLeaveReviewer =
         isLeave &&
         (await this.requestDirectory!.isFinalLeaveReviewer(
@@ -2954,7 +2961,7 @@ export class CustomerAffairsService {
       if (
         isLeave
           ? !finalLeaveReviewer
-          : !automatic && !isHrRequestUnit(row.executionUnit)
+          : !automatic && (manualRequest || !isHrRequestUnit(row.executionUnit))
       ) {
         if (
           row.executionOwnerUserId !== actor.userId ||
@@ -2968,25 +2975,30 @@ export class CustomerAffairsService {
           (e) => e.type === 'WORKBENCH_MISSION',
         );
         if (
-          (!leaveEvent && !mission) ||
+          (!leaveEvent && !mission && !manualRequest) ||
           row.version !== input.version ||
           !['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status) ||
-          ['RESOLVED', 'CANCELLED'].includes(row.status)
+          ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status)
         )
           throw conflict();
         const hrRoute =
-          input.status === 'APPROVED' && !mission
+          input.status === 'APPROVED' && !mission && !manualRequest
             ? await this.requestDirectory!.hrLeaveRecipient(actor, row.branchId)
             : undefined;
         const recipients = hrRoute ? [hrRoute.recipientId] : [];
-        if (input.status === 'APPROVED' && !mission && !recipients.length)
+        if (
+          input.status === 'APPROVED' &&
+          !mission &&
+          !manualRequest &&
+          !recipients.length
+        )
           throw new ConflictException(
             'گیرنده منابع انسانی در این شعبه تعریف نشده است.',
           );
         await tx.customerAffairsTicket.update({
           where: { id },
           data: {
-            ...(input.status === 'APPROVED' && !mission
+            ...(input.status === 'APPROVED' && !mission && !manualRequest
               ? {
                   executionUnit: hrRoute ? 'منابع انسانی' : row.executionUnit,
                   executionOwnerUserId: recipients[0]!,
@@ -3021,7 +3033,7 @@ export class CustomerAffairsService {
             afterSnapshot: json({
               decision: input.status,
               executionUnit:
-                input.status === 'APPROVED' && !mission
+                input.status === 'APPROVED' && !mission && !manualRequest
                   ? 'منابع انسانی'
                   : row.executionUnit,
             }),
@@ -3039,7 +3051,7 @@ export class CustomerAffairsService {
         });
         await this.notifications.createWithinTransaction(tx, {
           recipientUserIds:
-            input.status === 'APPROVED' && !mission
+            input.status === 'APPROVED' && !mission && !manualRequest
               ? recipients
               : [row.createdByUserId],
           actorUserId: actor.userId,
@@ -3050,7 +3062,7 @@ export class CustomerAffairsService {
           entityType: 'customer-affairs-ticket',
           entityId: id,
           href:
-            input.status === 'APPROVED' && !mission
+            input.status === 'APPROVED' && !mission && !manualRequest
               ? '/hr?section=requests'
               : '/workbench?tab=requests',
         });

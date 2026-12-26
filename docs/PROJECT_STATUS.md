@@ -113,3 +113,8 @@ Reorganized the employee dashboard into attendance, leave, pay, sales by selecte
 ## HR-ATTENDANCE-SCHEDULE-1224 — schedule policy
 
 Owner-requested Tehran attendance reads are active: five-minute slots at 08:00-10:00 and 16:00-18:00, half-hour slots at 10:00-16:00, an additional daily 23:50 read, and existing hourly slots otherwise. Forty-two checks pass against both deployed and repository service variants; scoped lint/typecheck/build pass. Activated at 2026-12-24 10:52 UTC as a bounded overlay of the completed fbfe2f8bd release; public health, Worker authentication/namespace and direct VPN settings pass. No migration or backup was created by this schedule task. [Task and acceptance](tasks/HR-ATTENDANCE-SCHEDULE-1224.md).
+
+## Workbench request decisions / PC-C 2026-12-26
+
+The Other request form accepts a required subject and uses it as the recipient card title. Deletion requires a confirmation with initial focus on Cancel. Assigned recipients receive explicit approve, reject and revision actions with version checks and duplicate submission protection. Manual internal requests now use the same assigned-recipient decision path with audit and sender notifications. Leave, mission and advance stages retain their existing routing. Local preview supports the same card and dialog states. Local verification passed 59 API and 13 Web tests, including non-owner/self decisions and stale versions, plus TypeScript, lint and an API build. Browser checks cover custom subject, deletion cancellation and confirmation, approval/rejection and mobile/desktop dialogs.
+The isolated Web production build for /workbench also passes. The live local API was rebuilt and its health endpoint verified.
