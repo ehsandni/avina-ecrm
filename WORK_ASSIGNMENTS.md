@@ -1,3 +1,7 @@
+## ERP-ACTION-TOASTS-ENTRY-1226 / PC-C — ACTIVE
+
+PR #2299 follow-up on `codex/pc-c-erp-action-toasts-1224`. Integrate the merged #2309 into the notification branch. Reserve the existing package browser, hotel workbook feedback, associated Web tests, Web English labels, workflow fingerprints and verification notes. Preserve the check-in lock and existing permissions. No API, schema, migration, dependency or deployment work.
+
 ## ERP-ACTION-TOASTS-TITLES-1226 / PC-C — DONE
 
 Completed the PR #2299 follow-up on `codex/pc-c-erp-action-toasts-1224` through develop at `a4dfb0100`. Refined 133 route titles and named all 64 supported accounting commands. Combined #2305–#2308 with the existing form feedback. The hotel spreadsheet now produces a single batch outcome for closed periods. Archive filters use the ERP calendar with the same lower bound and reset behavior. Released the action labels, English catalogue, hotel import and archive controls, tests, generated inventory and verification notes. No migration, access or API change.
