@@ -50,7 +50,7 @@ import ui from './hr-unified.module.css';
 import { HrRadanTools, HrBackupButton } from './hr-radan-tools';
 import { HrAttendanceEditor } from './hr-attendance-editor';
 import { HrLeaveBalance } from './hr-leave-balance';
-import { parseSavedHrFilter } from './hr-filters';
+import { readSavedHrFilter } from './hr-filters';
 
 type DeviceSyncStatus = {
   state: string;
@@ -765,20 +765,24 @@ function AccessibleHrSection({
               </HrButton>
               <HrButton
                 onClick={() => {
-                  const saved = parseSavedHrFilter(
-                    window.localStorage.getItem(
-                      `nora.hr.filters.${source.section}.${source.tab}`,
-                    ),
+                  const result = readSavedHrFilter(
+                    `nora.hr.filters.${source.section}.${source.tab}`,
                     companies.map((item) => item.id),
                   );
-                  if (saved) {
+                  if (result.tone === 'success') {
+                    const saved = result.filter;
                     setStatus(saved.status);
                     setBranchId(saved.branchId);
                     setRange({ from: saved.from, to: saved.to });
                     setExpiry(saved.expiry);
                     setPage(1);
-                  } else
-                    setNotice('فیلتر ذخیره‌شده‌ای برای این بخش وجود ندارد.');
+                  }
+                  setNotice(result.message);
+                  showActionResult(
+                    'بازیابی فیلتر منابع انسانی',
+                    result.message,
+                    result.tone,
+                  );
                 }}
               >
                 فیلتر ذخیره‌شده

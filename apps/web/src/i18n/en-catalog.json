@@ -19740,5 +19740,12 @@
   "خروجی قیمت بلیط": "Export ticket prices",
   "خروجی قراردادهای پرواز": "Export flight contracts",
   "خروجی بلیط‌های صادرشده": "Export issued tickets",
-  "خروجی خرید پرواز": "Export flight purchases"
+  "خروجی خرید پرواز": "Export flight purchases",
+  "خواندن فیلتر در این مرورگر انجام نشد.": "Could not read the filter in this browser.",
+  "فیلتر ذخیره‌شده روی این بخش اعمال شد.": "The saved filter has been applied to this section.",
+  "بازیابی فیلتر منابع انسانی": "Restore HR filter",
+  "برخی فیلترهای ذخیره‌شده معتبر نیستند. فقط موارد معتبر نمایش داده می‌شوند.": "Some saved filters are invalid. Only valid filters are shown.",
+  "فیلتر موردنظر را از فهرست انتخاب کنید.": "Select the filter you want from the list.",
+  "بارگذاری فیلترهای سند": "Load document filters",
+  "نام و شرط‌های فیلتر را بررسی کنید.": "Check the filter name and conditions."
 }

@@ -692,6 +692,53 @@ function Group({
     </fieldset>
   );
 }
+type SavedDocumentFilter = { name: string; filter: DocumentGroup };
+
+export function readDocumentFilters(key: string, domain: FilterDomain) {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    return {
+      tone: 'error',
+      message: 'خواندن فیلتر در این مرورگر انجام نشد.',
+      filters: [],
+    } as const;
+  }
+  let records: unknown;
+  try {
+    records = JSON.parse(raw ?? '[]');
+  } catch {
+    records = null;
+  }
+  const filters: SavedDocumentFilter[] = Array.isArray(records)
+    ? records
+        .filter(
+          (r) =>
+            r &&
+            typeof r.name === 'string' &&
+            r.name.trim() &&
+            r.name.length <= 160 &&
+            validStoredFilter(r.filter, domain),
+        )
+        .slice(0, 30)
+    : [];
+  if (!Array.isArray(records) || filters.length !== records.length)
+    return {
+      tone: 'warning',
+      message:
+        'برخی فیلترهای ذخیره‌شده معتبر نیستند. فقط موارد معتبر نمایش داده می‌شوند.',
+      filters,
+    } as const;
+  return {
+    tone: 'info',
+    message: filters.length
+      ? 'فیلتر موردنظر را از فهرست انتخاب کنید.'
+      : 'فیلتر ذخیره‌شده‌ای برای این بخش وجود ندارد.',
+    filters,
+  } as const;
+}
+
 export function AccountingDocumentFilter({
   book,
   value,
@@ -708,28 +755,15 @@ export function AccountingDocumentFilter({
   domain?: FilterDomain;
 }) {
   const [name, setName] = useState('');
-  const [saved, setSaved] = useState<{ name: string; filter: DocumentGroup }[]>(
-    [],
-  );
+  const [saved, setSaved] = useState<SavedDocumentFilter[]>([]);
   const [error, setError] = useState('');
   const key = `rubi-document-filters:${book.book.id}${domain !== 'journal' ? ':' + domain : ''}`;
-  const read = (strict = false) => {
-    try {
-      const records = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown;
-      if (!Array.isArray(records)) throw new TypeError('Invalid filter list');
-      return records
-        .filter(
-          (r) =>
-            r &&
-            typeof r.name === 'string' &&
-            r.name.length <= 160 &&
-            validStoredFilter(r.filter, domain),
-        )
-        .slice(0, 30) as typeof saved;
-    } catch (reason) {
-      if (strict) throw reason;
-      return [];
-    }
+  const read = () => {
+    const result = readDocumentFilters(key, domain);
+    // Never replace a list we could not read completely.
+    if (result.tone === 'error' || result.tone === 'warning')
+      throw new Error('Unreadable document filters');
+    return result.filters;
   };
   const clear = () => {
     const filter = emptyDocumentFilter();
@@ -774,9 +808,18 @@ export function AccountingDocumentFilter({
             shortcut="Alt+S"
             disabled={!name.trim()}
             onClick={() => {
+              if (
+                name.trim().length > 160 ||
+                !validStoredFilter(value, domain)
+              ) {
+                const message = 'نام و شرط‌های فیلتر را بررسی کنید.';
+                setError(message);
+                showActionResult('ذخیره فیلتر سند', message, 'warning');
+                return;
+              }
               try {
                 const next = [
-                  ...read(true).filter((item) => item.name !== name.trim()),
+                  ...read().filter((item) => item.name !== name.trim()),
                   { name: name.trim(), filter: value },
                 ].slice(-30);
                 localStorage.setItem(key, JSON.stringify(next));
@@ -801,7 +844,16 @@ export function AccountingDocumentFilter({
           <DocumentIconAction
             label="بارگذاری فیلتر"
             shortcut="Alt+O"
-            onClick={() => setSaved(read())}
+            onClick={() => {
+              const result = readDocumentFilters(key, domain);
+              setSaved([...result.filters]);
+              setError(result.tone === 'info' ? '' : result.message);
+              showActionResult(
+                'بارگذاری فیلترهای سند',
+                result.message,
+                result.tone,
+              );
+            }}
           >
             <FolderOpen className="size-4" />
           </DocumentIconAction>
@@ -830,7 +882,7 @@ export function AccountingDocumentFilter({
             disabled={!name}
             onClick={() => {
               try {
-                const current = read(true);
+                const current = read();
                 const next = current.filter(
                   (item) => item.name !== name.trim(),
                 );
