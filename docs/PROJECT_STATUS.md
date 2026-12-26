@@ -178,3 +178,5 @@ Monthly performance comparison shows all recorded currencies together with symbo
 Route-level monthly sales amounts now share the symbol and plus-separated currency rendering used by monthly and total sales. Source amounts remain separate without conversion.
 
 Cumulative sales chart currency binding verified with independent IRR/USD series and growth rates. Legend and point tooltips display the selected symbol. Monthly and route totals continue to show all currencies.
+
+Route comparison counts now show separate labelled rows for the actual current and previous Persian month in both contract and passenger columns.

@@ -339,6 +339,21 @@
   font-weight: 650;
   background: var(--muted);
 }
+.routeCounts {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 8rem;
+}
+.routeCounts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.routeCounts dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .comparison {
   width: 100%;
   text-align: right;

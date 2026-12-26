@@ -734,8 +734,12 @@ export function MonthlySales({
               <thead className="bg-muted/50">
                 <tr>
                   <th className="p-3">مسیر</th>
-                  <th className="p-3">قرارداد جاری / قبل</th>
-                  <th className="p-3">نفرات جاری / قبل</th>
+                  <th scope="col" className="p-3">
+                    تعداد قراردادها
+                  </th>
+                  <th scope="col" className="p-3">
+                    تعداد مسافران
+                  </th>
                   <th className="p-3">مبلغ ماه جاری</th>
                   <th className="p-3">مبلغ ماه قبل</th>
                 </tr>
@@ -748,11 +752,28 @@ export function MonthlySales({
                   >
                     <td className="p-3">{route.label}</td>
                     <td className="p-3">
-                      {number(route.contracts)} /{' '}
-                      {number(route.previousContracts)}
+                      <dl className={styles.routeCounts}>
+                        <div>
+                          <dt>{sales.currentLabel}</dt>
+                          <dd>{number(route.contracts)}</dd>
+                        </div>
+                        <div>
+                          <dt>{sales.previousLabel}</dt>
+                          <dd>{number(route.previousContracts)}</dd>
+                        </div>
+                      </dl>
                     </td>
                     <td className="p-3">
-                      {number(route.people)} / {number(route.previousPeople)}
+                      <dl className={styles.routeCounts}>
+                        <div>
+                          <dt>{sales.currentLabel}</dt>
+                          <dd>{number(route.people)}</dd>
+                        </div>
+                        <div>
+                          <dt>{sales.previousLabel}</dt>
+                          <dd>{number(route.previousPeople)}</dd>
+                        </div>
+                      </dl>
                     </td>
                     <td className="p-3">
                       {route.amounts.length ? (
