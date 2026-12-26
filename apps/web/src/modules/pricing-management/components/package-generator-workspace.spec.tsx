@@ -99,10 +99,11 @@ describe('package generator workspace', () => {
     const loader = readFileSync(resolve(publicRoot, 'mode-loader.js'), 'utf8');
 
     expect(html).toMatch(
-      /<script defer src="mode-loader\.js\?v=[^"]+"><\/script>/,
+      /<script defer src="mode-loader\.js\?v=[\w.-]+"><\/script>/,
     );
-    expect(html).not.toContain('<script defer src="installment-assets.js">');
-    expect(html).not.toContain('<script defer src="sticker-assets.js">');
+    expect(html).not.toMatch(
+      /<script\b[^>]*src="(?:installment|sticker)-assets\.js[?"]/,
+    );
     expect(loader).not.toContain("'installment-assets.js'");
     expect(loader).toContain("'banner-direct.js?v=1219'");
     expect(loader).toContain("'sticker-assets.js'");
