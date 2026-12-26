@@ -1,8 +1,6 @@
-## ERP-TOAST-GAPS-1226 / PC-C — ACTIVE
+## ERP-TOAST-GAPS-1226 / PC-C — DONE
 
-Owner-requested follow-up to #2299 from 6a09a1031 on `codex/pc-c-erp-toast-gaps-1226`. Reserve Web action notifications for the 39 reviewed outcomes and related gaps, including the shared observer, toast utilities, notification header and scoped UI handlers and tests across the nine menu groups. Reserve the corresponding English catalogue entries and offline mirror, workflow fingerprints, scope notes and verification status. Keep domain ownership, access, API contracts, data, dependencies, migrations, production and local previews unchanged.
-
-The follow-up review also covers the five embedded package export modes. Reserve their result callbacks, asset version keys and host listener in pricing-management and public/package-generator. Same-origin child frames send only the output kind and a completion flag to the owning ERP view. Preserve local-only standalone behavior and the existing daily-package publication channel.
+Completed [39 audited outcomes](docs/tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-39-outcomes) on `codex/pc-c-erp-toast-gaps-1226` from develop `e497117b7`. Released the scoped Web observer, form handlers, package export result callbacks, labels, tests and inventory. Local checks passed with one existing Dashboard skip. No API, data, migration, access or dependency changes. No merge or deployment performed.
 
 ## ERP-ACTION-TOASTS-WORKBENCH-1226 / PC-C — DONE
 

@@ -1,3 +1,9 @@
+## ERP action notifications across nine navigation groups (PC-C, 2026-12-26)
+
+The [39 follow-up outcomes](tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-39-outcomes) now use the shared toast viewport. The Web changes cover accounting, holds, Workbench, HR, Sales, B2B, header actions, documents and master data. A second review isolated child editor controls from their parent forms and connected file export results from the embedded package generator.
+
+Local checks on develop base `e497117b7` passed 697 targeted tests and 7,140 tests across the full Web suite. One pre-existing Dashboard test remains skipped. Verified the production build, types, lint, assistant inventories, 438 URLs, all 39 interaction paths and six visual configurations with local synthetic data. No schema, dependency, access policy, credential or migration changes. Integration and deployment remain separate approval steps.
+
 ## Follow-up on ERP action notifications (PC-C, 2026-12-24)
 
 PR #2299 now covers the [45 audited operations](tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-45-operations). Web commits `d2b233aca`, `3b6b3516e`, `2da47bb48` and `b95c1e482` add one final result for multi-step forms, show partial saves separately, and distinguish downloads from file preparation, queued work and browser requests. The call recording control, notification inbox and server permissions remain unchanged.

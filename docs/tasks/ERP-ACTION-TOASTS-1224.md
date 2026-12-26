@@ -67,3 +67,34 @@ Links with a native `download` attribute use `downloadRequested`. Their informat
 - Some access entries share or no longer expose a screen. Six old Workbench links render the overview. The former five Finance tabs are absent from the current accounting page. The four tour tabs listed under ticket management were checked on the current Sales tour form. This PR does not change routing or permissions.
 - After #2310, 40 desktop and mobile checks covered the Workbench request form and its four decisions. The first invalid field triggers one warning. Whitespace does not count towards the three-character minimum at either end of the subject or description. A retry preserves input and reuses the request key. Cancelling and waiting for a response stay quiet. A successful approval identifies the current step. The other decisions report rejection, return for revision or deletion. Each confirmed action emits one card. Fourteen Web tests also cover stale rows and an independent HR inbox action using the same API. Another seven check trimmed text and the minimum length.
 - These checks do not certify every role, provider or real record. The external services and production data were untouched. A dashboard test previously marked `it.skip` remains disabled. The Web suite also runs the dedicated Dashboard component tests.
+
+## Follow-up audit of 39 outcomes
+
+The second pass covers 31 gaps from the action inventory and eight cases where the form knows more than the transport. Each result uses the existing ERP viewport. Dismissing a dialog or starting a background refresh does not count as a successful write.
+
+| Audit rows | UI area | Expected feedback |
+| --- | --- | --- |
+| 1–2 | Daily posting override and retry | Confirm the correction or resubmission. A retry alone makes no claim that a journal was posted. |
+| 3–4 | Daily run and finalization | Inspect the returned batch state. A blocked or partially processed run warns. Prepared, deferred, empty and replayed results are informational. Only confirmed posting can be green. |
+| 5–6 | Daily policy and rule | Confirm the saved policy or rule and identify rejected inputs. |
+| 7–11 | Bank reconciliation | Announce CSV import, matching a line or check and undoing each match. |
+| 12–14 | Detail type conversion and general ledger | Distinguish saving and deleting a conversion and changing the journal date. |
+| 15–19 | Standard codes and subsidiary ledger | Identify mapping, unmapping, deleting and saving a code, and saving subsidiary mappings. Code controls inside the parent form cannot submit configuration. |
+| 20 | Temporary ticket holds | Confirm quantity and local expiry. Warn after a committed hold if the refreshed offer list is unavailable. |
+| 21–24 | Calendar and chat | Report invalid or rejected attachments, failed sends or direct conversations, and a failed reload after a confirmed send. Routine successful messages stay quiet. |
+| 25–26 | Leave and mission evidence | Confirm file attachment separately from request submission. Surface upload failure. |
+| 27–29 | Company and notification header | Confirm manual company selection and clearing read items. Distinguish failed persistence, partial clearing and failed bulk marking. A normal read action stays quiet. |
+| 30–31 | Document access and MFA | Explain denied access, required enrollment or failed setup for preview and download without exposing a code, filename or response body. |
+| 32–33 | Sales customer and passenger selection | Distinguish no match, failed search and denied record retrieval. Ignore obsolete lookup responses. |
+| 34–36 | Agency agreement, calendar request, geography | One final result per attempt. Report what was saved when submission, calendar insertion, status or refresh fails. Keep the tracking code when the request exists. |
+| 37–39 | Document list, general ledger list and turnover export | Report prefetch failure before file generation. The existing download handler owns later failures. |
+
+The review also restored the accounting base-information and receipts/payments reports entry points, guarded the marketing segment close button and travel reference cancel button, and connected the five package editor export modes. The ERP host accepts a fixed export kind and boolean result only from the current same-origin editor frame. Publication to daily packages keeps its existing independent result. The standalone generator still provides local status.
+
+### Verification for the 39 outcomes
+
+- Local Web build, lint, typecheck, formatting, assistant inventories and policy checks. All 697 targeted tests passed. The full Web run passed 7,140 tests across 998 files. The existing skipped Dashboard placeholder remains disabled.
+- A local production Web build with synthetic service responses exercised every one of the 39 rows through the UI. The 146 focused checks include errors, partial saves, intentional silence, closing forms, fallback reads, retries, keyboard submission and actual generated image blobs. Another 48 scenarios cover Workbench decisions, request creation and Sales drafts and confirmation.
+- The four response probes per URL (201, 422, 500, 202) exercised the shared renderer on 438 URLs. Those URLs include aliases and 17 employee links repeated with a test employee selected. Another 92 tab and filter selections checked the mounted renderer after navigation. Earlier targeted passes exercised menus, accounting routes and inner tabs.
+- The inventory covers 465 endpoint patterns and 83 accounting commands. Seventeen response variants yield 9,316 policy assertions. Four browser cases for each pattern or command yield 1,552 expected cards and 640 intentional silences.
+- The viewport rendered 2,530 samples in each of six screen size, locale and theme combinations. Checks cover status and alert semantics, bounds, icon, accent, timer, progress line and close control. Re-run representative flows with the target role and authorized data after deployment. No live business records or external providers were used in this verification.
