@@ -1,6 +1,6 @@
-## ERP-TOAST-CHARTER-1226 / PC-C — ACTIVE
+## ERP-TOAST-CHARTER-1226 / PC-C — DONE
 
-Recheck PR #2315 after #2316. Reserve only the charter export feedback in the three existing editor controls, host result mapping, matching Web labels and tests. Preserve workbook production and import, permissions, standalone behavior and the new upstream code.
+Integrated the updated base of PR #2315 after #2316. Released charter export feedback in the three existing editor controls, host mapping, matching labels and Web tests. Preserved workbook creation and import. Verified three real workbooks and three failed export attempts with synthetic data. No change to production, access or dependencies.
 
 ## ERP-TOAST-GAPS-1226 / PC-C — DONE
 

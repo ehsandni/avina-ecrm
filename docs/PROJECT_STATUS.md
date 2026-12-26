@@ -2,7 +2,7 @@
 
 The [39 follow-up outcomes](tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-39-outcomes) now use the shared toast viewport. The Web changes cover accounting, holds, Workbench, HR, Sales, B2B, header actions, documents and master data. A second review isolated child editor controls from their parent forms and connected file export results from the embedded package generator.
 
-Local checks on develop base `e497117b7` passed 697 targeted tests and 7,140 tests across the full Web suite. One pre-existing Dashboard test remains skipped. Verified the production build, types, lint, assistant inventories, 438 URLs, all 39 interaction paths and six visual configurations with local synthetic data. No schema, dependency, access policy, credential or migration changes. Integration and deployment remain separate approval steps.
+Local checks on develop base `70f857b6e` passed 698 targeted Web tests, 27 API workbook tests and 7,141 tests across the full Web suite. One pre-existing Dashboard test remains skipped. Verified the production build, types, lint, assistant inventories, 438 URLs, all 39 interaction paths at desktop and mobile widths, the three new charter workbook controls and six visual configurations with local synthetic data. No schema, dependency, access policy, credential or migration changes. Integration and deployment remain separate approval steps.
 
 ## Follow-up on ERP action notifications (PC-C, 2026-12-24)
 
