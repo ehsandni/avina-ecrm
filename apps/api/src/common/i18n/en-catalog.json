@@ -11078,5 +11078,8 @@
   "Tagها": "Tags",
   "Timezone باید شناسه معتبر IANA باشد.": "Timezone must be a valid IANA identifier.",
   "version برای ویرایش آدرس الزامی است.": "version is required to edit the address.",
-  "version برای ویرایش الزامی است.": "version is required for editing."
+  "version برای ویرایش الزامی است.": "version is required for editing.",
+  "تاریخ و ساعت تردد را بررسی کنید. تغییر روز نیازمند بررسی منابع انسانی است.": "Check the punch date and time. Changing the date requires HR review.",
+  "تردد انتخاب‌شده یکتا نیست یا تغییر کرده است. کارکرد را در منابع انسانی بررسی کنید.": "The selected punch is ambiguous or has changed. Check attendance with HR.",
+  "تغییر تردد در کارکرد اعمال نشد. بازه شیفت را بررسی کنید.": "The attendance correction could not be applied. Check the shift window."
 }

@@ -165,3 +165,4 @@ PC-C / Workbench routing 1226 / Completed on task branch. 85 API tests including
 PC-C / Workbench quota 1226 / owner-directed alignment of HR and Workbench leave, attendance approval handoff, scoped tests and production verification. Reserve HR service, leave policy, customer affairs request service, request dialog and shared optional correction payload (Web producer and API consumer, legacy tickets remain readable). No migration or dependency lock.
 PC-C / Workbench quota 1226 / API-only implementation and integration tests complete. Existing Web header format retained without contract changes. Release pending checks.
 PC-C / Workbench quota 1226 / reserve HR self performance projection and tests to return only own quota summary for Workbench accounts, plus generated workflow coverage. No added IAM grants.
+PC-C / Workbench quota 1226 / reserve three additive correction errors in Web en-overrides and the API offline catalog mirror.
