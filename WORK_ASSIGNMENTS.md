@@ -1,3 +1,7 @@
+## ERP-ACTION-TOASTS-WORKBENCH-1226 / PC-C — ACTIVE
+
+PR #2299 follow-up on `codex/pc-c-erp-action-toasts-1224`. Integrate the merged #2310 into the notification branch. Reserve request submission and decision feedback in the Web UI, scoped client call options, associated tests, English labels, workflow inventory and verification notes. Preserve routing, preview isolation and the current layout. No API, schema, migration, dependency or deployment work.
+
 ## ERP-ACTION-TOASTS-ENTRY-1226 / PC-C — DONE
 
 Integrated #2309 into the PR #2299 branch. Kept check-in locks and date range validation. Past-only and invalid hotel rate files now explain the block, and users see one warning for skipped dates after a mixed import. Added seven Web tests in `625b48b06` and rechecked the active and archived views. Released the package browser, hotel importer, Web labels, tests, workflow inventory and verification notes. No new API, schema, migration, dependency or deployment work.
