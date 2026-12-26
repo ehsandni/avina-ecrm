@@ -1,4 +1,5 @@
 'use client';
+import { showActionResult } from '@/components/ui/toast';
 import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import chat from './messenger.module.css';
@@ -724,16 +725,30 @@ export function MessageComposer({
     if (busy) return;
     setBusy(true);
     setError('');
+    let created = false;
     try {
       const response = await messagingApi.createDirect({
         recipientId: contact.id,
         clientRequestId: messagingRequestId('direct'),
       });
+      created = true;
       await reloadConversations(response.data.id);
       setMobileList(false);
       setConversationSearch('');
       goTo('conversations');
     } catch (reason) {
+      if (reason instanceof Error && reason.name === 'AbortError') return;
+      if (created) {
+        const warning = 'گفت‌وگو آماده است. فهرست پیام‌ها را به‌روز کنید.';
+        showActionResult('شروع گفت‌وگو', warning, 'warning');
+        setError(warning);
+        return;
+      }
+      showActionResult(
+        'شروع گفت‌وگو انجام نشد',
+        'دوباره مخاطب را انتخاب کنید.',
+        'error',
+      );
       setError(
         reason instanceof Error ? reason.message : 'شروع گفت‌وگو انجام نشد.',
       );
@@ -771,6 +786,7 @@ export function MessageComposer({
     if (!active || busy || (!text.trim() && !attachments.length)) return;
     setBusy(true);
     setError('');
+    let stage: 'attachment' | 'send' | 'refresh' = 'attachment';
     try {
       const clientRequestId =
         messageSubmissionId.current || messagingRequestId('message');
@@ -784,6 +800,7 @@ export function MessageComposer({
         );
         attachmentDocumentIds.push(response.data.id);
       }
+      stage = 'send';
       const response = await messagingApi.send(active.id, {
         body: text,
         clientRequestId,
@@ -796,8 +813,29 @@ export function MessageComposer({
       setReplying(null);
       setAttachments([]);
       messageSubmissionId.current = '';
+      stage = 'refresh';
       await reloadConversations(active.id);
     } catch (reason) {
+      if (reason instanceof Error && reason.name === 'AbortError') return;
+      if (stage === 'refresh') {
+        const warning = 'پیام ارسال شد. فهرست گفت‌وگوها به‌روز نشد.';
+        showActionResult('ارسال پیام', warning, 'warning');
+        setError(warning);
+        return;
+      }
+      if (stage === 'attachment') {
+        showActionResult(
+          'پیوست پیام بارگذاری نشد',
+          'پیام ارسال نشد. فایل‌ها را بررسی کنید.',
+          'error',
+        );
+      } else {
+        showActionResult(
+          'ارسال پیام تأیید نشد',
+          'پیش از ارسال دوباره، گفت‌وگو را بررسی کنید.',
+          'error',
+        );
+      }
       setError(
         reason instanceof Error ? reason.message : 'ارسال پیام انجام نشد.',
       );
@@ -810,6 +848,7 @@ export function MessageComposer({
     if (!forwarding || busy) return;
     setBusy(true);
     setError('');
+    let openingContact = typeof destination !== 'string';
     try {
       const destinationId =
         typeof destination === 'string'
@@ -820,6 +859,7 @@ export function MessageComposer({
                 clientRequestId: messagingRequestId('direct'),
               })
             ).data.id;
+      openingContact = false;
       const response = await messagingApi.forward(destinationId, {
         sourceMessageId: forwarding.id,
         clientRequestId: messagingRequestId('forward'),
@@ -831,6 +871,16 @@ export function MessageComposer({
       await reloadConversations(destinationId);
       setActiveId(destinationId);
     } catch (reason) {
+      if (
+        openingContact &&
+        !(reason instanceof Error && reason.name === 'AbortError')
+      ) {
+        showActionResult(
+          'شروع گفت‌وگو انجام نشد',
+          'دوباره مخاطب را انتخاب کنید.',
+          'error',
+        );
+      }
       setError(
         reason instanceof Error ? reason.message : 'فوروارد پیام انجام نشد.',
       );
@@ -1549,10 +1599,16 @@ export function MessageComposer({
                           file.size > 10 * 1024 * 1024 ||
                           !receiptFileSupported(file.name, file.type),
                       )
-                    )
-                      return setError(
-                        'حداکثر ۱۰ فایل تصویر، PDF یا Excel و هر فایل تا ۱۰ مگابایت انتخاب کنید.',
+                    ) {
+                      const warning =
+                        'حداکثر ۱۰ فایل تصویر، PDF یا Excel و هر فایل تا ۱۰ مگابایت انتخاب کنید.';
+                      showActionResult(
+                        'پیوست پیام معتبر نیست',
+                        warning,
+                        'warning',
                       );
+                      return setError(warning);
+                    }
                     setAttachments((current) => [...current, ...picked]);
                   }}
                 />

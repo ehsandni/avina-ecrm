@@ -1,5 +1,6 @@
 'use client';
 
+import { showActionResult } from '@/components/ui/toast';
 import { useState, type FormEvent } from 'react';
 import { CalendarPlus, FileText, Link2, Paperclip } from 'lucide-react';
 
@@ -94,6 +95,7 @@ export function CalendarEventDialog({
     }
     const attachmentError = calendarAttachmentError(attachment);
     if (attachmentError) {
+      showActionResult('پیوست رویداد معتبر نیست', attachmentError, 'warning');
       setError(attachmentError);
       return;
     }
@@ -244,6 +246,11 @@ export function CalendarEventDialog({
                 const nextError = calendarAttachmentError(file);
                 if (nextError) {
                   setAttachment(null);
+                  showActionResult(
+                    'پیوست رویداد معتبر نیست',
+                    nextError,
+                    'warning',
+                  );
                   setError(nextError);
                   event.target.value = '';
                   return;
