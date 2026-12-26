@@ -1,3 +1,7 @@
+## ERP-ACTION-TOASTS-TITLES-1226 / PC-C — ACTIVE
+
+Continue PR #2299 on `codex/pc-c-erp-action-toasts-1224`. Reserve Web action labels, their test cases, the English catalogue, generated workflow coverage and verification notes. Integrate the updated hotel deletion confirmation from develop, regenerate its workflow fingerprint and make distinct operations identifiable in the shared notification. Preserve the modal, panel controls, permissions and external contracts. No migration or dependency lock.
+
 ## ERP-ACTION-TOASTS-FILTERS-1226 / PC-C — DONE
 
 Completed PR #2299 cases 44 and 45 on `codex/pc-c-erp-action-toasts-1224`. Reproduced a blocked browser storage read. HR and accounting now report applied, absent, unreadable and invalid saved filters on explicit restore. Rechecked failed writes, retry and removal. Added 13 tests and released the saved-filter controls, tests, English translations and verification notes. No change to the Workbench preview, server, access, contracts, dependencies or migrations.
