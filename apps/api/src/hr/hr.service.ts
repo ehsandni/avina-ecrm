@@ -1,3 +1,4 @@
+import { parseWorkbenchCorrection } from './hr-workbench-correction';
 import { pendingWorkbenchLeaves } from '../customer-affairs/workbench-leave-usage.public';
 import { hrNoticeTitle } from './hr-notice-title';
 import {
@@ -27,9 +28,6 @@ import {
   leaveUsage,
   leaveMonth,
   monthlyLeaveSummary,
-  hourlyLeaveCount,
-  assertHourlyLeaveCount,
-  MONTHLY_HOURLY_LEAVE_LIMIT,
   recordLeave,
 } from './hr-leave-policy';
 import type {
@@ -3214,7 +3212,7 @@ export class HrService {
     });
     const row = rows.find(
       (r) =>
-        [7, 8].includes((r.values as string[]).length) &&
+        [7, 8, 9].includes((r.values as string[]).length) &&
         (r.values as string[])[0] === type,
     );
     return row ? parseMonthlyLeavePolicy(row.values as string[]) : null;
@@ -3234,7 +3232,7 @@ export class HrService {
   ) {
     this.branch(actor, branchId);
     const employee = await tx.hrEmployee.findFirst({
-      where: { userId: senderId, deletedAt: null, status: 'فعال' },
+      where: { branchId, userId: senderId, deletedAt: null, status: 'فعال' },
     });
     if (!employee)
       throw new BadRequestException(
@@ -3326,6 +3324,13 @@ export class HrService {
       ),
     ];
     assertLeaveRequestQuota(leave, previous);
+    assertMonthlyLeaveQuota(
+      leave,
+      policy,
+      previous.filter(
+        (p) => (p.leaveType ?? 'استحقاقی') === (leave.leaveType ?? 'استحقاقی'),
+      ),
+    );
     if (leave.substituteUserId) {
       if (
         leave.substituteUserId === employee.userId ||
@@ -4981,7 +4986,7 @@ export class HrService {
         }
       } else await this.assertOpenPeriod(tx, row.branchId, values[2]!);
       const leave = recordLeave(values, data);
-      assertHourlyLeaveCount(
+      assertLeaveRequestQuota(
         leave,
         peers.map((r) =>
           recordLeave(r.values as string[], r.data as HrWorkflowData),
@@ -5493,7 +5498,8 @@ export class HrService {
       else t.used = t.used.minus(row.days);
       totals.set(row.type, t);
     }
-    const month = leaveMonth(asOf.toISOString());
+    const today = validate.localClockParts(asOf).date;
+    const month = leaveMonth(today);
     const [policy, approved] = await Promise.all([
       this.monthlyLeavePolicy(
         this.database.client,
@@ -5534,26 +5540,30 @@ export class HrService {
     const leaves = approved.map((row) =>
       recordLeave(row.values as string[], row.data as HrWorkflowData),
     );
-    const dailyUsed = leaves
-      .filter(
-        (leave) => leave.mode === 'روزانه' && leave.leaveType === 'استحقاقی',
-      )
-      .reduce((total, leave) => total + (leaveUsage(leave).get(month) ?? 0), 0);
+    const monthlySummary = monthlyLeaveSummary(
+      leaves,
+      today,
+      policy?.hourlyLimitMinutes ?? 240,
+    );
     return {
       employeeId: employee.id,
       year,
-      monthlySummary: monthlyLeaveSummary(
-        leaves,
-        asOf.toISOString().slice(0, 10),
-        policy?.hourlyLimitMinutes ?? 240,
-      ),
+      monthlySummary,
       monthlyDailyRemaining: policy
-        ? Math.max(0, policy.daily - dailyUsed)
+        ? Math.min(
+            monthlySummary.remainingDays,
+            Math.max(
+              0,
+              policy.daily -
+                leaves
+                  .filter(
+                    (l) => l.mode === 'روزانه' && l.leaveType === 'استحقاقی',
+                  )
+                  .reduce((n, l) => n + (leaveUsage(l).get(month) ?? 0), 0),
+            ),
+          )
         : null,
-      monthlyHourlyRemaining: Math.max(
-        0,
-        MONTHLY_HOURLY_LEAVE_LIMIT - hourlyLeaveCount(month, leaves),
-      ),
+      monthlyHourlyRemaining: monthlySummary.remainingSlots,
       items: [...totals.entries()].map(([type, value]) => ({
         type,
         granted: value.granted.toFixed(2),
@@ -6366,6 +6376,119 @@ export class HrService {
       actor,
     );
   }
+  async approveWorkbenchCorrection(
+    tx: Tx,
+    branchId: string,
+    senderId: string,
+    ticketId: string,
+    description: string,
+    actor: AuthenticatedActor,
+  ) {
+    if (!(await this.canManuallyEditAttendance(actor)))
+      throw new ForbiddenException('ویرایش دستی تردد برای این حساب مجاز نیست.');
+    const employee = await this.workbenchLeaveEmployee(
+      tx,
+      branchId,
+      senderId,
+      actor,
+    );
+    const change = parseWorkbenchCorrection(description);
+    const { date, wrong, actual } = change;
+    const records = await tx.hrRecord.findMany({
+      where: {
+        branchId,
+        employeeId: employee.id,
+        section: 'time',
+        tab: 'attendance',
+        deletedAt: null,
+        values: { path: ['1'], equals: date },
+      },
+      take: 2,
+    });
+    const row = records[0];
+    if (!row || records.length !== 1 || inactiveAttendance(row))
+      throw new ConflictException('رکورد کارکرد معتبر نیست.');
+    const previous = row.data as HrWorkflowData;
+    const matches = (stamp?: string | null) =>
+      !!stamp &&
+      validate.localClockParts(new Date(stamp)).date === date &&
+      validate.localClockParts(new Date(stamp)).time === wrong;
+    const arrival = matches(previous.firstIn),
+      departure = matches(previous.lastOut);
+    if (arrival === departure || (previous.attendancePunches?.length ?? 0) > 2)
+      throw new ConflictException(
+        'تردد انتخاب‌شده یکتا نیست یا تغییر کرده است. کارکرد را در منابع انسانی بررسی کنید.',
+      );
+    const replacement = validate.localClockToUtc(date, actual).toISOString();
+    const start = arrival ? replacement : previous.firstIn;
+    const end = departure ? replacement : previous.lastOut;
+    if (new Date(replacement) > new Date() || (start && end && end <= start))
+      throw new BadRequestException(
+        'بازه اصلاح باید با روز کارکرد منطبق و حداکثر ۲۴ ساعت باشد.',
+      );
+    const lock = await tx.hrRecord.updateMany({
+      where: { id: row.id, version: row.version, deletedAt: null },
+      data: { version: { increment: 1 } },
+    });
+    if (lock.count !== 1)
+      throw new ConflictException('نسخه کارکرد تغییر کرده است.');
+    const reason = 'WB-' + ticketId;
+    const correction = await tx.hrRecord.create({
+      data: {
+        branchId,
+        employeeId: employee.id,
+        section: 'time',
+        tab: 'corrections',
+        code: reason,
+        status: 'تأییدشده',
+        effectiveAt: validate.isoDate(date),
+        values: [employee.name, date, wrong, actual, reason, actor.userId],
+        data: {
+          ...(start ? { startsAt: start } : {}),
+          ...(end ? { endsAt: end } : {}),
+          reason,
+        },
+        searchText: employee.name,
+      },
+    });
+    await this.effects(
+      tx,
+      correction,
+      validate.resource('time', 'corrections'),
+      actor,
+      employee,
+      true,
+    );
+    await this.processAttendance(
+      { branchId, date },
+      randomUUID(),
+      actor,
+      false,
+      [],
+      [employee.id],
+      false,
+      tx,
+    );
+    const updated = await tx.hrRecord.findUniqueOrThrow({
+      where: { id: row.id },
+    });
+    const clocks = updated.data as HrWorkflowData;
+    if (
+      (clocks.firstIn ?? null) !== (start ?? null) ||
+      (clocks.lastOut ?? null) !== (end ?? null)
+    )
+      throw new ConflictException(
+        'تغییر تردد در کارکرد اعمال نشد. بازه شیفت را بررسی کنید.',
+      );
+    await this.audit(
+      tx,
+      actor,
+      { branchId, employeeId: employee.id, recordId: correction.id },
+      'attendance.manual',
+      { attendanceId: row.id, ticketId, wrong, actual },
+      1,
+    );
+  }
   async processAttendance(
     body: unknown,
     key: unknown,
@@ -6374,6 +6497,7 @@ export class HrService {
     reconcileEmptyEmployeeIds: string[] = [],
     employeeIds?: string[],
     scheduled = false,
+    existingTx?: Tx,
   ) {
     this.require(actor, 'hr.manage');
     const input = validate.object(body, ['branchId', 'date']);
@@ -6381,7 +6505,11 @@ export class HrService {
       branchId = this.branch(actor, input.branchId);
     if (deviceOnly && date < attendanceFrom(date))
       return { processed: 0, exceptions: 0, date };
-    return this.command(
+    // A Workbench decision already holds its ticket lock and must roll back with attendance.
+    const run: typeof this.command = existingTx
+      ? (_actor, _key, _body, work) => work(existingTx)
+      : this.command.bind(this);
+    return run(
       actor,
       key,
       {

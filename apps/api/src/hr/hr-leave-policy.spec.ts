@@ -219,3 +219,54 @@ describe('hourly leave duration per request', () => {
       expect(() => parseMonthlyLeavePolicy([...fields, value])).toThrow();
   });
 });
+
+describe('Workbench and HR monthly limits', () => {
+  const active = parseMonthlyLeavePolicy([
+    'استحقاقی',
+    '2',
+    '16',
+    '0',
+    '0',
+    'بله',
+    '2',
+    '480',
+    '240',
+  ])!;
+  const slot = (d: number) => ({
+    ...leave,
+    mode: 'ساعتی' as const,
+    from: '2026-12-0' + d,
+    to: '2026-12-0' + d,
+    startTime: '09:00',
+    endTime: '13:00',
+  });
+  it('enforces a four-hour maximum and four separate slots even for short absences', () => {
+    expect(active).toMatchObject({
+      daily: 2,
+      hourly: 16,
+      hourlyLimitMinutes: 240,
+    });
+    expect(() =>
+      assertMonthlyLeaveQuota(slot(4), active, [1, 2, 3].map(slot)),
+    ).not.toThrow();
+    expect(() =>
+      assertMonthlyLeaveQuota({ ...slot(1), endTime: '13:01' }, active, []),
+    ).toThrow();
+    const short = [1, 2, 3, 4].map((d) => ({ ...slot(d), endTime: '09:15' }));
+    expect(() => assertLeaveRequestQuota(slot(5), short)).toThrow();
+    expect(monthlyLeaveSummary(short, slot(5).from).remainingSlots).toBe(0);
+  });
+  it('reserves two daily dates independently from hourly leave', () => {
+    const dates = { ...leave, from: slot(1).from, to: slot(2).from };
+    expect(() =>
+      assertLeaveRequestQuota(
+        { ...dates, from: slot(3).from, to: slot(3).to },
+        [dates],
+      ),
+    ).toThrow();
+    expect(monthlyLeaveSummary([dates, slot(3)], slot(5).from)).toMatchObject({
+      remainingDays: 0,
+      remainingSlots: 3,
+    });
+  });
+});

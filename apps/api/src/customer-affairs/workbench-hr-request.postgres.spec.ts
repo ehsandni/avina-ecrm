@@ -77,7 +77,7 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       },
       {
         tab: 'leavePolicies',
-        values: ['استحقاقی', '0', '0', '0', '0', 'خیر', '0', '285'],
+        values: ['استحقاقی', '0', '16', '0', '0', 'خیر', '0', '285', '240'],
       },
     ];
     for (const record of records)
@@ -179,6 +179,17 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       startTime: '08:00',
       endTime: '12:00',
     };
+    await expect(
+      db.$transaction((tx) =>
+        hr.validateWorkbenchLeaveSubmission(
+          tx,
+          branch,
+          sender,
+          { ...hourly, mode: 'روزانه' },
+          { ...actor, userId: sender },
+        ),
+      ),
+    ).rejects.toThrow('سهمیه');
     const submit = () =>
       db.$transaction(async (tx) => {
         await hr.validateWorkbenchLeaveSubmission(tx, branch, sender, hourly, {

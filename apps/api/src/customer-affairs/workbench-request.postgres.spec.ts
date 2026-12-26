@@ -12,6 +12,7 @@ import type { AuthenticatedActor } from '@nora/contracts';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CustomerAffairsController } from './customer-affairs.controller';
+import { HrService } from '../hr/hr.service';
 import { CustomerAffairsService } from './customer-affairs.service';
 import { CustomerAffairsRepository } from './customer-affairs.repository';
 import { IamWorkbenchRequestDirectory } from '../iam/iam-workbench-request-directory';
@@ -137,6 +138,17 @@ describe.skipIf(!enabled)(
         {} as never,
         undefined,
         directory,
+        new HrService(
+          database as never,
+          {
+            leaveSubstituteUsers: async () =>
+              [...actors.keys()].map((id) => ({ id })),
+            describeMessagingParticipants: async (ids: string[]) =>
+              ids.map((id) => ({ id, username: 'nima' })),
+          } as never,
+          {} as never,
+          {} as never,
+        ),
       );
       const module = await Test.createTestingModule({
         controllers: [CustomerAffairsController],
@@ -460,6 +472,24 @@ describe.skipIf(!enabled)(
             .set('x-test-actor', userId)
             .expect(200)
         ).body.data;
+      const employee = await client.hrEmployee.findUniqueOrThrow({
+        where: { userId: senderId },
+      });
+      const attendance = await client.hrRecord.create({
+        data: {
+          branchId,
+          employeeId: employee.id,
+          section: 'time',
+          tab: 'attendance',
+          code: randomUUID(),
+          values: ['Test', '2026-03-01'],
+          status: 'حاضر',
+          data: {
+            firstIn: '2026-03-01T06:00:00.000Z',
+            lastOut: '2026-03-01T13:30:00.000Z',
+          },
+        },
+      });
       for (const fields of [
         { requestKind: 'advance', advanceAmountRial: '45000000' },
         { requestKind: 'correction' },
@@ -482,7 +512,10 @@ describe.skipIf(!enabled)(
           .send({
             ...fields,
             subject: 'درخواست آزمایشی',
-            description: 'توضیحات آزمایشی',
+            description:
+              fields.requestKind === 'correction'
+                ? 'اصلاح تردد\nتردد اشتباه: 2026-03-01 09:30\nتردد واقعی: 2026-03-01 09:00\n\nتوضیحات آزمایشی'
+                : 'توضیحات آزمایشی',
             priority: 'NORMAL',
             organizationUnitId: reservationUnit,
             executionOwnerUserId: recipientId,
@@ -500,6 +533,23 @@ describe.skipIf(!enabled)(
         expect(await inbox(senderId)).toContainEqual(
           expect.objectContaining({ id, status: 'APPROVED' }),
         );
+        if (fields.requestKind === 'correction') {
+          expect(
+            (
+              await client.hrRecord.findUniqueOrThrow({
+                where: { id: attendance.id },
+              })
+            ).data,
+          ).toMatchObject({
+            firstIn: '2026-03-01T05:30:00.000Z',
+            lastOut: '2026-03-01T13:30:00.000Z',
+          });
+          expect(
+            await client.hrRecord.count({
+              where: { code: 'WB-' + id, tab: 'corrections' },
+            }),
+          ).toBe(1);
+        }
         const received = (await inbox(financeId)).find(
           (item: { id: string }) => item.id === id,
         );
