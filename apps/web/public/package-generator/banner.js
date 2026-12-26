@@ -250,8 +250,8 @@ window.BannerEditor=(()=>{
   }catch(e){if(!publish)reportPackageExport('banner',false);status('خروجی ساخته نشد: '+e.message,true);}finally{stage.remove();busy=false;controls.forEach((c,i)=>c.disabled=was[i]);}
  }
  get('bannerExcel').addEventListener('click',()=>{
-  try{CharterExport.banner(model(),state.data,state.cards);}
-  catch(error){status(error.message,true);}
+  try{CharterExport.banner(model(),state.data,state.cards);reportPackageExport('charter',true);}
+  catch(error){reportPackageExport('charter',false);status(error.message,true);}
  });
  window.PackageDailyPublisher?.register('bannerPNG',()=>exportBanner('png',true));get('bannerPNG').addEventListener('click',()=>exportBanner('png'));get('bannerPDF').addEventListener('click',()=>exportBanner('pdf'));let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(render,160);});
  VisaBanner.mount({workspace,model,render,track,imageFile,busy:()=>busy});

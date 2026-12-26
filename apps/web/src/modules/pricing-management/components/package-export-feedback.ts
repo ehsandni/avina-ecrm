@@ -6,6 +6,7 @@ const titles = new Map([
   ['banner', 'خروجی بنر'],
   ['combo', 'خروجی بنر ترکیبی'],
   ['sticker', 'خروجی استیکر'],
+  ['charter', 'خروجی اکسل چارتری'],
 ]);
 
 /** Use only the export signal from this editor. No file names or child-frame text. */

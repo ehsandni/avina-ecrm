@@ -15,6 +15,7 @@ describe('package export results from the embedded generator', () => {
     ['banner', 'خروجی بنر'],
     ['combo', 'خروجی بنر ترکیبی'],
     ['sticker', 'خروجی استیکر'],
+    ['charter', 'خروجی اکسل چارتری'],
   ])('reports only a confirmed %s result', (kind, title) => {
     const done = receive({ ...signal, kind });
     expect(done).toMatchObject({ key: title, title, tone: 'success' });

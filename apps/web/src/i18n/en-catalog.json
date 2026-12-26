@@ -20106,5 +20106,6 @@
   "خروجی بنر ترکیبی": "Combined banner export",
   "خروجی استیکر": "Sticker export",
   "فایل خروجی آماده شد.": "Your export is ready.",
-  "خروجی ساخته نشد. تنظیمات را بررسی و دوباره تلاش کنید.": "The export failed. Check your settings and try again."
+  "خروجی ساخته نشد. تنظیمات را بررسی و دوباره تلاش کنید.": "The export failed. Check your settings and try again.",
+  "خروجی اکسل چارتری": "Charter workbook export"
 }

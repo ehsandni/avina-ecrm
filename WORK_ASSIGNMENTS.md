@@ -1,3 +1,7 @@
+## ERP-TOAST-CHARTER-1226 / PC-C — ACTIVE
+
+Recheck PR #2315 after #2316. Reserve only the charter export feedback in the three existing editor controls, host result mapping, matching Web labels and tests. Preserve workbook production and import, permissions, standalone behavior and the new upstream code.
+
 ## ERP-TOAST-GAPS-1226 / PC-C — DONE
 
 Completed [39 audited outcomes](docs/tasks/ERP-ACTION-TOASTS-1224.md#follow-up-audit-of-39-outcomes) on `codex/pc-c-erp-toast-gaps-1226` from develop `e497117b7`. Released the scoped Web observer, form handlers, package export result callbacks, labels, tests and inventory. Local checks passed with one existing Dashboard skip. No API, data, migration, access or dependency changes. No merge or deployment performed.
