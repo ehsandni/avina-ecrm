@@ -1,5 +1,6 @@
 'use client';
 import { Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { currencySymbol } from '@/lib/currency-symbol';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -641,26 +642,36 @@ export function ExistingPacksBrowser({
         </div>
       )}
       {confirmDelete && (opened || combined) && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+        <Dialog
+          open={confirmDelete}
+          onOpenChange={(open) => {
+            if (!busy && !combinedBusy) setConfirmDelete(open);
+          }}
         >
-          <p>این پکیج حذف شود؟</p>
-          <button
-            type="button"
-            disabled={busy || combinedBusy}
-            onClick={() => void removePack()}
+          <DialogContent
+            role="alertdialog"
+            aria-describedby={undefined}
+            showCloseButton={!busy && !combinedBusy}
           >
-            حذف پکیج
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirmDelete(false)}
-          >
-            انصراف
-          </button>
-        </div>
+            <DialogTitle>این پکیج حذف شود؟</DialogTitle>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={busy || combinedBusy}
+                onClick={() => void removePack()}
+              >
+                حذف پکیج
+              </button>
+              <button
+                type="button"
+                disabled={busy || combinedBusy}
+                onClick={() => setConfirmDelete(false)}
+              >
+                انصراف
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
       {combined && (
         <CombinedHotelRateEditor
