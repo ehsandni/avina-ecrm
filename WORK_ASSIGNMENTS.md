@@ -194,3 +194,5 @@ PC-C / Workbench quota 1226 / owner-directed alignment of HR and Workbench leave
 PC-C / Workbench quota 1226 / API-only implementation and integration tests complete. Existing Web header format retained without contract changes. Release pending checks.
 PC-C / Workbench quota 1226 / reserve HR self performance projection and tests to return only own quota summary for Workbench accounts, plus generated workflow coverage. No added IAM grants.
 PC-C / Workbench quota 1226 / reserve three additive correction errors in Web en-overrides and the API offline catalog mirror.
+
+PC-C / Workbench Jalali period 1226 / reserve overview-performance.tsx and display-only period helper. Convert existing ISO range to Persian dates, preserving the reporting interval. No API, schema, dependencies or policy changes.

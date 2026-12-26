@@ -155,3 +155,6 @@ Read-only HR/IAM projection replay found a route for 16/16 linked active account
 ## PC-C Workbench quota and attendance 1226
 HR reads nine-column leave policies, enforces quota at filing and approval, and aligns remaining counts with the personal dashboard. Set the active earned policy to 2 days, 16 hours, 240 minutes per filing after deployment. No retroactive ledger edits. Assigned reviewers with manual attendance rights can approve an unambiguous same-day correction atomically with the attendance recalculation. Ambiguous, stale and cross-day changes require HR review. No IAM changes or migration. 70 targeted unit tests and 21 checks with disposable PostgreSQL passed. Real-account acceptance pending.
 Workbench-only users now receive their own monthly leave counts within the linked employee and branch scope. HR roles and payroll visibility are unchanged. Verified with the HR self projection tests.
+
+## PC-C Workbench Jalali period 1226
+Attendance range labels now use explicit Persian calendar dates and Tehran time. The existing reporting interval and numeric totals are unchanged. Display tests cover the observed range and Nowruz. No API or migration change.
