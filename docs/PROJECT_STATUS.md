@@ -182,3 +182,5 @@ Cumulative sales chart currency binding verified with independent IRR/USD series
 Route comparison counts now show separate labelled rows for the actual current and previous Persian month in both contract and passenger columns.
 
 Route comparison now uses a card for each route with current and previous month panels, aligned contract/passenger counts and their own currency totals. At 600px and below, the month panels stack without horizontal scrolling. All calculations unchanged.
+
+Cumulative chart caption now states the month-start through elapsed-day period. Percentage uses explicit more/less wording for the same period last month, with unchanged and zero-base explanations.

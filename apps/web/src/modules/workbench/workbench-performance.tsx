@@ -650,14 +650,27 @@ export function MonthlySales({
       {selected && (
         <figure className={styles.trend}>
           <figcaption>
-            <strong>فروش تجمعی تا روز {number(sales.elapsedDay)} هر ماه</strong>
+            <strong>
+              فروش از ابتدای ماه تا روز {number(sales.elapsedDay)}
+            </strong>
             <span>
-              تغییر فروش{' '}
-              <bdi dir="ltr">
-                {change === null
-                  ? '—'
-                  : `${change > 0 ? '+' : ''}${change.toLocaleString('fa-IR', { maximumFractionDigits: 1 })}٪`}
-              </bdi>
+              {change === null ? (
+                'درصد تغییر قابل محاسبه نیست؛ فروش ماه قبل صفر است.'
+              ) : change === 0 ? (
+                'بدون تغییر نسبت به همین بازه در ماه قبل'
+              ) : (
+                <>
+                  <bdi>
+                    {Math.abs(change).toLocaleString('fa-IR', {
+                      maximumFractionDigits: 1,
+                    })}
+                    ٪
+                  </bdi>{' '}
+                  {change > 0
+                    ? 'بیشتر از همین بازه در ماه قبل'
+                    : 'کمتر از همین بازه در ماه قبل'}
+                </>
+              )}
             </span>
           </figcaption>
           <svg

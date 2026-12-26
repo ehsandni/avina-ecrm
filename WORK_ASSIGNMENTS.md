@@ -220,3 +220,5 @@ PC-C / Chart currency verification 1226 / reserve cumulative sales legend/toolti
 PC-C / Route count clarity 1226 / reserve route contract and passenger count cells and local CSS. Replace ambiguous slash-separated counts with individually labelled Persian month rows. No calculation or API changes.
 
 PC-C / Route comparison redesign 1226 / reserve route presentation and CSS. Replace the wide ambiguous table with per-route cards containing paired labelled month summaries. No data or API changes.
+
+PC-C / Cumulative comparison wording 1226 / reserve chart caption and focused assertions. Explain growth/decline against equal elapsed days and zero denominator explicitly. Calculations unchanged.

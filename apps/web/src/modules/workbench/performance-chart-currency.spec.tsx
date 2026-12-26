@@ -34,10 +34,12 @@ test('recalculates the chart, percentage, legend and tooltips for the selected c
     usd = chart('USD');
   expect(irr).toContain('۲٬۰۰۰');
   expect(irr).toContain('﷼');
-  expect(irr).toContain('+۱۰۰٪');
+  expect(irr).toContain('۱۰۰٪');
+  expect(irr).toContain('بیشتر از همین بازه در ماه قبل');
   expect(usd).toContain('۳۰');
   expect(usd).toContain('$');
-  expect(usd).toMatch(/[−-]۵۰٪/);
+  expect(usd).toContain('۵۰٪');
+  expect(usd).toContain('کمتر از همین بازه در ماه قبل');
   expect(usd).not.toContain('۲٬۰۰۰');
   expect(usd).not.toContain('﷼');
   expect(irr.match(/points="[^"]+"/g)).not.toEqual(

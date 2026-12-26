@@ -8249,5 +8249,10 @@
   "سهمیهٔ ثبت‌شده": "Recorded allowance",
   "فیش نمونه ·": "Sample payslip ·",
   "ماندهٔ مرخصی": "Remaining leave",
-  "مرخصی مصرف‌شده": "Leave used"
+  "مرخصی مصرف‌شده": "Leave used",
+  "بدون تغییر نسبت به همین بازه در ماه قبل": "Unchanged from the same period last month",
+  "بیشتر از همین بازه در ماه قبل": "more than the same period last month",
+  "کمتر از همین بازه در ماه قبل": "less than the same period last month",
+  "درصد تغییر قابل محاسبه نیست؛ فروش ماه قبل صفر است.": "Percentage change is unavailable because sales in the comparison period were zero.",
+  "فروش از ابتدای ماه تا روز": "Sales from the start of the month through day"
 }
