@@ -1,6 +1,6 @@
-## ERP-ACTION-TOASTS-FILTERS-1226 / PC-C — ACTIVE
+## ERP-ACTION-TOASTS-FILTERS-1226 / PC-C — DONE
 
-Continue PR #2299 cases 44 and 45 on `codex/pc-c-erp-action-toasts-1224`. Reserve the existing HR and accounting saved-filter controls, their local tests, Web English translations and verification notes. Reproduce blocked browser storage in the existing UI, preserve valid filter behavior and give explicit feedback for user-initiated restore. No changes to the Workbench preview, server, access, contracts, dependencies or migrations.
+Completed PR #2299 cases 44 and 45 on `codex/pc-c-erp-action-toasts-1224`. Reproduced a blocked browser storage read. HR and accounting now report applied, absent, unreadable and invalid saved filters on explicit restore. Rechecked failed writes, retry and removal. Added 13 tests and released the saved-filter controls, tests, English translations and verification notes. No change to the Workbench preview, server, access, contracts, dependencies or migrations.
 
 ## ERP-ACTION-TOASTS-SYNC-1224 / PC-C — DONE
 
