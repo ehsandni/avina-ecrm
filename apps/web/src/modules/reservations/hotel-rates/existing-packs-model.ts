@@ -55,6 +55,21 @@ type CombinedDirectoryEntry = Pick<
 };
 
 export type DirectoryPack = PackSummary | CombinedDirectoryEntry;
+
+export function filterPackArchive(
+  packs: readonly DirectoryPack[],
+  today: string,
+  archived: boolean,
+  from = '',
+  to = '',
+) {
+  return packs.filter(
+    (pack) =>
+      pack.checkOut < today === archived &&
+      (!from || pack.checkOut >= from) &&
+      (!to || pack.checkIn <= to),
+  );
+}
 export const isCombinedPack = (
   pack: DirectoryPack,
 ): pack is CombinedDirectoryEntry => 'combined' in pack;

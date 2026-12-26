@@ -11,6 +11,7 @@ import type { PackDetail } from './packs-workspace';
 import { CombinedHotelRateEditor } from './combined-hotel-rate-editor';
 import {
   type DirectoryPack,
+  filterPackArchive,
   isCombinedPack,
   loadCombinedDirectory,
   loadPackDirectory,
@@ -282,6 +283,9 @@ export function ExistingPacksBrowser({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [page, setPage] = useState(1);
   const [combinedBusy, setCombinedBusy] = useState(false);
+  const [archived, setArchived] = useState(false);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const saver = useRef(new PackPriceSave());
   const original = useRef<PackDetail | null>(null);
   const saveInFlight = useRef(false);
@@ -454,7 +458,16 @@ export function ExistingPacksBrowser({
 
   const opened =
     detail?.id === packId && detail.cityId === cityId ? detail : null;
-  const visiblePacks = packs.filter((pack) => matchesPackCity(pack, cityId));
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const directory = filterPackArchive(packs, today, archived, from, to);
+  const visiblePacks = directory.filter((pack) =>
+    matchesPackCity(pack, cityId),
+  );
   const pageSize = 12;
   const lastPage = Math.max(1, Math.ceil(visiblePacks.length / pageSize));
   const currentPage = Math.min(page, lastPage);
@@ -464,7 +477,26 @@ export function ExistingPacksBrowser({
       aria-labelledby="existing-packs-title"
     >
       <div className={styles.toolbar}>
-        <h2 id="existing-packs-title">پکیج‌های موجود · شهر، تاریخ و هتل</h2>
+        <h2 id="existing-packs-title">
+          {archived ? 'بایگانی بسته‌ها' : 'پکیج‌های موجود · شهر، تاریخ و هتل'}
+        </h2>
+        <button
+          type="button"
+          aria-pressed={archived}
+          disabled={busy || dirty || combinedBusy || Boolean(combined)}
+          onClick={() =>
+            navigate(() => {
+              setArchived(!archived);
+              setPackId('');
+              setCityId('');
+              setFrom('');
+              setTo('');
+              setPage(1);
+            })
+          }
+        >
+          {archived ? 'پکیج‌های موجود' : 'بایگانی بسته‌ها'}
+        </button>
         <button
           type="button"
           disabled={busy || dirty || loading || Boolean(combined)}
@@ -477,6 +509,46 @@ export function ExistingPacksBrowser({
         </button>
       </div>
       {loading && <p role="status">در حال دریافت فهرست کامل پکیج‌ها…</p>}
+      {archived && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            از تاریخ
+            <input
+              type="date"
+              value={from}
+              disabled={busy || dirty || Boolean(combined)}
+              className="block w-full rounded-lg border p-3"
+              onChange={(event) => {
+                setFrom(event.target.value);
+                setPackId('');
+                setPage(1);
+              }}
+            />
+          </label>
+          <label>
+            تا تاریخ
+            <input
+              type="date"
+              value={to}
+              min={from}
+              disabled={busy || dirty || Boolean(combined)}
+              className="block w-full rounded-lg border p-3"
+              onChange={(event) => {
+                setTo(event.target.value);
+                setPackId('');
+                setPage(1);
+              }}
+            />
+          </label>
+        </div>
+      )}
+      {!loading && !visiblePacks.length && !error && (
+        <p>
+          {archived
+            ? 'بایگانی بسته‌ها خالی است.'
+            : 'پکیجی در این بازه وجود ندارد.'}
+        </p>
+      )}
       {!loading && !packs.length && !error && (
         <p>در این شعبه هنوز پکیج‌ای ثبت نشده است.</p>
       )}
@@ -488,7 +560,7 @@ export function ExistingPacksBrowser({
           id={`${fieldId}-city`}
           label="شهر پکیج‌های موجود"
           value={cityId}
-          options={packCities(packs)}
+          options={packCities(directory)}
           disabled={busy || loading || Boolean(combined)}
           onValueChange={(id) =>
             navigate(() => {
@@ -509,12 +581,12 @@ export function ExistingPacksBrowser({
               id={`${fieldId}-pack`}
               label="تاریخ پکیج‌های شهر"
               value={packId}
-              options={packsForCity(packs, cityId)}
+              options={packsForCity(directory, cityId)}
               disabled={
                 busy || loading || !visiblePacks.length || Boolean(combined)
               }
               onValueChange={(id) => {
-                const pack = packs.find((item) => item.id === id);
+                const pack = directory.find((item) => item.id === id);
                 if (pack) selectPack(pack);
                 else navigate(() => setPackId(''));
               }}

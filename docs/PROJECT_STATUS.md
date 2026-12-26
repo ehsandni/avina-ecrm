@@ -10,6 +10,10 @@ Web commits `e5eda72f1`, `12ae1d5c0`, `29291270e` and `c2fef4311` on `codex/pc-c
 
 Web ESLint, TypeScript, production build with 72 static pages and Vitest passed (6,975 passed, 9 skipped). Verified Sales lookup and Workbench cancellation in the local ERP. Used simulated responses for Workbench submission, mobile layouts, keyboard and theme checks. Refreshed the workflow source fingerprints and the missing existing leave-usage producer entry. Both inventory checks pass. No database or dependency change. [Guide for other teams](docs/tasks/ERP-ACTION-TOASTS-1224.md).
 
+## Hotel rate matrix replacement (PC-A)
+
+Each valid SPO column replaces the matching fixed stay in the selected branch and city. A fully closed column archives the matching package. Missing dates and flexible or tour-specific packages stay untouched. Invalid matrix rows block submission. Existing data changes only on import. The row-based import remains incremental.
+
 ## Child rebate localization (PC-A)
 
 The API and Web share the same English validation message for invalid child refunds.

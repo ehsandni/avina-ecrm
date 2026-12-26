@@ -1,4 +1,7 @@
 {
+  "بایگانی بسته‌ها": "Package archive",
+  "بایگانی بسته‌ها خالی است.": "The package archive is empty.",
+  "پکیجی در این بازه وجود ندارد.": "No packages are available for this period.",
   "مهلت اعتبار درخواست": "Request validity deadline",
   "باطل‌شده به علت پایان مهلت تأیید": "Expired: approval deadline passed",
   "مهلت تأیید نهایی": "Final approval deadline",

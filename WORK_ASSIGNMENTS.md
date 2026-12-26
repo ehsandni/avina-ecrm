@@ -18,6 +18,10 @@ Completed the 45 Web cases on `codex/pc-c-erp-action-toasts-1224` for PR #2299. 
 
 Branch `codex/pc-c-erp-action-toasts-1224` from `c0b8091b8`. Shared action feedback now covers the authenticated Web shell, form completion and file outcomes. The dedicated Sales search popover has been folded into the shared viewport. The inbox and call center controls are unchanged. Released the Web UI, English catalogue, status and generated inventory reservations. No migration, dependency or shared API contract change. [Implementation and checks](docs/tasks/ERP-ACTION-TOASTS-1224.md).
 
+## SPO-PERIOD-REPLACE / PC-A
+
+Implemented fixed-stay Excel replacement in Web reservations and tests. No migration or shared locks.
+
 ## CHILD-REBATE-TRANSLATION / PC-A
 
 Synchronize the child rebate validation message in the API offline catalog with Web. No migration.
