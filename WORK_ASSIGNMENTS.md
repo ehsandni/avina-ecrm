@@ -10,6 +10,14 @@ Completed the 45 Web cases on `codex/pc-c-erp-action-toasts-1224` for PR #2299. 
 
 Branch `codex/pc-c-erp-action-toasts-1224` from `c0b8091b8`. Shared action feedback now covers the authenticated Web shell, form completion and file outcomes. The dedicated Sales search popover has been folded into the shared viewport. The inbox and call center controls are unchanged. Released the Web UI, English catalogue, status and generated inventory reservations. No migration, dependency or shared API contract change. [Implementation and checks](docs/tasks/ERP-ACTION-TOASTS-1224.md).
 
+## CHILD-REBATE-TRANSLATION / PC-A
+
+Synchronize the child rebate validation message in the API offline catalog with Web. No migration.
+
+## CHILD-SEAT-REBATE / PC-A
+
+Implemented ticket purchase revisions, optional childRebate amount in purchase contracts, Finance, Sales profit and ticket workspace. PC-A releases the additive migration and schema lock on integration. Existing callers omit the amount.
+
 ## SALES-INSURANCE-GUIDE-1220 / PC-A
 
 Remove the insurance requirements disclosure in the Sales passenger document matrix only; reserve its UI, existing regression test and generated workflow metadata. No schema or dependency changes.
@@ -142,3 +150,9 @@ SERVER-DEVELOP-1222 integration repair: the candidate's existing English coverag
 
 Production now runs develop `64d9a757de763f2d124efd3023f1941cfbc5ed62`, including the catalogue repair in #2297. Shared/API/Worker/Web builds and TypeScript pass; 149 API and 133 Web checks pass on the unchanged business source, with final-artifact empty-PG migrations, 9 PostgreSQL/HTTP, 2 contracts and 3 catalogue checks passing. One additive hotel-sale publication migration applied with airline rows preserved. Source hashes, API display JSON mirror and current env inputs verified. Health, static assets, Worker auth/namespaces, AMI/recording and preserved data services pass after rollout. No backup or export was created. Reservation released. [Release evidence](docs/tasks/SERVER-DEVELOP-1222.md).
 PC-C / Workbench performance 1224 / codex/pc-c-workbench-performance-1224 / Performance tab, scoped styles and rendering checks. Include only the two existing optional HR response fields (todayShift and monthlyLeave) from PC-C for the self-performance consumer. Older API responses are supported. No migration or permission changes. Other local changes remain separate. Completed. Eight tests, lint, types and targeted Workbench build passed. Reservation released.
+
+## HR-ATTENDANCE-SCHEDULE-1224 — PC-D — DEPLOYED / VERIFIED
+
+Owner requests direct Avina reads from both Jahan Gostar sources on Tehran clock slots: every five minutes during 08:00–10:00 and 16:00–18:00, every thirty minutes during 10:00–16:00. Add the owner's subsequent daily 23:50 read and preserve the active hourly policy outside those windows. Branch `codex/pc-d-hr-attendance-5-30-1224`, base `origin/develop` 67c3f640c. Reserve only the HR schedule helper/spec, related service lifecycle assertions, own task/status notes and a bounded production schedule-module image overlay plus API/namespace-dependent Worker activation under `/opt/rubi/avina-deploy.lock`. No overlapping schedule owner is active. Preserve current provider origins, VPN routes, credentials, actor scope, source IDs, import/calculation behavior, other active source overlays and unrelated Workbench changes. No schema, dependency or lockfile change, provider write, database dump or config-copy backup. Validate exact boundaries and the deployed source/compiled helper before completing. Lifecycle tests cover the existing repository catch-up startup and deployed wait-for-slot startup variants without changing either service implementation.
+
+HR-ATTENDANCE-SCHEDULE-1224 acceptance: daily 23:50 included, 75 Tehran slots/day. Forty-two tests pass for each service variant, scoped lint and TypeScript build pass. Activated source 3516a1b2e on the then-current develop-fbfe2f8bd production API at 2026-12-24 10:52 UTC. Worker retained its image and rejoined the new API namespace; other services, environment and mounts were preserved. Health, Worker authentication, direct VPN settings and compiled schedule boundaries pass. This schedule task created no backup and applied no migration. Reservation released.

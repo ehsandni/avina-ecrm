@@ -28,6 +28,7 @@ type CostRow = {
   version: number;
   reason: string;
   invoiceAmount: Prisma.Decimal;
+  childRebate: Prisma.Decimal;
   unitCost: Prisma.Decimal;
   createdAt: Date;
   payments: { id: string }[];
@@ -144,6 +145,22 @@ function fixture() {
   return { rows, requests, inventory, cost, procurement, tickets, fx, service };
 }
 describe('recurring company purchase groups', () => {
+  it('stores the rate for every departure and rejects conflicting retries and invalid rebates', async () => {
+    const f = fixture();
+    for (const childRebate of ['-1', '33.3334', '2.00001', 'bad'])
+      await expect(
+        f.service.recordGroupCost({ ...command, childRebate }, actor),
+      ).rejects.toThrow();
+    expect(f.rows).toHaveLength(0);
+    await f.service.recordGroupCost({ ...command, childRebate: '12.5' }, actor);
+    expect(f.rows.map((row) => row.childRebate.toString())).toEqual([
+      '12.5',
+      '12.5',
+    ]);
+    await expect(
+      f.service.recordGroupCost({ ...command, childRebate: '11' }, actor),
+    ).rejects.toThrow();
+  });
   it('apportions one exact invoice atomically, preserves the pooled denominator and replays after closure', async () => {
     const f = fixture();
     await f.service.recordGroupCost(command, actor);
@@ -289,7 +306,7 @@ describe('recurring company purchase groups', () => {
   });
   it('projects the immutable pool denominator and does not expose pooled totals to own-only readers', async () => {
     const f = fixture();
-    await f.service.recordGroupCost(command, actor);
+    await f.service.recordGroupCost({ ...command, childRebate: '12.5' }, actor);
     const requests = f.requests
       .slice(0, 2)
       .map((r) => ({ ...r, status: 'PENDING', title: 'Synthetic' }));
@@ -297,6 +314,7 @@ describe('recurring company purchase groups', () => {
       listTicketPurchaseInbox: async () => requests,
     });
     const result = await f.service.purchaseInbox(actor);
+    expect(result.data[0]!.cost?.childRebate).toBe('12.5');
     expect(result.data[0]!.cost?.purchaseGroup).toMatchObject({
       seatCount: 3,
       totalCost: '100',

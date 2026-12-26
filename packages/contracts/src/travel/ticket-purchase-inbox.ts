@@ -27,6 +27,7 @@ export interface TicketPurchaseInboxItemV1 {
     id: string;
     version: number;
     seatCount: number | null;
+    childRebate?: string;
     unitCost: string | null;
     invoiceAmount: string;
     currencyCode: string;
@@ -43,6 +44,7 @@ export interface TicketPurchaseGroupCommandV1 {
   operationId: string;
   members: readonly { requestId: string; expectedCostVersion: number }[];
   seatCount: number;
+  childRebate?: string;
   totalCost: string;
   currencyCode: string;
   purchaseRateToIrr?: string;

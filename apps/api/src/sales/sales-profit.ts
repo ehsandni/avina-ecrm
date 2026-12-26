@@ -16,6 +16,7 @@ type TicketCost = {
   currencyCode: string;
   adultUnitCost: string;
   childUnitCost: string;
+  childRebate?: string;
   unitCost: string | null;
   supplyType?: string | null | undefined;
   poolCost?: { seatCount: number; totalCost: string };
@@ -206,7 +207,7 @@ export function contractProfit(
             BigInt(purchasedSeats) / 2n) /
           BigInt(purchasedSeats)
         : null;
-    const amount =
+    const gross =
       proportional ??
       (legacyParty
         ? BigInt(legacyParty.adults) *
@@ -226,6 +227,11 @@ export function contractProfit(
                   )),
             0n,
           ));
+    const childSeats =
+      legacyParty?.children ??
+      assigned.filter((p) => p.ageCategory === 'CHD').length;
+    const amount =
+      gross - BigInt(childSeats) * moneyUnits(cost.childRebate ?? '0');
     costs.push({
       serviceClientKeys: [selection.serviceClientKey],
       serviceTitles: [title(selection.serviceClientKey)],

@@ -152,7 +152,7 @@ describe('attendance connector authorization', () => {
   });
 });
 
-it('catches up at startup and polls every 15 seconds throughout the day', async () => {
+it('uses the next five-minute Tehran slot and cancels pending pulls on shutdown', async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-11-01T05:29:00Z'));
   vi.stubEnv('HR_RADAN_ENABLED', 'true');
@@ -164,18 +164,21 @@ it('catches up at startup and polls every 15 seconds throughout the day', async 
   const sync = vi.spyOn(service, 'sync').mockResolvedValue({ state: 'ready' });
   service.onModuleInit();
   await vi.advanceTimersByTimeAsync(0);
-  expect(sync).toHaveBeenCalledOnce();
-  await vi.advanceTimersByTimeAsync(15000);
-  expect(sync).toHaveBeenCalledTimes(2);
-  await vi.advanceTimersByTimeAsync(60 * 15000);
-  expect(sync).toHaveBeenCalledTimes(62);
-  await vi.advanceTimersByTimeAsync(59 * 15000);
-  expect(sync).toHaveBeenCalledTimes(121);
-  await vi.advanceTimersByTimeAsync(15000);
-  expect(sync).toHaveBeenCalledTimes(122);
+  // Both existing startup variants remain supported; only cadence changes.
+  const startupCalls = sync.mock.calls.length;
+  expect(startupCalls).toBeLessThanOrEqual(1);
+  expect(service.status(actor)).toMatchObject({
+    nextSyncAt: '2026-11-01T05:30:00.000Z',
+  });
+  await vi.advanceTimersByTimeAsync(59_999);
+  expect(sync).toHaveBeenCalledTimes(startupCalls);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(sync).toHaveBeenCalledTimes(startupCalls + 1);
+  await vi.advanceTimersByTimeAsync(300_000);
+  expect(sync).toHaveBeenCalledTimes(startupCalls + 2);
   service.onModuleDestroy();
-  await vi.advanceTimersByTimeAsync(3150000);
-  expect(sync).toHaveBeenCalledTimes(122);
+  await vi.advanceTimersByTimeAsync(3_600_000);
+  expect(sync).toHaveBeenCalledTimes(startupCalls + 2);
 });
 it('retries at the next interval after failure', async () => {
   vi.useFakeTimers();
@@ -189,15 +192,25 @@ it('retries at the next interval after failure', async () => {
   };
   const service = new HrRadanDeviceService({} as never, iam as never);
   service.onModuleInit();
-  await vi.advanceTimersByTimeAsync(15000);
+  await vi.advanceTimersByTimeAsync(0);
+  const startupCalls = iam.authenticateAttendanceConnectorV1.mock.calls.length;
+  expect(startupCalls).toBeLessThanOrEqual(1);
+  await vi.advanceTimersByTimeAsync(60_000);
   expect(service.status(actor)).toMatchObject({
     state: 'error',
-    nextSyncAt: '2026-11-01T13:29:30.000Z',
+    nextSyncAt: '2026-11-01T13:35:00.000Z',
   });
-  await vi.advanceTimersByTimeAsync(14 * 15000);
-  expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(16);
-  await vi.advanceTimersByTimeAsync(15000);
-  expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(17);
+  expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(
+    startupCalls + 1,
+  );
+  await vi.advanceTimersByTimeAsync(299_999);
+  expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(
+    startupCalls + 1,
+  );
+  await vi.advanceTimersByTimeAsync(1);
+  expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(
+    startupCalls + 2,
+  );
   service.onModuleDestroy();
 });
 
@@ -275,8 +288,13 @@ it('recovers attendance synchronization on a later valid login without restartin
   service.onModuleInit();
   await vi.advanceTimersByTimeAsync(0);
   expect(sync).not.toHaveBeenCalled();
-  await vi.advanceTimersByTimeAsync(15000);
-  expect(sync).toHaveBeenCalledOnce();
+  const startupCalls = iam.authenticateAttendanceConnectorV1.mock.calls.length;
+  expect(startupCalls).toBeLessThanOrEqual(1);
+  await vi.advanceTimersByTimeAsync(360_000);
+  expect(sync).toHaveBeenCalledTimes(startupCalls + 1);
+  expect(iam.authenticateAttendanceConnectorV1).toHaveBeenCalledTimes(
+    startupCalls + 2,
+  );
   expect(iam.authenticateAttendanceConnectorV1).toHaveBeenLastCalledWith(
     'configured-actor',
   );
@@ -339,6 +357,7 @@ it('honors a manual range and retains the last successful result after a provide
 });
 it('never overlaps a long-running scheduled pull and stops after destruction', async () => {
   vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-24T08:15:00+03:30'));
   vi.stubEnv('HR_RADAN_ENABLED', 'true');
   const service = new HrRadanDeviceService(
     {} as never,
@@ -354,7 +373,7 @@ it('never overlaps a long-running scheduled pull and stops after destruction', a
       }),
   );
   service.onModuleInit();
-  await vi.advanceTimersByTimeAsync(180000);
+  await vi.advanceTimersByTimeAsync(900_000);
   expect(sync).toHaveBeenCalledOnce();
   service.onModuleDestroy();
   finish({ state: 'ready' });

@@ -10,6 +10,14 @@ Web commits `e5eda72f1`, `12ae1d5c0`, `29291270e` and `c2fef4311` on `codex/pc-c
 
 Web ESLint, TypeScript, production build with 72 static pages and Vitest passed (6,975 passed, 9 skipped). Verified Sales lookup and Workbench cancellation in the local ERP. Used simulated responses for Workbench submission, mobile layouts, keyboard and theme checks. Refreshed the workflow source fingerprints and the missing existing leave-usage producer entry. Both inventory checks pass. No database or dependency change. [Guide for other teams](docs/tasks/ERP-ACTION-TOASTS-1224.md).
 
+## Child rebate localization (PC-A)
+
+The API and Web share the same English validation message for invalid child refunds.
+
+## Child seat rebates (PC-A)
+
+Flight purchase revisions accept an optional fixed childRebate per seat in the invoice currency, including grouped departures. Apply 20261224170000_ticket_child_rebate before deploying the API. Existing revisions default to zero. Sales profit deducts the refund for children assigned to each flight, or the legacy flight party count. Gross supplier invoices, payments, infant treatment and unsold capacity cost are unchanged. No automatic credit posting.
+
 ## Sales insurance guide cleanup (PC-A, 2026-12-20)
 
 Removed the insurance requirements disclosure from the Sales passenger documents dialog; downloads and the Reservations insurance guidance remain available.
@@ -114,3 +122,6 @@ Production API/Web/Worker now run develop `64d9a757de763f2d124efd3023f1941cfbc5e
 ## Workbench personal performance (PC-C, 2026-12-24)
 
 Reorganized the employee dashboard into attendance, leave, pay, sales by selected range and a distinct Persian-month comparison. The profile notice appears only after HR confirms a missing employee. The authenticated self endpoint and payroll permissions are unchanged. The UI accepts the optional PC-C HR fields for today's shift and monthly leave. An older API displays unavailable values until its HR update is present. No migration. Local verification covers desktop and narrow screens on an unlinked account, plus a linked profile in rendering tests.
+## HR-ATTENDANCE-SCHEDULE-1224 — schedule policy
+
+Owner-requested Tehran attendance reads are active: five-minute slots at 08:00-10:00 and 16:00-18:00, half-hour slots at 10:00-16:00, an additional daily 23:50 read, and existing hourly slots otherwise. Forty-two checks pass against both deployed and repository service variants; scoped lint/typecheck/build pass. Activated at 2026-12-24 10:52 UTC as a bounded overlay of the completed fbfe2f8bd release; public health, Worker authentication/namespace and direct VPN settings pass. No migration or backup was created by this schedule task. [Task and acceptance](tasks/HR-ATTENDANCE-SCHEDULE-1224.md).
