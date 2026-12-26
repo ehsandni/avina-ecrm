@@ -274,6 +274,7 @@ export async function registerOccupancyBatch(input: {
   let saved = 0;
   let created = 0,
     updated = 0,
+    archived = 0,
     unchanged = 0;
   try {
     for (const command of commands) {
@@ -308,15 +309,17 @@ export async function registerOccupancyBatch(input: {
     }
     for (const target of archives) {
       await rateRequest(`/packs/${encodeURIComponent(target.id)}/archive`, {
+        ...formFeedback,
         method: 'POST',
         body: JSON.stringify({ expectedVersion: target.version }),
       });
+      input.onWrite?.();
       saved++;
-      updated++;
+      archived++;
     }
   } catch (error) {
     throw Error(
-      `${saved} از ${total} پکیج بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
+      `${saved} از ${total} پکیج بررسی شده؛ ${created} جدید، ${updated} آپدیت، ${archived} بایگانی، ${unchanged} بدون تغییر. دوباره همین فایل را ثبت کنید. ${error instanceof Error ? error.message : 'ثبت ناموفق بود.'}`,
     );
   } finally {
     if (saved) input.onSaved();
@@ -327,6 +330,7 @@ export async function registerOccupancyBatch(input: {
     hotels: plan.hotelNames.size,
     created,
     updated,
+    archived,
     unchanged,
   };
 }

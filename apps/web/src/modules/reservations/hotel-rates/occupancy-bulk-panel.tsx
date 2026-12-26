@@ -129,21 +129,44 @@ export function OccupancyBulkPanel({
         },
         onSaved,
       });
+      // A closed matrix cell is an explicit instruction, not a skipped row.
       const skipped =
-        preview.issues.length || preview.excluded || preview.ignoredRoomCount;
-      showActionResult(
-        action,
-        skipped
-          ? 'برخی ردیف‌ها کنار گذاشته شدند. نتیجه را در جدول بررسی کنید.'
-          : result.created || result.updated
+        preview.issues.length ||
+        (!preview.hotelMatrix && preview.excluded) ||
+        preview.ignoredRoomCount;
+      if (skipped) {
+        showActionResult(
+          action,
+          'برخی ردیف‌ها کنار گذاشته شدند. نتیجه را در جدول بررسی کنید.',
+          'warning',
+        );
+      } else if (result.archived) {
+        showActionResult(
+          action,
+          result.created || result.updated
+            ? 'نرخ‌ها ثبت و پکیج‌های بازه‌های بسته بایگانی شدند.'
+            : 'پکیج‌های بازه‌های بسته بایگانی شدند.',
+          'success',
+        );
+      } else if (!preview.rows.length && preview.closedPeriods.length) {
+        showActionResult(
+          action,
+          'پکیج فعالی برای بایگانی در بازه‌های بسته پیدا نشد.',
+          'info',
+        );
+      } else {
+        showActionResult(
+          action,
+          result.created || result.updated
             ? 'نرخ‌ها ثبت شدند. جزئیات پکیج‌ها را در همین بخش ببینید.'
             : 'همه پکیج‌ها از قبل به‌روز بودند.',
-        skipped ? 'warning' : 'success',
-      );
+          'success',
+        );
+      }
       setDone(true);
       onDirtyChange?.(false);
       setMessage(
-        `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} پکیج جدید، ${result.updated} پکیج به‌روزرسانی و ${result.unchanged} پکیج بدون تغییر. از کارت «پکیج‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
+        `${result.hotels.toLocaleString('fa-IR')} هتل، ${result.prices.toLocaleString('fa-IR')} قیمت بررسی شد: ${result.created} پکیج جدید، ${result.updated} پکیج به‌روزرسانی، ${result.archived} پکیج بایگانی و ${result.unchanged} پکیج بدون تغییر.${result.created || result.updated || result.unchanged ? ' از کارت «پکیج‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.' : ''}${preview.issues.length ? ` ${preview.issues.length} ردیف خطادار ثبت نشد.` : ''}`,
       );
     } catch (e) {
       if (wrote)

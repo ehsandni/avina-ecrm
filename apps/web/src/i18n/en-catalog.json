@@ -19941,5 +19941,13 @@
   "سند در انتظار تأیید است.": "The journal entry is awaiting approval.",
   "تیکت بسته شد.": "The ticket has been closed.",
   "تیکت دوباره برای پیگیری باز شد.": "The ticket was reopened for follow-up.",
-  "اصلاح قرارداد فروش": "Amend sales contract"
+  "اصلاح قرارداد فروش": "Amend sales contract",
+  "نرخ‌ها ثبت و پکیج‌های بازه‌های بسته بایگانی شدند.": "Rates were saved and packages for closed dates were archived.",
+  "پکیج‌های بازه‌های بسته بایگانی شدند.": "Packages for closed dates were archived.",
+  "پکیج فعالی برای بایگانی در بازه‌های بسته پیدا نشد.": "No active package matched the closed dates for archiving.",
+  "از کارت «پکیج‌های موجود» در صفحهٔ نرخ هتل قابل مشاهده و ویرایش است.": "View and edit active packages in Existing Packages on the hotel rates page.",
+  "بایگانی،": "archived,",
+  "پکیج بایگانی و": "packages archived and",
+  "پکیج بدون تغییر.": "packages unchanged.",
+  "پکیج به‌روزرسانی،": "packages updated,"
 }

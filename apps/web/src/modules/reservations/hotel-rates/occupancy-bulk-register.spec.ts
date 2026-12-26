@@ -408,16 +408,99 @@ it('archives only the matching fixed matrix for an entirely closed column', asyn
     { ...saved, id: 'unrelated', checkOut: '2026-11-02' },
   ]);
   api.request.mockResolvedValue(saved);
-  await registerOccupancyBatch({
+  const onWrite = vi.fn();
+  const result = await registerOccupancyBatch({
     ...input(),
     rows: [],
+    onWrite,
     closedPeriods: [{ checkIn: saved.checkIn, checkOut: saved.checkOut }],
   });
+  expect(result).toMatchObject({ archived: 1, updated: 0, created: 0 });
+  expect(onWrite).toHaveBeenCalledOnce();
   expect(api.request.mock.calls).toEqual([
     ['/packs/old'],
     [
       '/packs/old/archive',
-      { method: 'POST', body: JSON.stringify({ expectedVersion: 3 }) },
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ expectedVersion: 3 }),
+      }),
     ],
   ]);
+  expect(hasFormFeedback(api.request.mock.calls[1]?.[1])).toBe(true);
 });
+
+it('keeps a closed column with no matching package free of writes', async () => {
+  const options = {
+    ...input(),
+    rows: [],
+    closedPeriods: [{ checkIn: rate.startsOn, checkOut: rate.endsOnExclusive }],
+    onWrite: vi.fn(),
+  };
+  const result = await registerOccupancyBatch(options);
+  expect(result).toMatchObject({
+    packs: 0,
+    archived: 0,
+    updated: 0,
+    created: 0,
+  });
+  expect(options.onWrite).not.toHaveBeenCalled();
+  expect(options.onSaved).not.toHaveBeenCalled();
+  expect(api.request).not.toHaveBeenCalled();
+});
+
+it.each([0, 1])(
+  'defers every archive request and reports only the %i confirmed writes before failure',
+  async (confirmed) => {
+    const packs = ['01', '02'].map((day) => ({
+      id: 'existing-' + day,
+      version: 3,
+      branchId: 'branch',
+      cityId: 'city',
+      method: 'STAY',
+      checkIn: '2026-10-' + day,
+      checkOut: '2026-11-' + day,
+      currency: 'EUR',
+      rows: [
+        {
+          hotelId: 'hotel',
+          brokerId: null,
+          roomRates: [
+            {
+              occupancyRates: [
+                {
+                  ...rate,
+                  exactStay: true,
+                  manualPricing: { baseAmount: '32' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }));
+    api.directory.mockResolvedValue(packs);
+    api.request.mockResolvedValueOnce(packs[0]).mockResolvedValueOnce(packs[1]);
+    if (confirmed) api.request.mockResolvedValueOnce({});
+    api.request.mockRejectedValueOnce(new Error('offline'));
+    const options = {
+      ...input(),
+      rows: [],
+      closedPeriods: packs.map(({ checkIn, checkOut }) => ({
+        checkIn,
+        checkOut,
+      })),
+      onWrite: vi.fn(),
+    };
+    await expect(registerOccupancyBatch(options)).rejects.toThrow(
+      String(confirmed) + ' از 2',
+    );
+    const archives = api.request.mock.calls.filter(([path]) =>
+      path.endsWith('/archive'),
+    );
+    expect(archives).toHaveLength(confirmed + 1);
+    expect(archives.every(([, init]) => hasFormFeedback(init))).toBe(true);
+    expect(options.onWrite).toHaveBeenCalledTimes(confirmed);
+    expect(options.onSaved).toHaveBeenCalledTimes(confirmed);
+  },
+);
