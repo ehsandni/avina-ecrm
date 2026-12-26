@@ -174,3 +174,23 @@ Shift details use labelled rows and isolated LTR time ranges. Annual leave metri
 Performance filter controls now show their labels inline: range prefix and from/to placeholders. Accessible names remain explicit; query behavior is unchanged.
 
 Work duration metrics now display accumulated hours and minutes as HH:mm with attendance-style typography. Unknown duration remains unavailable and financial amounts are unchanged.
+
+Package preview download uses a locally enforced white foreground, including its inherited icon color, at all responsive widths. No global theme tokens changed.
+
+Work duration figures use the standard foreground color instead of the primary accent, preserving theme contrast across viewports.
+
+Monthly performance comparison shows all recorded currencies together with symbols and plus separators. Currency selection continues to control the chart alone. No currency conversion or backend change.
+
+Route-level monthly sales amounts now share the symbol and plus-separated currency rendering used by monthly and total sales. Source amounts remain separate without conversion.
+
+Cumulative sales chart currency binding verified with independent IRR/USD series and growth rates. Legend and point tooltips display the selected symbol. Monthly and route totals continue to show all currencies.
+
+Route comparison counts now show separate labelled rows for the actual current and previous Persian month in both contract and passenger columns.
+
+Route comparison now uses a card for each route with current and previous month panels, aligned contract/passenger counts and their own currency totals. At 600px and below, the month panels stack without horizontal scrolling. All calculations unchanged.
+
+Cumulative chart caption now states the month-start through elapsed-day period. Percentage uses explicit more/less wording for the same period last month, with unchanged and zero-base explanations.
+
+The local performance preview previously used a constant currency ratio each day, so independently normalized currency charts had identical geometry. Preview USD daily mix is now independent; period and route totals derive consistently from sample amounts. Production data is unchanged.
+
+Cumulative caption includes the requested month-day suffix while retaining its dynamic Persian elapsed-day value.

@@ -203,7 +203,7 @@
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
-  color: var(--primary);
+  color: var(--foreground);
   text-align: right;
 }
 .row {
@@ -512,5 +512,86 @@
   .filterField {
     min-width: 0;
     flex-basis: calc(50% - 0.625rem);
+  }
+}
+
+.routeCards {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+.routeCard {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: var(--surface);
+}
+.routeTitle {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9375rem;
+  font-weight: 750;
+}
+.routeMonths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.routeMonth {
+  min-width: 0;
+  padding: 1rem;
+}
+.routeMonth + .routeMonth {
+  border-inline-start: 1px solid var(--border);
+}
+.routeMonth > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.routeMonth > header > span {
+  font-size: 0.75rem;
+  color: var(--subtle);
+}
+.routeMonth > header > strong {
+  font-size: 0.875rem;
+}
+.routeMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+.routeMetrics dt {
+  font-size: 0.75rem;
+}
+.routeMetrics dd {
+  margin-top: 0.375rem;
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+.routeMetrics .routeRevenue {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  padding-top: 0.875rem;
+}
+.routeRevenue dd {
+  font-size: 0.875rem;
+  line-height: 1.9;
+}
+.routeRevenue .currencyAmounts {
+  gap: 0.5rem;
+}
+@media (max-width: 600px) {
+  .routeCards {
+    padding: 0.75rem;
+  }
+  .routeMonths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .routeMonth + .routeMonth {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
   }
 }
