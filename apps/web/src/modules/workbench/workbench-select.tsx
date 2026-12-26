@@ -11,6 +11,7 @@ export function WorkbenchSelect({
   value,
   onValueChange,
   options,
+  valuePrefix,
   required = false,
   disabled = false,
 }: {
@@ -18,6 +19,7 @@ export function WorkbenchSelect({
   value: string;
   onValueChange: (value: string) => void;
   options: readonly { value: string; label: string }[];
+  valuePrefix?: string;
   required?: boolean;
   disabled?: boolean;
 }) {
@@ -30,7 +32,11 @@ export function WorkbenchSelect({
       disabled={disabled}
     >
       <SelectTrigger aria-label={label} className="w-full min-w-0">
-        <SelectValue placeholder={label} />
+        <SelectValue placeholder={label}>
+          {valuePrefix && value
+            ? `${valuePrefix} · ${options.find((option) => option.value === value)?.label ?? value}`
+            : undefined}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent className="max-h-72 overflow-y-auto">
         {options.map((option) => (

@@ -114,9 +114,9 @@ export function WorkbenchPerformance() {
         </div>
         <div className={styles.controls}>
           <div className={styles.filterField}>
-            <span>بازه زمانی</span>
             <WorkbenchSelect
               label="بازه زمانی"
+              valuePrefix="بازه زمانی"
               value={range}
               onValueChange={(value) => {
                 setRange(value);
@@ -136,25 +136,27 @@ export function WorkbenchPerformance() {
             />
           </div>
           <label className={styles.filterField}>
-            از تاریخ
+            <span className="sr-only">از تاریخ</span>
             <DatePicker
               value={from}
               onChange={(value) => {
                 setFrom(value);
                 setRange('custom');
               }}
-              placeholder="انتخاب تاریخ"
+              placeholder="از تاریخ"
+              aria-label="از تاریخ"
             />
           </label>
           <label className={styles.filterField}>
-            تا تاریخ
+            <span className="sr-only">تا تاریخ</span>
             <DatePicker
               value={to}
               onChange={(value) => {
                 setTo(value);
                 setRange('custom');
               }}
-              placeholder="انتخاب تاریخ"
+              placeholder="تا تاریخ"
+              aria-label="تا تاریخ"
             />
           </label>
           {range === 'custom' && (

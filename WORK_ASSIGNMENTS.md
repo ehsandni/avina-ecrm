@@ -202,3 +202,5 @@ PC-C / Performance filters 1226 / Complete. 33 targeted API tests and 9 Web test
 
 PC-C / Performance schedule and leave readability 1226 / reserve personal performance sections, CSS and Persian ledger period formatter. Preserve existing ledger allocation semantics; show its real year bounds in Persian dates. No migration or database writes.
 PC-C / Performance detail readability 1226 / Complete. Ten focused display tests pass. Browser verified expanded shifts and leave metrics at mobile width. Gregorian allocation bounds shown faithfully in Persian dates.
+
+PC-C / Performance inline filter labels 1226 / reserve performance toolbar and optional display prefix in WorkbenchSelect. Move visible field titles into controls while retaining accessible names. No API or data changes.
