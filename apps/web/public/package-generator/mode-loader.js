@@ -20,7 +20,7 @@ window.PackageGeneratorModeLoader = (() => {
     'installment-layouts.js?v=mobile-1214',
     'installment.js',
     'banner-direct.js?v=1219',
-    'banner.js?v=direct-1219',
+    'banner.js?v=charter-xlsx-1',
   ];
   // The hosted editor already has byte-identical PNGs in assets/. Keep
   // embedded copies for file:// so the standalone editor still works offline.
@@ -145,7 +145,7 @@ window.PackageGeneratorModeLoader = (() => {
     pressed('combo');
     announce('در حال بارگذاری ابزار بنر…');
     try {
-      comboLoad ||= loadSequence(['combo-art.js', 'combo-layout.js', 'combo.js']);
+      comboLoad ||= loadSequence(['combo-art.js', 'combo-layout.js', 'combo.js?v=charter-xlsx-1']);
       await comboLoad;
       await window.ComboBanner.ready;
       if (requestedMode !== 'combo') return;

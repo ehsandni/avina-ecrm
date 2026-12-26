@@ -185,8 +185,9 @@ describe('source package generator archive', () => {
     expect(html).toContain('vendor/fflate.js');
     expect(html).toContain('vendor/html2canvas.js');
     expect(html).toContain('vendor/jspdf.js');
+    expect(html).toContain('charter-export.js');
     expect(html).toContain('mode-loader.js');
-    expect(loader).toContain("'banner.js?v=direct-1219'");
+    expect(loader).toContain("'banner.js?v=charter-xlsx-1'");
     expect(html.indexOf('daily-packages.js')).toBeLessThan(
       html.indexOf('app.js?'),
     );
