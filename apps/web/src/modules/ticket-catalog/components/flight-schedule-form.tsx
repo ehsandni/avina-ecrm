@@ -766,8 +766,7 @@ export function FlightScheduleForm({
                       }
                     />
                   ) : null}
-                  {mode === 'round-trip' &&
-                    selected &&
+                  {selected &&
                     (['returnMinDays', 'returnMaxDays'] as const).map(
                       (field) => (
                         <label key={field}>
@@ -787,7 +786,8 @@ export function FlightScheduleForm({
                             step={1}
                             disabled={saving}
                             value={
-                              selected[field] === undefined
+                              selected[field] === undefined &&
+                              mode === 'round-trip'
                                 ? Number.isFinite(selected.stayDays)
                                   ? defaultReturnMaxDays(selected.stayDays)
                                   : ''

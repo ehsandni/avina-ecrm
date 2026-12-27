@@ -96,6 +96,36 @@ describe('weekly flight schedule', () => {
   };
   const time = { departure: '10:00', arrival: '12:00', arrivalDayOffset: 0 };
   const utc = (wall: string) => new Date(wall + ':00Z').toISOString();
+  it('keeps independent windows for missing outbound flights without generating returns', () => {
+    const dates = scheduleDates(
+      '2026-10-03',
+      '2026-10-04',
+      [
+        { day: 6, stayDays: NaN, returnMinDays: 2, returnMaxDays: 5 },
+        { day: 0, stayDays: NaN, returnMinDays: 3, returnMaxDays: 7 },
+      ],
+      false,
+    );
+    const rows = buildWeekdayTickets(
+      dates,
+      { ...outbound, journeyRole: 'one-way' },
+      undefined,
+      time,
+      time,
+      'batch-2',
+      utc,
+    );
+    expect(
+      rows.map((row) => [
+        row.returnMinDays,
+        row.returnMaxDays,
+        row.scheduledReturnDate,
+      ]),
+    ).toEqual([
+      [2, 5, undefined],
+      [3, 7, undefined],
+    ]);
+  });
   it('deduplicates shared reverse flights and produces stable retry identities', () => {
     const dates = scheduleDates(
       '2026-10-03',

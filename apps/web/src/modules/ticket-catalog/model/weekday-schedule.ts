@@ -89,15 +89,13 @@ export function scheduleDates(
     result.push({
       outbound,
       ...(roundTrip
-        ? {
-            returning: addScheduleDays(outbound, weekday.stayDays),
-            ...(weekday.returnMinDays !== undefined
-              ? { returnMinDays: weekday.returnMinDays }
-              : {}),
-            ...(weekday.returnMaxDays !== undefined
-              ? { returnMaxDays: weekday.returnMaxDays }
-              : {}),
-          }
+        ? { returning: addScheduleDays(outbound, weekday.stayDays) }
+        : {}),
+      ...(weekday.returnMinDays !== undefined
+        ? { returnMinDays: weekday.returnMinDays }
+        : {}),
+      ...(weekday.returnMaxDays !== undefined
+        ? { returnMaxDays: weekday.returnMaxDays }
         : {}),
     });
   }
@@ -174,13 +172,13 @@ export function buildWeekdayTickets(
       const gap = defaultReturnMaxDays(
         (dateMillis(pair.returning) - dateMillis(pair.outbound)) / DAY,
       );
-      if (pair.returnMinDays !== undefined)
-        goingTemplate.returnMinDays = pair.returnMinDays;
-      else if (automaticReturnMin) goingTemplate.returnMinDays = gap;
-      if (pair.returnMaxDays !== undefined)
-        goingTemplate.returnMaxDays = pair.returnMaxDays;
-      else if (automaticReturnMax) goingTemplate.returnMaxDays = gap;
+      if (automaticReturnMin) goingTemplate.returnMinDays = gap;
+      if (automaticReturnMax) goingTemplate.returnMaxDays = gap;
     }
+    if (pair.returnMinDays !== undefined)
+      goingTemplate.returnMinDays = pair.returnMinDays;
+    if (pair.returnMaxDays !== undefined)
+      goingTemplate.returnMaxDays = pair.returnMaxDays;
     if (
       !validReturnWindow(
         goingTemplate.returnMinDays,
