@@ -661,5 +661,31 @@ export function actionFeedback({
             ? 'عملیات با موفقیت انجام شد.'
             : 'تغییرات ذخیره شد.'),
     };
+  if (
+    /^sales\/site-commerce\/v1\/[^/]+\/publications\/ticket\/[^/]+$/.test(path)
+  ) {
+    if (status === 409 || status === 412)
+      return {
+        key,
+        title,
+        tone: 'warning',
+        description:
+          'وضعیت انتشار این پرواز تغییر کرده است. فهرست را دوباره دریافت کنید و انتخاب سایت را بررسی کنید.',
+      };
+    if (status === 400 || status === 422)
+      return {
+        key,
+        title,
+        tone: 'warning',
+        description: 'علت رد انتشار زیر نام سایت مقصد نمایش داده شده است.',
+      };
+    if (status >= 500)
+      return {
+        key,
+        title,
+        tone: 'error',
+        description: 'سرویس انتشار پاسخ معتبر نداد. دوباره تلاش کنید.',
+      };
+  }
   return failureToast(title, status);
 }

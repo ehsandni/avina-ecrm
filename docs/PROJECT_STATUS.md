@@ -1,3 +1,6 @@
+## PC-A / Flight publication and fare visibility
+
+Ticket publication rereads the commission trigger result, preserves version checks and shows per-route adult prices. Scope includes website ticket filters, scoped action feedback, translations and tests. No migration.
 ## Paired flight publication (PC-A, 2026-12-27)
 
 Site ticket publication checks the initial version under the delivery lock and uses the publication produced by fare triggers. Site-specific disabled and stopped returns are excluded from default rate creation. Checked cards with missing paired rates expose a refresh action. No database or API schema changes.

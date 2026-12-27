@@ -1,4 +1,5 @@
 import type { TicketOfferV1 } from '@nora/contracts';
+import type { TicketPriceRow } from '@/modules/sales/model/ticket-price-rows';
 import { ArrowLeft } from 'lucide-react';
 import { ticketCabinLabel } from '@/modules/sales/model/ticket-price-rows';
 import { pricingFlightDate } from '@/modules/sales/model/ticket-pricing-display';
@@ -44,12 +45,14 @@ export function SiteTicketFacts({
   cities,
   cityCountries = {},
   returnOfferIds,
+  fares,
 }: {
   offer: TicketOfferV1;
   tickets: TicketOfferV1[];
   cities: Record<string, string>;
   cityCountries?: Record<string, string>;
   returnOfferIds?: readonly string[];
+  fares?: readonly TicketPriceRow[];
 }) {
   const pairs =
     offer.baseRoundTripSalePrices ?? offer.roundTripSalePrices ?? [];
@@ -69,20 +72,50 @@ export function SiteTicketFacts({
         <bdi>{cities[offer.destinationId] ?? offer.destinationId}</bdi>
       </h2>
       <div className={styles.legs}>
+        {fares
+          ?.filter((fare) => !fare.returnOfferId)
+          .map((fare) => (
+            <AdultFare key={fare.id} fare={fare} />
+          ))}
         <Leg
           offer={offer}
           direction={returning.length ? 'رفت' : 'پرواز'}
           cityCountries={cityCountries}
         />
         {returning.map((row) => (
-          <Leg
-            key={row.id}
-            offer={row}
-            direction="برگشت"
-            cityCountries={cityCountries}
-          />
+          <div key={row.id} className={styles.legs}>
+            <Leg offer={row} direction="برگشت" cityCountries={cityCountries} />
+            {fares
+              ?.filter((fare) => fare.returnOfferId === row.id)
+              .map((fare) => (
+                <AdultFare key={fare.id} fare={fare} />
+              ))}
+          </div>
         ))}
       </div>
     </div>
+  );
+}
+
+function AdultFare({ fare }: { fare: TicketPriceRow }) {
+  const price = fare.base;
+  if (!price || !(Number(price.amount) > 0))
+    return (
+      <small className="text-xs text-amber-700">
+        {fare.returnOfferId ? 'رفت‌وبرگشت' : 'یک‌طرفه'} · قیمت ندارد
+      </small>
+    );
+  const [whole, fraction] = price.amount.split('.');
+  const decimals = fraction?.replace(/0+$/, '');
+  const formatted =
+    whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+    (decimals ? '.' + decimals : '');
+  return (
+    <small className="text-xs font-medium text-primary">
+      {fare.returnOfferId ? 'رفت‌وبرگشت' : 'یک‌طرفه'} · بزرگسال{' '}
+      <bdi dir="ltr">
+        {formatted} {price.currencyCode}
+      </bdi>
+    </small>
   );
 }

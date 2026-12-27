@@ -11092,5 +11092,9 @@
   "سهمیهٔ ثبت‌شده": "Recorded allowance",
   "فیش نمونه ·": "Sample payslip ·",
   "ماندهٔ مرخصی": "Remaining leave",
-  "مرخصی مصرف‌شده": "Leave used"
+  "مرخصی مصرف‌شده": "Leave used",
+  "برای این پرواز قیمت فروش بزرگسال ثبت نشده است.": "No adult sale price is registered for this flight.",
+  "پرواز غیرفعال است، زمان پرواز گذشته یا پرواز در این شعبه موجود نیست.": "The flight is inactive, has departed or is unavailable in this branch.",
+  "نرخ این پرواز برای سایت مقصد قابل فروش نیست. درصد کمیسیون و نرخ فروش را بررسی کنید.": "This fare is unavailable on the destination website. Check the commission and sale price.",
+  "وضعیت انتشار این پرواز تغییر کرده است. فهرست را دوباره دریافت کنید و انتخاب سایت را بررسی کنید.": "Flight publication has changed. Reload the list and check the destination site."
 }

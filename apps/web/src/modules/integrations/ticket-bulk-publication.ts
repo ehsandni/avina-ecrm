@@ -12,8 +12,9 @@ export type TicketPublicationFilters = {
   from: string;
   to: string;
   query: string;
+  fareFilter?: string;
 };
-export function matchingPublicationTicketRows(
+export function visiblePublicationTicketRows(
   tickets: TicketOfferV1[],
   branchId: string,
   filters: TicketPublicationFilters,
@@ -24,7 +25,20 @@ export function matchingPublicationTicketRows(
   );
   return filterTicketRows(ticketPriceRows(active), filters, label).filter(
     (row) =>
-      Number(row.base?.amount) > 0 && (!row.returnOfferId || row.returning),
+      (!row.returnOfferId || row.returning) &&
+      (!row.returnOfferId || row.base || filters.tripType === 'ROUNDTRIP') &&
+      (filters.fareFilter === 'PRICED'
+        ? Number(row.base?.amount) > 0
+        : filters.fareFilter === 'UNPRICED'
+          ? !(Number(row.base?.amount) > 0)
+          : true),
+  );
+}
+export function matchingPublicationTicketRows(
+  ...args: Parameters<typeof visiblePublicationTicketRows>
+) {
+  return visiblePublicationTicketRows(...args).filter(
+    (row) => Number(row.base?.amount) > 0,
   );
 }
 export function matchingPublicationTickets(
@@ -186,6 +200,10 @@ export async function publishTicketSelection(input: {
           checkAccess(site, saved.status);
           const body = await saved.json();
           if (input.signal.aborted) return results;
+          if (saved.status === 409 || saved.status === 412)
+            throw Error(
+              'وضعیت انتشار این پرواز تغییر کرده است. فهرست را دوباره دریافت کنید و انتخاب سایت را بررسی کنید.',
+            );
           if (!saved.ok)
             throw Error(
               body.error?.message ?? body.message ?? 'ثبت انتشار ناموفق بود.',

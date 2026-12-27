@@ -268,7 +268,10 @@ export class TicketPublicService {
         },
       },
     });
-    if (!row) throw new BadRequestException('بلیت فعال سایت یافت نشد.');
+    if (!row)
+      throw new BadRequestException(
+        'پرواز غیرفعال است، زمان پرواز گذشته یا پرواز در این شعبه موجود نیست.',
+      );
     // Only the explicit publication transaction holds the offer lock. Catalog reads never set rates.
     if (publishingActorId && salePriceTargetId) {
       const base = this.offerView(row);
@@ -331,8 +334,19 @@ export class TicketPublicService {
       const latest = new Map<string, (typeof incoming)[number]>();
       for (const rate of incoming)
         if (!latest.has(rate.offerId)) latest.set(rate.offerId, rate);
-      if (![...latest.values()].some((rate) => rate.percent.lt(100)))
-        throw new BadRequestException('بلیت فعال سایت یافت نشد.');
+      if (![...latest.values()].some((rate) => rate.percent.lt(100))) {
+        const base = this.offerView(row);
+        if (
+          !base.baseStandaloneSalePrice &&
+          !base.baseRoundTripSalePrices?.length
+        )
+          throw new BadRequestException(
+            'برای این پرواز قیمت فروش بزرگسال ثبت نشده است.',
+          );
+        throw new BadRequestException(
+          'نرخ این پرواز برای سایت مقصد قابل فروش نیست. درصد کمیسیون و نرخ فروش را بررسی کنید.',
+        );
+      }
     }
     delete offer.targetedStandaloneSalePrices;
     delete offer.baseStandaloneSalePrice;

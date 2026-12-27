@@ -29,14 +29,13 @@ import { pricingCityCountries } from '@/modules/sales/model/ticket-pricing-displ
 import { integrationsApi } from '../api/client';
 import { SiteTicketFacts } from './site-ticket-facts';
 import { TicketBulkPublication } from './ticket-bulk-publication';
-import { matchingPublicationTicketRows } from '../ticket-bulk-publication';
+import { visiblePublicationTicketRows } from '../ticket-bulk-publication';
 import styles from './site-management.module.css';
 import { ProfilePublicationManager } from './hotel-publication';
 import {
   canPublishWebsiteView,
   commerceWebsites,
   publicationViews,
-  publishableTickets,
   websiteDestinations,
   type CommerceWebsiteCode,
   type PublicationView,
@@ -240,6 +239,26 @@ export function WebsiteDestination({
         setPastConfirmation({ enabled, selectionOnly });
         return;
       }
+      if (kind === 'ticket' && !response.ok && response.status !== 409) {
+        const reason = result.error?.message ?? result.message;
+        throw Error(
+          response.status === 403
+            ? 'مجوز انتشار برای این سایت یا شعبه را ندارید.'
+            : response.status === 401
+              ? 'نشست شما پایان یافته است. دوباره وارد شوید.'
+              : response.status >= 500
+                ? 'سرویس انتشار پاسخ معتبر نداد. دوباره تلاش کنید.'
+                : typeof reason === 'string' && reason
+                  ? reason
+                  : 'اطلاعات پرواز یا تنظیمات مقصد فروش معتبر نیست.',
+        );
+      }
+      if (kind === 'ticket' && response.status === 409) {
+        setRefresh((value) => value + 1);
+        throw Error(
+          'وضعیت انتشار این پرواز هم‌زمان تغییر کرد. اطلاعات دوباره دریافت شد؛ انتخاب سایت را بررسی کنید.',
+        );
+      }
       if (!response.ok)
         throw Error(
           result.error?.message ?? result.message ?? 'ثبت انتشار ناموفق بود.',
@@ -250,6 +269,15 @@ export function WebsiteDestination({
       if (selectionOnly) setSelected(result.data.enabled);
     } catch (cause) {
       if (selectionOnly) setSelected(stored.enabled);
+      if (
+        kind === 'ticket' &&
+        (cause instanceof TypeError || cause instanceof SyntaxError)
+      ) {
+        setError(
+          'ارتباط با سرویس انتشار برقرار نشد. اتصال را بررسی و دوباره تلاش کنید.',
+        );
+        return;
+      }
       setError(
         cause instanceof Error ? cause.message : 'ثبت انتشار ناموفق بود.',
       );
@@ -278,23 +306,26 @@ export function WebsiteDestination({
     stored?.enabled &&
     !stored.salesStopped &&
     missingReturns;
-  const status = !stored
-    ? 'در حال دریافت وضعیت'
-    : delivery === 'unconfigured'
-      ? 'در انتظار اتصال'
-      : delivery === 'error'
-        ? 'خطا در ارسال کاتالوگ'
-        : delivery === 'pending'
-          ? 'در انتظار رسید کاتالوگ'
-          : delivery !== 'accepted'
-            ? 'وضعیت اتصال نامشخص'
-            : stored.enabled
-              ? incomplete
-                ? 'ناقص'
-                : stored.presentation?.previewOnly
-                  ? 'پیش‌نمایش تحویل شد'
-                  : 'انتشار فعال'
-              : 'منتشر نشده';
+  const status =
+    kind === 'ticket' && !canPublish && !stored?.enabled
+      ? 'قیمت ندارد'
+      : !stored
+        ? 'در حال دریافت وضعیت'
+        : delivery === 'unconfigured'
+          ? 'در انتظار اتصال'
+          : delivery === 'error'
+            ? 'خطا در ارسال کاتالوگ'
+            : delivery === 'pending'
+              ? 'در انتظار رسید کاتالوگ'
+              : delivery !== 'accepted'
+                ? 'وضعیت اتصال نامشخص'
+                : stored.enabled
+                  ? incomplete
+                    ? 'ناقص'
+                    : stored.presentation?.previewOnly
+                      ? 'پیش‌نمایش تحویل شد'
+                      : 'انتشار فعال'
+                  : 'منتشر نشده';
   return (
     <div
       aria-busy={busy}
@@ -584,6 +615,7 @@ export function SiteManagement({
   );
   const [originId, setOriginId] = useState('');
   const [destinationId, setDestinationId] = useState('');
+  const [fareFilter, setFareFilter] = useState('');
   const [tripType, setTripType] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -699,17 +731,23 @@ export function SiteManagement({
     originId,
     destinationId,
     tripType,
+    fareFilter,
     query: search,
     from,
     to,
   };
-  const matchingRows = matchingPublicationTicketRows(
+  const matchingRows = visiblePublicationTicketRows(
     tickets,
     branchId,
     ticketFilters,
     flightLabel,
   );
-  const eligible = new Set(matchingRows.map((row) => row.offer.id));
+  const fareGroups = new Map<string, typeof matchingRows>();
+  for (const match of matchingRows) {
+    const group = fareGroups.get(match.offer.id) ?? [];
+    group.push(match);
+    fareGroups.set(match.offer.id, group);
+  }
   const tourGroups = websiteTourGroups(tours, floatingTours, branchId);
   const visibleTours = filterWebsiteTourGroups(tourGroups, {
     tourId,
@@ -718,17 +756,16 @@ export function SiteManagement({
     to,
     query: search,
   });
-  const resources = publishableTickets(tickets, branchId)
-    .filter((row) => eligible.has(row.id))
+  const resources = tickets
+    .filter((row) => fareGroups.has(row.id))
     .map((row) => ({
       id: row.id,
       title: flightLabel(row),
       offer: row,
-      returnOfferIds: matchingRows.flatMap((match) =>
-        match.offer.id === row.id && match.returnOfferId
-          ? [match.returnOfferId]
-          : [],
-      ),
+      fares: fareGroups.get(row.id)!,
+      returnOfferIds: fareGroups
+        .get(row.id)!
+        .flatMap((match) => (match.returnOfferId ? [match.returnOfferId] : [])),
       detail: `${new Date(row.departureAt).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })} — ${new Date(row.arrivalAt).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })} · مانده: ${row.remainingCapacity} · ظرفیت: ${row.totalCapacity} · ${(row.baseStandaloneSalePrice ?? row.standaloneSalePrice) ? `یک‌طرفه: ${(row.baseStandaloneSalePrice ?? row.standaloneSalePrice)!.amount} ${(row.baseStandaloneSalePrice ?? row.standaloneSalePrice)!.currencyCode}` : ''} ${(
         row.baseRoundTripSalePrices ??
         row.roundTripSalePrices ??
@@ -742,7 +779,9 @@ export function SiteManagement({
         })
         .join(' / ')}`,
       kind: 'ticket' as const,
-      canPublish: true,
+      canPublish: fareGroups
+        .get(row.id)!
+        .some((fare) => Number(fare.base?.amount) > 0),
     }));
   return (
     <fieldset disabled={bulkBusy} className="grid min-w-0 gap-4" dir="rtl">
@@ -860,6 +899,17 @@ export function SiteManagement({
                 </NativeSearchSelect>
               </label>
               <label>
+                وضعیت قیمت
+                <NativeSearchSelect
+                  value={fareFilter}
+                  onChange={(e) => setFareFilter(e.target.value)}
+                >
+                  <option value="">همه</option>
+                  <option value="PRICED">قیمت‌دار</option>
+                  <option value="UNPRICED">بدون قیمت</option>
+                </NativeSearchSelect>
+              </label>
+              <label>
                 از تاریخ
                 <SalesDatePicker value={from} onChange={setFrom} />
               </label>
@@ -873,6 +923,7 @@ export function SiteManagement({
                   setOriginId('');
                   setDestinationId('');
                   setTripType('');
+                  setFareFilter('');
                   setFrom('');
                   setTo('');
                   setSearch('');
@@ -888,50 +939,55 @@ export function SiteManagement({
               destinations={ticketDestinations}
               branchId={branchId}
               filters={ticketFilters}
-              tickets={resources.map((row) => ({
-                id: row.id,
-                returns: row.returnOfferIds.flatMap((id) => {
-                  const leg = tickets.find((ticket) => ticket.id === id);
-                  return leg
-                    ? [
-                        {
-                          id,
-                          title:
-                            flightLabel(leg) +
-                            ' · ' +
-                            new Date(leg.departureAt).toLocaleString('fa-IR', {
-                              timeZone: 'Asia/Tehran',
-                            }),
-                        },
-                      ]
-                    : [];
-                }),
-                refreshSites: ticketDestinations
-                  .filter((site) => {
-                    const target = ticketSiteTarget(row.offer, targets, site);
-                    const routes = [
-                      ...(row.offer.baseStandaloneSalePrice ? [null] : []),
-                      ...(row.offer.baseRoundTripSalePrices ?? []).map(
-                        (p) => p.returnOfferId,
-                      ),
-                    ];
-                    return routes.some(
-                      (id) =>
-                        !row.offer.saleCommissions?.some(
-                          (c) =>
-                            c.salePriceTargetId === target?.id &&
-                            c.returnOfferId === id,
-                        ),
-                    );
-                  })
-                  .map((site) => site.code),
-                title:
-                  row.title +
-                  ' · ' +
-                  new Date(row.offer.departureAt).toLocaleString('fa-IR', {
-                    timeZone: 'Asia/Tehran',
+              tickets={resources
+                .filter((row) => row.canPublish)
+                .map((row) => ({
+                  id: row.id,
+                  returns: row.returnOfferIds.flatMap((id) => {
+                    const leg = tickets.find((ticket) => ticket.id === id);
+                    return leg
+                      ? [
+                          {
+                            id,
+                            title:
+                              flightLabel(leg) +
+                              ' · ' +
+                              new Date(leg.departureAt).toLocaleString(
+                                'fa-IR',
+                                {
+                                  timeZone: 'Asia/Tehran',
+                                },
+                              ),
+                          },
+                        ]
+                      : [];
                   }),
-              }))}
+                  refreshSites: ticketDestinations
+                    .filter((site) => {
+                      const target = ticketSiteTarget(row.offer, targets, site);
+                      const routes = [
+                        ...(row.offer.baseStandaloneSalePrice ? [null] : []),
+                        ...(row.offer.baseRoundTripSalePrices ?? []).map(
+                          (p) => p.returnOfferId,
+                        ),
+                      ];
+                      return routes.some(
+                        (id) =>
+                          !row.offer.saleCommissions?.some(
+                            (c) =>
+                              c.salePriceTargetId === target?.id &&
+                              c.returnOfferId === id,
+                          ),
+                      );
+                    })
+                    .map((site) => site.code),
+                  title:
+                    row.title +
+                    ' · ' +
+                    new Date(row.offer.departureAt).toLocaleString('fa-IR', {
+                      timeZone: 'Asia/Tehran',
+                    }),
+                }))}
               loading={loading || Boolean(error)}
               onBusy={setBulkBusy}
               onComplete={() => setRevision((value) => value + 1)}
@@ -1100,6 +1156,7 @@ export function SiteManagement({
                             <SiteTicketFacts
                               offer={row.offer}
                               returnOfferIds={row.returnOfferIds}
+                              fares={row.fares}
                               tickets={tickets}
                               cities={cities}
                               cityCountries={cityCountries}
@@ -1119,6 +1176,7 @@ export function SiteManagement({
                                 kind={row.kind}
                                 resourceId={row.id}
                                 branchId={branchId}
+                                canPublish={row.canPublish}
                                 missingReturns={row.returnOfferIds.some(
                                   (id) =>
                                     !row.offer.saleCommissions?.some(
