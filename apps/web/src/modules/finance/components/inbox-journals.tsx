@@ -30,6 +30,12 @@ const phaseByKind: Record<string, number> = {
   RESERVATION_PAYMENT: 3,
   SUPPLIER_PAYMENT: 3,
 };
+const phaseHints = [
+  'تعهد فروش به مبلغ خالص قرارداد، به تفکیک ارز',
+  'وجه دریافتی یا تخصیص آن به قرارداد',
+  'ثبت هزینه خرید و بدهی به کارگزار، حتی پیش از پرداخت',
+  'تسویه بدهی پس از انتقال وجه به کارگزار',
+];
 const statusLabels: Record<string, string> = {
   DRAFT: 'پیش‌نویس',
   SUBMITTED: 'در انتظار تأیید',
@@ -80,6 +86,7 @@ export function InboxJournals({ item }: { item: Item }) {
         ':',
       )}
       context={fiscal.key}
+      periodTitle={fiscal.period.title}
       bookId={fiscal.data.bookId}
       scope={scope}
       item={item}
@@ -89,11 +96,13 @@ export function InboxJournals({ item }: { item: Item }) {
 function JournalPanel({
   bookId,
   context,
+  periodTitle,
   item,
   scope,
 }: {
   bookId: string;
   context: string;
+  periodTitle: string;
   item: Item;
   scope: Scope;
 }) {
@@ -192,6 +201,10 @@ function JournalPanel({
       );
       await refresh();
     });
+  const dailyLink =
+    '/finance/accounting/receipts-payments/reports?' +
+    new URLSearchParams({ bookId, daily: 'inbox' }) +
+    '#daily-posting';
   const sales = scope.inboxSource === 'SALES';
   const types =
     snapshot.data?.configurations.filter(
@@ -204,22 +217,26 @@ function JournalPanel({
       className="min-w-0 space-y-3 rounded-xl border bg-background p-3 text-sm"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">
-          {sales ? 'اسناد حسابداری قرارداد' : 'اسناد خرید و پرداخت کارگزار'}
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-bold">
+            {sales ? 'اسناد حسابداری قرارداد' : 'اسناد خرید و پرداخت کارگزار'}
+          </h3>
+          <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
+            {periodTitle}
+          </span>
+        </div>
         <Button
           type="button"
           variant="outline"
           disabled={busy || query.isFetching}
           onClick={() => void refresh()}
         >
-          به‌روزرسانی اسناد
+          {query.isFetching ? 'در حال دریافت وضعیت…' : 'تازه‌سازی وضعیت اسناد'}
         </Button>
       </header>
       <p className="text-xs leading-6 text-muted-foreground">
-        تأیید خرید برای ثبت بدهی کارگزار کافی است. پرداخت فقط پس از انتقال واقعی
-        وجه ثبت می‌شود. در این بخش فقط رویدادهای دورهٔ انتخابی نمایش داده
-        می‌شوند.
+        تازه‌سازی فقط وضعیت اسناد دوره انتخابی را می‌خواند و سندی ایجاد یا
+        ویرایش نمی‌کند.
       </p>
       {query.isError ? (
         <p role="alert">{query.error.message}</p>
@@ -259,6 +276,9 @@ function JournalPanel({
                               'پرداخت کارگزار',
                             ][i]
                           }
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {phaseHints[i]}
+                          </p>
                         </td>
                         <td className="p-3" colSpan={3}>
                           {i === 2 &&
@@ -278,6 +298,8 @@ function JournalPanel({
                             'رویداد خرید موجود نیست. تأیید خرید را بررسی کنید.'
                           ) : i === 3 ? (
                             'رویداد پرداختی در این دوره وجود ندارد.'
+                          ) : i === 0 ? (
+                            'رویداد فروش در این دوره دیده نمی‌شود. تأیید قرارداد و تأیید مالی دریافت یا مسیر ثبت روزانه را بررسی کنید.'
                           ) : (
                             'رویدادی در این دوره یافت نشد.'
                           )}
@@ -286,9 +308,10 @@ function JournalPanel({
                     ];
                   return events.map((e) => {
                     const journal = e.journal;
-                    const errorText = e.lastError?.includes(
+                    const missingRule = e.lastError?.includes(
                       'قاعده مصوب برای این رویداد تنظیم نشده',
-                    )
+                    );
+                    const errorText = missingRule
                       ? 'قاعده خودکار تعریف نشده است. می‌توانید سند را دستی تنظیم کنید.'
                       : e.lastError;
                     const shared = sales && e.source === 'TICKET';
@@ -301,7 +324,10 @@ function JournalPanel({
                         }
                       >
                         <td className="p-3 leading-6">
-                          {labels[e.kind] ?? phase}
+                          <strong>{labels[e.kind] ?? phase}</strong>
+                          <p className="text-xs text-muted-foreground">
+                            {phaseHints[i]}
+                          </p>
                           {shared && (
                             <div className="text-amber-700">
                               مبلغ کل خرید ظرفیت بلیت، مستقل از سهم قرارداد
@@ -338,11 +364,20 @@ function JournalPanel({
                                   ? 'در مسیر ثبت روزانه'
                                   : 'بدون سند'}
                           </span>
-                          {!journal && errorText && (
-                            <div className="mt-1 max-w-xs text-destructive">
-                              {errorText}
-                            </div>
-                          )}
+                          {!journal &&
+                            !e.voided &&
+                            !e.dailyPosting &&
+                            errorText && (
+                              <div
+                                className={
+                                  missingRule
+                                    ? 'mt-1 max-w-xs text-muted-foreground'
+                                    : 'mt-1 max-w-xs text-destructive'
+                                }
+                              >
+                                {errorText}
+                              </div>
+                            )}
                         </td>
                         <td className="p-3">
                           {journal ? (
@@ -370,7 +405,7 @@ function JournalPanel({
                             <Link
                               prefetch={false}
                               className="text-primary underline"
-                              href="/finance/accounting/receipts-payments/reports"
+                              href={dailyLink}
                             >
                               پیگیری ثبت روزانه
                             </Link>
@@ -468,13 +503,24 @@ function JournalPanel({
           {notice}
         </p>
       )}
-      <Link
-        prefetch={false}
-        className="inline-block text-xs text-primary underline"
-        href={ledger + 'documents/lists/journals?bookId=' + bookId}
-      >
-        فهرست اسناد برای بررسی و ثبت نهایی
-      </Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link
+          prefetch={false}
+          className="inline-block text-xs text-primary underline"
+          href={ledger + 'documents/lists/journals?bookId=' + bookId}
+        >
+          فهرست اسناد برای بررسی و ثبت نهایی
+        </Link>
+        {sales && (
+          <Link
+            prefetch={false}
+            className="text-xs text-primary underline"
+            href={dailyLink}
+          >
+            ثبت روزانه و قواعد خودکار دفتر
+          </Link>
+        )}
+      </div>
     </section>
   );
 }

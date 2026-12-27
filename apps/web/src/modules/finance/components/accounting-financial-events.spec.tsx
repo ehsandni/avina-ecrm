@@ -7,7 +7,12 @@ import type {
   AccountingSnapshotV1,
 } from '@nora/contracts';
 import { describe, expect, it, vi } from 'vitest';
-import { AccountingFinancialEvents } from './accounting-financial-events';
+import {
+  AccountingFinancialEvents,
+  FinancialEventEditor,
+  eventSide,
+  changeEventAccount,
+} from './accounting-financial-events';
 
 vi.mock('@/i18n/link', () => ({
   default: ({ children, ...props }: ComponentProps<'a'>) => (
@@ -126,5 +131,152 @@ describe('financial source accounting screen', () => {
     const html = render([]);
     expect(html).toContain('رویداد مالی جدیدی ثبت نشده است.');
     expect(html).not.toContain('manual-receipt');
+  });
+});
+
+describe('guided financial event editor', () => {
+  const local = { ...event, currency: 'IRR' };
+  const account = {
+    id: 'ar',
+    bookId: 'book',
+    active: true,
+    level: 'SUBSIDIARY',
+    permanent: true,
+    nature: 'DEBIT',
+    attributes: {
+      detailLevels: ['4', '5', '9'],
+      detailLevelLimit: '9',
+      detail4TypeIds: ['customer'],
+      detail4Required: true,
+      detail5TypeId: 'bank',
+      detail9TypeIds: ['project'],
+    },
+  };
+  const detail = {
+    id: 'customer1',
+    bookId: 'book',
+    typeId: 'customer',
+    active: true,
+  };
+  const chart = {
+    ...book,
+    accounts: [
+      account,
+      {
+        ...account,
+        id: 'liability',
+        nature: 'CREDIT',
+        attributes: { detailLevels: [] },
+      },
+      {
+        ...account,
+        id: 'wrong',
+        nature: 'CREDIT',
+        attributes: { revaluable: true },
+      },
+      {
+        ...account,
+        id: 'fx',
+        permanent: false,
+        attributes: { multiCurrency: true },
+      },
+      { ...account, id: 'other', bookId: 'other' },
+      { ...account, id: 'closed', active: false },
+    ],
+    details: [
+      detail,
+      { ...detail, id: 'disabled', active: false },
+      { ...detail, id: 'other', bookId: 'other' },
+      { ...detail, id: 'bank1', typeId: 'bank' },
+      { ...detail, id: 'pr1', typeId: 'project' },
+    ],
+    fxRates: [],
+  } as unknown as AccountingSnapshotV1;
+  function editor(kind: string, currency = 'IRR') {
+    return renderToStaticMarkup(
+      <FinancialEventEditor
+        manual
+        book={chart}
+        selected={{ ...local, kind, currency }}
+        busy={false}
+        close={vi.fn()}
+        refresh={vi.fn()}
+        run={vi.fn()}
+        onNotice={vi.fn()}
+      />,
+    );
+  }
+  it('starts with type and two labelled accounts, without premature details or rule creation', () => {
+    const html = editor('CUSTOMER_RECEIPT');
+    expect(html).toContain('معین بدهکار');
+    expect(html).toContain('معین بستانکار');
+    expect(html).toContain('بانک یا صندوق دریافت‌کننده');
+    expect(html.match(/placeholder="جست‌وجوی کد یا عنوان معین"/g)).toHaveLength(
+      2,
+    );
+    expect(html).not.toContain('تفصیلی 4');
+    expect(html).not.toContain('ذخیره قاعده');
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>ایجاد پیش‌نویس رویداد/);
+  });
+  it.each([
+    ['TICKET_PAYABLE', 'بدهی به کارگزار'],
+    ['TICKET_PAYMENT', 'بانک یا صندوق پرداخت‌کننده'],
+    ['SALES_CONTRACT_CONFIRMED', 'تعهد ارائه خدمت'],
+  ])('guides %s', (kind, hint) => {
+    expect(editor(kind)).toContain(hint);
+  });
+  it('reports missing approved rates and respects carried allocations', () => {
+    expect(editor('CUSTOMER_RECEIPT', 'USD')).toContain('نرخ مصوب وجود ندارد');
+    expect(editor('RECEIPT_ALLOCATION')).not.toContain('معین بدهکار');
+  });
+  it('respects legacy and multi-type levels, active book and mandatory details', () => {
+    const side = (id: string) =>
+      eventSide(
+        chart,
+        local,
+        { debitAccountId: 'ar', debitDetail4Id: id },
+        'debit',
+      );
+    expect(
+      side('').fields.map((f) => [f.level, f.details.map((d) => d.id)]),
+    ).toEqual([
+      [4, ['customer1']],
+      [5, ['bank1']],
+      [9, ['pr1']],
+    ]);
+    expect(side('').ready).toBe(false);
+    expect(side('bank1').ready).toBe(false);
+    expect(side('customer1').ready).toBe(true);
+    expect(
+      eventSide(chart, local, { creditAccountId: 'liability' }, 'credit')
+        .fields,
+    ).toEqual([]);
+  });
+  it('uses the sale account constraints and the foreign currency flag', () => {
+    const sale = { ...local, kind: 'SALES_CONTRACT_CONFIRMED' };
+    expect(
+      eventSide(chart, sale, {}, 'credit').accounts.map((a) => a.id),
+    ).toEqual(['liability']);
+    expect(
+      eventSide(chart, sale, {}, 'debit').accounts.map((a) => a.id),
+    ).toEqual(['ar']);
+    expect(
+      eventSide(chart, event, {}, 'debit').accounts.map((a) => a.id),
+    ).toEqual(['fx']);
+  });
+  it('removes all stale detail IDs on only the changed side', () => {
+    const m = {
+      debitAccountId: 'ar',
+      debitDetail4Id: 'customer1',
+      debitDetail12Id: 'x',
+      creditDetail4Id: 'bank1',
+      typeId: 'type',
+    };
+    expect(changeEventAccount(m, 'debit', 'ar')).toBe(m);
+    expect(changeEventAccount(m, 'debit', 'liability')).toEqual({
+      debitAccountId: 'liability',
+      creditDetail4Id: 'bank1',
+      typeId: 'type',
+    });
   });
 });

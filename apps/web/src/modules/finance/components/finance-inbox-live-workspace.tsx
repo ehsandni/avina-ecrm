@@ -1782,7 +1782,7 @@ function ScopedInbox() {
                   <InboxJournals item={selected} />
                   {selected.source === 'SALES' && (
                     <ContractFinancialSummary
-                      key={selected.sourceContextReference}
+                      key={`balance:${selected.sourceContextReference}:${selected.sourceVersion}:${selected.financeVersion}`}
                       id={selected.sourceContextReference}
                     />
                   )}
@@ -1887,7 +1887,7 @@ function ScopedInbox() {
                   {selected.source === 'SALES' &&
                     selected.kind === 'RECEIPT_VERIFICATION' && (
                       <FinanceRequestReceipts
-                        key={selected.id}
+                        key={`receipts:${selected.id}`}
                         contractId={selected.sourceContextReference}
                         paymentId={selected.sourceReference}
                       />
@@ -1895,7 +1895,7 @@ function ScopedInbox() {
                   {selected.source === 'SALES' &&
                     selected.kind === 'RECEIPT_VERIFICATION' && (
                       <ContractProfit
-                        key={selected.sourceContextReference}
+                        key={`profit:${selected.sourceContextReference}`}
                         id={selected.sourceContextReference}
                       />
                     )}
@@ -1992,7 +1992,7 @@ function ScopedInbox() {
                     selected.kind,
                   ) ? (
                     <FinancePayrollActions
-                      key={selected.id}
+                      key={`payroll:${selected.id}`}
                       item={selected}
                       accounts={accounts}
                       methods={methods}

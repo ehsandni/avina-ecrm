@@ -6,7 +6,7 @@ import { InboxJournals, journalScope } from './inbox-journals';
 
 vi.mock('../finance-fiscal-context', () => ({
   useFinanceFiscalContext: () => ({
-    period: { id: 'period' },
+    period: { id: 'period', title: '۱۴۰۵' },
     data: { bookId: 'book' },
     key: 'ctx',
   }),
@@ -106,4 +106,23 @@ it('targets the exact cost revision for both review and payment rows and recover
       },
     } as unknown as Item),
   ).toEqual({ inboxSource: 'SERVICE', inboxIds: 'a,b' });
+});
+
+it('explains refresh and distinguishes a receipt from an absent sale', () => {
+  const html = render([
+    {
+      ...ticket,
+      id: 'receipt',
+      kind: 'CUSTOMER_RECEIPT',
+      source: 'SALES',
+      lastError: 'قاعده مصوب برای این رویداد تنظیم نشده است.',
+    },
+  ]);
+  expect(html).toContain('۱۴۰۵');
+  expect(html).toContain('تازه‌سازی فقط وضعیت اسناد');
+  expect(html).toContain('تأیید قرارداد و تأیید مالی دریافت');
+  expect(html).toContain('وجه دریافتی یا تخصیص آن');
+  expect(html).toContain('می‌توانید سند را دستی');
+  expect(html.match(/تنظیم و ایجاد سند/g)).toHaveLength(1);
+  expect(html).toContain('reports?bookId=book&amp;daily=inbox#daily-posting');
 });

@@ -1,5 +1,12 @@
 'use client';
-import { accountingDetailLevels } from '@nora/contracts';
+import {
+  accountingDetailLevels,
+  accountingDetailTypeIds,
+  isAccountingDetailLevelEnabled,
+  type AccountingAccountV1,
+  type AccountingDetailLevel,
+} from '@nora/contracts';
+import { chartDetailLevelTitle } from '../accounting-chart-form';
 
 import { useState } from 'react';
 import { AccountingWorkflowsPanel } from './accounting-workflows-panel';
@@ -364,6 +371,122 @@ export function AccountingFinancialEvents({
   );
 }
 
+type Side = 'debit' | 'credit';
+type Mapping = Record<string, string>;
+const sides = ['debit', 'credit'] as const;
+
+export function changeEventAccount(
+  mapping: Mapping,
+  side: Side,
+  accountId: string,
+) {
+  if (mapping[side + 'AccountId'] === accountId) return mapping;
+  const next = { ...mapping, [side + 'AccountId']: accountId };
+  for (const level of accountingDetailLevels)
+    delete next[side + 'Detail' + level + 'Id'];
+  return next;
+}
+
+function accountHints(kind: string) {
+  switch (kind) {
+    case 'SALES_CONTRACT_CONFIRMED':
+      return {
+        debit: 'مطالبات از خریدار قرارداد',
+        credit: 'تعهد ارائه خدمت به خریدار',
+      };
+    case 'CUSTOMER_RECEIPT':
+      return {
+        debit: 'بانک یا صندوق دریافت‌کننده',
+        credit: 'حساب مشتری یا پیش‌دریافت',
+      };
+    case 'TICKET_PAYABLE':
+    case 'RESERVATION_PAYABLE':
+    case 'SUPPLIER_INVOICE_APPROVED':
+      return {
+        debit: 'خرید بلیت یا خدمات',
+        credit: 'بدهی به کارگزار یا تأمین‌کننده',
+      };
+    case 'TICKET_PAYMENT':
+    case 'RESERVATION_PAYMENT':
+    case 'SUPPLIER_PAYMENT':
+      return {
+        debit: 'بدهی به کارگزار یا تأمین‌کننده',
+        credit: 'بانک یا صندوق پرداخت‌کننده',
+      };
+    default:
+      return { debit: 'انتخاب معین بدهکار', credit: 'انتخاب معین بستانکار' };
+  }
+}
+
+function detailField(
+  book: AccountingSnapshotV1,
+  account: AccountingAccountV1,
+  level: AccountingDetailLevel,
+) {
+  const attrs = account.attributes;
+  const types = accountingDetailTypeIds(attrs, level);
+  const legacy = attrs[`detail${level}TypeId`];
+  const required = attrs[`detail${level}Required`] === true;
+  const enabled = isAccountingDetailLevelEnabled(attrs, level);
+  // Older accounts may accept an untyped detail at levels 4–6.
+  if (!required && (!enabled || (level > 6 && !types.length))) return [];
+  const details = book.details.filter(
+    (d) =>
+      enabled &&
+      d.active &&
+      d.bookId === book.book.id &&
+      (!legacy || d.typeId === legacy) &&
+      ((level <= 6 && !types.length) || types.includes(d.typeId)),
+  );
+  const titles = book.configurations
+    .filter((t) => t.kind === 'detail-types' && types.includes(t.id))
+    .map((t) => t.title);
+  return [
+    {
+      level,
+      required,
+      details,
+      title: chartDetailLevelTitle(attrs, level),
+      types: titles.join('، '),
+    },
+  ];
+}
+
+export function eventSide(
+  book: AccountingSnapshotV1,
+  selected: Event,
+  mapping: Mapping,
+  side: Side,
+) {
+  const sale = selected.kind === 'SALES_CONTRACT_CONFIRMED';
+  const foreign = selected.currency !== book.book.baseCurrency;
+  const accounts = book.accounts.filter(
+    (a) =>
+      a.bookId === book.book.id &&
+      a.active &&
+      a.level === 'SUBSIDIARY' &&
+      (!foreign || a.attributes.multiCurrency === true) &&
+      (!sale ||
+        (a.permanent &&
+          (side === 'debit'
+            ? a.nature === 'DEBIT'
+            : a.nature === 'CREDIT' && a.attributes.revaluable !== true))),
+  );
+  const account = accounts.find((a) => a.id === mapping[side + 'AccountId']);
+  const fields = account
+    ? accountingDetailLevels.flatMap((level) =>
+        detailField(book, account, level),
+      )
+    : [];
+  const ready =
+    !!account &&
+    fields.every(({ level, details, required }) => {
+      const value = mapping[side + 'Detail' + level + 'Id'];
+      return value ? details.some((d) => d.id === value) : !required;
+    });
+  return { side, accounts, account, fields, ready };
+}
+
 export function FinancialEventEditor({
   book,
   busy,
@@ -388,9 +511,37 @@ export function FinancialEventEditor({
   );
   const options = (rows: { id: string; title: string; code?: string }[]) =>
     rows.map((r) => ({ value: r.id, label: `${r.code ?? ''} ${r.title}` }));
+  const hints = accountHints(selected.kind);
+  const columns = derivedSelected
+    ? []
+    : sides.map((side) => eventSide(book, selected, mapping, side));
+  const sameAccount =
+    !!mapping.debitAccountId &&
+    mapping.debitAccountId === mapping.creditAccountId;
+  const foreign =
+    !derivedSelected && selected.currency !== book.book.baseCurrency;
+  const rates = foreign
+    ? book.fxRates.filter(
+        (r) =>
+          r.status === 'APPROVED' &&
+          r.currency === selected.currency &&
+          r.validFrom <= selected.occurredAt &&
+          r.validTo >= selected.occurredAt,
+      )
+    : [];
+  const validRate =
+    !foreign ||
+    (mapping.fxSnapshotId
+      ? rates.some((r) => r.id === mapping.fxSnapshotId)
+      : rates.length === 1);
+  const validType = book.configurations.some(
+    (t) => t.kind === 'voucher-types' && t.active && t.id === mapping.typeId,
+  );
+  const ready =
+    derivedSelected ||
+    (validType && validRate && !sameAccount && columns.every((c) => c.ready));
   const submit = async (rule: boolean) => {
-    if (busy || (manual && (rule || (!derivedSelected && !mapping.typeId))))
-      return;
+    if (busy || !ready || (manual && rule)) return;
     const result = await run(
       rule ? 'financial-rule-save' : 'financial-event-journal',
       {
@@ -425,12 +576,19 @@ export function FinancialEventEditor({
         void submit(false);
       }}
     >
-      <h4 className="font-bold">
+      <h4 className="font-bold text-base">
         سند {labels[selected.kind] ?? 'پرداخت مالی'} · {selected.amount}{' '}
         {selected.currency}
       </h4>
       <p className="text-sm">
-        تاریخ پیش‌فرض ثبت، تاریخ عملیات و دوره پیش‌فرض، دوره باز همان تاریخ است.{' '}
+        تاریخ عملیات{' '}
+        <bdi>
+          {new Date(selected.occurredAt).toLocaleDateString('fa-IR', {
+            timeZone: 'Asia/Tehran',
+          })}
+        </bdi>
+        {' · '}مبلغ از عملیات خوانده می‌شود. ثبت نهایی پس از بررسی پیش‌نویس
+        انجام می‌شود.{' '}
         {selected.kind.endsWith('_PAYABLE')
           ? 'برای خرید تسویه‌نشده طرف بستانکار را حساب بدهی کارگزار انتخاب کنید. این سند پرداخت بانکی ایجاد نمی‌کند.'
           : selected.kind === 'CUSTOMER_RECEIPT'
@@ -438,18 +596,23 @@ export function FinancialEventEditor({
             : ''}
       </p>
       {!derivedSelected && (
-        <SearchCombobox
-          label="نوع سند رویداد"
-          value={mapping.typeId ?? ''}
-          onValueChange={(value) =>
-            setMapping((m) => ({ ...m, typeId: value }))
-          }
-          options={options(
-            book.configurations.filter(
-              (c) => c.kind === 'voucher-types' && c.active,
-            ),
-          )}
-        />
+        <div className="space-y-1">
+          <p className="text-sm font-semibold">نوع سند رویداد</p>
+          <SearchCombobox
+            required
+            placeholder="نوع سند را انتخاب کنید"
+            label="نوع سند رویداد"
+            value={mapping.typeId ?? ''}
+            onValueChange={(value) =>
+              setMapping((m) => ({ ...m, typeId: value }))
+            }
+            options={options(
+              book.configurations.filter(
+                (c) => c.kind === 'voucher-types' && c.active,
+              ),
+            )}
+          />
+        </div>
       )}
       {derivedSelected && (
         <p>
@@ -464,29 +627,39 @@ export function FinancialEventEditor({
           زمان اصلی عملیات حفظ می‌شود. تاریخ ثبت باید در دوره باز باشد و تغییر
           آن با علت و تأیید مستقل سند انجام می‌شود.
         </p>
-        <DatePicker
-          aria-label="تاریخ ثبت حسابداری رویداد"
-          value={mapping.documentDate ?? ''}
-          onChange={(value) =>
-            setMapping((m) => ({ ...m, documentDate: value }))
-          }
-        />
-        <SearchCombobox
-          label="دوره ثبت رویداد"
-          value={mapping.periodId ?? ''}
-          onValueChange={(value) =>
-            setMapping((m) => ({ ...m, periodId: value }))
-          }
-          options={book.periods
-            .filter((p) => p.status === 'OPEN')
-            .map((p) => ({
-              value: p.id,
-              label: `${p.startDate} — ${p.endDate}`,
-            }))}
-        />
+        <div className="my-3 grid gap-3 md:grid-cols-2">
+          <div className="space-y-1">
+            <p>تاریخ ثبت حسابداری رویداد</p>
+            <DatePicker
+              aria-label="تاریخ ثبت حسابداری رویداد"
+              value={mapping.documentDate ?? ''}
+              onChange={(value) =>
+                setMapping((m) => ({ ...m, documentDate: value }))
+              }
+            />
+          </div>
+          <div className="space-y-1">
+            <p>دوره ثبت رویداد</p>
+            <SearchCombobox
+              placeholder="دوره باز مرتبط با عملیات"
+              label="دوره ثبت رویداد"
+              value={mapping.periodId ?? ''}
+              onValueChange={(value) =>
+                setMapping((m) => ({ ...m, periodId: value }))
+              }
+              options={book.periods
+                .filter((p) => p.status === 'OPEN')
+                .map((p) => ({
+                  value: p.id,
+                  label: `${p.startDate} — ${p.endDate}`,
+                }))}
+            />
+          </div>
+        </div>
         <label>
           علت ثبت در تاریخ متفاوت
           <Textarea
+            placeholder="علت تغییر تاریخ را حداقل در ۱۰ حرف بنویسید"
             maxLength={500}
             value={mapping.latePostingReason ?? ''}
             onChange={(e) =>
@@ -498,33 +671,38 @@ export function FinancialEventEditor({
           />
         </label>
       </details>
-      {!derivedSelected && selected.currency !== book.book.baseCurrency ? (
-        <SearchCombobox
-          label="نرخ مصوب مبنای رویداد (در صورت چند نرخ)"
-          value={mapping.fxSnapshotId ?? ''}
-          onValueChange={(value) =>
-            setMapping((m) => ({ ...m, fxSnapshotId: value }))
-          }
-          options={book.fxRates
-            .filter(
-              (r) =>
-                r.status === 'APPROVED' &&
-                r.currency === selected.currency &&
-                r.validFrom <= selected.occurredAt &&
-                r.validTo >= selected.occurredAt,
-            )
-            .map((r) => ({
-              value: r.id,
-              label: `${r.currency} · ${r.rate} · ${r.source}`,
-            }))}
-        />
-      ) : null}
+      {foreign && (
+        <div className="space-y-1">
+          <p className="text-sm font-semibold">نرخ مصوب در تاریخ عملیات</p>
+          {rates.length ? (
+            <SearchCombobox
+              label="نرخ مصوب در تاریخ عملیات"
+              placeholder="نرخ مصوب را انتخاب کنید"
+              value={
+                mapping.fxSnapshotId || (rates.length === 1 ? rates[0]!.id : '')
+              }
+              onValueChange={(value) =>
+                setMapping((m) => ({ ...m, fxSnapshotId: value }))
+              }
+              options={rates.map((r) => ({
+                value: r.id,
+                label: `${r.currency} · ${r.rate} · ${r.source}`,
+              }))}
+            />
+          ) : (
+            <p role="alert" className="text-destructive">
+              برای این ارز در تاریخ عملیات نرخ مصوب وجود ندارد.
+            </p>
+          )}
+        </div>
+      )}
       {!derivedSelected && (
         <>
           {!manual && (
             <label className="block">
               عنوان قاعده (برای ذخیره خودکار)
               <Input
+                placeholder="نام قاعده برای عملیات مشابه"
                 maxLength={160}
                 value={mapping.title ?? ''}
                 onChange={(e) =>
@@ -533,51 +711,104 @@ export function FinancialEventEditor({
               />
             </label>
           )}
-          <div className="grid gap-4 md:grid-cols-2">
-            {(['debit', 'credit'] as const).map((side) => (
-              <div className="space-y-3" key={side}>
-                <SearchCombobox
-                  label={
-                    side === 'debit'
-                      ? 'حساب بدهکار رویداد'
-                      : 'حساب بستانکار رویداد'
-                  }
-                  value={mapping[`${side}AccountId`] ?? ''}
-                  onValueChange={(value) =>
-                    setMapping((m) => ({
-                      ...m,
-                      [`${side}AccountId`]: value,
-                    }))
-                  }
-                  options={options(
-                    book.accounts.filter(
-                      (a) => a.active && a.level === 'SUBSIDIARY',
-                    ),
-                  )}
-                />
-                {accountingDetailLevels.map((level) => (
-                  <SearchCombobox
-                    key={level}
-                    label={`تفصیلی ${level} ${side === 'debit' ? 'بدهکار' : 'بستانکار'}`}
-                    value={mapping[`${side}Detail${level}Id`] ?? ''}
-                    onValueChange={(value) =>
-                      setMapping((m) => ({
-                        ...m,
-                        [`${side}Detail${level}Id`]: value,
-                      }))
+          <div className="grid gap-3 md:grid-cols-2">
+            {columns.map(({ side, accounts, account, fields }) => {
+              const debit = side === 'debit';
+              const name = debit ? 'بدهکار' : 'بستانکار';
+              return (
+                <fieldset
+                  key={side}
+                  className="min-w-0 space-y-3 rounded-xl border bg-background p-3"
+                >
+                  <legend
+                    className={
+                      debit
+                        ? 'rounded-lg bg-emerald-100 px-3 py-1 font-bold text-emerald-900'
+                        : 'rounded-lg bg-rose-100 px-3 py-1 font-bold text-rose-900'
                     }
-                    options={options(book.details.filter((d) => d.active))}
-                  />
-                ))}
-              </div>
-            ))}
+                  >
+                    {name}
+                  </legend>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold">
+                      {debit ? 'معین بدهکار' : 'معین بستانکار'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {hints[side]}
+                    </p>
+                    <SearchCombobox
+                      label={
+                        debit ? 'حساب بدهکار رویداد' : 'حساب بستانکار رویداد'
+                      }
+                      placeholder="جست‌وجوی کد یا عنوان معین"
+                      required
+                      value={mapping[side + 'AccountId'] ?? ''}
+                      onValueChange={(value) =>
+                        setMapping((m) => changeEventAccount(m, side, value))
+                      }
+                      options={options(accounts)}
+                    />
+                    {!accounts.length && (
+                      <p className="text-xs text-destructive">
+                        معین فعال و سازگار با این عملیات در دفتر پیدا نشد.
+                      </p>
+                    )}
+                  </div>
+                  {account && !fields.length && (
+                    <p className="text-xs text-muted-foreground">
+                      این معین تفصیلی ندارد.
+                    </p>
+                  )}
+                  {fields.map(({ level, required, title, details, types }) => {
+                    const key = side + 'Detail' + level + 'Id';
+                    return (
+                      <div key={account!.id + key} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span>
+                            تفصیلی {title}
+                            {types && ' · ' + types}
+                          </span>
+                          {required ? (
+                            <span className="text-destructive">الزامی</span>
+                          ) : (
+                            <span className="text-muted-foreground">
+                              اختیاری
+                            </span>
+                          )}
+                        </div>
+                        <SearchCombobox
+                          label={`تفصیلی ${level} ${name}`}
+                          required={required}
+                          placeholder={
+                            details.length
+                              ? 'جست‌وجوی کد یا نام تفصیلی'
+                              : 'تفصیلی سازگار یافت نشد'
+                          }
+                          disabled={!details.length}
+                          value={mapping[key] ?? ''}
+                          onValueChange={(value) =>
+                            setMapping((m) => ({ ...m, [key]: value }))
+                          }
+                          options={options(details)}
+                        />
+                      </div>
+                    );
+                  })}
+                </fieldset>
+              );
+            })}
           </div>
+          {sameAccount && (
+            <p role="alert" className="text-destructive">
+              حساب بدهکار و بستانکار باید متفاوت باشند.
+            </p>
+          )}
         </>
       )}
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
-          disabled={busy || (manual && !derivedSelected && !mapping.typeId)}
+          disabled={busy || !ready}
           permission="finance.journal.create"
         >
           {selected.journal
@@ -587,7 +818,7 @@ export function FinancialEventEditor({
         {!manual && !derivedSelected && (
           <Button
             type="button"
-            disabled={busy}
+            disabled={busy || !ready}
             permission="finance.account.manage"
             onClick={() => void submit(true)}
           >
