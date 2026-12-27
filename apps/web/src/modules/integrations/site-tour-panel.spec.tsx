@@ -78,3 +78,61 @@ it.each([undefined, 'nss'] as const)(
     if (site) expect(html).not.toContain('جهان باستان');
   },
 );
+
+it('limits both ticket cards and bulk selection to three stores without changing tour scope', () => {
+  h.states = [
+    'tickets',
+    [{ id: 'b', name: 'Branch' }],
+    'b',
+    [],
+    '',
+    [],
+    [],
+    [
+      {
+        id: 'outbound',
+        branchId: 'b',
+        status: 'ACTIVE',
+        originId: 'A',
+        destinationId: 'B',
+        carrierName: 'Test Air',
+        serviceNumber: '9760',
+        cabinClassCode: 'ECONOMY',
+        departureAt: '2027-01-04T00:05:00Z',
+        arrivalAt: '2027-01-04T03:00:00Z',
+        remainingCapacity: 40,
+        totalCapacity: 40,
+        baseStandaloneSalePrice: {
+          amount: '100',
+          currencyCode: 'IRR',
+          revision: 1,
+        },
+      },
+    ],
+    '',
+    false,
+    0,
+    '',
+    { A: 'Origin', B: 'Destination' },
+    {},
+    '',
+    '',
+    '',
+    '',
+    '',
+  ];
+  h.index = 0;
+  const html = renderToStaticMarkup(
+    <SiteManagement
+      actor={
+        {
+          branchIds: ['b'],
+          permissions: ['ticket_catalog.manage'],
+        } as AuthenticatedActor
+      }
+    />,
+  );
+  expect(html).not.toContain('جهان آکادمی');
+  expect(html.match(/name="publication-site"/g)).toHaveLength(3);
+  expect(html.match(/data-selected="false"/g)).toHaveLength(3);
+});

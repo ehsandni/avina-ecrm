@@ -102,6 +102,10 @@ User requests safe performance improvements and develop merge. Reserve two addit
 
 Reserve presentation-only finance inbox, broker header, gateway settlement controls and focused tests. No schema or dependency changes.
 
+## HOTEL-DBL-CURRENT-1227 / PC-A
+
+Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
+
 ## SAVED-HOTEL-RATES-COMPACT-1220 / PC-A
 
 Reserve the saved hotel package directory presentation, compact responsive cards and scoped tests. User requests develop merge. No pricing, API, schema or dependency changes.
@@ -243,6 +247,6 @@ PC-C / Independent preview currency series 1226 / reserve performance preview an
 
 PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preserve dynamic elapsed day.
 
-## HOTEL-DBL-CURRENT-1227 / PC-A
+## TICKET-SITES-1227 / PC-A
 
-Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
+Reserve integration ticket destinations, bulk review, scoped publication results and focused tests. No schema or permission changes.

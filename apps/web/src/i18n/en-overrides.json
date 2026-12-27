@@ -8272,5 +8272,12 @@
   "نام هتل‌ها را به ترتیب اقامت در ستون hotel_name با / یا Alt+Enter جدا کنید.": "Separate hotel names in stay order using / or Alt+Enter in hotel_name.",
   "نمونه مبلغ چندارزی: 300 EUR + 5000000 IRR. گروه بدون قیمت را خالی بگذارید.": "Multi-currency example: 300 EUR + 5000000 IRR. Leave unavailable rates blank.",
   "واحد نرخ در قالب چارتری پشتیبانی نمی‌شود.": "Unsupported currency for charter Excel.",
-  "Excel چارتری": "Charter Excel"
+  "Excel چارتری": "Charter Excel",
+  "بلیت‌ها را دستی انتخاب کنید یا مبدأ، مقصد، نوع بلیط و بازهٔ تاریخ را مشخص کنید. پروازهای برگشت مرتبط هم در پیش‌نمایش می‌آیند.": "Select tickets manually or specify the origin, destination, trip type and date range. The review includes linked return flights.",
+  "انتخاب دستی بلیت‌ها": "Select tickets manually",
+  "بازگشت به انتخاب با فیلتر": "Use matching tickets instead",
+  "انتخاب هر سه سایت": "Select all three sites",
+  "لغو انتخاب سایت‌ها": "Clear site selection",
+  "پرواز رفت در این سایت فعال نشد.": "The outbound flight was not activated on this site.",
+  "برگشت مرتبط ·": "Linked return ·"
 }
