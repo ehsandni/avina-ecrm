@@ -1,3 +1,7 @@
+## FINANCE-INBOX-JOURNALS-1227 / PC-D
+
+Distinct keys keep the contract balance and profit panels separate on refresh. Finance now shows the period and the purpose of each transaction, with a link to daily posting for the current book. The shared editor labels both sides, limits details to the selected account and clears old selections on account change. No production writes or rule changes. Verified 34 Web and 38 API tests (isolated PostgreSQL), Web lint, typecheck, build, formatting and workflow/atlas checks. The production dialog was inspected before the fix. The updated preview was checked through rendered HTML because the browser disconnected.
+
 ## PC-A / Preserve ticket publication scroll
 
 Keep the grid mounted during publication refresh and center linked offers only on navigation. Web only.

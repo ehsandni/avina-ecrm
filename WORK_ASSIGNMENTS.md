@@ -1,3 +1,7 @@
+## FINANCE-INBOX-JOURNALS-1227 / PC-D
+
+Owner-requested Finance and Accounting inbox presentation, shared event editor, Sales balance summary diagnostics, focused tests and scoped English catalog/status updates and the finance workspace fingerprint in docs/assistant/workflow-coverage.jsonl. Existing public contracts retained. No dependency, schema, posting rule or live data changes. Completed and released.
+
 ## PC-A / Preserve ticket publication scroll
 
 Keep the grid mounted during publication refresh and center linked offers only on navigation. Web only.
