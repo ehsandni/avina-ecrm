@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 type Box = [number, number, number, number];
 type Card = { label: string; value: string; unit: string };
 type Poster = {
+  childBedHeader?: () => string;
   hotelArea: (h: { hotel: string; city: string }) => string;
   withCards: (cards: Record<string, Card>) => Poster;
   width: number;
@@ -106,6 +107,9 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   );
   expect(niyayesh).toContain('@niyayeshseir.co');
   expect(niyayesh).toContain('poster-child-card');
+  expect(window.TEMPLATES['antalya-niyayesh']!.childBedHeader?.()).toContain(
+    'poster-child-bed',
+  );
   expect(niyayesh).toContain('poster-leg');
   expect(niyayesh).toContain('poster-instagram-icon');
   expect(niyayesh).not.toContain('54658');

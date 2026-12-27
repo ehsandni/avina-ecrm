@@ -122,6 +122,10 @@ Reserve presentation-only finance inbox, broker header, gateway settlement contr
 
 Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
 
+## Antalya child bed header (PC-A, 2026-12-27)
+
+Niyayesh Antalya reference artwork and export header. Replace the child face with a child in bed and respect custom columns. No data changes.
+
 ## Flight detail cards (PC-A, 2026-12-27)
 
 Flight load grid and its CSS module. Responsive selected flight summaries, fares and actions with natural height. No API or schema changes.

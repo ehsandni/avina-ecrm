@@ -94,6 +94,7 @@
 .package-page.antalya-niyayesh .charter-schedule b { font-size:10px; }
 
 /* Branded Antalya sheets use the exact source dimensions and clipped artwork tiles. */
+.poster-child-bed { position: absolute; pointer-events: none; line-height: 0; }
 .poster-art-crop { position: absolute; overflow: hidden; z-index: 0; pointer-events: none; }
 .poster-art-crop img { position: absolute; max-width: none; }
 .package-page:is(.antalya-niyayesh,.antalya-jahan) .data-table { border-collapse: collapse; }
