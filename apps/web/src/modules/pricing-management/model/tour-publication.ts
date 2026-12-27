@@ -38,8 +38,19 @@ export function availableTourHotelRateIds(
 ): string[] {
   if (grid.tour.package.details?.destinations?.length) return [];
   const rows = packageTourSelectionBatch(grid, batchId)?.rows ?? [];
+  const packageHotels = new Set(grid.tour.package.hotelIds ?? []);
+  const sourceBatches = new Map(
+    grid.purchaseBatches.map((batch) => [batch.id, batch]),
+  );
   const bestCoverage = new Map<string, number>();
   const candidates = rows
+    .filter((row) => {
+      const owner = sourceBatches.get(row.batchId)?.tourDepartureId;
+      return (
+        (!owner || owner === grid.tour.id) &&
+        (!packageHotels.size || packageHotels.has(row.hotelId))
+      );
+    })
     .filter(
       (row) =>
         (Number(row.basePerNight) > 0 &&
