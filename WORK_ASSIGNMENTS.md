@@ -1,3 +1,7 @@
+## FINANCE-INBOX-JOURNALS-1227 / PC-D
+
+Owner-requested Finance and Accounting inbox presentation, shared event editor, Sales balance summary diagnostics, focused tests and scoped English catalog/status updates and the finance workspace fingerprint in docs/assistant/workflow-coverage.jsonl. Existing public contracts retained. No dependency, schema, posting rule or live data changes. Completed and released.
+
 ## PC-A / Preserve ticket publication scroll
 
 Keep the grid mounted during publication refresh and center linked offers only on navigation. Web only.
@@ -266,3 +270,7 @@ PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preser
 ## TICKET-SITES-1227 / PC-A
 
 Reserve integration ticket destinations, bulk review, scoped publication results and focused tests. No schema or permission changes.
+
+## Ticket origin / PC-A 1227
+
+Reserved ticket-catalog new flight schedule defaults and tests. No shared locks.

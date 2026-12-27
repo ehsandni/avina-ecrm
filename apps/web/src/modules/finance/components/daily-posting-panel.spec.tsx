@@ -7,8 +7,9 @@ import type {
 } from '@nora/contracts';
 import { DailyPostingPanel } from './daily-posting-panel';
 
+const route = vi.hoisted(() => ({ daily: 'errors' }));
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams('daily=errors'),
+  useSearchParams: () => new URLSearchParams(route),
 }));
 vi.mock('../finance-fiscal-context', () => ({
   useFinanceFiscalContext: () => ({ key: 'year', loading: false }),
@@ -21,7 +22,16 @@ const book = {
 } as unknown as AccountingSnapshotV1;
 function render(permissions: string[], denied = false) {
   const client = new QueryClient();
-  const key = ['accounting', 'daily-posting', 'b', 'year', 'ISSUES', '', 1, ''];
+  const key = [
+    'accounting',
+    'daily-posting',
+    'b',
+    'year',
+    route.daily === 'errors' ? 'ISSUES' : '',
+    '',
+    1,
+    '',
+  ];
   const data = {
     permissions,
     page: 1,
@@ -76,4 +86,16 @@ it('hides cached operations when book access is revoked', () => {
   const html = render([], true);
   expect(html).toContain('مجوز این دفتر تغییر کرده است.');
   expect(html).not.toContain('TEST-7654');
+});
+
+it('opens daily posting from a contract without forcing the errors filter', () => {
+  route.daily = 'inbox';
+  try {
+    const html = render(['finance.journal.read']);
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('TEST-7654');
+    expect(html).not.toContain('ذخیره تنظیمات دفتر');
+  } finally {
+    route.daily = 'errors';
+  }
 });

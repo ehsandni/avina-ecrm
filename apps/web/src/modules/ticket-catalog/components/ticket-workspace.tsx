@@ -1095,6 +1095,7 @@ function TicketCatalogWorkspace() {
           <Button
             onClick={() => {
               pendingCreate.current = null;
+              setCreationBranch('');
               setForm({ mode: 'create' });
             }}
           >

@@ -288,3 +288,13 @@ describe('finance workspace component contract', () => {
     }
   });
 });
+
+it('keeps receipt summary and profit keys distinct during inbox refreshes', () => {
+  const keys = [
+    ...liveInboxSource.matchAll(
+      /<(ContractFinancialSummary|ContractProfit|FinanceRequestReceipts)\s+key=\{`([^:]+):/g,
+    ),
+  ].map((match) => match[2]);
+  expect(new Set(keys).size).toBe(3);
+  expect(liveInboxSource.match(/<ContractFinancialSummary\s/g)).toHaveLength(1);
+});

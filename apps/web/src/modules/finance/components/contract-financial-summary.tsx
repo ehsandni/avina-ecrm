@@ -41,6 +41,7 @@ export function ContractFinancialSummaryValues({
 }) {
   return (
     <section aria-label="خلاصه مالی قرارداد" className="space-y-3">
+      <h3 className="text-sm font-bold">خلاصه مالی قرارداد</h3>
       {balances.map((b) => (
         <div key={b.currencyCode} className="grid gap-3 sm:grid-cols-3">
           {[
