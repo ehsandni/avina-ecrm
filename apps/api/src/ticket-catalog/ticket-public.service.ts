@@ -218,6 +218,7 @@ export class TicketPublicService {
     salePriceTargetId?: string,
     client: Prisma.TransactionClient = this.database.client,
     publishingActorId?: string,
+    protectedReturnIds?: ReadonlySet<string>,
   ) {
     if (
       salePriceTargetId &&
@@ -281,6 +282,7 @@ export class TicketPublicService {
         ),
       ];
       for (const returnOfferId of routes) {
+        if (returnOfferId && protectedReturnIds?.has(returnOfferId)) continue;
         if (
           row.saleCommissions.some(
             (rate) =>

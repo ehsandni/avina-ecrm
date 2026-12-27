@@ -281,6 +281,7 @@ describe('TicketPublicService offer retry', () => {
       standaloneSalePrices: [price],
       outboundRoundTripSalePrices: [
         pair,
+        { ...pair, returnOfferId: 'paused' },
         { ...pair, returnOfferId: 'gone', isCleared: true, revision: 2 },
         { ...pair, returnOfferId: 'gone' },
       ],
@@ -318,6 +319,7 @@ describe('TicketPublicService offer retry', () => {
       'site',
       client as unknown as Prisma.TransactionClient,
       'user-1',
+      new Set(['paused']),
     );
     expect(create).toHaveBeenCalledTimes(1);
     expect(result.standaloneSalePrice).toBeNull();
