@@ -88,7 +88,7 @@ function click(node: React.ReactElement<Record<string, unknown>>) {
 }
 function selectSite() {
   (
-    nodes(tree()).find((node) => node.props.type === 'checkbox')!.props
+    nodes(tree()).find((node) => node.props.name === 'publication-site')!.props
       .onChange as (event: unknown) => void
   )({ target: { checked: true } });
 }
@@ -177,4 +177,54 @@ it('aborts pending reads on navigation and starts no later publication', async (
   await tick();
   expect(f.fetch).toHaveBeenCalledTimes(1);
   expect(f.complete).not.toHaveBeenCalled();
+});
+
+it('reviews only manually checked flights on all three stores without requiring unrelated filters', async () => {
+  const patch = {
+    filters: {
+      ...filters,
+      originId: '',
+      destinationId: '',
+      from: '',
+      to: '',
+      tripType: '',
+    },
+    tickets: [
+      { id: 'one', title: 'Flight 1' },
+      { id: 'two', title: 'Flight 2' },
+    ],
+  };
+  const page = tree(patch);
+  expect(canonicalTestTree(page)).not.toContain('جهان آکادمی');
+  click(button(page, 'انتخاب هر سه سایت'));
+  expect(button(tree(patch), 'بررسی انتشار گروهی').props.disabled).toBe(true);
+  const checkbox = nodes(tree(patch)).find(
+    (node) => node.props.name === 'publication-flight',
+  )!;
+  (checkbox.props.onChange as (event: unknown) => void)({
+    target: { checked: true },
+  });
+  expect(button(tree(patch), 'بررسی انتشار گروهی').props.disabled).toBe(false);
+  click(button(tree(patch), 'بررسی انتشار گروهی'));
+  expect(f.fetch).not.toHaveBeenCalled();
+  f.fetch.mockImplementation(
+    async (_url: string, init: RequestInit) =>
+      new Response(
+        JSON.stringify({
+          data: init.method === 'POST' ? { enabled: true, version: 1 } : null,
+        }),
+      ),
+  );
+  click(button(tree(patch), 'تأیید و انتشار گروهی'));
+  await tick();
+  expect(
+    f.fetch.mock.calls
+      .filter(([, init]) => init.method === 'POST')
+      .map(([url]) => url),
+  ).toEqual(
+    ['nss', 'jahan-bastan', 'ghestiroo'].map(
+      (site) =>
+        '/api/v1/sales/site-commerce/v1/' + site + '/publications/ticket/one',
+    ),
+  );
 });
