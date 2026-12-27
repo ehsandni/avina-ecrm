@@ -2,6 +2,7 @@ import {
   buildHotelOnlyPackageCompositions,
   changePackageSale,
   packageRoomToRial,
+  hotelRateInEur,
   packageRoomTitle,
   quoteCombinedHotels,
   registeredCombinedHotelDefinitions,
@@ -185,6 +186,7 @@ export function planHotelPackageDraft(
       ? {
           hotelEvent: published.hotelEvent ?? null,
           convertToRial: Boolean(published.rialConversion),
+          usdPerEur: published.usdPerEur ?? null,
           ...(published.selectedHotelRateIds
             ? {
                 selectedHotelRateIds: published.selectedHotelRateIds,
@@ -301,7 +303,11 @@ export function planHotelPackageDraft(
       currencyCode: row.currencyCode ?? batch.currencyCode,
     };
     const rooms = buildHotelOnlyPackageCompositions({
-      row,
+      row: hotelRateInEur(
+        row,
+        batch.currencyCode,
+        draft?.usdPerEur ?? published?.usdPerEur,
+      ),
       checkIn: grid.tour.startsOn,
       checkOut: grid.tour.endsOn,
       currencyCode: batch.currencyCode,

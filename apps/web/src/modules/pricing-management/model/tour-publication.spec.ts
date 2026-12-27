@@ -126,14 +126,53 @@ it('enables saved valid publication for section users without requiring a second
 const hotelGrid = {
   tour: { startsOn: '2026-12-20', endsOn: '2026-12-27', package: {} },
   purchaseBatches: [
-    { id: 'batch', branchId: 'one', rows: [{ id: 'first' }] },
+    {
+      id: 'batch',
+      branchId: 'one',
+      rows: [
+        {
+          basePerNight: '100',
+          factors: { DBL: '2' },
+          roomRates: [],
+          id: 'first',
+          hotelId: 'first',
+        },
+        {
+          id: 'unpriced',
+          hotelId: 'unpriced',
+          basePerNight: '',
+          roomRates: [],
+          factors: {},
+        },
+      ],
+    },
     {
       id: 'shared',
       branchId: 'one',
       sharedPeriod: true,
-      rows: [{ id: 'second' }],
+      rows: [
+        {
+          basePerNight: '100',
+          factors: { DBL: '2' },
+          roomRates: [],
+          id: 'second',
+          hotelId: 'second',
+        },
+      ],
     },
-    { id: 'other', branchId: 'two', rows: [{ id: 'third' }] },
+    {
+      id: 'other',
+      branchId: 'two',
+      rows: [
+        {
+          basePerNight: '100',
+          factors: { DBL: '2' },
+          roomRates: [],
+          id: 'third',
+          hotelId: 'third',
+        },
+      ],
+    },
   ],
 } as unknown as PackageTourCostGridV1;
 
@@ -173,7 +212,16 @@ it('defaults to the six-night rate over a four-night rate for the same hotel', (
         method: 'STAY',
         checkIn: '2026-12-21',
         checkOut: '2026-12-25',
-        rows: [{ id: 'short', batchId: 'four', hotelId: 'hotel' }],
+        rows: [
+          {
+            basePerNight: '100',
+            factors: { DBL: '2' },
+            roomRates: [],
+            id: 'short',
+            batchId: 'four',
+            hotelId: 'hotel',
+          },
+        ],
       },
       {
         id: 'six',
@@ -181,7 +229,16 @@ it('defaults to the six-night rate over a four-night rate for the same hotel', (
         method: 'STAY',
         checkIn: '2026-12-20',
         checkOut: '2026-12-26',
-        rows: [{ id: 'long', batchId: 'six', hotelId: 'hotel' }],
+        rows: [
+          {
+            basePerNight: '100',
+            factors: { DBL: '2' },
+            roomRates: [],
+            id: 'long',
+            batchId: 'six',
+            hotelId: 'hotel',
+          },
+        ],
       },
     ],
   } as unknown as PackageTourCostGridV1;

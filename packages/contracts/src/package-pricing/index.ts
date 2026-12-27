@@ -395,6 +395,7 @@ export interface PackageTourDraftSaveV1 {
   hotelEvent?: PackageHotelEventV1 | null;
   hotelCombinations?: readonly CombinedHotelPackageV1[];
   convertToRial?: boolean;
+  usdPerEur?: string | null;
   selectedRoomKeys?: readonly string[];
   roomSaleOverrides?: readonly PackageRoomSaleOverrideV1[];
   selectedHotelRateIds?: readonly string[];
@@ -445,6 +446,7 @@ export interface PackageTourPublishedRoomPriceV1 {
 }
 
 export interface PackageTourPublicationV1 {
+  usdPerEur?: string | null;
   hotelEvent?: PackageHotelEventV1 | null;
   hotelCombinations?: readonly CombinedHotelQuoteV1[];
   rialConversion?: Record<string, string> | null;
@@ -579,3 +581,5 @@ export {
 export type { PackageRialRates } from './rial-conversion';
 
 export * from './combined-hotels';
+
+export { hotelRateInEur, validUsdPerEur } from './hotel-eur-conversion';
