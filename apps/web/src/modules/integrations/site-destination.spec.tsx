@@ -41,7 +41,7 @@ vi.mock('react', async (original) => ({
 }));
 vi.mock('@/lib/environment', () => ({ getPublicApiBaseUrl: () => '/api/v1' }));
 vi.mock('@/i18n/localized-fetch', () => ({ localizedFetch: f.fetch }));
-function tree() {
+function tree(missingReturns = false) {
   f.cursor = 0;
   return WebsiteDestination({
     site: websiteDestinations[1],
@@ -51,6 +51,7 @@ function tree() {
     resourceId: 'resource',
     branchId: 'branch',
     compact: f.compact,
+    missingReturns,
   });
 }
 function nodes(
@@ -298,4 +299,35 @@ it('rolls back an auto-saved checkbox on failure and keeps an error visible for 
     nodes(tree()).find((n) => n.props.type === 'checkbox')?.props.disabled,
   ).toBe(false);
   expect(nodes(tree()).some((n) => n.props.role === 'alert')).toBe(true);
+});
+
+it('offers a versioned refresh for a checked ticket missing paired fares', async () => {
+  f.compact = true;
+  f.fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      data: { enabled: true, version: 7 },
+      deliveryStatus: 'accepted',
+    }),
+  });
+  tree(true);
+  f.effects.forEach((e) => e());
+  await new Promise((r) => setTimeout(r, 0));
+  const refresh = nodes(canonicalTestTree(tree(true))).find(
+    (n) => n.type === 'button' && n.props.children === 'به‌روزرسانی',
+  );
+  expect(refresh).toBeDefined();
+  expect(
+    nodes(canonicalTestTree(tree())).some(
+      (n) => n.type === 'button' && n.props.children === 'به‌روزرسانی',
+    ),
+  ).toBe(false);
+  f.fetch.mockResolvedValueOnce(ok(true));
+  (refresh!.props.onClick as () => void)();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(JSON.parse(f.fetch.mock.calls[1]![1].body)).toEqual({
+    branchId: 'branch',
+    version: 7,
+    enabled: true,
+  });
 });

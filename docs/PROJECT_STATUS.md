@@ -1,3 +1,7 @@
+## Paired flight publication (PC-A, 2026-12-27)
+
+Site ticket publication checks the initial version under the delivery lock and uses the publication produced by fare triggers. Site-specific disabled and stopped returns are excluded from default rate creation. Checked cards with missing paired rates expose a refresh action. No database or API schema changes.
+
 ## Avina live notification follow-up (PC-C, 2026-12-26)
 
 Live testing with the user-confirmed demo account reproduced stale coding-standard entity versions after a metadata save and an empty subsidiary destination list caused by using the ordinary current-company book query. The [follow-up](tasks/ERP-TOAST-LIVE-ACCEPTANCE-1226.md) records the fixes, the additive Finance directory contract, its matching write allowlist, and the synthetic data approach. Ordinary company scoping and dual-control approval remain intact. Converter save, leave evidence and mission evidence uploads now have confirmed live outcomes. The remaining live acceptance work is in progress and all 39 outcomes are not yet certified.
