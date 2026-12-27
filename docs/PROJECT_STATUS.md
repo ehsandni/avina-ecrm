@@ -221,3 +221,7 @@ Cumulative caption includes the requested month-day suffix while retaining its d
 ## Ticket publication / PC-A 1227
 
 The ticket view uses the three commerce sites. Bulk publication accepts a manually scoped list or complete route filters, reviews matched round-trip legs and isolates site-level access failures while respecting session expiry, version checks and stopped sales.
+
+## New flight schedule defaults (PC-A 1227)
+
+New schedules resolve IKA through active airport, city and country data and prefer the authorized central office. Manual origin selection and existing schedules are preserved.
