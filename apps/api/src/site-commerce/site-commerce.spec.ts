@@ -674,12 +674,10 @@ describe('durable website orders', () => {
   });
   it('reuses verified checkout evidence after native contract creation fails', async () => {
     const checkout = {
-      validateDraft: vi
-        .fn()
-        .mockResolvedValue({
-          targetId: 'original-quote',
-          frozenPackageSales: [],
-        }),
+      validateDraft: vi.fn().mockResolvedValue({
+        targetId: 'original-quote',
+        frozenPackageSales: [],
+      }),
     };
     const f = fixture(checkout);
     f.sales.create.mockRejectedValueOnce(new Error('contract unavailable'));
