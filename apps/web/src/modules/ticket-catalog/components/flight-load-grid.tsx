@@ -37,7 +37,7 @@ import {
 } from '../api/references';
 
 const emptyReferences: readonly Reference[] = [];
-const cabinLabels = { ECONOMY: 'ط§ع©ظˆظ†ظˆظ…غŒ', BUSINESS: 'ط¨غŒط²غŒظ†ط³', FIRST: 'ظپط±ط³طھ' };
+const cabinLabels = { ECONOMY: 'اکونومی', BUSINESS: 'بیزینس', FIRST: 'فرست' };
 const time = (value: string) =>
   new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Tehran',
@@ -96,7 +96,7 @@ export function FlightLoadGrid({
       })
       .catch(() => {
         if (!cancelled)
-          setCountryProblem('ط¯ط±غŒط§ظپطھ ط¨ظ„غŒط·â€Œظ‡ط§غŒ ظ‚ط§ط¨ظ„ ظپط±ظˆط´ ظ†ط§ظ…ظˆظپظ‚ ط¨ظˆط¯.');
+          setCountryProblem('دریافت بلیط‌های قابل فروش ناموفق بود.');
       });
     return () => {
       cancelled = true;
@@ -151,7 +151,7 @@ export function FlightLoadGrid({
       if (!cancelled) setCountries(rows);
     })().catch(() => {
       if (!cancelled)
-        setCountryProblem('ط¯ط±غŒط§ظپطھ ع©ط´ظˆط±ظ‡ط§ ظ†ط§ظ…ظˆظپظ‚ ط¨ظˆط¯ط› طµظپط­ظ‡ ط±ط§ ط¨ظ‡â€Œط±ظˆط² ع©ظ†غŒط¯.');
+        setCountryProblem('دریافت کشورها ناموفق بود؛ صفحه را به‌روز کنید.');
     });
     return () => {
       cancelled = true;
@@ -161,7 +161,7 @@ export function FlightLoadGrid({
     if (tehranLoadOrigin(references)) return;
     let cancelled = false;
     void (async () => {
-      for (const search of ['طھظ‡ط±ط§ظ†', 'Tehran']) {
+      for (const search of ['تهران', 'Tehran']) {
         const result = await listReferences('cities', search, 1);
         const refs = result.data.flatMap((record) => {
           const ref = asReference(record);
@@ -173,7 +173,7 @@ export function FlightLoadGrid({
         }
       }
     })().catch(() => {
-      if (!cancelled) setCountryProblem('ط¯ط±غŒط§ظپطھ ظ…ط±ط¬ط¹ ط§ط·ظ„ط§ط¹ط§طھ ظ¾ط§غŒظ‡ ظ…ظ…ع©ظ† ظ†ط´ط¯.');
+      if (!cancelled) setCountryProblem('دریافت مرجع اطلاعات پایه ممکن نشد.');
     });
     return () => {
       cancelled = true;
@@ -267,7 +267,7 @@ export function FlightLoadGrid({
         onChange={(event) => change(field, event.target.value)}
         {...(optionLimit === undefined ? {} : { optionLimit })}
       >
-        <option value="">ظ‡ظ…ظ‡</option>
+        <option value="">همه</option>
         {options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}
@@ -282,9 +282,9 @@ export function FlightLoadGrid({
     return (
       <section className={styles.leg}>
         <h3>
-          {back ? 'ط¨ط±ع¯ط´طھ' : 'ط±ظپطھ'}
+          {back ? 'برگشت' : 'رفت'}
           {outbound
-            ? ` â€” ${cityName(back ? outbound.destinationId : outbound.originId)} â†گ ${cityName(back ? outbound.originId : outbound.destinationId)}`
+            ? ` — ${cityName(back ? outbound.destinationId : outbound.originId)} ← ${cityName(back ? outbound.originId : outbound.destinationId)}`
             : ''}
         </h3>
         <div className={styles.scroller}>
@@ -292,22 +292,22 @@ export function FlightLoadGrid({
             <thead>
               <tr>
                 {[
-                  'ط§ظ†طھط®ط§ط¨',
-                  'ظˆط¨',
-                  'طھط§ط±غŒط®',
-                  'ط§غŒط±ظ„ط§غŒظ†',
-                  'ط´ظ…ط§ط±ظ‡',
-                  'ط³ط§ط¹طھ',
-                  'ع©ظ„ط§ط³',
-                  'ط¸ط±ظپغŒطھ ع©ظ„',
-                  'ظ…ط§ظ†ط¯ظ‡',
-                  'طھط¹ط¯ط§ط¯ ط±ط²ط±ظˆ',
-                  'طھط¹ط¯ط§ط¯ ظپط±ظˆط´',
+                  'انتخاب',
+                  'وب',
+                  'تاریخ',
+                  'ایرلاین',
+                  'شماره',
+                  'ساعت',
+                  'کلاس',
+                  'ظرفیت کل',
+                  'مانده',
+                  'تعداد رزرو',
+                  'تعداد فروش',
                   'O-W',
                   'Min',
                   'Max',
-                  'ط±ظˆط² ظ‡ظپطھظ‡',
-                  'ع©ظ„ط§ط³ ظ‡ظ…ظ†ط§ظ…',
+                  'روز هفته',
+                  'کلاس همنام',
                 ].map((column) => (
                   <th key={column}>{column}</th>
                 ))}
@@ -325,17 +325,17 @@ export function FlightLoadGrid({
                     <input
                       type="radio"
                       name={back ? 'load-return' : 'load-outbound'}
-                      aria-label={`ط§ظ†طھط®ط§ط¨ ${back ? 'ط¨ط±ع¯ط´طھ' : 'ط±ظپطھ'} ${offer.serviceNumber} ${ticketCalendarDate(offer.departureAt)}`}
+                      aria-label={`انتخاب ${back ? 'برگشت' : 'رفت'} ${offer.serviceNumber} ${ticketCalendarDate(offer.departureAt)}`}
                       checked={selected?.id === offer.id}
                       onChange={() => selectLeg(offer.id, back)}
                     />
                   </td>
-                  <td title="ظˆط¶ط¹غŒطھ ط§ظ†طھط´ط§ط± ظˆط¨ ط¨ط±ط§غŒ ط§غŒظ† ط¨ظ„غŒطھ ط«ط¨طھ ظ†ط´ط¯ظ‡ ط§ط³طھ">â€”</td>
+                  <td title="وضعیت انتشار وب برای این بلیت ثبت نشده است">—</td>
                   <td dir="ltr">
                     <button
                       type="button"
                       className={styles.dateLink}
-                      aria-label={`ظ‚ط±ط§ط±ط¯ط§ط¯ظ‡ط§غŒ ظ¾ط±ظˆط§ط² ${offer.serviceNumber} ${ticketCalendarDate(offer.departureAt)}`}
+                      aria-label={`قراردادهای پرواز ${offer.serviceNumber} ${ticketCalendarDate(offer.departureAt)}`}
                       onClick={(event) => {
                         event.stopPropagation();
                         selectLeg(offer.id, back);
@@ -351,26 +351,26 @@ export function FlightLoadGrid({
                   <td>{cabinLabels[offer.cabinClassCode]}</td>
                   <td>{offer.totalCapacity}</td>
                   <td>{offer.remainingCapacity}</td>
-                  <td>{offer.reservedCapacity ?? 'â€”'}</td>
-                  <td>{offer.allocatedCapacity ?? 'â€”'}</td>
+                  <td>{offer.reservedCapacity ?? '—'}</td>
+                  <td>{offer.allocatedCapacity ?? '—'}</td>
                   <td>
                     <input
                       type="checkbox"
-                      aria-label="ظ‚غŒظ…طھ ظپط±ظˆط´ غŒع©â€Œط·ط±ظپظ‡ ط¯ط§ط±ط¯"
+                      aria-label="قیمت فروش یک‌طرفه دارد"
                       checked={Boolean(offer.standaloneSalePrice)}
                       readOnly
                       disabled
                     />
                   </td>
-                  <td>{offer.returnMinDays ?? 'â€”'}</td>
-                  <td>{offer.returnMaxDays ?? 'â€”'}</td>
+                  <td>{offer.returnMinDays ?? '—'}</td>
+                  <td>{offer.returnMaxDays ?? '—'}</td>
                   <td>{weekday(offer.departureAt)}</td>
                   <td>
                     {back && outbound
                       ? offer.cabinClassCode === outbound.cabinClassCode
-                        ? 'âœ“'
-                        : 'â€”'
-                      : 'â€”'}
+                        ? '✓'
+                        : '—'
+                      : '—'}
                   </td>
                 </tr>
               ))}
@@ -379,26 +379,26 @@ export function FlightLoadGrid({
           {!rows.length && (
             <p className={styles.empty}>
               {back && !outbound
-                ? 'غŒع© ظ¾ط±ظˆط§ط² ط±ظپطھ ط±ط§ ط§ظ†طھط®ط§ط¨ ع©ظ†غŒط¯ طھط§ ط¨ط±ع¯ط´طھâ€Œظ‡ط§غŒ ظ…ط¬ط§ط² ظ†ظ…ط§غŒط´ ط¯ط§ط¯ظ‡ ط´ظˆظ†ط¯.'
-                : 'ظ¾ط±ظˆط§ط²غŒ ط¨ط§ ط§غŒظ† ط´ط±ط§غŒط· ظˆط¬ظˆط¯ ظ†ط¯ط§ط±ط¯.'}
+                ? 'یک پرواز رفت را انتخاب کنید تا برگشت‌های مجاز نمایش داده شوند.'
+                : 'پروازی با این شرایط وجود ندارد.'}
             </p>
           )}
         </div>
         <div className={styles.totals}>
           <span>
-            ط¸ط±ظپغŒطھ ع©ظ„: <strong>{totals.total}</strong>
+            ظرفیت کل: <strong>{totals.total}</strong>
           </span>
           <span>
-            ظپط±ظˆط´: <strong>{totals.sold}</strong>
+            فروش: <strong>{totals.sold}</strong>
           </span>
           <span>
-            ظ…ط§ظ†ط¯ظ‡: <strong>{totals.remaining}</strong>
+            مانده: <strong>{totals.remaining}</strong>
           </span>
           <span>
-            ط±ط²ط±ظˆ: <strong>{totals.reserved}</strong>
+            رزرو: <strong>{totals.reserved}</strong>
           </span>
           <span>
-            ط¯ط±طµط¯ ظپط±ظˆط´:{' '}
+            درصد فروش:{' '}
             <strong>
               {totals.total
                 ? ((100 * totals.sold) / totals.total).toFixed(1)
@@ -412,7 +412,7 @@ export function FlightLoadGrid({
   };
   const detail = (offer: TicketOfferV1 | undefined, back: boolean) => (
     <section
-      aria-label={back ? 'ط¨ظ„غŒطھ ط¨ط±ع¯ط´طھ ط§ظ†طھط®ط§ط¨â€Œط´ط¯ظ‡' : 'ط¨ظ„غŒطھ ط±ظپطھ ط§ظ†طھط®ط§ط¨â€Œط´ط¯ظ‡'}
+      aria-label={back ? 'بلیت برگشت انتخاب‌شده' : 'بلیت رفت انتخاب‌شده'}
     >
       <div className={styles.leg}>
         {back ? (
@@ -420,13 +420,13 @@ export function FlightLoadGrid({
         ) : (
           <PlaneTakeoff size={19} aria-hidden />
         )}
-        <strong>{back ? 'ظ…ط´ط®طµط§طھ ظˆ ظ‚غŒظ…طھ ط¨ط±ع¯ط´طھ' : 'ظ…ط´ط®طµط§طھ ظˆ ظ‚غŒظ…طھ ط±ظپطھ'}</strong>
+        <strong>{back ? 'مشخصات و قیمت برگشت' : 'مشخصات و قیمت رفت'}</strong>
         {offer && (
           <span
             className={styles.status}
             data-active={offer.status === 'ACTIVE'}
           >
-            ظˆط¶ط¹غŒطھ: {offer.status === 'ACTIVE' ? 'ظپط¹ط§ظ„' : 'ط؛غŒط±ظپط¹ط§ظ„'}
+            وضعیت: {offer.status === 'ACTIVE' ? 'فعال' : 'غیرفعال'}
           </span>
         )}
       </div>
@@ -440,37 +440,37 @@ export function FlightLoadGrid({
           </div>
           <div className={styles.meta}>
             <bdi>
-              {offer.carrierName} آ· <bdi>{offer.serviceNumber}</bdi>
+              {offer.carrierName} · <bdi>{offer.serviceNumber}</bdi>
             </bdi>
             <bdi>{cabinLabels[offer.cabinClassCode]}</bdi>
             <bdi dir="ltr">{ticketCalendarDate(offer.departureAt)}</bdi>
           </div>
           <div className={styles.facts}>
             <p>
-              ط¨ط§ط± ط§ع©ظˆظ†ظˆظ…غŒ:{' '}
+              بار اکونومی:{' '}
               {offer.economyBaggageKg == null
-                ? 'ط«ط¨طھ ظ†ط´ط¯ظ‡'
+                ? 'ثبت نشده'
                 : offer.economyBaggageKg + ' kg'}
             </p>
             <p>
-              ط¨ط§ط± ط¨غŒط²غŒظ†ط³:{' '}
+              بار بیزینس:{' '}
               {offer.businessBaggageKg == null
-                ? 'ط«ط¨طھ ظ†ط´ط¯ظ‡'
+                ? 'ثبت نشده'
                 : offer.businessBaggageKg + ' kg'}
             </p>
             <p>
-              ظ†ظˆط¹ طھط£ظ…غŒظ†:{' '}
+              نوع تأمین:{' '}
               {offer.supplyType === 'COMPANY'
-                ? 'ط¸ط±ظپغŒطھ ط´ط±ع©طھ (ع†ط§ط±طھط±)'
-                : 'ط«ط¨طھ ظ†ط´ط¯ظ‡'}
+                ? 'ظرفیت شرکت (چارتر)'
+                : 'ثبت نشده'}
             </p>
             <p className={styles.fare}>
-              ظ‚غŒظ…طھ غŒع©â€Œط·ط±ظپظ‡:{' '}
+              قیمت یک‌طرفه:{' '}
               {offer.standaloneSalePrice
                 ? offer.standaloneSalePrice.amount +
                   ' ' +
                   offer.standaloneSalePrice.currencyCode
-                : 'ظ‚غŒظ…طھâ€Œع¯ط°ط§ط±غŒ ظ†ط´ط¯ظ‡'}
+                : 'قیمت‌گذاری نشده'}
             </p>
             {offer.targetedStandaloneSalePrices?.map((price) => (
               <p key={price.salePriceTarget.id}>
@@ -480,10 +480,10 @@ export function FlightLoadGrid({
             ))}
             {!back && returning && (
               <p>
-                ظ‚غŒظ…طھ ع©ظ„ ط±ظپطھâ€Œظˆط¨ط±ع¯ط´طھ:{' '}
+                قیمت کل رفت‌وبرگشت:{' '}
                 {offer.roundTripSalePrices?.find(
                   (price) => price.returnOfferId === returning.id,
-                )?.amount ?? 'ظ‚غŒظ…طھâ€Œع¯ط°ط§ط±غŒ ظ†ط´ط¯ظ‡'}{' '}
+                )?.amount ?? 'قیمت‌گذاری نشده'}{' '}
                 {
                   offer.roundTripSalePrices?.find(
                     (price) => price.returnOfferId === returning.id,
@@ -494,7 +494,7 @@ export function FlightLoadGrid({
           </div>
           <div
             className={styles.actions}
-            aria-label={back ? 'ط¹ظ…ظ„غŒط§طھ ط¨ظ„غŒطھ ط¨ط±ع¯ط´طھ' : 'ط¹ظ…ظ„غŒط§طھ ط¨ظ„غŒطھ ط±ظپطھ'}
+            aria-label={back ? 'عملیات بلیت برگشت' : 'عملیات بلیت رفت'}
           >
             {renderActions(offer)}
           </div>
@@ -502,7 +502,7 @@ export function FlightLoadGrid({
       ) : (
         <div className={styles.prompt}>
           <Plane size={30} aria-hidden />
-          ظ¾ط±ظˆط§ط² ط±ط§ ط§ط² ط¬ط¯ظˆظ„ ط§ظ†طھط®ط§ط¨ ع©ظ†غŒط¯.
+          پرواز را از جدول انتخاب کنید.
         </div>
       )}
     </section>
@@ -510,14 +510,14 @@ export function FlightLoadGrid({
   return (
     <div className={styles.root}>
       <div className={styles.header}>
-        <h2>ظ„ظˆط¯ ظ¾ط±ظˆط§ط² ع†ط§ط±طھط±</h2>
+        <h2>لود پرواز چارتر</h2>
         <Button
           size="sm"
           variant="outline"
           disabled={refreshing}
           onClick={onRefresh}
         >
-          {refreshing ? 'ط¯ط± ط­ط§ظ„ ط¯ط±غŒط§ظپطھâ€¦' : 'ط¨ظ‡â€Œط±ظˆط²ط±ط³ط§ظ†غŒ ظ„ظˆط¯'}
+          {refreshing ? 'در حال دریافت…' : 'به‌روزرسانی لود'}
         </Button>
       </div>
       {countryProblem ? (
@@ -526,7 +526,7 @@ export function FlightLoadGrid({
         </p>
       ) : null}
       <div className={styles.filters}>
-        <FormField label="ط§ط² طھط§ط±غŒط®" id="load-from">
+        <FormField label="از تاریخ" id="load-from">
           <TicketDatePicker
             id="load-from"
             value={searchFilter.from}
@@ -534,7 +534,7 @@ export function FlightLoadGrid({
             onChange={(value) => change('from', value)}
           />
         </FormField>
-        <FormField label="طھط§ طھط§ط±غŒط®" id="load-to">
+        <FormField label="تا تاریخ" id="load-to">
           <TicketDatePicker
             id="load-to"
             value={searchFilter.to}
@@ -544,11 +544,11 @@ export function FlightLoadGrid({
         </FormField>
         {selectFilter(
           'origin',
-          'ط´ظ‡ط± ظ…ط¨ط¯ط£',
+          'شهر مبدأ',
           originCities.map((id) => [id, cityLabel(id)]),
           originCities.length + 1,
         )}
-        <FormField label="ع©ط´ظˆط± ظ…ظ‚طµط¯" id="load-country">
+        <FormField label="کشور مقصد" id="load-country">
           <NativeSearchSelect
             id="load-country"
             value={country}
@@ -557,7 +557,7 @@ export function FlightLoadGrid({
               change('destination', '');
             }}
           >
-            <option value="">ظ‡ظ…ظ‡</option>
+            <option value="">همه</option>
             {countries.map((ref) => (
               <option key={ref.id} value={ref.id}>
                 {ref.name}
@@ -567,18 +567,18 @@ export function FlightLoadGrid({
         </FormField>
         {selectFilter(
           'destination',
-          'ط´ظ‡ط± ظ…ظ‚طµط¯',
+          'شهر مقصد',
           cities.map((id) => [id, cityLabel(id)]),
           cities.length + 1,
         )}
         {selectFilter(
           'carrier',
-          'ط§غŒط±ظ„ط§غŒظ†',
+          'ایرلاین',
           [...new Set(company.map((offer) => offer.carrierName))].map(
             (name) => [name, name],
           ),
         )}
-        <FormField label="ط´ظ…ط§ط±ظ‡ ظ¾ط±ظˆط§ط² ط±ظپطھ" id="load-number">
+        <FormField label="شماره پرواز رفت" id="load-number">
           <Input
             id="load-number"
             value={filter.number}
@@ -587,11 +587,11 @@ export function FlightLoadGrid({
         </FormField>
         {selectFilter(
           'weekday',
-          'ط±ظˆط² ظ‡ظپطھظ‡',
+          'روز هفته',
           scheduleWeekdays.map((day) => [String(day.day), day.name]),
           scheduleWeekdays.length + 1,
         )}
-        {selectFilter('cabin', 'ع©ظ„ط§ط³', Object.entries(cabinLabels))}
+        {selectFilter('cabin', 'کلاس', Object.entries(cabinLabels))}
         <label>
           <input
             type="checkbox"
@@ -610,7 +610,7 @@ export function FlightLoadGrid({
               setReturnId('');
             }}
           />{' '}
-          طھط§ط±غŒط®â€Œظ‡ط§غŒ ظ…ط¹طھط¨ط±
+          تاریخ‌های معتبر
         </label>
         <Button
           disabled={
@@ -627,7 +627,7 @@ export function FlightLoadGrid({
             setReturnId('');
           }}
         >
-          ط¬ط³طھâ€Œظˆط¬ظˆ
+          جست‌وجو
         </Button>
         <label>
           <input
@@ -638,7 +638,7 @@ export function FlightLoadGrid({
               setReturnId('');
             }}
           />{' '}
-          ط¨ط±ع¯ط´طھ ط¨ط§ ع©ظ„ط§ط³ ظ‡ظ…ظ†ط§ظ… ط±ظپطھ
+          برگشت با کلاس همنام رفت
         </label>
         <Button
           variant="outline"
@@ -655,14 +655,14 @@ export function FlightLoadGrid({
             setSameClass(false);
           }}
         >
-          ظ¾ط§ع©â€Œع©ط±ط¯ظ† ظپغŒظ„طھط±ظ‡ط§
+          پاک‌کردن فیلترها
         </Button>
       </div>
       {filter.from && filter.to && filter.from > filter.to ? (
-        <p className={styles.help}>طھط§ط±غŒط® ظ¾ط§غŒط§ظ† ط¨ط§غŒط¯ ط¨ط¹ط¯ ط§ط² طھط§ط±غŒط® ط´ط±ظˆط¹ ط¨ط§ط´ط¯.</p>
+        <p className={styles.help}>تاریخ پایان باید بعد از تاریخ شروع باشد.</p>
       ) : null}
       {!company.length && (
-        <p className={styles.help}>ط¨ظ„غŒطھغŒ ط¨ط±ط§غŒ ظ†ظ…ط§غŒط´ ط¯ط± ظ„ظˆط¯ ظˆط¬ظˆط¯ ظ†ط¯ط§ط±ط¯.</p>
+        <p className={styles.help}>بلیتی برای نمایش در لود وجود ندارد.</p>
       )}
       {hasSearched && canSearchFlightLoad(filter) && (
         <div className={styles.tables}>
