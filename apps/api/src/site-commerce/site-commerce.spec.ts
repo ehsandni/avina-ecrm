@@ -350,7 +350,10 @@ describe('website connection policy', () => {
   });
   it('publishes in the bound branch and permits disabling it after its sale eligibility changes', async () => {
     const f = fixture();
-    f.db.client.websitePublication.findUnique.mockResolvedValueOnce(null);
+    // No preexisting row and no commission trigger write in this fixture.
+    f.db.client.websitePublication.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
     const published = await f.service.publish(
       'nss',
       'ticket',
