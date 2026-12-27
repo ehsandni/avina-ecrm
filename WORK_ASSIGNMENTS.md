@@ -122,6 +122,10 @@ Reserve presentation-only finance inbox, broker header, gateway settlement contr
 
 Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
 
+## Flight detail cards (PC-A, 2026-12-27)
+
+Flight load grid and its CSS module. Responsive selected flight summaries, fares and actions with natural height. No API or schema changes.
+
 ## SAVED-HOTEL-RATES-COMPACT-1220 / PC-A
 
 Reserve the saved hotel package directory presentation, compact responsive cards and scoped tests. User requests develop merge. No pricing, API, schema or dependency changes.

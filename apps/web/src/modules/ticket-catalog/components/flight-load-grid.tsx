@@ -1,4 +1,5 @@
 'use client';
+import { Plane, PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -413,69 +414,96 @@ export function FlightLoadGrid({
     <section
       aria-label={back ? 'بلیت برگشت انتخاب‌شده' : 'بلیت رفت انتخاب‌شده'}
     >
-      <strong>{back ? 'مشخصات و قیمت برگشت' : 'مشخصات و قیمت رفت'}</strong>
+      <div className={styles.leg}>
+        {back ? (
+          <PlaneLanding size={19} aria-hidden />
+        ) : (
+          <PlaneTakeoff size={19} aria-hidden />
+        )}
+        <strong>{back ? 'مشخصات و قیمت برگشت' : 'مشخصات و قیمت رفت'}</strong>
+        {offer && (
+          <span
+            className={styles.status}
+            data-active={offer.status === 'ACTIVE'}
+          >
+            وضعیت: {offer.status === 'ACTIVE' ? 'فعال' : 'غیرفعال'}
+          </span>
+        )}
+      </div>
       {offer ? (
         <>
-          <p>
-            {offer.carrierName} · {offer.serviceNumber} ·{' '}
-            <span dir="ltr">
-              {ticketCalendarDate(offer.departureAt)} {time(offer.departureAt)}
-            </span>{' '}
-            · {cabinLabels[offer.cabinClassCode]}
-          </p>
-          <p>
-            بار اکونومی:{' '}
-            {offer.economyBaggageKg == null
-              ? 'ثبت نشده'
-              : offer.economyBaggageKg + ' kg'}{' '}
-            · بار بیزینس:{' '}
-            {offer.businessBaggageKg == null
-              ? 'ثبت نشده'
-              : offer.businessBaggageKg + ' kg'}
-          </p>
-          <p>
-            نوع تأمین:{' '}
-            {offer.supplyType === 'COMPANY' ? 'ظرفیت شرکت (چارتر)' : 'ثبت نشده'}
-          </p>
-          <p>
-            قیمت یک‌طرفه:{' '}
-            {offer.standaloneSalePrice
-              ? offer.standaloneSalePrice.amount +
-                ' ' +
-                offer.standaloneSalePrice.currencyCode
-              : 'قیمت‌گذاری نشده'}
-          </p>
-          {offer.targetedStandaloneSalePrices?.map((price) => (
-            <p key={price.salePriceTarget.id}>
-              {price.salePriceTarget.name}: {price.amount}{' '}
-              {currencySymbol(price.currencyCode ?? '')}
-            </p>
-          ))}
-          {!back && returning && (
+          <div className={styles.route}>
+            <bdi>{cityLabel(offer.originId)}</bdi>
+            <Plane size={17} aria-hidden />
+            <bdi>{cityLabel(offer.destinationId)}</bdi>
+            <bdi dir="ltr">{time(offer.departureAt)}</bdi>
+          </div>
+          <div className={styles.meta}>
+            <bdi>
+              {offer.carrierName} · <bdi>{offer.serviceNumber}</bdi>
+            </bdi>
+            <bdi>{cabinLabels[offer.cabinClassCode]}</bdi>
+            <bdi dir="ltr">{ticketCalendarDate(offer.departureAt)}</bdi>
+          </div>
+          <div className={styles.facts}>
             <p>
-              قیمت کل رفت‌وبرگشت:{' '}
-              {offer.roundTripSalePrices?.find(
-                (price) => price.returnOfferId === returning.id,
-              )?.amount ?? 'قیمت‌گذاری نشده'}{' '}
-              {
-                offer.roundTripSalePrices?.find(
-                  (price) => price.returnOfferId === returning.id,
-                )?.currencyCode
-              }
+              بار اکونومی:{' '}
+              {offer.economyBaggageKg == null
+                ? 'ثبت نشده'
+                : offer.economyBaggageKg + ' kg'}
             </p>
-          )}
+            <p>
+              بار بیزینس:{' '}
+              {offer.businessBaggageKg == null
+                ? 'ثبت نشده'
+                : offer.businessBaggageKg + ' kg'}
+            </p>
+            <p>
+              نوع تأمین:{' '}
+              {offer.supplyType === 'COMPANY'
+                ? 'ظرفیت شرکت (چارتر)'
+                : 'ثبت نشده'}
+            </p>
+            <p className={styles.fare}>
+              قیمت یک‌طرفه:{' '}
+              {offer.standaloneSalePrice
+                ? offer.standaloneSalePrice.amount +
+                  ' ' +
+                  offer.standaloneSalePrice.currencyCode
+                : 'قیمت‌گذاری نشده'}
+            </p>
+            {offer.targetedStandaloneSalePrices?.map((price) => (
+              <p key={price.salePriceTarget.id}>
+                {price.salePriceTarget.name}: {price.amount}{' '}
+                {currencySymbol(price.currencyCode ?? '')}
+              </p>
+            ))}
+            {!back && returning && (
+              <p>
+                قیمت کل رفت‌وبرگشت:{' '}
+                {offer.roundTripSalePrices?.find(
+                  (price) => price.returnOfferId === returning.id,
+                )?.amount ?? 'قیمت‌گذاری نشده'}{' '}
+                {
+                  offer.roundTripSalePrices?.find(
+                    (price) => price.returnOfferId === returning.id,
+                  )?.currencyCode
+                }
+              </p>
+            )}
+          </div>
           <div
             className={styles.actions}
             aria-label={back ? 'عملیات بلیت برگشت' : 'عملیات بلیت رفت'}
           >
-            <span className={styles.status}>
-              وضعیت: {offer.status === 'ACTIVE' ? 'فعال' : 'غیرفعال'}
-            </span>
             {renderActions(offer)}
           </div>
         </>
       ) : (
-        <p>پرواز را از جدول انتخاب کنید.</p>
+        <div className={styles.prompt}>
+          <Plane size={30} aria-hidden />
+          پرواز را از جدول انتخاب کنید.
+        </div>
       )}
     </section>
   );

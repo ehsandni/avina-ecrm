@@ -13,6 +13,10 @@ Ticket publication rereads the commission trigger result, preserves version chec
 
 Site ticket publication checks the initial version under the delivery lock and uses the publication produced by fare triggers. Site-specific disabled and stopped returns are excluded from default rate creation. Checked cards with missing paired rates expose a refresh action. No database or API schema changes.
 
+## Flight detail cards (PC-A, 2026-12-27)
+
+Flight load grid and its CSS module. Responsive selected flight summaries, fares and actions with natural height. No API or schema changes.
+
 ## Hotel rate names and double occupancy (PC-A, 2026-12-27)
 
 Saved manual per-person doubles display the effective two-person purchase factor. Rate details, rate search and tour pricing use current English or local hotel names by ID. Combined package previews refresh stay labels when current rates are available. No database or price changes.
