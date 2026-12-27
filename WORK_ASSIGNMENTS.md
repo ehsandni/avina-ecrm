@@ -262,3 +262,7 @@ PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preser
 ## TICKET-SITES-1227 / PC-A
 
 Reserve integration ticket destinations, bulk review, scoped publication results and focused tests. No schema or permission changes.
+
+## Ticket origin / PC-A 1227
+
+Reserved ticket-catalog new flight schedule defaults and tests. No shared locks.

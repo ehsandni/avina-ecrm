@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { preferredTicketBranch } from '../model/publication-branch';
+import { useEffect, useRef, useState } from 'react';
 import type { BranchReference } from '@nora/contracts';
 import {
   FormField,
@@ -22,6 +23,7 @@ export function TicketCreationBranch({
   disabled: boolean;
 }) {
   const [branches, setBranches] = useState<readonly BranchReference[]>([]);
+  const initialValue = useRef(value);
   const [error, setError] = useState('');
   useEffect(() => {
     let cancelled = false;
@@ -32,8 +34,9 @@ export function TicketCreationBranch({
         if (!session?.user.branches.length)
           throw new Error('دریافت شعبه‌های مجاز ناموفق بود.');
         setBranches(session.user.branches);
-        if (session.user.branches.length === 1)
-          onChange(session.user.branches[0]!.id);
+        const allowed = session.user.branches;
+        const preferred = preferredTicketBranch(allowed);
+        if (!initialValue.current && preferred) onChange(preferred.id);
       })
       .catch(() => {
         if (!cancelled) setError('دریافت شعبه‌های مجاز ناموفق بود.');
