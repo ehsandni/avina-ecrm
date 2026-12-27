@@ -1,6 +1,7 @@
 ## PC-A / Flight publication and fare visibility
 
 Ticket publication rereads the commission trigger result, preserves version checks and shows per-route adult prices. Scope includes website ticket filters, scoped action feedback, translations and tests. No migration.
+
 ## PAIRED-SITE-PUBLICATION-1227 / PC-A
 
 Reserve ticket publication transaction and paired fare tests, integration status for missing return fares. No schema or permission changes.
