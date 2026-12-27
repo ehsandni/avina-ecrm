@@ -606,9 +606,9 @@ export function SiteManagement({
   >([]);
   const [tickets, setTickets] = useState<TicketOfferV1[]>([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const branchScope = JSON.stringify([...actor.branchIds].sort());
-  const [loadedScope, setLoadedScope] = useState<string | null>(null);
-  const loading = loadedScope !== branchScope;
+  const previousScope = useRef(branchScope);
   const linkedOfferId = ticketLink?.get('offerId');
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState('');
@@ -627,10 +627,13 @@ export function SiteManagement({
   const travelView = tab === 'tours' || tab === 'tickets';
   useEffect(() => {
     let active = true;
+    const scopeChanged = previousScope.current !== branchScope;
+    previousScope.current = branchScope;
     const allowedBranchIds = JSON.parse(branchScope) as string[];
     if (!canManage || !travelView) return;
     void Promise.resolve().then(() => {
       if (active) {
+        if (scopeChanged) setLoading(true);
         setError('');
       }
     });
@@ -706,7 +709,7 @@ export function SiteManagement({
         if (active) setError(cause.message);
       })
       .finally(() => {
-        if (active) setLoadedScope(branchScope);
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
