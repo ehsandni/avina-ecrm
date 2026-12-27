@@ -202,7 +202,9 @@ export function SavedPackHotelPrices({
                                     : 'کل اتاق / هر شب'}
                                 </td>
                                 <td>
-                                  {rate.manualPricing?.coefficient ?? '—'}
+                                  {rate.manualPricing?.perPersonDouble
+                                    ? '2'
+                                    : (rate.manualPricing?.coefficient ?? '—')}
                                 </td>
                                 <td dir="ltr">
                                   {rate.amount}{' '}
