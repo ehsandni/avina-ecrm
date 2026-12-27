@@ -607,6 +607,9 @@ export function SiteManagement({
   const [tickets, setTickets] = useState<TicketOfferV1[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const branchScope = JSON.stringify([...actor.branchIds].sort());
+  const previousScope = useRef(branchScope);
+  const linkedOfferId = ticketLink?.get('offerId');
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState('');
   const [cities, setCities] = useState<Record<string, string>>({});
@@ -622,14 +625,15 @@ export function SiteManagement({
   const [bulkBusy, setBulkBusy] = useState(false);
   const canManage = actor.permissions.includes('ticket_catalog.manage');
   const travelView = tab === 'tours' || tab === 'tickets';
-  const branchScope = JSON.stringify([...actor.branchIds].sort());
   useEffect(() => {
     let active = true;
+    const scopeChanged = previousScope.current !== branchScope;
+    previousScope.current = branchScope;
     const allowedBranchIds = JSON.parse(branchScope) as string[];
     if (!canManage || !travelView) return;
     void Promise.resolve().then(() => {
       if (active) {
-        setLoading(true);
+        if (scopeChanged) setLoading(true);
         setError('');
       }
     });
@@ -712,12 +716,12 @@ export function SiteManagement({
     };
   }, [branchScope, canManage, revision, travelView]);
   useEffect(() => {
-    if (!loading && tab === 'tickets' && ticketLink?.get('offerId')) {
+    if (!loading && tab === 'tickets' && linkedOfferId) {
       document
-        .getElementById('publication-' + ticketLink.get('offerId'))
+        .getElementById('publication-' + linkedOfferId)
         ?.scrollIntoView?.({ block: 'center' });
     }
-  }, [loading, tab, ticketLink]);
+  }, [loading, tab, linkedOfferId]);
   if (!canPublishWebsiteView(actor.permissions, tab))
     return (
       <Alert
