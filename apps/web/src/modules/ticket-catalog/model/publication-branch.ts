@@ -8,3 +8,17 @@ export function ticketCreationBranch(
   if (!selected && branches.length === 1) return branches[0]!.id;
   throw new Error('شعبه ثبت بلیت را انتخاب کنید.');
 }
+
+export function preferredTicketBranch(
+  allowed: readonly { id: string; name: string; code: string }[],
+) {
+  return (
+    allowed.find(
+      (branch) =>
+        branch.name.trim().replaceAll('ي', 'ی').replaceAll('ك', 'ک') ===
+        'دفتر مرکزی',
+    ) ??
+    allowed.find((branch) => branch.code === 'HQ') ??
+    (allowed.length === 1 ? allowed[0] : undefined)
+  );
+}

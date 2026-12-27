@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { loadFlightOrigin } from '../model/flight-origin';
+import { useEffect, useRef, useState } from 'react';
 import { browserRandomUuid } from '@/lib/browser-random-uuid';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import type { ProductInput, Reference, Segment } from '../model/catalog';
@@ -279,6 +280,37 @@ export function FlightScheduleForm({
   const submitting = useRef(false),
     batchId = useRef('');
   const segment = input.segments[0]!;
+  const [originTouched, setOriginTouched] = useState(false);
+  const remember = useRef(onReference);
+  useEffect(() => {
+    remember.current = onReference;
+  }, [onReference]);
+  useEffect(() => {
+    if (editing || initial || initials?.length || originTouched) return;
+    const controller = new AbortController();
+    void loadFlightOrigin(controller.signal)
+      .then((origin) => {
+        if (!origin || controller.signal.aborted) return;
+        const { country, city, airport } = origin;
+        [country, city, airport].forEach(remember.current);
+        setInput((current) => ({
+          ...current,
+          segments: [
+            {
+              ...current.segments[0]!,
+              originCountryId: country.id,
+              originCityId: city.id,
+              originAirportId: airport.id,
+              departureZone: 'Asia/Tehran',
+            },
+          ],
+        }));
+      })
+      .catch(() => {
+        // Manual selection remains available when master data is unavailable.
+      });
+    return () => controller.abort();
+  }, [editing, initial, initials, originTouched]);
   const saleField =
     input.journeyRole === 'return' ? 'originId' : 'destinationId';
   const saleSide = input.journeyRole === 'return' ? 'origin' : 'destination';
@@ -288,7 +320,13 @@ export function FlightScheduleForm({
       : { originId: segment.originCityId, destinationId: cityId };
   const ref = (kind: Reference['kind'], id: string) =>
     references.find((r) => r.kind === kind && r.id === id);
-  const patchSegment = (patch: Partial<Segment>) =>
+  const patchSegment = (patch: Partial<Segment>) => {
+    if (
+      'originCountryId' in patch ||
+      'originCityId' in patch ||
+      'originAirportId' in patch
+    )
+      setOriginTouched(true);
     setInput((current) => {
       const previous = current.segments[0]!;
       return {
@@ -315,6 +353,7 @@ export function FlightScheduleForm({
           ),
       };
     });
+  };
   const picker = (
     id: string,
     label: string,

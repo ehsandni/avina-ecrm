@@ -1,3 +1,7 @@
+## FINANCE-INBOX-JOURNALS-1227 / PC-D
+
+Owner-requested Finance and Accounting inbox presentation, shared event editor, Sales balance summary diagnostics, focused tests and scoped English catalog/status updates and the finance workspace fingerprint in docs/assistant/workflow-coverage.jsonl. Existing public contracts retained. No dependency, schema, posting rule or live data changes. Completed and released.
+
 ## PC-A / Preserve ticket publication scroll
 
 Keep the grid mounted during publication refresh and center linked offers only on navigation. Web only.
@@ -117,6 +121,10 @@ Reserve presentation-only finance inbox, broker header, gateway settlement contr
 ## HOTEL-DBL-CURRENT-1227 / PC-A
 
 Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
+
+## Flight detail cards (PC-A, 2026-12-27)
+
+Flight load grid and its CSS module. Responsive selected flight summaries, fares and actions with natural height. No API or schema changes.
 
 ## SAVED-HOTEL-RATES-COMPACT-1220 / PC-A
 
@@ -262,3 +270,7 @@ PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preser
 ## TICKET-SITES-1227 / PC-A
 
 Reserve integration ticket destinations, bulk review, scoped publication results and focused tests. No schema or permission changes.
+
+## Ticket origin / PC-A 1227
+
+Reserved ticket-catalog new flight schedule defaults and tests. No shared locks.

@@ -295,10 +295,11 @@ export function DailyPostingPanel({
 }) {
   const fiscal = useFinanceFiscalContext();
   const params = useSearchParams();
-  const fromInbox = params?.get('daily') === 'errors';
+  const showIssues = params?.get('daily') === 'errors';
+  const fromInbox = params?.get('daily') === 'inbox';
   const effectId = params?.get('effectId') ?? '';
-  const [open, setOpen] = useState(fromInbox || !!effectId),
-    [state, setState] = useState(fromInbox ? 'ISSUES' : ''),
+  const [open, setOpen] = useState(fromInbox || showIssues || !!effectId),
+    [state, setState] = useState(showIssues ? 'ISSUES' : ''),
     [search, setSearch] = useState(''),
     [page, setPage] = useState(1),
     [selected, setSelected] = useState(effectId),

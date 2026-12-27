@@ -1,3 +1,7 @@
+## FINANCE-INBOX-JOURNALS-1227 / PC-D
+
+Distinct keys keep the contract balance and profit panels separate on refresh. Finance now shows the period and the purpose of each transaction, with a link to daily posting for the current book. The shared editor labels both sides, limits details to the selected account and clears old selections on account change. No production writes or rule changes. Verified 34 Web and 38 API tests (isolated PostgreSQL), Web lint, typecheck, build, formatting and workflow/atlas checks. The production dialog was inspected before the fix. The updated preview was checked through rendered HTML because the browser disconnected.
+
 ## PC-A / Preserve ticket publication scroll
 
 Keep the grid mounted during publication refresh and center linked offers only on navigation. Web only.
@@ -8,6 +12,10 @@ Ticket publication rereads the commission trigger result, preserves version chec
 ## Paired flight publication (PC-A, 2026-12-27)
 
 Site ticket publication checks the initial version under the delivery lock and uses the publication produced by fare triggers. Site-specific disabled and stopped returns are excluded from default rate creation. Checked cards with missing paired rates expose a refresh action. No database or API schema changes.
+
+## Flight detail cards (PC-A, 2026-12-27)
+
+Flight load grid and its CSS module. Responsive selected flight summaries, fares and actions with natural height. No API or schema changes.
 
 ## Hotel rate names and double occupancy (PC-A, 2026-12-27)
 
@@ -221,3 +229,7 @@ Cumulative caption includes the requested month-day suffix while retaining its d
 ## Ticket publication / PC-A 1227
 
 The ticket view uses the three commerce sites. Bulk publication accepts a manually scoped list or complete route filters, reviews matched round-trip legs and isolates site-level access failures while respecting session expiry, version checks and stopped sales.
+
+## New flight schedule defaults (PC-A 1227)
+
+New schedules resolve IKA through active airport, city and country data and prefer the authorized central office. Manual origin selection and existing schedules are preserved.
