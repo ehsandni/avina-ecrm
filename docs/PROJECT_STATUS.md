@@ -202,3 +202,7 @@ Cumulative chart caption now states the month-start through elapsed-day period. 
 The local performance preview previously used a constant currency ratio each day, so independently normalized currency charts had identical geometry. Preview USD daily mix is now independent; period and route totals derive consistently from sample amounts. Production data is unchanged.
 
 Cumulative caption includes the requested month-day suffix while retaining its dynamic Persian elapsed-day value.
+
+## Ticket publication / PC-A 1227
+
+The ticket view uses the three commerce sites. Bulk publication accepts a manually scoped list or complete route filters, reviews matched round-trip legs and isolates site-level access failures while respecting session expiry, version checks and stopped sales.

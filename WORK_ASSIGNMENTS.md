@@ -242,3 +242,7 @@ PC-C / Cumulative comparison wording 1226 / reserve chart caption and focused as
 PC-C / Independent preview currency series 1226 / reserve performance preview and regression. Replace proportional daily USD sample with an independent deterministic distribution; reconcile monthly and route sample totals. Live API data and chart scaling unchanged.
 
 PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preserve dynamic elapsed day.
+
+## TICKET-SITES-1227 / PC-A
+
+Reserve integration ticket destinations, bulk review, scoped publication results and focused tests. No schema or permission changes.

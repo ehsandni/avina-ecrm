@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { localizedFetch } from '@/i18n/localized-fetch';
 import { getPublicApiBaseUrl } from '@/lib/environment';
-import { websiteDestinations } from '../site-publication-model';
+import { commerceWebsites } from '../site-publication-model';
 import {
   completePublicationFilters,
   publishTicketSelection,
+  ticketPublicationPlan,
+  type BulkTicket,
   type TicketPublicationFilters,
   type TicketPublicationResult,
 } from '../ticket-bulk-publication';
@@ -18,25 +20,32 @@ export function TicketBulkPublication({
   loading,
   onBusy,
   onComplete,
-  destinations = websiteDestinations,
+  destinations = commerceWebsites,
 }: {
   branchId: string;
   filters: TicketPublicationFilters;
-  tickets: { id: string; title: string; refreshSites?: string[] }[];
+  tickets: BulkTicket[];
   loading: boolean;
   onBusy: (busy: boolean) => void;
   onComplete: () => void;
-  destinations?: readonly (typeof websiteDestinations)[number][];
+  destinations?: readonly (typeof commerceWebsites)[number][];
 }) {
   const [sites, setSites] = useState<string[]>([]);
   const [plan, setPlan] = useState<{
     key: string;
-    tickets: typeof tickets;
+    tickets: BulkTicket[];
+    requiredBy: Map<string, Set<string>>;
     sites: string[];
   }>();
   const [results, setResults] = useState<TicketPublicationResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [manual, setManual] = useState<string[] | undefined>(undefined);
+  const selectedTickets =
+    manual === undefined
+      ? tickets
+      : tickets.filter((ticket) => manual.includes(ticket.id));
+  const { legs, requiredBy } = ticketPublicationPlan(selectedTickets);
   const running = useRef(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -44,15 +53,22 @@ export function TicketBulkPublication({
   const key = JSON.stringify([
     branchId,
     filters,
-    tickets.map((ticket) => [ticket.id, ticket.refreshSites]),
+    manual,
+    legs.map((ticket) => [
+      ticket.id,
+      ticket.refreshSites,
+      ticket.returns?.map((leg) => leg.id),
+    ]),
+    destinations.map((site) => site.code),
     sites,
   ]);
   const ready =
     Boolean(apiBase) &&
     !loading &&
     Boolean(branchId) &&
-    completePublicationFilters(filters) &&
-    tickets.length > 0 &&
+    (manual !== undefined || completePublicationFilters(filters)) &&
+    legs.length > 0 &&
+    sites.every((code) => destinations.some((site) => site.code === code)) &&
     sites.length > 0;
   const currentPlan = plan?.key === key ? plan : undefined;
   async function publish() {
@@ -68,6 +84,7 @@ export function TicketBulkPublication({
       await publishTicketSelection({
         branchId,
         resourceIds: currentPlan.tickets.map((ticket) => ticket.id),
+        requiredBy: currentPlan.requiredBy,
         refreshSites: new Map(
           currentPlan.tickets.map((t) => [t.id, t.refreshSites ?? []]),
         ),
@@ -96,7 +113,10 @@ export function TicketBulkPublication({
     destinations.map((site) => [site.code, site.name]),
   );
   const titles = Object.fromEntries(
-    tickets.map((ticket) => [ticket.id, ticket.title]),
+    ticketPublicationPlan(tickets).legs.map((ticket) => [
+      ticket.id,
+      ticket.title,
+    ]),
   );
   return (
     <section
@@ -111,10 +131,64 @@ export function TicketBulkPublication({
         </span>
       </div>
       <p className="text-sm text-muted-foreground">
-        مبدأ، مقصد، نوع بلیط و بازهٔ تاریخ را در فیلترهای بالا مشخص کنید؛ سپس
-        سایت‌ها را انتخاب کنید.
+        بلیت‌ها را دستی انتخاب کنید یا مبدأ، مقصد، نوع بلیط و بازهٔ تاریخ را
+        مشخص کنید. پروازهای برگشت مرتبط هم در پیش‌نمایش می‌آیند.
       </p>
-      <div className="flex flex-wrap gap-3">
+      <details className="rounded-xl border border-border p-3 text-sm">
+        <summary className="cursor-pointer font-semibold">
+          انتخاب دستی بلیت‌ها{' '}
+          {manual !== undefined && `(${selectedTickets.length})`}
+        </summary>
+        <div className="mt-2 grid max-h-56 gap-2 overflow-auto">
+          {tickets.map((ticket) => (
+            <label
+              key={ticket.id}
+              className="flex items-center gap-2 border-b py-2"
+            >
+              <input
+                type="checkbox"
+                name="publication-flight"
+                disabled={busy || loading}
+                checked={manual?.includes(ticket.id) ?? false}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setManual((old) =>
+                    checked
+                      ? [...(old ?? []), ticket.id]
+                      : (old ?? []).filter((id) => id !== ticket.id),
+                  );
+                }}
+              />
+              <span dir="auto">{ticket.title}</span>
+            </label>
+          ))}
+        </div>
+        {manual !== undefined && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setManual(undefined)}
+          >
+            بازگشت به انتخاب با فیلتر
+          </Button>
+        )}
+      </details>
+      <div className="flex flex-wrap items-center gap-3">
+        {destinations.length === 3 && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              setSites(
+                sites.length === 3 ? [] : destinations.map((site) => site.code),
+              )
+            }
+          >
+            {sites.length === 3 ? 'لغو انتخاب سایت‌ها' : 'انتخاب هر سه سایت'}
+          </Button>
+        )}
         {destinations.map((site) => (
           <label
             key={site.code}
@@ -122,6 +196,7 @@ export function TicketBulkPublication({
           >
             <input
               type="checkbox"
+              name="publication-site"
               checked={sites.includes(site.code)}
               disabled={busy}
               onChange={(event) =>
@@ -143,7 +218,7 @@ export function TicketBulkPublication({
             variant="outline"
             disabled={!ready || busy}
             onClick={() => {
-              setPlan({ key, tickets: [...tickets], sites: [...sites] });
+              setPlan({ key, tickets: legs, requiredBy, sites: [...sites] });
               setResults([]);
             }}
           >
@@ -167,6 +242,9 @@ export function TicketBulkPublication({
             <ul className="mt-2 max-h-48 overflow-auto text-sm">
               {currentPlan.tickets.map((ticket) => (
                 <li key={ticket.id} className="py-1" dir="auto">
+                  {currentPlan.requiredBy.has(ticket.id) && (
+                    <strong>برگشت مرتبط · </strong>
+                  )}
                   {ticket.title}
                 </li>
               ))}
@@ -211,6 +289,25 @@ export function TicketBulkPublication({
             فروش: {results.filter((item) => item.status === 'stopped').length} ·
             ناموفق: {results.filter((item) => item.status === 'failed').length}
           </p>
+          <div className="flex flex-wrap gap-2">
+            {[...new Set(results.map((item) => item.site))].map((site) => {
+              const rows = results.filter((result) => result.site === site);
+              if (!rows.length) return null;
+              const failed = rows.filter(
+                (row) => row.status === 'failed',
+              ).length;
+              return (
+                <span
+                  key={site}
+                  className="rounded-lg border border-border px-2 py-1"
+                >
+                  {names[site]} · ثبت‌شده:{' '}
+                  {rows.filter((row) => row.status === 'saved').length} ·
+                  ناموفق: {failed}
+                </span>
+              );
+            })}
+          </div>
           <details>
             <summary className="cursor-pointer">جزئیات نتیجهٔ انتشار</summary>
             <ul className="mt-2 max-h-64 overflow-auto">
