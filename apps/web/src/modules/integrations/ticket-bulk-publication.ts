@@ -3,7 +3,7 @@ import {
   filterTicketRows,
   ticketPriceRows,
 } from '@/modules/sales/model/ticket-price-rows';
-import { websiteDestinations } from './site-publication-model';
+import { commerceWebsites } from './site-publication-model';
 
 export type TicketPublicationFilters = {
   originId: string;
@@ -73,6 +73,29 @@ export function completePublicationFilters(filters: TicketPublicationFilters) {
     filters.from <= filters.to,
   );
 }
+export type BulkTicket = {
+  id: string;
+  title: string;
+  refreshSites?: string[];
+  returns?: readonly { id: string; title: string }[];
+};
+
+/** A paired fare requires its outbound commission before a return-only leg can be enabled. */
+export function ticketPublicationPlan(tickets: readonly BulkTicket[]) {
+  const legs = new Map(tickets.map((ticket) => [ticket.id, ticket]));
+  const requiredBy = new Map<string, Set<string>>();
+  for (const ticket of tickets) {
+    for (const leg of ticket.returns ?? []) {
+      if (legs.has(leg.id) && !requiredBy.has(leg.id)) continue;
+      legs.set(leg.id, leg);
+      const parents = requiredBy.get(leg.id) ?? new Set<string>();
+      parents.add(ticket.id);
+      requiredBy.set(leg.id, parents);
+    }
+  }
+  return { legs: [...legs.values()], requiredBy };
+}
+
 export type TicketPublicationResult = {
   resourceId: string;
   site: string;
@@ -88,6 +111,7 @@ type Publication = {
 export async function publishTicketSelection(input: {
   branchId: string;
   resourceIds: string[];
+  requiredBy?: ReadonlyMap<string, ReadonlySet<string>>;
   refreshSites?: ReadonlyMap<string, readonly string[]>;
   sites: string[];
   baseUrl: string;
@@ -100,19 +124,30 @@ export async function publishTicketSelection(input: {
   if (
     !input.branchId ||
     !sites.length ||
-    sites.some(
-      (site) => !websiteDestinations.some((item) => item.code === site),
-    )
+    sites.some((site) => !commerceWebsites.some((item) => item.code === site))
   )
     throw Error('انتخاب سایت معتبر نیست.');
-  let accessDenied = false;
+  let sessionExpired = false;
+  const deniedSites = new Set<string>();
+  const activeBySite = new Map<string, Set<string>>();
+  function checkAccess(site: string, status: number) {
+    if (status === 401) sessionExpired = true;
+    if (status === 403) deniedSites.add(site);
+  }
   for (const resourceId of new Set(input.resourceIds)) {
     for (const site of sites) {
       if (input.signal.aborted) return results;
       let status: TicketPublicationResult['status'] = 'failed';
       let message: string | undefined;
       try {
-        if (accessDenied) throw Error('به‌علت خطای دسترسی اجرا نشد.');
+        if (sessionExpired || deniedSites.has(site))
+          throw Error('به‌علت خطای دسترسی اجرا نشد.');
+        const parents = input.requiredBy?.get(resourceId);
+        if (
+          parents &&
+          ![...parents].some((id) => activeBySite.get(site)?.has(id))
+        )
+          throw Error('پرواز رفت در این سایت فعال نشد.');
         const path = `${input.baseUrl}/sales/site-commerce/v1/${site}/publications/ticket/${encodeURIComponent(resourceId)}`;
         const response = await input.fetch(
           `${path}?${new URLSearchParams({ branchId: input.branchId })}`,
@@ -122,7 +157,7 @@ export async function publishTicketSelection(input: {
             signal: input.signal,
           },
         );
-        if ([401, 403].includes(response.status)) accessDenied = true;
+        checkAccess(site, response.status);
         const value = await response.json();
         if (input.signal.aborted) return results;
         if (!response.ok)
@@ -142,6 +177,7 @@ export async function publishTicketSelection(input: {
         if (stored.salesStopped) status = 'stopped';
         else if (
           stored.enabled &&
+          value.deliveryStatus !== 'error' &&
           !input.refreshSites?.get(resourceId)?.includes(site)
         )
           status = 'already';
@@ -161,7 +197,7 @@ export async function publishTicketSelection(input: {
               branchId: input.branchId,
             }),
           });
-          if ([401, 403].includes(saved.status)) accessDenied = true;
+          checkAccess(site, saved.status);
           const body = await saved.json();
           if (input.signal.aborted) return results;
           if (saved.status === 409 || saved.status === 412)
@@ -180,6 +216,11 @@ export async function publishTicketSelection(input: {
         if (input.signal.aborted) return results;
         message =
           cause instanceof Error ? cause.message : 'ثبت انتشار ناموفق بود.';
+      }
+      if (status === 'saved' || status === 'already') {
+        const active = activeBySite.get(site) ?? new Set<string>();
+        active.add(resourceId);
+        activeBySite.set(site, active);
       }
       results.push({
         resourceId,

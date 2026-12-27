@@ -564,7 +564,6 @@ export function SiteManagement({
   const selectedSite = commerceWebsites.find(
     (website) => website.code === site,
   );
-  const destinations = selectedSite ? [selectedSite] : websiteDestinations;
   const [tab, setTab] = useState<PublicationView>(
     initialView ??
       (ticketLink?.get('view') === 'hotels'
@@ -573,6 +572,8 @@ export function SiteManagement({
           ? 'tickets'
           : 'tours'),
   );
+  const destinations = selectedSite ? [selectedSite] : websiteDestinations;
+  const ticketDestinations = selectedSite ? [selectedSite] : commerceWebsites;
   const [branches, setBranches] = useState<BranchReference[]>([]);
   const [branchId, setBranchId] = useState(ticketLink?.get('branchId') ?? '');
   const [targets, setTargets] = useState<TicketSalePriceTargetV1[]>([]);
@@ -912,14 +913,34 @@ export function SiteManagement({
           ) : null}
           {tab === 'tickets' ? (
             <TicketBulkPublication
-              destinations={destinations}
+              key={JSON.stringify([branchId, ticketFilters, site])}
+              destinations={ticketDestinations}
               branchId={branchId}
               filters={ticketFilters}
               tickets={resources
                 .filter((row) => row.canPublish)
                 .map((row) => ({
                   id: row.id,
-                  refreshSites: destinations
+                  returns: row.returnOfferIds.flatMap((id) => {
+                    const leg = tickets.find((ticket) => ticket.id === id);
+                    return leg
+                      ? [
+                          {
+                            id,
+                            title:
+                              flightLabel(leg) +
+                              ' · ' +
+                              new Date(leg.departureAt).toLocaleString(
+                                'fa-IR',
+                                {
+                                  timeZone: 'Asia/Tehran',
+                                },
+                              ),
+                          },
+                        ]
+                      : [];
+                  }),
+                  refreshSites: ticketDestinations
                     .filter((site) => {
                       const target = ticketSiteTarget(row.offer, targets, site);
                       const routes = [
@@ -938,7 +959,12 @@ export function SiteManagement({
                       );
                     })
                     .map((site) => site.code),
-                  title: `${row.title} · ${row.detail}`,
+                  title:
+                    row.title +
+                    ' · ' +
+                    new Date(row.offer.departureAt).toLocaleString('fa-IR', {
+                      timeZone: 'Asia/Tehran',
+                    }),
                 }))}
               loading={loading || Boolean(error)}
               onBusy={setBulkBusy}
@@ -1121,7 +1147,7 @@ export function SiteManagement({
                                 : 'grid gap-2 sm:grid-cols-2 xl:grid-cols-4'
                             }
                           >
-                            {destinations.map((site) => (
+                            {ticketDestinations.map((site) => (
                               <WebsiteDestination
                                 key={site.code}
                                 site={site}

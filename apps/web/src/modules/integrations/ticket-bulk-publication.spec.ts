@@ -6,6 +6,7 @@ import {
   visiblePublicationTicketRows,
   matchingPublicationTicketRows,
   publishTicketSelection,
+  ticketPublicationPlan,
 } from './ticket-bulk-publication';
 const filters = {
   originId: 'origin',
@@ -331,4 +332,119 @@ it('shows missing and zero adult prices only in the unpriced list and never bulk
       label,
     ),
   ).toEqual([]);
+});
+it('publishes the matched legs on each commerce site exactly once, outbound first', async () => {
+  const { legs, requiredBy } = ticketPublicationPlan([
+    { id: 'out', title: 'Out', returns: [{ id: 'back', title: 'Return' }] },
+    { id: 'out2', title: 'Out 2', returns: [{ id: 'back', title: 'Return' }] },
+  ]);
+  const sites = ['nss', 'jahan-bastan', 'ghestiroo'];
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async (_url, init) =>
+      init?.method === 'POST'
+        ? response({ enabled: true, version: 1 })
+        : response(null),
+    );
+  const results = await publishTicketSelection({
+    ...input(),
+    sites,
+    resourceIds: legs.map((leg) => leg.id),
+    requiredBy,
+    fetch: fetcher,
+  });
+  expect(results.map((row) => [row.resourceId, row.site, row.status])).toEqual(
+    ['out', 'out2', 'back'].flatMap((id) =>
+      sites.map((site) => [id, site, 'saved']),
+    ),
+  );
+  expect(fetcher).toHaveBeenCalledTimes(18);
+  expect(
+    fetcher.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([url]) => String(url)),
+  ).toEqual(
+    ['out', 'out2', 'back'].flatMap((id) =>
+      sites.map(
+        (site) =>
+          '/api/v1/sales/site-commerce/v1/' +
+          site +
+          '/publications/ticket/' +
+          id,
+      ),
+    ),
+  );
+});
+it('isolates a forbidden destination while stopping all sites on session expiry', async () => {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(response(null, 403))
+    .mockResolvedValueOnce(response(null))
+    .mockResolvedValueOnce(response({ enabled: true, version: 1 }))
+    .mockResolvedValueOnce(response({ enabled: true, version: 1 }));
+  const results = await publishTicketSelection({
+    ...input(),
+    sites: ['nss', 'jahan-bastan', 'ghestiroo'],
+    resourceIds: ['one'],
+    fetch: fetcher,
+  });
+  expect(results.map((row) => row.status)).toEqual([
+    'failed',
+    'saved',
+    'already',
+  ]);
+  expect(fetcher).toHaveBeenCalledTimes(4);
+  const expired = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(response(null, 401));
+  await publishTicketSelection({
+    ...input(),
+    sites: ['nss', 'jahan-bastan', 'ghestiroo'],
+    fetch: expired,
+  });
+  expect(expired).toHaveBeenCalledTimes(1);
+});
+it('does not publish an orphan return or permit academy as a ticket destination', async () => {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      response({ enabled: true, version: 1, salesStopped: true }),
+    );
+  const result = await publishTicketSelection({
+    ...input(),
+    fetch: fetcher,
+    requiredBy: new Map([['two', new Set(['one'])]]),
+  });
+  expect(result.map((item) => item.status)).toEqual(['stopped', 'failed']);
+  await expect(
+    publishTicketSelection({
+      ...input(),
+      sites: ['nss', 'jahan-academy'],
+      fetch: fetcher,
+    }),
+  ).rejects.toThrow();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it('requeues enabled tickets with delivery failures on confirmation without changing other active sites', async () => {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: { enabled: true, version: 4 },
+          deliveryStatus: 'error',
+        }),
+      ),
+    )
+    .mockResolvedValueOnce(response({ enabled: true, version: 5 }))
+    .mockResolvedValueOnce(response({ enabled: true, version: 2 }));
+  const result = await publishTicketSelection({ ...input(), fetch: fetcher });
+  expect(result.map((item) => item.status)).toEqual(['saved', 'already']);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(JSON.parse(fetcher.mock.calls[1]![1]!.body as string)).toEqual({
+    branchId: 'branch',
+    version: 4,
+    enabled: true,
+  });
 });

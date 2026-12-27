@@ -8289,5 +8289,12 @@
   "برای این پرواز قیمت فروش بزرگسال ثبت نشده است.": "No adult sale price is registered for this flight.",
   "پرواز غیرفعال است، زمان پرواز گذشته یا پرواز در این شعبه موجود نیست.": "The flight is inactive, has departed or is unavailable in this branch.",
   "نرخ این پرواز برای سایت مقصد قابل فروش نیست. درصد کمیسیون و نرخ فروش را بررسی کنید.": "This fare is unavailable on the destination website. Check the commission and sale price.",
-  "وضعیت انتشار این پرواز تغییر کرده است. فهرست را دوباره دریافت کنید و انتخاب سایت را بررسی کنید.": "Flight publication has changed. Reload the list and check the destination site."
+  "وضعیت انتشار این پرواز تغییر کرده است. فهرست را دوباره دریافت کنید و انتخاب سایت را بررسی کنید.": "Flight publication has changed. Reload the list and check the destination site.",
+  "بلیت‌ها را دستی انتخاب کنید یا مبدأ، مقصد، نوع بلیط و بازهٔ تاریخ را مشخص کنید. پروازهای برگشت مرتبط هم در پیش‌نمایش می‌آیند.": "Select tickets manually or specify the origin, destination, trip type and date range. The review includes linked return flights.",
+  "انتخاب دستی بلیت‌ها": "Select tickets manually",
+  "بازگشت به انتخاب با فیلتر": "Use matching tickets instead",
+  "انتخاب هر سه سایت": "Select all three sites",
+  "لغو انتخاب سایت‌ها": "Clear site selection",
+  "پرواز رفت در این سایت فعال نشد.": "The outbound flight was not activated on this site.",
+  "برگشت مرتبط ·": "Linked return ·"
 }
