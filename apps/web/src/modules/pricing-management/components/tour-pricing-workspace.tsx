@@ -17,10 +17,13 @@ import {
 import {
   packageAmountToRial,
   packageRoomToRial,
+  hotelRateInEur,
+  validUsdPerEur,
   packageFieldsToRial,
 } from '@nora/contracts';
 import {
   initialTourHotelRateIds,
+  availableTourHotelRateIds,
   salesHotelGrid,
   tourDraftChanged,
   tourPublicationBlockers,
@@ -140,6 +143,8 @@ export function TourPricingWorkspace() {
   >([]);
   const [eventDraft, setEventDraft] =
     useState<PackageTourDraftV1['hotelEvent']>(null);
+  const [usdPerEur, setUsdPerEur] = useState('');
+  const [usdPerEurInput, setUsdPerEurInput] = useState('');
   const [convertToRial, setConvertToRial] = useState(false);
   const [rialRates, setRialRates] = useState<Record<string, string>>({
     IRR: '1',
@@ -325,6 +330,8 @@ export function TourPricingWorkspace() {
   ) {
     setDraft(value);
     setEventDraft(value?.hotelEvent ?? null);
+    setUsdPerEur(value?.usdPerEur ?? '');
+    setUsdPerEurInput(value?.usdPerEur ?? '');
     setConvertToRial(value?.convertToRial ?? false);
     setRialRates(value?.rialConversion ?? { IRR: '1' });
     setRialError('');
@@ -530,10 +537,13 @@ export function TourPricingWorkspace() {
     }
   }
 
-  const batch: PackageTourHotelPurchaseBatchV1 | undefined = useMemo(
-    () => (grid ? packageTourSelectionBatch(grid, batchId) : undefined),
-    [grid, batchId],
-  );
+  const batch: PackageTourHotelPurchaseBatchV1 | undefined = useMemo(() => {
+    if (!grid) return undefined;
+    const source = packageTourSelectionBatch(grid, batchId);
+    if (!source || source.registeredHotelRates) return source;
+    const ids = new Set(availableTourHotelRateIds(grid, batchId));
+    return { ...source, rows: source.rows.filter((row) => ids.has(row.id)) };
+  }, [grid, batchId]);
   const activeRoomColumns = useMemo(() => {
     const columns = new Map<string, string>();
     for (const row of batch?.rows ?? []) {
@@ -555,7 +565,7 @@ export function TourPricingWorkspace() {
     if (!batch || !grid) return [];
     try {
       const rawPrices = buildHotelOnlyPackageCompositions({
-        row,
+        row: hotelRateInEur(row, batch.currencyCode, usdPerEur),
         ...packageHotelStay(grid, row.batchId),
         currencyCode: batch.currencyCode,
         calculation: {
@@ -657,6 +667,7 @@ export function TourPricingWorkspace() {
     ? !!combinationError || invalidFields
     : !!conversionError ||
       invalidFields ||
+      usdPerEur !== usdPerEurInput ||
       !selectedHotelRateIds.length ||
       selectedHotelRateIds.some(
         (id) => !batch?.rows.some((row) => row.id === id),
@@ -780,6 +791,7 @@ export function TourPricingWorkspace() {
     hotelEvent,
     hotelCombinations,
     convertToRial,
+    usdPerEur: usdPerEur || null,
     selectedRoomKeys: publicationRoomKeys,
     roomSaleOverrides,
     selectedHotelRateIds,
@@ -832,6 +844,7 @@ export function TourPricingWorkspace() {
           expectedVersion: draft?.draftVersion ?? 0,
           hotelEvent,
           convertToRial,
+          usdPerEur: usdPerEur || null,
           priceFields,
           ...(combined ? { hotelCombinations } : {}),
           selectedHotelRateIds: combined ? [] : selectedHotelRateIds,
@@ -1244,12 +1257,49 @@ export function TourPricingWorkspace() {
               disabled={!grid || saving}
               onChange={(e) => {
                 setConvertToRial(e.target.checked);
+                if (e.target.checked) {
+                  setUsdPerEur('');
+                  setUsdPerEurInput('');
+                }
                 setRialError('');
               }}
             />
             تبدیل به ریالی
           </label>
         </div>
+        {!combined && grid && !convertToRial ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <label htmlFor="usd-per-eur">
+              تبدیل دلار به یورو · هر یورو چند دلار است؟
+            </label>
+            <Input
+              className="w-28"
+              id="usd-per-eur"
+              inputMode="decimal"
+              dir="ltr"
+              placeholder="1.3"
+              value={usdPerEurInput}
+              disabled={saving}
+              aria-invalid={!!usdPerEurInput && !validUsdPerEur(usdPerEurInput)}
+              onChange={(event) => setUsdPerEurInput(event.target.value)}
+            />
+            {usdPerEurInput && !validUsdPerEur(usdPerEurInput) ? (
+              <span>نرخ تبدیل مثبت وارد کنید.</span>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                saving ||
+                usdPerEur === usdPerEurInput ||
+                (!!usdPerEurInput && !validUsdPerEur(usdPerEurInput))
+              }
+              onClick={() => setUsdPerEur(usdPerEurInput)}
+            >
+              اعمال نرخ تبدیل
+            </Button>
+          </div>
+        ) : null}
         {convertToRial ? (
           <p className="text-xs text-muted-foreground">
             مبنای تبدیل: نرخ خرید ارز در اطلاعات پایه

@@ -9,6 +9,8 @@ import {
 } from '@nora/contracts';
 import {
   packageRoomToRial,
+  hotelRateInEur,
+  validUsdPerEur,
   packageFieldsToRial,
   packageAmountToRial,
 } from '@nora/contracts';
@@ -1195,7 +1197,20 @@ export class PackageTourPricingService {
       actor,
       peers,
     );
-    const rialConversion = input.convertToRial ? await this.buyRates() : null;
+    if (
+      input.usdPerEur != null &&
+      (typeof input.usdPerEur !== 'string' ||
+        !validUsdPerEur(input.usdPerEur) ||
+        input.convertToRial ||
+        !Array.isArray(input.selectedRoomKeys) ||
+        !input.selectedHotelRateIds?.length)
+    )
+      throw new BadRequestException('نرخ تبدیل دلار به یورو معتبر نیست.');
+    const rialConversion = input.convertToRial
+      ? await this.buyRates()
+      : input.usdPerEur
+        ? { USD_PER_EUR: input.usdPerEur }
+        : null;
     const setKey = grid.tour.priceGroupId ? randomUUID() : null;
     const write = this.prepareSave(input, grid, actor, rialConversion, setKey);
     const siblings = peers.map((peer) =>
@@ -1311,7 +1326,7 @@ export class PackageTourPricingService {
       throw new BadRequestException(
         'هتل‌های منتخب باید متعلق به همین بازه باشند.',
       );
-    if (rialConversion) {
+    if (rialConversion && !rialConversion.USD_PER_EUR) {
       try {
         packageFieldsToRial(tourPriceFields(input), rialConversion);
         for (const row of batch.rows.filter(
@@ -1341,7 +1356,11 @@ export class PackageTourPricingService {
         if (!row) throw Error('قیمت فروش باید متعلق به همین بازه باشد.');
         const allowed = new Set([
           row.currencyCode ?? batch.currencyCode,
-          ...(rialConversion ? ['IRR'] : []),
+          ...(rialConversion?.USD_PER_EUR
+            ? ['EUR']
+            : rialConversion
+              ? ['IRR']
+              : []),
           adultCurrency,
           childCurrency,
           businessCurrency,
@@ -1775,12 +1794,14 @@ export class PackageTourPricingService {
     const byRow = new Map(
       draft.adjustments.map((item) => [item.hotelRateId, item]),
     );
-    const rialRates =
+    const savedConversion =
       draft.rialConversion &&
       typeof draft.rialConversion === 'object' &&
       !Array.isArray(draft.rialConversion)
         ? (draft.rialConversion as Record<string, string>)
         : null;
+    const usdPerEur = savedConversion?.USD_PER_EUR;
+    const rialRates = usdPerEur ? null : savedConversion;
     const publicationFields = rialRates
       ? packageFieldsToRial(
           tourPriceFields({
@@ -1959,7 +1980,7 @@ export class PackageTourPricingService {
                         ? buildHotelOnlyPackageCompositions
                         : buildHotelPackageTable
                     )({
-                      row,
+                      row: hotelRateInEur(row, batch.currencyCode, usdPerEur),
                       ...packageHotelStay(grid, row.batchId),
                       currencyCode: batch.currencyCode,
                       calculation: {
@@ -2210,6 +2231,7 @@ export class PackageTourPricingService {
                 ...tourPriceFieldValues(publicationFields!),
               }
             : {}),
+          ...(usdPerEur ? { rialConversion: { USD_PER_EUR: usdPerEur } } : {}),
           publishedByUserId: actor.userId,
           roomPrices: {
             create: prices.map((item) => ({ id: randomUUID(), ...item })),
@@ -2284,10 +2306,18 @@ export class PackageTourPricingService {
               row.hotelCombinations as unknown as CombinedHotelPackageV1[],
           }
         : {}),
-      convertToRial: !!row.rialConversion,
+      convertToRial:
+        !!row.rialConversion &&
+        !(row.rialConversion as Record<string, string>).USD_PER_EUR,
+      usdPerEur:
+        (row.rialConversion as Record<string, string> | null)?.USD_PER_EUR ??
+        null,
       hotelEvent:
         (row.hotelEvent as PackageTourDraftSaveV1['hotelEvent']) ?? null,
-      rialConversion: row.rialConversion as Record<string, string> | null,
+      rialConversion: (row.rialConversion as Record<string, string> | null)
+        ?.USD_PER_EUR
+        ? null
+        : (row.rialConversion as Record<string, string> | null),
       expectedVersion: row.version,
       id: row.id,
       draftVersion: row.version,
@@ -2350,7 +2380,13 @@ export class PackageTourPricingService {
         : {}),
       hotelEvent:
         (row.hotelEvent as PackageTourDraftSaveV1['hotelEvent']) ?? null,
-      rialConversion: row.rialConversion as Record<string, string> | null,
+      usdPerEur:
+        (row.rialConversion as Record<string, string> | null)?.USD_PER_EUR ??
+        null,
+      rialConversion: (row.rialConversion as Record<string, string> | null)
+        ?.USD_PER_EUR
+        ? null
+        : (row.rialConversion as Record<string, string> | null),
       priceVersion: row.version,
       draftVersion: row.draftVersion,
       tourVersion: row.tourVersion,

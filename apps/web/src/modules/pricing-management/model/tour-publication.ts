@@ -25,21 +25,44 @@ export function initialTourHotelRateIds(
   batchId: string,
   draft: PackageTourDraftV1 | null,
 ): readonly string[] {
-  if (draft?.selectedHotelRateIds) return draft.selectedHotelRateIds;
+  const available = availableTourHotelRateIds(grid, batchId);
+  return (
+    draft?.selectedHotelRateIds?.filter((id) => available.includes(id)) ??
+    available
+  );
+}
+
+export function availableTourHotelRateIds(
+  grid: PackageTourCostGridV1,
+  batchId: string,
+): string[] {
   if (grid.tour.package.details?.destinations?.length) return [];
   const rows = packageTourSelectionBatch(grid, batchId)?.rows ?? [];
   const bestCoverage = new Map<string, number>();
-  const candidates = rows.map((row) => {
-    const stay = packageHotelStay(grid, row.batchId);
-    const coverage = Date.parse(stay.checkOut) - Date.parse(stay.checkIn);
-    bestCoverage.set(
-      row.hotelId,
-      Math.max(bestCoverage.get(row.hotelId) ?? 0, coverage),
-    );
-    return { row, coverage };
-  });
+  const candidates = rows
+    .filter(
+      (row) =>
+        (Number(row.basePerNight) > 0 &&
+          (Object.values(row.factors).some((factor) => Number(factor) > 0) ||
+            row.roomRates.some((room) => Number(room.factor) > 0))) ||
+        row.roomRates.some((room) =>
+          room.occupancyRates?.some((rate) => Number(rate.amount) > 0),
+        ),
+    )
+    .map((row) => {
+      const stay = packageHotelStay(grid, row.batchId);
+      const coverage = Date.parse(stay.checkOut) - Date.parse(stay.checkIn);
+      bestCoverage.set(
+        row.hotelId,
+        Math.max(bestCoverage.get(row.hotelId) ?? 0, coverage),
+      );
+      return { row, coverage };
+    });
   return candidates
-    .filter(({ row, coverage }) => coverage === bestCoverage.get(row.hotelId))
+    .filter(
+      ({ row, coverage }) =>
+        coverage > 0 && coverage === bestCoverage.get(row.hotelId),
+    )
     .map(({ row }) => row.id);
 }
 
@@ -65,6 +88,7 @@ function comparable(
     | 'hotelCombinations'
     | 'hotelEvent'
     | 'convertToRial'
+    | 'usdPerEur'
     | 'selectedRoomKeys'
     | 'roomSaleOverrides'
     | 'selectedHotelRateIds'
@@ -80,6 +104,7 @@ function comparable(
       hotelEvent: value.hotelEvent
         ? [value.hotelEvent.kind, [...value.hotelEvent.hotelRateIds].sort()]
         : null,
+      usdPerEur: value.usdPerEur || null,
       convertToRial: value.convertToRial ?? false,
       rooms: [...(value.selectedRoomKeys ?? [])].sort(),
       sales: sorted(value.roomSaleOverrides ?? []),
