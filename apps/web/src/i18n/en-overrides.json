@@ -8272,5 +8272,22 @@
   "نام هتل‌ها را به ترتیب اقامت در ستون hotel_name با / یا Alt+Enter جدا کنید.": "Separate hotel names in stay order using / or Alt+Enter in hotel_name.",
   "نمونه مبلغ چندارزی: 300 EUR + 5000000 IRR. گروه بدون قیمت را خالی بگذارید.": "Multi-currency example: 300 EUR + 5000000 IRR. Leave unavailable rates blank.",
   "واحد نرخ در قالب چارتری پشتیبانی نمی‌شود.": "Unsupported currency for charter Excel.",
-  "Excel چارتری": "Charter Excel"
+  "Excel چارتری": "Charter Excel",
+  "وضعیت قیمت": "Price status",
+  "قیمت دارد": "Priced",
+  "قیمت ندارد": "No price",
+  "قیمت‌دار": "Priced",
+  "بدون قیمت": "No price",
+  "وضعیت انتشار این پرواز هم‌زمان تغییر کرد. اطلاعات دوباره دریافت شد؛ انتخاب سایت را بررسی کنید.": "Flight publication changed concurrently. The status has been refreshed. Check the selected website.",
+  "مجوز انتشار برای این سایت یا شعبه را ندارید.": "You do not have permission to publish for this site or branch.",
+  "سرویس انتشار پاسخ معتبر نداد. دوباره تلاش کنید.": "The publication service returned an invalid response. Try again.",
+  "اطلاعات پرواز یا تنظیمات مقصد فروش معتبر نیست.": "Invalid flight or sales destination settings.",
+  "ارتباط با سرویس انتشار برقرار نشد. اتصال را بررسی و دوباره تلاش کنید.": "Could not reach the publication service. Check the connection and try again.",
+  "علت رد انتشار زیر نام سایت مقصد نمایش داده شده است.": "See the reason below the destination website name.",
+  "· بزرگسال": "· Adult",
+  "· قیمت ندارد": "· No price",
+  "برای این پرواز قیمت فروش بزرگسال ثبت نشده است.": "No adult sale price is registered for this flight.",
+  "پرواز غیرفعال است، زمان پرواز گذشته یا پرواز در این شعبه موجود نیست.": "The flight is inactive, has departed or is unavailable in this branch.",
+  "نرخ این پرواز برای سایت مقصد قابل فروش نیست. درصد کمیسیون و نرخ فروش را بررسی کنید.": "This fare is unavailable on the destination website. Check the commission and sale price.",
+  "وضعیت انتشار این پرواز تغییر کرده است. فهرست را دوباره دریافت کنید و انتخاب سایت را بررسی کنید.": "Flight publication has changed. Reload the list and check the destination site."
 }

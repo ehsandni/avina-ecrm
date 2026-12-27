@@ -145,3 +145,33 @@ it('uses the same Gregorian foreign-flight date rule as ticket pricing', () => {
   expect(html).toContain('2027');
   expect(html).not.toContain('۱۴۰۵');
 });
+
+it('renders adult amounts and currencies without converting large decimal amounts to floats', () => {
+  const html = renderToStaticMarkup(
+    <SiteTicketFacts
+      offer={offer}
+      tickets={[]}
+      cities={{}}
+      fares={[
+        {
+          id: 'one',
+          offer,
+          returnOfferId: null,
+          base: offer.baseStandaloneSalePrice!,
+        },
+      ]}
+    />,
+  );
+  expect(html).toContain('9,007,199,254,740,993.125 IRR');
+  expect(html).toContain('بزرگسال');
+  expect(
+    renderToStaticMarkup(
+      <SiteTicketFacts
+        offer={offer}
+        tickets={[]}
+        cities={{}}
+        fares={[{ id: 'one', offer, returnOfferId: null }]}
+      />,
+    ),
+  ).toContain('قیمت ندارد');
+});

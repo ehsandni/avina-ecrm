@@ -1,3 +1,7 @@
+## PC-A / Flight publication and fare visibility
+
+Ticket publication rereads the commission trigger result, preserves version checks and shows per-route adult prices. Scope includes website ticket filters, scoped action feedback, translations and tests. No migration.
+
 ## Avina live notification follow-up (PC-C, 2026-12-26)
 
 Live testing with the user-confirmed demo account reproduced stale coding-standard entity versions after a metadata save and an empty subsidiary destination list caused by using the ordinary current-company book query. The [follow-up](tasks/ERP-TOAST-LIVE-ACCEPTANCE-1226.md) records the fixes, the additive Finance directory contract, its matching write allowlist, and the synthetic data approach. Ordinary company scoping and dual-control approval remain intact. Converter save, leave evidence and mission evidence uploads now have confirmed live outcomes. The remaining live acceptance work is in progress and all 39 outcomes are not yet certified.

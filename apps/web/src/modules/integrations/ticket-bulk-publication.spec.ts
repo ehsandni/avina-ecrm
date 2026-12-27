@@ -3,6 +3,7 @@ import type { TicketOfferV1 } from '@nora/contracts';
 import {
   completePublicationFilters,
   matchingPublicationTickets,
+  visiblePublicationTicketRows,
   matchingPublicationTicketRows,
   publishTicketSelection,
 } from './ticket-bulk-publication';
@@ -249,7 +250,9 @@ it('reports a conflict once and continues independent items without retrying or 
     onProgress: progress,
   });
   expect(results.map((row) => row.status)).toEqual(['failed', 'saved']);
-  expect(results[0]!.message).toBe('Conflict');
+  expect(results[0]!.message).toContain(
+    'وضعیت انتشار این پرواز تغییر کرده است.',
+  );
   expect(fetcher).toHaveBeenCalledTimes(4);
   expect(progress).toHaveBeenCalledTimes(2);
 });
@@ -302,4 +305,30 @@ it('refreshes enabled sites with newly priced routes while preserving stops', as
   });
   expect(results.map((r) => r.status)).toEqual(['saved', 'stopped']);
   expect(fetcher).toHaveBeenCalledTimes(3);
+});
+
+it('shows missing and zero adult prices only in the unpriced list and never bulk publishes them', () => {
+  const tickets = [
+    offer('priced'),
+    offer('none', { baseStandaloneSalePrice: null }),
+    offer('zero', { baseStandaloneSalePrice: { amount: '0' } }),
+  ];
+  const ids = (fareFilter: string) =>
+    visiblePublicationTicketRows(
+      tickets,
+      'branch',
+      { ...filters, fareFilter },
+      label,
+    ).map((row) => row.offer.id);
+  expect(ids('')).toEqual(['priced', 'none', 'zero']);
+  expect(ids('PRICED')).toEqual(['priced']);
+  expect(ids('UNPRICED')).toEqual(['none', 'zero']);
+  expect(
+    matchingPublicationTickets(
+      tickets,
+      'branch',
+      { ...filters, fareFilter: 'UNPRICED' },
+      label,
+    ),
+  ).toEqual([]);
 });

@@ -795,7 +795,7 @@ export class SiteCommerceService {
       throw new BadRequestException('تنظیمات نمایش سایت معتبر نیست.');
     if (kind === 'ticket') {
       await this.tickets.documentSupply(resourceId, [branchId]);
-      if (input.enabled)
+      if (input.enabled) {
         await this.tickets.websiteOffer(
           resourceId,
           [branchId],
@@ -805,6 +805,18 @@ export class SiteCommerceService {
           tx,
           actor.userId,
         );
+        // A new commission fires website_ticket_target_publish inside this
+        // transaction. Use its result after the original version check.
+        if (isDeliverySite(site)) {
+          const published = await tx.websitePublication.findUnique({
+            where: { siteCode_branchId_kind_resourceId_periodKey: key },
+          });
+          if (published?.enabled && !published.salesStopped)
+            return { data: published };
+          if ((published?.version ?? 0) !== input.version)
+            throw new ConflictException('وضعیت انتشار تغییر کرده است.');
+        }
+      }
     } else if (kind === 'floating-tour') {
       const floating = await this.floatingProduct(
         resourceId,

@@ -664,6 +664,35 @@ describe('website destination management', () => {
     });
     expect(f.publication.create).toHaveBeenCalledTimes(1);
   });
+  it.each([0, 2])(
+    'uses the publication created or refreshed by commission insertion at version %i',
+    async (version) => {
+      const f = setup();
+      const saved = {
+        id: 'trigger',
+        version: version + 2,
+        enabled: true,
+        salesStopped: false,
+      };
+      f.publication.findUnique
+        .mockResolvedValueOnce(
+          (version
+            ? { id: 'trigger', version, enabled: false }
+            : null) as never,
+        )
+        .mockResolvedValueOnce(saved as never);
+      const result = await f.service.publish(
+        'ghestiroo',
+        'ticket',
+        'flight-a',
+        { enabled: true, version, branchId: 'branch-a' },
+        actor,
+      );
+      expect(result.data).toEqual(saved);
+      expect(f.publication.create).not.toHaveBeenCalled();
+      expect(f.publication.updateMany).not.toHaveBeenCalled();
+    },
+  );
   it('publishes a priced ticket only to Ghestiroo', async () => {
     const f = setup();
     const result = await f.service.publish(
