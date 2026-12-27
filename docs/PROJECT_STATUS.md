@@ -1,3 +1,7 @@
+## Paired flight publication (PC-A, 2026-12-27)
+
+Site ticket publication checks the initial version under the delivery lock and uses the publication produced by fare triggers. Site-specific disabled and stopped returns are excluded from default rate creation. Checked cards with missing paired rates expose a refresh action. No database or API schema changes.
+
 ## Hotel rate names and double occupancy (PC-A, 2026-12-27)
 
 Saved manual per-person doubles display the effective two-person purchase factor. Rate details, rate search and tour pricing use current English or local hotel names by ID. Combined package previews refresh stay labels when current rates are available. No database or price changes.

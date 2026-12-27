@@ -90,6 +90,8 @@ export function WebsiteDestination({
   canPublish = true,
   periodKey = '',
   compact = false,
+  missingReturns = false,
+  onTicketSaved,
 }: {
   site: (typeof websiteDestinations)[number];
   kind: 'tour' | 'ticket' | 'floating-tour';
@@ -99,6 +101,8 @@ export function WebsiteDestination({
   canPublish?: boolean;
   periodKey?: string;
   compact?: boolean;
+  missingReturns?: boolean;
+  onTicketSaved?: () => void;
 }) {
   const [stored, setStored] = useState<Publication>();
   const [delivery, setDelivery] = useState<string>('unknown');
@@ -241,6 +245,7 @@ export function WebsiteDestination({
           result.error?.message ?? result.message ?? 'ثبت انتشار ناموفق بود.',
         );
       setStored(result.data);
+      if (kind === 'ticket' && enabled) onTicketSaved?.();
       setRefresh((value) => value + 1);
       if (selectionOnly) setSelected(result.data.enabled);
     } catch (cause) {
@@ -268,6 +273,11 @@ export function WebsiteDestination({
           commissionPercent: '0',
         },
       ) === JSON.stringify(presentation));
+  const incomplete =
+    kind === 'ticket' &&
+    stored?.enabled &&
+    !stored.salesStopped &&
+    missingReturns;
   const status = !stored
     ? 'در حال دریافت وضعیت'
     : delivery === 'unconfigured'
@@ -279,9 +289,11 @@ export function WebsiteDestination({
           : delivery !== 'accepted'
             ? 'وضعیت اتصال نامشخص'
             : stored.enabled
-              ? stored.presentation?.previewOnly
-                ? 'پیش‌نمایش تحویل شد'
-                : 'انتشار فعال'
+              ? incomplete
+                ? 'ناقص'
+                : stored.presentation?.previewOnly
+                  ? 'پیش‌نمایش تحویل شد'
+                  : 'انتشار فعال'
               : 'منتشر نشده';
   return (
     <div
@@ -345,7 +357,7 @@ export function WebsiteDestination({
         <span className="flex min-w-0 items-center gap-1.5 text-[10px] leading-4 text-muted-foreground">
           <span
             aria-hidden="true"
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${delivery !== 'accepted' ? 'bg-amber-500' : stored?.enabled ? 'bg-emerald-500' : 'bg-slate-300'}`}
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${delivery !== 'accepted' || incomplete ? 'bg-amber-500' : stored?.enabled ? 'bg-emerald-500' : 'bg-slate-300'}`}
           />
           {busy ? 'در حال ثبت…' : status}
           {site.code === 'ghestiroo' &&
@@ -385,6 +397,16 @@ export function WebsiteDestination({
           </Button>
         </div>
       </div>
+      {incomplete && !editing && (
+        <button
+          type="button"
+          disabled={busy || !canPublish}
+          className="text-xs font-semibold text-primary underline"
+          onClick={() => void save(true, true)}
+        >
+          به‌روزرسانی
+        </button>
+      )}
       {editing ? (
         <div
           className={
@@ -1097,10 +1119,29 @@ export function SiteManagement({
                                 kind={row.kind}
                                 resourceId={row.id}
                                 branchId={branchId}
+                                missingReturns={row.returnOfferIds.some(
+                                  (id) =>
+                                    !row.offer.saleCommissions?.some(
+                                      (c) =>
+                                        c.returnOfferId === id &&
+                                        c.salePriceTargetId ===
+                                          ticketSiteTarget(
+                                            row.offer,
+                                            targets,
+                                            site,
+                                          )?.id,
+                                    ),
+                                )}
+                                onTicketSaved={() =>
+                                  setRevision((value) => value + 1)
+                                }
                                 compact={row.kind === 'ticket'}
                               >
                                 {row.kind === 'ticket' ? (
                                   <TicketSiteCommission
+                                    onSaved={() =>
+                                      setRevision((value) => value + 1)
+                                    }
                                     initialPair={
                                       row.id === ticketLink?.get('offerId')
                                         ? (ticketLink.get('returnOfferId') ??
@@ -1134,11 +1175,13 @@ export function SiteManagement({
 }
 
 function TicketSiteCommission({
+  onSaved,
   initialPair,
   offer,
   site,
   targets,
 }: {
+  onSaved: () => void;
   initialPair: string;
   offer: TicketOfferV1;
   site: (typeof websiteDestinations)[number];
@@ -1221,6 +1264,7 @@ function TicketSiteCommission({
         },
       ]);
       setSaved(true);
+      onSaved();
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'ثبت انتشار ناموفق بود.',

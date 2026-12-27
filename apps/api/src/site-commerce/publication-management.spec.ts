@@ -664,6 +664,54 @@ describe('website destination management', () => {
     });
     expect(f.publication.create).toHaveBeenCalledTimes(1);
   });
+  it.each([0, 2])(
+    'uses the outbound row written by both return fare triggers at version %i',
+    async (version) => {
+      const f = setup();
+      const saved = {
+        id: 'out',
+        enabled: true,
+        salesStopped: false,
+        version: version + 2,
+      };
+      f.publication.findUnique
+        .mockResolvedValueOnce(version ? { ...saved, version } : null)
+        .mockResolvedValueOnce(saved);
+      f.publication.findMany.mockResolvedValueOnce([{ resourceId: 'paused' }]);
+      const result = await f.service.publish(
+        'nss',
+        'ticket',
+        'out',
+        { enabled: true, version },
+        actor,
+      );
+      expect(result.data).toEqual(saved);
+      expect(f.tickets.websiteOffer).toHaveBeenCalledWith(
+        'out',
+        ['branch-a'],
+        'target',
+        expect.anything(),
+        actor.userId,
+        new Set(['paused']),
+      );
+      expect(f.publication.create).not.toHaveBeenCalled();
+      expect(f.publication.updateMany).not.toHaveBeenCalled();
+    },
+  );
+  it('rejects stale changes before initializing fares', async () => {
+    const f = setup();
+    f.publication.findUnique.mockResolvedValueOnce({ version: 3 });
+    await expect(
+      f.service.publish(
+        'nss',
+        'ticket',
+        'out',
+        { enabled: true, version: 2 },
+        actor,
+      ),
+    ).rejects.toThrow();
+    expect(f.tickets.websiteOffer).not.toHaveBeenCalled();
+  });
   it('publishes a priced ticket only to Ghestiroo', async () => {
     const f = setup();
     const result = await f.service.publish(
@@ -679,6 +727,7 @@ describe('website destination management', () => {
       'target',
       expect.anything(),
       actor.userId,
+      new Set(),
     );
     expect(result.data).toMatchObject({
       siteCode: 'ghestiroo',
@@ -860,6 +909,7 @@ describe('website destination management', () => {
       'target',
       expect.anything(),
       actor.userId,
+      new Set(),
     );
   });
   it('validates future-site ticket eligibility without using the Niayesh price target', async () => {
@@ -877,6 +927,7 @@ describe('website destination management', () => {
       undefined,
       expect.anything(),
       actor.userId,
+      new Set(),
     );
   });
   it.each(['other', '__proto__'])('rejects unknown site %s', async (site) => {

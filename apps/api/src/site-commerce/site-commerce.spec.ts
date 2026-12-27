@@ -350,7 +350,10 @@ describe('website connection policy', () => {
   });
   it('publishes in the bound branch and permits disabling it after its sale eligibility changes', async () => {
     const f = fixture();
-    f.db.client.websitePublication.findUnique.mockResolvedValueOnce(null);
+    // No preexisting row and no commission trigger write in this fixture.
+    f.db.client.websitePublication.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
     const published = await f.service.publish(
       'nss',
       'ticket',
@@ -674,12 +677,10 @@ describe('durable website orders', () => {
   });
   it('reuses verified checkout evidence after native contract creation fails', async () => {
     const checkout = {
-      validateDraft: vi
-        .fn()
-        .mockResolvedValue({
-          targetId: 'original-quote',
-          frozenPackageSales: [],
-        }),
+      validateDraft: vi.fn().mockResolvedValue({
+        targetId: 'original-quote',
+        frozenPackageSales: [],
+      }),
     };
     const f = fixture(checkout);
     f.sales.create.mockRejectedValueOnce(new Error('contract unavailable'));

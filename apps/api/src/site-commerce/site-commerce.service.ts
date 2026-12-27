@@ -765,9 +765,19 @@ export class SiteCommerceService {
       branchId,
       periodKey,
     };
-    const row = await tx.websitePublication.findUnique({
-      where: { siteCode_branchId_kind_resourceId_periodKey: key },
-    });
+    // The commission trigger locks this delivery and upserts both legs. Serialize
+    // site changes before checking the caller's version, including first publish.
+    const pricedTicket = kind === 'ticket' && isDeliverySite(site);
+    if (pricedTicket) {
+      await tx.$queryRaw(Prisma.sql`SELECT "siteCode" FROM website_catalog_deliveries
+        WHERE "siteCode" = ${site} AND "branchId" = ${branchId}::uuid FOR UPDATE`);
+    }
+    const readPublication = () =>
+      tx.websitePublication.findUnique({
+        where: { siteCode_branchId_kind_resourceId_periodKey: key },
+      });
+    let row = await readPublication();
+    const previousStop = row?.salesStopped ?? false;
     let startsOn: string | null | undefined;
     if ((row?.version ?? 0) !== input.version)
       throw new ConflictException('وضعیت انتشار تغییر کرده است.');
@@ -795,16 +805,39 @@ export class SiteCommerceService {
       throw new BadRequestException('تنظیمات نمایش سایت معتبر نیست.');
     if (kind === 'ticket') {
       await this.tickets.documentSupply(resourceId, [branchId]);
-      if (input.enabled)
+      if (input.enabled) {
+        const protectedLegs = pricedTicket
+          ? await tx.websitePublication.findMany({
+              where: {
+                siteCode: site,
+                branchId,
+                kind,
+                periodKey,
+                OR: [{ enabled: false }, { salesStopped: true }],
+              },
+              select: { resourceId: true },
+            })
+          : [];
         await this.tickets.websiteOffer(
           resourceId,
           [branchId],
-          isDeliverySite(site)
-            ? await this.ticketTarget(site, branchId)
-            : undefined,
+          pricedTicket ? await this.ticketTarget(site, branchId) : undefined,
           tx,
           actor.userId,
+          new Set(protectedLegs.map((leg) => leg.resourceId)),
         );
+        // A newly initialized website fare can already have created or advanced
+        // this row inside our transaction. Never INSERT twice or use a stale CAS.
+        if (pricedTicket) {
+          row = await readPublication();
+          if (
+            row?.enabled &&
+            row.salesStopped === (input.salesStopped ?? previousStop) &&
+            row.version !== input.version
+          )
+            return { data: row };
+        }
+      }
     } else if (kind === 'floating-tour') {
       const floating = await this.floatingProduct(
         resourceId,
@@ -883,7 +916,7 @@ export class SiteCommerceService {
         }),
       };
     const changed = await tx.websitePublication.updateMany({
-      where: { id: row.id, version: input.version },
+      where: { id: row.id, version: row.version },
       data: {
         enabled: input.enabled,
         ...(storedPresentation ? { presentation: storedPresentation } : {}),
@@ -893,7 +926,7 @@ export class SiteCommerceService {
           (input.salesStopped ??
             (ghestirooTour && currentPresentation?.previewOnly
               ? false
-              : row.salesStopped)),
+              : previousStop)),
         version: { increment: 1 },
       },
     });
