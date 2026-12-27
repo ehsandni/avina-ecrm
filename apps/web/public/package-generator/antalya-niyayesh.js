@@ -81,6 +81,13 @@
   const nMoney = { commission: [112, 1363, 104, 39], adult: [315, 1358, 138, 45], small: [808, 1351, 139, 53] };
   const nSchedule = [477, 1328, 226, 73];
   const nChildCard = [734, 1324, 227, 82];
+  // The reference artwork uses the same baby face for both child fares.
+  niyayesh.childBedHeader = () => place('poster-child-bed', [928, 201, 30, 31],
+    '<svg aria-hidden="true" width="30" height="31" viewBox="0 0 32 32" fill="#fff" stroke="#119ca7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect width="32" height="32" stroke="none"/>' +
+    '<path d="M2 5v22m28 0v-6H2m14 0v-9h8a6 6 0 0 1 6 6v3"/>' +
+    '<circle cx="9" cy="13" r="5"/><path d="M8 8q0-4 3-3M7 12h.1M11 12h.1M8 15q1 1 2 0"/>' +
+    '</svg>');
   const nInstagram = [51, 1425, 166, 62];
   niyayesh.artworkLayers = ({ data, title, edits, header, airlineBox }) => crops(niyayesh, [
     niyayesh.body, niyayesh.date, niyayesh.durationBox,
