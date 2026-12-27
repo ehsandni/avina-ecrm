@@ -242,3 +242,6 @@ PC-C / Cumulative comparison wording 1226 / reserve chart caption and focused as
 PC-C / Independent preview currency series 1226 / reserve performance preview and regression. Replace proportional daily USD sample with an independent deterministic distribution; reconcile monthly and route sample totals. Live API data and chart scaling unchanged.
 
 PC-C / Cumulative title suffix 1226 / reserve chart caption wording only; preserve dynamic elapsed day.
+
+## HOTEL-DBL-CURRENT-1227 / PC-A
+Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.

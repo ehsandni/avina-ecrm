@@ -985,7 +985,10 @@ export class HotelRatePacksService {
           include: {
             rows: {
               orderBy: { hotelName: 'asc' },
-              include: { roomRates: { orderBy: { roomTypeName: 'asc' } } },
+              include: {
+                hotel: { select: { name: true, englishName: true } },
+                roomRates: { orderBy: { roomTypeName: 'asc' } },
+              },
             },
           },
         },
@@ -1012,7 +1015,8 @@ export class HotelRatePacksService {
       rows: batch.rows.map((row) => ({
         id: row.id,
         hotelId: row.hotelId,
-        hotelName: row.hotelName,
+        hotelName:
+          row.hotel?.englishName?.trim() || row.hotel?.name || row.hotelName,
         brokerId: hotelRateBrokerId(row),
         brokerName: row.brokerName,
         base: row.base.toString(),

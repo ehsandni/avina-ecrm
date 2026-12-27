@@ -88,19 +88,20 @@ export class HotelPurchaseRatesPublicService {
       .map((city) => city.id);
     if (search)
       predicates.push(
-        Prisma.sql`(strpos(lower(r."hotelName"),lower(${search}))>0 OR strpos(lower(r."brokerName"),lower(${search}))>0 OR ${cityMatches.length ? Prisma.sql`p."cityId" IN (${Prisma.join(cityMatches.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.sql`FALSE`})`,
+        Prisma.sql`(strpos(lower(h.name),lower(${search}))>0 OR strpos(lower(h."englishName"),lower(${search}))>0 OR strpos(lower(r."brokerName"),lower(${search}))>0 OR ${cityMatches.length ? Prisma.sql`p."cityId" IN (${Prisma.join(cityMatches.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.sql`FALSE`})`,
       );
     const result = await this.database.client.$queryRaw<
       { total: number; data: HotelRegisteredPeriodsPageV1['data'] }[]
     >(Prisma.sql`
       WITH filtered AS (
         SELECT r.id AS "hotelRateId", p.id AS "packId", b.id AS "batchId", p."branchId",p."cityId",
-          r."hotelId",r."hotelName",r."brokerName",r.currency AS "currencyCode",
+          r."hotelId",COALESCE(NULLIF(trim(h."englishName"),''),h.name) AS "hotelName",r."brokerName",r.currency AS "currencyCode",
           to_char(b."checkIn",'YYYY-MM-DD') AS "checkIn",to_char(b."checkOut",'YYYY-MM-DD') AS "checkOut",b.version, b."flexibleNights",
           b."tourDepartureId", EXISTS(SELECT 1 FROM reservation_hotel_rate_pack_sources s WHERE s."packId"=p.id) AS "sharedPeriod"
         FROM reservation_hotel_rate_packs p
         JOIN reservation_hotel_rate_batches b ON b."packId"=p.id AND b.version=p."currentVersion" AND b."branchId"=p."branchId" AND b."cityId"=p."cityId"
         JOIN reservation_hotel_group_rates r ON r."batchId"=b.id
+        JOIN master_hotels h ON h.id=r."hotelId"
         WHERE ${Prisma.join(predicates, ' AND ')}
       )
       SELECT count(*)::int AS total,coalesce((SELECT json_agg(rows) FROM (
@@ -219,6 +220,8 @@ export class HotelPurchaseRatesPublicService {
               roomRates: { orderBy: { roomTypeName: 'asc' } },
               hotel: {
                 select: {
+                  name: true,
+                  englishName: true,
                   sourceDestination: true,
                   starRating: true,
                   address: true,
@@ -336,7 +339,10 @@ export class HotelPurchaseRatesPublicService {
               version: 1 as const,
               batchId: row.batchId,
               hotelId: row.hotelId,
-              hotelName: row.hotelName,
+              hotelName:
+                row.hotel?.englishName?.trim() ||
+                row.hotel?.name ||
+                row.hotelName,
               ...(row.hotel?.sourceDestination
                 ? { sourceDestination: row.hotel.sourceDestination }
                 : {}),

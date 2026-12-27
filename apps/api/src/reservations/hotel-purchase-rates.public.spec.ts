@@ -41,6 +41,7 @@ describe('Reservations hotel purchase public projection', () => {
             batchId: 'batch-1',
             hotelId: 'hotel-1',
             hotelName: 'Hotel 1',
+            hotel: { name: 'Updated', englishName: 'New Hotel' },
             brokerId: 'broker-1',
             brokerName: 'Broker 1',
             base: { toString: () => '125.5' },
@@ -74,6 +75,7 @@ describe('Reservations hotel purchase public projection', () => {
         rows: [
           expect.objectContaining({
             id: 'rate-1',
+            hotelName: 'New Hotel',
             basePerNight: '125.5',
             hotelId: 'hotel-1',
           }),
