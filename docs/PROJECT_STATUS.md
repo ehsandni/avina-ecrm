@@ -1,3 +1,7 @@
+## PC-A / Preserve ticket publication scroll
+
+Keep the grid mounted during publication refresh and center linked offers only on navigation. Web only.
+
 ## PC-A / Flight publication and fare visibility
 
 Ticket publication rereads the commission trigger result, preserves version checks and shows per-route adult prices. Scope includes website ticket filters, scoped action feedback, translations and tests. No migration.
