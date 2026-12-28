@@ -1,3 +1,7 @@
+## FLIGHT-SUMMARY-1228 / PC-A
+
+Sales flight load grid footer and focused UI regression. No schema changes.
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.

@@ -1,3 +1,7 @@
+## FLIGHT-SUMMARY-1228 / PC-A
+
+Removed the totals strip below outbound and return flight tables. Individual capacity cells and contract reports retained.
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.
