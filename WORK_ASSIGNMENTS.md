@@ -1,3 +1,7 @@
+## PC-A HOTEL-CURRENCY-RIGHT-1228
+
+Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.
+
 ## HOTEL-EURO-1228 / PC-A
 
 Reserve Sales package currency calculation, editor, publication, tests and inventory.

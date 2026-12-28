@@ -251,7 +251,16 @@ export function useHotelDrafts({
         validity[id] &&
         snapshot(hotelDraftContent(row)) === snapshot(draft.content);
       return (
-        <div className="flex min-w-0 items-center justify-end gap-2 text-sm">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <button
+            type="button"
+            className="shrink-0 whitespace-nowrap rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-50"
+            aria-label={'ثبت موقت ' + row.hotel.name}
+            disabled={!scope || !current || !!saving || busy || !!failure}
+            onClick={() => void save(row)}
+          >
+            {saving === id ? 'در حال ثبت…' : 'ثبت موقت'}
+          </button>
           {!scope ? (
             <span className="truncate" title="تاریخ و تعداد شب را کامل کنید.">تاریخ و تعداد شب را کامل کنید.</span>
           ) : saved ? (
@@ -283,15 +292,6 @@ export function useHotelDrafts({
               </button>
             )
           )}
-          <button
-            type="button"
-            className="shrink-0 whitespace-nowrap rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-50"
-            aria-label={'ثبت موقت ' + row.hotel.name}
-            disabled={!scope || !current || !!saving || busy || !!failure}
-            onClick={() => void save(row)}
-          >
-            {saving === id ? 'در حال ثبت…' : 'ثبت موقت'}
-          </button>
         </div>
       );
     },
