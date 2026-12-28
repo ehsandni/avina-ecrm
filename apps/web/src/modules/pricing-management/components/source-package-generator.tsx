@@ -10,7 +10,7 @@ import { getPublicApiBaseUrl } from '@/lib/environment';
 import { readTicketAirlineMarks } from '@/modules/ticket-catalog/public/airline-marks';
 import { Skeleton } from '@/components/ui/surfaces';
 import {
-  sortPosterHotels,
+  bannerRows,
   type PackageGeneratorData,
 } from '../model/package-generator-data';
 import type { ExcelPackageGeneratorData } from '../model/excel-package-generator-data';
@@ -159,12 +159,14 @@ export function SourcePackageGenerator({
             type: 'rubi-package-pricing',
             data: {
               ...importData,
-              groups: sortPosterHotels<(typeof importData.groups)[number]>(
+              groups: bannerRows<(typeof importData.groups)[number]>(
                 importData.groups,
                 posterReferences.rates,
               ).map((group) => {
                 // Purchase amounts only determine order in the ERP; the frame receives sale data.
                 const publicGroup = { ...group };
+                if ('bannerHotelKey' in publicGroup)
+                  Reflect.deleteProperty(publicGroup, 'bannerHotelKey');
                 if ('purchaseDoubleParts' in publicGroup)
                   delete publicGroup.purchaseDoubleParts;
                 return {

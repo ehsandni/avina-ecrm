@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import {
   packageGeneratorData,
+  bannerRows,
   sortPosterHotels,
 } from './package-generator-data';
 import type {
@@ -420,4 +421,18 @@ it('sorts double fares by their rial equivalent and puts missing double fares la
     'Euro hotel',
     'No double rate',
   ]);
+});
+
+it('keeps the cheapest purchase with all its own sale columns for each banner route', () => {
+  const room = (bannerHotelKey: string, cost: string, sale: string) => ({
+    bannerHotelKey,
+    hotels: [{ hotel: 'Hotel' }],
+    purchaseDoubleParts: [{ amount: cost, currencyCode: 'EUR' }],
+    prices: { double: { parts: [{ amount: sale, currencyCode: 'EUR' }] } },
+  });
+  const cheap = room('a', '204', '310');
+  const other = room('b', '230', '260');
+  const rows = [room('a', '260', '275'), other, cheap, { ...cheap }];
+  expect(bannerRows(rows, {})).toEqual([cheap, other]);
+  expect(rows).toHaveLength(4);
 });
