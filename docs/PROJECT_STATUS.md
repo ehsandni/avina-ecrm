@@ -1,3 +1,9 @@
+## HR-WORKBENCH-POLICY-1228 / PC-C
+
+The [Workbench and HR change](tasks/HR-WORKBENCH-POLICY-1228.md) covers staged leave decisions, shared Jalali leave minutes, hourly and daily missions, immutable punch corrections, the HR exception panel, attendance and payroll reconciliation effective 1405/10/01. New requests use current HR membership. A withdrawal releases reservations, and HR cancellation returns the original allocations. Approved historical worksheets keep their saved values. Open worksheets calculate employee-linked differences.
+
+Isolated PostgreSQL exercises actual API decisions, duplicate submissions, scope, employee changes, payroll and schedule regressions. Local browser checks use synthetic data. Deployment should include the API, Web and shared contracts together. Verify the manager directory, holiday calendar and initial balances, then replay existing days in HR. No schema, dependency, Finance or salary-advance change. No live data or deployment.
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.
