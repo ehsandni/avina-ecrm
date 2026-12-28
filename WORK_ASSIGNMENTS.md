@@ -122,6 +122,10 @@ Reserve presentation-only finance inbox, broker header, gateway settlement contr
 
 Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
 
+## ERP hotel captions (PC-A, 2026-12-28)
+
+Package pricing bridge and Antalya districts, template revisions and focused checks. Use uppercase ERP hotel labels with unified Deluxe spelling and display Kundu as Lara in Antalya posters.
+
 ## Antalya child without bed (PC-A, 2026-12-27)
 
 Niyayesh Antalya footer icon, cache revision and poster test. Center the baby face inside the fare card.

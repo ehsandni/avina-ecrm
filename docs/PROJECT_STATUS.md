@@ -13,6 +13,10 @@ Ticket publication rereads the commission trigger result, preserves version chec
 
 Site ticket publication checks the initial version under the delivery lock and uses the publication produced by fare triggers. Site-specific disabled and stopped returns are excluded from default rate creation. Checked cards with missing paired rates expose a refresh action. No database or API schema changes.
 
+## ERP hotel captions (PC-A, 2026-12-28)
+
+Package pricing bridge and Antalya districts, template revisions and focused checks. Use uppercase ERP hotel labels with unified Deluxe spelling and display Kundu as Lara in Antalya posters.
+
 ## Antalya child without bed (PC-A, 2026-12-27)
 
 Niyayesh Antalya footer icon, cache revision and poster test. Center the baby face inside the fare card.

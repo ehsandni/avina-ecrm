@@ -13,10 +13,11 @@
   const resortAreas = [
     [/^cender(?: hotel)?$/, 'Işıklar'],
     [/^(?:aydinbey queens palace|ic hotels santai family resort|(?:the )?land of legends kingdom)(?: |$)/, 'Belek'],
-    [/^(?:concorde de luxe resort|miracle resort hotel|nirvana cosmopolitan|delphin imperial)(?: |$)/, 'Lara'],
+    [/^(?:concorde de ?luxe resort|miracle resort hotel|nirvana cosmopolitan|delphin imperial)(?: |$)/, 'Lara'],
   ];
   function hotelArea(hotel) {
     const city = String(hotel.city || '').trim();
+    if (/^(?:kundu|کوندو)$/iu.test(city)) return 'Lara';
     if (!/^(?:[-–—]|antalya|[اآ]نتالیا)?$/iu.test(city)) return city;
     const name = String(hotel.hotel || '').toLowerCase().normalize('NFD')
       .replace(/\p{M}/gu, '').replace(/ı/g, 'i').replace(/['’`]/g, '').replace(/[^a-z]+/g, ' ').trim();

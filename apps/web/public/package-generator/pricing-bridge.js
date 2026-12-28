@@ -42,7 +42,7 @@ window.PackagePricingBridge = {
       groups: input.groups.map(group => {
         if (!Array.isArray(group.hotels) || (excelMode ? !group.hotels.length || group.hotels.length > 10 : group.hotels.length !== 1)) throw Error('Invalid hotel');
         return {
-          hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel), ...(['CHRISTMAS','HALLOWEEN'].includes(hotel.eventKind)?{eventKind:hotel.eventKind}:{}), room:text(hotel.room,1000), service:text(hotel.service), city:excelMode ? text(hotel.city || '') : '', stars:excelMode ? text(hotel.stars || '',16) : ''})),
+          hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel).trim().replace(/\bde\s+luxe\b/gi,'DELUXE').toUpperCase(), ...(['CHRISTMAS','HALLOWEEN'].includes(hotel.eventKind)?{eventKind:hotel.eventKind}:{}), room:text(hotel.room,1000), service:text(hotel.service), city:excelMode ? text(hotel.city || '') : '', stars:excelMode ? text(hotel.stars || '',16) : ''})),
           prices: Object.fromEntries(priceKeys.map(key => {
             const price = group.prices?.[key];
             const parts = price?.parts;

@@ -73,7 +73,10 @@ it('fills only missing Antalya areas and keeps supplied districts', () => {
     ['Unknown', '—'],
   ] as const) {
     expect(hotelArea({ hotel, city: '—' })).toBe(expected);
-    expect(hotelArea({ hotel, city: 'Kundu' })).toBe('Kundu');
+    expect(hotelArea({ hotel, city: 'Side' })).toBe('Side');
+  }
+  for (const city of ['Kundu', 'KUNDU', ' kundu ', 'کوندو']) {
+    expect(hotelArea({ hotel: 'TRENDY LARA', city })).toBe('Lara');
   }
 });
 

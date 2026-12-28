@@ -17,7 +17,7 @@ function antalyaArea(row: PackageTourHotelPurchaseBatchV1['rows'][number]) {
     ['Kemer', /\bkemer\b|کمر|کِمِر/iu],
     ['Lara', /\blara\b|لارا/iu],
     ['Belek', /\bbelek\b|بلک/iu],
-    ['Kundu', /\bkundu\b|کوندو/iu],
+    ['Lara', /\bkundu\b|کوندو/iu],
     ['Side', /\bside\b|سیده/iu],
     ['Alanya', /\balanya\b|آلانیا/iu],
     ['Beldibi', /\bbeldibi\b|بلدیبی/iu],

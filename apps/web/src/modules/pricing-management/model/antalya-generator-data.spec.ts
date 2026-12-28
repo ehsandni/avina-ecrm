@@ -24,7 +24,7 @@ const batch = {
   rows: [
     {
       id: 'hotel',
-      hotelName: 'Hotel',
+      hotelName: 'Crystal De Luxe Comfort Collection',
       sourceDestination: 'آنتالیا',
       hotelAddress: 'Kemer, Antalya',
       roomRates: [],
@@ -165,7 +165,10 @@ it.each(['WITHOUT_BED', 'WITHOUT_BED_FLIGHT_INCLUDED'] as const)(
       PackagePricingBridge?: {
         normalize: (data: unknown) => {
           cards: Record<string, { value: string }>;
-          groups: { prices: { small: { parts: unknown[] } } }[];
+          groups: {
+            hotels: { hotel: string }[];
+            prices: { small: { parts: unknown[] } };
+          }[];
         };
       };
     } = {};
@@ -177,6 +180,9 @@ it.each(['WITHOUT_BED', 'WITHOUT_BED_FLIGHT_INCLUDED'] as const)(
       );
     const poster = context.PackagePricingBridge!.normalize(
       antalyaGeneratorData(grid, batch, publication),
+    );
+    expect(poster.groups[0]!.hotels[0]!.hotel).toBe(
+      'CRYSTAL DELUXE COMFORT COLLECTION',
     );
     expect(poster.groups[0]!.prices.small.parts).toEqual([
       { currencyCode: 'EUR', amount: '10.00' },
