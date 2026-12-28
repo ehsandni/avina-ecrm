@@ -1,4 +1,5 @@
 'use client';
+import { durationFa } from './work-policy-fields';
 import { previewPerformance } from './performance-preview';
 import styles from './performance.module.css';
 import { currencySymbol } from '@/lib/currency-symbol';
@@ -340,15 +341,31 @@ export function PersonalPerformance({
               <dd>{number(hr.approvedLeaveCount)}</dd>
             </div>
             <div className={styles.row}>
-              <dt>مانده روزانه این ماه</dt>
-              <dd>{leave ? `${number(leave.remainingDays)} روز` : '—'}</dd>
+              <dt>
+                {leave?.bank ? 'مانده مرخصی این ماه' : 'مانده روزانه این ماه'}
+              </dt>
+              <dd>
+                {leave?.bank
+                  ? durationFa(
+                      leave.bank.months[leave.bank.month - 1]!.remaining,
+                    )
+                  : leave
+                    ? `${number(leave.remainingDays)} روز`
+                    : '—'}
+              </dd>
             </div>
             <div className={styles.row}>
-              <dt>مانده ساعتی این ماه</dt>
+              <dt>
+                {leave?.bank
+                  ? 'قابل استفاده تا پایان سال'
+                  : 'مانده ساعتی این ماه'}
+              </dt>
               <dd>
-                {leave
-                  ? `${number(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? number(leave.slotMinutes / 60) + ' ساعت' : number(leave.slotMinutes) + ' دقیقه'}`
-                  : '—'}
+                {leave?.bank
+                  ? durationFa(leave.bank.available)
+                  : leave
+                    ? `${number(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? number(leave.slotMinutes / 60) + ' ساعت' : number(leave.slotMinutes) + ' دقیقه'}`
+                    : '—'}
               </dd>
             </div>
           </dl>

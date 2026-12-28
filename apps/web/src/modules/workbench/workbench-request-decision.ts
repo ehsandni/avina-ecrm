@@ -18,7 +18,7 @@ const messages = {
 export type WorkbenchDecision = keyof typeof messages;
 type RequestRow = Pick<
   WorkbenchRequestItemV1,
-  'id' | 'recipientReview' | 'version' | 'status'
+  'id' | 'recipientReview' | 'version' | 'status' | 'policy'
 >;
 
 export function canReview(
@@ -26,8 +26,21 @@ export function canReview(
 ): row is RequestRow & { version: number } {
   return Boolean(
     row.recipientReview &&
+    (!row.policy ||
+      row.policy.stages.some((s) => s.status === 'CURRENT') ||
+      (row.status === 'IN_PROGRESS' &&
+        row.policy.kind === 'mission' &&
+        !!row.policy.applied &&
+        !row.policy.cancelledAt)) &&
     row.version !== undefined &&
-    !['APPROVED', 'REJECTED', 'EXPIRED', 'DONE', 'CLOSED'].includes(row.status),
+    ![
+      'APPROVED',
+      'REJECTED',
+      'EXPIRED',
+      'DONE',
+      'CLOSED',
+      'CANCELLED',
+    ].includes(row.status),
   );
 }
 
@@ -35,6 +48,7 @@ export function canReview(
 export async function recordWorkbenchDecision(
   row: RequestRow,
   status: WorkbenchDecision,
+  note?: string,
 ) {
   const [title, description] = messages[status];
   let submit: () => Promise<unknown>;
@@ -48,6 +62,7 @@ export async function recordWorkbenchDecision(
         status,
         false,
         'defer',
+        ...(note ? ([note] as const) : ([] as const)),
       );
   } else {
     const reason =

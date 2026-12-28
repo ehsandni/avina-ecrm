@@ -8,7 +8,15 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { showActionFailure, showToast } from '@/components/ui/toast';
 import { useUiTranslation } from '@/i18n/locale-context';
 import { LeaveFields, type LeaveUser } from '@/modules/hr/leave-fields';
-import { DatePicker } from '@/components/ui/date-picker';
+import type { WorkbenchCorrectionV2 } from '@nora/contracts';
+import {
+  BankSummary,
+  BorrowNotice,
+  CorrectionFields,
+  usePolicyPreview,
+  readyPreview,
+  durationFa,
+} from './work-policy-fields';
 
 import { useEffect, useRef, useState } from 'react';
 import type { WorkbenchRequestOptionsV1 } from '@nora/contracts';
@@ -62,12 +70,9 @@ function NewRequestForm({
   const branchId = initialBranchId;
   const [mission, setMission] = useState<WorkbenchMissionV1 | null>(null);
   const [leave, setLeave] = useState<WorkbenchLeaveInputV1 | null>(null);
-  const [correction, setCorrection] = useState<{
-    wrongDate: string;
-    wrongTime: string;
-    actualDate: string;
-    actualTime: string;
-  } | null>(null);
+  const [correction, setCorrection] = useState<WorkbenchCorrectionV2 | null>(
+    null,
+  );
   const [requestKind, setRequestKind] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -80,6 +85,7 @@ function NewRequestForm({
     units: WorkbenchRequestOptionsV1['units'];
     substituteUsers?: LeaveUser[] | undefined;
     missionRoute?: WorkbenchRequestOptionsV1['missionRoute'];
+    policyRoute?: WorkbenchRequestOptionsV1['policyRoute'];
     leaveRoute?: WorkbenchRequestOptionsV1['leaveRoute'];
     error: string;
   } | null>(null);
@@ -111,12 +117,52 @@ function NewRequestForm({
   const { unitId: unit, recipientId: recipient } = requestRecipientSelection(
     requestKind !== 'other',
     optionsMatch,
-    leave ? options?.leaveRoute : options?.missionRoute,
+    leave || mission || correction
+      ? options?.policyRoute
+      : options?.missionRoute,
     optionsMatch
       ? (manualRoute ?? defaultRoute)
       : { unitId: '', recipientId: '' },
   );
   const priority = 'NORMAL';
+  const draft = readyPreview({
+    leave: leave ?? undefined,
+    correction: correction ?? undefined,
+    mission: mission ?? undefined,
+  });
+  const {
+    loading: checking,
+    preview,
+    issue,
+  } = usePolicyPreview(
+    optionsMatch ? (options?.requestBranchId ?? branchId) : undefined,
+    draft,
+  );
+  const choices = (preview?.choices ?? []).map((u) => ({
+    ...u,
+    username:
+      options?.substituteUsers?.find((v) => v.id === u.id)?.username ?? '',
+  }));
+  const chosen = choices.find((u) => u.id === leave?.substituteUserId);
+  const missingSubstitute = !!(leave && choices.length && !chosen);
+  const unconfirmed =
+    !!preview?.borrowKey && leave?.confirmedBorrow !== preview.borrowKey;
+  const policyError =
+    issue ||
+    (leave && (!draft?.leave || !preview?.minutes)
+      ? 'تاریخ و مدت مرخصی را تکمیل کنید.'
+      : correction &&
+          (!correction.date ||
+            !preview?.original ||
+            (!correction.arrival && !correction.departure))
+        ? 'تاریخ و دست‌کم یک ساعت اصلاحی را وارد کنید.'
+        : mission && !draft?.mission
+          ? 'مقصد و زمان رفت و برگشت را تکمیل کنید.'
+          : missingSubstitute
+            ? 'جانشین خود را انتخاب کنید.'
+            : unconfirmed
+              ? 'برداشت از سهمیه ماه‌های آینده را تأیید کنید.'
+              : '');
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -167,6 +213,7 @@ function NewRequestForm({
             units: data.units,
             leaveRoute: data.leaveRoute,
             missionRoute: data.missionRoute,
+            policyRoute: data.policyRoute,
             substituteUsers: data.substituteUsers,
             error: '',
           });
@@ -229,14 +276,11 @@ function NewRequestForm({
           }}
           onSubmit={(event) => {
             event.preventDefault();
-            if (
-              correction &&
-              Object.values(correction).some((value) => !value)
-            ) {
-              warn('تاریخ و ساعت تردد اشتباه و واقعی را وارد کنید.');
+            if (checking || policyError) {
+              warn(policyError || 'منتظر بررسی اطلاعات درخواست بمانید.');
               return;
             }
-            const hint = requestTextWarning(title, body);
+            const hint = leave ? undefined : requestTextWarning(title, body);
             if (hint) {
               warn(hint);
               return;
@@ -257,7 +301,15 @@ function NewRequestForm({
               .createWorkbenchRequest(
                 {
                   ...(leave
-                    ? { leave: { ...leave, reason: body.trim() } }
+                    ? {
+                        leave: {
+                          ...leave,
+                          reason: body.trim(),
+                          substituteUserId: chosen?.id,
+                          substitute: chosen?.displayName,
+                          confirmedBorrow: preview?.borrowKey,
+                        },
+                      }
                     : {}),
                   ...(mission ? { mission } : {}),
                   subject: title.trim(),
@@ -267,17 +319,18 @@ function NewRequestForm({
                         advanceAmountRial: advance.amount,
                       }
                     : correction
-                      ? { requestKind: 'correction' as const }
+                      ? {
+                          requestKind: 'correction' as const,
+                          correction: {
+                            ...correction,
+                            attendanceVersion:
+                              preview?.original?.attendanceVersion,
+                          },
+                        }
                       : requestKind === 'other'
                         ? { requestKind: 'other' as const }
                         : {}),
-                  description: correction
-                    ? `اصلاح تردد
-تردد اشتباه: ${correction.wrongDate} ${correction.wrongTime}
-تردد واقعی: ${correction.actualDate} ${correction.actualTime}
-
-${body.trim()}`
-                    : body.trim(),
+                  description: body.trim(),
                   organizationUnitId: unit,
                   executionOwnerUserId: recipient,
                   priority,
@@ -431,12 +484,7 @@ ${body.trim()}`
                   setRequestKind('correction');
                   setLeave(null);
                   setMission(null);
-                  setCorrection({
-                    wrongDate: initialDate ?? '',
-                    wrongTime: '',
-                    actualDate: initialDate ?? '',
-                    actualTime: '',
-                  });
+                  setCorrection({ date: initialDate ?? '' });
                   setTitle('درخواست اصلاح تردد');
                   setBody('');
                 }}
@@ -473,14 +521,20 @@ ${body.trim()}`
                 ? 'شعبه اصلی حساب هنوز تعیین نشده است.'
                 : optionsLoading
                   ? 'در حال بررسی مسیر ارجاع…'
-                  : recipient && unit
-                    ? 'درخواست به‌صورت خودکار برای ' +
-                      (options?.units
-                        .find((u) => u.id === unit)
-                        ?.users.find((u) => u.id === recipient)?.displayName ||
-                        'تأییدکننده') +
+                  : leave && chosen
+                    ? 'درخواست ابتدا برای ' +
+                      chosen.displayName +
                       ' ارسال می‌شود.'
-                    : 'گیرندهٔ خودکار پیدا نشد. از منابع انسانی بخواهید واحد و مدیر مربوط به حساب شما را بررسی کند.'}
+                    : missingSubstitute
+                      ? 'ابتدا جانشین خود را از همکاران در دسترس انتخاب کنید.'
+                      : recipient && unit
+                        ? 'درخواست به‌صورت خودکار برای ' +
+                          (options?.units
+                            .find((u) => u.id === unit)
+                            ?.users.find((u) => u.id === recipient)
+                            ?.displayName || 'تأییدکننده') +
+                          ' ارسال می‌شود.'
+                        : 'گیرندهٔ خودکار پیدا نشد. از منابع انسانی بخواهید واحد و مدیر مربوط به حساب شما را بررسی کند.'}
             </div>
           )}
           {requestKind === 'other' && (
@@ -500,11 +554,11 @@ ${body.trim()}`
           )}
           {requestKind && (
             <label className="space-y-2 text-sm font-semibold sm:col-span-2">
-              <span>شرح درخواست *</span>
+              <span>{leave ? 'شرح درخواست (اختیاری)' : 'شرح درخواست *'}</span>
               <Textarea
                 name="requestDescription"
-                required
-                minLength={3}
+                required={!leave}
+                minLength={leave ? 0 : 3}
                 disabled={pending || uploading}
                 rows={5}
                 maxLength={leave ? 500 : 2000}
@@ -571,65 +625,60 @@ ${body.trim()}`
               disabled={pending || uploading}
             />
           )}
-          {correction ? (
-            <fieldset className="col-span-full grid min-w-0 gap-4 rounded-xl border bg-surface p-4 sm:grid-cols-2">
-              <legend className="px-2 font-semibold">اصلاح تردد</legend>
-              <label className="grid gap-2">
-                تاریخ اشتباه
-                <DatePicker
-                  value={correction.wrongDate}
-                  onChange={(wrongDate) =>
-                    setCorrection({ ...correction, wrongDate })
-                  }
-                />
-              </label>
-              <label className="grid gap-2">
-                تاریخ واقعی
-                <DatePicker
-                  value={correction.actualDate}
-                  onChange={(actualDate) =>
-                    setCorrection({ ...correction, actualDate })
-                  }
-                />
-              </label>
-              <label className="grid gap-2">
-                ساعت اشتباه
-                <Input
-                  type="time"
-                  required
-                  value={correction.wrongTime}
-                  onChange={(e) =>
-                    setCorrection({ ...correction, wrongTime: e.target.value })
-                  }
-                />
-              </label>
-              <label className="grid gap-2">
-                ساعت واقعی
-                <Input
-                  type="time"
-                  required
-                  value={correction.actualTime}
-                  onChange={(e) =>
-                    setCorrection({ ...correction, actualTime: e.target.value })
-                  }
-                />
-              </label>
-            </fieldset>
-          ) : null}
+          {correction && (
+            <CorrectionFields
+              value={correction}
+              onChange={setCorrection}
+              preview={preview}
+              disabled={pending}
+            />
+          )}
+          {checking && (
+            <p
+              role="status"
+              className="col-span-full text-sm text-muted-foreground"
+            >
+              در حال بررسی درخواست…
+            </p>
+          )}
+          {issue && (
+            <div className="col-span-full">
+              <Alert tone="error" title={issue} />
+            </div>
+          )}
+          {leave && preview?.bank && <BankSummary bank={preview.bank} />}
           {leave ? (
             <div className="col-span-full min-w-0 [&_fieldset]:bg-surface [--selection-surface:var(--surface)]">
               <LeaveFields
                 hideReason
                 value={leave}
-                onChange={setLeave}
-                users={optionsMatch ? (options?.substituteUsers ?? []) : []}
+                policy="employee"
+                onChange={(next) =>
+                  setLeave({ ...next, confirmedBorrow: undefined })
+                }
+                users={choices}
                 branchId={options?.requestBranchId ?? branchId ?? ''}
                 disabled={pending || uploading}
                 onBusy={setUploading}
               />
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 {leaveSubmissionHint(leave.mode)}
+                {!!preview?.minutes && (
+                  <span className="block font-medium">
+                    مدت درخواست {durationFa(preview.minutes)}
+                    {!choices.length ? ' · ارجاع مستقیم بدون جانشین' : ''}
+                  </span>
+                )}
               </p>
+              {preview?.borrowKey && (
+                <BorrowNotice
+                  preview={preview}
+                  agreed={!unconfirmed}
+                  onAgree={(confirmedBorrow) =>
+                    setLeave({ ...leave, confirmedBorrow })
+                  }
+                />
+              )}
               {leaveError && <Alert tone="error" title={leaveError} />}
             </div>
           ) : null}
@@ -648,6 +697,8 @@ ${body.trim()}`
                   optionsLoading ||
                   !requestKind ||
                   !!leaveError ||
+                  checking ||
+                  !!issue ||
                   (requestKind === 'advance' &&
                     !/^[1-9]\d{0,17}$/.test(advance.amount)) ||
                   !branchId ||

@@ -10,6 +10,9 @@ import type {
   CustomerAffairsTicketInput,
   CustomerAffairsTicketView,
   CustomerAffairsTimelineInput,
+  WorkbenchPolicyDraft,
+  WorkbenchPolicyPreview,
+  WorkbenchPolicyView,
   WorkbenchRequestInputV1,
   WorkbenchRequestItemV1,
   WorkbenchRequestOptionsV1,
@@ -150,6 +153,18 @@ export const customerAffairsApi = {
       `/tickets/export/xlsx?${query(search, status, options)}`,
       'customer-tickets.xlsx',
     ),
+  previewWorkPolicy: (draft: WorkbenchPolicyDraft, branchId: string) =>
+    request<{ data: WorkbenchPolicyPreview }>('/workbench/request-preview', {
+      method: 'POST',
+      headers: { 'x-branch-id': branchId },
+      body: JSON.stringify(draft),
+      ...formFeedback,
+    }),
+  cancelWorkPolicy: (id: string, version: number, reason: string) =>
+    request('/workbench/requests/' + encodeURIComponent(id) + '/cancel', {
+      method: 'PATCH',
+      body: JSON.stringify({ version, reason }),
+    }),
   createWorkbenchRequest: (
     input: WorkbenchRequestInputV1,
     branchId: string,
@@ -202,11 +217,12 @@ export const customerAffairsApi = {
     status: string,
     overrideSubstitute = false,
     feedback?: 'defer',
+    reason?: string,
   ) =>
     request(`/workbench/hr-requests/${encodeURIComponent(id)}`, {
       ...(feedback === 'defer' && formFeedback),
       method: 'PATCH',
-      body: JSON.stringify({ version, status, overrideSubstitute }),
+      body: JSON.stringify({ version, status, overrideSubstitute, reason }),
     }),
   removeHrWorkbenchRequest: (id: string) =>
     request(`/workbench/hr-requests/${encodeURIComponent(id)}`, {
@@ -247,6 +263,8 @@ export const customerAffairsApi = {
         createdAt: string;
         senderId: string;
         senderName: string;
+        policy?: WorkbenchPolicyView;
+        recipientReview?: boolean;
         mission?: WorkbenchMissionV1;
         leave: WorkbenchLeaveInputV1 | null;
         substituteStatus?: string;

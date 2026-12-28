@@ -1,4 +1,10 @@
 'use client';
+import {
+  PolicyHistory,
+  CancelPolicy,
+} from '@/modules/workbench/work-policy-fields';
+import { HrWorkPolicy } from './hr-work-policy';
+import { canReview } from '@/modules/workbench/workbench-request-decision';
 import { MissionDetails } from '@/modules/workbench/mission-fields';
 import { matchesHrRequestType } from './hr-request-type';
 import { leaveDescription } from '@/modules/workbench/leave-description';
@@ -71,6 +77,7 @@ export function HrInbox({
   const [employeeId, setEmployeeId] = useState('');
   const [range, setRange] = useState({ from: '', to: '' });
   const [review, setReview] = useState<WorkbenchHrRequest | null>(null);
+  const [reason, setReason] = useState('');
   const [decision, setDecision] = useState('APPROVED');
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -139,6 +146,8 @@ export function HrInbox({
       (!range.to || item.createdAt.slice(0, 10) <= range.to) &&
       (!requestType ||
         (item.leave && requestType === 'leave') ||
+        (item.mission && requestType === 'mission') ||
+        (item.policy?.kind === 'correction' && requestType === 'attendance') ||
         (requestType === 'attendance' &&
           item.description.startsWith('اصلاح تردد\n'))),
   );
@@ -153,6 +162,8 @@ export function HrInbox({
         review.version,
         decision,
         overrideSubstitute,
+        undefined,
+        decision === 'APPROVED' ? undefined : reason.trim() || undefined,
       );
       setReview(null);
       setRevision((n) => n + 1);
@@ -205,6 +216,7 @@ export function HrInbox({
     if (index < visibleItems.length)
       onSelect(visibleItems[index]!, sourceForRecord(visibleItems[index]!));
     else {
+      setReason('');
       setDecision('APPROVED');
       setReview(filteredWorkbench[index - visibleItems.length]!);
     }
@@ -280,6 +292,14 @@ export function HrInbox({
           <p>درخواست‌های بخش‌های مختلف و رسیدگی به همان پرونده اصلی</p>
         </div>
       </header>
+      {write && approve && (
+        <HrWorkPolicy
+          onChanged={() => {
+            setRevision((n) => n + 1);
+            void store.mutated();
+          }}
+        />
+      )}
       <HrRangeBar
         onApply={(from, to) => setRange({ from, to })}
         actions={
@@ -323,6 +343,7 @@ export function HrInbox({
               <option value="">همه درخواست‌ها</option>
               <option value="leave">مرخصی</option>
               <option value="attendance">اصلاح تردد</option>
+              <option value="mission">مأموریت</option>
               <option value="advance">مساعده</option>
             </NativeSearchSelect>
           </label>
@@ -378,6 +399,7 @@ export function HrInbox({
                 'ردشده',
                 'نیازمند اصلاح',
                 'لغوشده',
+                'در حال پیگیری',
               ].map((item) => (
                 <option key={item}>{item}</option>
               ))}
@@ -458,6 +480,23 @@ export function HrInbox({
               <p className="whitespace-pre-wrap rounded-xl bg-muted/30 p-4 text-sm leading-7">
                 {leaveDescription(review.description, review.leave, false)}
               </p>
+              {review.policy && <PolicyHistory view={review.policy} />}
+              {review.policy &&
+                !review.mission?.finance &&
+                review.policy.kind !== 'correction' &&
+                review.status === 'APPROVED' &&
+                write &&
+                approve && (
+                  <CancelPolicy
+                    id={review.id}
+                    version={review.version}
+                    onDone={() => {
+                      setReview(null);
+                      setRevision((n) => n + 1);
+                      void store.mutated();
+                    }}
+                  />
+                )}
               {review.leave ? (
                 <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-4 gap-y-5 rounded-2xl border border-primary/15 bg-background p-5 text-sm shadow-sm [&_dd]:break-words [&_dd]:font-semibold [&_dt]:text-muted-foreground">
                   <dt>تاریخ</dt>
@@ -473,8 +512,8 @@ export function HrInbox({
                   <dt>نوع مرخصی</dt>
                   <dd>{review.leave.leaveType ?? 'استحقاقی'}</dd>
                   <dt>دلیل</dt>
-                  <dd>{review.leave.reason}</dd>
-                  <dt>جانشین احتمالی</dt>
+                  <dd>{review.leave.reason || '—'}</dd>
+                  <dt>{review.policy ? 'جانشین' : 'جانشین احتمالی'}</dt>
                   <dd>
                     {review.leave.substitute || '—'}
                     {review.substituteStatus
@@ -490,7 +529,10 @@ export function HrInbox({
               <p className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 {workbenchRequestStatusLabel(review.status)}
               </p>
-              {!['APPROVED', 'REJECTED', 'EXPIRED'].includes(review.status) &&
+              {!['APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED'].includes(
+                review.status,
+              ) &&
+              (!review.policy || canReview(review)) &&
               store.data!.capabilities.approve &&
               store.data!.capabilities.write ? (
                 <>
@@ -506,9 +548,26 @@ export function HrInbox({
                       <option value="NEEDS_REVISION">نیازمند اصلاح</option>
                     </NativeSearchSelect>
                   </label>
+                  {review.policy && decision !== 'APPROVED' && (
+                    <label className="grid gap-1">
+                      دلیل تصمیم *
+                      <textarea
+                        className="rounded-lg border bg-background p-3"
+                        required
+                        maxLength={500}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </label>
+                  )}
                   <Button
                     className="w-full sm:w-auto"
-                    disabled={busy}
+                    disabled={
+                      busy ||
+                      (!!review.policy &&
+                        decision !== 'APPROVED' &&
+                        !reason.trim())
+                    }
                     onClick={() => void onReview()}
                   >
                     ثبت نتیجه

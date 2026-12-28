@@ -32,6 +32,7 @@ export function requestStage(
     Row,
     | 'status'
     | 'progress'
+    | 'policy'
     | 'destinationUnit'
     | 'leave'
     | 'mission'
@@ -40,7 +41,24 @@ export function requestStage(
     | 'substituteStatus'
   > & { subject?: string },
 ): { tone: keyof typeof styles; label: string } {
+  if (
+    row.policy?.kind === 'mission' &&
+    row.policy.applied &&
+    row.mission?.finance
+  ) {
+    switch (row.status) {
+      case 'IN_PROGRESS':
+        return { tone: 'waiting', label: 'در انتظار بررسی هزینه مأموریت' };
+      case 'APPROVED':
+        return { tone: 'done', label: 'هزینه مأموریت تأیید شد' };
+      case 'REJECTED':
+        return { tone: 'stop', label: 'هزینه مأموریت رد شد' };
+      case 'NEEDS_REVISION':
+        return { tone: 'revision', label: 'هزینه مأموریت نیاز به اصلاح دارد' };
+    }
+  }
   switch (row.status) {
+    case 'CANCELLED':
     case 'EXPIRED':
       return { tone: 'stop', label: workbenchRequestStatusLabel(row.status) };
     case 'REJECTED':
@@ -58,6 +76,19 @@ export function requestStage(
     case 'CLOSED':
       return { tone: 'done', label: workbenchRequestStatusLabel(row.status) };
     case 'NEW': {
+      const current = row.policy?.stages.find((s) => s.status === 'CURRENT');
+      if (current)
+        return {
+          tone: 'waiting',
+          label:
+            'در انتظار تأیید ' +
+            {
+              substitute: 'جانشین',
+              manager: 'مدیر واحد',
+              hr: 'مدیر منابع انسانی',
+              executive: 'مدیر ارشد',
+            }[current.stage],
+        };
       const automatic =
         row.leave ||
         row.mission ||

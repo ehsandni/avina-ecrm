@@ -12,7 +12,7 @@ import { localizedFetch } from '@/i18n/localized-fetch';
 
 export const emptyMission = (): WorkbenchMissionV1 => ({
   destination: '',
-  purpose: '',
+  daily: false,
   from: '',
   to: '',
   startTime: '',
@@ -55,25 +55,47 @@ export function MissionFields({
       className="grid gap-4 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-2"
     >
       <legend>مأموریت</legend>
-      {(['destination', 'purpose'] as const).map((key, i) => (
-        <label className="grid gap-2 text-sm" key={key}>
-          {['مقصد', 'هدف مأموریت'][i]}
-          <Input
-            required
-            disabled={financial}
-            value={value[key]}
-            onChange={(e) => update(key, e.target.value)}
-            maxLength={key === 'purpose' ? 500 : 200}
-          />
-        </label>
-      ))}
+      <label className="grid gap-2 text-sm">
+        مقصد *
+        <Input
+          required
+          disabled={financial}
+          value={value.destination}
+          onChange={(e) => update('destination', e.target.value)}
+          maxLength={200}
+        />
+      </label>
+      <label className="grid gap-2 text-sm">
+        مدت مأموریت
+        <select
+          className="rounded-lg border bg-background px-3 py-2"
+          disabled={
+            financial || !!(value.from && value.to && value.from !== value.to)
+          }
+          value={
+            value.daily || (value.from && value.to && value.from !== value.to)
+              ? 'daily'
+              : 'hourly'
+          }
+          onChange={(e) => {
+            const { workIntervals: _old, ...rest } = value;
+            void _old;
+            onChange({ ...rest, daily: e.target.value === 'daily' });
+          }}
+        >
+          <option value="hourly">ساعتی</option>
+          <option value="daily">روزانه</option>
+        </select>
+      </label>
       {(['from', 'to'] as const).map((key, i) => (
         <label className="grid gap-2 text-sm" key={key}>
           {['تاریخ رفت', 'تاریخ برگشت'][i]}
           <DatePicker
             disabled={financial}
             value={value[key]}
-            onChange={(v) => update(key, v ?? '')}
+            onChange={(v) =>
+              onChange({ ...value, [key]: v ?? '', workIntervals: [] })
+            }
           />
         </label>
       ))}
@@ -89,6 +111,97 @@ export function MissionFields({
           />
         </label>
       ))}
+      {!financial && value.daily && (
+        <p className="text-sm text-muted-foreground sm:col-span-2">
+          این روز در کارکرد به‌عنوان مأموریت ثبت می‌شود. پرداخت مأموریت روزانه
+          جداگانه محاسبه می‌شود.
+        </p>
+      )}
+      {!financial && !value.daily && value.from && value.from === value.to && (
+        <div className="space-y-3 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={!!value.workIntervals?.length}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  workIntervals: e.target.checked
+                    ? [
+                        {
+                          date: value.from,
+                          from: value.startTime,
+                          to: value.endTime,
+                        },
+                      ]
+                    : [],
+                })
+              }
+            />
+            ثبت زمان کار واقعی خارج از شیفت
+          </label>
+          {value.workIntervals?.map((interval, index) => (
+            <div className="flex flex-wrap gap-3" key={index}>
+              {(['from', 'to'] as const).map((field) => (
+                <label key={field} className="grid grow gap-1 text-sm">
+                  {field === 'from' ? 'شروع کار واقعی' : 'پایان کار واقعی'}
+                  <Input
+                    required
+                    type="time"
+                    value={interval[field]}
+                    onChange={(e) =>
+                      onChange({
+                        ...value,
+                        workIntervals: (value.workIntervals ?? []).map(
+                          (w, i) =>
+                            i === index
+                              ? {
+                                  ...w,
+                                  date: value.from,
+                                  [field]: e.target.value,
+                                }
+                              : w,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    workIntervals: (value.workIntervals ?? []).filter(
+                      (_, i) => i !== index,
+                    ),
+                  })
+                }
+              >
+                حذف بازه
+              </Button>
+            </div>
+          ))}
+          {!!value.workIntervals?.length && value.workIntervals.length < 8 && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                onChange({
+                  ...value,
+                  workIntervals: [
+                    ...(value.workIntervals ?? []),
+                    { date: value.from, from: '', to: '' },
+                  ],
+                })
+              }
+            >
+              افزودن بازه کار
+            </Button>
+          )}
+        </div>
+      )}
       {financial && (
         <fieldset className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
           <legend>اطلاعات هزینه</legend>
@@ -202,7 +315,7 @@ export function MissionDetails({
       <dl className="grid gap-3 sm:grid-cols-2">
         {Object.entries({
           مقصد: mission.destination,
-          هدف: mission.purpose,
+          ...(mission.purpose ? { هدف: mission.purpose } : {}),
           رفت:
             new Date(mission.from + 'T12:00:00+03:30').toLocaleDateString(
               'fa-IR',

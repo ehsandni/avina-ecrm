@@ -6,7 +6,9 @@ describe('mission request fields', () => {
     const html = renderToStaticMarkup(
       <MissionFields value={emptyMission()} onChange={() => {}} />,
     );
-    expect(html).toContain('هدف مأموریت');
+    expect(html).not.toContain('هدف مأموریت');
+    expect(html).toContain('مقصد');
+    expect(html).toContain('مدت مأموریت');
     expect(html).toContain('ساعت برگشت');
     expect(html).not.toContain('اطلاعات هزینه');
   });

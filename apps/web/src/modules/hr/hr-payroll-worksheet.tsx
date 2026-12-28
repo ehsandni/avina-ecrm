@@ -128,6 +128,16 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
   const current = draft ? JSON.stringify(draft) : '';
   const dirty = Boolean(sheet && current !== saved);
   const editable = writable && sheet?.status === 'DRAFT' && !busy;
+  const fromAttendance = sheet != null && sheet.period >= '1405-10';
+  const missingAttendance =
+    fromAttendance &&
+    draft?.rows.some(
+      (row) =>
+        !row.employeeId || !row.attendance || row.attendance.pendingDays > 0,
+    );
+  const employees = fromAttendance
+    ? data.employees.filter((e) => e.branchId === sheet.branchId)
+    : [];
   const pollingSheetId = sheet?.status === 'PENDING_FINANCE' ? sheet.id : null;
   const pollingList =
     !sheet && list.some((item) => item.status === 'PENDING_FINANCE');
@@ -201,7 +211,10 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
         body: JSON.stringify({ version: sheet.version, snapshot: draft }),
       });
       setSheet(result);
-      setSaved(payload);
+      setDraft((previous) =>
+        JSON.stringify(previous) === payload ? snapshot(result) : previous,
+      );
+      setSaved(JSON.stringify(snapshot(result)));
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'ذخیره انجام نشد.');
     } finally {
@@ -219,7 +232,11 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
   function loaded(result: PayrollWorksheet) {
     setSheet(result);
     setDraft(snapshot(result));
-    setSaved(JSON.stringify(snapshot(result)));
+    setSaved(
+      result.attendanceChanged && writable
+        ? ''
+        : JSON.stringify(snapshot(result)),
+    );
     setSaveError('');
     setQuery('');
   }
@@ -265,6 +282,29 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
         : previous,
     );
   }
+  function linkEmployee(id: string, employeeId: string) {
+    const person = employees.find((e) => e.id === employeeId);
+    if (!editable || !person) return;
+    setDraft((previous) =>
+      previous
+        ? {
+            ...previous,
+            rows: previous.rows.map((row) => {
+              if (row.id !== id) return row;
+              const updated = {
+                ...row,
+                name: person.name,
+                employeeId,
+                ot: '0:00',
+                short: '0:00',
+              };
+              delete updated.attendance;
+              return updated;
+            }),
+          }
+        : previous,
+    );
+  }
   function paste(e: ClipboardEvent<HTMLDivElement>) {
     const target = e.target as HTMLInputElement;
     if (!editable || !draft || !target.dataset.field || !target.dataset.row)
@@ -281,6 +321,15 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
         text,
         () => crypto.randomUUID(),
       );
+      if (fromAttendance) {
+        const byId = new Map(draft.rows.map((r) => [r.id, r]));
+        for (const row of rows) {
+          const original = byId.get(row.id);
+          if (original?.employeeId) row.name = original.name;
+          row.ot = original?.ot ?? '0:00';
+          row.short = original?.short ?? '0:00';
+        }
+      }
       setDraft({ ...draft, rows });
       setQuery('');
       setError('');
@@ -481,6 +530,27 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
               </HrButton>
             }
           >
+            {fromAttendance && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <p>
+                  اضافه‌کاری و کسری بر اساس کارکرد هر کارمند محاسبه می‌شوند.
+                </p>
+                {editable && (
+                  <HrButton
+                    disabled={dirty || saving || busy}
+                    onClick={() => void open(sheet.id)}
+                  >
+                    به‌روزرسانی کارکرد
+                  </HrButton>
+                )}
+                {missingAttendance && editable && (
+                  <p role="status" className="w-full text-amber-700">
+                    پیش از تأیید، پرونده هر کارمند را انتخاب و ترددهای ناقص را
+                    بررسی کنید.
+                  </p>
+                )}
+              </div>
+            )}
             <div className={styles.filters}>
               <label>
                 جست‌وجوی کارمند
@@ -531,13 +601,44 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
                         <td>{number(index + 1)}</td>
                         {PAYROLL_COLUMNS.map(([key, label]) => (
                           <td key={key}>
-                            {isPayrollInput(key) ? (
+                            {fromAttendance && key === 'name' && editable ? (
+                              <div className="min-w-52">
+                                <NativeSearchSelect
+                                  value={row.employeeId ?? ''}
+                                  aria-label={`پرونده کارمند، ردیف ${index + 1}`}
+                                  onChange={(e) =>
+                                    linkEmployee(row.id, e.target.value)
+                                  }
+                                >
+                                  <option value="" disabled>
+                                    {row.name || 'انتخاب کارمند'}
+                                  </option>
+                                  {employees
+                                    .filter(
+                                      (e) =>
+                                        e.id === row.employeeId ||
+                                        !draft.rows.some(
+                                          (other) => other.employeeId === e.id,
+                                        ),
+                                    )
+                                    .map((e) => (
+                                      <option key={e.id} value={e.id}>
+                                        {e.name} · {e.personnelCode}
+                                      </option>
+                                    ))}
+                                </NativeSearchSelect>
+                              </div>
+                            ) : isPayrollInput(key) ? (
                               <Cell
                                 id={row.id}
                                 field={key}
                                 label={`${label}، ردیف ${index + 1}`}
                                 value={row[key]}
-                                disabled={!editable}
+                                disabled={
+                                  !editable ||
+                                  (fromAttendance &&
+                                    (key === 'ot' || key === 'short'))
+                                }
                                 onCommit={(value) => update(row.id, key, value)}
                                 onError={setError}
                               />
@@ -547,6 +648,31 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
                               >
                                 {number(values[key])}
                               </output>
+                            )}
+                            {key === 'name' && row.attendance && (
+                              <div className="mt-1 grid gap-1 text-xs">
+                                {row.attendance.absentDays > 0 && (
+                                  <span>
+                                    غیبت کامل ·{' '}
+                                    {number(row.attendance.absentDays)} روز
+                                  </span>
+                                )}
+                                {row.attendance.pendingDays > 0 && (
+                                  <span className="text-amber-700">
+                                    نیازمند بررسی ·{' '}
+                                    {number(row.attendance.pendingDays)} روز
+                                  </span>
+                                )}
+                                {row.attendance.adjustmentRial !== '0' && (
+                                  <span>
+                                    اصلاح دوره‌های قبل ·{' '}
+                                    <bdi>
+                                      {number(row.attendance.adjustmentRial)}
+                                    </bdi>{' '}
+                                    ریال
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </td>
                         ))}
@@ -589,7 +715,7 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
               writable &&
               ['DRAFT', 'HR_APPROVED'].includes(sheet.status) ? (
                 <HrButton
-                  disabled={dirty || saving || busy}
+                  disabled={dirty || saving || busy || missingAttendance}
                   onClick={() => void transition(true)}
                 >
                   تأیید حقوق
@@ -963,7 +1089,11 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
                             : 100)
                       }
                       required
-                      disabled={!editable}
+                      disabled={
+                        !editable ||
+                        (fromAttendance &&
+                          (key === 'overtime' || key === 'dailyMinutes'))
+                      }
                       onChange={(e) => {
                         const factor =
                             key === 'dailyMinutes'
