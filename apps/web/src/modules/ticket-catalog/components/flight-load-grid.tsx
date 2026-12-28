@@ -21,7 +21,6 @@ import {
   changeFlightLoadFilter,
   isCompanyLoadOffer,
   companyReturnLegs,
-  flightLoadTotals,
   type FlightLoadFilter,
 } from '../model/flight-load';
 import { toursApi } from '../api/tours';
@@ -277,8 +276,7 @@ export function FlightLoadGrid({
     </FormField>
   );
   const table = (rows: readonly TicketOfferV1[], back: boolean) => {
-    const selected = back ? returning : outbound,
-      totals = flightLoadTotals(rows);
+    const selected = back ? returning : outbound;
     return (
       <section className={styles.leg}>
         <h3>
@@ -383,29 +381,6 @@ export function FlightLoadGrid({
                 : 'پروازی با این شرایط وجود ندارد.'}
             </p>
           )}
-        </div>
-        <div className={styles.totals}>
-          <span>
-            ظرفیت کل: <strong>{totals.total}</strong>
-          </span>
-          <span>
-            فروش: <strong>{totals.sold}</strong>
-          </span>
-          <span>
-            مانده: <strong>{totals.remaining}</strong>
-          </span>
-          <span>
-            رزرو: <strong>{totals.reserved}</strong>
-          </span>
-          <span>
-            درصد فروش:{' '}
-            <strong>
-              {totals.total
-                ? ((100 * totals.sold) / totals.total).toFixed(1)
-                : 0}
-              %
-            </strong>
-          </span>
         </div>
       </section>
     );
