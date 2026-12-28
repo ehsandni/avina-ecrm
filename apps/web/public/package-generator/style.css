@@ -444,10 +444,13 @@
   border-radius: 17px;
   direction: ltr;
 }
-.package-page.antalya-niyayesh .poster-child-card svg {
+.package-page.antalya-niyayesh .poster-child-icon {
   position: absolute;
-  left: 10px;
-  top: 13px;
+  inset: 0 auto 0 0;
+  width: 75px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
 .package-page.antalya-niyayesh .poster-child-card span {
   position: absolute;
