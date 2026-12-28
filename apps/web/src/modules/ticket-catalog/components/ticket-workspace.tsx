@@ -133,6 +133,7 @@ export function flightOfferInput(
     arrivalAt: lastSegment.arrivalAt,
     carrierName,
     serviceNumber,
+    ...(cabin ? { flightClassId: cabin.id } : {}),
     cabinClassCode,
     totalCapacity: definition.totalCapacity,
     supplyType:

@@ -4669,6 +4669,7 @@ model TicketPublishedOffer {
   arrivalAt                   DateTime                            @db.Timestamptz(3)
   carrierName                 String                              @db.VarChar(160)
   serviceNumber               String                              @db.VarChar(80)
+  flightClassId               String?                             @db.Uuid
   cabinClassCode              String                              @db.VarChar(20)
   totalCapacity               Int
   status                      String                              @default("ACTIVE") @db.VarChar(20)

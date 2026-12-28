@@ -133,6 +133,7 @@ export {
   ticketOfferRoutes,
 } from './ticket-sale-routes';
 export interface TicketOfferV1 {
+  flightClassId?: string | null;
   aircraftTypeId?: string | null;
   /** Additional commercial routes sharing this exact offer/inventory. */
   saleRoutes?: readonly TicketSaleRouteV1[];
