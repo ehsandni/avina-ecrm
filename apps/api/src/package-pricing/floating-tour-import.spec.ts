@@ -754,3 +754,45 @@ it('round trips the generator charter workbook with one shared fare across three
   expect(parsed[0]?.commission).toEqual([{ currency: 'EUR', amount: '10' }]);
   expect(parsed[0]?.sourceRows).toEqual([2, 3, 4]);
 });
+
+it('ignores the generated travel footer when a charter workbook is re-imported', () => {
+  const context = {
+    fflate: { strFromU8, strToU8, zipSync, unzipSync },
+    CharterExport: undefined as unknown as {
+      workbook: (
+        groups: unknown[],
+        cards: unknown,
+        unit: string,
+        details: unknown,
+      ) => Uint8Array;
+    },
+  };
+  runInNewContext(
+    readFileSync('../web/public/package-generator/charter-export.js', 'utf8'),
+    context,
+  );
+  const bytes = context.CharterExport.workbook(
+    [
+      {
+        hotels: [
+          {
+            hotel: 'Hotel',
+            city: 'Lara',
+            room: 'Standard',
+            service: 'BB',
+            stars: '5*',
+          },
+        ],
+        prices: { double: { value: '12345.67', unit: 'EUR' } },
+      },
+    ],
+    {},
+    'IRR',
+    { startsOn: '2027-01-02', nights: '6' },
+  );
+  const rows = readFloatingWorkbook(bytes);
+  expect(rows[1]![0]!.value).toBe('Hotel');
+  expect(rows[1]![3]!.value).toBe('5* · BB');
+  expect(floatingMoney(rows[1]![4])).toEqual(floatingMoney(c('12345.67 EUR')));
+  expect(rows.slice(2).every((row) => row.length === 0)).toBe(true);
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { antalyaArea } from '../model/antalya-generator-data';
 import { packageExportFeedback } from './package-export-feedback';
 import { showToast } from '@/components/ui/toast';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,7 +18,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=child-smile-1228';
+  '/package-generator/index.html?v=excel-details-1228';
 
 export function SourcePackageGenerator({
   importData,
@@ -63,7 +64,7 @@ export function SourcePackageGenerator({
     logo: string | undefined;
     rates: Record<string, string>;
     hotelIds: string;
-    ratings: Record<string, number>;
+    ratings: Record<string, { rating?: number; area: string }>;
   }>();
   useEffect(() => {
     if (!sourceId) return;
@@ -110,17 +111,27 @@ export function SourcePackageGenerator({
                         signal: AbortSignal.timeout(8_000),
                       },
                     );
-                    const rating = response.ok
-                      ? Number(
-                          (await response.json()).data?.attributes?.starRating,
-                        )
-                      : undefined;
-                    return rating !== undefined &&
-                      Number.isInteger(rating) &&
-                      rating >= 1 &&
-                      rating <= 5
-                      ? [[id, rating] as const]
-                      : [];
+                    if (!response.ok) return [];
+                    const hotel = (await response.json()).data;
+                    const rating = Number(hotel?.attributes?.starRating);
+                    return [
+                      [
+                        id,
+                        {
+                          ...(Number.isInteger(rating) &&
+                          rating >= 1 &&
+                          rating <= 5
+                            ? { rating }
+                            : {}),
+                          area: antalyaArea({
+                            sourceDestination:
+                              hotel?.attributes?.sourceDestination,
+                            hotelAddress: hotel?.attributes?.address,
+                            hotelName: hotel?.name ?? '',
+                          }),
+                        },
+                      ] as const,
+                    ];
                   } catch {
                     return [];
                   }
@@ -129,7 +140,7 @@ export function SourcePackageGenerator({
           ).then((items) => items.flat()),
         ),
       )
-      .catch(() => ({}) as Record<string, number>);
+      .catch(() => ({}) as Record<string, { rating?: number; area: string }>);
     void Promise.all([logo, rates, ratings]).then(([logo, rates, ratings]) => {
       if (active)
         setPosterReferences({
@@ -172,11 +183,20 @@ export function SourcePackageGenerator({
                 return {
                   ...publicGroup,
                   hotels: group.hotels.map((hotel) => {
-                    const rating =
+                    const reference =
                       'hotelId' in hotel && typeof hotel.hotelId === 'string'
                         ? posterReferences.ratings[hotel.hotelId]
                         : undefined;
-                    return rating ? { ...hotel, stars: `${rating}*` } : hotel;
+                    return {
+                      ...hotel,
+                      ...(reference?.rating
+                        ? { stars: `${reference.rating}*` }
+                        : {}),
+                      ...(importData.template === 'antalya-niyayesh' &&
+                      reference?.area
+                        ? { city: reference.area }
+                        : {}),
+                    };
                   }),
                 };
               }),

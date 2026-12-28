@@ -8,6 +8,7 @@ import {
 import {
   posterFlightSchedule,
   antalyaGeneratorData,
+  antalyaArea,
 } from './antalya-generator-data';
 import { kualaPairGeneratorData } from './kuala-singapore-generator-data';
 import { packageRoomIdentity, tourPriceFields } from '@nora/contracts';
@@ -42,7 +43,7 @@ function roomService(
 }
 
 /** Only published sale amounts cross the frame boundary; never purchase costs or profit. */
-export function packageGeneratorData(
+function buildPackageGeneratorData(
   grid: PackageTourCostGridV1,
   batch: PackageTourHotelPurchaseBatchV1,
   publication: PackageTourPublicationV1,
@@ -187,14 +188,17 @@ export function packageGeneratorData(
         hotels: [
           {
             hotel: row.hotelName,
+            hotelId: row.hotelId,
+            city:
+              template === 'antalya-niyayesh'
+                ? antalyaArea(row)
+                : (row.sourceDestination ?? ''),
             ...(publication.hotelEvent?.hotelRateIds.includes(row.id)
               ? { eventKind: publication.hotelEvent.kind }
               : {}),
             room: types,
             service: boards,
-            ...(template === 'kuala-niyayesh' && row.starRating
-              ? { stars: row.starRating + '*' }
-              : {}),
+            ...(row.starRating ? { stars: row.starRating + '*' } : {}),
           },
         ],
         prices,
@@ -206,6 +210,21 @@ export function packageGeneratorData(
     }),
   };
 }
+export function packageGeneratorData(
+  grid: PackageTourCostGridV1,
+  batch: PackageTourHotelPurchaseBatchV1,
+  publication: PackageTourPublicationV1,
+) {
+  return {
+    ...buildPackageGeneratorData(grid, batch, publication),
+    exportDetails: {
+      outboundAt: grid.tour.outbound?.departureAt ?? '',
+      returningAt: grid.tour.returning?.departureAt ?? '',
+      startsOn: grid.tour.startsOn,
+      nights: String(grid.nights),
+    },
+  };
+}
 export type PackageGeneratorData = ReturnType<typeof packageGeneratorData>;
 
 function compositionGeneratorData(
@@ -214,11 +233,17 @@ function compositionGeneratorData(
   publication: PackageTourPublicationV1,
   purchaseDoubles?: ReadonlyMap<string, DoublePurchaseParts>,
 ) {
+  const template = packageDestinationTemplate(
+    grid.destinationName ?? grid.tour.package.name,
+  );
   const groups = new Map<
     string,
     {
       hotels: {
         hotel: string;
+        hotelId: string;
+        city: string;
+        stars: string;
         eventKind?: 'CHRISTMAS' | 'HALLOWEEN';
         room: string;
         service: string;
@@ -252,11 +277,17 @@ function compositionGeneratorData(
         hotels: [
           {
             hotel: row.hotelName,
+            hotelId: row.hotelId,
+            city:
+              template === 'antalya-niyayesh'
+                ? antalyaArea(row)
+                : (row.sourceDestination ?? ''),
             ...(publication.hotelEvent?.hotelRateIds.includes(row.id)
               ? { eventKind: publication.hotelEvent.kind }
               : {}),
             room: price.roomTypeName ?? '',
             service: roomService(row, price),
+            stars: row.starRating ? row.starRating + '*' : '',
           },
         ],
         prices: {},

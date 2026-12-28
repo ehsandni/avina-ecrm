@@ -399,7 +399,7 @@ const brandButtons=[...$('paired-png').querySelectorAll('[data-brand]')];
 $('charterExcel').addEventListener('click',()=>{
  if(!state.data||state.busy)return;
  document.activeElement?.blur();
- try{CharterExport.save(state.data.groups,state.cards,$('unit').value);reportPackageExport('charter',true);}
+ try{CharterExport.save(state.data.groups,state.cards,$('unit').value,state.data.exportDetails);reportPackageExport('charter',true);}
  catch(error){reportPackageExport('charter',false);message(error.message,true);}
 });
 function syncPosterDownloadButtons(){

@@ -13,7 +13,12 @@ import {
   type PackageTourPublicationV1,
 } from '@nora/contracts';
 
-function antalyaArea(row: PackageTourHotelPurchaseBatchV1['rows'][number]) {
+export function antalyaArea(
+  row: Pick<
+    PackageTourHotelPurchaseBatchV1['rows'][number],
+    'sourceDestination' | 'hotelAddress' | 'hotelName'
+  >,
+) {
   const regions = [
     ['Kemer', /\bkemer\b|کمر|کِمِر/iu],
     ['Lara', /\blara\b|لارا/iu],
@@ -118,6 +123,7 @@ export function antalyaGeneratorData(
       purchaseDoubleParts: ReturnType<typeof hotelPurchaseParts>;
       hotels: {
         hotel: string;
+        hotelId: string;
         eventKind?: 'CHRISTMAS' | 'HALLOWEEN';
         room: string;
         service: string;
@@ -256,6 +262,7 @@ export function antalyaGeneratorData(
       hotels: [
         {
           hotel: row.hotelName,
+          hotelId: row.hotelId,
           ...(publication.hotelEvent?.hotelRateIds.includes(row.id)
             ? { eventKind: publication.hotelEvent.kind }
             : {}),
