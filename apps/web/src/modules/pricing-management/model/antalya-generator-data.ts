@@ -63,15 +63,9 @@ export function posterPassengerPrice(
     }
   return [...sums].map(([currencyCode, units]) => {
     if (units < 0n) throw Error('قیمت فروش معتبر نیست.');
-    const n = (units + BigInt(Math.floor(divisor / 2))) / BigInt(divisor);
-    const precision = currencyCode === 'IRR' ? 0 : 2,
-      scale = 10n ** BigInt(precision);
-    return {
-      currencyCode,
-      amount:
-        String(n / scale) +
-        (precision ? '.' + String(n % scale).padStart(precision, '0') : ''),
-    };
+    const scale =
+      10n ** BigInt(currencyCode === 'IRR' ? 0 : 2) * BigInt(divisor);
+    return { currencyCode, amount: String((units + scale - 1n) / scale) };
   });
 }
 

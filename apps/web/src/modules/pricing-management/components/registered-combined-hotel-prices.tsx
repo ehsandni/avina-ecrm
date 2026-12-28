@@ -1,5 +1,6 @@
 'use client';
 
+import { wholePrice } from '../model/whole-price';
 import { useState } from 'react';
 import {
   changePackageSale,
@@ -40,6 +41,7 @@ export function RegisteredCombinedHotelPrices({
   disabled: boolean;
   buyRates?: Readonly<Record<string, string>>;
 }) {
+  const [editingPrice, setEditingPrice] = useState('');
   const [direction, setDirection] = useState<'increase' | 'decrease'>(
     'increase',
   );
@@ -487,7 +489,8 @@ export function RegisteredCombinedHotelPrices({
                       <td className="whitespace-nowrap px-3 py-2">
                         <div className="flex items-center">
                           <bdi dir="ltr" className="shrink-0">
-                            {currencySymbol(rate.currencyCode)} {rate.total}
+                            {currencySymbol(rate.currencyCode)}{' '}
+                            {wholePrice(rate.total)}
                           </bdi>
                           <HotelPriceDifference
                             purchase={rate.total}
@@ -501,7 +504,11 @@ export function RegisteredCombinedHotelPrices({
                           <MoneyInput
                             aria-label={'فروش ' + label}
                             maxWholeDigits={15}
-                            value={sale}
+                            onFocus={() => setEditingPrice(rate.id)}
+                            onBlur={() => setEditingPrice('')}
+                            value={
+                              editingPrice === rate.id ? sale : wholePrice(sale)
+                            }
                             disabled={!definition || !currentVersion}
                             onValueChange={(sale) =>
                               onChange(

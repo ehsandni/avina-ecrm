@@ -120,10 +120,10 @@ it.each([
       ]),
     ),
   ).toEqual({
-    double: '760.00',
-    single: '1000.00',
-    child: '770.00',
-    small: '540.00',
+    double: '760',
+    single: '1000',
+    child: '770',
+    small: '540',
   });
   const registered = {
     ...publication.hotelCombinations![0]!,
@@ -159,10 +159,10 @@ it.each([
       },
     ],
   });
-  expect(poster?.groups[0]?.prices.child?.parts[0]?.amount).toBe('770.00');
+  expect(poster?.groups[0]?.prices.child?.parts[0]?.amount).toBe('770');
   expect(poster?.groups[0]?.prices.small?.parts[0]?.amount).toBe('0');
   expect(poster?.duration).toBe(result.duration);
-  expect(poster?.groups[0]?.prices.double?.parts[0]?.amount).toBe('760.00');
+  expect(poster?.groups[0]?.prices.double?.parts[0]?.amount).toBe('760');
   const pricedPairs = [
     {
       ...registered,

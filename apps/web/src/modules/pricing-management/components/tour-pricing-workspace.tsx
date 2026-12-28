@@ -1,4 +1,5 @@
 'use client';
+import { wholePrice } from '../model/whole-price';
 import { periodLabel } from '../model/period-label';
 import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
 import { tourDepartureOptions } from '../model/tour-departure-options';
@@ -17,7 +18,8 @@ import {
 import {
   packageAmountToRial,
   packageRoomToRial,
-  hotelRateInEur,
+  euroHotelPrice,
+  euroMultiplier,
   validUsdPerEur,
   packageFieldsToRial,
 } from '@nora/contracts';
@@ -114,7 +116,10 @@ const displayAmounts = (
 ) =>
   amounts
     .filter((item) => item[field] !== null && Number(item[field]) !== 0)
-    .map((item) => `${item[field]} ${currencySymbol(item.currencyCode)}`)
+    .map(
+      (item) =>
+        `${field === 'sale' ? wholePrice(item[field]!) : item[field]} ${currencySymbol(item.currencyCode)}`,
+    )
     .join(' + ') || '۰';
 
 const roomColumns = [
@@ -565,7 +570,7 @@ export function TourPricingWorkspace() {
     if (!batch || !grid) return [];
     try {
       const rawPrices = buildHotelOnlyPackageCompositions({
-        row: hotelRateInEur(row, batch.currencyCode, usdPerEur),
+        row,
         ...packageHotelStay(grid, row.batchId),
         currencyCode: batch.currencyCode,
         calculation: {
@@ -602,7 +607,7 @@ export function TourPricingWorkspace() {
             ? undefined
             : grid.flightPurchaseCosts,
         },
-      });
+      }).map((price) => euroHotelPrice(price, usdPerEur));
       const adjustedPrices = withOverrides
         ? rawPrices.map((price) =>
             applyPackageRoomSales(price, roomSaleOverrides, 'percent', '0'),
@@ -723,6 +728,29 @@ export function TourPricingWorkspace() {
           key,
           ...group,
         }));
+      })
+      .sort((left, right) => {
+        const doublePrice = (group: typeof left) => {
+          const price = group.prices.get('double');
+          if (!price) return Infinity;
+          const parts =
+            price.currencyAmounts?.filter((part) => Number(part.sale) > 0) ??
+            [];
+          if (!parts.length)
+            return Number(price.packageSale ?? price.hotelSale);
+          return parts.reduce(
+            (sum, part) =>
+              sum +
+              Number(part.sale) *
+                Number(
+                  part.currencyCode === 'IRR'
+                    ? '1'
+                    : purchaseSortRates[part.currencyCode] || '1',
+                ),
+            0,
+          );
+        };
+        return doublePrice(left) - doublePrice(right);
       }) ?? [];
   const columnLabels = new Map<string, string>([
     ...charterExcelPriceGroups,
@@ -1270,18 +1298,26 @@ export function TourPricingWorkspace() {
         {!combined && grid && !convertToRial ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <label htmlFor="usd-per-eur">
-              تبدیل دلار به یورو · هر یورو چند دلار است؟
+              تبدیل دلار به یورو · هر دلار چند یورو است؟
             </label>
             <Input
               className="w-28"
               id="usd-per-eur"
               inputMode="decimal"
               dir="ltr"
-              placeholder="1.3"
+              placeholder="0.92"
               value={usdPerEurInput}
               disabled={saving}
               aria-invalid={!!usdPerEurInput && !validUsdPerEur(usdPerEurInput)}
-              onChange={(event) => setUsdPerEurInput(event.target.value)}
+              onChange={(event) =>
+                setUsdPerEurInput(
+                  event.target.value
+                    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+                    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                    .replace(/[٫,]/g, '.')
+                    .trim(),
+                )
+              }
             />
             {usdPerEurInput && !validUsdPerEur(usdPerEurInput) ? (
               <span>نرخ تبدیل مثبت وارد کنید.</span>
@@ -1294,7 +1330,31 @@ export function TourPricingWorkspace() {
                 usdPerEur === usdPerEurInput ||
                 (!!usdPerEurInput && !validUsdPerEur(usdPerEurInput))
               }
-              onClick={() => setUsdPerEur(usdPerEurInput)}
+              onClick={() => {
+                const convert = usdPerEurInput
+                  ? euroMultiplier(usdPerEurInput)
+                  : null;
+                setRoomSaleOverrides((previous) =>
+                  previous.flatMap((item) => {
+                    const row = batch?.rows.find(
+                      (r) => r.id === item.hotelRateId,
+                    );
+                    if ((row?.currencyCode ?? batch?.currencyCode) !== 'USD')
+                      return [item];
+                    // Reprice derived EUR cells from source when the multiplier changes.
+                    if (item.currencyCode === 'EUR') return [];
+                    if (item.currencyCode !== 'USD' || !convert) return [item];
+                    return [
+                      {
+                        ...item,
+                        currencyCode: 'EUR',
+                        amount: convert(item.amount),
+                      },
+                    ];
+                  }),
+                );
+                setUsdPerEur(usdPerEurInput);
+              }}
             >
               اعمال نرخ تبدیل
             </Button>
@@ -1781,7 +1841,7 @@ export function TourPricingWorkspace() {
                                               price.currencyAmounts,
                                               'sale',
                                             )
-                                          : `${price.packageSale ?? price.hotelSale} ${currencySymbol(price.currencyCode)}`}
+                                          : `${wholePrice(price.packageSale ?? price.hotelSale)} ${currencySymbol(price.currencyCode)}`}
                                       </strong>
                                       <span className="block text-xs text-muted-foreground">
                                         {publication.selectedHotelRateIds
