@@ -70,6 +70,18 @@ export function excelPackageGeneratorData(
   return {
     version: 3 as const,
     sourceId,
+    exportDetails: {
+      outboundAt:
+        first.flightSchedule?.outbound.departureAt ??
+        departure?.outbound.departureAt ??
+        '',
+      returningAt:
+        first.flightSchedule?.inbound?.departureAt ??
+        departure?.returning?.departureAt ??
+        '',
+      startsOn: first.startsOn ?? '',
+      nights: String(first.nights),
+    },
     title: pair
       ? pair.title
       : template === 'antalya-niyayesh'
@@ -140,18 +152,14 @@ export function excelPackageGeneratorData(
         : row.stays
       ).map((stay) => ({
         hotel: stay.hotelName,
+        hotelId: stay.hotelId,
         room: stay.room,
         service: `${stay.service} · ${stay.nights} شب`,
         city: stay.location,
-        ...(kuala
-          ? {
-              stars: stay.starRating
-                ? stay.starRating + '*'
-                : (stay.service
-                    .match(/^\s*[1-5]\s*\*/)?.[0]
-                    .replace(/\s/g, '') ?? ''),
-            }
-          : {}),
+        stars: stay.starRating
+          ? stay.starRating + '*'
+          : (stay.service.match(/^\s*[1-5]\s*\*/)?.[0].replace(/\s/g, '') ??
+            ''),
       })),
       prices: Object.fromEntries(
         keys.map(([key, target]) => [

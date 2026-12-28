@@ -38,11 +38,11 @@ window.PackagePricingBridge = {
       airline: text(input.airline || '', 120),
       airlineLogo: typeof input.airlineLogo === 'string' && input.airlineLogo.length <= 6700000 &&
         /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(input.airlineLogo) ? input.airlineLogo : '',
-      cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: text(input.adjustments || '',2500), services: text(input.services || '',2000), warnings: [],
+      exportDetails: Object.fromEntries(['outboundAt','returningAt','startsOn','nights'].map(key => [key,text(input.exportDetails?.[key] || '',100)])), cards, publishedFooterFields: true, notes: text(input.notes || '',10000), stays: '', adjustments: text(input.adjustments || '',2500), services: text(input.services || '',2000), warnings: [],
       groups: input.groups.map(group => {
         if (!Array.isArray(group.hotels) || (excelMode ? !group.hotels.length || group.hotels.length > 10 : group.hotels.length !== 1)) throw Error('Invalid hotel');
         return {
-          hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel).trim().replace(/\bde\s+luxe\b/gi,'DELUXE').toUpperCase(), ...(['CHRISTMAS','HALLOWEEN'].includes(hotel.eventKind)?{eventKind:hotel.eventKind}:{}), room:text(hotel.room,1000), service:text(hotel.service), city:excelMode ? text(hotel.city || '') : '', stars:excelMode ? text(hotel.stars || '',16) : ''})),
+          hotels: group.hotels.map(hotel => ({hotel:text(hotel.hotel).trim().replace(/\bde\s+luxe\b/gi,'DELUXE').toUpperCase(), ...(['CHRISTMAS','HALLOWEEN'].includes(hotel.eventKind)?{eventKind:hotel.eventKind}:{}), room:text(hotel.room,1000), service:text(hotel.service), city:text(hotel.city || ''), stars:text(hotel.stars || '',16)})),
           prices: Object.fromEntries(priceKeys.map(key => {
             const price = group.prices?.[key];
             const parts = price?.parts;
