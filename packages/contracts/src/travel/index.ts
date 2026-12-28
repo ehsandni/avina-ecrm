@@ -133,6 +133,7 @@ export {
   ticketOfferRoutes,
 } from './ticket-sale-routes';
 export interface TicketOfferV1 {
+  flightClassId?: string | null;
   /** Management only: enabled on at least one website for this branch and offer. */
   webPublished?: boolean;
   aircraftTypeId?: string | null;

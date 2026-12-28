@@ -144,12 +144,18 @@ export function catalogProductsFromOffers(
         normalized(reference.name) === normalized(firstCarrier),
     );
     first.airlineId = airline?.id ?? '';
-    const flightClass = references.find(
-      (reference) =>
-        reference.kind === 'flightClass' &&
-        reference.active &&
-        flightCabinCode(reference) === offer.cabinClassCode,
-    );
+    const flightClass =
+      references.find(
+        (reference) =>
+          reference.kind === 'flightClass' &&
+          reference.id === offer.flightClassId,
+      ) ??
+      references.find(
+        (reference) =>
+          reference.kind === 'flightClass' &&
+          reference.active &&
+          flightCabinCode(reference) === offer.cabinClassCode,
+      );
     definition.flightClassId = flightClass?.id ?? '';
     first.originCityId = offer.originId;
     last.destinationCityId = offer.destinationId;
@@ -252,6 +258,7 @@ export function publishedOfferInput(offer: TicketOfferV1) {
     arrivalAt: offer.arrivalAt,
     carrierName: offer.carrierName,
     serviceNumber: offer.serviceNumber,
+    ...(offer.flightClassId ? { flightClassId: offer.flightClassId } : {}),
     cabinClassCode: offer.cabinClassCode,
     totalCapacity: offer.totalCapacity,
     manifestTemplateId: offer.manifestTemplateId ?? null,

@@ -156,6 +156,15 @@ describe('authoritative ticket catalog', () => {
       saved.scheduledReturnDate,
     );
     expect(product.definition.flightClassId).toBe('economy');
+    const changed = catalogProductsFromOffers(
+      [],
+      [{ ...saved, flightClassId: 'booking-y' }],
+      [
+        ...references,
+        { kind: 'flightClass', id: 'booking-y', name: 'Y', active: true },
+      ],
+    )[0]!;
+    expect(changed.definition.flightClassId).toBe('booking-y');
     expect(product.definition.segments[0]).toEqual(
       expect.objectContaining({
         airlineId: 'airline',

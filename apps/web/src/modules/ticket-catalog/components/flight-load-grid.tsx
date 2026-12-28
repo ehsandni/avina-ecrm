@@ -124,6 +124,14 @@ export function FlightLoadGrid({
       cancelled = true;
     };
   }, [historyRoutes, references]);
+  const classLabel = (offer: TicketOfferV1) => {
+    const booking = references.find(
+      (ref) => ref.kind === 'flightClass' && ref.id === offer.flightClassId,
+    );
+    return [cabinLabels[offer.cabinClassCode], booking?.name]
+      .filter(Boolean)
+      .join(' · ');
+  };
   const cityReference = (id: string) =>
     [...references, ...defaultOrigin, ...historyCities].find(
       (ref) => ref.kind === 'city' && ref.id === id,
@@ -365,7 +373,7 @@ export function FlightLoadGrid({
                   <td>{offer.carrierName}</td>
                   <td>{offer.serviceNumber}</td>
                   <td dir="ltr">{time(offer.departureAt)}</td>
-                  <td>{cabinLabels[offer.cabinClassCode]}</td>
+                  <td>{classLabel(offer)}</td>
                   <td>{offer.totalCapacity}</td>
                   <td>{offer.remainingCapacity}</td>
                   <td>{offer.reservedCapacity ?? '—'}</td>
@@ -436,7 +444,7 @@ export function FlightLoadGrid({
             <bdi>
               {offer.carrierName} · <bdi>{offer.serviceNumber}</bdi>
             </bdi>
-            <bdi>{cabinLabels[offer.cabinClassCode]}</bdi>
+            <bdi>{classLabel(offer)}</bdi>
             <bdi dir="ltr">{ticketCalendarDate(offer.departureAt)}</bdi>
           </div>
           <div className={styles.facts}>
