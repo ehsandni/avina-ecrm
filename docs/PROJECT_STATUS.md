@@ -1,3 +1,7 @@
+## FLIGHT-SUMMARY-1228 / PC-A
+
+Removed the totals strip below outbound and return flight tables. Individual capacity cells and contract reports retained.
+
 ## HR-WORKBENCH-POLICY-1228 / PC-C
 
 The [Workbench and HR change](tasks/HR-WORKBENCH-POLICY-1228.md) covers staged leave decisions, shared Jalali leave minutes, hourly and daily missions, immutable punch corrections, the HR exception panel, attendance and payroll reconciliation effective 1405/10/01. New requests use current HR membership. A withdrawal releases reservations, and HR cancellation returns the original allocations. Approved historical worksheets keep their saved values. Open worksheets calculate employee-linked differences.
