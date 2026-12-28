@@ -17,7 +17,7 @@ import type { ExcelPackageGeneratorData } from '../model/excel-package-generator
 import { GeneratorDailyPackagePublisher } from './generator-daily-package-publisher';
 
 export const sourcePackageGeneratorPath =
-  '/package-generator/index.html?v=export-1226';
+  '/package-generator/index.html?v=child-smile-1228';
 
 export function SourcePackageGenerator({
   importData,
