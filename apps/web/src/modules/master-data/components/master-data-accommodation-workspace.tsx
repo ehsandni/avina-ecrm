@@ -1,4 +1,5 @@
 'use client';
+import hotelList from './hotel-directory.module.css';
 import { HotelImageStrip } from './hotel-images';
 import { HotelPublicationAction } from '../../integrations/components/hotel-publication';
 import { HotelProfileInformation } from './hotel-profile-information';
@@ -933,13 +934,7 @@ export function MasterDataAccommodationWorkspace() {
             'کشور / شهر / منطقه',
             'زنجیره',
             'درجه',
-            'امکانات منتخب',
             'فروش‌پذیری',
-            'وعده و سرویس',
-            'نوع اتاق',
-            'وب‌سایت',
-            'ساعت ورود / خروج',
-            'آدرس',
             'عملیات',
           ]
         : tab === 'chains'
@@ -979,13 +974,17 @@ export function MasterDataAccommodationWorkspace() {
                 'عملیات',
               ];
     return (
-      <Card className="overflow-x-auto">
+      <Card
+        className={tab === 'hotels' ? hotelList.directory : 'overflow-x-auto'}
+      >
         <div className="border-b border-border p-4 text-lg font-black">
           فهرست {current.title}
         </div>
         <table
           aria-label={`فهرست ${current.title}`}
-          className="w-full min-w-[76rem] text-sm"
+          className={
+            tab === 'hotels' ? hotelList.table : 'w-full min-w-[76rem] text-sm'
+          }
         >
           <thead className="bg-muted/50 text-muted-foreground">
             <tr>
@@ -1020,10 +1019,16 @@ export function MasterDataAccommodationWorkspace() {
                       >
                         {record.name}
                       </button>
-                      <br />
-                      <small className="text-muted-foreground">
-                        {attribute(record, 'englishName')}
-                      </small>
+                      {attribute(record, 'englishName', '')
+                        .trim()
+                        .toUpperCase() !== record.name.trim().toUpperCase() && (
+                        <small
+                          className="block text-muted-foreground"
+                          dir="auto"
+                        >
+                          {attribute(record, 'englishName', '')}
+                        </small>
+                      )}
                     </td>
                     <td className="p-4">
                       {attribute(record, 'countryName')} ·{' '}
@@ -1037,26 +1042,7 @@ export function MasterDataAccommodationWorkspace() {
                       {'★'.repeat(Number(attribute(record, 'starRating', '0')))}
                     </td>
                     <td className="p-4">
-                      {chips(attribute(record, 'facilityNames', ''))}
-                    </td>
-                    <td className="p-4">
                       <StatusBadge record={record} saleable />
-                    </td>
-                    <td className="p-4">
-                      {chips(attribute(record, 'mealServiceNames', ''))}
-                    </td>
-                    <td className="p-4">
-                      {chips(attribute(record, 'roomTypeNames', ''))}
-                    </td>
-                    <td className="p-4" dir="ltr">
-                      {attribute(record, 'website')}
-                    </td>
-                    <td className="p-4" dir="ltr">
-                      {attribute(record, 'checkInTime')} /{' '}
-                      {attribute(record, 'checkOutTime')}
-                    </td>
-                    <td className="p-4 min-w-64">
-                      {attribute(record, 'address')}
                     </td>
                   </>
                 ) : tab === 'chains' ? (

@@ -1,0 +1,117 @@
+.directory {
+  container-type: inline-size;
+  min-width: 0;
+}
+.table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.table th,
+.table td {
+  padding: 10px 8px;
+  vertical-align: middle;
+}
+.table th:first-child,
+.table td:first-child {
+  text-align: center;
+}
+.table th:nth-child(1) {
+  width: 11%;
+}
+.table th:nth-child(2) {
+  width: 4rem;
+}
+.table th:nth-child(3) {
+  width: 24%;
+}
+.table th:nth-child(4) {
+  width: 17%;
+}
+.table th:nth-child(6) {
+  width: 6rem;
+}
+.table th:nth-child(7) {
+  width: 7rem;
+}
+.table th:last-child {
+  width: 16rem;
+}
+.table td button {
+  max-width: 100%;
+}
+.table td:nth-child(6) {
+  font-size: 13px;
+}
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--primary) 4%, var(--surface));
+}
+@container (width < 72rem) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr) minmax(13rem, 1fr);
+    grid-template-areas: 'logo hotel status' 'code location stars' 'chain chain actions';
+    align-items: center;
+    padding: 12px;
+    gap: 8px;
+  }
+  .table tbody td {
+    min-width: 0;
+    padding: 0;
+  }
+  .table td:nth-child(1) {
+    grid-area: code;
+    text-align: start;
+    font-size: 12px;
+  }
+  .table td:nth-child(2) {
+    grid-area: logo;
+  }
+  .table td:nth-child(3) {
+    grid-area: hotel;
+  }
+  .table td:nth-child(4) {
+    grid-area: location;
+  }
+  .table td:nth-child(5) {
+    grid-area: chain;
+    color: var(--muted-foreground);
+  }
+  .table td:nth-child(6) {
+    grid-area: stars;
+  }
+  .table td:nth-child(7) {
+    grid-area: status;
+  }
+  .table td:last-child {
+    grid-area: actions;
+  }
+  .table td:last-child > div {
+    justify-content: flex-end;
+  }
+}
+@container (width < 34rem) {
+  .table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'hotel logo' 'code stars' 'location location' 'chain status' 'actions actions';
+  }
+  .table td:last-child > div {
+    justify-content: center;
+  }
+  .table td:last-child {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+}

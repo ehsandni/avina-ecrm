@@ -30,7 +30,7 @@ const catalogSource = readFileSync(
 );
 
 describe('accommodation workspace', () => {
-  it('omits only the HOTEL_PROVIDER column from hotel rows and keeps alignment', () => {
+  it('keeps the compact hotel columns aligned with their cells', () => {
     const tableStart = source.indexOf('function table()');
     const hotelHeadersStart = source.indexOf("tab === 'hotels'", tableStart);
     const headersSource = source.slice(
@@ -53,13 +53,7 @@ describe('accommodation workspace', () => {
       'کشور / شهر / منطقه',
       'زنجیره',
       'درجه',
-      'امکانات منتخب',
       'فروش‌پذیری',
-      'وعده و سرویس',
-      'نوع اتاق',
-      'وب‌سایت',
-      'ساعت ورود / خروج',
-      'آدرس',
       'عملیات',
     ]);
     expect(visibleCellCount).toBe(headers.length);
