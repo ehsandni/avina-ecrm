@@ -122,10 +122,16 @@ describe('TicketPublicService offer retry', () => {
       })),
     );
     const expiry = expiryTransaction();
+    const publications = vi.fn().mockResolvedValue([
+      { branchId: row.branchId, resourceId: 'offer-1' },
+      { branchId: row.branchId, resourceId: 'offer-1' },
+      { branchId: 'other-branch', resourceId: 'offer-0' },
+    ]);
     const service = new TicketPublicService(
       {
         client: {
           $transaction: expiry.transaction,
+          websitePublication: { findMany: publications },
           ticketPublishedOffer: { findMany },
         },
       } as unknown as DatabaseService,
@@ -133,6 +139,18 @@ describe('TicketPublicService offer retry', () => {
     );
     const result = await service.managed(actor, 2);
     expect(result.data).toHaveLength(500);
+    expect(result.data[0]?.webPublished).toBe(false);
+    expect(result.data[1]?.webPublished).toBe(true);
+    expect(publications).toHaveBeenCalledTimes(1);
+    expect(publications).toHaveBeenCalledWith({
+      where: {
+        kind: 'ticket',
+        enabled: true,
+        branchId: { in: [row.branchId] },
+        resourceId: { in: result.data.map((offer) => offer.id) },
+      },
+      select: { branchId: true, resourceId: true },
+    });
     expect(result.hasMore).toBe(true);
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({ skip: 500, take: 501 }),
@@ -266,6 +284,7 @@ describe('TicketPublicService offer retry', () => {
       {
         client: {
           $transaction: expiry.transaction,
+          websitePublication: { findMany: vi.fn().mockResolvedValue([]) },
           ticketPublishedOffer: { findMany },
         },
       } as unknown as DatabaseService,
@@ -276,6 +295,7 @@ describe('TicketPublicService offer retry', () => {
       hasMore: false,
       data: [
         expect.objectContaining({
+          webPublished: false,
           id: row.id,
           remainingCapacity: 0,
           totalCapacity: 2,
