@@ -647,15 +647,6 @@ export function HotelCoefficients({
         </div>
       </div>
       <div className={styles.hotelSettings}>
-        {draftControl}
-        {row.broker && (
-          <Lookup
-            kind="brokers"
-            label="کارگزار هتل"
-            value={row.broker}
-            onChange={(broker) => onChange({ broker })}
-          />
-        )}
         <Choice
           label="ارز نرخ هتل"
           value={row.currency}
@@ -669,6 +660,15 @@ export function HotelCoefficients({
             { id: 'IRR', name: 'IRR' },
           ]}
         />
+        {draftControl}
+        {row.broker && (
+          <Lookup
+            kind="brokers"
+            label="کارگزار هتل"
+            value={row.broker}
+            onChange={(broker) => onChange({ broker })}
+          />
+        )}
       </div>
       <div className={totalMode ? styles.totalRooms : styles.roomPairs}>
         <div
