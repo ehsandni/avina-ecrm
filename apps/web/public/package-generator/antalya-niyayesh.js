@@ -118,7 +118,7 @@
   const jMoney = { adult: [393, 974, 189, 56], small: [607, 974, 202, 56], commission: [844, 974, 195, 56] };
   const jBand = [250, 1056, 556, 53];
   const jOut = [224, 1157, 254, 31], jBack = [224, 1232, 254, 31];
-  const jInfant = [151, 1278, 384, 44];
+  const jInfant = [152, 1278, 383, 44];
   const hasInfant = cards => /[1-9]/.test(latin(cards.infant?.value || ''));
   jahan.withCards = cards => hasInfant(cards) ? jahan : { ...jahan, height: jahan.height - 48, footerShift: 48 };
   jahan.captureServices = captureServices;
