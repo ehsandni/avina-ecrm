@@ -1,3 +1,4 @@
+import { packageRoomIdentity } from '@nora/contracts';
 import type {
   CombinedHotelQuoteV1,
   PackageTourCostGridV1,
@@ -12,7 +13,14 @@ export function registeredDoublePurchase(
   quote: CombinedHotelQuoteV1,
 ): DoublePurchaseParts | undefined {
   const ref = quote.definition.registeredRate;
-  if (!ref) return undefined;
+  if (!ref) {
+    const room = packageRoomIdentity(quote.roomCode);
+    return room?.adults === 2 &&
+      !room.childAges.length &&
+      quote.purchase?.length
+      ? posterPassengerPrice(quote.purchase, 2)
+      : undefined;
+  }
   const source = grid.purchaseBatches.find(
     (batch) => batch.id === ref.packId,
   )?.registeredHotelRates;

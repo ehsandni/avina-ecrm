@@ -1,3 +1,4 @@
+import { hotelPurchaseParts } from './poster-hotel-purchase';
 import { periodLabel, posterDates } from './period-label';
 import {
   packageRoomIdentity,
@@ -113,6 +114,8 @@ export function antalyaGeneratorData(
   const groups = new Map<
     string,
     {
+      bannerHotelKey: string;
+      purchaseDoubleParts: ReturnType<typeof hotelPurchaseParts>;
       hotels: {
         hotel: string;
         eventKind?: 'CHRISTMAS' | 'HALLOWEEN';
@@ -248,6 +251,8 @@ export function antalyaGeneratorData(
       );
     } else continue;
     const group: PriceGroup = groups.get(key) ?? {
+      bannerHotelKey: row.hotelId || row.hotelName,
+      purchaseDoubleParts: hotelPurchaseParts(base?.price ?? price),
       hotels: [
         {
           hotel: row.hotelName,
@@ -306,6 +311,7 @@ export function antalyaGeneratorData(
     ...alternateChildRates
       .filter((rate) => rate.key === key)
       .map((rate) => ({
+        ...group,
         hotels: [rate.hotel],
         prices: { ...group.prices, [rate.kind]: rate.price },
       })),
