@@ -306,3 +306,7 @@ Reserved ticket-catalog new flight schedule defaults and tests. No shared locks.
 ## PC-A / SALE-TARGETS-1228
 
 Reserve sales ticket pricing workspace and ticket catalog destination creation for branch-scoped duplicate prevention and centralized commission editing. No migration or dependency lock.
+
+## PC-A / STAY-LAYOUT-1228
+
+Reserve the stay setup grid in reservations hotel-rates/rates.module.css for responsive date controls in fixed, flexible and additional periods. No migration or dependency lock.

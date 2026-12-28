@@ -264,3 +264,7 @@ New schedules resolve IKA through active airport, city and country data and pref
 ## Shared sale destinations / PC-A 1228
 
 Ticket pricing and Excel group equivalent active destination names across branches. The central editor resolves the authorized branch target for each priced offer, including return pairs. Branch-scoped creation serializes duplicate checks. No schema change. Existing commission history stays attached to its original target IDs.
+
+## Hotel stay field layout (PC-A 1228)
+
+The stay editor uses its available width for one, two or four columns. Additional flexible periods give both date pickers equal space. Checked 64 RTL grid cases in headless Chrome using the CSS module and representative controls, including the 691px inner width from the report. 188 hotel rate tests passed. No migration.

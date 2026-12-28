@@ -111,7 +111,7 @@
 }
 .stayFields {
   display: grid;
-  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: end;
 }
@@ -147,9 +147,26 @@
   border-radius: 8px;
   margin-top: 12px;
 }
-@media (max-width: 700px) {
+.stayFields > *,
+.stayFields > label > * {
+  min-inline-size: 0;
+}
+.stayFields > label {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container hotel-stay (min-width: 27rem) {
   .stayFields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container hotel-stay (min-width: 52rem) {
+  .stayFields {
+    grid-template-columns:
+      minmax(0, 1.3fr) minmax(0, 0.8fr)
+      minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .stayFields:has(> button:nth-child(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   }
 }
 .root header {
@@ -780,6 +797,7 @@
   border: 0;
 }
 .root .staySetup {
+  container: hotel-stay / inline-size;
   padding: 10px 12px;
   margin-bottom: 10px;
 }
