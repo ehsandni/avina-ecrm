@@ -31,6 +31,7 @@ import {
   ticketReturnBounds,
   validReturnWindow,
 } from '@nora/contracts';
+import { saleTargetKey } from '@nora/contracts';
 import { Prisma } from '@nora/database';
 import type {
   AuthenticatedActor,
@@ -1369,13 +1370,32 @@ export class TicketPublicService {
       input.code?.trim() || `TARGET-${randomUUID().slice(0, 8)}`
     ).toUpperCase();
     try {
-      const row = await this.database.client.ticketSalePriceTarget.create({
-        data: {
-          branchId,
-          name: input.name.trim(),
-          code,
-          createdByUserId: actor.userId,
-        },
+      const key = saleTargetKey(input.name);
+      if (!key || key === saleTargetKey('مجموعه'))
+        throw new BadRequestException(
+          'نام مقصد فروش معتبر نیست یا برای مجموعه رزرو شده است.',
+        );
+      const row = await this.database.client.$transaction(async (tx) => {
+        const lock = 'ticket-target:' + branchId;
+        await tx.$queryRaw(
+          Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${lock}))`,
+        );
+        const existing = await tx.ticketSalePriceTarget.findMany({
+          where: { branchId, isActive: true },
+          select: { name: true },
+        });
+        if (existing.some((item) => saleTargetKey(item.name) === key))
+          throw new ConflictException(
+            'این مقصد فروش قبلاً در شعبه ثبت شده است.',
+          );
+        return tx.ticketSalePriceTarget.create({
+          data: {
+            branchId,
+            name: input.name.trim(),
+            code,
+            createdByUserId: actor.userId,
+          },
+        });
       });
       return {
         data: {
