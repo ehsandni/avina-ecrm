@@ -1,7 +1,7 @@
 {
   "نرخ تبدیل دلار به یورو معتبر نیست.": "The USD-to-EUR exchange rate is invalid.",
   "اعمال نرخ تبدیل": "Apply exchange rate",
-  "تبدیل دلار به یورو · هر یورو چند دلار است؟": "Convert USD to EUR · USD per euro",
+  "تبدیل دلار به یورو · هر دلار چند یورو است؟": "Convert USD to EUR · EUR per USD",
   "نرخ تبدیل مثبت وارد کنید.": "Enter a positive exchange rate.",
   "بار بیزینس:": "Business baggage:",
   "بایگانی بسته‌ها": "Package archive",

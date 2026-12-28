@@ -58,6 +58,7 @@ describe('published package generator transfer', () => {
   it('includes checked hotels and exact per-person sale prices, excluding costs and profit', () => {
     const data = packageGeneratorData(grid, batch, publication);
     expect(data.groups).toHaveLength(1);
+    expect(data.groups[0]?.prices.child!.parts[1]?.amount).toBe('124');
     expect(data.groups[0]?.prices.child!.parts[0]?.amount).toBe(
       '9007199254740993',
     );
@@ -253,8 +254,8 @@ it('hands off separate selected room types and exact one/two adult prices to the
   expect(data.title).toBe('آنتالیا');
   expect('template' in data && data.template).toBe('antalya-niyayesh');
   expect(data.groups).toHaveLength(2);
-  expect(data.groups[0]?.prices.double?.parts[0]?.amount).toBe('90.00');
-  expect(data.groups[1]?.prices.double?.parts[0]?.amount).toBe('150.00');
+  expect(data.groups[0]?.prices.double?.parts[0]?.amount).toBe('90');
+  expect(data.groups[1]?.prices.double?.parts[0]?.amount).toBe('150');
   const window: { PackagePricingBridge?: Bridge } = {};
   runInNewContext(
     readFileSync(resolve('public/package-generator/pricing-bridge.js'), 'utf8'),

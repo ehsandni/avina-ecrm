@@ -1,3 +1,4 @@
+import { wholePrice } from './whole-price';
 import {
   registeredDoublePurchase,
   type DoublePurchaseParts,
@@ -128,8 +129,10 @@ export function kualaPairGeneratorData(
         'CHD NB': 'small',
       }[quote.kind];
       parts =
-        quote.personSale ??
-        posterPassengerPrice(quote.prices, quote.kind === 'DBL' ? 2 : 1);
+        quote.personSale?.map((part) => ({
+          ...part,
+          amount: wholePrice(part.amount),
+        })) ?? posterPassengerPrice(quote.prices, quote.kind === 'DBL' ? 2 : 1);
     } else if (!childAges.length && (adults === 1 || adults === 2)) {
       key = adults === 2 ? 'double' : 'single';
       parts = posterPassengerPrice(quote.prices, adults);

@@ -1,4 +1,5 @@
 'use client';
+import { wholePrice } from '../model/whole-price';
 import { useState } from 'react';
 import {
   changePackageSale,
@@ -88,6 +89,7 @@ export function PackageCompositionSales({
   onEventChange?: (event: PackageHotelEventV1) => void;
   disabled?: boolean;
 }) {
+  const [editingPrice, setEditingPrice] = useState('');
   const [chosenGroup, setGroup] = useState('');
   const group = !hotelEvent && chosenGroup === 'ایونتی‌ها' ? '' : chosenGroup;
   const [share, setShare] = useState('');
@@ -471,7 +473,7 @@ export function PackageCompositionSales({
                         )}
                         <div className="flex items-center">
                           <span className="shrink-0">
-                            {formatSalesMoney(purchaseAmount)}{' '}
+                            {formatSalesMoney(wholePrice(purchaseAmount))}{' '}
                             {currencySymbol(price.currencyCode)}
                           </span>
                           {comparablePurchase && matchingSale && (
@@ -500,7 +502,26 @@ export function PackageCompositionSales({
                                   className="w-40"
                                   aria-label={`قیمت فروش ${row.hotelName} ${price.roomTypeName} ${packageRoomTitle(price.roomCode)} ${cell.currencyCode}`}
                                   disabled={disabled}
-                                  value={sale}
+                                  onFocus={() =>
+                                    setEditingPrice(
+                                      JSON.stringify([
+                                        row.id,
+                                        cell.roomCode,
+                                        cell.currencyCode,
+                                      ]),
+                                    )
+                                  }
+                                  onBlur={() => setEditingPrice('')}
+                                  value={
+                                    editingPrice ===
+                                    JSON.stringify([
+                                      row.id,
+                                      cell.roomCode,
+                                      cell.currencyCode,
+                                    ])
+                                      ? sale
+                                      : wholePrice(sale)
+                                  }
                                   maxWholeDigits={20}
                                   onValueChange={(amount) => {
                                     try {
