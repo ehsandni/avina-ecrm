@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+import { projectWork, POLICY_PERIOD } from './hr-office-pay';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -33,7 +35,10 @@ const SECTION = 'payrollWorksheets';
 type Row = Prisma.HrRecordGetPayload<null>;
 const context = (row: { branchId: string; id: string }) =>
   `${row.branchId}:${row.id}:payroll-worksheet:v1`;
-export function validatePayrollSnapshot(input: unknown): PayrollSnapshot {
+export function validatePayrollSnapshot(
+  input: unknown,
+  stored = false,
+): PayrollSnapshot {
   const data = object(input, ['rows', 'rates']);
   const rates = object(data.rates, Object.keys(PAYROLL_DEFAULT_RATES));
   for (const key of Object.keys(
@@ -52,13 +57,20 @@ export function validatePayrollSnapshot(input: unknown): PayrollSnapshot {
     throw new BadRequestException('حداکثر ۵۰۰ ردیف مجاز است.');
   const ids = new Set<string>();
   const rows = data.rows.map((value) => {
-    const row = object(value, ['id', ...PAYROLL_INPUTS]);
+    const row = object(value, [
+      'id',
+      'employeeId',
+      'attendance',
+      ...PAYROLL_INPUTS,
+    ]);
     const id = uuid(row.id);
     if (ids.has(id)) throw new BadRequestException('شناسه ردیف تکراری است.');
     ids.add(id);
     try {
       return {
         id,
+        ...(row.employeeId ? { employeeId: uuid(row.employeeId) } : {}),
+        ...(stored && row.attendance ? { attendance: row.attendance } : {}),
         ...Object.fromEntries(
           PAYROLL_INPUTS.map((key) => {
             if (typeof row[key] !== 'string') throw new Error();
@@ -123,6 +135,7 @@ export class HrPayrollWorksheetService {
   ): Promise<PayrollSnapshot> {
     const header = validatePayrollSnapshot(
       JSON.parse(revealHrValues(row.data, context(row))[0]!),
+      true,
     );
     // Earlier compact snapshots remain readable; new writes use bounded encrypted rows.
     if (header.rows.length) return header;
@@ -143,14 +156,17 @@ export class HrPayrollWorksheetService {
       children.length > 500
     )
       throw new ConflictException('نسخه حقوق تغییر کرده است.');
-    return validatePayrollSnapshot({
-      rates: header.rates,
-      rows: children.map((child) =>
-        JSON.parse(
-          revealHrValues(child.data, `${context(row)}:${child.id}`)[0]!,
+    return validatePayrollSnapshot(
+      {
+        rates: header.rates,
+        rows: children.map((child) =>
+          JSON.parse(
+            revealHrValues(child.data, `${context(row)}:${child.id}`)[0]!,
+          ),
         ),
-      ),
-    });
+      },
+      true,
+    );
   }
   private async dto(
     row: Row,
@@ -166,7 +182,16 @@ export class HrPayrollWorksheetService {
       states.get(row.id),
     );
     void _count;
-    return { ...summary, ...(await this.snapshot(row, tx)) };
+    const saved = await this.snapshot(row, tx);
+    const live =
+      row.status === 'DRAFT'
+        ? await projectWork(tx, row, saved, this.snapshot.bind(this))
+        : saved;
+    return {
+      ...summary,
+      ...live,
+      ...(!isDeepStrictEqual(live, saved) ? { attendanceChanged: true } : {}),
+    };
   }
   private async audit(
     tx: Prisma.TransactionClient,
@@ -277,21 +302,7 @@ export class HrPayrollWorksheetService {
     this.guard(actor, true);
     const input = object(body, ['version', 'snapshot']),
       expected = version(input.version),
-      snapshot = validatePayrollSnapshot(input.snapshot);
-    const totals = { net: 0n, deductions: 0n, advances: 0n, remaining: 0n };
-    for (const r of snapshot.rows) {
-      const c = calculatePayroll(r, snapshot.rates);
-      totals.net += BigInt(c.net);
-      totals.deductions += BigInt(c.employeeInsurance) + BigInt(c.tax);
-      totals.advances += BigInt(c.advance);
-      totals.remaining += BigInt(c.remaining);
-    }
-    if (
-      Object.values(totals).some(
-        (amount) => amount <= -(10n ** 20n) || amount >= 10n ** 20n,
-      )
-    )
-      throw new BadRequestException('عدد واردشده معتبر نیست.');
+      incoming = validatePayrollSnapshot(input.snapshot);
     return this.database.client.$transaction(async (tx) => {
       let row = await tx.hrRecord.findFirst({
         where: { ...this.scope(actor), id: uuid(id) },
@@ -302,14 +313,33 @@ export class HrPayrollWorksheetService {
         where: { ...this.scope(actor), id: uuid(id) },
       });
       if (!row) throw new NotFoundException('حقوق پیدا نشد.');
+      const snapshot = await projectWork(
+        tx,
+        row,
+        incoming,
+        this.snapshot.bind(this),
+      );
+      const totals = { net: 0n, deductions: 0n, advances: 0n, remaining: 0n };
+      for (const r of snapshot.rows) {
+        const c = calculatePayroll(r, snapshot.rates);
+        totals.net += BigInt(c.net);
+        totals.deductions += BigInt(c.employeeInsurance) + BigInt(c.tax);
+        totals.advances += BigInt(c.advance);
+        totals.remaining += BigInt(c.remaining);
+      }
+      if (
+        Object.values(totals).some(
+          (amount) => amount <= -(10n ** 20n) || amount >= 10n ** 20n,
+        )
+      )
+        throw new BadRequestException('عدد واردشده معتبر نیست.');
       // A lost response may be retried with the immediately preceding version.
       // Return only an identical committed snapshot; never overwrite a newer edit.
       if (
         row.status === 'DRAFT' &&
         row.version === expected + 1 &&
         (row.data as Record<string, unknown>).lastEditedBy === actor.userId &&
-        JSON.stringify(await this.snapshot(row, tx)) ===
-          JSON.stringify(snapshot)
+        isDeepStrictEqual(await this.snapshot(row, tx), snapshot)
       )
         return this.dto(row, tx);
       if (row.version !== expected || row.status !== 'DRAFT')
@@ -351,6 +381,7 @@ export class HrPayrollWorksheetService {
             const id = randomUUID();
             return {
               id,
+              ...(entry.employeeId ? { employeeId: entry.employeeId } : {}),
               code: `PWR-${row.id}-${String(index).padStart(3, '0')}`,
               branchId: row.branchId,
               parentId: row.id,
@@ -426,6 +457,34 @@ export class HrPayrollWorksheetService {
           throw new ConflictException('وضعیت حقوق تغییر کرده است.');
         const snapshot = await this.snapshot(row, tx);
         rowCount = snapshot.rows.length;
+        if ((row.values as string[])[0]! >= POLICY_PERIOD) {
+          if (snapshot.rows.some((r) => !r.employeeId))
+            throw new BadRequestException(
+              'برای هر ردیف، پرونده کارمند را مشخص کنید.',
+            );
+          const current = await projectWork(
+            tx,
+            row,
+            snapshot,
+            this.snapshot.bind(this),
+          );
+          if (!isDeepStrictEqual(current, snapshot))
+            throw new ConflictException(
+              'کارکرد تغییر کرده است. فهرست را تازه و ذخیره کنید.',
+            );
+          if (current.rows.some((r) => r.attendance?.pendingDays))
+            throw new ConflictException(
+              'پیش از تأیید حقوق، ترددهای ناقص را بررسی کنید.',
+            );
+          if (
+            current.rows.some(
+              (r) => r.attendance?.absentDays && !BigInt(r.agreed),
+            )
+          )
+            throw new ConflictException(
+              'حقوق توافق‌شده برای کسر غیبت لازم است.',
+            );
+        }
         if (
           !snapshot.rows.length ||
           snapshot.rows.some(

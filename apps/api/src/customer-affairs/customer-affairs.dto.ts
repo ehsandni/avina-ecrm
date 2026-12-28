@@ -149,28 +149,54 @@ export class WorkbenchLeaveDto {
   @IsIn(['روزانه', 'ساعتی']) mode!: 'روزانه' | 'ساعتی';
   @IsOptional() @IsString() @MaxLength(5) startTime?: string;
   @IsOptional() @IsString() @MaxLength(5) endTime?: string;
-  @IsString() @Length(3, 500) reason!: string;
+  @IsOptional() @IsIn(['first', 'second']) half?: 'first' | 'second';
+  @IsOptional() @IsString() @MaxLength(800) confirmedBorrow?: string;
+  @IsString() @MaxLength(500) reason = '';
   @IsOptional() @IsString() @MaxLength(160) substitute?: string;
 }
+export class WorkbenchCancelDto {
+  @IsInt() @Min(1) version!: number;
+  @IsString() @Length(1, 500) reason!: string;
+}
 export class WorkbenchReviewDto {
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
   @IsOptional() @IsBoolean() overrideSubstitute?: boolean;
   @IsIn(['APPROVED', 'REJECTED', 'NEEDS_REVISION']) status!:
     'APPROVED' | 'REJECTED' | 'NEEDS_REVISION';
   @IsInt() @Min(1) version!: number;
 }
 
+export class WorkbenchCorrectionDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/) date!: string;
+  @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) arrival?: string;
+  @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) departure?: string;
+  @IsOptional() @IsInt() @Min(0) attendanceVersion?: number;
+}
+export class MissionWorkDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/) date!: string;
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) from!: string;
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) to!: string;
+}
 export class WorkbenchMissionDto {
+  @IsOptional() @IsBoolean() daily?: boolean;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @ValidateNested({ each: true })
+  @Type(() => MissionWorkDto)
+  workIntervals?: MissionWorkDto[];
   @IsString() @Length(1, 200) destination!: string;
-  @IsString() @Length(3, 500) purpose!: string;
+  @IsOptional() @IsString() @Length(3, 500) purpose?: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) from!: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) to!: string;
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) startTime!: string;
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) endTime!: string;
 }
-export class WorkbenchRequestDto {
-  @IsOptional() @IsIn(['advance', 'correction', 'other']) requestKind?:
-    'advance' | 'correction' | 'other';
-  @IsOptional() @Matches(/^[1-9]\d{0,17}$/) advanceAmountRial?: string;
+export class WorkbenchPolicyDraftDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => WorkbenchCorrectionDto)
+  correction?: WorkbenchCorrectionDto;
   @IsOptional()
   @ValidateNested()
   @Type(() => WorkbenchMissionDto)
@@ -179,8 +205,13 @@ export class WorkbenchRequestDto {
   @ValidateNested()
   @Type(() => WorkbenchLeaveDto)
   leave?: WorkbenchLeaveDto;
+}
+export class WorkbenchRequestDto extends WorkbenchPolicyDraftDto {
+  @IsOptional() @IsIn(['advance', 'correction', 'other']) requestKind?:
+    'advance' | 'correction' | 'other';
+  @IsOptional() @Matches(/^[1-9]\d{0,17}$/) advanceAmountRial?: string;
   @IsString() @Length(3, 200) subject!: string;
-  @IsString() @Length(3, 2000) description!: string;
+  @IsString() @MaxLength(2000) description = '';
   @IsIn(['NORMAL', 'HIGH', 'URGENT']) priority!: 'NORMAL' | 'HIGH' | 'URGENT';
   @IsUUID() organizationUnitId!: string;
   @IsUUID() executionOwnerUserId!: string;

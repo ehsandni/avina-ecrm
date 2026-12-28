@@ -1,3 +1,5 @@
+import type { HrLeaveBank } from './requests';
+
 export * from './daily-packages';
 export * from './requests';
 
@@ -121,6 +123,7 @@ export interface WorkbenchHrPerformanceV1 {
   };
   approvedLeaveCount?: number;
   monthlyLeave?: {
+    bank?: HrLeaveBank;
     usedDays: number;
     remainingDays: number;
     remainingSlots: number;

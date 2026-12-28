@@ -19,11 +19,10 @@ export function validateWorkbenchLeave(leave: WorkbenchLeaveInputV1) {
     leave.to < leave.from ||
     Date.parse(leave.to) - Date.parse(leave.from) > 30 * 86400000 ||
     !['روزانه', 'ساعتی'].includes(leave.mode) ||
-    leave.reason.trim().length < 3
+    typeof leave.reason !== 'string' ||
+    leave.reason.length > 500
   )
-    throw new BadRequestException(
-      'بازه مرخصی (حداکثر ۳۱ روز) و دلیل را تکمیل کنید.',
-    );
+    throw new BadRequestException('بازه مرخصی (حداکثر ۳۱ روز) را تکمیل کنید.');
   if (
     leave.mode === 'ساعتی' &&
     (leave.from !== leave.to ||

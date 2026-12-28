@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '@nora/database';
 
 import { DatabaseService } from '../database/database.service';
@@ -99,8 +104,11 @@ export class CustomerAffairsRepository {
     @Inject(DatabaseService) private readonly database: DatabaseService,
   ) {}
 
-  transaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>) {
-    return this.database.client.$transaction(work);
+  transaction<T>(
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+    options?: { timeout: number },
+  ) {
+    return this.database.client.$transaction(work, options);
   }
 
   findLead(id: string): Promise<CustomerAffairsLeadRow | null> {
@@ -495,9 +503,21 @@ export class CustomerAffairsRepository {
             },
           ],
         },
-        select: { id: true },
+        select: {
+          id: true,
+          status: true,
+          timeline: {
+            where: { type: 'WORKBENCH_POLICY' },
+            select: { id: true },
+            take: 1,
+          },
+        },
       });
       if (!row) throw new NotFoundException('درخواست پیدا نشد.');
+      if (['NEW', 'IN_PROGRESS'].includes(row.status) && row.timeline?.length)
+        throw new ConflictException(
+          'درخواست در حال بررسی است. ابتدا درخواست را لغو یا تعیین تکلیف کنید.',
+        );
       const deliveryKey = `workbench-remove:${id}:${userId}`;
       await tx.customerAffairsTimeline.upsert({
         where: { deliveryKey },
@@ -574,6 +594,11 @@ export class CustomerAffairsRepository {
             type: {
               in: [
                 'WORKBENCH_SUBSTITUTE',
+                'WORKBENCH_POLICY',
+                'WORKBENCH_APPLIED',
+                'WORKBENCH_DECISION',
+                'WORKBENCH_CANCEL',
+                'WORKBENCH_EXPENSE_DECISION',
                 'WORKBENCH_LEAVE',
                 'WORKBENCH_MISSION',
                 'WORKBENCH_RECIPIENT_REVIEW',
@@ -626,6 +651,11 @@ export class CustomerAffairsRepository {
           where: {
             type: {
               in: [
+                'WORKBENCH_POLICY',
+                'WORKBENCH_APPLIED',
+                'WORKBENCH_DECISION',
+                'WORKBENCH_CANCEL',
+                'WORKBENCH_EXPENSE_DECISION',
                 'WORKBENCH_LEAVE',
                 'WORKBENCH_MISSION',
                 'WORKBENCH_ADVANCE',

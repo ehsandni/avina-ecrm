@@ -1,3 +1,47 @@
+import { monthPay, payrollPeriod } from './hr-office-pay';
+import { officeDay, dayCredit, effectivePunches } from './hr-office-day';
+import {
+  weekday,
+  daysBetween,
+  localDay,
+  persianPeriod,
+  monthStart,
+  managerGrade,
+  hrManager,
+  salesUnit,
+  leaveMinutes,
+  officeLeave,
+} from './hr-office-policy';
+import { earnedBank } from './hr-earned-bank';
+import {
+  readSettings,
+  policyAt,
+  assertPolicyManager,
+  lockBalance,
+  policyBalances,
+  requestPeriods,
+  conflictMessage,
+  policyDate,
+} from './hr-policy-store';
+import {
+  checkPolicyRequest,
+  correctedPunches,
+  readDay,
+  requestDates,
+} from './hr-policy-request';
+import type {
+  HrLeaveAllocation,
+  WorkbenchPolicyDraft,
+  WorkbenchPolicyPreview,
+  HrPolicyPanel,
+  HrPolicySettings,
+} from '@nora/contracts';
+import {
+  officeHours,
+  HR_POLICY_FROM,
+  isWorkbenchSubstituteGrade,
+  hrBranchName,
+} from '@nora/contracts';
 import { parseWorkbenchCorrection } from './hr-workbench-correction';
 import { pendingWorkbenchLeaves } from '../customer-affairs/workbench-leave-usage.public';
 import { hrNoticeTitle } from './hr-notice-title';
@@ -300,7 +344,7 @@ export class HrService {
   private recordScope(actor: AuthenticatedActor): Prisma.HrRecordWhereInput {
     this.readable(actor);
     return {
-      section: { notIn: ['connections', 'payrollWorksheets'] },
+      section: { notIn: ['connections', 'payrollWorksheets', 'workPolicy'] },
       branchId: { in: actor.branchIds },
       deletedAt: null,
       ...(this.has(actor, 'hr.read') || this.has(actor, 'hr.manage')
@@ -683,8 +727,65 @@ export class HrService {
     includeOvertime: boolean,
   ): Promise<Map<string, AttendanceAmounts>> {
     const result = new Map<string, AttendanceAmounts>();
+    const policyRows = rows.filter(
+      (r) =>
+        r.section === 'time' &&
+        r.tab === 'attendance' &&
+        r.employeeId &&
+        (r.data as { officePolicy?: boolean })?.officePolicy &&
+        !inactiveAttendance(r),
+    );
+    for (const branchId of new Set(policyRows.map((r) => r.branchId))) {
+      const branch = policyRows.filter((r) => r.branchId === branchId);
+      const rates = await readSettings(this.database.client, branchId);
+      const dates = branch.map((r) => (r.values as string[])[1]!).sort();
+      const p = persianPeriod(dates[0]!);
+      const sources = includeOvertime
+        ? await this.database.client.hrRecord.findMany({
+            where: {
+              branchId,
+              section: 'time',
+              tab: 'attendance',
+              deletedAt: null,
+              employeeId: {
+                in: [...new Set(branch.map((r) => r.employeeId!))],
+              },
+              AND: [
+                { values: { path: ['1'], gte: monthStart(p.year, p.month) } },
+                { values: { path: ['1'], lte: dates.at(-1)! } },
+              ],
+            },
+            select: {
+              employeeId: true,
+              id: true,
+              values: true,
+              status: true,
+              data: true,
+              updatedAt: true,
+            },
+          })
+        : branch;
+      const groups = new Map<string, (typeof sources)[number][]>();
+      for (const row of sources) {
+        const date = (row.values as string[])[1]!;
+        const key = row.employeeId! + payrollPeriod(date);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(row);
+      }
+      for (const group of groups.values()) {
+        for (const [id, amounts] of monthPay(group, rates).dayAmounts) {
+          result.set(id, {
+            dailyPenaltyToman: amounts.dailyPenaltyToman,
+            overtimeAmountToman: includeOvertime
+              ? amounts.overtimeAmountToman
+              : null,
+          });
+        }
+      }
+    }
     const byBranch = new Map<string, RecordRow[]>();
     for (const row of rows) {
+      if ((row.data as { officePolicy?: boolean })?.officePolicy) continue;
       if (
         row.section !== 'time' ||
         row.tab !== 'attendance' ||
@@ -3241,6 +3342,1018 @@ export class HrService {
     this.branch(actor, employee.branchId);
     return employee;
   }
+  async requirePolicyManager(
+    tx: Tx,
+    branchId: string,
+    actor: AuthenticatedActor,
+  ) {
+    this.require(actor, 'hr.manage');
+    this.require(actor, 'hr.approve');
+    this.branch(actor, branchId);
+    await assertPolicyManager(tx, branchId, actor.userId);
+  }
+  async policyScope(actor: AuthenticatedActor) {
+    if (!this.has(actor, 'hr.manage') || !this.has(actor, 'hr.approve'))
+      return [];
+    const people = await this.database.client.hrEmployee.findMany({
+      where: {
+        userId: actor.userId,
+        branchId: { in: actor.branchIds },
+        status: 'فعال',
+        deletedAt: null,
+      },
+    });
+    return people.filter(hrManager).map((e) => e.branchId);
+  }
+  async policyPanel(
+    query: Record<string, unknown>,
+    actor: AuthenticatedActor,
+  ): Promise<HrPolicyPanel> {
+    const input = validate.object(query, [
+      'branchId',
+      'month',
+      'year',
+      'employeeId',
+    ]);
+    const branchId = this.branch(actor, input.branchId),
+      year = Number(input.year),
+      month = Number(input.month);
+    monthStart(year, month);
+    return this.transaction(async (tx) => {
+      await this.requirePolicyManager(tx, branchId, actor);
+      const employees = await tx.hrEmployee.findMany({
+        where: {
+          branchId,
+          deletedAt: null,
+          status: 'فعال',
+          ...(input.employeeId ? { id: validate.uuid(input.employeeId) } : {}),
+        },
+        orderBy: { name: 'asc' },
+      });
+      const balances = await policyBalances(tx, branchId, employees);
+      const settings = await readSettings(tx, branchId);
+      const rows = await tx.hrRecord.findMany({
+        where: {
+          branchId,
+          deletedAt: null,
+          OR: [
+            { section: 'workPolicy' },
+            { code: { startsWith: 'HRE-' } },
+            {
+              code: { startsWith: 'WB-' },
+              data: { path: ['officeRequest'], equals: true },
+            },
+          ],
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: 300,
+      });
+      const users = await this.iam.describeMessagingParticipants(
+        rows.flatMap((r) =>
+          (r.data as { reviewedBy?: string }).reviewedBy
+            ? [(r.data as { reviewedBy: string }).reviewedBy]
+            : [],
+        ),
+      );
+      return {
+        settings,
+        employees: employees.map((e) => ({
+          employeeId: e.id,
+          code: e.personnelCode,
+          name: e.name,
+          unit: e.unit,
+          bank: earnedBank(balances.get(e.id)!.year, year, month).bank,
+        })),
+        history: rows.map((r) => {
+          const data = r.data as {
+            reason?: string;
+            reviewedBy?: string;
+            requestId?: string;
+          };
+          const values = r.values as string[];
+          return {
+            id: r.id,
+            version: r.version,
+            employeeId: r.employeeId,
+            reason: data.reason ?? '',
+            status: r.status,
+            title:
+              r.section === 'workPolicy'
+                ? values.join(' · ')
+                : [
+                    values[0],
+                    r.tab === 'corrections'
+                      ? 'اصلاح تردد'
+                      : r.tab === 'radanLeave'
+                        ? 'مرخصی'
+                        : 'مأموریت',
+                    values[1],
+                    values[2],
+                    values[3],
+                  ].join(' · '),
+            date: r.effectiveAt?.toISOString().slice(0, 10) ?? '',
+            at: r.updatedAt.toISOString(),
+            actor:
+              users.find((u) => u.id === data.reviewedBy)?.displayName ?? '',
+            ...(r.code.startsWith('HRE-') &&
+            r.tab !== 'corrections' &&
+            data.requestId
+              ? { manualId: data.requestId }
+              : {}),
+          };
+        }),
+      };
+    });
+  }
+  private readManualDraft(raw: unknown): WorkbenchPolicyDraft {
+    const input = validate.object(raw, ['leave', 'correction', 'mission']);
+    const draft: WorkbenchPolicyDraft = {};
+    if (input.leave) {
+      const l = validate.object(input.leave, [
+        'from',
+        'to',
+        'mode',
+        'startTime',
+        'endTime',
+        'half',
+        'confirmedBorrow',
+        'leaveType',
+        'reason',
+      ]);
+      draft.leave = officeLeave({
+        from: validate.text(l.from, 'تاریخ شروع', 10),
+        to: validate.text(l.to, 'تاریخ پایان', 10),
+        mode: validate.text(l.mode, 'مدت مرخصی') as 'ساعتی' | 'روزانه',
+        reason: '',
+        ...(l.half
+          ? { half: validate.text(l.half, 'نیمه روز') as 'first' | 'second' }
+          : {}),
+        ...(l.mode === 'ساعتی'
+          ? {
+              startTime: validate.text(l.startTime, 'ساعت ورود', 5),
+              endTime: validate.text(l.endTime, 'ساعت خروج', 5),
+            }
+          : {}),
+        leaveType: (l.leaveType ?? 'استحقاقی') as 'استحقاقی' | 'استعلاجی',
+        confirmedBorrow: validate.text(
+          l.confirmedBorrow,
+          'تأیید برداشت',
+          800,
+          true,
+        ),
+      });
+    }
+    if (input.correction) {
+      const c = validate.object(input.correction, [
+        'date',
+        'arrival',
+        'departure',
+        'attendanceVersion',
+      ]);
+      draft.correction = {
+        date: validate.text(c.date, 'تاریخ', 10),
+        arrival: validate.text(c.arrival, 'ورود', 5, true) || undefined,
+        departure: validate.text(c.departure, 'خروج', 5, true) || undefined,
+        attendanceVersion: Number(c.attendanceVersion),
+      };
+    }
+    if (input.mission) {
+      const m = validate.object(input.mission, [
+        'from',
+        'to',
+        'startTime',
+        'endTime',
+        'destination',
+        'daily',
+        'workIntervals',
+      ]);
+      if (
+        m.workIntervals !== undefined &&
+        (!Array.isArray(m.workIntervals) || m.workIntervals.length > 8)
+      )
+        throw new BadRequestException('ساعات کار واقعی معتبر نیست.');
+      const workIntervals = Array.isArray(m.workIntervals)
+        ? m.workIntervals.map((value: unknown) => {
+            const row = validate.object(value, ['date', 'from', 'to']);
+            return {
+              date: validate.text(row.date, 'تاریخ', 10),
+              from: validate.text(row.from, 'شروع', 5),
+              to: validate.text(row.to, 'پایان', 5),
+            };
+          })
+        : [];
+      draft.mission = {
+        from: validate.text(m.from, 'تاریخ شروع', 10),
+        to: validate.text(m.to, 'تاریخ پایان', 10),
+        destination: validate.text(m.destination, 'مقصد', 200),
+        daily: m.daily === true,
+        workIntervals,
+        startTime: validate.text(m.startTime, 'ساعت شروع', 5),
+        endTime: validate.text(m.endTime, 'ساعت پایان', 5),
+      };
+    }
+    requestDates(draft);
+    return draft;
+  }
+  async policyManualPreview(body: unknown, actor: AuthenticatedActor) {
+    const input = validate.object(body, ['employeeId', 'draft']);
+    return this.transaction(async (tx) => {
+      const employee = await this.employee(
+        tx,
+        validate.uuid(input.employeeId),
+        actor,
+      );
+      await this.requirePolicyManager(tx, employee.branchId, actor);
+      if (employee.userId === actor.userId || employee.status !== 'فعال')
+        throw new ForbiddenException();
+      return this.policyPreview(
+        tx,
+        employee,
+        this.readManualDraft(input.draft),
+        'preview',
+      );
+    });
+  }
+  async policyAdmin(body: unknown, key: string, actor: AuthenticatedActor) {
+    const input = validate.object(body, [
+      'operation',
+      'branchId',
+      'employeeId',
+      'draft',
+      'reason',
+      'settings',
+      'year',
+      'month',
+      'minutes',
+      'manualId',
+    ]);
+    const branchId = this.branch(actor, input.branchId);
+    const reason = validate.text(input.reason, 'دلیل اصلاح', 500);
+    const bounded = (value: unknown, max: number) => {
+      if (
+        !Number.isSafeInteger(value) ||
+        Number(value) < 0 ||
+        Number(value) > max
+      )
+        throw new BadRequestException('مقدار خارج از محدوده است.');
+      return Number(value);
+    };
+    return this.command(
+      actor,
+      key,
+      { command: 'work-policy', input },
+      async (tx) => {
+        await this.requirePolicyManager(tx, branchId, actor);
+        const reviewedBy = actor.userId;
+        if (input.operation === 'rates') {
+          const s = validate.object(input.settings, [
+            'hourlyBonusToman',
+            'missingMinuteToman',
+            'correctionDays',
+            'missionHours',
+            'effectiveFrom',
+          ]);
+          const policy: HrPolicySettings = {
+            hourlyBonusToman: bounded(s.hourlyBonusToman, 100000000),
+            missingMinuteToman: bounded(s.missingMinuteToman, 10000000),
+            correctionDays: bounded(s.correctionDays, 365),
+            missionHours: bounded(s.missionHours, 8760),
+            effectiveFrom: validate.text(s.effectiveFrom, 'تاریخ اثر', 10),
+          };
+          policyDate(policy.effectiveFrom);
+          const row = await tx.hrRecord.create({
+            data: {
+              branchId,
+              code: 'HR-RATE-' + randomUUID(),
+              section: 'workPolicy',
+              tab: 'rates',
+              status: 'فعال',
+              effectiveAt: validate.isoDate(policy.effectiveFrom),
+              values: ['تغییر نرخ و مهلت', policy.effectiveFrom],
+              data: json({ policy, reviewedBy, reason }),
+            },
+          });
+          await this.audit(
+            tx,
+            actor,
+            { branchId, recordId: row.id },
+            'policy.rates',
+            { policy, reason },
+            1,
+          );
+          return { id: row.id };
+        }
+        if (input.operation === 'cancel')
+          return this.cancelWorkPolicy(
+            tx,
+            branchId,
+            '',
+            validate.uuid(input.manualId),
+            reason,
+            actor,
+            true,
+          );
+        const employee = await this.employee(
+          tx,
+          validate.uuid(input.employeeId),
+          actor,
+        );
+        if (
+          employee.branchId !== branchId ||
+          employee.status !== 'فعال' ||
+          employee.userId === actor.userId
+        )
+          throw new ForbiddenException();
+        if (input.operation === 'recalculate') {
+          const year = bounded(input.year, 1599),
+            month = bounded(input.month, 12);
+          const first = monthStart(year, month);
+          const next = monthStart(
+            month === 12 ? year + 1 : year,
+            month === 12 ? 1 : month + 1,
+          );
+          policyDate(first);
+          const through = [next, localDay()].sort()[0]!;
+          await lockBalance(tx, employee.id);
+          // Replay only existing days. No missing biometric import is converted to an absence.
+          const days = await tx.hrRecord.findMany({
+            where: {
+              branchId,
+              employeeId: employee.id,
+              deletedAt: null,
+              section: 'time',
+              tab: { in: ['attendance', 'checkins'] },
+              AND: [
+                { values: { path: ['1'], gte: first } },
+                { values: { path: ['1'], lt: through } },
+              ],
+            },
+          });
+          const disabled = new Set(
+            days
+              .filter((d) => d.tab === 'attendance' && inactiveAttendance(d))
+              .map((d) => (d.values as string[])[1]),
+          );
+          const dates = [
+            ...new Set(days.map((d) => (d.values as string[])[1]!)),
+          ]
+            .filter(
+              (date) =>
+                !disabled.has(date) &&
+                date >= employee.startedAt.toISOString().slice(0, 10),
+            )
+            .sort();
+          if (!dates.length)
+            throw new BadRequestException(
+              'کارکرد ثبت‌شده‌ای برای روزهای پایان‌یافته این ماه وجود ندارد.',
+            );
+          const totals = await this.recalculatePolicyDates(
+            tx,
+            employee,
+            dates,
+            actor,
+          );
+          const row = await tx.hrRecord.create({
+            data: {
+              branchId,
+              employeeId: employee.id,
+              code: 'HR-REPLAY-' + randomUUID(),
+              section: 'workPolicy',
+              tab: 'recalculate',
+              status: 'ثبت‌شده',
+              effectiveAt: validate.isoDate(first),
+              values: [
+                employee.name,
+                'محاسبه مجدد کارکرد',
+                year + '/' + month,
+                totals.days + ' روز',
+              ],
+              data: json({ reviewedBy, reason, totals }),
+            },
+          });
+          await this.audit(
+            tx,
+            actor,
+            { branchId, employeeId: employee.id, recordId: row.id },
+            'policy.recalculate',
+            { dates, totals, reason },
+            1,
+          );
+          return { id: row.id };
+        }
+        if (input.operation === 'manual') {
+          const draft = this.readManualDraft(input.draft);
+          const result = await this.postWorkPolicy(
+            tx,
+            employee,
+            randomUUID(),
+            draft,
+            reason,
+            actor,
+            true,
+          );
+          return { id: result.id };
+        }
+        if (input.operation !== 'opening') throw new BadRequestException();
+        const year = bounded(input.year, 1599),
+          month = bounded(input.month, 12),
+          minutes = bounded(input.minutes, month === 0 ? 4320 : 1200);
+        if (year < 1405)
+          throw new BadRequestException('سال افتتاحیه معتبر نیست.');
+        const effectiveAt = validate.isoDate(monthStart(year, month || 1));
+        await lockBalance(tx, employee.id);
+        const code = 'HRO-' + employee.id + '-' + year + '-' + month;
+        const former = await tx.hrRecord.findUnique({ where: { code } });
+        const opening = { year, month, minutes };
+        const next = {
+          values: [
+            employee.name,
+            month ? 'سهمیه ماه ' + month : 'مانده انتقالی',
+            String(year),
+            minutes + ' دقیقه',
+          ],
+          data: json({ reviewedBy, reason, opening }),
+        };
+        const row = await tx.hrRecord.upsert({
+          where: { code },
+          create: {
+            ...next,
+            branchId,
+            employeeId: employee.id,
+            code,
+            section: 'workPolicy',
+            tab: 'opening',
+            status: 'فعال',
+            effectiveAt,
+          },
+          update: { ...next, version: { increment: 1 } },
+        });
+        const current = (await policyBalances(tx, branchId, [employee])).get(
+          employee.id,
+        )!;
+        earnedBank(current.year, year, month || 1);
+        const thisYear = persianPeriod(localDay()).year;
+        if (year < thisYear) earnedBank(current.year, thisYear, 1);
+        await this.audit(
+          tx,
+          actor,
+          { branchId, recordId: row.id, employeeId: employee.id },
+          'policy.opening',
+          { before: former?.values ?? null, opening, reason },
+          row.version,
+        );
+        return { id: row.id };
+      },
+    );
+  }
+  private async policyPreview(
+    tx: Tx,
+    employee: Employee,
+    draft: WorkbenchPolicyDraft,
+    mode: 'preview' | 'submit' | 'post' | 'manual',
+    exclude?: string,
+    held?: HrLeaveAllocation[],
+    expectedPunches?: string,
+  ): Promise<WorkbenchPolicyPreview & { punchDigest?: string }> {
+    const date =
+      draft.leave?.from ??
+      draft.mission?.from ??
+      draft.correction?.date ??
+      localDay();
+    const settings = policyAt(await readSettings(tx, employee.branchId), date);
+    const preview = mode === 'preview';
+    if (!preview) await lockBalance(tx, employee.id);
+    if (date < employee.startedAt.toISOString().slice(0, 10))
+      throw new BadRequestException('تاریخ درخواست پیش از شروع همکاری است.');
+    if (draft.correction) {
+      const { original, previous } = await readDay(
+        tx,
+        employee,
+        draft.correction.date,
+      );
+      // A leave decision can recalculate the same attendance row between submission and approval.
+      // Compare only the effective punches in that case, while guarding the initial form by version.
+      const punchDigest = createHash('sha256')
+        .update(JSON.stringify(previous.map((p) => [p.at, p.kind])))
+        .digest('hex');
+      if (!preview) {
+        checkPolicyRequest(draft, settings, mode === 'manual', mode === 'post');
+        if (
+          expectedPunches
+            ? expectedPunches !== punchDigest
+            : draft.correction.attendanceVersion !== original.attendanceVersion
+        )
+          throw new ConflictException(
+            'تردد این روز تغییر کرده است. ساعت‌ها را دوباره بررسی کنید.',
+          );
+        correctedPunches(previous, draft.correction);
+      }
+      return {
+        settings,
+        original,
+        ...(mode === 'submit' ? { punchDigest } : {}),
+      };
+    }
+    const leave = draft.leave ? officeLeave(draft.leave) : undefined;
+    const period = persianPeriod(date);
+    const active = !!(leave || draft.mission);
+    if (active)
+      checkPolicyRequest(
+        { ...draft, leave },
+        settings,
+        mode === 'manual' || preview,
+        mode === 'post',
+      );
+    const needsPeer =
+      !!leave && mode !== 'manual' && !managerGrade(employee.grade);
+    const colleagues = needsPeer
+      ? (
+          await tx.hrEmployee.findMany({
+            where: {
+              branchId: employee.branchId,
+              organizationBranchId: employee.organizationBranchId,
+              id: { not: employee.id },
+              status: 'فعال',
+              deletedAt: null,
+              userId: { not: null },
+              startedAt: { lte: validate.isoDate(date) },
+            },
+          })
+        ).filter(
+          (p) =>
+            isWorkbenchSubstituteGrade(p.grade) &&
+            hrBranchName(p.unit) === hrBranchName(employee.unit),
+        )
+      : [];
+    const balances = await policyBalances(
+      tx,
+      employee.branchId,
+      [employee, ...colleagues],
+      exclude,
+    );
+    const own = balances.get(employee.id)!;
+    const intervals = requestPeriods(
+      { leave, mission: draft.mission },
+      own.year.holidays,
+    );
+    if (active && own.conflicts(intervals)) conflictMessage();
+    const allowed = colleagues.length
+      ? await this.iam.leaveSubstituteUsers(employee.branchId, tx)
+      : [];
+    const choices = colleagues
+      .filter(
+        (p) =>
+          p.userId !== employee.userId &&
+          allowed.some((u) => u.id === p.userId) &&
+          !balances.get(p.id)!.conflicts(intervals),
+      )
+      .map((p) => ({ id: p.userId!, displayName: p.name }));
+    if (!preview && leave && mode !== 'manual') {
+      if (
+        leave.substituteUserId
+          ? !choices.some((p) => p.id === leave.substituteUserId)
+          : choices.length && mode === 'submit'
+      )
+        throw new ConflictException(
+          'جانشین فعال و آزاد را از همکاران همین واحد انتخاب کنید.',
+        );
+    }
+    if (!preview && leave?.leaveType === 'استعلاجی') {
+      const policy = await this.monthlyLeavePolicy(
+        tx,
+        employee.branchId,
+        'استعلاجی',
+      );
+      if (policy)
+        assertMonthlyLeaveQuota(
+          leave,
+          policy,
+          own.year.charges.flatMap((c) =>
+            c.leave.leaveType === 'استعلاجی' ? [c.leave] : [],
+          ),
+        );
+    }
+    if (draft.mission) return { settings };
+    if (held?.length && leave) {
+      const byMonth = new Map<number, number>();
+      for (const [date, minutes] of leaveMinutes(leave, own.year.holidays)) {
+        const month = persianPeriod(date).month;
+        byMonth.set(month, (byMonth.get(month) ?? 0) + minutes);
+      }
+      for (const a of held)
+        byMonth.set(a.month, (byMonth.get(a.month) ?? 0) - a.minutes);
+      if ([...byMonth.values()].some((n) => n !== 0))
+        throw new ConflictException(
+          'تقویم کاری تغییر کرده است. مرخصی را دوباره ثبت کنید.',
+        );
+      own.year.charges.push({ pending: false, leave, allocations: held });
+      const { bank } = earnedBank(own.year, period.year, period.month);
+      return {
+        bank,
+        allocations: held,
+        minutes: held.reduce((n, a) => n + a.minutes, 0),
+        settings,
+      };
+    }
+    const result = earnedBank(own.year, period.year, period.month, leave);
+    if (
+      !preview &&
+      result.borrowKey &&
+      result.borrowKey !== leave?.confirmedBorrow
+    )
+      throw new ConflictException(
+        'برداشت از سهمیه ماه‌های آینده را با مانده فعلی تأیید کنید.',
+      );
+    return { settings, choices, ...result };
+  }
+
+  async workPolicyPreview(
+    tx: Tx,
+    branchId: string,
+    actor: AuthenticatedActor,
+    draft: WorkbenchPolicyDraft,
+    submit = false,
+  ) {
+    const employee = await this.workbenchLeaveEmployee(
+      tx,
+      branchId,
+      actor.userId,
+      actor,
+    );
+    if (employee.branchId !== branchId) throw new ForbiddenException();
+    if (submit && draft.leave?.attachmentIds?.length)
+      await this.documents.assertLeaveEvidence(
+        draft.leave.attachmentIds,
+        branchId,
+        actor.userId,
+      );
+    return this.policyPreview(
+      tx,
+      employee,
+      draft,
+      submit ? 'submit' : 'preview',
+    );
+  }
+
+  private async recalculatePolicyDates(
+    tx: Tx,
+    employee: Employee,
+    dates: string[],
+    actor: AuthenticatedActor,
+  ) {
+    const today = localDay();
+    const totals = { days: 0, deficit: 0, overtime: 0, absent: 0, review: 0 };
+    for (const date of dates) {
+      if (date > today) continue;
+      await this.processAttendance(
+        { branchId: employee.branchId, date },
+        randomUUID(),
+        actor,
+        false,
+        [],
+        [employee.id],
+        false,
+        tx,
+        true,
+      );
+      const { row } = await readDay(tx, employee, date);
+      if (!row) throw new ConflictException('ثبت کارکرد این تاریخ انجام نشد.');
+      const data = row.data as HrWorkflowData & { fullAbsence?: boolean };
+      totals.days++;
+      if (data.deficitMinutes == null) totals.review++;
+      totals.deficit += data.deficitMinutes ?? 0;
+      totals.overtime += data.overtimeMinutes ?? 0;
+      if (data.fullAbsence) totals.absent++;
+    }
+    return totals;
+  }
+  private async postWorkPolicy(
+    tx: Tx,
+    employee: Employee,
+    id: string,
+    draft: WorkbenchPolicyDraft,
+    description: string,
+    actor: AuthenticatedActor,
+    manual = false,
+    held?: HrLeaveAllocation[],
+    expectedPunches?: string,
+  ) {
+    const { branchId } = employee;
+    const { leave, correction, mission } = draft;
+    if (employee.userId === actor.userId)
+      throw new ForbiddenException('تأیید درخواست خود مجاز نیست.');
+    const dates = requestDates(draft);
+    const preview = await this.policyPreview(
+      tx,
+      employee,
+      draft,
+      manual ? 'manual' : 'post',
+      id,
+      held,
+      expectedPunches,
+    );
+    const first = dates[0]!;
+    const last = dates.at(-1)!;
+    const old = correction ? await readDay(tx, employee, first) : undefined;
+    const actual =
+      old && correction
+        ? correctedPunches(old.previous, correction)
+        : undefined;
+    const daily = leave
+      ? leave.mode === 'روزانه'
+      : !!mission && (mission.daily || mission.from !== mission.to);
+    const from = leave?.startTime ?? mission?.startTime;
+    const to = leave?.endTime ?? mission?.endTime;
+    const values = correction
+      ? [
+          employee.name,
+          first,
+          [old?.original.arrival, old?.original.departure]
+            .map((t) => t ?? '—')
+            .join(' / '),
+          [
+            correction.arrival ?? old?.original.arrival,
+            correction.departure ?? old?.original.departure,
+          ]
+            .map((t) => t ?? '—')
+            .join(' / '),
+          description,
+          actor.userId,
+        ]
+      : [
+          employee.name,
+          leave ? (leave.leaveType ?? 'استحقاقی') : mission!.destination,
+          first,
+          last,
+          daily ? 'روزانه' : 'ساعتی',
+          from ?? '',
+          to ?? '',
+          'خیر',
+        ];
+    const record = await tx.hrRecord.create({
+      data: {
+        branchId,
+        employeeId: employee.id,
+        section: correction ? 'time' : 'requests',
+        tab: correction ? 'corrections' : leave ? 'radanLeave' : 'radanMission',
+        code: (manual ? 'HRE-' : 'WB-') + id,
+        values,
+        status: 'تأییدشده',
+        appliedAt: new Date(),
+        effectiveAt: validate.isoDate(first),
+        searchText: values.slice(0, 4).join(' '),
+        data: json({
+          officeRequest: true,
+          manual,
+          reviewedBy: actor.userId,
+          reason: description,
+          requestId: id,
+          ...(correction
+            ? {
+                previous: old?.previous,
+                corrected: actual,
+                startsAt: actual?.find((p) => p.kind === 'ورود')?.at,
+                endsAt: actual?.findLast((p) => p.kind === 'خروج')?.at,
+              }
+            : {
+                daily,
+                startsAt: validate
+                  .localClockToUtc(first, from ?? '00:00')
+                  .toISOString(),
+                endsAt: validate
+                  .localClockToUtc(last, to ?? '23:59')
+                  .toISOString(),
+                workIntervals: mission?.workIntervals,
+                ...(leave
+                  ? {
+                      leaveAttachmentIds: leave.attachmentIds,
+                      substituteUserId: leave.substituteUserId,
+                      substituteStatus: leave.substituteUserId
+                        ? 'APPROVED'
+                        : undefined,
+                      allocations: preview.allocations,
+                      minutes: preview.minutes,
+                      half: leave.half,
+                    }
+                  : {}),
+              }),
+        }),
+      },
+    });
+    for (const punch of actual ?? []) {
+      const clock = validate.localClockParts(new Date(punch.at));
+      await tx.hrRecord.create({
+        data: {
+          branchId,
+          employeeId: employee.id,
+          parentId: record.id,
+          section: 'time',
+          tab: 'checkins',
+          code: 'HR-COR-' + randomUUID(),
+          values: [
+            employee.name,
+            first,
+            clock.time,
+            punch.kind,
+            'اصلاح مصوب',
+            branchId,
+          ],
+          effectiveAt: validate.isoDate(first),
+          data: {
+            startsAt: punch.at,
+            registrationType: 'manual',
+            correctionRevision: (old?.original.attendanceVersion ?? 0) + 1,
+          },
+          status: 'معتبر',
+        },
+      });
+    }
+    for (const a of preview.allocations ?? []) {
+      await this.minuteEntry(
+        tx,
+        employee,
+        persianPeriod(first).year,
+        a.source,
+        'استحقاقی',
+        -a.minutes,
+        'مصرف',
+        record.id,
+        actor,
+      );
+    }
+    const totals = await this.recalculatePolicyDates(
+      tx,
+      employee,
+      dates,
+      actor,
+    );
+    const summary = [
+      correction
+        ? 'ورود و خروج ثبت‌شده ' + values[2] + '، اصلاح‌شده ' + values[3]
+        : leave
+          ? 'مرخصی ثبت شد (' + preview.minutes + ' دقیقه)'
+          : 'مأموریت در کارکرد ثبت شد',
+      totals.days
+        ? 'کسری ' +
+          totals.deficit +
+          ' دقیقه، اضافه‌کاری ' +
+          totals.overtime +
+          ' دقیقه، غیبت ' +
+          totals.absent +
+          ' روز'
+        : 'کارکرد در تاریخ درخواست محاسبه می‌شود',
+      totals.review ? 'روزهای باز یا نیازمند بررسی ' + totals.review : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    await this.audit(
+      tx,
+      actor,
+      { branchId, employeeId: employee.id, recordId: record.id },
+      manual ? 'policy.exception' : 'policy.approve',
+      {
+        requestId: id,
+        reason: description,
+        before: old?.previous,
+        after: actual,
+        allocations: preview.allocations,
+        totals,
+      },
+      1,
+      'در انتظار تأیید',
+      'تأییدشده',
+    );
+    return { summary, id: record.id };
+  }
+
+  /** Called by the ticket owner only after its current-stage and permission checks. */
+  async applyWorkPolicy(
+    tx: Tx,
+    branchId: string,
+    senderId: string,
+    id: string,
+    draft: WorkbenchPolicyDraft,
+    description: string,
+    actor: AuthenticatedActor,
+    held?: HrLeaveAllocation[],
+    expectedPunches?: string,
+  ) {
+    const employee = await this.workbenchLeaveEmployee(
+      tx,
+      branchId,
+      senderId,
+      actor,
+    );
+    const reviewer = await this.workbenchLeaveEmployee(
+      tx,
+      branchId,
+      actor.userId,
+      actor,
+    );
+    if (employee.branchId !== branchId || reviewer.branchId !== branchId)
+      throw new ForbiddenException();
+    if (!hrManager(reviewer)) {
+      const users = await this.iam.describeMessagingParticipants([
+        actor.userId,
+      ]);
+      if (
+        !hrManager(employee) ||
+        !managerGrade(reviewer.grade) ||
+        users[0]?.username?.toLowerCase() !== 'danial'
+      )
+        throw new ForbiddenException();
+    } else {
+      this.require(actor, 'hr.manage');
+      this.require(actor, 'hr.approve');
+    }
+    return this.postWorkPolicy(
+      tx,
+      employee,
+      id,
+      draft,
+      description,
+      actor,
+      false,
+      held,
+      expectedPunches,
+    );
+  }
+
+  async cancelWorkPolicy(
+    tx: Tx,
+    branchId: string,
+    senderId: string,
+    id: string,
+    reason: string,
+    actor: AuthenticatedActor,
+    manual = false,
+  ) {
+    this.require(actor, 'hr.manage');
+    this.require(actor, 'hr.approve');
+    this.branch(actor, branchId);
+    await assertPolicyManager(tx, branchId, actor.userId);
+    const record = await tx.hrRecord.findFirst({
+      where: {
+        branchId,
+        code: (manual ? 'HRE-' : 'WB-') + id,
+        status: 'تأییدشده',
+        deletedAt: null,
+      },
+    });
+    if (
+      !record?.employeeId ||
+      !(record.data as { officeRequest?: boolean }).officeRequest
+    )
+      throw new ConflictException('درخواست برای لغو معتبر نیست.');
+    const employee = await this.employee(tx, record.employeeId, actor);
+    if (
+      employee.userId === actor.userId ||
+      (!manual && employee.userId !== senderId)
+    )
+      throw new ForbiddenException();
+    await lockBalance(tx, employee.id);
+    const v = record.values as string[];
+    if (record.tab === 'corrections')
+      throw new ConflictException(
+        'برای بازگردانی تردد، اصلاح جدید با ساعت صحیح ثبت کنید.',
+      );
+    const changed = await tx.hrRecord.updateMany({
+      where: { id: record.id, version: record.version, status: 'تأییدشده' },
+      data: { status: 'لغوشده', version: { increment: 1 } },
+    });
+    if (!changed.count) throw new ConflictException('نسخه درخواست تغییر کرد.');
+    for (const a of (record.data as { allocations?: HrLeaveAllocation[] })
+      .allocations ?? [])
+      await this.minuteEntry(
+        tx,
+        employee,
+        persianPeriod(v[2]!).year,
+        a.source,
+        'استحقاقی',
+        a.minutes,
+        'بازگشت',
+        record.id,
+        actor,
+      );
+    const totals = await this.recalculatePolicyDates(
+      tx,
+      employee,
+      daysBetween(v[2]!, v[3]!, 31),
+      actor,
+    );
+    await this.audit(
+      tx,
+      actor,
+      { branchId, employeeId: employee.id, recordId: record.id },
+      'policy.cancel',
+      { reason, totals },
+      record.version + 1,
+      record.status,
+      'لغوشده',
+    );
+    return { id: record.id };
+  }
+
   async validateWorkbenchLeaveSubmission(
     tx: Tx,
     branchId: string,
@@ -4134,6 +5247,10 @@ export class HrService {
       } else if (approvalAction)
         await this.approve(tx, schema, actor, employee);
       else await this.writeResource(schema, actor, employee);
+      if ((row.data as { officeRequest?: boolean }).officeRequest)
+        throw new ConflictException(
+          'تغییر این مورد از بخش مدیریت درخواست‌های کارکرد انجام می‌شود.',
+        );
       const cancel = state === 'لغوشده' && validate.APPROVED.has(row.status);
       if (
         schema.approval &&
@@ -4691,6 +5808,10 @@ export class HrService {
     let affected: RecordRow | undefined;
     const result = await this.transaction(async (tx) => {
       const row = await this.record(tx, id, actor);
+      if ((row.data as { officeRequest?: boolean }).officeRequest)
+        throw new ConflictException(
+          'تغییر این مورد از بخش مدیریت درخواست‌های کارکرد انجام می‌شود.',
+        );
 
       if (
         row.section === 'expenses' &&
@@ -5507,12 +6628,40 @@ export class HrService {
     });
   }
 
-  // This projection intentionally omits leave reasons, yearly balances and payroll.
+  private async monthlyBank(employee: Employee, today: string) {
+    const p = persianPeriod(today);
+    const input = (
+      await policyBalances(this.database.client, employee.branchId, [employee])
+    ).get(employee.id)!;
+    const { bank } = earnedBank(input.year, p.year, p.month);
+    const current = bank.months[p.month - 1]!;
+    return {
+      bank,
+      usedDays: current.taken / 480,
+      remainingDays: current.remaining / 480,
+      remainingSlots: Math.floor(current.remaining / 240),
+      slotMinutes: 240,
+    };
+  }
+  // This projection intentionally omits leave reasons and payroll.
   async ownMonthlyLeave(
     actor: AuthenticatedActor,
     employeeId: string,
     today: string,
   ) {
+    if (today >= HR_POLICY_FROM) {
+      const employee = await this.database.client.hrEmployee.findFirst({
+        where: {
+          id: employeeId,
+          userId: actor.userId,
+          status: 'فعال',
+          deletedAt: null,
+          branchId: { in: actor.branchIds },
+        },
+      });
+      if (!employee) throw new ForbiddenException();
+      return this.monthlyBank(employee, today);
+    }
     const rows = await this.approvedMonthlyLeaves(
       employeeId,
       validate.isoDate(today),
@@ -5558,6 +6707,33 @@ export class HrService {
       totals.set(row.type, t);
     }
     const today = validate.localClockParts(asOf).date;
+    if (today >= HR_POLICY_FROM) {
+      const monthlySummary = await this.monthlyBank(employee, today);
+      const bank = monthlySummary.bank;
+      return {
+        employeeId: employee.id,
+        year: bank.year,
+        monthlySummary,
+        monthlyDailyRemaining: monthlySummary.remainingDays,
+        monthlyHourlyRemaining: monthlySummary.remainingSlots,
+        items: [
+          {
+            type: 'استحقاقی',
+            granted: ((bank.annual + bank.carried) / 480).toFixed(2),
+            used: (bank.used / 480).toFixed(2),
+            balance: (bank.available / 480).toFixed(2),
+          },
+          ...[...totals.entries()]
+            .filter(([type]) => type !== 'استحقاقی')
+            .map(([type, t]) => ({
+              type,
+              granted: t.granted.toFixed(2),
+              used: t.used.toFixed(2),
+              balance: t.granted.minus(t.used).toFixed(2),
+            })),
+        ],
+      };
+    }
     const month = leaveMonth(today);
     const [policy, approved] = await Promise.all([
       this.monthlyLeavePolicy(
@@ -5875,6 +7051,10 @@ export class HrService {
         row.status === 'فعال'
       );
     });
+    const templateDayOff =
+      !!shift &&
+      !!(shift.data as HrWorkflowData).templateSchedule &&
+      !(shift.data as HrWorkflowData).templateSchedule![date];
     if (shift && (shift.data as HrWorkflowData).templateSchedule) {
       const day = (shift.data as HrWorkflowData).templateSchedule![date];
       if (!day) shift = undefined;
@@ -5904,7 +7084,7 @@ export class HrService {
         row.status === 'فعال' &&
         Boolean((row.values as string[])[9]),
     );
-    if (!shift && !hasWeeklySchedule) {
+    if (!shift && !hasWeeklySchedule && !templateDayOff) {
       const hours = source.filter(
         (row) => row.tab === 'workingHours' && row.status === 'فعال',
       );
@@ -5927,6 +7107,15 @@ export class HrService {
       }
     }
     const shiftValues = shift ? [...(shift.values as string[])] : undefined;
+    const office =
+      date >= HR_POLICY_FROM &&
+      (!shiftValues ||
+        (['09:00', '09:15'].includes(validate.digits(shiftValues[1]!)) &&
+          ((shift?.data as HrWorkflowData)?.shiftEndDayOffset ?? 0) === 0));
+    if (office && shiftValues) {
+      shiftValues[1] = '09:00';
+      shiftValues[2] = officeHours(date).end;
+    }
     if (
       shiftValues &&
       ((shift?.data as HrWorkflowData)?.shiftEndDayOffset ?? 0) === 0
@@ -5980,7 +7169,8 @@ export class HrService {
       // Device overtime is retained even when an assigned template has zero read buffers.
       // For a same-day schedule, all source events on that calendar day remain eligible.
       const device = Boolean((row.data as HrWorkflowData).attendanceSource);
-      const sameDayDevice = device && !overnight && (explicitOffset ?? 0) === 0;
+      const sameDayDevice =
+        (office || device) && !overnight && (explicitOffset ?? 0) === 0;
       const from = sameDayDevice
         ? validate.localClockToUtc(date, '00:00').getTime()
         : device && shiftStart
@@ -5998,12 +7188,7 @@ export class HrService {
           : at.getTime() <= to)
       );
     });
-    const corrected = punches
-      .filter((row) => row.parentId !== null)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    const selected = corrected.length
-      ? corrected.filter((row) => row.parentId === corrected[0]!.parentId)
-      : punches;
+    const selected = effectivePunches(punches);
     const events = resolveDeviceDirections(
       selected.map((row) => {
         const v = row.values as string[],
@@ -6017,6 +7202,8 @@ export class HrService {
     const result = validate.attendanceMinutes(events);
     return {
       shift,
+      office,
+      scheduledDayOff: templateDayOff || (!shift && hasWeeklySchedule),
       shiftValues,
       shiftStart,
       shiftEnd,
@@ -6529,8 +7716,12 @@ export class HrService {
     employeeIds?: string[],
     scheduled = false,
     existingTx?: Tx,
+    approvedReconciliation = false,
   ) {
-    this.require(actor, 'hr.manage');
+    const scopedApproval = Boolean(
+      approvedReconciliation && existingTx && employeeIds?.length === 1,
+    );
+    if (!scopedApproval) this.require(actor, 'hr.manage');
     const input = validate.object(body, ['branchId', 'date']);
     const date = validate.isoDate(input.date).toISOString().slice(0, 10),
       branchId = this.branch(actor, input.branchId);
@@ -6552,7 +7743,8 @@ export class HrService {
       },
       async (tx) => {
         try {
-          await this.assertOpenPeriod(tx, branchId, date);
+          if (!scopedApproval || date < HR_POLICY_FROM)
+            await this.assertOpenPeriod(tx, branchId, date);
         } catch (error) {
           if (deviceOnly && error instanceof ConflictException)
             return { processed: 0, exceptions: 0, date };
@@ -6568,10 +7760,38 @@ export class HrService {
           },
           take: 2000,
         });
+        const linked = employees.flatMap((e) => (e.userId ? [e.userId] : []));
+        const director =
+          date >= HR_POLICY_FROM
+            ? (await this.iam.describeMessagingParticipants?.(linked))?.find(
+                (u) => u.username?.toLowerCase() === 'danial',
+              )?.id
+            : undefined;
         const source = await tx.hrRecord.findMany({
           where: {
             branchId,
+            ...(employeeIds?.length
+              ? {
+                  AND: [
+                    {
+                      OR: [
+                        { employeeId: null },
+                        { employeeId: { in: employeeIds } },
+                      ],
+                    },
+                  ],
+                }
+              : {}),
             OR: [
+              ...(date >= HR_POLICY_FROM
+                ? [
+                    {
+                      section: 'employee',
+                      tab: 'assignment',
+                      effectiveAt: { lte: validate.isoDate(date) },
+                    },
+                  ]
+                : []),
               {
                 section: 'time',
                 tab: {
@@ -6635,13 +7855,27 @@ export class HrService {
         for (const employee of employees) {
           const {
             shift,
+            office,
+            scheduledDayOff,
             shiftValues,
             shiftStart,
             shiftEnd,
-            events,
-            result,
+            events: sourceEvents,
+            result: sourceResult,
             selected,
           } = this.attendanceView(source, employee.id, date);
+          // Some older days have only a verified first/last punch projection.
+          // Preserve that evidence during HR replay without synthesising device rows.
+          const prior =
+            scopedApproval && !selected.length
+              ? (await readDay(tx, employee, date)).previous
+              : [];
+          const events = prior.length
+            ? prior.map((p) => ({ kind: p.kind, at: new Date(p.at) }))
+            : sourceEvents;
+          const result = prior.length
+            ? validate.attendanceMinutes(events)
+            : sourceResult;
           const metrics =
             shiftStart && shiftEnd
               ? attendanceScheduleMetrics(
@@ -6726,10 +7960,16 @@ export class HrService {
           let overtime: number | null = result.exceptions.length
             ? null
             : (metrics?.overtimeMinutes ?? null);
-          if ((!shiftStart || !shiftEnd) && selected.length)
+          if (!office && (!shiftStart || !shiftEnd) && selected.length)
             result.exceptions.push('شیفت مصوب تعیین نشده');
           let calculationMetrics: Record<string, number> | undefined;
-          if (settings && shiftStart && shiftEnd && overtime !== null) {
+          if (
+            !office &&
+            settings &&
+            shiftStart &&
+            shiftEnd &&
+            overtime !== null
+          ) {
             const projected = configuredAttendance({
               settings: settings.values as string[],
               start: shiftStart,
@@ -6788,7 +8028,10 @@ export class HrService {
             late,
             early,
           ];
-          const ongoing = Boolean(shiftEnd && shiftEnd.getTime() > Date.now());
+          const ongoing = office
+            ? validate.localClockToUtc(date, officeHours(date).end).getTime() >
+              Date.now()
+            : Boolean(shiftEnd && shiftEnd.getTime() > Date.now());
           const reviewExceptions = result.exceptions.filter(
             (e) => !(ongoing && e === 'خروج ثبت نشده'),
           );
@@ -6858,26 +8101,79 @@ export class HrService {
               });
               return !approvedLeaveCoverage([], from, to, intervals).fullDay;
             });
-          const status = unexplainedExit
-            ? 'خروج غیرموجه'
-            : leave && leave.leaveMinutes > 0
-              ? missionDay
-                ? 'مأموریت'
-                : hourlyLeave
-                  ? 'مرخصی ساعتی'
-                  : 'مرخصی'
-              : !selected.length
-                ? !shift
-                  ? 'عدم روزکاری'
-                  : shiftEnd && shiftEnd.getTime() > Date.now()
-                    ? 'در انتظار تردد'
-                    : 'غایب'
-                : reviewExceptions.length
-                  ? 'نیازمند بررسی'
-                  : result.worked ||
-                      (ongoing && events.some((e) => e.kind === 'ورود'))
-                    ? 'حاضر'
-                    : 'غایب';
+          const assignment =
+            date >= HR_POLICY_FROM
+              ? source
+                  .filter(
+                    (r) =>
+                      r.employeeId === employee.id &&
+                      r.tab === 'assignment' &&
+                      r.appliedAt,
+                  )
+                  .sort(
+                    (a, b) =>
+                      (b.effectiveAt?.getTime() ?? 0) -
+                      (a.effectiveAt?.getTime() ?? 0),
+                  )[0]
+              : undefined;
+          const unit =
+            (assignment?.values as string[] | undefined)?.[1] ?? employee.unit;
+          const exempt = !!director && employee.userId === director;
+          const day = office
+            ? officeDay({
+                date,
+                unit,
+                exempt,
+                holiday:
+                  scheduledDayOff ||
+                  weekday(date) === 5 ||
+                  source.some(
+                    (r) =>
+                      r.tab === 'holidays' &&
+                      r.status === 'فعال' &&
+                      (r.values as string[])[1] === date,
+                  ),
+                punches: events,
+                incomplete: result.exceptions.length > 0,
+                now: Date.now(),
+                credits: source.flatMap((r) =>
+                  r.employeeId === employee.id &&
+                  validate.APPROVED.has(r.status)
+                    ? dayCredit(r, date)
+                    : [],
+                ),
+              })
+            : undefined;
+          if (day) {
+            values[2] = shift ? (shift.values as string[])[0]! : 'اداری';
+            values[3] = `${Math.floor(day.workedMinutes / 60)}:${String(day.workedMinutes % 60).padStart(2, '0')}`;
+            values[4] =
+              day.lateMinutes === null ? '—' : String(day.lateMinutes);
+            values[5] =
+              day.earlyMinutes === null ? '—' : String(day.earlyMinutes);
+          }
+          const status = day
+            ? day.status
+            : unexplainedExit
+              ? 'خروج غیرموجه'
+              : leave && leave.leaveMinutes > 0
+                ? missionDay
+                  ? 'مأموریت'
+                  : hourlyLeave
+                    ? 'مرخصی ساعتی'
+                    : 'مرخصی'
+                : !selected.length
+                  ? !shift
+                    ? 'عدم روزکاری'
+                    : shiftEnd && shiftEnd.getTime() > Date.now()
+                      ? 'در انتظار تردد'
+                      : 'غایب'
+                  : reviewExceptions.length
+                    ? 'نیازمند بررسی'
+                    : result.worked ||
+                        (ongoing && events.some((e) => e.kind === 'ورود'))
+                      ? 'حاضر'
+                      : 'غایب';
           const deviceError = (existing?.data as HrWorkflowData | undefined)
             ?.attendanceDeviceError;
           const override = (existing?.data as HrWorkflowData | undefined)
@@ -6937,7 +8233,28 @@ export class HrService {
             earlyMinutes: early === '—' ? null : Number(early),
             overtimeMinutes: overtime,
             exceptionCodes: reviewExceptions,
+            ...(day ? { ...day, minutes: day.workedMinutes } : {}),
           };
+          // Retain explicit non-office (including overnight) schedule calculations.
+          // The sales and executive exclusions also apply outside the office template.
+          if (date >= HR_POLICY_FROM && !day) {
+            const fullAbsence = status === 'غایب' && !events.length && !exempt;
+            const noOvertime = salesUnit(unit) || exempt;
+            Object.assign(calculatedData, {
+              officePolicy: true,
+              fullAbsence,
+              exempt,
+              noOvertime,
+              ...(exempt
+                ? { lateMinutes: 0, earlyMinutes: 0, deficitMinutes: 0 }
+                : {}),
+              ...(noOvertime ? { overtimeMinutes: 0 } : {}),
+            });
+            if (exempt) {
+              values[4] = '0';
+              values[5] = '0';
+            }
+          }
           const effectiveStatus =
             existing && inactiveAttendance(existing)
               ? 'غیرفعال'

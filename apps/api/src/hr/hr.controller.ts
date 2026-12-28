@@ -44,6 +44,32 @@ export class HrController {
   ) {
     return this.service.migrateCompanyStructure(body, key, req.actor);
   }
+  @Get('work-policy/scope')
+  @Header('Cache-Control', 'private, no-store')
+  policyScope(@Req() req: AuthenticatedRequest) {
+    return this.service.policyScope(req.actor);
+  }
+  @Get('work-policy')
+  @Header('Cache-Control', 'private, no-store')
+  workPolicy(
+    @Query() q: Record<string, unknown>,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.policyPanel(q, req.actor);
+  }
+  @Post('work-policy/preview')
+  @Header('Cache-Control', 'private, no-store')
+  preview(@Body() body: unknown, @Req() req: AuthenticatedRequest) {
+    return this.service.policyManualPreview(body, req.actor);
+  }
+  @Post('work-policy')
+  changePolicy(
+    @Body() body: unknown,
+    @Headers('idempotency-key') key: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.policyAdmin(body, key, req.actor);
+  }
   @Get('missions/petty-fund')
   @Header('Cache-Control', 'private, no-store')
   missionPettyFund(

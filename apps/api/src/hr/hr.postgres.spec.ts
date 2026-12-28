@@ -18,6 +18,7 @@ import {
   HR_PERMISSION_CODES,
   type AuthenticatedActor,
   type HrEmployeeDto,
+  type HrLeaveBank,
   type HrRecordDto,
   type IamPermissionCode,
 } from '@nora/contracts';
@@ -41,6 +42,7 @@ import type { LocalDocumentStorage } from '../documents/documents.storage';
 import type { DocumentsScanProcessor } from '../documents/documents.scan-processor';
 import { AuthGuard } from '../iam/auth.guard';
 import { IamService } from '../iam/iam.service';
+import { authenticatedPermissionCodes } from '../iam/authenticated-permissions';
 import { MfaTotpService } from '../iam/mfa-totp';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationsRepository } from '../notifications/notifications.repository';
@@ -98,10 +100,20 @@ async function actor(
   permissions: readonly IamPermissionCode[],
   branches: string[],
 ) {
+  // Authenticate the fixture under its real HR login identity. Renaming a user
+  // after login cannot grant rights to the previously returned actor.
+  const loginName =
+    username === 'hr_test_admin'
+      ? 'demo'
+      : username === 'mission_manager' || username === 'leave_manager'
+        ? 'nima'
+        : username === 'mission_other_manager'
+          ? 'nirvana'
+          : username;
   const password = randomBytes(24).toString('base64');
   const user = await client.user.create({
     data: {
-      username,
+      username: loginName,
       displayName: `Synthetic ${username}`,
       passwordHash: await hash(password),
     },
@@ -122,9 +134,23 @@ async function actor(
       data: { roleId: role.id, permissionId: p.id },
     });
   }
-  const login = await iam.login(username, password, {});
+  const login = await iam.login(loginName, password, {});
+  const identity = await iam.authenticate(login.accessToken);
+  // Real HTTP calls always use the authenticated cookie. Direct HR domain
+  // cases also cover the limited service actors (self, team, restricted reader)
+  // that cannot obtain HR screens through a browser session.
+  const roles = await client.userRole.findMany({
+    where: { userId: user.id },
+    include: {
+      role: { include: { permissions: { include: { permission: true } } } },
+    },
+  });
+  const directActor: AuthenticatedActor =
+    loginName === username
+      ? { ...identity, permissions: authenticatedPermissionCodes(roles) }
+      : identity;
   return {
-    actor: await iam.authenticate(login.accessToken),
+    actor: directActor,
     cookie: `nora_access=${login.accessToken}`,
   };
 }
@@ -291,10 +317,6 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
       const manager = (
         await actor('mission_manager', HR_PERMISSION_CODES, [branchId])
       ).actor;
-      await client.user.update({
-        where: { id: manager.userId },
-        data: { username: 'nima' },
-      });
       const employee = await service.createEmployee(
         employeeInput('Synthetic mission employee', { branchId }),
         key(),
@@ -601,10 +623,6 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
       const manager = (
         await actor('leave_manager', HR_PERMISSION_CODES, [branchId])
       ).actor;
-      await client.user.update({
-        where: { id: manager.userId },
-        data: { username: 'nima' },
-      });
       const owner = (await actor('leave_owner', ['hr.self'], [branchId])).actor;
       const substitute = (
         await actor('leave_substitute', ['hr.self'], [branchId])
@@ -613,6 +631,14 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
         employeeInput('Synthetic policy employee', {
           branchId,
           userId: owner.userId,
+        }),
+        key(),
+        manager,
+      );
+      await service.createEmployee(
+        employeeInput('Synthetic local substitute', {
+          branchId,
+          userId: substitute.userId,
         }),
         key(),
         manager,
@@ -802,10 +828,25 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
       });
       expect(attendance.status).toBe('مرخصی ساعتی');
       expect(attendance.data).toMatchObject({
-        earlyMinutes: 0,
-        deficitMinutes: 0,
+        earlyMinutes: null,
+        deficitMinutes: null,
         lateMinutes: 0,
       });
+      // While the shift is still open, shortage is provisional. Finalize only after closing time.
+      vi.setSystemTime(new Date(date + 'T15:00:00Z'));
+      try {
+        await service.processAttendance({ branchId, date }, key(), manager);
+        const ended = await client.hrRecord.findUniqueOrThrow({
+          where: { id: attendance.id },
+        });
+        expect(ended.data).toMatchObject({
+          earlyMinutes: 0,
+          deficitMinutes: 0,
+          lateMinutes: 0,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
       const monthOf = (day: Date) =>
         new Intl.DateTimeFormat('en-u-ca-persian', {
           month: 'numeric',
@@ -850,31 +891,26 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
         ledger.filter((r) => (r.values as string[])[4] === 'سهمیه ماهانه'),
       ).toHaveLength(1);
       expect(ledger.filter((r) => r.parentId === submitted.id)).toHaveLength(1);
-      const additional = await service.createRecord(
-        {
-          ...input,
-          data: { reason: 'Quota check' },
-          values: [
-            person.name,
-            'استحقاقی',
-            date,
-            date,
-            'ساعتی',
-            '13:00',
-            '14:00',
-            'خیر',
-          ],
-        },
-        key(),
-        owner,
-      );
       await expect(
-        service.updateRecord(
-          additional.id,
-          { version: 1, status: 'تأییدشده' },
-          manager,
+        service.createRecord(
+          {
+            ...input,
+            data: { reason: 'Quota check' },
+            values: [
+              person.name,
+              'استحقاقی',
+              date,
+              date,
+              'ساعتی',
+              '13:00',
+              '14:00',
+              'خیر',
+            ],
+          },
+          key(),
+          owner,
         ),
-      ).rejects.toThrow('سهمیه');
+      ).rejects.toThrow('در هر روز فقط یک درخواست مرخصی ساعتی');
       const today = new Date().toLocaleDateString('en-CA', {
         timeZone: 'Asia/Tehran',
       });
@@ -893,7 +929,7 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
         ],
       };
       await expect(service.createRecord(late, key(), owner)).rejects.toThrow(
-        'قبل',
+        'مهلت ثبت این مرخصی پایان یافته است.',
       );
       await expect(
         service.validateWorkbenchLeaveSubmission(
@@ -909,7 +945,7 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
           },
           owner,
         ),
-      ).rejects.toThrow('قبل');
+      ).rejects.toThrow('مهلت ثبت این مرخصی پایان یافته است.');
     }, 60000);
     it('rejects absent authentication through the real cookie guard', async () => {
       await request(app.getHttpServer())
@@ -1200,7 +1236,7 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
             self,
           )
         ).items[0]?.balance,
-      ).toBe('8.00');
+      ).toBe('7.50');
       await expect(
         service.updateRecord(
           leave.id,
@@ -1208,6 +1244,12 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
           admin,
         ),
       ).rejects.toThrow();
+      // September is frozen in Dey. Cancellation restores its source bucket, not spendable hours.
+      const frozen = async () =>
+        (await service.ownMonthlyLeave(self, employee.id, '2026-12-31')) as {
+          bank?: HrLeaveBank;
+        };
+      const beforeCancellation = await frozen();
       const cancelled = await service.updateRecord(
         leave.id,
         {
@@ -1218,6 +1260,15 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
         self,
       );
       expect(cancelled.status).toBe('لغوشده');
+      const afterCancellation = await frozen();
+      if (!beforeCancellation.bank || !afterCancellation.bank)
+        throw new Error('Dey requires the shared bank');
+      expect(
+        afterCancellation.bank.frozen - beforeCancellation.bank.frozen,
+      ).toBe(960);
+      expect(beforeCancellation.bank.used - afterCancellation.bank.used).toBe(
+        960,
+      );
       expect(
         await client.hrLeaveEntry.count({ where: { employeeId: employee.id } }),
       ).toBe(3);
@@ -1228,7 +1279,7 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
             self,
           )
         ).items[0]?.balance,
-      ).toBe('10.00');
+      ).toBe('7.50');
       await expect(
         client.hrLeaveEntry.updateMany({ data: { days: '999' } }),
       ).rejects.toThrow();
@@ -2665,11 +2716,17 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
           (u) => u.id === account.actor.userId,
         ),
       ).toBe(true);
-      const response = await request(app.getHttpServer())
+      // A regular login cannot access HR screens. The limited directory service
+      // must still return only public fields when called by an authorised module.
+      await request(app.getHttpServer())
         .get('/api/v1/hr/directory?search=Directory')
         .set('Cookie', receiver.cookie)
-        .expect(200);
-      const choice = response.body.employees.find(
+        .expect(403);
+      const response = await directory.employees(
+        { search: 'Directory' },
+        receiver.actor,
+      );
+      const choice = response.employees.find(
         (e: { id: string }) => e.id === createdEmployee.id,
       );
       expect(choice).toEqual({
@@ -4249,14 +4306,18 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
             .find((c) => c.id === 'weeklyAttendance')
             ?.points.map((p) => p.label),
         ).toEqual(['Chart A']);
-        const selfResult = await request(app.getHttpServer())
+        await request(app.getHttpServer())
           .get('/api/v1/hr/dashboard/charts?unit=Chart%20unit')
           .set('Cookie', selfCookie)
-          .expect(200);
+          .expect(403);
+        const selfResult = await service.dashboardCharts(
+          { unit: 'Chart unit' },
+          self,
+        );
         expect(
-          selfResult.body.charts.find(
+          selfResult.charts.find(
             (c: { id: string }) => c.id === 'weeklyAttendance',
-          ).points,
+          )?.points,
         ).toEqual([]);
         await request(app.getHttpServer())
           .get('/api/v1/hr/dashboard/charts')
@@ -4638,7 +4699,10 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
         .get('/api/v1/hr/leave/report')
         .set('Cookie', selfCookie)
         .query({ year: 1405, employeeIds: first.id })
-        .expect(404);
+        .expect(403);
+      await expect(
+        service.leaveReport({ year: 1405, employeeIds: first.id }, self),
+      ).rejects.toMatchObject({ status: 404 });
       const transfer = {
         greaterThan: '10:00',
         lessThan: '08:00',
@@ -4930,18 +4994,22 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
       expect(scoped.records.every((row) => row.branchId === branchA)).toBe(
         true,
       );
-      const selfResult = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .get('/api/v1/hr/reports/attendance-data')
         .set('Cookie', selfCookie)
         .query({ from: '2026-10-01', to: '2026-10-31' })
-        .expect(200);
+        .expect(403);
+      const selfResult = await service.attendanceReportData(
+        { from: '2026-10-01', to: '2026-10-31' },
+        self,
+      );
       expect(
-        selfResult.body.employees.some(
+        selfResult.employees.some(
           (person: { id: string }) => person.id === target.id,
         ),
       ).toBe(false);
       expect(
-        selfResult.body.records.some(
+        selfResult.records.some(
           (row: { id: string }) => row.id === attendance.id,
         ),
       ).toBe(false);
@@ -4997,6 +5065,7 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
             '0',
             '#000000',
             'بله',
+            '17:30',
           ],
         },
         key(),
@@ -5069,7 +5138,7 @@ describe.skipIf(process.env.NORA_RUN_HR_POSTGRES_TESTS !== '1')(
         { version: policy.version, values, data: { organizationBranchId } },
         admin,
       );
-      expect(edited.values).toEqual(values);
+      expect(edited.values).toEqual([...values, '']);
       expect(edited.branchId).toBe(branchA);
       expect(edited.data.organizationBranchId).toBe(organizationBranchId);
       await expect(

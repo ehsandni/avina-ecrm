@@ -286,6 +286,9 @@ describe('structured leave validation', () => {
   it('accepts valid full-day and hourly leave', () => {
     expect(() => validateWorkbenchLeave(leave)).not.toThrow();
     expect(() =>
+      validateWorkbenchLeave({ ...leave, reason: '' }),
+    ).not.toThrow();
+    expect(() =>
       validateWorkbenchLeave({
         ...leave,
         mode: 'ساعتی',
@@ -298,7 +301,7 @@ describe('structured leave validation', () => {
     { to: '2026-11-04' },
     { from: '2026-02-30' },
     { to: '2027-11-05' },
-    { reason: '' },
+    { reason: 'ر'.repeat(501) },
     { mode: 'ساعتی' as const, startTime: '11:15', endTime: '09:15' },
   ])('rejects invalid data %j', (patch) => {
     expect(() => validateWorkbenchLeave({ ...leave, ...patch })).toThrow(

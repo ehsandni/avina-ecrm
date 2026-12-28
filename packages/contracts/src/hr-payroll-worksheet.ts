@@ -18,7 +18,19 @@ export const PAYROLL_INPUTS = [
   'bank',
 ] as const;
 export type PayrollInput = (typeof PAYROLL_INPUTS)[number];
-export type PayrollRow = Record<PayrollInput, string> & { id: string };
+/** Server-derived results on linked HR rows. Monetary fields are integer IRR. */
+export interface PayrollAttendance {
+  bonusRial: string;
+  minuteFineRial: string;
+  absentDays: number;
+  adjustmentRial: string;
+  pendingDays: number;
+}
+export type PayrollRow = Record<PayrollInput, string> & {
+  id: string;
+  employeeId?: string;
+  attendance?: PayrollAttendance;
+};
 export const PAYROLL_COLUMNS = [
   ['start', 'شروع کار'],
   ['name', 'نام و نام خانوادگی'],
@@ -86,6 +98,7 @@ export interface PayrollWorksheetFinanceSource {
   rowCount: number;
 }
 export interface PayrollWorksheet extends PayrollSnapshot {
+  attendanceChanged?: boolean;
   id: string;
   branchId: string;
   period: string;
@@ -162,16 +175,24 @@ export function calculatePayroll(
     unemployment = insurance(rates.unemployment),
     employerInsurance = insurance(rates.employer);
   const legalNet = monthly + subject - employeeInsurance - n('tax');
-  const otPay = rounded(
-    n('daily') * minutes('ot') * BigInt(rates.overtime),
-    BigInt(rates.dailyMinutes) * 10000n,
-  );
-  const shortPay = rounded(
-    n('daily') * minutes('short'),
-    BigInt(rates.dailyMinutes),
-  );
+  const otPay = row.attendance
+    ? BigInt(row.attendance.bonusRial)
+    : rounded(
+        n('daily') * minutes('ot') * BigInt(rates.overtime),
+        BigInt(rates.dailyMinutes) * 10000n,
+      );
+  const shortPay = row.attendance
+    ? BigInt(row.attendance.minuteFineRial) +
+      rounded(n('agreed') * BigInt(row.attendance.absentDays), 30n)
+    : rounded(n('daily') * minutes('short'), BigInt(rates.dailyMinutes));
   const bonus =
-    n('agreed') - legalNet - n('advance') + n('benefits') + otPay - shortPay;
+    n('agreed') -
+    legalNet -
+    n('advance') +
+    n('benefits') +
+    otPay -
+    shortPay +
+    BigInt(row.attendance?.adjustmentRial ?? '0');
   const net = legalNet + n('advance') + bonus;
   return {
     ...row,

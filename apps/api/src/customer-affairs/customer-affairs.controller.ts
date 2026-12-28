@@ -51,6 +51,8 @@ import {
   TicketTransitionDto,
   TimelineDto,
   WorkbenchRequestDto,
+  WorkbenchPolicyDraftDto,
+  WorkbenchCancelDto,
   WorkbenchReviewDto,
 } from './customer-affairs.dto';
 import { CustomerAffairsService } from './customer-affairs.service';
@@ -496,6 +498,28 @@ export class CustomerAffairsController {
       disposition: 'inline',
       length: result.sizeBytes,
     });
+  }
+  @Post('workbench/request-preview')
+  @Header('Cache-Control', 'private, no-store')
+  previewWorkPolicy(
+    @Body() dto: WorkbenchPolicyDraftDto,
+    @Req() req: AuthenticatedRequest,
+    @Headers('x-branch-id') branchId?: string,
+  ) {
+    return this.service.previewWorkPolicy(dto, req.actor, branchId);
+  }
+  @Patch('workbench/requests/:id/cancel')
+  cancelWorkPolicy(
+    @Param('id') id: string,
+    @Body() dto: WorkbenchCancelDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.cancelWorkPolicy(
+      id,
+      dto.version,
+      dto.reason,
+      req.actor,
+    );
   }
   @Post('workbench/requests')
   createWorkbenchRequest(
