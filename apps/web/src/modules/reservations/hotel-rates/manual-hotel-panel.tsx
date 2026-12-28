@@ -172,6 +172,8 @@ export function hotelRateDisplayName(hotel: ManualHotelRow['hotel']) {
 
 export function ManualHotelPanel({
   branchId,
+  draftControl,
+  draftKeys,
   rows,
   hotelId,
   onChoose,
@@ -186,6 +188,8 @@ export function ManualHotelPanel({
   onAddRoomType,
 }: {
   branchId?: string;
+  draftControl?: (id: string) => React.ReactNode;
+  draftKeys?: Record<string, number>;
   rows: readonly ManualHotelRow[];
   hotelId: string;
   onChoose: (id: string) => void;
@@ -225,7 +229,10 @@ export function ManualHotelPanel({
             ...(onAddRoomType ? { onAddRoomType } : {}),
           };
           return (
-            <div key={`${branchId ?? ''}:${selected.hotel.id}`}>
+            <div
+              key={`${branchId ?? ''}:${selected.hotel.id}:${draftKeys?.[selected.hotel.id] ?? 0}`}
+            >
+              {draftControl?.(selected.hotel.id)}
               {branchId ? (
                 <ScopedCoefficientEditor branchId={branchId} {...editorProps} />
               ) : (

@@ -1,4 +1,5 @@
 'use client';
+import { useHotelDrafts } from './use-hotel-drafts';
 import { currencySymbol } from '@/lib/currency-symbol';
 import Link from '@/i18n/link';
 
@@ -59,7 +60,7 @@ type SavedRoomRate = Omit<
   maxChildren6To12?: number;
   maxInfants?: number;
 };
-type GridRow = {
+export type GridRow = {
   hotel: HotelOption;
   selected: boolean;
   broker: Option | null;
@@ -504,6 +505,22 @@ export function HotelRatePacksWorkspace({
     session?.user.permissions.includes('reservations.hotel_purchase.write') ??
     false;
 
+  const hotelDrafts = useHotelDrafts({
+    enabled: editorMode === 'new' && inputMode === 'manual' && canWrite,
+    branchId: branch,
+    cityId,
+    checkIn,
+    checkOut,
+    nights,
+    mode: flexible ? 'flexible' : totalMode ? 'total' : 'manual',
+    generation: draftGeneration,
+    rows,
+    setRows,
+    validity: manualValidity,
+    setValidity: setManualValidity,
+    ready: !hotelLoading && rows.length > 0,
+    busy: busy || opening || browserLocked,
+  });
   function newPack() {
     if (busy || browserLocked || opening) return;
     if (
@@ -576,6 +593,7 @@ export function HotelRatePacksWorkspace({
     setDraftGeneration((value) => value + 1);
   }
   function changeRow(id: string, patch: Partial<GridRow>) {
+    if (patch.selected === false) hotelDrafts.markRemoved(id);
     setRows((old) =>
       old.map((row) => (row.hotel.id === id ? { ...row, ...patch } : row)),
     );
@@ -783,7 +801,7 @@ export function HotelRatePacksWorkspace({
   }
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || !canWrite || browserLocked) return;
+    if (busy || hotelDrafts.saving || !canWrite || browserLocked) return;
     setError('');
     setMessage('');
     if (
@@ -999,7 +1017,7 @@ export function HotelRatePacksWorkspace({
           شعبه
           <Choice
             label="شعبهٔ جدول نرخ هتل"
-            disabled={combinedBusy || combinedEditing}
+            disabled={combinedBusy || combinedEditing || hotelDrafts.saving}
             value={branch}
             onChange={switchBranch}
             options={session.user.branches.map((item) => ({
@@ -1058,7 +1076,7 @@ export function HotelRatePacksWorkspace({
                 <p role="status">در حال دریافت هتل‌های شهر…</p>
               ) : cityId ? (
                 <ManualHotelSelector
-                  disabled={busy || opening || !canWrite}
+                  disabled={busy || opening || !canWrite || hotelDrafts.saving}
                   rows={rows}
                   hotelId={manualHotelId}
                   onChoose={chooseManualHotel}
@@ -1124,7 +1142,13 @@ export function HotelRatePacksWorkspace({
             >
               <form onSubmit={(event) => void save(event)}>
                 <fieldset
-                  disabled={busy || !canWrite || opening || browserLocked}
+                  disabled={
+                    busy ||
+                    !canWrite ||
+                    opening ||
+                    browserLocked ||
+                    hotelDrafts.saving
+                  }
                 >
                   <section className={styles.staySetup}>
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -1305,7 +1329,10 @@ export function HotelRatePacksWorkspace({
                       </>
                     )}
                   </section>
+                  {hotelDrafts.message}
                   <ManualHotelPanel
+                    draftControl={hotelDrafts.control}
+                    draftKeys={hotelDrafts.keys}
                     branchId={branch}
                     hideSelector
                     key={`${editing?.id ?? 'new'}:${cityId}:${draftGeneration}`}
@@ -1392,7 +1419,7 @@ export function HotelRatePacksWorkspace({
                           ? 'در حال ذخیره…'
                           : editing
                             ? 'ذخیرهٔ نسخهٔ جدید'
-                            : 'ثبت'}
+                            : 'ثبت نهایی بسته'}
                       </button>
                     </div>
                   </div>

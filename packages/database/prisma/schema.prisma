@@ -109,6 +109,7 @@ enum AuditOutcome {
 model User {
   standaloneHotelSalePublications PackagePricingHotelSalePublication[]
   coefficientDefaults             ReservationHotelCoefficientDefault[]
+  hotelRateDrafts                 ReservationHotelRateDraft[]
 
   dailyPostingPolicies      AccountingPostingPolicy[]
   dailyPostingRules         AccountingPostingRule[]
@@ -373,6 +374,7 @@ model RolePermission {
 
 model Branch {
   coefficientDefaults ReservationHotelCoefficientDefault[]
+  hotelRateDrafts     ReservationHotelRateDraft[]
 
   financeChecks           FinanceCheck[]
   seoControls             SeoControl[]
@@ -2415,6 +2417,7 @@ model MasterBusTypeFacility {
 
 model MasterHotel {
   coefficientDefaults ReservationHotelCoefficientDefault[]
+  hotelRateDrafts     ReservationHotelRateDraft[]
 
   currencyId           String?                      @db.Uuid
   currency             MasterCurrency?              @relation(fields: [currencyId], references: [id], onDelete: Restrict)
@@ -9910,4 +9913,26 @@ model PackagePricingHotelSalePublication {
 
   @@unique([hotelRateId, revision], map: "package_pricing_hotel_sale_rate_revision_key")
   @@map("package_pricing_hotel_sale_publications")
+}
+
+model ReservationHotelRateDraft {
+  userId    String      @db.Uuid
+  branchId  String      @db.Uuid
+  cityId    String      @db.Uuid
+  hotelId   String      @db.Uuid
+  checkIn   String      @db.VarChar(10)
+  checkOut  String      @db.VarChar(10)
+  nights    Int
+  mode      String      @db.VarChar(16)
+  content   Json
+  version   Int         @default(1)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(3)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  branch    Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  hotel     MasterHotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+
+  @@id([userId, branchId, cityId, checkIn, checkOut, nights, mode, hotelId], map: "hotel_rate_draft_pk")
+  @@index([hotelId])
+  @@index([branchId])
+  @@map("reservation_hotel_rate_drafts")
 }
