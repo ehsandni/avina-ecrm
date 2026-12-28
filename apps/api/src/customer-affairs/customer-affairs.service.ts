@@ -2413,6 +2413,8 @@ export class CustomerAffairsService {
         .length > 1
     )
       throw new BadRequestException('نوع درخواست را مشخص کنید.');
+    if (kind === 'correction' && !input.correction)
+      throw new BadRequestException('حداقل یک ساعت ورود یا خروج وارد کنید.');
     if (input.correction && kind !== 'correction')
       throw new BadRequestException('نوع اصلاح تردد را مشخص کنید.');
     if (input.leave?.half)

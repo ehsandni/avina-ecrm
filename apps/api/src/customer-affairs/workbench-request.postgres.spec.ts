@@ -905,7 +905,10 @@ describe.skipIf(!enabled)(
       });
       const attendance = () =>
         client.hrRecord.findUniqueOrThrow({ where: { id: row.id } });
-      const create = (attendanceVersion: number, arrival: string) =>
+      const submit = (
+        correction?: object,
+        description = 'تأخیر در خواندن اثرانگشت',
+      ) =>
         request(http)
           .post('/customer-affairs/workbench/requests')
           .set('x-test-actor', senderId)
@@ -917,9 +920,18 @@ describe.skipIf(!enabled)(
             organizationUnitId: salesUnit,
             executionOwnerUserId: managerId,
             requestKind: 'correction',
-            description: 'تأخیر در خواندن اثرانگشت',
-            correction: { date, arrival, attendanceVersion },
+            description,
+            correction,
           });
+      const create = (attendanceVersion: number, arrival: string) =>
+        submit({ date, arrival, attendanceVersion });
+      // Only existing tickets can retain the legacy free-text workflow.
+      await submit().expect(400);
+      await submit({ date, attendanceVersion: row.version }).expect(400);
+      await submit(
+        { date, arrival: '11:00', attendanceVersion: row.version },
+        '   ',
+      ).expect(400);
       const decision = (actor: string, id: string, version: number) =>
         request(http)
           .patch('/customer-affairs/workbench/hr-requests/' + id)
