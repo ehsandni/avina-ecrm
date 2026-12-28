@@ -21,6 +21,10 @@ Site ticket publication checks the initial version under the delivery lock and u
 
 Compact accommodation workspace hotel columns, responsive styles and column alignment checks. Keep profile and actions available.
 
+## Antalya Niyayesh child fare (PC-A, 2026-12-28)
+
+Center a smiling child with side-swept hair on the teal no-bed price card. Refresh the generator entry and asset versions and verify PNG output.
+
 ## ERP hotel captions (PC-A, 2026-12-28)
 
 Package pricing bridge and Antalya districts, template revisions and focused checks. Use uppercase ERP hotel labels with unified Deluxe spelling and display Kundu as Lara in Antalya posters.
