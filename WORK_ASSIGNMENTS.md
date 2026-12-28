@@ -122,6 +122,10 @@ Reserve presentation-only finance inbox, broker header, gateway settlement contr
 
 Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
 
+## ERP hotel captions (PC-A, 2026-12-28)
+
+Package pricing bridge and Antalya districts, template revisions and focused checks. Use uppercase ERP hotel labels with unified Deluxe spelling and display Kundu as Lara in Antalya posters.
+
 ## Jahan Antalya infant fare (PC-A, 2026-12-28)
 
 Align the optional infant price with the return time card in the Jahan poster. Scope covers the template, stylesheet, asset revisions and poster check.
