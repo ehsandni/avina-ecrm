@@ -262,7 +262,9 @@ export function useHotelDrafts({
             {saving === id ? 'در حال ثبت…' : 'ثبت موقت'}
           </button>
           {!scope ? (
-            <span className="truncate" title="تاریخ و تعداد شب را کامل کنید.">تاریخ و تعداد شب را کامل کنید.</span>
+            <span className="truncate" title="تاریخ و تعداد شب را کامل کنید.">
+              تاریخ و تعداد شب را کامل کنید.
+            </span>
           ) : saved ? (
             <span className="text-emerald-700">ثبت موقت شد</span>
           ) : (
