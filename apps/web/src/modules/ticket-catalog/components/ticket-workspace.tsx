@@ -279,7 +279,6 @@ function TicketCatalogWorkspace() {
     groupId: string;
     ids: string[];
   } | null>(null);
-  const backfillStarted = useRef(false);
   const requestedCityNames = useRef(new Set<string>());
   const [catalogNow, setCatalogNow] = useState(0);
   const updateCapacityHold = (
@@ -466,15 +465,13 @@ function TicketCatalogWorkspace() {
   const publishExistingFlights = async (
     items: readonly Product[],
     itemReferences: readonly Reference[],
-    announceProblems = true,
   ) => {
     const { publishable, problems } = planCatalogPublication(
       items,
       itemReferences,
     );
     if (!publishable.length) {
-      if (announceProblems && problems.length)
-        setPublishedProblem(problems.join('؛ '));
+      if (problems.length) setPublishedProblem(problems.join('؛ '));
       return;
     }
     const base = getPublicApiBaseUrl();
@@ -507,8 +504,7 @@ function TicketCatalogWorkspace() {
           `${publishable[index]!.product.definition.title}: ${result.reason instanceof Error ? result.reason.message : 'ثبت ناموفق بود.'}`,
         );
     });
-    if (announceProblems && problems.length)
-      setPublishedProblem(problems.join('؛ '));
+    if (problems.length) setPublishedProblem(problems.join('؛ '));
   };
 
   useEffect(() => {
@@ -535,32 +531,18 @@ function TicketCatalogWorkspace() {
         localStorage.getItem(catalogStorageKey),
       );
       if (stored) {
+        // Browser data can outlive a flight or belong to a different branch.
+        // Restore local details only. The server owns flight inventory.
         const now = new Date().toISOString();
         const restoredProducts = stored.products
           .filter((product) => !isExpiredCatalogProduct(product, now))
           .map((product) => activateDraftCatalogProduct(product, now));
         setProducts(restoredProducts);
         setReferences(stored.references);
-        if (!backfillStarted.current) {
-          backfillStarted.current = true;
-          void publishExistingFlights(
-            restoredProducts,
-            stored.references,
-            false,
-          ).catch((error) =>
-            setPublishedProblem(
-              error instanceof Error
-                ? error.message
-                : 'اتصال بلیط‌های قبلی به قراردادها ناموفق بود.',
-            ),
-          );
-        }
       } else setProducts([]);
       setHydrated(true);
     }, 0);
     return () => window.clearTimeout(timer);
-    // Hydration must backfill once; adding the render-scoped helper would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!hydrated) return;

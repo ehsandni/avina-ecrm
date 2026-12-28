@@ -178,13 +178,10 @@ describe('ticket workspace entry points', () => {
     expect(source).not.toContain("from './tour-workspace'");
     expect(source).not.toContain('value="tours"');
     expect(source).toContain('managedOffers()');
-    expect(source).toContain('publishExistingFlights(');
-    expect(source).toContain('`ticket-catalog:${product.id}`');
-    expect(source).toContain('backfillStarted.current');
-    expect(source).toContain('announceProblems = true');
-    expect(source).toMatch(
-      /publishExistingFlights\(\s*restoredProducts,\s*stored\.references,\s*false/,
+    expect(source).toContain(
+      'await publishExistingFlights([current], references)',
     );
+    expect(source).toContain('`ticket-catalog:${product.id}`');
     expect(source).toContain('repeatedDefinitions(');
     expect(source).toContain('publishRepeatedProducts(');
     expect(source).toContain('setRepeat(');

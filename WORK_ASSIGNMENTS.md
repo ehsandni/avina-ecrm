@@ -1,3 +1,7 @@
+## PC-A TICKET-READONLY-OPEN-1228
+
+Reserved ticket management browser restore and tests from develop 558100e69f4. No schema, shared contracts, or dependency changes.
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.

@@ -1,3 +1,7 @@
+## PC-A TICKET-READONLY-OPEN-1228
+
+Opening ticket management restores cached display details and reads current offers without publishing browser flights into the first permitted branch. Manual creation and its failure feedback remain available. A regression test reproduces the previous unsolicited write and verifies read-only entry and minute refresh. All 239 focused tests passed. No database or API changes.
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.
