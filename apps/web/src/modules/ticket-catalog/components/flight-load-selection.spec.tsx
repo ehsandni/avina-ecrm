@@ -58,6 +58,7 @@ function render() {
         offers: [
           {
             ...flight('out-a', 10),
+            webPublished: true,
             saleRoutes: [
               'bodrum',
               'izmir',
@@ -66,8 +67,8 @@ function render() {
               'ankara',
             ].map((destinationId) => ({ originId: 'a', destinationId })),
           },
-          flight('out-b', 20),
-          flight('return-a', 12, true),
+          { ...flight('out-b', 20), webPublished: false },
+          { ...flight('return-a', 12, true), webPublished: true },
         ],
         references: [{ kind: 'city', id: 'a', name: 'تهران', active: true }],
         cityName: (id) => id,
@@ -95,6 +96,20 @@ function select(id: string) {
 }
 const tables = () =>
   render().filter((n) => n.props.className === styles.scroller);
+it('shows a web check only for published dated legs, including the selected return route', () => {
+  route();
+  click('جست‌وجو');
+  select('out-a');
+  const results = render();
+  expect(
+    results.filter((node) => node.props['aria-label'] === 'منتشر شده در وب'),
+  ).toHaveLength(2);
+  const unpublished = results.find(
+    (node) => node.type === 'td' && node.props.title === 'منتشر نشده در وب',
+  );
+  expect(unpublished?.props.children).toBe('—');
+});
+
 it('opens contracts for the clicked dated offer and clears the report when filters change', () => {
   route();
   click('جست‌وجو');

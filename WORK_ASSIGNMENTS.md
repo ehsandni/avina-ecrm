@@ -326,3 +326,7 @@ Move the hotel temporary-save control into the currency row without increasing p
 ## PC-A / STAY-LAYOUT-1228
 
 Reserve the stay setup grid in reservations hotel-rates/rates.module.css for responsive date controls in fixed, flexible and additional periods. No migration or dependency lock.
+
+## PC-A / FLIGHT-WEB-1228
+
+Reserve the management flight load web column, read-only ticket management projection, optional TicketOfferV1 webPublished flag and focused tests. No migration or dependency lock.
