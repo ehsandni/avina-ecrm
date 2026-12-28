@@ -280,3 +280,7 @@ Move the hotel temporary-save control into the currency row without increasing p
 ## Hotel stay field layout (PC-A 1228)
 
 The stay editor uses its available width for one, two or four columns. Additional flexible periods give both date pickers equal space. Checked 64 RTL grid cases in headless Chrome using the CSS module and representative controls, including the 691px inner width from the report. 188 hotel rate tests passed. No migration.
+
+## Flight load web indicator / PC-A 1228
+
+Ticket management projects webPublished from enabled website ticket publications matched by branch and dated offer ID in one lookup per page. Sales pauses are independent from publication. Flight load shows a check on published outbound and return rows. 27 web tests and 14 API tests passed. No migration.
