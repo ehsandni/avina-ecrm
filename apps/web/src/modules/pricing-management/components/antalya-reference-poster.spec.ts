@@ -111,6 +111,9 @@ it('positions the shared infant price within the Niayesh schedule and below the 
   expect(niyayesh).toContain('@niyayeshseir.co');
   expect(niyayesh).toContain('viewBox="0 0 64 64"');
   expect(niyayesh).not.toContain('translate(-5 0)');
+  expect(niyayesh).toContain('<circle cx="32" cy="33" r="24"');
+  expect(niyayesh).toContain('poster-child-icon');
+  expect(niyayesh).not.toContain('M32 9C20 9');
   expect(niyayesh).toContain('poster-child-card');
   expect(window.TEMPLATES['antalya-niyayesh']!.childBedHeader?.()).toContain(
     'poster-child-bed',

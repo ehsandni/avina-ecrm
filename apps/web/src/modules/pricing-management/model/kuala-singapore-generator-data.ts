@@ -93,7 +93,11 @@ export function kualaPairGeneratorData(
   );
   const doublePurchases = new Map(
     rows
-      .filter(({ quote }) => quote.kind === 'DBL')
+      .filter(
+        ({ quote, identity }) =>
+          quote.kind === 'DBL' ||
+          (!quote.kind && identity.adults === 2 && !identity.childAges.length),
+      )
       .map(({ quote, rowKey }) => [
         rowKey,
         registeredDoublePurchase(grid, quote),
@@ -110,6 +114,7 @@ export function kualaPairGeneratorData(
         city: string;
         stars: string;
       }[];
+      bannerHotelKey: string;
       purchaseDoubleParts?: DoublePurchaseParts;
       prices: Record<
         string,
@@ -147,7 +152,8 @@ export function kualaPairGeneratorData(
       parts = posterPassengerPrice(quote.prices, 1, adults === 2 ? double : []);
     } else continue;
     const group = groups.get(rowKey) ?? {
-      ...(quote.definition.registeredRate
+      bannerHotelKey: JSON.stringify(stays.map((stay) => stay.hotelId)),
+      ...(quote.definition.registeredRate || doublePurchases.get(rowKey)
         ? {
             purchaseDoubleParts:
               doublePurchases.get(rowKey) ??

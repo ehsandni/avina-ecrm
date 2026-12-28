@@ -130,6 +130,10 @@ Implemented saved hotel rate display and current hotel names in reservation and 
 
 Compact accommodation workspace hotel columns, responsive styles and column alignment checks. Keep profile and actions available.
 
+## Antalya Niyayesh child fare (PC-A, 2026-12-28)
+
+Center a smiling child with side-swept hair on the teal no-bed price card. Refresh the generator entry and asset versions and verify PNG output.
+
 ## ERP hotel captions (PC-A, 2026-12-28)
 
 Package pricing bridge and Antalya districts, template revisions and focused checks. Use uppercase ERP hotel labels with unified Deluxe spelling and display Kundu as Lara in Antalya posters.
@@ -310,3 +314,7 @@ Reserve manual hotel rates, scoped draft endpoint and additive hotel draft table
 ## PC-A HOTEL-TEMP-CURRENCY-1228
 
 Move the hotel temporary-save control into the currency row without increasing panel dimensions. Owner requested no tests and immediate merge and deployment. No migration or dependency changes.
+
+## PC-A / STAY-LAYOUT-1228
+
+Reserve the stay setup grid in reservations hotel-rates/rates.module.css for responsive date controls in fixed, flexible and additional periods. No migration or dependency lock.

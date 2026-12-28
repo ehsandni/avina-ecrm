@@ -105,10 +105,13 @@
     ].filter(([, leg]) => leg.day || leg.clock).map(([label, leg]) =>
       esc(label + ' ' + leg.day) + ' <bdi dir="ltr">' + esc(leg.clock) + '</bdi>');
     const fares = [fareText(cards.infant, 'هزینه نوزاد'), fareText(cards.childFlight, cards.childFlight?.label)].filter(Boolean);
-    const childIcon = '<svg aria-hidden="true" viewBox="0 0 64 64" width="57" height="57" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M32 9C20 9 10 17 9 28a6 6 0 0 0 0 12c3 11 12 18 23 18s20-7 23-18a6 6 0 0 0 0-12C54 17 44 9 32 9Z"/>' +
-      '<path d="M32 9c-6 3-6 11 0 11 5 0 5-6 2-6M24 42q8 9 16 0"/>' +
-      '<g fill="white" stroke="none"><circle cx="23" cy="32" r="2.7"/><circle cx="41" cy="32" r="2.7"/></g></svg>';
+    const childIcon = '<div class="poster-child-icon" aria-hidden="true">' +
+      '<svg viewBox="0 0 64 64" width="56" height="56" fill="white">' +
+      '<circle cx="32" cy="33" r="24"/>' +
+      '<circle cx="8" cy="35" r="4"/><circle cx="56" cy="35" r="4"/>' +
+      '<path fill="#129aaa" d="M12 30a20 20 0 0 1 40 0q-10-2-15-12-5 9-14 10l3-6q-6 6-14 8Z"/>' +
+      '<g fill="#129aaa"><circle cx="24" cy="35" r="2.6"/><circle cx="40" cy="35" r="2.6"/></g>' +
+      '<path d="M25 43q7 8 14 0" fill="none" stroke="#129aaa" stroke-width="3.2" stroke-linecap="round"/></svg></div>';
     return place('poster-child-card', nChildCard, childIcon + '<span>کودک بدون تخت</span>') +
       Object.entries(nMoney).map(([key, box]) => money(cards, key, box)).join('') +
       place('poster-schedule', nSchedule, lines.map((line) => '<div class="poster-leg">' + line + '</div>').join('') + fares.map((line) => '<div class="poster-extra-fare">' + line + '</div>').join('')) +

@@ -1,4 +1,7 @@
 {
+  "این مقصد فروش قبلاً در شعبه ثبت شده است.": "This sales destination already exists in this branch.",
+  "مقصد «": "Destination “",
+  "نام مقصد فروش معتبر نیست یا برای مجموعه رزرو شده است.": "The sales destination name is invalid or reserved for the group.",
   "نرخ تبدیل دلار به یورو معتبر نیست.": "The USD-to-EUR exchange rate is invalid.",
   "صدور سند دستی": "Issue manual journal",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",

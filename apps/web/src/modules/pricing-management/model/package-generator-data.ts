@@ -1,3 +1,4 @@
+import { hotelPurchaseParts } from './poster-hotel-purchase';
 import { wholePrice } from './whole-price';
 import { posterDates } from './period-label';
 import {
@@ -60,6 +61,7 @@ export function packageGeneratorData(
     const combinations = publication.hotelCombinations;
     const rows = combinations.map((q) => ({
       ...batch.rows[0]!,
+      hotelId: JSON.stringify(q.stays.map((stay) => stay.hotelId)),
       id: (q.kind && q.definition.hotelGroupId) || q.definition.id,
       hotelName: q.stays.map((s) => s.hotelName).join(' / '),
     }));
@@ -136,6 +138,9 @@ export function packageGeneratorData(
     groups: publication.selectedHotelRateIds.map((id) => {
       const row = batch.rows.find((item) => item.id === id);
       if (!row) throw Error('هتل منتشرشده در این بازه موجود نیست.');
+      const double = publication.roomPrices.find(
+        (item) => item.hotelRateId === id && item.roomCode === 'double',
+      );
       const prices = Object.fromEntries(
         (['single', 'double', 'doubleChild'] as const).map((code) => {
           const price = publication.roomPrices.find(
@@ -177,7 +182,8 @@ export function packageGeneratorData(
             .filter(Boolean),
         ),
       ].join(' / ');
-      return {
+      const group = {
+        bannerHotelKey: row.hotelId || row.hotelName,
         hotels: [
           {
             hotel: row.hotelName,
@@ -193,6 +199,10 @@ export function packageGeneratorData(
         ],
         prices,
       };
+      return Object.defineProperty(group, 'purchaseDoubleParts', {
+        value: hotelPurchaseParts(double),
+        configurable: true,
+      });
     }),
   };
 }
@@ -213,6 +223,7 @@ function compositionGeneratorData(
         room: string;
         service: string;
       }[];
+      bannerHotelKey: string;
       purchaseDoubleParts?: DoublePurchaseParts;
       prices: Record<
         string,
@@ -234,6 +245,7 @@ function compositionGeneratorData(
     let group = groups.get(key);
     if (!group) {
       group = {
+        bannerHotelKey: row.hotelId || row.hotelName,
         ...(purchaseDoubles?.has(row.id)
           ? { purchaseDoubleParts: purchaseDoubles.get(row.id)! }
           : {}),
@@ -251,6 +263,8 @@ function compositionGeneratorData(
       };
       groups.set(key, group);
     }
+    if (identity.adults === 2 && !purchaseDoubles?.has(row.id))
+      group.purchaseDoubleParts = hotelPurchaseParts(price);
     group.prices[identity.adults === 1 ? 'single' : 'double'] = {
       parts: (price.currencyAmounts ?? [])
         .filter((p) => !/^0(?:\.0+)?$/.test(p.sale))
@@ -381,4 +395,18 @@ export function sortPosterHotels<
           ),
     )
     .map(({ group }) => group);
+}
+
+export function bannerRows<
+  T extends Parameters<typeof sortPosterHotels>[0][number] & {
+    bannerHotelKey?: string;
+  },
+>(groups: readonly T[], rates: Readonly<Record<string, string>>) {
+  const seen = new Set<string>();
+  return sortPosterHotels(groups, rates).filter((group) => {
+    if (!group.bannerHotelKey) return true;
+    if (seen.has(group.bannerHotelKey)) return false;
+    seen.add(group.bannerHotelKey);
+    return true;
+  });
 }

@@ -21,6 +21,10 @@ Site ticket publication checks the initial version under the delivery lock and u
 
 Compact accommodation workspace hotel columns, responsive styles and column alignment checks. Keep profile and actions available.
 
+## Antalya Niyayesh child fare (PC-A, 2026-12-28)
+
+Center a smiling child with side-swept hair on the teal no-bed price card. Refresh the generator entry and asset versions and verify PNG output.
+
 ## ERP hotel captions (PC-A, 2026-12-28)
 
 Package pricing bridge and Antalya districts, template revisions and focused checks. Use uppercase ERP hotel labels with unified Deluxe spelling and display Kundu as Lara in Antalya posters.
@@ -268,3 +272,7 @@ Manual hotel editors can save single-hotel drafts by user, branch, city, dates, 
 ## PC-A HOTEL-TEMP-CURRENCY-1228
 
 Move the hotel temporary-save control into the currency row without increasing panel dimensions. Owner requested no tests and immediate merge and deployment. No migration or dependency changes.
+
+## Hotel stay field layout (PC-A 1228)
+
+The stay editor uses its available width for one, two or four columns. Additional flexible periods give both date pickers equal space. Checked 64 RTL grid cases in headless Chrome using the CSS module and representative controls, including the 691px inner width from the report. 188 hotel rate tests passed. No migration.

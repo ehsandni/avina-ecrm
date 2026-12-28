@@ -29,7 +29,7 @@ export function saleTargetKey(name: string) {
     .normalize('NFKC')
     .replace(/ي/g, 'ی')
     .replace(/ك/g, 'ک')
-    .replace(/[\s\u200c\u200d\u200e\u200f]+/gu, '')
+    .replace(/[\s\u200c-\u200f]+/gu, '')
     .toLowerCase();
 }
 
