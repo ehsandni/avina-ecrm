@@ -251,9 +251,9 @@ export function useHotelDrafts({
         validity[id] &&
         snapshot(hotelDraftContent(row)) === snapshot(draft.content);
       return (
-        <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-sm">
+        <div className="flex min-w-0 items-center justify-end gap-2 text-sm">
           {!scope ? (
-            <span>تاریخ و تعداد شب را کامل کنید.</span>
+            <span className="truncate" title="تاریخ و تعداد شب را کامل کنید.">تاریخ و تعداد شب را کامل کنید.</span>
           ) : saved ? (
             <span className="text-emerald-700">ثبت موقت شد</span>
           ) : (
@@ -285,7 +285,7 @@ export function useHotelDrafts({
           )}
           <button
             type="button"
-            className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+            className="shrink-0 whitespace-nowrap rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-50"
             aria-label={'ثبت موقت ' + row.hotel.name}
             disabled={!scope || !current || !!saving || busy || !!failure}
             onClick={() => void save(row)}

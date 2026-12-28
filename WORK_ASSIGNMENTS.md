@@ -306,3 +306,7 @@ Reserve sales ticket pricing workspace and ticket catalog destination creation f
 ## PC-A HOTEL-DRAFTS-1228
 
 Reserve manual hotel rates, scoped draft endpoint and additive hotel draft table, schema and migration 20261228120000. No dependencies.
+
+## PC-A HOTEL-TEMP-CURRENCY-1228
+
+Move the hotel temporary-save control into the currency row without increasing panel dimensions. Owner requested no tests and immediate merge and deployment. No migration or dependency changes.

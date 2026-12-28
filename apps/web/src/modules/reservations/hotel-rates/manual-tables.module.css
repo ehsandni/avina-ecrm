@@ -521,3 +521,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.hotelSettings {
+  display: flex;
+  align-items: center;
+}
+.hotelSettings > * {
+  min-width: 0;
+  flex: 1 1 0;
+}

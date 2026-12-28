@@ -217,6 +217,7 @@ export function ManualHotelPanel({
         .filter((r) => r.selected)
         .map((selected) => {
           const editorProps: ComponentProps<typeof HotelCoefficients> = {
+            draftControl: draftControl?.(selected.hotel.id),
             row: selected,
             totalMode,
             checkIn,
@@ -232,7 +233,6 @@ export function ManualHotelPanel({
             <div
               key={`${branchId ?? ''}:${selected.hotel.id}:${draftKeys?.[selected.hotel.id] ?? 0}`}
             >
-              {draftControl?.(selected.hotel.id)}
               {branchId ? (
                 <ScopedCoefficientEditor branchId={branchId} {...editorProps} />
               ) : (
@@ -342,6 +342,7 @@ function hotelHasStayTotals(row: Pick<ManualHotelRow, 'roomRates'>) {
 }
 
 export function HotelCoefficients({
+  draftControl,
   defaults = [],
   onCopy,
   row,
@@ -354,6 +355,7 @@ export function HotelCoefficients({
   disabled = false,
   onAddRoomType,
 }: {
+  draftControl?: React.ReactNode;
   defaults?: readonly HotelCoefficientDefaultV1[];
   onCopy?: (roomTypeId: string, combinations: Combination[]) => Promise<void>;
   row: ManualHotelRow;
@@ -645,6 +647,7 @@ export function HotelCoefficients({
         </div>
       </div>
       <div className={styles.hotelSettings}>
+        {draftControl}
         {row.broker && (
           <Lookup
             kind="brokers"

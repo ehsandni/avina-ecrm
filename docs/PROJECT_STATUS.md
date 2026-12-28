@@ -264,3 +264,7 @@ Ticket pricing and Excel group equivalent active destination names across branch
 ## PC-A HOTEL-DRAFTS-1228
 
 Manual hotel editors can save single-hotel drafts by user, branch, city, dates, nights and calculation mode. Hotel drafts use a separate table with optimistic versions. Final pack submission uses the regular pack flow. Migration 20261228120000_hotel_rate_drafts applied. Web/API activated on Avina. Recovery and versioned updates verified with a rolled-back database transaction. 189 web and 13 API tests passed.
+
+## PC-A HOTEL-TEMP-CURRENCY-1228
+
+Move the hotel temporary-save control into the currency row without increasing panel dimensions. Owner requested no tests and immediate merge and deployment. No migration or dependency changes.
