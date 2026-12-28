@@ -8368,5 +8368,8 @@
   "نرخ مصوب در تاریخ عملیات": "Approved rate on the transaction date",
   "نرخ مصوب را انتخاب کنید": "Select an approved rate",
   "نوع سند را انتخاب کنید": "Select a journal type",
-  "وجه دریافتی یا تخصیص آن به قرارداد": "Customer receipt or its allocation to the contract"
+  "وجه دریافتی یا تخصیص آن به قرارداد": "Customer receipt or its allocation to the contract",
+  "تاریخ و ساعت حرکت": "Date and time of departure",
+  "تاریخ و ساعت برگشت": "Return date and time",
+  "تاریخ شروع پکیج و تعداد شب": "Package start date and number of nights"
 }

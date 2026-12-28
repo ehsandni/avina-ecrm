@@ -66,6 +66,8 @@ function setup(patch = {}) {
       },
     } as unknown as DatabaseService,
     {} as ProcurementPublicService,
+    undefined,
+    { detail: async () => ({ data: { status: 'active' } }) } as never,
   );
   return { tx, service };
 }
@@ -749,6 +751,22 @@ describe('published ticket revision', () => {
       ),
     ).rejects.toThrow('صندلی‌های فروخته‌شده و رزروشده');
     expect(tx.ticketPublishedOffer.update).not.toHaveBeenCalled();
+  });
+  it('updates baggage and booking class on the same held offer without replacing routes', async () => {
+    const { tx, service } = setup({ capacityHolds: [{ quantity: 1 }] });
+    const details = {
+      economyBaggageKg: '25',
+      businessBaggageKg: '40',
+      flightClassId: '10000000-0000-4000-8000-000000000099',
+    };
+    await service.revise(
+      id,
+      { expectedVersion: 1, offer: { ...offer, ...details } },
+      actor,
+    );
+    expect(tx.ticketPublishedOffer.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining(details) }),
+    );
   });
   it.each(['capacityHolds'])('protects existing %s', async (key) => {
     const { tx, service } = setup({ [key]: [{ id: 'linked', quantity: 3 }] });

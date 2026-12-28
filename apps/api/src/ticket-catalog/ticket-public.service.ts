@@ -120,6 +120,7 @@ function offerFields(
 }
 const routeSelect = { originId: true, destinationId: true } as const;
 const createSchema = Joi.object({
+  flightClassId: uuid.optional(),
   aircraftTypeId: uuid.allow(null).optional(),
   saleRoutes: Joi.array()
     .items(
@@ -427,6 +428,14 @@ export class TicketPublicService {
     }
   }
   private async validateFlightReferences(value: TicketOfferCreateV1) {
+    if (value.flightClassId) {
+      const cabin = await this.master?.detail(
+        'cabin-classes',
+        value.flightClassId,
+      );
+      if (cabin?.data.status !== 'active')
+        throw new BadRequestException('اطلاعات بلیت معتبر نیست.');
+    }
     if (value.aircraftTypeId) {
       const aircraft = await this.master?.detail(
         'aircraft-types',
@@ -945,6 +954,7 @@ export class TicketPublicService {
         );
         return {
           ...this.offerView(row),
+          flightClassId: row.flightClassId ?? null,
           webPublished: published.has(row.branchId + ':' + row.id),
           aircraftTypeId: row.aircraftTypeId ?? null,
           ...(row.createKey?.startsWith('ticket-catalog:')
@@ -2418,6 +2428,19 @@ export class TicketPublicService {
     const flightTimesUnchanged = () =>
       row.departureAt.getTime() === new Date(value.departureAt).getTime() &&
       row.arrivalAt.getTime() === new Date(value.arrivalAt).getTime();
+    const loadDetailsOnly =
+      inventoryIdentityUnchanged &&
+      !capacityChanged &&
+      !manifestChanged &&
+      (row.originAirportId ?? null) === (originAirportId ?? null) &&
+      (row.destinationAirportId ?? null) === (destinationAirportId ?? null) &&
+      (value.aircraftTypeId === undefined ||
+        value.aircraftTypeId === row.aircraftTypeId) &&
+      (row.returnMinDays ?? null) === (min ?? null) &&
+      (row.returnMaxDays ?? null) === (max ?? null) &&
+      row.carrierName === value.carrierName &&
+      row.serviceNumber === value.serviceNumber &&
+      flightTimesUnchanged();
     const capacityOnlyRevision =
       capacityChanged &&
       !manifestChanged &&
@@ -2439,6 +2462,7 @@ export class TicketPublicService {
     if (
       !capacityOnlyRevision &&
       !templateOnlyRevision &&
+      !loadDetailsOnly &&
       row.capacityHolds.length
     )
       throw new ConflictException(
@@ -2463,7 +2487,9 @@ export class TicketPublicService {
       where: { id },
       data: {
         ...offerFields(value),
-        ...(value.saleRoutes === undefined || capacityOnlyRevision
+        ...(value.saleRoutes === undefined ||
+        capacityOnlyRevision ||
+        loadDetailsOnly
           ? {}
           : { saleRoutes: { deleteMany: {}, create: [...value.saleRoutes] } }),
         originAirportId,
