@@ -1,3 +1,7 @@
+## PC-A TICKET-READONLY-OPEN-1228
+
+Reserved ticket management browser restore and tests from develop 558100e69f4. No schema, shared contracts, or dependency changes.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Sales flight load grid footer and focused UI regression. No schema changes.
