@@ -307,6 +307,14 @@ Reserved ticket-catalog new flight schedule defaults and tests. No shared locks.
 
 Reserve sales ticket pricing workspace and ticket catalog destination creation for branch-scoped duplicate prevention and centralized commission editing. No migration or dependency lock.
 
+## PC-A HOTEL-DRAFTS-1228
+
+Reserve manual hotel rates, scoped draft endpoint and additive hotel draft table, schema and migration 20261228120000. No dependencies.
+
+## PC-A HOTEL-TEMP-CURRENCY-1228
+
+Move the hotel temporary-save control into the currency row without increasing panel dimensions. Owner requested no tests and immediate merge and deployment. No migration or dependency changes.
+
 ## PC-A / STAY-LAYOUT-1228
 
 Reserve the stay setup grid in reservations hotel-rates/rates.module.css for responsive date controls in fixed, flexible and additional periods. No migration or dependency lock.

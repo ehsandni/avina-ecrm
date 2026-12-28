@@ -1,3 +1,4 @@
+import { HotelRateDrafts } from './hotel-rate-drafts';
 import {
   CombinedHotelRatePacksController,
   CombinedHotelRatePacksService,
@@ -60,6 +61,10 @@ export class HotelRatesService {
       )
     )
       throw new ForbiddenException();
+  }
+  hotelDrafts(actor: AuthenticatedActor, raw: unknown, save: boolean) {
+    this.require(actor, true);
+    return new HotelRateDrafts(this.db).handle(actor, raw, save);
   }
   async save(raw: unknown, key: string | undefined, actor: AuthenticatedActor) {
     this.require(actor, true);
@@ -207,6 +212,19 @@ export class HotelRatesController {
     @Inject(MasterTravelDirectory)
     private readonly directory: MasterTravelDirectory,
   ) {}
+  @Get('hotel-drafts')
+  @Header('Cache-Control', 'private, no-store')
+  listHotelDrafts(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.rates.hotelDrafts(req.actor, query, false);
+  }
+  @Post('hotel-drafts')
+  @Header('Cache-Control', 'private, no-store')
+  saveHotelDraft(@Req() req: AuthenticatedRequest, @Body() input: unknown) {
+    return this.rates.hotelDrafts(req.actor, input, true);
+  }
   @Get('coefficient-defaults')
   @Header('Cache-Control', 'private, no-store')
   listCoefficientDefaults(
