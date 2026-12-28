@@ -122,6 +122,10 @@ Reserve presentation-only finance inbox, broker header, gateway settlement contr
 
 Implemented saved hotel rate display and current hotel names in reservation and package pricing reads including package-tour-pricing.service.ts, tests, status and generated workflow inventory. No migration or contract change.
 
+## Jahan Antalya infant fare (PC-A, 2026-12-28)
+
+Align the optional infant price with the return time card in the Jahan poster. Scope covers the template, stylesheet, asset revisions and poster check.
+
 ## Antalya child without bed (PC-A, 2026-12-27)
 
 Niyayesh Antalya footer icon, cache revision and poster test. Center the baby face inside the fare card.
