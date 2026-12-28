@@ -64,6 +64,8 @@ import {
   type TicketPriceStatus,
 } from '../model/ticket-price-rows';
 import { ticketPriceExportRows } from '../model/ticket-prices-export';
+import { saleTargetKey } from '@nora/contracts';
+import { groupSaleTargets } from '../model/sale-targets';
 import targetStyles from './ticket-price-targets.module.css';
 type Draft = {
   childAmount?: string | null | undefined;
@@ -291,7 +293,7 @@ export function TicketPricesWorkspace({
   );
   const [targets, setTargets] = useState<TicketSalePriceTargetV1[]>([]);
   const [newTargetName, setNewTargetName] = useState('');
-  const [targetBranch, setTargetBranch] = useState('');
+  const [selectedTarget, setSelectedTarget] = useState(DIRECT_TARGET);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [percentDrafts, setPercentDrafts] = useState<Record<string, string>>(
     {},
@@ -440,9 +442,12 @@ export function TicketPricesWorkspace({
       label,
     ],
   );
-  const branches = useMemo(
-    () => [...new Set(offers.map((o) => o.branchId))],
-    [offers],
+  const targetGroups = useMemo(() => groupSaleTargets(targets), [targets]);
+  const selectedGroup = targetGroups.get(selectedTarget);
+  const pricedRows = filtered.filter(
+    (row) =>
+      row.base &&
+      (!selectedGroup || selectedGroup.byBranch.has(row.offer.branchId)),
   );
   const outbound = offers.find((o) => o.id === outboundId);
   const returnOptions = outbound
@@ -583,13 +588,24 @@ export function TicketPricesWorkspace({
       setSaving('');
     }
   }
-  async function removeTarget(target: TicketSalePriceTargetV1) {
-    setSaving('target:' + target.id);
+  async function removeTarget(key: string) {
+    const group = targetGroups.get(key);
+    if (
+      !group ||
+      !window.confirm(`مقصد «${group.name}» از همه شعبه‌های مجاز حذف شود؟`)
+    )
+      return;
+    setSaving('target:' + key);
     setError('');
     setNotice('');
     try {
-      await toursApi.removeSalePriceTarget(target.id, target.version);
-      setTargets((current) => current.filter((item) => item.id !== target.id));
+      for (const target of group.members) {
+        await toursApi.removeSalePriceTarget(target.id, target.version);
+        setTargets((current) =>
+          current.filter((item) => item.id !== target.id),
+        );
+      }
+      if (selectedTarget === key) setSelectedTarget(DIRECT_TARGET);
       setNotice('مقصد فروش حذف شد؛ سوابق قیمت آن محفوظ است.');
     } catch (reason) {
       setError(
@@ -600,27 +616,38 @@ export function TicketPricesWorkspace({
     }
   }
   async function addTarget() {
-    if (!newTargetName.trim()) return setError('نام مقصد فروش را وارد کنید.');
+    const name = newTargetName.trim();
+    const key = saleTargetKey(name);
+    if (!key) return setError('نام مقصد فروش را وارد کنید.');
+    if (key === saleTargetKey('مجموعه'))
+      return setError('مجموعه از قبل وجود دارد.');
     setSaving('target');
     setError('');
+    setNotice('');
     try {
       const base = getPublicApiBaseUrl();
       if (!base) throw new Error('نشانی سرور تنظیم نشده است.');
       const session = await refreshAuthenticatedSession(base);
-      const branchId =
-        targetBranch ||
-        (branches.length === 1 ? branches[0] : undefined) ||
-        session?.user.branches[0]?.id;
-      if (!branchId) throw new Error('شعبه مقصد فروش را انتخاب کنید.');
-      await toursApi.createSalePriceTarget(
-        { version: 1, branchId, name: newTargetName.trim() },
-        branchId,
+      const branches = session?.user.branches ?? [];
+      if (!branches.length) throw new Error('شعبه مجاز لازم است.');
+      const existing = targetGroups.get(key);
+      const missing = branches.filter(
+        (branch) => !existing?.byBranch.has(branch.id),
       );
+      if (!missing.length) {
+        setSelectedTarget(key);
+        return setError('این مقصد فروش قبلاً ثبت شده است.');
+      }
+      for (const { id: branchId } of missing) {
+        const { data } = await toursApi.createSalePriceTarget(
+          { version: 1, branchId, name },
+          branchId,
+        );
+        setTargets((current) => [...current, data]);
+      }
       setNewTargetName('');
-      await load();
-      setNotice(
-        'مقصد فروش اضافه شد و جلوی بلیت‌های همان شعبه نمایش داده می‌شود.',
-      );
+      setSelectedTarget(key);
+      setNotice('مقصد فروش برای همه شعبه‌های مجاز ثبت شد.');
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : 'افزودن مقصد ناموفق بود.',
@@ -815,31 +842,9 @@ export function TicketPricesWorkspace({
       <Card className="p-3">
         <details>
           <summary className="cursor-pointer text-sm font-bold">
-            افزودن و حذف مقصد فروش
+            مقصد فروش و تنظیم کمیسیون
           </summary>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <div className="min-w-48 flex-1">
-              <p className="mt-1 text-sm text-muted-foreground">
-                قیمت پایه را برای هر بلیت ثبت کنید؛ درصد هر مقصد جلوی همان بلیت
-                قرار می‌گیرد.
-              </p>
-            </div>
-            {branches.length > 1 ? (
-              <FormField label="شعبه مقصد فروش">
-                <Select value={targetBranch} onValueChange={setTargetBranch}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="انتخاب شعبه" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {branches.map((branch, i) => (
-                      <SelectItem key={branch} value={branch}>
-                        شعبه {i + 1}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            ) : null}
             <FormField label="نام مقصد فروش">
               <Input
                 value={newTargetName}
@@ -850,42 +855,152 @@ export function TicketPricesWorkspace({
             <Button
               variant="outline"
               onClick={() => void addTarget()}
-              disabled={
-                busy || !!saving || (branches.length > 1 && !targetBranch)
-              }
+              disabled={busy || !!saving || !newTargetName.trim()}
               loading={saving === 'target'}
             >
-              افزودن مقصد
+              افزودن مقصد به همه شعبه‌ها
             </Button>
           </div>
           <div
             className="mt-3 flex flex-wrap gap-2"
             aria-label="مقصدهای فروش فعال"
           >
-            <span className="rounded-lg border px-3 py-1.5 text-xs">
-              مجموعه
-            </span>
-            {targets
-              .filter((target) => target.isActive)
-              .map((target) => (
-                <span
-                  key={target.id}
-                  className="flex items-center gap-2 rounded-lg border px-2 py-1 text-xs"
+            {[
+              { key: DIRECT_TARGET, name: 'مجموعه' },
+              ...targetGroups.values(),
+            ].map(({ key, name }) => (
+              <div key={key} className="flex items-center rounded-lg border">
+                <Button
+                  size="sm"
+                  variant={
+                    (selectedGroup?.key ?? DIRECT_TARGET) === key
+                      ? 'primary'
+                      : 'ghost'
+                  }
+                  aria-pressed={(selectedGroup?.key ?? DIRECT_TARGET) === key}
+                  onClick={() => setSelectedTarget(key)}
                 >
-                  {target.name}
+                  {name}
+                </Button>
+                {key !== DIRECT_TARGET && (
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="min-h-7 px-1"
-                    title={'حذف مقصد ' + target.name}
-                    onClick={() => void removeTarget(target)}
+                    aria-label={'حذف مقصد ' + name}
+                    title="حذف از همه شعبه‌های مجاز"
                     disabled={!!saving}
+                    onClick={() => void removeTarget(key)}
                   >
                     <Trash2 className="size-3.5" />
-                    <span>حذف</span>
                   </Button>
-                </span>
-              ))}
+                )}
+              </div>
+            ))}
+          </div>
+          <div
+            className={targetStyles.panel}
+            role="group"
+            aria-label="قیمت مقصدهای فروش"
+          >
+            <div className={targetStyles.heading}>
+              درصد کمیسیون و قیمت {selectedGroup?.name ?? 'مجموعه'} برای
+              بلیت‌های قیمت‌دار مطابق فیلترها
+            </div>
+            {!pricedRows.length && (
+              <p className="py-3 text-sm">
+                برای این مقصد بلیت قیمت‌دار پیدا نشد.
+              </p>
+            )}
+            {pricedRows.map((row) => {
+              if (!row.base) return null;
+              const target = selectedGroup
+                ? selectedGroup.byBranch.get(row.offer.branchId)
+                : { id: DIRECT_TARGET, name: 'مجموعه' };
+              if (!target) return null;
+              const targetId = target.id === DIRECT_TARGET ? null : target.id;
+              const current = row.offer.saleCommissions?.find(
+                (c) =>
+                  c.returnOfferId === row.returnOfferId &&
+                  c.salePriceTargetId === targetId,
+              );
+              const legacy =
+                targetId && !row.returnOfferId
+                  ? row.offer.targetedStandaloneSalePrices?.find(
+                      (p) => p.salePriceTarget.id === targetId,
+                    )
+                  : undefined;
+              const fieldKey = row.id + ':' + target.id;
+              const percent =
+                percentDrafts[fieldKey] ?? current?.percent ?? '0';
+              const net =
+                legacy && !current && percentDrafts[fieldKey] === undefined
+                  ? legacy.amount
+                  : netTicketPrice(row.base.amount, percent);
+              return (
+                <div key={row.id} className={targetStyles.row}>
+                  <strong className={targetStyles.name}>
+                    {label(row.offer)}
+                    {row.returning && (
+                      <span className="block text-muted-foreground">
+                        برگشت · {label(row.returning)}
+                      </span>
+                    )}
+                  </strong>
+                  <Input
+                    className="h-8 min-w-0 rounded-lg px-1 text-xs"
+                    aria-label={'درصد ' + target.name + ' برای ' + row.id}
+                    inputMode="decimal"
+                    dir="ltr"
+                    value={percent}
+                    onChange={(e) =>
+                      setPercentDrafts((p) => ({
+                        ...p,
+                        [fieldKey]: normalizePercent(e.target.value),
+                      }))
+                    }
+                    aria-invalid={!validPercent(percent)}
+                  />
+                  <strong dir="ltr" className={targetStyles.price}>
+                    {validPercent(percent) && Number(percent) === 100
+                      ? 'عدم نمایش'
+                      : net
+                        ? formatAmount(net) +
+                          ' ' +
+                          (legacy &&
+                          !current &&
+                          percentDrafts[fieldKey] === undefined
+                            ? legacy.currencyCode
+                            : row.base.currencyCode)
+                        : 'درصد نامعتبر'}
+                  </strong>
+                  <div className={targetStyles.actions}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-8 px-2"
+                      aria-label={'ثبت درصد ' + target.name}
+                      onClick={() => void saveCommission(row, target.id, false)}
+                      disabled={!!saving || !validPercent(percent)}
+                      loading={saving === fieldKey}
+                    >
+                      ثبت
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-8 px-2"
+                      aria-label="کپی درصد برای این مقصد"
+                      title="برای تمام بلیت‌های قیمت‌دار شعبه ثبت‌کننده، حتی خارج از فیلتر"
+                      onClick={() => void saveCommission(row, target.id, true)}
+                      disabled={!!saving || !validPercent(percent)}
+                    >
+                      <Copy className="size-3" />
+                      کپی
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </details>
       </Card>
@@ -1180,12 +1295,6 @@ export function TicketPricesWorkspace({
                       amount: '',
                       currencyCode: currencies[0] ?? 'IRR',
                     };
-                    const channels = [
-                      { id: DIRECT_TARGET, name: 'مجموعه' },
-                      ...targets.filter(
-                        (t) => t.isActive && t.branchId === row.offer.branchId,
-                      ),
-                    ];
                     return (
                       <article
                         key={row.id}
@@ -1345,129 +1454,6 @@ export function TicketPricesWorkspace({
                             ) : null}
                           </div>
                         </div>
-                        {row.base ? (
-                          <div
-                            className={targetStyles.panel}
-                            role="group"
-                            aria-label="قیمت مقصدهای فروش"
-                          >
-                            <div className={targetStyles.heading}>
-                              مقصد فروش · کمیسیون ٪ · قیمت
-                            </div>
-                            {channels.map((target) => {
-                              const targetId =
-                                target.id === DIRECT_TARGET ? null : target.id;
-                              const current = row.offer.saleCommissions?.find(
-                                (c) =>
-                                  c.returnOfferId === row.returnOfferId &&
-                                  c.salePriceTargetId === targetId,
-                              );
-                              const legacy =
-                                targetId && !row.returnOfferId
-                                  ? row.offer.targetedStandaloneSalePrices?.find(
-                                      (p) => p.salePriceTarget.id === targetId,
-                                    )
-                                  : undefined;
-                              const fieldKey = row.id + ':' + target.id;
-                              const percent =
-                                percentDrafts[fieldKey] ??
-                                current?.percent ??
-                                '0';
-                              const net =
-                                legacy &&
-                                !current &&
-                                percentDrafts[fieldKey] === undefined
-                                  ? legacy.amount
-                                  : netTicketPrice(row.base!.amount, percent);
-                              return (
-                                <div
-                                  key={target.id}
-                                  className={targetStyles.row}
-                                >
-                                  <strong className={targetStyles.name}>
-                                    {target.name}
-                                  </strong>
-                                  <Input
-                                    className="h-8 min-w-0 rounded-lg px-1 text-xs"
-                                    aria-label={
-                                      'درصد ' + target.name + ' برای ' + row.id
-                                    }
-                                    inputMode="decimal"
-                                    dir="ltr"
-                                    value={percent}
-                                    onChange={(e) =>
-                                      setPercentDrafts((p) => ({
-                                        ...p,
-                                        [fieldKey]: normalizePercent(
-                                          e.target.value,
-                                        ),
-                                      }))
-                                    }
-                                    aria-invalid={!validPercent(percent)}
-                                  />
-                                  <strong
-                                    dir="ltr"
-                                    className={targetStyles.price}
-                                  >
-                                    {validPercent(percent) &&
-                                    Number(percent) === 100
-                                      ? 'عدم نمایش'
-                                      : net
-                                        ? formatAmount(net) +
-                                          ' ' +
-                                          (legacy &&
-                                          !current &&
-                                          percentDrafts[fieldKey] === undefined
-                                            ? legacy.currencyCode
-                                            : row.base!.currencyCode)
-                                        : 'درصد نامعتبر'}
-                                  </strong>
-                                  <div className={targetStyles.actions}>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="min-h-8 px-2"
-                                      aria-label={'ثبت درصد ' + target.name}
-                                      onClick={() =>
-                                        void saveCommission(
-                                          row,
-                                          target.id,
-                                          false,
-                                        )
-                                      }
-                                      disabled={
-                                        !!saving || !validPercent(percent)
-                                      }
-                                      loading={saving === fieldKey}
-                                    >
-                                      ثبت
-                                    </Button>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="min-h-8 px-2"
-                                      aria-label="کپی درصد برای این مقصد"
-                                      title="برای تمام بلیت‌های قیمت‌دار همین شعبه، حتی خارج از فیلتر"
-                                      onClick={() =>
-                                        void saveCommission(
-                                          row,
-                                          target.id,
-                                          true,
-                                        )
-                                      }
-                                      disabled={
-                                        !!saving || !validPercent(percent)
-                                      }
-                                    >
-                                      <Copy className="size-3" />
-                                      کپی
-                                    </Button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : null}
                         {row.base && (
                           <Button
                             asChild

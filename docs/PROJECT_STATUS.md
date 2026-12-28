@@ -248,3 +248,7 @@ The ticket view uses the three commerce sites. Bulk publication accepts a manual
 ## New flight schedule defaults (PC-A 1227)
 
 New schedules resolve IKA through active airport, city and country data and prefer the authorized central office. Manual origin selection and existing schedules are preserved.
+
+## Shared sale destinations / PC-A 1228
+
+Ticket pricing and Excel group equivalent active destination names across branches. The central editor resolves the authorized branch target for each priced offer, including return pairs. Branch-scoped creation serializes duplicate checks. No schema change. Existing commission history stays attached to its original target IDs.

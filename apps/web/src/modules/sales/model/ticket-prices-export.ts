@@ -1,3 +1,4 @@
+import { groupSaleTargets } from './sale-targets';
 import { pricingFlightDate } from './ticket-pricing-display';
 import { currencySymbol } from '@/lib/currency-symbol';
 import type { TicketOfferV1, TicketSalePriceTargetV1 } from '@nora/contracts';
@@ -27,7 +28,7 @@ export function ticketPriceExportRows(
   cities: Record<string, string>,
   cityCountries: Record<string, string> = {},
 ) {
-  const activeTargets = targets.filter((target) => target.isActive);
+  const activeTargets = [...groupSaleTargets(targets).values()];
   const headers = [
     'نوع بلیت',
     'مسیر',
@@ -106,11 +107,10 @@ export function ticketPriceExportRows(
           : row.base
             ? `${netTicketPrice(row.base.amount, '0') ?? ''} ${baseCurrency}`.trim()
             : '',
-        ...activeTargets.flatMap((target) =>
-          target.branchId === row.offer.branchId
-            ? priceFor(target.id)
-            : ['', ''],
-        ),
+        ...activeTargets.flatMap((group) => {
+          const target = group.byBranch.get(row.offer.branchId);
+          return target ? priceFor(target.id) : ['', ''];
+        }),
       ];
     }),
   ];

@@ -290,3 +290,7 @@ Reserve integration ticket destinations, bulk review, scoped publication results
 ## Ticket origin / PC-A 1227
 
 Reserved ticket-catalog new flight schedule defaults and tests. No shared locks.
+
+## PC-A / SALE-TARGETS-1228
+
+Reserve sales ticket pricing workspace and ticket catalog destination creation for branch-scoped duplicate prevention and centralized commission editing. No migration or dependency lock.
