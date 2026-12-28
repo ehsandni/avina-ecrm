@@ -21,6 +21,7 @@ import {
   type SalesFormState,
 } from '../model/sales-form';
 import { Input } from '@/components/ui/form-controls';
+import { wholePrice } from '@/modules/pricing-management/model/whole-price';
 import { formatSalesMoney } from '@/components/ui/money-input';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { PublishedRoomFares } from './published-room-fares';
@@ -454,7 +455,7 @@ export function PublishedPackageSale({
             {snapshot.prices
               .map(
                 (p) =>
-                  `${formatSalesMoney(p.amount)} ${currencySymbol(p.currencyCode)}`,
+                  `${formatSalesMoney(wholePrice(p.amount))} ${currencySymbol(p.currencyCode)}`,
               )
               .join(' + ')}
           </bdi>

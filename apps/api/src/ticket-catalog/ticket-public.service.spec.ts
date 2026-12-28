@@ -45,6 +45,41 @@ function expiryTransaction(
   return { transaction, findMany, updateMany, create };
 }
 
+describe('sale price destinations', () => {
+  it('rejects equivalent active names under a branch lock before creating a target', async () => {
+    const branchId = '10000000-0000-4000-8000-800000000003';
+    const create = vi.fn();
+    const tx = {
+      $queryRaw: vi.fn(),
+      ticketSalePriceTarget: {
+        findMany: vi.fn().mockResolvedValue([{ name: 'نیایش‌ سیر' }]),
+        create,
+      },
+    };
+    const service = new TicketPublicService(
+      {
+        client: {
+          $transaction: (fn: (transaction: unknown) => unknown) => fn(tx),
+        },
+      } as never,
+      {} as never,
+    );
+    await expect(
+      service.createSalePriceTarget(
+        { version: 1, branchId, name: 'نيايش سير' },
+        { ...(actor as object), branchIds: [branchId] } as never,
+        branchId,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.$queryRaw).toHaveBeenCalledOnce();
+    expect(tx.ticketSalePriceTarget.findMany).toHaveBeenCalledWith({
+      where: { branchId, isActive: true },
+      select: { name: true },
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
 describe('TicketPublicService offer retry', () => {
   it('rejects a different request key for existing inventory before creating another purchase', async () => {
     const upsert = vi.fn();

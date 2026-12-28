@@ -24,6 +24,15 @@ export interface TicketStandaloneSalePriceV1 {
   tiers?: readonly TicketSalePriceTierV1[] | undefined;
 }
 
+export function saleTargetKey(name: string) {
+  return name
+    .normalize('NFKC')
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[\s\u200c\u200d\u200e\u200f]+/gu, '')
+    .toLowerCase();
+}
+
 /** A named destination for a ticket fare, suitable for a future partner API. */
 export interface TicketSalePriceTargetV1 {
   id: string;

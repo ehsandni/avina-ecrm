@@ -1,3 +1,7 @@
+## HOTEL-EURO-1228 / PC-A
+
+Multiply USD hotel totals by EUR per dollar after stay calculation. Keep source tariffs intact.
+
 ## FINANCE-INBOX-JOURNALS-1227 / PC-D
 
 Distinct keys keep the contract balance and profit panels separate on refresh. Finance now shows the period and the purpose of each transaction, with a link to daily posting for the current book. The shared editor labels both sides, limits details to the selected account and clears old selections on account change. No production writes or rule changes. Verified 34 Web and 38 API tests (isolated PostgreSQL), Web lint, typecheck, build, formatting and workflow/atlas checks. The production dialog was inspected before the fix. The updated preview was checked through rendered HTML because the browser disconnected.
@@ -256,3 +260,7 @@ The ticket view uses the three commerce sites. Bulk publication accepts a manual
 ## New flight schedule defaults (PC-A 1227)
 
 New schedules resolve IKA through active airport, city and country data and prefer the authorized central office. Manual origin selection and existing schedules are preserved.
+
+## Shared sale destinations / PC-A 1228
+
+Ticket pricing and Excel group equivalent active destination names across branches. The central editor resolves the authorized branch target for each priced offer, including return pairs. Branch-scoped creation serializes duplicate checks. No schema change. Existing commission history stays attached to its original target IDs.

@@ -60,3 +60,58 @@ export function hotelRateInEur(
     })),
   };
 }
+
+// Convert once after occupancy and stay calculation. Keep source tariffs intact.
+export function euroHotelPrice<
+  T extends {
+    currencyCode: string;
+    hotelPurchase: string;
+    hotelSale: string;
+    currencyAmounts: {
+      currencyCode: string;
+      sale: string;
+      purchase: string | null;
+      commission: string;
+      profit: string | null;
+    }[];
+  },
+>(price: T, rate?: string | null): T {
+  if (!rate || price.currencyCode !== 'USD') return price;
+  const convert = euroMultiplier(rate);
+  return {
+    ...price,
+    currencyCode: 'EUR',
+    hotelPurchase: convert(price.hotelPurchase),
+    hotelSale: convert(price.hotelSale),
+    currencyAmounts: price.currencyAmounts.map((part) => {
+      if (part.currencyCode !== 'USD') return part;
+      const sale = convert(part.sale);
+      const purchase = part.purchase === null ? null : convert(part.purchase);
+      const commission = convert(part.commission);
+      return {
+        ...part,
+        currencyCode: 'EUR',
+        sale,
+        purchase,
+        commission,
+        profit:
+          purchase === null
+            ? null
+            : String(BigInt(sale) - BigInt(purchase) - BigInt(commission)),
+      };
+    }),
+  };
+}
+
+export function euroMultiplier(rate: string) {
+  if (!validUsdPerEur(rate)) throw Error('نرخ تبدیل دلار به یورو معتبر نیست.');
+  const [integer = '0', fraction = ''] = rate.split('.');
+  const multiplier = BigInt(integer + fraction);
+  const scale = 10n ** BigInt(fraction.length);
+  return (value: string) => {
+    const [whole = '0', cents = ''] = value.split('.');
+    const amount = BigInt(whole + cents);
+    const divisor = scale * 10n ** BigInt(cents.length);
+    return String((amount * multiplier + divisor - 1n) / divisor);
+  };
+}

@@ -1,3 +1,7 @@
+## HOTEL-EURO-1228 / PC-A
+
+Reserve Sales package currency calculation, editor, publication, tests and inventory.
+
 ## FINANCE-INBOX-JOURNALS-1227 / PC-D
 
 Owner-requested Finance and Accounting inbox presentation, shared event editor, Sales balance summary diagnostics, focused tests and scoped English catalog/status updates and the finance workspace fingerprint in docs/assistant/workflow-coverage.jsonl. Existing public contracts retained. No dependency, schema, posting rule or live data changes. Completed and released.
@@ -298,3 +302,7 @@ Reserve integration ticket destinations, bulk review, scoped publication results
 ## Ticket origin / PC-A 1227
 
 Reserved ticket-catalog new flight schedule defaults and tests. No shared locks.
+
+## PC-A / SALE-TARGETS-1228
+
+Reserve sales ticket pricing workspace and ticket catalog destination creation for branch-scoped duplicate prevention and centralized commission editing. No migration or dependency lock.

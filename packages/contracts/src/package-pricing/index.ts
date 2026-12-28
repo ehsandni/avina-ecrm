@@ -582,4 +582,9 @@ export type { PackageRialRates } from './rial-conversion';
 
 export * from './combined-hotels';
 
-export { hotelRateInEur, validUsdPerEur } from './hotel-eur-conversion';
+export {
+  euroHotelPrice,
+  euroMultiplier,
+  hotelRateInEur,
+  validUsdPerEur,
+} from './hotel-eur-conversion';

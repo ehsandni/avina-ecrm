@@ -256,6 +256,14 @@ it('keeps hidden pairs in the management rows and marks their destinations in Ex
     rows,
     [
       {
+        id: 'another-partner',
+        branchId: 'second-branch',
+        name: 'Partner',
+        code: 'PARTNER-2',
+        version: 1,
+        isActive: true,
+      },
+      {
         id: 'partner',
         branchId: 'branch',
         name: 'Partner',
@@ -266,6 +274,9 @@ it('keeps hidden pairs in the management rows and marks their destinations in Ex
     ],
     {},
   );
+  expect(
+    exported[0]?.filter((header) => String(header).includes('Partner')),
+  ).toHaveLength(2);
   expect(exported[1]?.slice(-2)).toEqual(['100', 'عدم نمایش']);
   expect(exported[2]?.slice(-2)).toEqual(['100.0000', 'عدم نمایش']);
 });

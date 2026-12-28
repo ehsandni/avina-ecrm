@@ -108,13 +108,15 @@ describe('ticket price workspace', () => {
     expect(articles).toHaveLength(2);
     expect(articles[0]).toContain('اکونومی');
     expect(articles[0]).toContain('۲۰');
-    expect(articles[0]).toContain('100 IRR');
+    expect(html).toContain('درصد مجموعه برای economy');
+    expect(html).toContain('100 IRR');
     expect(articles[1]).toContain('بیزینس');
     expect(articles[1]).toContain('۵');
-    expect(articles[1]).toContain('300 IRR');
+    expect(html).toContain('درصد مجموعه برای business');
+    expect(html).toContain('300 IRR');
     state.values = null;
   });
-  it('renders compact pair and single rows with all target fields, persisted percentages and exact net prices', () => {
+  it('renders compact pair and single rows with a shared destination editor, persisted percentages and exact net prices', () => {
     const base = {
       version: 1,
       branchId: 'branch',
@@ -189,6 +191,14 @@ describe('ticket price workspace', () => {
           version: 1,
         },
         {
+          id: 'another-branch',
+          branchId: 'branch-2',
+          name: 'علی بابا',
+          code: 'PARTNER',
+          isActive: true,
+          version: 1,
+        },
+        {
           id: 'other-target',
           branchId: 'branch',
           name: 'جهان باستان',
@@ -232,6 +242,7 @@ describe('ticket price workspace', () => {
       '',
     ];
     state.index = 0;
+    state.values[3] = 'علیبابا';
     const html = renderToStaticMarkup(createElement(TicketPricesWorkspace));
     expect(html.match(/<article /g)).toHaveLength(3);
     expect(html.match(/data-route-end="origin"/g)).toHaveLength(3);
@@ -249,14 +260,16 @@ describe('ticket price workspace', () => {
     expect(oneWays).toContain('بلیت‌های یک‌طرفه');
     expect(oneWays?.match(/<article /g)).toHaveLength(2);
     expect(oneWays).not.toContain('aria-label="رفت‌وبرگشت ');
-    expect(html.match(/کپی درصد برای این مقصد/g)).toHaveLength(6);
-    expect(roundTrips?.match(/مقصد فروش · کمیسیون ٪ · قیمت/g)).toHaveLength(1);
-    expect(roundTrips).toContain('ثبت درصد مجموعه');
-    expect(roundTrips).toContain('ثبت درصد علی‌بابا');
-    expect(roundTrips).toContain('ثبت درصد جهان باستان');
+    expect(html.match(/کپی درصد برای این مقصد/g)).toHaveLength(2);
+    expect(html.match(/aria-label="قیمت مقصدهای فروش"/g)).toHaveLength(1);
+    expect(roundTrips).not.toContain('ثبت درصد');
+    expect(oneWays).not.toContain('ثبت درصد');
+    expect(html).toContain('ثبت درصد علی‌بابا');
+    expect(html).not.toContain('ثبت درصد جهان باستان');
+    expect(html.match(/حذف مقصد علی‌بابا/g)).toHaveLength(1);
     expect(html).toContain('9,700,000 IRR');
     expect(html).toContain('24,000,000 IRR');
-    expect(html.indexOf('aria-label="قیمت مقصدهای فروش"')).toBeGreaterThan(
+    expect(html.indexOf('aria-label="قیمت مقصدهای فروش"')).toBeLessThan(
       html.indexOf('ثبت قیمت پایه'),
     );
     expect(html).toContain('value="3"');

@@ -87,13 +87,13 @@ it('uses the final child fare and half the double hotel sale while counting flig
   expect(result.groups[0]!.hotels[0]!.city).toBe('Kemer');
   expect(result.groups[0]!.prices.double!.parts).toEqual(
     expect.arrayContaining([
-      { currencyCode: 'EUR', amount: '1080.00' },
+      { currencyCode: 'EUR', amount: '1080' },
       { currencyCode: 'IRR', amount: '500000000' },
     ]),
   );
   expect(result.groups[0]!.prices.child!.parts).toEqual(
     expect.arrayContaining([
-      { currencyCode: 'EUR', amount: '463.60' },
+      { currencyCode: 'EUR', amount: '464' },
       { currencyCode: 'IRR', amount: '450000000' },
     ]),
   );
@@ -185,7 +185,7 @@ it.each(['WITHOUT_BED', 'WITHOUT_BED_FLIGHT_INCLUDED'] as const)(
       'CRYSTAL DELUXE COMFORT COLLECTION',
     );
     expect(poster.groups[0]!.prices.small.parts).toEqual([
-      { currencyCode: 'EUR', amount: '10.00' },
+      { currencyCode: 'EUR', amount: '10' },
       ...(childFare === 'WITHOUT_BED_FLIGHT_INCLUDED'
         ? [{ currencyCode: 'IRR', amount: childFlight }]
         : []),

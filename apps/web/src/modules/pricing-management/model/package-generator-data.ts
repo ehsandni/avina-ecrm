@@ -1,3 +1,4 @@
+import { wholePrice } from './whole-price';
 import { posterDates } from './period-label';
 import {
   registeredDoublePurchase,
@@ -153,7 +154,7 @@ export function packageGeneratorData(
                   )
                 : price.currencyAmounts.slice(0, 1)
               ).map((part) => ({
-                amount: part.sale,
+                amount: wholePrice(part.sale),
                 currencyCode: part.currencyCode,
               })),
             },
@@ -254,21 +255,9 @@ function compositionGeneratorData(
       parts: (price.currencyAmounts ?? [])
         .filter((p) => !/^0(?:\.0+)?$/.test(p.sale))
         .map((p) => {
-          const precision = p.currencyCode === 'IRR' ? 0 : 2;
-          const [whole, fraction = ''] = p.sale.split('.');
-          const units =
-            BigInt(whole!) * 10n ** BigInt(precision) +
-            BigInt(fraction.padEnd(precision, '0').slice(0, precision) || '0');
-          const n =
-            (units + BigInt(identity.adults) - 1n) / BigInt(identity.adults);
-          const scale = 10n ** BigInt(precision);
           return {
             currencyCode: p.currencyCode,
-            amount:
-              String(n / scale) +
-              (precision
-                ? '.' + String(n % scale).padStart(precision, '0')
-                : ''),
+            amount: wholePrice(p.sale, identity.adults),
           };
         }),
     };

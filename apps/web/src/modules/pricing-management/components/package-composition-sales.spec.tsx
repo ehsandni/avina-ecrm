@@ -279,13 +279,13 @@ it('groups fixed adjustments and hotel prices while applying the exact amounts',
       renderToStaticMarkup(
         tree.find((node) => node.props['aria-label'] === sale)!,
       ),
-    ).toContain('value="2,160.25"');
+    ).toContain('value="2,161"');
     expect(
       tree.some(
         (node) =>
           node.type === 'span' &&
           Array.isArray(node.props.children) &&
-          node.props.children.includes('2,160.00'),
+          node.props.children.includes('2,160'),
       ),
     ).toBe(true);
     click('اعمال روی ترکیب‌های منتخب');
