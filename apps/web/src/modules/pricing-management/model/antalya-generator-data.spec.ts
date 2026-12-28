@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import {
   antalyaGeneratorData,
+  antalyaArea,
   antalyaFlightSchedule,
 } from './antalya-generator-data';
 import type {
@@ -198,3 +199,59 @@ it.each(['WITHOUT_BED', 'WITHOUT_BED_FLIGHT_INCLUDED'] as const)(
     else expect(poster.cards.childFlight).toBeUndefined();
   },
 );
+
+it('keeps Antalya hotel regions and stars for every workbook bridge version', () => {
+  for (const version of [1, 2, 3]) {
+    const context = {
+      window: {} as {
+        PackagePricingBridge: {
+          normalize: (data: unknown) => {
+            groups: { hotels: { city: string; stars: string }[] }[];
+          };
+        };
+      },
+    };
+    runInNewContext(
+      readFileSync('public/package-generator/pricing-bridge.js', 'utf8'),
+      context,
+    );
+    const data = context.window.PackagePricingBridge.normalize({
+      version,
+      sourceId: 'area',
+      title: 'Antalya',
+      date: '',
+      duration: '6',
+      priceKeys: ['double'],
+      groups: [
+        {
+          hotels: [
+            {
+              hotel: 'Hotel',
+              room: 'Standard',
+              service: 'UALL',
+              city: 'Lara',
+              stars: '5*',
+            },
+          ],
+          prices: Object.fromEntries(
+            ['double', 'single', 'child'].map((key) => [
+              key,
+              { parts: [{ currencyCode: 'EUR', amount: '100' }] },
+            ]),
+          ),
+        },
+      ],
+    });
+    expect(data.groups[0]!.hotels[0]).toMatchObject({
+      city: 'Lara',
+      stars: '5*',
+    });
+  }
+  expect(
+    antalyaArea({
+      hotelName: 'Hotel',
+      sourceDestination: 'Antalya',
+      hotelAddress: 'Kundu, Lara',
+    }),
+  ).toBe('Lara');
+});

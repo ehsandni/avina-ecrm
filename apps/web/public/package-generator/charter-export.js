@@ -23,7 +23,7 @@ globalThis.CharterExport = (() => {
   function row(values, n) {
     return `<row r="${n}" ht="28" customHeight="1">${values.map((v, i) => `<c r="${String.fromCharCode(65 + i)}${n}" s="${n === 1 ? 1 : 2}" t="inlineStr"><is><t>${xml(v ?? '')}</t></is></c>`).join('')}</row>`;
   }
-  function workbook(groups, cards = {}, unit) {
+  function workbook(groups, cards = {}, unit, details = {}) {
     const { rows, merges } = table(groups, cards, unit);
     const sheet = (data, extra = '', rtl = true) =>
       `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="${rtl ? 1 : 0}"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="14" width="23" customWidth="1"/></cols><sheetData>${data}</sheetData>${extra}</worksheet>`;
@@ -41,7 +41,7 @@ globalThis.CharterExport = (() => {
         '<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Tahoma"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Tahoma"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF163B70"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>',
 
       'xl/worksheets/sheet1.xml': sheet(
-        row(columns, 1) + rows.join(''),
+        row(columns, 1) + rows.join('') + footer(details, rows.length + 4),
         merges.length
           ? '<mergeCells count="' +
               merges.length +
@@ -109,7 +109,9 @@ globalThis.CharterExport = (() => {
       }[currency] || currency;
     if (!['USD', 'EUR', 'TRY', 'IRR', 'IRT'].includes(code))
       throw Error('واحد نرخ در قالب چارتری پشتیبانی نمی‌شود.');
-    return code === 'IRT' ? value : value + ' ' + code;
+    const [whole, fraction] = value.split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '');
+    return code === 'IRT' ? grouped : grouped + ' ' + ({ USD: '$', EUR: '€' }[code] || code);
   }
   function table(groups, cards, unit) {
     const rows = [],
@@ -140,7 +142,7 @@ globalThis.CharterExport = (() => {
               h.hotel,
               h.city,
               h.room,
-              h.service,
+              [h.stars, h.service].filter(Boolean).join(' · '),
               ...(rows.length + 2 === first ? amounts : []),
             ],
             rows.length + 2,
@@ -166,8 +168,26 @@ globalThis.CharterExport = (() => {
       throw Error('تعداد ردیف‌های اکسل معتبر نیست.');
     return { rows, merges };
   }
-  function save(groups, cards, unit) {
-    const blob = new Blob([workbook(groups, cards, unit)], {
+  function footer(details, first) {
+    const instant = (value) => {
+      const date = new Date(value || '');
+      return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('fa-IR', {
+        timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      }).format(date);
+    };
+    const startDate = new Date((details.startsOn || '') + 'T12:00:00Z');
+    const start = !Number.isNaN(startDate.getTime()) ? new Intl.DateTimeFormat('fa-IR', {
+      timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(startDate) : '—';
+    return [
+      ['تاریخ و ساعت حرکت', instant(details.outboundAt)],
+      ['تاریخ و ساعت برگشت', instant(details.returningAt)],
+      ['تاریخ شروع پکیج و تعداد شب', start + ' · ' + (details.nights || '—') + ' شب'],
+    ].map(([label, value], i) => row(['', label, value], first + i)).join('');
+  }
+  function save(groups, cards, unit, details) {
+    const blob = new Blob([workbook(groups, cards, unit, details)], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
     const link = document.createElement('a');
@@ -216,7 +236,7 @@ globalThis.CharterExport = (() => {
         },
       };
     });
-    save(groups, linked ? cards : {});
+    save(groups, linked ? cards : {}, undefined, linked ? data.exportDetails : { startsOn: '', nights: '', outboundAt: '', returningAt: '' });
   }
   return { workbook, save, banner };
 })();

@@ -436,3 +436,29 @@ it('keeps the cheapest purchase with all its own sale columns for each banner ro
   expect(bannerRows(rows, {})).toEqual([cheap, other]);
   expect(rows).toHaveLength(4);
 });
+
+it('passes the package start and flight instants through the workbook bridge', () => {
+  const tour = {
+    ...grid.tour,
+    outbound: { ...grid.tour.outbound, departureAt: '2027-01-01T21:00:00Z' },
+    returning: { ...grid.tour.returning, departureAt: '2027-01-08T02:05:00Z' },
+  } as PackageTourCostGridV1['tour'];
+  const data = packageGeneratorData({ ...grid, tour }, batch, publication);
+  const context = {
+    window: {} as {
+      PackagePricingBridge: { normalize: (value: unknown) => typeof data };
+    },
+  };
+  runInNewContext(
+    readFileSync('public/package-generator/pricing-bridge.js', 'utf8'),
+    context,
+  );
+  expect(
+    context.window.PackagePricingBridge.normalize(data).exportDetails,
+  ).toEqual({
+    outboundAt: tour.outbound.departureAt,
+    returningAt: tour.returning?.departureAt,
+    startsOn: tour.startsOn,
+    nights: String(grid.nights),
+  });
+});
