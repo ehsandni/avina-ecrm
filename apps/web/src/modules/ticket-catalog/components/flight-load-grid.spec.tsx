@@ -13,6 +13,8 @@ describe('flight load search entry', () => {
     expect(source).toContain('{table(outbounds, false)}');
     expect(source).toContain('{table(returns, true)}');
     expect(source).toContain("back ? 'برگشت' : 'رفت'");
+    expect(source).not.toContain('styles.totals');
+    expect(source).toContain('offer.totalCapacity');
     expect(source).not.toContain('renderRowActions');
     expect(source).not.toContain('renderLoadActions');
     expect(source).not.toContain("'عملیات'");
