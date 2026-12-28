@@ -1,3 +1,8 @@
+## HR-WORKBENCH-POLICY-1228 / PC-C — ACTIVE
+
+Product owner assigned PC-C the Workbench and HR policy changes effective 1405/10/01 on `codex/pc-c-hr-workbench-policy-1228`, base develop `d60960c01`. Reserve scoped Customer Affairs request orchestration, IAM directory routing, HR attendance, leave, self performance and payroll, matching Workbench/HR Web, tests and scoped language catalog entries, workflow and source inventory regeneration, status, decisions and task notes. Reserve additive shared contracts for requests, attendance, balances and payroll snapshots. HR owns personnel, balances and time, Customer Affairs owns ticket stages, IAM supplies verified recipients, Web consumes optional v2 fields with legacy fallbacks. Existing requests keep their original workflow. No advance/payment, Finance, device source, deployment, dependency, access grant or schema change planned.
+
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.
