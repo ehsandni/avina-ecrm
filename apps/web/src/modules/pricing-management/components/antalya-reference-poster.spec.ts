@@ -106,6 +106,8 @@ it('positions the shared infant price within the Niayesh schedule and below the 
     /poster-schedule.*00:05.*04:20.*هزینه نوزاد.*45\.900\.000.*تومان/,
   );
   expect(niyayesh).toContain('@niyayeshseir.co');
+  expect(niyayesh).toContain('viewBox="0 0 64 64"');
+  expect(niyayesh).not.toContain('translate(-5 0)');
   expect(niyayesh).toContain('poster-child-card');
   expect(window.TEMPLATES['antalya-niyayesh']!.childBedHeader?.()).toContain(
     'poster-child-bed',
