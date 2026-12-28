@@ -928,10 +928,26 @@ export class TicketPublicService {
       take: 501,
       skip: (page - 1) * 500,
     });
+    const offers = rows.slice(0, 500);
+    // Publication is per dated offer, independent of temporary sales stops and stock.
+    const publications = offers.length
+      ? await this.database.client.websitePublication.findMany({
+          where: {
+            kind: 'ticket',
+            enabled: true,
+            branchId: { in: actor.branchIds },
+            resourceId: { in: offers.map((offer) => offer.id) },
+          },
+          select: { branchId: true, resourceId: true },
+        })
+      : [];
+    const published = new Set(
+      publications.map((item) => item.branchId + ':' + item.resourceId),
+    );
     return {
       version: 1 as const,
       hasMore: rows.length > 500,
-      data: rows.slice(0, 500).map((row) => {
+      data: offers.map((row) => {
         const loadGroupId = ticketLoadGroupId(
           row.createKey,
           row.audit?.[0]?.action,
@@ -939,6 +955,7 @@ export class TicketPublicService {
         return {
           ...this.offerView(row),
           flightClassId: row.flightClassId ?? null,
+          webPublished: published.has(row.branchId + ':' + row.id),
           aircraftTypeId: row.aircraftTypeId ?? null,
           ...(row.createKey?.startsWith('ticket-catalog:')
             ? {

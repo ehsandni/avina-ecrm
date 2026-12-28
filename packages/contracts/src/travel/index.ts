@@ -134,6 +134,8 @@ export {
 } from './ticket-sale-routes';
 export interface TicketOfferV1 {
   flightClassId?: string | null;
+  /** Management only: enabled on at least one website for this branch and offer. */
+  webPublished?: boolean;
   aircraftTypeId?: string | null;
   /** Additional commercial routes sharing this exact offer/inventory. */
   saleRoutes?: readonly TicketSaleRouteV1[];
@@ -186,6 +188,7 @@ export interface TicketOfferV1 {
 
 export type TicketOfferCreateV1 = Omit<
   TicketOfferV1,
+  | 'webPublished'
   | 'id'
   | 'catalogProductId'
   | 'loadGroupId'

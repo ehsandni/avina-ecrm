@@ -284,3 +284,13 @@ Move the hotel temporary-save control into the currency row without increasing p
 ## Hotel stay field layout (PC-A 1228)
 
 The stay editor uses its available width for one, two or four columns. Additional flexible periods give both date pickers equal space. Checked 64 RTL grid cases in headless Chrome using the CSS module and representative controls, including the 691px inner width from the report. 188 hotel rate tests passed. No migration.
+
+## PC-A PACKAGE-EXCEL-DETAILS-1228
+
+Reserve generator charter workbook export, metadata bridge and price model for travel footer, hotel area/stars and grouped currency amounts. Preserve charter re-import by ignoring explicit footer metadata rows. No migration or dependency lock.
+
+Validation for PACKAGE-EXCEL-DETAILS-1228 passed 74 web generator/model tests and 28 workbook import tests. Generator JavaScript syntax and affected web ESLint passed. Flight instants are displayed in Asia/Tehran, matching the existing banner schedule.
+
+## Flight load web indicator / PC-A 1228
+
+Ticket management projects webPublished from enabled website ticket publications matched by branch and dated offer ID in one lookup per page. Sales pauses are independent from publication. Flight load shows a check on published outbound and return rows. 27 web tests and 14 API tests passed. No migration.

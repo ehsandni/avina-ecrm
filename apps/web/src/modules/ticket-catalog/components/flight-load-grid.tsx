@@ -1,5 +1,5 @@
 'use client';
-import { Plane, PlaneLanding, PlaneTakeoff } from 'lucide-react';
+import { Check, Plane, PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { currencySymbol } from '@/lib/currency-symbol';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -336,7 +336,26 @@ export function FlightLoadGrid({
                       onChange={() => selectLeg(offer.id, back)}
                     />
                   </td>
-                  <td title="وضعیت انتشار وب برای این بلیت ثبت نشده است">—</td>
+                  <td
+                    title={
+                      offer.webPublished === undefined
+                        ? 'وضعیت انتشار وب برای این بلیت ثبت نشده است'
+                        : offer.webPublished
+                          ? 'منتشر شده در وب'
+                          : 'منتشر نشده در وب'
+                    }
+                  >
+                    {offer.webPublished ? (
+                      <Check
+                        role="img"
+                        aria-label="منتشر شده در وب"
+                        className="mx-auto size-5 text-emerald-700"
+                        strokeWidth={3}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <td dir="ltr">
                     <button
                       type="button"

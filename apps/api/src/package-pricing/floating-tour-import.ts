@@ -187,7 +187,21 @@ export function readFloatingWorkbook(bytes: Uint8Array): FloatingCell[][] {
       rows[number - 1]![column] = { ...anchor, mergedRows: { first, last } };
     }
   }
-  return Array.from({ length: rows.length }, (_, index) => rows[index] ?? []);
+  const table = Array.from({ length: rows.length }, (_, index) => {
+    const cells = rows[index] ?? [];
+    const metadata =
+      !cells[0]?.value &&
+      [
+        'تاریخ و ساعت حرکت',
+        'تاریخ و ساعت برگشت',
+        'تاریخ شروع پکیج و تعداد شب',
+      ].includes(cells[1]?.value ?? '') &&
+      !cells.slice(3).some((cell) => cell?.value);
+    return metadata ? [] : cells;
+  });
+  while (table.length && !table.at(-1)?.some((cell) => cell?.value))
+    table.pop();
+  return table;
 }
 const moneyAmountPattern = /^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$/;
 const unavailablePricePattern = /^(?:null|n\/a|na|#n\/a|[-–—])$/i;
