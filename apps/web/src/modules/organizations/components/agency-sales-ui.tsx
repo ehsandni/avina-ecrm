@@ -127,14 +127,14 @@ export function AgencyOverlay({
     >
       <DialogContent
         dir="rtl"
-        className="w-[min(94vw,52rem)] max-w-[52rem] max-h-[88dvh] overflow-y-auto p-4 sm:p-6"
+        className="w-[min(94vw,52rem)] max-w-[52rem] max-h-[94dvh] overflow-y-auto p-4 sm:p-6"
         onInteractOutside={(event) => event.preventDefault()}
       >
         <div className="grid gap-2 pe-8">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </div>
-        {children}
+        <div className="grid min-w-0 gap-4">{children}</div>
       </DialogContent>
     </Dialog>
   );

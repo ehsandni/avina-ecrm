@@ -79,7 +79,7 @@ export function AgencySalesPanel({
       description="مدیریت فروش آژانس، شرکت‌های مجاز و دسترسی سایت"
     >
       <nav
-        className="flex flex-wrap gap-1 border-b pb-2"
+        className="flex flex-wrap gap-1 border-b pb-2 max-sm:[&_button]:flex-1 max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs max-sm:[&_svg]:hidden"
         aria-label="فروش آژانس"
       >
         {(
@@ -152,11 +152,11 @@ export function AgencySalesPanel({
           </fieldset>
           <fieldset disabled={!manage || busy}>
             <legend className="mb-2 text-sm font-bold">شرکت‌های مجاز</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2">
               {companies.map((company) => (
                 <label
                   key={company.id}
-                  className="flex items-center gap-2 rounded-lg border p-3 text-sm"
+                  className="flex min-h-11 items-center gap-2 rounded-lg border p-2 text-sm sm:p-3"
                 >
                   <input
                     type="checkbox"

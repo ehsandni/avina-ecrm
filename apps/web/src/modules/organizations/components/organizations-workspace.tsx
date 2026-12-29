@@ -753,7 +753,7 @@ export function OrganizationsWorkspace() {
                   </Select>
                 </label>
               )}
-              <label className="min-w-48 flex-1 space-y-2">
+              <label className="directory-search min-w-48 flex-1 space-y-2">
                 <span className="text-sm font-bold">جست‌وجو</span>
                 <span className="relative block">
                   <Search className="absolute end-3 top-3 size-4 text-muted-foreground" />

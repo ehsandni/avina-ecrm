@@ -1553,8 +1553,28 @@
     display: inline;
     margin-inline-end: 6px;
   }
+  .directory-table .org-cell small + small::before {
+    content: '·';
+    margin-inline-end: 6px;
+  }
   .directory-table .org-cell b {
     display: block;
+  }
+}
+@container agencylist (max-width: 1230px) {
+  .b2b-design[data-b2b-directory] .directory-filters > div {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters label {
+    min-width: 0;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters label.directory-search {
+    grid-column: span 2;
   }
 }
 @container agencylist (max-width: 1030px) {
@@ -1584,5 +1604,54 @@
   }
   .b2b-design[data-b2b-directory] .page-head {
     align-items: stretch;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .b2b-design[data-b2b-directory] .page-head nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .b2b-design[data-b2b-directory] .page-head nav button {
+    justify-content: center;
+    flex: 1 1 auto;
+    font-size: 13px;
+    min-height: 40px;
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .b2b-design[data-b2b-directory] .page-head nav svg {
+    display: none;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters {
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters label.directory-search {
+    grid-row: 1;
+  }
+  .b2b-design[data-b2b-directory] .agencies-kpis .kpi {
+    min-height: 64px;
+    padding: 8px;
+  }
+  .b2b-design[data-b2b-directory] .agencies-kpis .kpi-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .b2b-design[data-b2b-directory] [aria-label='ثبت آژانس و مشتری سازمانی'] {
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .b2b-design[data-b2b-directory]
+    [aria-label='ثبت آژانس و مشتری سازمانی']
+    button {
+    flex: 1 1 auto;
+    font-size: 12px;
+    padding-inline: 5px;
+    gap: 3px;
   }
 }

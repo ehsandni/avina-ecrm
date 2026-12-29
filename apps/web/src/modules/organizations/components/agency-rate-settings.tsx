@@ -11,6 +11,7 @@ import {
 } from '@nora/contracts';
 import { CalendarRange, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/form-controls';
 import { toursApi } from '@/modules/ticket-catalog/api/tours';
 import { masterDataApi } from '@/modules/master-data/api/client';
@@ -141,11 +142,11 @@ function RuleEditor({
           {dates.map(([key, label]) => (
             <label key={key} className="grid gap-1 text-xs">
               {label}
-              <Input
-                dir="ltr"
-                type="date"
+              <DatePicker
+                withinDialog
+                name={key}
                 value={row[key] ?? ''}
-                onChange={(e) => patch({ [key]: e.target.value || null })}
+                onChange={(value) => patch({ [key]: value || null })}
               />
             </label>
           ))}
