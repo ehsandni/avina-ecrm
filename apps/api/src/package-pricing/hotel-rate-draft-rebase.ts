@@ -112,7 +112,18 @@ export function rebaseHotelDraft(
       key(sale.hotelRateId, sale.roomCode, sale.currencyCode),
     );
     const newBase = after.get(key(id, sale.roomCode, sale.currencyCode));
-    if (oldBase === undefined || newBase === undefined) return [];
+    if (oldBase === undefined || newBase === undefined) {
+      const roomPrefix = JSON.stringify([id, sale.roomCode]).slice(0, -1) + ',';
+      if (
+        newBase === undefined &&
+        [...after.keys()].some((k) => k.startsWith(roomPrefix))
+      ) {
+        throw Error(
+          'ارز خرید این اتاق تغییر کرده است؛ برای حفظ تعدیل، نرخ تبدیل ارز را بررسی کنید.',
+        );
+      }
+      return [];
+    }
     return [
       {
         ...sale,
