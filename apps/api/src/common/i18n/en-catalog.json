@@ -1,4 +1,7 @@
 {
+  "تاریخ انتشار معتبر نیست.": "Invalid publication date.",
+  "قیمت فروش قابل نمایش نیست.": "The sale price is unavailable.",
+  "نسخه تغییر کرده یا در دسترس نیست. فهرست را به‌روز کنید.": "The version has changed or is unavailable. Refresh the list.",
   "شهر یا صفحه معتبر نیست.": "Invalid city or page.",
   "برای این اتاق نرخ فروش معتبر ارز ثبت نشده است.": "No valid selling exchange rate is available for this room.",
   "نرخ ارز یا مبلغ تور تغییر کرده است. دوباره استعلام بگیرید.": "The exchange rate or tour price has changed. Request a new quote.",
