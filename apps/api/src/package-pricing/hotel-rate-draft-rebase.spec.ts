@@ -161,3 +161,19 @@ it('keeps the source period identity when one published package selects the same
     'new-long-hotel',
   ]);
 });
+
+it('blocks an unmatched purchase currency instead of silently removing a saved markup', () => {
+  const changed = structuredClone(next);
+  changed.currencyCode = 'USD';
+  for (const row of changed.rows) {
+    row.currencyCode = 'USD';
+    for (const room of row.roomRates)
+      for (const rate of room.occupancyRates ?? []) rate.currencyCode = 'USD';
+  }
+  expect(() =>
+    rebaseHotelDraft(draft, old, changed, {
+      ...grid,
+      purchaseBatches: [changed],
+    }),
+  ).toThrow('ارز خرید');
+});
