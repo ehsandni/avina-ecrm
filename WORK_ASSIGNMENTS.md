@@ -1,3 +1,7 @@
+## DETAIL-CODE-TAB-1229 / PC-D — DONE
+
+Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.
+
 ## Agency activation / PC-A 1229 — READY FOR REVIEW
 
 Reserve B2B signs, agency storefront, additive OTP fields and migration. ERP provides invitation and activation-code POST, activate requires code and issues a site session. Deploy storefront with API. No new dependencies.

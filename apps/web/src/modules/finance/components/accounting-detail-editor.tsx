@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { LedgerCompanyDialog } from './ledger-company-dialog';
 import { LedgerPersonDialog } from './ledger-person-dialog';
 import { DetailPicker } from './accounting-detail-picker';
+import { detailCodeHint } from './accounting-detail-code-hint';
 import {
   detailDigits,
   detailWidth,
@@ -152,7 +153,12 @@ export function AccountingDetailEditor({
     queryKey: ['accounting', 'detail-code-suggestion', book?.book.id, type?.id],
     queryFn: () => accountingApi.detailCodeSuggestion(book!.book.id, type!.id),
     enabled: !!book && !!editableCodingProfile,
+    staleTime: 0,
   });
+  const hintCode =
+    codeSuggestion.isSuccess && !codeSuggestion.isFetching
+      ? codeSuggestion.data.code
+      : null;
   const invalidManualFinanceCode =
     !!editableCodingProfile &&
     !!draft.code &&
@@ -413,11 +419,13 @@ export function AccountingDetailEditor({
         }
         {...(key === 'code' && editableCodingProfile
           ? {
-              placeholder: codeSuggestion.data?.code ?? '',
+              ...detailCodeHint(hintCode, (code) => update('code', code)),
               'aria-invalid': invalidManualFinanceCode || undefined,
               'aria-describedby': invalidManualFinanceCode
                 ? 'detail-code-format-error'
-                : undefined,
+                : !draft.code
+                  ? 'detail-code-hint'
+                  : undefined,
             }
           : {})}
         {...(key === 'classificationNumberLength'
@@ -742,13 +750,17 @@ export function AccountingDetailEditor({
                   </p>
                 )}
                 {editableCodingProfile && !draft.code && (
-                  <p role="status" className="text-xs text-muted-foreground">
-                    {codeSuggestion.isPending
+                  <p
+                    id="detail-code-hint"
+                    role="status"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {codeSuggestion.isPending || codeSuggestion.isFetching
                       ? 'در حال دریافت کد پیشنهادی…'
                       : codeSuggestion.isError
                         ? 'دریافت کد پیشنهادی ناموفق بود.'
-                        : codeSuggestion.data?.code
-                          ? 'برای دریافت خودکار کد پیشنهادی، این کادر را خالی بگذارید.'
+                        : hintCode
+                          ? 'برای درج کد پیشنهادی Tab بزنید یا برای تخصیص خودکار، کادر را خالی بگذارید.'
                           : 'بازه کد این نوع تفصیلی تکمیل شده است.'}
                   </p>
                 )}
