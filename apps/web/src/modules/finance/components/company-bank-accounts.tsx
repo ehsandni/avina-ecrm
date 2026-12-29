@@ -347,7 +347,7 @@ export function CompanyBankAccounts({
                     {row.title || (row.isExternal ? 'منبع خارجی' : '—')}
                   </td>
                   <td className="p-3 text-center font-mono" dir="ltr">
-                    {row.accountingCode ?? '—'}
+                    {row.accountingCode ?? (row.isExternal ? '—' : 'بدون دفتر')}
                   </td>
                   <td className="p-3 text-center">
                     {options?.branches.find((x) => x.id === row.branchId)
@@ -543,6 +543,9 @@ export function CompanyBankAccounts({
                     id="company-bank-accounting-code"
                     readOnly
                     dir="ltr"
+                    placeholder={
+                      editor.values.isExternal ? '—' : 'پس از اتصال به دفتر'
+                    }
                     value={editor.record.accountingCode ?? ''}
                   />
                 </FormField>

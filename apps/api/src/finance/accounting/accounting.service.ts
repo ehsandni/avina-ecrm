@@ -22,6 +22,8 @@ import {
 import { dailyRegister } from './daily-posting-register';
 import {
   allowsManualFinanceCode,
+  detailOwnerKind,
+  financeCodingProfileForValue,
   financeCodingProfile,
   financeCodingProfiles,
 } from '@nora/contracts';
@@ -2588,6 +2590,7 @@ export class AccountingService {
           ('agencyOrganizationId' in row && row.agencyOrganizationId) ||
           (type &&
             financeCodingProfile(type.code) &&
+            detailOwnerKind(type.title, type.code) !== 'BANK' &&
             (await tx.accountingDetail.count({
               where: {
                 code: row.code,
@@ -4264,7 +4267,7 @@ export class AccountingService {
           ((requestedCode && requestedCode !== financeProfile.typeCode) ||
             p.active === false))
       )
-        v.rule('قواعد نوع تفصیلی ۸ رقمی ثابت است.');
+        v.rule('قواعد نوع تفصیلی سیستمی ثابت است.');
       let attributes = v.attributes(p.attributes);
       if (isGeneralBaseKind(kind)) {
         for (const field of generalBaseFields[
@@ -4479,7 +4482,7 @@ export class AccountingService {
             (profile) => detailTypeKey(profile.title) === detailTypeKey(title),
           )
         )
-          v.rule('برای این عنوان از تعریف نوع‌های تفصیلی ۸ رقمی استفاده کنید.');
+          v.rule('برای این عنوان از تعریف نوع‌های تفصیلی سیستمی استفاده کنید.');
         const siblings = await tx.accountingConfiguration.findMany({
           where: { bookId, kind, id: { not: id } },
           select: { title: true },
@@ -4912,14 +4915,9 @@ export class AccountingService {
       if (!detailType) v.rule('نوع تفصیلی معتبر انتخاب کنید.');
       const typeAttrs = v.attributes(detailType.attributes),
         detailAttrs = v.attributes(p.attributes);
+      const bankDetail =
+        detailOwnerKind(detailType.title, detailType.code) === 'BANK';
       const classification = v.text(detailAttrs.classificationNumber, 20);
-      if (
-        classification &&
-        (!/^\d+$/.test(classification) ||
-          classification.length !==
-            Number(typeAttrs.classificationNumberLength))
-      )
-        v.rule('شماره طبقه‌بندی با طول تعیین‌شده سازگار نیست.');
       if (typeAttrs.enforceParent === true && !parentId)
         v.rule('تفصیلی پدر لازم است.');
       if (
@@ -4975,12 +4973,26 @@ export class AccountingService {
         else delete detailAttrs.academySalesDetail;
       }
       const codingProfile = financeCodingProfile(detailType.code);
+      // Historical bank details can keep an unchanged eight-digit classification.
+      const retainClassification =
+        bankDetail &&
+        existing?.typeId === typeId &&
+        classification ===
+          v.attributes(existing.attributes).classificationNumber;
+      if (
+        classification &&
+        !retainClassification &&
+        (!/^\d+$/.test(classification) ||
+          classification.length !==
+            Number(typeAttrs.classificationNumberLength))
+      )
+        v.rule('شماره طبقه‌بندی با طول تعیین‌شده سازگار نیست.');
       if (
         existing &&
         existing.typeId !== typeId &&
         (codingProfile || financeCodingProfile(existing.type?.code))
       )
-        v.rule('نوع تفصیلی رکورد دارای کد ۸ رقمی قابل تغییر نیست.');
+        v.rule('نوع تفصیلی رکورد دارای کد سیستمی قابل تغییر نیست.');
       if (existing) {
         this.version(existing.version, expected);
         if (
@@ -5009,8 +5021,46 @@ export class AccountingService {
           ),
         );
       const supplied = detailDigits(v.text(p.code, 20));
+      const sourceOwner = await resolveDetailOwner(
+        tx,
+        book,
+        detailType,
+        p,
+        existing?.typeId === typeId ? existing : null,
+        actor.branchIds,
+      );
       let detailCode: string;
-      if (codingProfile) {
+      if (bankDetail) {
+        if (
+          existing &&
+          (existing.typeId !== typeId ||
+            existing.sourceAccountId !== (sourceOwner?.accountId ?? null))
+        )
+          v.rule('حساب بانکی تفصیلی پس از ثبت قابل تغییر نیست.');
+        if (supplied && supplied !== existing?.code)
+          v.rule('کد حساب بانکی از دفتر شرکت خوانده می‌شود.');
+        detailCode = existing?.code ?? sourceOwner?.code ?? '';
+        if (!existing) {
+          if (
+            !sourceOwner?.accountId ||
+            financeCodingProfileForValue(detailCode)?.prefix !== '5'
+          )
+            v.rule('حساب بانکی فعال و متصل به این دفتر را انتخاب کنید.');
+          if (
+            await tx.accountingDetail.findFirst({
+              where: {
+                bookId,
+                OR: [
+                  { sourceAccountId: sourceOwner.accountId },
+                  { code: detailCode },
+                ],
+              },
+              select: { id: true },
+            })
+          )
+            v.rule('برای این حساب یا کد در این دفتر تفصیلی ثبت شده است.');
+        }
+      } else if (codingProfile) {
         if (existing && supplied && supplied !== existing.code)
           v.rule('کد حساب تفصیلی پس از ثبت قابل تغییر نیست.');
         detailCode =
@@ -5052,7 +5102,17 @@ export class AccountingService {
           codes.some((row) => paddedDetailCode(row.code, width) === detailCode)
         )
           v.rule('کد در این نوع تفصیلی تکراری است.');
-        if (!preserveCode) await assertFinanceCodeUnissued(tx, detailCode);
+        if (!preserveCode) {
+          if (
+            financeCodingProfileForValue(detailCode)?.prefix === '5' &&
+            (await tx.financeSettlementAccount.findFirst({
+              where: { treasuryBookId: bookId, accountingCode: detailCode },
+              select: { id: true },
+            }))
+          )
+            v.rule('این کد در دفتر به حساب بانکی اختصاص داده شده است.');
+          await assertFinanceCodeUnissued(tx, detailCode);
+        }
       }
       let title = v.text(p.title, 160, true);
       let customerId: string | null = null;
@@ -5106,14 +5166,6 @@ export class AccountingService {
         )
           v.rule('مالک تفصیلی استفاده‌شده قابل تغییر نیست.');
       }
-      const sourceOwner = await resolveDetailOwner(
-        tx,
-        book,
-        detailType,
-        p,
-        existing?.typeId === typeId ? existing : null,
-        actor.branchIds,
-      );
       const sourceConfigurationId = sourceOwner?.configurationId ?? null,
         sourceAccountId = sourceOwner?.accountId ?? null;
       if (

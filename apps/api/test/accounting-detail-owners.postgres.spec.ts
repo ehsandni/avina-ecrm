@@ -437,7 +437,7 @@ describe.skipIf(!url)('typed detail owners on disposable PostgreSQL', () => {
     )) as unknown as AccountingDetailV1;
     expect(result.title).toBe(account.title);
     expect(result.sourceAccountId).toBe(account.id);
-    expect(result.code).toBe('0000000');
+    expect(result.code).toBe('5000001');
     await expect(
       db.financeSettlementAccount.delete({ where: { id: account.id } }),
     ).rejects.toThrow();

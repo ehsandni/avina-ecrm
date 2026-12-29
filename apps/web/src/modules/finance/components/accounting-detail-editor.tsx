@@ -177,6 +177,7 @@ export function AccountingDetailEditor({
   const suggesting =
     !isType &&
     !codingProfile &&
+    sourceKind !== 'BANK' &&
     !manualCode &&
     (!selected || !('typeId' in selected) || selected.typeId !== draft.typeId);
   const suggestedCode =
@@ -264,6 +265,7 @@ export function AccountingDetailEditor({
     setDraft((old) => ({
       ...old,
       title: row.title,
+      ...(row.kind === 'BANK' && !selected ? { code: row.code } : {}),
       sourceConfigurationId: row.configurationId ?? '',
       sourceAccountId: row.accountId ?? '',
       ...(row.currency ? { currency: row.currency } : {}),
@@ -372,7 +374,10 @@ export function AccountingDetailEditor({
         id={`detail-${key}`}
         required={required}
         disabled={disabled}
-        readOnly={key === 'code' && !!codingProfile && !editableCodingProfile}
+        readOnly={
+          key === 'code' &&
+          (sourceKind === 'BANK' || (!!codingProfile && !editableCodingProfile))
+        }
         {...(key === 'code' && editableCodingProfile
           ? {
               placeholder: codeSuggestion.data?.code ?? '',
@@ -395,11 +400,13 @@ export function AccountingDetailEditor({
               dir: 'ltr',
               maxLength: 20,
               pattern:
-                key === 'code' && codingProfile
-                  ? codingProfile.prefix +
-                    (editableCodingProfile ? '(?!0000000)' : '') +
-                    '[0-9]{7}'
-                  : '[0-9]+',
+                key === 'code' && sourceKind === 'BANK'
+                  ? '5[0-9]{6,7}'
+                  : key === 'code' && codingProfile
+                    ? codingProfile.prefix +
+                      (editableCodingProfile ? '(?!0000000)' : '') +
+                      '[0-9]{7}'
+                    : '[0-9]+',
             }
           : {})}
         onBlur={() => {
@@ -454,7 +461,7 @@ export function AccountingDetailEditor({
             })
           }
         >
-          تعریف نوع‌های تفصیلی ۸ رقمی
+          تعریف نوع‌های تفصیلی سیستمی
         </AccountingButton>
       )}
       {isType && missingCodingTypes && codingConflicts.length > 0 && (
@@ -516,6 +523,7 @@ export function AccountingDetailEditor({
                 ? {
                     code:
                       suggesting ||
+                      (sourceKind === 'BANK' && !selected) ||
                       (codingProfile && !editableCodingProfile && !selected)
                         ? ''
                         : draft.code,
@@ -679,7 +687,12 @@ export function AccountingDetailEditor({
                 )}
               </div>
               <div>
-                {field('code', 'کد', !codingProfile, !type)}
+                {field(
+                  'code',
+                  'کد',
+                  !codingProfile && sourceKind !== 'BANK',
+                  !type,
+                )}
                 {codingProfile && invalidGeneratedCode && (
                   <p role="alert" className="text-xs text-destructive">
                     قالب کد تفصیلی دریافتی معتبر نیست.
@@ -706,9 +719,10 @@ export function AccountingDetailEditor({
                           : 'بازه کد این نوع تفصیلی تکمیل شده است.'}
                   </p>
                 )}
-                {codingProfile && !editableCodingProfile && !draft.code && (
+                {sourceKind === 'BANK' && !draft.code && (
                   <p className="text-xs text-muted-foreground">
-                    کد پس از ذخیره اختصاص داده می‌شود.
+                    حساب را از فهرست عنوان انتخاب کنید. کد بانکی هر دفتر از
+                    5000001 شروع می‌شود.
                   </p>
                 )}
                 {suggesting && type && !suggestedCode && (
@@ -777,7 +791,7 @@ export function AccountingDetailEditor({
                                     detailRows.find(
                                       (detail) =>
                                         detail.sourceAccountId === row.id,
-                                    )?.code ?? '',
+                                    )?.code ?? row.code,
                                     row.currency ?? '',
                                     String(
                                       row.attributes.bankAccountType ?? '',
