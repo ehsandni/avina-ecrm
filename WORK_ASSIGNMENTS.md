@@ -362,3 +362,7 @@ Read-only saved regular/combined package XLSX export uses authorized GET request
 ## PC-A PRESERVE-PACKAGE-RATE-MARKUPS-1229
 
 Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Excel re-import. Rebase legacy sales differences onto matching latest hotel/room rates, retain explicit fixed-price policy for new edits, preserve old publications, and archive future original source workbooks with branch-scoped read access. Migration owner for reservation_hotel_rate_import_files, no dependency change.
+
+## PC-A DELPHIN-STAY-1229
+
+Exact hotel matrix period matching, exclusion of closed and unpriced rooms from package and banner, focused tests and a read-only draft review flag. No schema or dependency changes.

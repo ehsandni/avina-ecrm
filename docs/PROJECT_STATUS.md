@@ -328,3 +328,7 @@ Read-only saved regular/combined package XLSX export uses authorized GET request
 Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Excel re-import. Rebase legacy sales differences onto matching latest hotel/room rates, retain explicit fixed-price policy for new edits, preserve old publications, and archive future original source workbooks with branch-scoped read access. Migration owner for reservation_hotel_rate_import_files, no dependency change.
 
 Recovery completed on production with seven new drafts and 558 matched overrides, verified against 579 immutable published amounts and purchase references. Twenty-one Concorde rows have no new purchase match. Old publications remain unchanged. Exact original workbook bytes were not retained by previous uploads. Future originals support branch-scoped read/download. Both additive source-file migrations are applied. Validated 21 API, 45 UI/model and five exact-price tests.
+
+## PC-A DELPHIN-STAY-1229
+
+Match the exact imported hotel column across a single departure. Do not borrow another stay for missing or closed cells. Recheck adult availability and show the actual hotel duration for early returns. Remove stale selections on read and require review before republishing affected drafts. Historical records are unchanged. Covered by matrix, pricing grid, draft, publication and UI tests.

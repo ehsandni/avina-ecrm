@@ -421,6 +421,8 @@ export interface PackageTourDraftSaveV1 {
 }
 
 export interface PackageTourDraftV1 extends PackageTourDraftSaveV1 {
+  /** A saved selection was removed because it has no price for this stay. */
+  requiresHotelRateReview?: boolean;
   rialConversion?: Record<string, string> | null;
   id: string;
   draftVersion: number;

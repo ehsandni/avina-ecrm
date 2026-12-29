@@ -5,6 +5,7 @@ import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
 import { tourDepartureOptions } from '../model/tour-departure-options';
 import { MatchingHotelPurchases } from './matching-hotel-purchases';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
+import { packageHotelNights } from '../model/package-hotel-nights';
 import { charterExcelPriceGroups } from './floating-price-rows';
 import { CharterExcelPricing } from './charter-excel-pricing';
 import { TourBulkPriceRange } from './tour-bulk-price-range';
@@ -832,21 +833,22 @@ export function TourPricingWorkspace() {
     })),
   });
   const hasOutdatedRoomSelections =
-    !combined &&
-    !!batch &&
-    batch.rows.some((row) => {
-      if (!draft?.selectedHotelRateIds?.includes(row.id)) return false;
-      const currentKeys = new Set(
-        tablePrices(row, false).map((price) =>
-          compositionSelectionKey(row.id, price.roomCode),
-        ),
-      );
-      return draft.selectedRoomKeys?.some(
-        (key) =>
-          key.startsWith(`[${JSON.stringify(row.id)},`) &&
-          !currentKeys.has(key),
-      );
-    });
+    draft?.requiresHotelRateReview === true ||
+    (!combined &&
+      !!batch &&
+      batch.rows.some((row) => {
+        if (!draft?.selectedHotelRateIds?.includes(row.id)) return false;
+        const currentKeys = new Set(
+          tablePrices(row, false).map((price) =>
+            compositionSelectionKey(row.id, price.roomCode),
+          ),
+        );
+        return draft.selectedRoomKeys?.some(
+          (key) =>
+            key.startsWith(`[${JSON.stringify(row.id)},`) &&
+            !currentKeys.has(key),
+        );
+      }));
   const publicationState = tourPublicationBlockers({
     canAccess:
       session?.user.permissions.includes('package_pricing.read') === true,
@@ -1369,7 +1371,7 @@ export function TourPricingWorkspace() {
         {grid ? (
           <div className="flex flex-wrap gap-2">
             <Badge>{grid.tour.package.name}</Badge>
-            <Badge>{grid.nights} شب</Badge>
+            <Badge>{packageHotelNights(grid, batch)} شب</Badge>
             <Badge>
               {
                 new Set([
@@ -1549,8 +1551,8 @@ export function TourPricingWorkspace() {
                 </label>
               )}
               <Badge>
-                {grid.nights} شب اقامت · {selectedHotelRateIds.length} هتل منتخب
-                این نوبت
+                {packageHotelNights(grid, batch)} شب اقامت ·{' '}
+                {selectedHotelRateIds.length} هتل منتخب این نوبت
               </Badge>
               <div className="flex flex-wrap gap-3">
                 {batch.rows.map((row) => (

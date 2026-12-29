@@ -1,3 +1,4 @@
+import { packageHotelNights } from './package-hotel-nights';
 import { hotelPurchaseParts } from './poster-hotel-purchase';
 import { periodLabel, posterDates } from './period-label';
 import {
@@ -349,7 +350,7 @@ export function antalyaGeneratorData(
         ? 'کوالالامپور'
         : (grid.destinationName ?? grid.tour.package.name),
     date: posterDates(grid.tour),
-    duration: grid.nights + ' شب',
+    duration: packageHotelNights(grid, batch) + ' شب',
     services: grid.tour.package.details?.services ?? '',
     notes:
       antalya || kuala

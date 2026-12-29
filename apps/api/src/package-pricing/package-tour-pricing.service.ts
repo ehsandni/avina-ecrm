@@ -1,3 +1,7 @@
+import {
+  currentHotelDraft,
+  currentHotelPublication,
+} from './hotel-package-availability';
 import { rebaseHotelDraft } from './hotel-rate-draft-rebase';
 import { pairedBatch, pairedDraft } from './multi-period-pricing';
 import type { PackageTourCostGridV1 } from '@nora/contracts';
@@ -1135,8 +1139,8 @@ export class PackageTourPricingService {
       },
       include: { adjustments: { orderBy: { hotelRateId: 'asc' } } },
     });
-    if (draft) return this.toDraft(draft);
     const target = packageTourSelectionBatch(grid, batchId);
+    if (draft) return currentHotelDraft(this.toDraft(draft), target);
     if (!target || target.registeredHotelRates) return null;
     const source =
       await this.database.client.reservationHotelRateBatch.findUnique({
@@ -2400,8 +2404,12 @@ export class PackageTourPricingService {
         batch.rows.map((rate) => [rate.hotelId, rate.hotelName] as const),
       ),
     );
+    const available = packageTourSelectionBatch(grid, batchId);
     return rows.map((row) => {
-      const publication = this.toPublication(row);
+      const publication = currentHotelPublication(
+        this.toPublication(row),
+        available,
+      );
       if (!publication.hotelCombinations?.length) return publication;
       return {
         ...publication,

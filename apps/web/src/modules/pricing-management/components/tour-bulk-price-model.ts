@@ -1,5 +1,6 @@
 import {
   buildHotelOnlyPackageCompositions,
+  packageHotelStay,
   changePackageSale,
   packageRoomToRial,
   euroHotelPrice,
@@ -304,8 +305,7 @@ export function planHotelPackageDraft(
     };
     const rooms = buildHotelOnlyPackageCompositions({
       row,
-      checkIn: grid.tour.startsOn,
-      checkOut: grid.tour.endsOn,
+      ...packageHotelStay(grid, row.batchId),
       currencyCode: batch.currencyCode,
       calculation: {
         adjustment: input.adjustments.find(
