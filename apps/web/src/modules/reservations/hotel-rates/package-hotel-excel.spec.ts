@@ -94,3 +94,29 @@ it('advances earlier months and adds checkout nights across December', () => {
     ['2027-01-01', '2027-01-04'],
   ]);
 });
+
+it.each(['CLOSE', 'CLOSED', 'کلوز', 'بسته'])(
+  'excludes a closed hotel from a partially open period: %s',
+  (word) => {
+    const result = parsePackageHotelMatrix(
+      [
+        [...packageHotelHeaders, '09 dec 5 night'],
+        ['Closed hotel', 'Lara', '5*/UALL', 'Standard', '1.5', 'EUR', word],
+        ['Open hotel', 'Lara', '5*/UALL', 'Standard', '1.5', 'EUR', '100'],
+      ],
+      new Date('2026-12-09T12:00:00Z'),
+    );
+    expect(result.issues).toEqual([]);
+    expect(result.rows.every((r) => r.hotel === 'Open hotel')).toBe(true);
+    expect(result.closedPeriods).toEqual([]);
+  },
+);
+it('treats a matrix with all hotel rows removed as closed for its explicit date columns', () => {
+  const result = parsePackageHotelMatrix(
+    [[...packageHotelHeaders, '09 dec 5 night']],
+    new Date('2026-12-09T12:00:00Z'),
+  );
+  expect(result.closedPeriods).toEqual([
+    { checkIn: '2026-12-09', checkOut: '2026-12-14' },
+  ]);
+});

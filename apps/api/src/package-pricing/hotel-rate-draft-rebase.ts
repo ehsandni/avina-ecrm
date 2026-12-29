@@ -1,5 +1,9 @@
 import {
   buildHotelOnlyPackageCompositions,
+  changePackageSale,
+  childSaleFromDouble,
+  packageRoomIdentity,
+  childTariffBaseBoard,
   buildHotelPackageTable,
   hotelRateInEur,
   packageHotelStay,
@@ -105,6 +109,125 @@ export function rebaseHotelDraft(
     );
   const before = defaults(previous),
     after = defaults(next);
+  const allSales = draft.roomSaleOverrides ?? [];
+  const resolved = new Map<string, string>();
+  const reference = (sale: (typeof allSales)[number]) => {
+    const identity = packageRoomIdentity(sale.roomCode);
+    if (
+      !identity ||
+      !(
+        (identity.adults === 3 && !identity.childAges.length) ||
+        (identity.adults === 2 && identity.childAges.length === 1)
+      )
+    )
+      return undefined;
+    const codes = [...before.keys()]
+      .map((k) => JSON.parse(k) as string[])
+      .filter(([id, code, currency]) => {
+        const room = packageRoomIdentity(code!);
+        return (
+          id === sale.hotelRateId &&
+          currency === sale.currencyCode &&
+          room?.adults === 2 &&
+          !room.childAges.length &&
+          room.roomTypeId === identity.roomTypeId &&
+          room.board === childTariffBaseBoard(identity.board)
+        );
+      });
+    if (codes.length !== 1) throw Error('Matching double price is unavailable');
+    return codes[0]![1]!;
+  };
+  const person = (
+    sale: (typeof allSales)[number],
+    total: string,
+    base: string | undefined,
+  ) => {
+    if (base !== undefined) return scaled(total) - scaled(base);
+    const room = packageRoomIdentity(sale.roomCode);
+    const count = BigInt(
+      room && !room.childAges.length ? Math.max(1, room.adults) : 1,
+    );
+    const unit = sale.currencyCode === 'IRR' ? 100n : 1n;
+    return ((scaled(total) + (count * unit) / 2n) / (count * unit)) * unit;
+  };
+  const resolve = (sale: (typeof allSales)[number]): string => {
+    const cacheKey = key(sale.hotelRateId, sale.roomCode, sale.currencyCode);
+    if (resolved.has(cacheKey)) return resolved.get(cacheKey)!;
+    if (sale.rebaseMode === 'fixed') return sale.amount;
+    const id = mapping.get(sale.hotelRateId)!;
+    const oldBase = before.get(cacheKey)!;
+    const newBase = after.get(key(id, sale.roomCode, sale.currencyCode))!;
+    const ref = reference(sale);
+    if (!sale.rebasePolicy && !ref) {
+      const value = decimal(
+        scaled(newBase) + scaled(sale.amount) - scaled(oldBase),
+        sale.currencyCode,
+      );
+      resolved.set(cacheKey, value);
+      return value;
+    }
+
+    const oldDouble = ref
+      ? before.get(key(sale.hotelRateId, ref, sale.currencyCode))
+      : undefined;
+    const newDouble = ref
+      ? after.get(key(id, ref, sale.currencyCode))
+      : undefined;
+    const refSale = ref
+      ? allSales.find(
+          (s) =>
+            s.hotelRateId === sale.hotelRateId &&
+            s.roomCode === ref &&
+            s.currencyCode === sale.currencyCode,
+        )
+      : undefined;
+    let amount: string;
+    if (sale.rebasePolicy) {
+      const policy = sale.rebasePolicy;
+      amount = decimal(
+        person(sale, newBase, newDouble) +
+          scaled(policy.initial) -
+          scaled(policy.baseline),
+        sale.currencyCode,
+      );
+      if (policy.doubleSharePercent !== undefined) {
+        if (!ref) throw Error('Child share requires a matching double');
+        amount = childSaleFromDouble(
+          refSale ? resolve(refSale) : newDouble!,
+          sale.currencyCode,
+          policy.doubleSharePercent,
+          '0',
+          '0',
+        );
+      }
+      for (const step of policy.steps)
+        amount = changePackageSale(
+          amount,
+          sale.currencyCode,
+          step.mode,
+          step.value,
+          step.direction,
+        );
+    } else
+      amount = decimal(
+        person(sale, newBase, newDouble) +
+          person(sale, sale.amount, refSale?.amount ?? oldDouble) -
+          person(sale, oldBase, oldDouble),
+        sale.currencyCode,
+      );
+    const identity = packageRoomIdentity(sale.roomCode);
+    const total = ref
+      ? scaled(amount) + scaled(refSale ? resolve(refSale) : newDouble!)
+      : scaled(amount) *
+        BigInt(
+          identity && !identity.childAges.length
+            ? Math.max(1, identity.adults)
+            : 1,
+        );
+    const value = decimal(total, sale.currencyCode);
+    resolved.set(cacheKey, value);
+    return value;
+  };
   const sales = (draft.roomSaleOverrides ?? []).flatMap((sale) => {
     const id = mapping.get(sale.hotelRateId);
     if (!id) return [];
@@ -128,13 +251,7 @@ export function rebaseHotelDraft(
       {
         ...sale,
         hotelRateId: id,
-        amount:
-          sale.rebaseMode === 'fixed'
-            ? sale.amount
-            : decimal(
-                scaled(newBase) + scaled(sale.amount) - scaled(oldBase),
-                sale.currencyCode,
-              ),
+        amount: resolve(sale),
       },
     ];
   });

@@ -11,6 +11,7 @@ import {
 import type { PackageSaleRow } from './package-room-sales';
 import {
   purchaseDifference,
+  relativeSalePolicy,
   compositionStoredSale,
   compositionPersonAmount,
   compositionPersonSale,
@@ -346,10 +347,56 @@ export function PackageCompositionSales({
                       share.trim(),
                       overrides,
                     );
-                    if (!value.trim()) return { ...c, amount: base };
+                    if (!value.trim())
+                      return {
+                        ...c,
+                        amount: base,
+                        rebasePolicy: {
+                          initial: '0',
+                          baseline: '0',
+                          doubleSharePercent: share.trim(),
+                          steps: [
+                            {
+                              mode: 'AMOUNT' as const,
+                              value: '0',
+                              direction: 'increase' as const,
+                            },
+                          ],
+                        },
+                      };
                   }
                   return {
                     ...c,
+                    ...(childShare && share.trim() && kind !== 'SET'
+                      ? {
+                          rebasePolicy: {
+                            initial: '0',
+                            baseline: '0',
+                            doubleSharePercent: share.trim(),
+                            steps: [{ mode: kind, value, direction }],
+                          },
+                        }
+                      : {}),
+                    ...(!(childShare && share.trim())
+                      ? {
+                          rebasePolicy: relativeSalePolicy(
+                            c,
+                            overrides,
+                            compositionPersonSale(
+                              rows.find((r) => r.id === c.hotelRateId)!,
+                              rows
+                                .find((r) => r.id === c.hotelRateId)!
+                                .prices.find((p) => p.roomCode === c.roomCode)!,
+                              c,
+                              [],
+                            ),
+                            current(c),
+                            kind,
+                            value,
+                            direction,
+                          ),
+                        }
+                      : {}),
                     amount: changePackageSale(
                       base,
                       c.currencyCode,

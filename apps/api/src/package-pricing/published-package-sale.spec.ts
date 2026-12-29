@@ -300,3 +300,12 @@ it.each(['PAUSED', 'DELETED'])(
     expect(findMany).not.toHaveBeenCalled();
   },
 );
+
+it('does not offer a removed hotel or an archived/closed purchase batch for a new contract', async () => {
+  const { service, tourCostGrid } = fixture();
+  const grid = await tourCostGrid();
+  grid.purchaseBatches[0]!.rows = [];
+  expect((await service.saleCatalog('tour', actor)).data).toEqual([]);
+  grid.purchaseBatches = [];
+  expect((await service.saleCatalog('tour', actor)).data).toEqual([]);
+});
