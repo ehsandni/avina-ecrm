@@ -74,3 +74,15 @@ export function RequestRecipientFields({
     </>
   );
 }
+
+export function automaticReviewerTitle(stage?: string, unit = '') {
+  if (
+    stage === 'executive' ||
+    (!stage && /^(مدیریت|مدیریت ارشد)$/.test(unit.trim()))
+  )
+    return 'مدیر ارشد';
+  if (stage === 'hr' || (!stage && /منابع انسانی|سرمایه انسانی/.test(unit)))
+    return 'مدیر منابع انسانی';
+  if (stage === 'substitute') return 'جانشین';
+  return 'مدیر واحد';
+}

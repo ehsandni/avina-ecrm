@@ -1,3 +1,7 @@
+## WORKBENCH-ROUTING-1229 / PC-C
+
+Workbench now uses role labels for automatic recipients. Active direct reports to the senior director route to HR without a substitute. Advance description is optional in both UI and API. [Implementation and validation](tasks/WORKBENCH-ROUTING-1229.md). No Finance, schema or permission change.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Removed the totals strip below outbound and return flight tables. Individual capacity cells and contract reports retained.

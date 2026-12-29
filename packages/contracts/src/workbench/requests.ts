@@ -74,7 +74,11 @@ export interface WorkbenchRequestInputV1 {
 export interface WorkbenchRequestOptionsV1 {
   requestBranchId?: string;
   missionRoute?: { unitId: string; recipientId: string };
-  policyRoute?: { unitId: string; recipientId: string };
+  policyRoute?: {
+    unitId: string;
+    recipientId: string;
+    stage?: WorkbenchReviewStage;
+  };
   leaveRoute?: { unitId: string; recipientId: string };
   substituteUsers?:
     Array<{ id: string; displayName: string; username: string }> | undefined;

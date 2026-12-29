@@ -11170,5 +11170,10 @@
   "نوع اصلاح تردد را مشخص کنید.": "Specify the attendance correction type.",
   "نیمه و تاریخ مرخصی را مشخص کنید.": "Select the date and which half of the day to take off.",
   "کارکرد ثبت‌شده‌ای برای روزهای پایان‌یافته این ماه وجود ندارد.": "No attendance records were found for completed days in this month.",
-  "درخواست در حال بررسی است. ابتدا درخواست را لغو یا تعیین تکلیف کنید.": "This request is under review. Withdraw it or record a decision first."
+  "درخواست در حال بررسی است. ابتدا درخواست را لغو یا تعیین تکلیف کنید.": "This request is under review. Withdraw it or record a decision first.",
+  "برای این درخواست جانشین لازم نیست.": "A substitute is not required for this request.",
+  "درخواست ابتدا برای جانشین ارسال می‌شود.": "The request is first sent to the substitute.",
+  "مدیر منابع انسانی": "Human resources manager",
+  "مدیر ارشد": "senior manager",
+  "مدیر واحد": "Unit manager"
 }

@@ -29,6 +29,7 @@ vi.mock('./workbench-select', () => ({
 }));
 import {
   RequestRecipientFields,
+  automaticReviewerTitle,
   requestRecipientSelection,
 } from './request-recipient-fields';
 const units = [
@@ -151,5 +152,21 @@ describe('current branch leave recipient projection', () => {
       unitId: 'manual-unit',
       recipientId: 'manual-user',
     });
+  });
+});
+
+describe('automatic reviewer role text', () => {
+  it('uses the route stage, with a role fallback for older responses', () => {
+    expect(automaticReviewerTitle('executive', 'مدیریت')).toBe('مدیر ارشد');
+    expect(automaticReviewerTitle('hr', 'منابع انسانی')).toBe(
+      'مدیر منابع انسانی',
+    );
+    expect(automaticReviewerTitle('manager', 'فروش')).toBe('مدیر واحد');
+    expect(automaticReviewerTitle('substitute', 'فروش')).toBe('جانشین');
+    expect(automaticReviewerTitle(undefined, 'سرمایه انسانی')).toBe(
+      'مدیر منابع انسانی',
+    );
+    expect(automaticReviewerTitle(undefined, 'مدیریت')).toBe('مدیر ارشد');
+    expect(automaticReviewerTitle(undefined, 'فروش')).toBe('مدیر واحد');
   });
 });

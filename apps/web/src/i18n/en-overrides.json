@@ -8538,5 +8538,7 @@
   "هزینه مأموریت ·": "Mission expenses ·",
   "هزینه مأموریت تأیید شد": "Mission expenses approved",
   "هزینه مأموریت رد شد": "Mission expenses rejected",
-  "هزینه مأموریت نیاز به اصلاح دارد": "Mission expenses need revision"
+  "هزینه مأموریت نیاز به اصلاح دارد": "Mission expenses need revision",
+  "برای این درخواست جانشین لازم نیست.": "A substitute is not required for this request.",
+  "درخواست ابتدا برای جانشین ارسال می‌شود.": "The request is first sent to the substitute."
 }

@@ -3864,8 +3864,31 @@ export class HrService {
         mode === 'manual' || preview,
         mode === 'post',
       );
+    const directManager = employee.managerId
+      ? await tx.hrEmployee.findFirst({
+          where: {
+            id: employee.managerId,
+            branchId: employee.branchId,
+            status: 'فعال',
+            deletedAt: null,
+          },
+        })
+      : null;
+    const directExecutive =
+      !!directManager?.userId &&
+      managerGrade(directManager.grade) &&
+      (
+        await this.iam.describeMessagingParticipants([directManager.userId])
+      ).some(
+        (u) =>
+          u.id === directManager.userId &&
+          u.username?.toLowerCase() === 'danial',
+      );
     const needsPeer =
-      !!leave && mode !== 'manual' && !managerGrade(employee.grade);
+      !!leave &&
+      mode !== 'manual' &&
+      !managerGrade(employee.grade) &&
+      !directExecutive;
     const colleagues = needsPeer
       ? (
           await tx.hrEmployee.findMany({

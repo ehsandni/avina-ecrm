@@ -340,6 +340,14 @@ export class IamWorkbenchRequestDirectory {
       throw new BadRequestException(
         'ثبت درخواست کارکرد برای این حساب مجاز نیست.',
       );
+    const directExecutive = members.some(
+      (p) =>
+        p.id === person.managerId &&
+        manager(p) &&
+        users.some(
+          (u) => u.id === p.userId && u.username.toLowerCase() === 'danial',
+        ),
+    );
     const routes: Array<{
       stage: 'substitute' | 'manager' | 'hr' | 'executive';
       unitId: string;
@@ -376,8 +384,8 @@ export class IamWorkbenchRequestDirectory {
       });
     };
     if (substituteId) {
-      if (manager(person))
-        throw new BadRequestException('برای درخواست مدیر جانشین لازم نیست.');
+      if (manager(person) || directExecutive)
+        throw new BadRequestException('برای این درخواست جانشین لازم نیست.');
       append(
         'substitute',
         members.filter(
@@ -400,7 +408,7 @@ export class IamWorkbenchRequestDirectory {
         ),
       );
     } else {
-      if (!manager(person)) {
+      if (!manager(person) && !directExecutive) {
         const candidates = members.filter((p) => manager(p) && same(p));
         const direct = candidates.find((p) => p.id === person.managerId);
         // A unit's HR manager performs the final step only once.

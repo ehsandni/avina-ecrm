@@ -2495,7 +2495,9 @@ export class CustomerAffairsService {
       throw new BadRequestException('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
     if (
       input.subject.trim().length < 3 ||
-      (!input.leave && input.description.trim().length < 3)
+      (!input.leave &&
+        kind !== 'advance' &&
+        input.description.trim().length < 3)
     )
       throw new BadRequestException(
         'عنوان و شرح درخواست باید حداقل ۳ نویسه داشته باشند.',
@@ -2515,7 +2517,7 @@ export class CustomerAffairsService {
           .filter(Boolean)
           .join(' · ')
       : '';
-    const description = `${input.description.trim()}${correctionSummary}${leaveSummary}${input.reference?.trim() ? `\n\nمرجع پرونده: ${input.reference.trim()}` : ''}`;
+    const description = `${kind === 'advance' && input.description.trim().length < 3 ? 'درخواست مساعده\n' : ''}${input.description.trim()}${correctionSummary}${leaveSummary}${input.reference?.trim() ? `\n\nمرجع پرونده: ${input.reference.trim()}` : ''}`;
     if (description.length > 2000)
       throw new BadRequestException(
         'شرح درخواست همراه مرجع پرونده حداکثر ۲۰۰۰ نویسه است.',
@@ -2583,7 +2585,11 @@ export class CustomerAffairsService {
         )
           .then(([first]) =>
             first
-              ? { unitId: first.unitId, recipientId: first.userId }
+              ? {
+                  unitId: first.unitId,
+                  recipientId: first.userId,
+                  stage: first.stage,
+                }
               : undefined,
           )
           .catch(() => undefined),

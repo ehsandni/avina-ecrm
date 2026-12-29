@@ -1,3 +1,7 @@
+## WORKBENCH-ROUTING-1229 / PC-C — READY FOR REVIEW
+
+Owner-requested executive direct-report routing, reviewer role labels and optional advance description. Reserve scoped IAM/HR/Customer Affairs request code, Workbench form and shared additive route metadata, targeted tests and translations, workflow inventory, status and task notes. No Finance, migration, dependency or permission changes.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Sales flight load grid footer and focused UI regression. No schema changes.

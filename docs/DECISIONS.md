@@ -1,3 +1,7 @@
+## 2026-12-29 — Executive direct reports and request notices
+
+The owner confirmed that employees linked directly to the senior director in HR submit their leave directly to HR. The current active personnel relation and verified account determine this exception for Workbench time requests. The exception bypasses substitute and unit-manager steps. HR managers still require senior-director approval. Automatic recipient notices display roles. Advance descriptions are optional, with the financial flow retained. [Task](tasks/WORKBENCH-ROUTING-1229.md).
+
 ## 2026-12-28 — Workbench attendance and leave from 1 Dey 1405
 
 The owner selected Tehran 1405-10-01 (2026-12-22) as the effective date for HR calculations. The new Workbench flow applies to new leave, mission and punch-correction submissions. In-flight tickets retain their original decisions and approval path. A versioned plan in the Customer Affairs timeline identifies new requests. The IAM directory resolves active recipients from HR membership, and HR posts the reviewed intervals inside the same transaction. The new earned-leave account replaces separate hourly and daily quotas for these submissions. The decision includes the source months of any reservation. Unused monthly grants roll once at Nowruz up to 72 hours.

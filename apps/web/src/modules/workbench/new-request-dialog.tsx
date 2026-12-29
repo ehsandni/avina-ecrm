@@ -44,6 +44,7 @@ import {
   requestRecipientSelection,
 } from './request-recipient-fields';
 import { requestTextWarning } from './request-text-warning';
+import { automaticReviewerTitle } from './request-recipient-fields';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 
 type NewRequestDialogProps = {
@@ -124,6 +125,7 @@ function NewRequestForm({
       ? (manualRoute ?? defaultRoute)
       : { unitId: '', recipientId: '' },
   );
+  const descriptionOptional = !!leave || requestKind === 'advance';
   const priority = 'NORMAL';
   const draft = readyPreview({
     leave: leave ?? undefined,
@@ -280,7 +282,9 @@ function NewRequestForm({
               warn(policyError || 'منتظر بررسی اطلاعات درخواست بمانید.');
               return;
             }
-            const hint = leave ? undefined : requestTextWarning(title, body);
+            const hint = descriptionOptional
+              ? undefined
+              : requestTextWarning(title, body);
             if (hint) {
               warn(hint);
               return;
@@ -522,17 +526,17 @@ function NewRequestForm({
                 : optionsLoading
                   ? 'در حال بررسی مسیر ارجاع…'
                   : leave && chosen
-                    ? 'درخواست ابتدا برای ' +
-                      chosen.displayName +
-                      ' ارسال می‌شود.'
+                    ? 'درخواست ابتدا برای جانشین ارسال می‌شود.'
                     : missingSubstitute
                       ? 'ابتدا جانشین خود را از همکاران در دسترس انتخاب کنید.'
                       : recipient && unit
                         ? 'درخواست به‌صورت خودکار برای ' +
-                          (options?.units
-                            .find((u) => u.id === unit)
-                            ?.users.find((u) => u.id === recipient)
-                            ?.displayName || 'تأییدکننده') +
+                          automaticReviewerTitle(
+                            leave || mission || correction
+                              ? options?.policyRoute?.stage
+                              : undefined,
+                            options?.units.find((u) => u.id === unit)?.name,
+                          ) +
                           ' ارسال می‌شود.'
                         : 'گیرندهٔ خودکار پیدا نشد. از منابع انسانی بخواهید واحد و مدیر مربوط به حساب شما را بررسی کند.'}
             </div>
@@ -554,11 +558,15 @@ function NewRequestForm({
           )}
           {requestKind && (
             <label className="space-y-2 text-sm font-semibold sm:col-span-2">
-              <span>{leave ? 'شرح درخواست (اختیاری)' : 'شرح درخواست *'}</span>
+              <span>
+                {descriptionOptional
+                  ? 'شرح درخواست (اختیاری)'
+                  : 'شرح درخواست *'}
+              </span>
               <Textarea
                 name="requestDescription"
-                required={!leave}
-                minLength={leave ? 0 : 3}
+                required={!descriptionOptional}
+                minLength={descriptionOptional ? 0 : 3}
                 disabled={pending || uploading}
                 rows={5}
                 maxLength={leave ? 500 : 2000}
