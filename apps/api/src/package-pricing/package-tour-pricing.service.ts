@@ -1237,14 +1237,20 @@ export class PackageTourPricingService {
       id: prior.batch.id,
       rows: previousBatches.flatMap((b) => b.rows),
     };
-    return rebaseHotelDraft(
-      this.toDraft(prior),
-      old,
-      target,
-      grid,
-      previousBatches,
-      successors,
-    );
+    try {
+      return rebaseHotelDraft(
+        this.toDraft(prior),
+        old,
+        target,
+        grid,
+        previousBatches,
+        successors,
+      );
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'بازیابی تعدیل معتبر نیست.',
+      );
+    }
   }
 
   private saleCurrencies(input: PackageTourDraftSaveV1) {
