@@ -21,9 +21,15 @@ describe('Workbench queries and personal removal', () => {
       client: { customerAffairsTicket: { findMany } },
     } as never);
     await repo.workbenchRequests('user', ['branch']);
-    expect(findMany.mock.calls[0]![0].where.timeline).toEqual({
-      none: { type: 'WORKBENCH_REMOVED', actorUserId: 'user' },
-    });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          timeline: {
+            none: { type: 'WORKBENCH_REMOVED', actorUserId: 'user' },
+          },
+        }),
+      }),
+    );
   });
   it('denies deletion of an unrelated request without an audit mutation', async () => {
     const tx = {
