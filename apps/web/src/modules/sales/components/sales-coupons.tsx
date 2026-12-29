@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/overlays';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { salesApi } from '../api/client';
 
@@ -187,6 +188,7 @@ export function SalesCoupons() {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
     void task(async () => {
+      if (!d.get('expires')) throw new Error('تاریخ انقضا را انتخاب کنید.');
       const result = await salesApi.coupons<{
         code: string;
         approved: boolean;
@@ -346,16 +348,19 @@ export function SalesCoupons() {
                   initial="0"
                   min={0}
                 />
-                <label>
-                  اعتبار تا (به وقت تهران)
-                  <input
-                    dir="ltr"
-                    className={field}
+                <div>
+                  <label htmlFor="coupon-expiry">
+                    اعتبار تا (به وقت تهران)
+                  </label>
+                  <DatePicker
+                    id="coupon-expiry"
                     name="expires"
-                    type="datetime-local"
+                    aria-label="اعتبار تا (به وقت تهران)"
+                    includeTime
+                    withinDialog
                     required
                   />
-                </label>
+                </div>
                 <label>
                   سقف کل سه سایت
                   <input
