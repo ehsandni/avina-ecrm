@@ -163,7 +163,7 @@ describe('detail type route with no accounting books', () => {
   });
 
   it('shows the setup action only for ledgers missing the predefined types', () => {
-    const label = 'تعریف نوع‌های تفصیلی ۸ رقمی';
+    const label = 'تعریف نوع‌های تفصیلی سیستمی';
     expect(render({ hasBook: true })).toContain(label);
     expect(render({ hasBook: true, hasCodingTypes: true })).not.toContain(
       label,
@@ -182,6 +182,19 @@ describe('detail type route with no accounting books', () => {
     expect(field).toMatch(/readonly=""/i);
     expect(field).toContain('value="20000001"');
     expect(field).toContain('pattern="2[0-9]{7}"');
+  });
+
+  it('displays the ledger bank code as a read-only seven-digit identity', () => {
+    const html = render({
+      hasBook: true,
+      hasCodingTypes: true,
+      detailProfile: financeCodingProfiles[3],
+      recordId: 'finance-detail',
+      route: 'accounts/details',
+    });
+    const field = html.match(/<input[^>]*id="detail-code"[^>]*>/)?.[0];
+    expect(field).toMatch(/readonly=""/i);
+    expect(field).toContain('value="5000001"');
   });
 
   it('offers staff creation inside the personnel title picker', () => {

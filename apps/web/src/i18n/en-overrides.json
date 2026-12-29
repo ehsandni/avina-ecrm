@@ -8538,5 +8538,17 @@
   "هزینه مأموریت ·": "Mission expenses ·",
   "هزینه مأموریت تأیید شد": "Mission expenses approved",
   "هزینه مأموریت رد شد": "Mission expenses rejected",
-  "هزینه مأموریت نیاز به اصلاح دارد": "Mission expenses need revision"
+  "هزینه مأموریت نیاز به اصلاح دارد": "Mission expenses need revision",
+  "قواعد نوع تفصیلی سیستمی ثابت است.": "System detail type rules cannot be changed.",
+  "برای این عنوان از تعریف نوع‌های تفصیلی سیستمی استفاده کنید.": "Use the system detail type setup for this title.",
+  "نوع تفصیلی رکورد دارای کد سیستمی قابل تغییر نیست.": "A system-coded detail cannot change type.",
+  "حساب بانکی تفصیلی پس از ثبت قابل تغییر نیست.": "The linked bank account cannot be changed after saving.",
+  "کد حساب بانکی از دفتر شرکت خوانده می‌شود.": "The bank account code comes from the company ledger.",
+  "حساب بانکی فعال و متصل به این دفتر را انتخاب کنید.": "Select an active bank account linked to this ledger.",
+  "برای این حساب یا کد در این دفتر تفصیلی ثبت شده است.": "A detail already exists for this account or code in this ledger.",
+  "این کد در دفتر به حساب بانکی اختصاص داده شده است.": "This code is reserved for a bank account in this ledger.",
+  "تعریف نوع‌های تفصیلی سیستمی": "Set up system detail types",
+  "حساب را از فهرست عنوان انتخاب کنید. کد بانکی هر دفتر از 5000001 شروع می‌شود.": "Choose an account from the title list. Bank codes start at 5000001 in each ledger.",
+  "بدون دفتر": "No ledger",
+  "پس از اتصال به دفتر": "Once linked to a ledger"
 }

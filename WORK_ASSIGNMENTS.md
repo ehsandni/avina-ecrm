@@ -1,3 +1,7 @@
+## BANK-CODES-BY-BOOK-1228 / PC-D — READY
+
+Owner-requested Finance (PC-A) and Accounting (PC-B) integration on codex/pc-d-bank-codes-by-book-1228. Delivered the bank code migration, Prisma schema, bank detail coding contract, API, Web, English catalogs, data atlas and regression tests. Release the migration lock upon integration. No dependency or production changes.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Sales flight load grid footer and focused UI regression. No schema changes.
