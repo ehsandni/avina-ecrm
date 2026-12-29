@@ -244,7 +244,17 @@ describe.skipIf(!url)(
       await expect(
         signs.activate('nss', { password: '1234', token, code }, admin),
       ).rejects.toThrow();
-      await signs.activate('nss', { password, token, code }, admin);
+      const session = await signs.activate(
+        'nss',
+        { password, token, code },
+        admin,
+      );
+      expect((await signs.current('nss', session.token, admin)).companyId).toBe(
+        companyId,
+      );
+      await expect(
+        signs.current('jahan-bastan', session.token, other),
+      ).rejects.toThrow();
       await expect(
         signs.activate('nss', { password, token, code }, admin),
       ).rejects.toThrow();

@@ -403,25 +403,27 @@ export class AgencySignService {
       throw invalid();
     }
     const passwordHash = await strongHash(input.password, true);
-    const result = await this.db.client.b2bAgencySign.updateMany({
-      where: {
-        ...challenge,
-        activationUntil: { gt: new Date() },
-        otpSentAt: { gt: new Date(Date.now() - 180000) },
-      },
-      data: {
-        ...clearOtp,
-        passwordHash,
-        activationDigest: null,
-        activationUntil: null,
-        failedAttempts: 0,
-        lockedUntil: null,
-        version: { increment: 1 },
-      },
+    return this.db.client.$transaction(async (tx) => {
+      const result = await tx.b2bAgencySign.updateMany({
+        where: {
+          ...challenge,
+          activationUntil: { gt: new Date() },
+          otpSentAt: { gt: new Date(Date.now() - 180000) },
+        },
+        data: {
+          ...clearOtp,
+          passwordHash,
+          activationDigest: null,
+          activationUntil: null,
+          failedAttempts: 0,
+          lockedUntil: null,
+          version: { increment: 1 },
+        },
+      });
+      if (!result.count)
+        throw new ConflictException('لینک منقضی یا استفاده شده است.');
+      return { activated: true, ...(await this.openSession(tx, row.id, site)) };
     });
-    if (!result.count)
-      throw new ConflictException('لینک منقضی یا استفاده شده است.');
-    return { activated: true };
   }
   async login(
     site: string,
@@ -463,9 +465,7 @@ export class AgencySignService {
       });
       throw authError();
     }
-    const token = randomToken(),
-      expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
-    await this.db.client.$transaction(async (tx) => {
+    return this.db.client.$transaction(async (tx) => {
       const check = await tx.b2bAgencySign.updateMany({
         where: {
           ...where,
@@ -476,13 +476,19 @@ export class AgencySignService {
         data: { failedAttempts: 0, lockedUntil: null },
       });
       if (!check.count) throw authError();
-      await tx.b2bAgencySession.deleteMany({
-        where: { signId: row.id, expiresAt: { lte: new Date() } },
-      });
-      await tx.b2bAgencySession.create({
-        data: { signId: row.id, site, digest: digest(token), expiresAt },
-      });
+      return this.openSession(tx, row.id, site);
     });
+  }
+  private async openSession(tx: AgencyTx, signId: string, site: string) {
+    const token = randomToken(),
+      expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+    await tx.b2bAgencySession.deleteMany({
+      where: { signId, expiresAt: { lte: new Date() } },
+    });
+    await tx.b2bAgencySession.create({
+      data: { signId, site, digest: digest(token), expiresAt },
+    });
+
     return { token, expiresAt: expiresAt.toISOString() };
   }
   async current(site: string, token: string, actor: AuthenticatedActor) {

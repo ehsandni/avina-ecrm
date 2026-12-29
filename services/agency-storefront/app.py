@@ -188,7 +188,7 @@ def create_app(erp, payments, assets):
             )
             return response
         result = await erp.call(action, body, None if action in PUBLIC else token)
-        if action == "login":
+        if action in {"login", "activate"}:
             session = result.get("token")
             if not isinstance(session, str) or not re.fullmatch(
                 r"[A-Za-z0-9_-]{43}", session

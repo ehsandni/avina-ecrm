@@ -168,11 +168,7 @@ function verifyCode(f, username, passwordValue) {
         password: passwordValue,
         code,
       });
-      entrance(
-        'login',
-        'حساب شما ساخته شد. با نام کاربری و رمز خود وارد شوید.',
-      );
-      el('[name="identity"]').value = username;
+      await start();
     });
   };
 }

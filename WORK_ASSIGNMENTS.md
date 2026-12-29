@@ -1,6 +1,6 @@
 ## Agency activation / PC-A 1229 — READY FOR REVIEW
 
-Reserve B2B signs, agency storefront, additive OTP fields and migration. ERP provides invitation and activation-code POST, activate requires code. Deploy storefront with API. No new dependencies.
+Reserve B2B signs, agency storefront, additive OTP fields and migration. ERP provides invitation and activation-code POST, activate requires code and issues a site session. Deploy storefront with API. No new dependencies.
 
 ## WORKBENCH-ROUTING-1229 / PC-C — READY FOR REVIEW
 

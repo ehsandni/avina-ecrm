@@ -1,6 +1,6 @@
 ## Agency activation / PC-A 1229 — Ready for review
 
-Invitation lookup exposes only the assigned username. Agency link setup accepts 5–200 characters and requires a one-use SMS code (3 minutes, five attempts, 60s resend). Internal ERP password policy unchanged. Apply 20261229140000_agency_activation_otp before deploying API and agency storefront together. Configure ERP API SMSIR_API_KEY, SMSIR_LOGIN_TEMPLATE_ID (Niayesh login), SMSIR_CODE_PARAMETER_NAME (default Code). No credentials in source. All sites sharing this storefront use that template. Verify delivery on a controlled number after deployment.
+Invitation lookup exposes only the assigned username. Agency link setup accepts 5–200 characters and requires a one-use SMS code (3 minutes, five attempts, 60s resend). Successful activation opens the site session atomically and goes straight to the panel. Internal ERP password policy unchanged. Apply 20261229140000_agency_activation_otp before deploying API and agency storefront together. Configure ERP API SMSIR_API_KEY, SMSIR_LOGIN_TEMPLATE_ID (Niayesh login), SMSIR_CODE_PARAMETER_NAME (default Code). No credentials in source. All sites sharing this storefront use that template. Verify delivery on a controlled number after deployment.
 
 Local validation: API build, isolated PostgreSQL migrations and 4 agency tests, mocked SMS.ir test, 5 storefront tests and mocked mobile Chrome flow. No live SMS or rollout.
 
