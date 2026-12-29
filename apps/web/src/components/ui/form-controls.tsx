@@ -94,7 +94,7 @@ export function FormField({
   const helpId = id ? `${id}-help` : undefined;
   const errorId = id ? `${id}-error` : undefined;
   return (
-    <div className="grid gap-2">
+    <div data-erp-field="" className="grid gap-2">
       <label
         className={cn('text-sm font-semibold text-foreground', labelClassName)}
         htmlFor={id}

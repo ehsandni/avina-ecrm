@@ -82,7 +82,10 @@ export function MasterDataDateRangeFilter({
   const hasValue = Boolean(fromDate || toDate);
 
   return (
-    <fieldset className="min-w-0 rounded-xl border border-input/80 bg-background/70 px-2 pb-1.5 pt-1 shadow-xs">
+    <fieldset
+      data-erp-date-range=""
+      className="min-w-0 rounded-xl border border-input/80 bg-background/70 px-2 pb-1.5 pt-1 shadow-xs"
+    >
       <legend className="px-1">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <CalendarRange aria-hidden="true" className="size-3.5 text-primary" />

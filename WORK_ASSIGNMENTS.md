@@ -446,3 +446,7 @@ Implemented purchase membership comparison, atomic notifications and persistent 
 ## PC-A COMPACT-INFANT
 
 Reserve the tour price field grid alignment only. No pricing, API or schema changes.
+
+## ERP-MOBILE-1229 / PC-C — ACTIVE
+
+Owner-requested phone layout across all ERP Web areas on `codex/pc-c-erp-mobile-1229` from develop `407a1bb0c`. Reserve the mobile Web styles, scoped UI and layout hooks, module-local phone layouts and tests, embedded editor phone presentation, affected workflow inventory fingerprints if required, and this item's status and verification notes. Coordinate the shared 3111 preview with the Workbench thread. Preserve its edits, existing desktop and print views, approved call controls and all business logic. No data, API, schema, dependencies or permission changes. Owner requests PR to develop, merge after successful checks and a scoped Web release under the existing deployment lock.

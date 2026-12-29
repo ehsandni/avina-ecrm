@@ -758,3 +758,103 @@
 .requestsHelp label:has(+ input:focus-visible) {
   outline: 2px solid var(--primary);
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .workspace {
+    --gap: var(--phone-gap);
+  }
+  .workspace .header {
+    gap: 0.625rem;
+    padding-block: 0 0.75rem;
+  }
+  .workspace .identity {
+    gap: 0.625rem;
+  }
+  .workspace .avatar {
+    width: 2.625rem;
+    border-radius: 0.8125rem;
+  }
+  .header .person {
+    font-size: var(--phone-label);
+  }
+  .workspace .body .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-inline-size: 100%;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 0.875rem;
+  }
+  .workspace .body .tabs .tab {
+    flex: 1 0 auto;
+    flex-direction: row;
+    gap: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    font-size: var(--phone-label);
+    min-height: var(--phone-target);
+    white-space: nowrap;
+  }
+  .workspace .tab svg {
+    width: 1.0625rem;
+    height: 1.0625rem;
+  }
+  .workspace .panel,
+  .workspace .requestsPanel,
+  .workspace .requestsHelp {
+    padding: var(--phone-gutter);
+    gap: var(--phone-gap);
+  }
+  .workspace .requestsPanel > div:first-child > div:last-child {
+    width: 100%;
+    gap: 0.375rem;
+  }
+  .workspace .requestsPanel > div:first-child > div:last-child > button {
+    flex: 1 1 auto;
+    font-size: var(--phone-label);
+  }
+  .requestTools {
+    gap: 0.625rem;
+  }
+  .requestStatus {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+  }
+  .requestStatus > * {
+    width: 100%;
+  }
+  .workspace .rows a {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-inline: 0;
+  }
+  .rows .rowText {
+    min-width: min(8.5rem, 55%);
+    flex: 1;
+  }
+  .workspace .rows .status {
+    max-width: 100%;
+    line-height: 1.65;
+  }
+  .workspace .rows a > svg:last-child {
+    margin-inline-start: auto;
+  }
+  .workspace .notice {
+    padding: 0.75rem;
+  }
+  .workspace .actions {
+    gap: 0.5rem;
+  }
+  .workspace .switcher button {
+    line-height: 1.6;
+  }
+}
+@media screen and (width < 30rem) {
+  .workspace .requestsPanel > [role='group'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace .requestsPanel > [role='group'] > button:first-child {
+    grid-column: 1/-1;
+  }
+}

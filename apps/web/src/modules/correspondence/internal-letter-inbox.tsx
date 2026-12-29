@@ -374,7 +374,10 @@ export function InternalLetterInbox() {
             </tbody>
           </table>
         </div>
-        <footer className="flex items-center justify-between gap-3 border-t p-4 text-sm text-muted-foreground">
+        <footer
+          data-erp-pagination=""
+          className="flex items-center justify-between gap-3 border-t p-4 text-sm text-muted-foreground"
+        >
           <span>تعداد رکوردها: {data?.total ?? '—'}</span>
           <div className="flex items-center gap-3">
             <Button

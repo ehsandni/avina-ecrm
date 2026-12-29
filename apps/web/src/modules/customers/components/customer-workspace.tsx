@@ -3440,6 +3440,7 @@ export function CustomerWorkspace() {
       <PageHeader title="مشتریان B2c" />
       <section
         aria-label="شاخص‌های مشتریان"
+        data-erp-metrics=""
         className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         <Card className="border-blue-300/60 bg-gradient-to-br from-blue-500/20 via-blue-100/60 to-surface p-4 dark:via-blue-950/40">
@@ -3501,7 +3502,10 @@ export function CustomerWorkspace() {
           </p>
         </Card>
       </section>
-      <Card className="flex flex-col gap-4 border-primary/25 bg-primary/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card
+        data-erp-actions=""
+        className="flex flex-col gap-4 border-primary/25 bg-primary/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div className="flex flex-wrap gap-2">
           <Button
             disabled={records.length === 0 || exporting}

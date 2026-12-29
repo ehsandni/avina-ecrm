@@ -789,3 +789,101 @@
   :global([data-source-grid-list] [data-accounting-filter-panel] > div) {
   margin-block: 0.25rem;
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .workspace {
+    padding: 0;
+  }
+  .workspace .hero > div:last-child {
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+  .hero > div:last-child > div:first-child {
+    gap: 0.625rem;
+  }
+  .hero > div:last-child > div:first-child > span {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+  }
+  .hero > div:last-child > div:last-child {
+    display: none;
+  }
+  .workspace > div {
+    gap: var(--phone-gap);
+  }
+  .workspace :global([data-accounting-navigation]) {
+    width: 100%;
+    min-height: 0;
+  }
+  .workspace :global([data-accounting-navigation] > div:first-child) {
+    display: none;
+  }
+  .workspace :global([data-accounting-navigation] nav) {
+    max-height: min(60dvh, 24rem);
+    padding: 0.5rem;
+    border-top: 1px solid rgb(255 255 255 / 18%);
+  }
+  .workspace :global([data-accounting-navigation] nav) :is(a, button) {
+    min-height: var(--phone-target);
+    line-height: 1.65;
+    white-space: normal;
+    height: auto;
+  }
+  .workspace .contentColumn,
+  .workspace .formSurface {
+    max-inline-size: 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  .workspace .formSurface {
+    padding: var(--phone-gutter);
+  }
+  .workspace
+    .formSurface
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='hidden']),
+      select,
+      textarea,
+      button[role='combobox']
+    ) {
+    min-height: var(--phone-target);
+    font-size: max(1rem, 16px);
+    max-width: 100%;
+  }
+  .workspace .formSurface :is(label, legend) {
+    white-space: normal;
+    line-height: 1.65;
+  }
+  .workspace .formSurface :global([data-accounting-filter-panel]) {
+    padding: 0.625rem;
+    max-width: 100%;
+  }
+  .sourceLayout :global([data-source-grid-list] [data-filter-group]) {
+    flex-direction: column;
+    width: 100%;
+    align-items: stretch;
+    min-inline-size: 0;
+    padding: 0.25rem;
+  }
+  .sourceLayout :global([data-source-grid-list] [data-filter-group-heading]) {
+    flex-wrap: wrap;
+  }
+  .sourceLayout
+    :global([data-source-grid-list] [data-filter-group-heading])
+    select:last-child,
+  .sourceLayout :global([data-source-grid-list] [role='toolbar']) button,
+  .sourceLayout
+    :global([data-source-grid-list] [data-accounting-filter-panel])
+    button {
+    min-height: var(--phone-target);
+    min-width: var(--phone-target);
+    width: auto;
+  }
+  .sourceLayout :global([data-source-grid-list] [role='toolbar']) {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 0.375rem;
+  }
+}

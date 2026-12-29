@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-erp-card=""
       className={cn(
         'min-w-0 rounded-2xl border border-border bg-surface shadow-sm',
         className,
@@ -131,7 +132,10 @@ interface PageHeaderProps {
 
 export function PageHeader({ actions, eyebrow, title }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header
+      data-erp-page-header=""
+      className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+    >
       <div>
         {eyebrow ? (
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
@@ -160,6 +164,7 @@ export function FilterBar({
 }) {
   return (
     <div
+      data-erp-filters=""
       className={cn(
         'flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-end',
         className,

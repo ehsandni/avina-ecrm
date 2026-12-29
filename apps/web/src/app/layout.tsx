@@ -12,6 +12,7 @@ import {
 import { loadEnglishUiCatalog, translateUiText } from '@/i18n/translate';
 import './globals.css';
 import './mobile.css';
+import './phone.css';
 import '../../public/package-generator/mobile-output.css';
 
 const metadata: Metadata = {

@@ -60,6 +60,7 @@ export function MasterDataKpiGrid({
   return (
     <section
       aria-label={label}
+      data-erp-metrics="master"
       className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       {items.map((item) => {

@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { X, Plus, FileText } from 'lucide-react';
 import Link from '@/components/access-link';
+import { useVisibleTab } from '@/components/ui/use-visible-tab';
 import { useRouteAccess } from '@/modules/iam/access-context';
 
 type Tab = { path: string; title: string; href: string };
@@ -33,6 +34,7 @@ export function AccountingRouteTabs({
   items: readonly { href: string; title: string }[];
 }) {
   const pathname = usePathname();
+  const routeTabList = useVisibleTab<HTMLElement>();
   const params = useSearchParams();
   const router = useRouter();
   const allowed = useRouteAccess();
@@ -88,6 +90,7 @@ export function AccountingRouteTabs({
   };
   return (
     <nav
+      ref={routeTabList}
       aria-label="تب‌های باز حسابداری"
       className="flex min-h-14 items-center gap-2 overflow-x-auto rounded-t-[1.75rem] border border-b-0 border-border/80 bg-gradient-to-l from-slate-950 via-slate-900 to-cyan-950 p-2.5 shadow-[0_10px_30px_rgba(15,45,66,0.12)]"
       dir="rtl"
@@ -95,6 +98,7 @@ export function AccountingRouteTabs({
       {tabs.map((tab) => (
         <div
           key={tab.path}
+          data-erp-route-tab=""
           className={`flex shrink-0 items-center gap-1 rounded-xl border px-2 transition ${pathname === tab.path ? 'border-cyan-200/30 bg-white text-cyan-800 shadow-sm dark:bg-slate-800 dark:text-cyan-200' : 'border-white/8 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'}`}
         >
           <Link

@@ -1030,6 +1030,7 @@ export function SalesDashboardMetrics({
   return (
     <section
       aria-label="شاخص‌های فروش"
+      data-erp-metrics=""
       className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       {(

@@ -84,3 +84,27 @@
     justify-self: end;
   }
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .filterBar {
+    padding: var(--phone-gutter);
+    gap: var(--phone-gap);
+  }
+  .filterBar label {
+    font-size: var(--phone-label);
+    line-height: 1.65;
+  }
+  .filterBar > [role='group'] {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .filterBar > [role='group'] > button {
+    flex: 1 1 auto;
+  }
+  .filterBar svg[class~='absolute'] {
+    top: 50%;
+    transform: translateY(-50%);
+    translate: none;
+  }
+}

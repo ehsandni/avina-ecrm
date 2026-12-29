@@ -11,6 +11,7 @@ import { useTabAccess } from '@/modules/iam/access-context';
 import { faMessages } from '@/messages/fa';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
+import { useVisibleTab } from './use-visible-tab';
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -209,16 +210,20 @@ export function Tabs(
 export const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    className={cn(
-      'inline-flex max-w-full overflow-x-auto rounded-xl bg-muted p-1',
-      className,
-    )}
-    ref={ref}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const list = useVisibleTab(ref);
+  return (
+    <TabsPrimitive.List
+      data-erp-tabs=""
+      className={cn(
+        'inline-flex max-w-full overflow-x-auto rounded-xl bg-muted p-1',
+        className,
+      )}
+      ref={list}
+      {...props}
+    />
+  );
+});
 TabsList.displayName = 'TabsList';
 export const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,

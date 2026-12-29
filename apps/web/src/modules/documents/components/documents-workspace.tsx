@@ -51,6 +51,7 @@ import type {
   DocumentUpdateInputV1,
 } from '@nora/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PhoneMenuToggle } from '@/components/ui/phone-menu-toggle';
 
 import { documentsApi, DocumentsApiError } from '../api/client';
 import { DOCUMENT_FAVORITES_CHANGED } from '../model/favorites';
@@ -344,6 +345,7 @@ export function DocumentsWorkspace() {
   const router = useRouter();
   const loadSequence = useRef(0);
   const [section, setSection] = useState<SectionKey>('overview');
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const [sectionDomain, setSectionDomain] = useState<DocumentDomainCode | null>(
     null,
   );
@@ -526,6 +528,7 @@ export function DocumentsWorkspace() {
   }
 
   function changeSection(next: SectionKey) {
+    setPhoneMenuOpen(false);
     setPersonalView(null);
     setActiveArchiveToolKey(null);
     setSection(next);
@@ -541,6 +544,7 @@ export function DocumentsWorkspace() {
   }
 
   function changePersonalView(next: PersonalViewKey) {
+    setPhoneMenuOpen(false);
     setPersonalView(next);
     setActiveArchiveToolKey(null);
     setSection('all');
@@ -1869,6 +1873,7 @@ export function DocumentsWorkspace() {
                 <div className="mt-4 divide-y divide-border">
                   {documents.slice(0, 5).map((item) => (
                     <div
+                      data-document-summary=""
                       className="flex w-full items-center gap-3 py-4 text-start"
                       key={item.id}
                     >
@@ -1928,6 +1933,7 @@ export function DocumentsWorkspace() {
                     );
                     return (
                       <div
+                        data-document-followup=""
                         className="flex items-center justify-between gap-3 py-4"
                         key={item.id}
                       >
@@ -2113,6 +2119,17 @@ export function DocumentsWorkspace() {
             <Sparkles aria-hidden="true" className="size-4 text-sky-600" />
             آرشیو اسناد
           </div>
+          <PhoneMenuToggle
+            icon={Files}
+            label="بخش‌های اسناد"
+            current={
+              personalView
+                ? personalViews.find(({ key }) => key === personalView)?.label
+                : sections.find(({ key }) => key === section)?.label
+            }
+            open={phoneMenuOpen}
+            onToggle={() => setPhoneMenuOpen((open) => !open)}
+          />
           <nav
             aria-label="بخش‌های اسناد"
             className="grid gap-1 sm:grid-cols-2 xl:grid-cols-1"

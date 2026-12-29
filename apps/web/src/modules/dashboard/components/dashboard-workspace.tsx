@@ -54,6 +54,7 @@ import {
 import Image from '@/i18n/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PhoneMenuToggle } from '@/components/ui/phone-menu-toggle';
 
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -3136,6 +3137,11 @@ function DashboardSidebar({
   const canNavigate = useRouteAccess();
   const assistantPage = assistantViewForDashboardPage(activePageId);
   const activePage = dashboardPageById.get(activePageId);
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
+  function navigateTo(pageId: string) {
+    setPhoneMenuOpen(false);
+    onPageSelect(pageId);
+  }
   const activeFiltersTitle = activePage
     ? `فیلترهای ${activePage.title}`
     : 'فیلترهای این صفحه';
@@ -3186,6 +3192,16 @@ function DashboardSidebar({
         </Button>
       </div>
 
+      <PhoneMenuToggle
+        icon={LayoutDashboard}
+        label="ناوبری داشبورد"
+        current={activePage?.title}
+        open={phoneMenuOpen}
+        onToggle={() => {
+          if (collapsed && !phoneMenuOpen) onCollapseToggle();
+          setPhoneMenuOpen((open) => !open);
+        }}
+      />
       {collapsed ? (
         <div className="space-y-2 border-b border-border p-2">
           <Button
@@ -3278,7 +3294,7 @@ function DashboardSidebar({
                           ? 'bg-primary text-primary-foreground shadow-sm'
                           : 'text-foreground hover:bg-muted',
                       )}
-                      onClick={() => onPageSelect(item.pageId)}
+                      onClick={() => navigateTo(item.pageId)}
                       title={collapsed ? page.title : undefined}
                       type="button"
                     >
@@ -3325,7 +3341,7 @@ function DashboardSidebar({
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                             )}
                             key={child.pageId}
-                            onClick={() => onPageSelect(child.pageId)}
+                            onClick={() => navigateTo(child.pageId)}
                             type="button"
                           >
                             {childPage.title}
