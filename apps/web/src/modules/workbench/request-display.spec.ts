@@ -5,11 +5,15 @@ import { requestStage } from './request-progress';
 import { compareRequests } from './workbench-own-requests';
 
 it('prioritizes the assigned unpaid queue and orders ordinary requests newest first', () => {
-  const items = Array.from({ length: 6 }, (_, index) => ({
-    createdAt: new Date(2026, 11, index + 1).toISOString(),
-    financePaid: index % 3 === 0,
-    financeAwaitingPayment: index % 3 === 1,
-  } as Row));
+  const items = Array.from(
+    { length: 6 },
+    (_, index) =>
+      ({
+        createdAt: new Date(2026, 11, index + 1).toISOString(),
+        financePaid: index % 3 === 0,
+        financeAwaitingPayment: index % 3 === 1,
+      }) as Row,
+  );
   expect([...items].reverse().sort(compareRequests)).toEqual(
     [1, 4, 5, 2, 0, 3].map((index) => items[index]),
   );
