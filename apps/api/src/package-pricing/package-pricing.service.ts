@@ -1,3 +1,4 @@
+import { packageStayBatches } from './hotel-package-availability';
 import { commonPriceGrids, periodDetails } from './multi-period-pricing';
 import type { PackageTourCostGridV1, TourDepartureV1 } from '@nora/contracts';
 import { registeredCombinedHotelBatch } from './registered-combined-hotel-rates';
@@ -348,7 +349,7 @@ export class PackagePricingService {
         const batch = registeredCombinedHotelBatch(tour, pack);
         return batch ? [batch] : [];
       }),
-      ...regularBatches.slice().sort((a, b) => {
+      ...packageStayBatches(tour, regularBatches).sort((a, b) => {
         if (scheduledStays.length > 1) return 0;
         const coverage = (batch: typeof a) => {
           if (batch.method === 'CHECK_IN')
