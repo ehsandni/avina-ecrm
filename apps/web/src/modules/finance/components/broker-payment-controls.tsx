@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { FinanceInboxItemV1 } from '@nora/contracts';
 import { apiRequest } from '../api/finance-inbox-api';
@@ -55,6 +55,7 @@ export function BrokerPaymentControls(p: {
   date: string;
   selection: BankSelection;
   change: (s: BankSelection) => void;
+  onVerifiedPayee?: (beneficiaryId: string) => void;
   selectTransfer: (r: Advance) => void;
 }) {
   const permissions = useAccessPermissions(),
@@ -84,8 +85,18 @@ export function BrokerPaymentControls(p: {
           new URLSearchParams({ kind, sourceId, search }),
       ),
   });
-  if (!p.exchange && !p.direct) return null;
   const data = options.data;
+  const notifyPayee = p.onVerifiedPayee;
+  const verifiedPayee =
+    notifyPayee &&
+    !options.error &&
+    !options.isFetching &&
+    data?.designate === false &&
+    data.payees.some((row) => row.id === p.selection.beneficiaryId)
+      ? p.selection.beneficiaryId
+      : '';
+  useEffect(() => notifyPayee?.(verifiedPayee), [notifyPayee, verifiedPayee]);
+  if (!p.exchange && !p.direct) return null;
   async function send() {
     if (busy || !data) return;
     setBusy(true);

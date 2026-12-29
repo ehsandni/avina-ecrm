@@ -1,3 +1,7 @@
+## FINANCE-WORKBENCH-ADVANCE-1229 / PC-D — READY FOR REVIEW
+
+Owner-approved Finance implementation on codex/pc-d-finance-workbench-advance-1229 from develop 9c6451890, synchronized with 17c3b16b9 before review. Covered Finance operational requests, payroll actions, inbox, finance history, scoped accounting event labels, Finance Web and tests, documentation, common catalogue entries for advances only, and affected workflow/data inventories. PC-D completed the Prisma schema and additive migration 20261229150000_finance_employee_advance. Migration and file reservations released for review. No dependency changes. Customer Affairs and HR will supply authoritative approval via EmployeeAdvancePaymentRequestV1, Finance will produce versioned EmployeeAdvancePaymentResultV1 for Workbench and HR. Existing APIs retain their shapes with optional details. No changes inside HR, Customer Affairs, Workbench, payroll calculations, banking rules or live systems. Preserve other owners' ongoing bank account and ledger work. Separate owner approval required to merge or deploy.
+
 ## BANK-AUTOMATIC-DETAIL-1229 / PC-D — READY
 
 Owner-requested Finance bank save and Accounting detail integration (PC-A/PC-B/PC-D), company bank dialog, tests and scoped i18n on codex/pc-d-bank-automatic-detail-1229. Reuse existing treasury references and active book, optional response fields for the ledger on options and linked detail on save (Finance producer, Treasury, Master Data and accounting editor consumers). No migration or dependency changes.

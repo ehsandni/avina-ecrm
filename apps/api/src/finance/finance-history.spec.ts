@@ -272,6 +272,19 @@ describe('persisted finance transaction history', () => {
       d.client.financeSupplierPaymentRevision.findMany.mock.calls[0]?.[0],
     ).toMatchObject({ where: { purchaseId: { in: [id(100)] } } });
   });
+  it('excludes advances without a verified fiscal context even for a payment-only search', async () => {
+    const d = dependencies();
+    await d.read({ source: 'OPERATIONAL', direction: 'PAYMENT' });
+    expect(
+      d.client.financeOperationalRevision.findMany.mock.calls[0]?.[0],
+    ).toMatchObject({
+      where: {
+        request: {
+          AND: expect.arrayContaining([{ kind: { not: 'EMPLOYEE_ADVANCE' } }]),
+        },
+      },
+    });
+  });
   it('fails visibly when a history producer fails, instead of reporting an empty history', async () => {
     const d = dependencies();
     d.sales.financeReceiptHistory.mockRejectedValue(

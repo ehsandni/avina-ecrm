@@ -48,6 +48,15 @@ import { MasterProcurementDirectory } from '../../master-data/master-procurement
 import { MasterOrganizationDirectory } from '../../master-data/master-organization-directory';
 import { PAYROLL_WORKSHEET_KIND } from './payroll-worksheet.public';
 import { payrollWorksheetPaymentSource } from '../../hr/hr-payroll-worksheet.public';
+import { IamFinanceDirectory } from '../../iam/iam-finance-directory';
+import {
+  advanceReversal,
+  advanceTransitions,
+  assertAdvancePayee,
+  assertAdvancePayment,
+  readAdvance,
+} from './employee-advance-actions';
+import { EMPLOYEE_ADVANCE_KIND } from './employee-advance-result';
 
 @Injectable()
 export class FinancePayrollService {
@@ -68,6 +77,9 @@ export class FinancePayrollService {
     @Optional()
     @Inject(ContractCompanyScope)
     private readonly companies?: ContractCompanyScope,
+    @Optional()
+    @Inject(IamFinanceDirectory)
+    private readonly identity?: IamFinanceDirectory,
   ) {}
   async detail(id: string, actor: AuthenticatedActor) {
     if (!actor.permissions.includes('finance.read'))
@@ -105,6 +117,16 @@ export class FinancePayrollService {
       )?.bookId !== currentFinanceFiscalRequest()?.bookId
     )
       throw new NotFoundException('درخواست در شرکت فعال در دسترس نیست.');
+    const advance = await readAdvance(this.database.client, row, actor);
+    const actorNames = new Map(
+      (advance
+        ? ((await this.identity?.displayNames(
+            row.revisions.map((revision) => revision.actorId),
+            [row.branchId],
+          )) ?? [])
+        : []
+      ).map(({ id, displayName }) => [id, displayName]),
+    );
     const refunds =
       row.kind === 'CANCELLATION_RESULT' && row.contractId
         ? await this.database.client.financeOperationalRequest.findMany({
@@ -152,6 +174,19 @@ export class FinancePayrollService {
       documentId: row.documentId,
       dueAt: row.dueAt?.toISOString() ?? null,
       kind: row.kind,
+      ...(advance && {
+        employeeAdvance: {
+          workbenchRequestId: advance.workbenchRequestId,
+          personnelCode: advance.personnelCode,
+          companyName: advance.companyName,
+          branchName: advance.branchName,
+          unitName: advance.unitName,
+          requestedAmount: advance.requestedAmount.toString(),
+          requestedAt: advance.requestedAt.toISOString(),
+          approvedAt: advance.approvedAt.toISOString(),
+          approvedByName: advance.approvedByName,
+        },
+      }),
       missionFinance: row.kind === MISSION_PETTY_KIND && !!row.hrRecordId,
       caseSummary: row.contractId
         ? row.revisions
@@ -178,6 +213,12 @@ export class FinancePayrollService {
         remainingAmount: revision.remainingAmount.toString(),
         createdAt: revision.createdAt.toISOString(),
         actorId: revision.actorId,
+        ...(advance && {
+          actorName: actorNames.get(revision.actorId) ?? null,
+          transferAt: revision.transferAt?.toISOString() ?? null,
+          paymentReference: revision.paymentReference,
+          reversesPaymentId: revision.reversesPaymentId,
+        }),
       })),
     };
   }
@@ -197,6 +238,7 @@ export class FinancePayrollService {
       'transferAt',
       'paymentReference',
       'paymentProof',
+      'originalPaymentId',
     ]);
     const operationId = validate.uuid(input.operationId),
       expectedVersion = validate.version(input.expectedVersion);
@@ -213,17 +255,25 @@ export class FinancePayrollService {
       RESUBMIT: { from: ['CORRECTION_REQUIRED'], to: 'NEW' },
       PAY: { from: ['APPROVED', 'PAYING'], to: 'PAYING' },
       CLOSE: { from: ['APPROVED', 'PAYING', 'PAID'], to: 'CLOSED' },
+      ...advanceTransitions,
     };
     const transition = transitions[action];
+    const advanceAction = Object.hasOwn(advanceTransitions, action);
     if (
+      !Object.hasOwn(transitions, action) ||
       !transition ||
-      (['CORRECTION_REQUIRED', 'REJECT'].includes(action) && !reason?.trim())
+      (action !== 'REVERSE' && input.originalPaymentId !== undefined) ||
+      ((advanceAction || ['CORRECTION_REQUIRED', 'REJECT'].includes(action)) &&
+        !reason?.trim())
     )
       throw new BadRequestException('عملیات یا علت معتبر نیست.');
+    const permission = ['PAY', 'PAYMENT_FAILED', 'REVERSE'].includes(action)
+      ? 'finance.payment.create'
+      : 'finance.request.manage';
     if (
-      !actor.permissions.includes(
-        action === 'PAY' ? 'finance.payment.create' : 'finance.request.manage',
-      )
+      !actor.permissions.includes(permission) ||
+      (action === 'REVERSE' &&
+        !actor.permissions.includes('finance.journal.reverse'))
     )
       throw new ForbiddenException('مجوز عملیات مالی لازم است.');
     const fingerprint = createHash('sha256')
@@ -239,6 +289,20 @@ export class FinancePayrollService {
         },
       });
     if (!initial) throw new NotFoundException('درخواست حقوق یافت نشد.');
+    const isAdvance = initial.kind === EMPLOYEE_ADVANCE_KIND;
+    if (
+      (advanceAction && !isAdvance) ||
+      (isAdvance && ['RESUBMIT', 'CLOSE'].includes(action))
+    )
+      throw new BadRequestException('عملیات مساعده معتبر نیست.');
+    if (isAdvance && action !== 'PAY')
+      validate.object(input, [
+        'operationId',
+        'expectedVersion',
+        'action',
+        'reason',
+        'originalPaymentId',
+      ]);
     if (
       currentFinanceFiscalRequest() &&
       initial.fiscalPeriodId &&
@@ -339,6 +403,8 @@ export class FinancePayrollService {
         );
         if (initial.kind === 'PAYROLL' && action === 'APPROVE')
           await tx.$queryRaw`SELECT id FROM accounting_books WHERE "branchId"=${initial.branchId}::uuid AND active=true AND "allowsPosting"=true ORDER BY id FOR SHARE`;
+        if (isAdvance)
+          await tx.$queryRaw`SELECT id FROM finance_operational_requests WHERE id=${id}::uuid FOR UPDATE`;
         const grossCovered =
           initial.kind === 'PAYROLL' &&
           action === 'APPROVE' &&
@@ -453,6 +519,26 @@ export class FinancePayrollService {
           ? financialDate(referenceSource.createdAt)
           : undefined;
         const last = current.revisions[0]!;
+        const advance = await readAdvance(tx, current, actor);
+        if (
+          isAdvance !== Boolean(advance) ||
+          (advance &&
+            (current.currencyCode !== 'IRR' ||
+              !current.payrollEmployeeId ||
+              current.requesterId !== initial.requesterId ||
+              (action === 'CANCEL' && !last.cumulativePaid.isZero())))
+        )
+          throw new ConflictException('عملیات مساعده معتبر نیست.');
+        const reversal =
+          advance && action === 'REVERSE'
+            ? await advanceReversal(
+                tx,
+                id,
+                current.branchId,
+                advance.bookId,
+                validate.uuid(input.originalPaymentId),
+              )
+            : null;
         if (current.refundReceiptId && action === 'RESUBMIT') {
           const sourceReceipt = await receiptAllocationSource(
             tx,
@@ -488,6 +574,13 @@ export class FinancePayrollService {
         let cumulativePaid = last.cumulativePaid,
           remainingAmount = last.remainingAmount,
           status = transition.to;
+        if (action === 'PAYMENT_FAILED') status = current.status;
+        if (reversal) {
+          cumulativePaid = cumulativePaid.sub(reversal.amount);
+          remainingAmount = current.amount.sub(cumulativePaid);
+          if (cumulativePaid.lt(0))
+            throw new ConflictException('عملیات مساعده معتبر نیست.');
+        }
         if (action === 'APPROVE' && current.kind === 'PETTY_CASH_EXPENSE') {
           const created = await tx.financeOperationalRevision.findFirst({
             where: { requestId: id, action: 'CREATE' },
@@ -564,6 +657,7 @@ export class FinancePayrollService {
             !isPetty &&
             accountId &&
             (('channel' in method && method.channel === 'BANK_TRANSFER') ||
+              (advance && source.account?.kind === 'BANK') ||
               input.beneficiaryId)
           ) {
             const designation =
@@ -572,9 +666,17 @@ export class FinancePayrollService {
                     where: {
                       operationalId: id,
                       book: { branchId: current.branchId },
+                      ...(advance && { bookId: advance.bookId }),
                     },
                   })
                 : null;
+            if (advance)
+              await assertAdvancePayee(
+                tx,
+                designation?.ownerId,
+                advance.bookId,
+                current.branchId,
+              );
             beneficiaryId = await validatePayee(
               tx,
               current.branchId,
@@ -603,6 +705,15 @@ export class FinancePayrollService {
             instant.replace('.000Z', 'Z')
           )
             throw new BadRequestException('زمان پرداخت معتبر نیست.');
+          if (advance)
+            await assertAdvancePayment(
+              tx,
+              id,
+              paidAmount,
+              transferAt,
+              advance.approvedAt,
+              validate.text(input.paymentReference, 'شماره رسید', 160, true),
+            );
           if (missionSource) {
             const proof = validate.object(input.paymentProof, [
               'documentId',
@@ -672,15 +783,18 @@ export class FinancePayrollService {
           remainingAmount = remainingAmount.sub(paidAmount);
           status = remainingAmount.isZero() ? 'PAID' : 'PAYING';
         }
+        if (advance)
+          await tx.$queryRaw`SELECT set_config('rubi.employee_advance','on',true)`;
         const updated = await tx.financeOperationalRequest.updateMany({
           where: { id, version: expectedVersion },
           data: { version: { increment: 1 }, status },
         });
         if (updated.count !== 1)
           throw new ConflictException('درخواست هم‌زمان تغییر کرده است.');
-        await tx.financeOperationalRevision.create({
+        const revision = await tx.financeOperationalRevision.create({
           data: {
             id: operationId,
+            ...(reversal && { reversesPaymentId: reversal.paymentId }),
             beneficiaryId,
             requestId: id,
             actorId: actor.userId,
@@ -691,14 +805,11 @@ export class FinancePayrollService {
             reason,
             fingerprint,
             snapshot: {
-              sourceId: source.id,
+              sourceId: advance?.workbenchRequestId ?? source.id,
               sourceVersion: source.version,
               branchId: current.branchId,
               bookId: currentFinanceFiscalRequest()?.bookId ?? null,
-              permission:
-                action === 'PAY'
-                  ? 'finance.payment.create'
-                  : 'finance.request.manage',
+              permission,
               assignedRoleIds: actor.assignedRoleIds ?? null,
               methodName,
               payingSupplierName,
@@ -725,6 +836,34 @@ export class FinancePayrollService {
               null,
           },
         });
+        if (advance) {
+          if (reversal)
+            await reversal.record(
+              revision.id,
+              actor.userId,
+              revision.createdAt,
+            );
+          await tx.auditEvent.create({
+            data: {
+              actorUserId: actor.userId,
+              action: 'FINANCE_EMPLOYEE_ADVANCE_' + action,
+              entityType: 'finance_employee_advance',
+              entityId: id,
+              outcome: 'SUCCESS',
+              metadata: {
+                operationId,
+                eventId: revision.id,
+                workbenchRequestId: advance.workbenchRequestId,
+                bookId: advance.bookId,
+                branchId: current.branchId,
+                version: revision.version,
+                fromStatus: current.status,
+                toStatus: status,
+                reversesPaymentId: reversal?.paymentId ?? null,
+              },
+            },
+          });
+        }
         if (
           action === 'APPROVE' &&
           !grossCovered &&
@@ -791,7 +930,7 @@ export class FinancePayrollService {
         if (action === 'PAY' && paidAmount && transferAt)
           await recordFinancialEvent(tx, {
             source: 'OPERATIONAL',
-            recordId: operationId,
+            recordId: advance ? revision.id : operationId,
             requestId: id,
             kind: `${current.kind}_PAYMENT`,
             trackingNumber: isPetty

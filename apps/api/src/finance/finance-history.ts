@@ -166,7 +166,14 @@ export async function readFinanceHistory(
       source === 'OPERATIONAL' ||
       query.direction === (source === 'SALES' ? 'RECEIPT' : 'PAYMENT'));
   const db = database.client;
-  const selectedPeriod = currentFinanceFiscalRequest()?.period;
+  const scope = currentFinanceFiscalRequest();
+  const selectedPeriod = scope?.period;
+  const allowAdvances = !!(
+    scope?.bookId &&
+    selectedPeriod?.bookId === scope.bookId &&
+    !scope.isAggregate &&
+    scope.actorId === actor.userId
+  );
   // Exclude facts explicitly captured in another company's/year's Finance context.
   // Legacy source projections retain their native company/branch visibility.
   const excludedFacts = selectedPeriod
@@ -282,7 +289,12 @@ export async function readFinanceHistory(
                       ],
                     }
                   : {}),
-                AND: [(await companyScope?.operationalWhere(actor)) ?? {}],
+                AND: [
+                  (await companyScope?.operationalWhere(actor)) ?? {},
+                  ...(!allowAdvances
+                    ? [{ kind: { not: 'EMPLOYEE_ADVANCE' } }]
+                    : []),
+                ],
                 branchId: { in: actor.branchIds },
                 ...(query.direction === 'RECEIPT'
                   ? { kind: 'PETTY_CASH_RETURN' }
@@ -295,7 +307,11 @@ export async function readFinanceHistory(
               ...historyDateRange(query, 'transferAt'),
               ...(query.recordId ? { id: query.recordId } : {}),
             },
-            include: { request: true, account: true },
+            include: {
+              request: true,
+              account: true,
+              reversedBy: { select: { id: true } },
+            },
             orderBy: [{ transferAt: 'desc' }, { id: 'desc' }],
             take,
           })
@@ -343,7 +359,10 @@ export async function readFinanceHistory(
           ? ('RECEIPT' as const)
           : ('PAYMENT' as const),
       requestId: row.requestId,
-      title: `${row.request.title} · ${row.request.party}`,
+      title:
+        row.request.kind === 'EMPLOYEE_ADVANCE' && row.reversedBy
+          ? `${row.request.title} · ${row.request.party} · پرداخت برگشت‌خورده`
+          : `${row.request.title} · ${row.request.party}`,
       occurredAt: row.transferAt!.toISOString(),
       amount: row.paidAmount!.toString(),
       currencyCode: row.request.currencyCode,

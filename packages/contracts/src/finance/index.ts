@@ -1,4 +1,5 @@
 export * from './contract-workflow';
+export * from './employee-advance';
 import type { WorkbenchMissionV1 } from '../workbench/requests';
 import type { FinanceSourceReferencesV1 } from './source-references';
 export * from './accounting-events';
@@ -409,6 +410,7 @@ export interface FinanceInboxItemV1 {
   reviewedAt?: string | null;
   purchaseApprovalId?: string | null;
   operationSubtype?: string;
+  employeeAdvanceLastAction?: string;
   checkCustody?: 'COLLECTION' | 'GUARANTEE';
   purchaseReview?: {
     sourceType: 'SERVICE' | 'TICKET';

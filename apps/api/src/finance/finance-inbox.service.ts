@@ -90,6 +90,9 @@ const hrStatus: Record<HrConnectionStatus, FinanceRequestStatus> = {
   CANCELLED: 'CANCELLED',
 };
 
+const isHrOperation = (kind: string) =>
+  ['PAYROLL', 'PAYROLL_WORKSHEET', 'EMPLOYEE_ADVANCE'].includes(kind);
+
 @Injectable()
 export class FinanceInboxService {
   constructor(
@@ -502,7 +505,11 @@ export class FinanceInboxService {
           revisions: {
             orderBy: { version: 'desc' },
             take: 1,
-            select: { cumulativePaid: true, remainingAmount: true },
+            select: {
+              action: true,
+              cumulativePaid: true,
+              remainingAmount: true,
+            },
           },
         },
         orderBy: { createdAt: 'desc' },
@@ -521,14 +528,20 @@ export class FinanceInboxService {
         })
       : [];
     const fiscalScope = currentFinanceFiscalRequest();
-    const payrollRows = scopedRows.filter(
-      (r) =>
-        !r.contractId ||
-        (r.fiscalPeriodId === fiscalScope?.period?.id &&
-          caseBooks.filter((b) => b.branchId === r.branchId).length === 1 &&
-          caseBooks.some(
-            (b) => b.branchId === r.branchId && b.id === fiscalScope?.bookId,
-          )),
+    const payrollRows = scopedRows.filter((r) =>
+      r.kind === 'EMPLOYEE_ADVANCE'
+        ? !!(
+            fiscalScope?.bookId &&
+            fiscalScope.actorId === actor.userId &&
+            !fiscalScope.isAggregate &&
+            r.fiscalPeriodId
+          )
+        : !r.contractId ||
+          (r.fiscalPeriodId === fiscalScope?.period?.id &&
+            caseBooks.filter((b) => b.branchId === r.branchId).length === 1 &&
+            caseBooks.some(
+              (b) => b.branchId === r.branchId && b.id === fiscalScope?.bookId,
+            )),
     );
     const names = new Map(
       (
@@ -563,15 +576,16 @@ export class FinanceInboxService {
         version: 1,
         id: `operational:${row.id}`,
         operationSubtype: row.kind,
+        ...(row.kind === 'EMPLOYEE_ADVANCE' && row.revisions[0]
+          ? { employeeAdvanceLastAction: row.revisions[0].action }
+          : {}),
         direction:
           row.kind === 'PETTY_CASH_RETURN'
             ? 'RECEIPT'
             : row.contractId || row.kind === 'PETTY_CASH_EXPENSE'
               ? 'NON_CASH'
               : 'PAYMENT',
-        source: ['PAYROLL', 'PAYROLL_WORKSHEET'].includes(row.kind)
-          ? 'HR'
-          : 'FINANCE',
+        source: isHrOperation(row.kind) ? 'HR' : 'FINANCE',
         kind: ['PAYROLL', 'PAYROLL_WORKSHEET'].includes(row.kind)
           ? 'PAYROLL_REQUEST'
           : 'OPERATIONAL_REQUEST',
@@ -592,7 +606,11 @@ export class FinanceInboxService {
             row.amount.toString(),
         },
         status: row.status as FinanceRequestStatus,
-        dueAt: row.dueAt?.toISOString() ?? null,
+        // The legacy required due column holds the readiness instant. Advances have no deadline.
+        dueAt:
+          row.kind === 'EMPLOYEE_ADVANCE'
+            ? null
+            : (row.dueAt?.toISOString() ?? null),
         createdAt: row.createdAt.toISOString(),
         requesterDisplaySnapshot: names.get(row.requesterId) ?? null,
         branchReference: row.branchId,
@@ -912,9 +930,7 @@ export class FinanceInboxService {
         'HR',
         hrResult.status === 'fulfilled',
         hrItems.length +
-          payrollRows.filter((row) =>
-            ['PAYROLL', 'PAYROLL_WORKSHEET'].includes(row.kind),
-          ).length,
+          payrollRows.filter((row) => isHrOperation(row.kind)).length,
         'ارجاع‌های ثبت‌شده منابع انسانی به واحد مالی',
       ),
       this.sourceState(
@@ -950,9 +966,8 @@ export class FinanceInboxService {
         {
           source: 'FINANCE',
           connection: 'CONNECTED',
-          itemCount: payrollRows.filter(
-            (row) => !['PAYROLL', 'PAYROLL_WORKSHEET'].includes(row.kind),
-          ).length,
+          itemCount: payrollRows.filter((row) => !isHrOperation(row.kind))
+            .length,
           message:
             'درخواست‌های استرداد، کمیسیون، چک، اصلاح مالی و تنخواه با رویداد حسابداری قابل پیگیری',
         },
