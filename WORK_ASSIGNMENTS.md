@@ -350,3 +350,7 @@ Reserve the management flight load web column, read-only ticket management proje
 ## PC-A / SALES-BUYER-1229
 
 Reserve Sales contract customer references, Master Sales Directory internal role filter, its repository query and regression tests. No migration or external contract change.
+
+## PC-A HOTEL-PACK-READ-EXPORT-1228
+
+Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.

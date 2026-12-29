@@ -314,3 +314,7 @@ Ticket management projects webPublished from enabled website ticket publications
 ## Sales contract buyer directory / PC-A 1229
 
 The organization picker now limits active results and counts to AGENCY and CORPORATE_CUSTOMER before pagination. Detail and buyer resolution reuse the eligibility check. Multi-role buyers with an eligible role remain visible. Branch rights and purchase lookup are preserved. No migration. 51 API and 5 web tests passed. API compilation passed after regenerating the local contracts and database client.
+
+## PC-A HOTEL-PACK-READ-EXPORT-1228
+
+Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.
