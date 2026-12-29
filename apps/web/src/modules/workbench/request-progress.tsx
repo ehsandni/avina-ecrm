@@ -37,10 +37,15 @@ export function requestStage(
     | 'leave'
     | 'mission'
     | 'financeForwarded'
+    | 'financeAwaitingPayment'
+    | 'financePaid'
     | 'advanceAmountRial'
     | 'substituteStatus'
   > & { subject?: string },
 ): { tone: keyof typeof styles; label: string } {
+  if (row.financePaid) return { tone: 'done', label: 'پرداخت شده' };
+  if (row.financeAwaitingPayment)
+    return { tone: 'waiting', label: 'در انتظار پرداخت' };
   if (
     row.policy?.kind === 'mission' &&
     row.policy.applied &&

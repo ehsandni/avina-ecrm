@@ -52,7 +52,7 @@ import {
   recordWorkbenchDecision,
   type WorkbenchDecision,
 } from './workbench-request-decision';
-import { workbenchRequestStatusLabel } from './workbench-request-status';
+import { requestStage } from './request-progress';
 
 type WorkbenchRequest = Awaited<
   ReturnType<typeof customerAffairsApi.workbenchRequests>
@@ -173,26 +173,39 @@ export function WorkbenchOwnRequests({
     };
   }, [refresh, requestedId, loadRequests, archive]);
   if (loading) return <Skeleton className="h-32" />;
-  const visibleRows = rows.filter(
+  const scoped = rows.filter(
     (row) =>
-      (archive ||
-        mode === 'all' ||
-        row.direction === mode ||
-        row.direction === 'self') &&
-      (status === 'all' || row.status === status) &&
-      [
-        row.subject,
-        row.trackingNumber,
-        row.senderName,
-        row.senderJobTitle,
-        row.recipientJobTitle,
-        row.recipientName,
-        row.destinationUnit,
-      ]
-        .join(' ')
-        .toLocaleLowerCase('fa')
-        .includes(query.trim().toLocaleLowerCase('fa')),
+      archive ||
+      mode === 'all' ||
+      row.direction === mode ||
+      row.direction === 'self',
   );
+  const stages = [
+    ...new Set(
+      scoped
+        .filter((row) => row.status !== 'EXPIRED')
+        .map((row) => requestStage(row).label),
+    ),
+  ];
+  const activeStage = stages.includes(status) ? status : 'all';
+  const visibleRows = scoped
+    .filter(
+      (row) =>
+        (activeStage === 'all' || requestStage(row).label === activeStage) &&
+        [
+          row.subject,
+          row.trackingNumber,
+          row.senderName,
+          row.senderJobTitle,
+          row.recipientJobTitle,
+          row.recipientName,
+          row.destinationUnit,
+        ]
+          .join(' ')
+          .toLocaleLowerCase('fa')
+          .includes(query.trim().toLocaleLowerCase('fa')),
+    )
+    .sort(compareRequests);
   return (
     <section
       className={ui.requestsPanel}
@@ -260,7 +273,10 @@ export function WorkbenchOwnRequests({
               variant={mode === value ? 'primary' : 'ghost'}
               className="max-sm:px-2 max-sm:text-xs max-sm:min-h-11"
               aria-pressed={mode === value}
-              onClick={() => setMode(value)}
+              onClick={() => {
+                setMode(value);
+                setStatus('all');
+              }}
             >
               {label}
               <span className={ui.requestCount}>
@@ -290,16 +306,11 @@ export function WorkbenchOwnRequests({
         <div className={ui.requestStatus}>
           <WorkbenchSelect
             label="فیلتر وضعیت درخواست‌ها"
-            value={status}
+            value={activeStage}
             onValueChange={setStatus}
             options={[
               { value: 'all', label: 'همه وضعیت‌ها' },
-              ...Array.from(new Set(rows.map((r) => r.status))).map(
-                (value) => ({
-                  value,
-                  label: workbenchRequestStatusLabel(value),
-                }),
-              ),
+              ...stages.map((value) => ({ value, label: value })),
             ]}
           />
         </div>
@@ -315,19 +326,19 @@ export function WorkbenchOwnRequests({
         <EmptyState
           icon={ClipboardCheck}
           title={
-            query || status !== 'all'
+            query || activeStage !== 'all'
               ? 'درخواستی با این فیلترها پیدا نشد'
               : mode === 'outgoing'
                 ? 'هنوز درخواستی ثبت نکرده‌اید'
                 : 'درخواستی در این فهرست نیست'
           }
           description={
-            query || status !== 'all'
+            query || activeStage !== 'all'
               ? 'عبارت جست‌وجو یا وضعیت را تغییر دهید.'
               : 'با «درخواست جدید» موضوع را ثبت کنید و وضعیت رسیدگی را همین‌جا ببینید.'
           }
           action={
-            query || status !== 'all' ? (
+            query || activeStage !== 'all' ? (
               <Button
                 variant="outline"
                 onClick={() => {
@@ -368,6 +379,7 @@ export function WorkbenchOwnRequests({
                   {row.subject}
                 </h3>
               </div>
+              <Registration row={row} />
               <RevisionNote row={row} compact />
               <dl className="grid gap-3 rounded-xl border border-border p-3">
                 <div>
@@ -408,18 +420,6 @@ export function WorkbenchOwnRequests({
               )}
               {row.advanceAmountRial && (
                 <p className="text-sm font-bold">
-                  {row.createdAt && (
-                    <span className="mb-2 flex justify-between text-xs font-medium text-muted-foreground">
-                      تاریخ درخواست
-                      <time dateTime={row.createdAt}>
-                        {new Date(row.createdAt).toLocaleString('fa-IR', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                          timeZone: 'Asia/Tehran',
-                        })}
-                      </time>
-                    </span>
-                  )}
                   مبلغ مساعده{' '}
                   <bdi dir="ltr">{formatSalesMoney(row.advanceAmountRial)}</bdi>{' '}
                   ریال
@@ -618,6 +618,7 @@ export function WorkbenchOwnRequests({
                 </div>
               </div>
               <div className="space-y-4 p-4 sm:p-6">
+                <Registration row={selected} />
                 {error ? <Alert tone="error" title={error} /> : null}
 
                 <RequestFields row={selected} />
@@ -989,5 +990,32 @@ function RevisionNote({
         {row.revisionNote}
       </p>
     </aside>
+  );
+}
+
+export function compareRequests(a: WorkbenchRequest, b: WorkbenchRequest) {
+  const rank = (row: WorkbenchRequest) =>
+    row.financeAwaitingPayment ? 0 : row.financePaid ? 2 : 1;
+  const priority = rank(a) - rank(b);
+  if (priority) return priority;
+  const stamp = (row: WorkbenchRequest) =>
+    Date.parse(row.createdAt ?? row.policy?.createdAt ?? '') || 0;
+  return (stamp(b) - stamp(a)) * (rank(a) === 1 ? 1 : -1);
+}
+function Registration({ row }: { row: WorkbenchRequest }) {
+  const stamp = row.createdAt ?? row.policy?.createdAt;
+  if (!stamp) return null;
+  return (
+    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <CalendarDays className="size-4" aria-hidden />
+      تاریخ ثبت درخواست
+      <time className="ms-auto" dateTime={stamp}>
+        {new Date(stamp).toLocaleString('fa-IR', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          timeZone: 'Asia/Tehran',
+        })}
+      </time>
+    </div>
   );
 }

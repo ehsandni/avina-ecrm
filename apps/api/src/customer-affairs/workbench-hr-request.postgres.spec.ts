@@ -292,6 +292,14 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       data: { outcome: 'PAID' },
     });
     expect(await queue()).toEqual([ids[1]]);
+    const reviewed = await service.workbenchRequests({
+      ...actor,
+      userId: initialReviewer,
+    });
+    expect(reviewed.data.find((r) => r.id === ids[0])).toMatchObject({
+      financePaid: true,
+      financeAwaitingPayment: false,
+    });
   }, 30000);
   it('routes once after recipient consent without consuming leave before HR review', async () => {
     const id = await request();

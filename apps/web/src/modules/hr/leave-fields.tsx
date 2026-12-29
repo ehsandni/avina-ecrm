@@ -40,10 +40,10 @@ export function LeaveFields({
   return (
     <fieldset
       disabled={disabled || uploading}
-      className="grid gap-4 rounded-2xl border bg-primary/5 p-4 col-span-full sm:grid-cols-2"
+      className="grid items-start gap-x-4 gap-y-5 rounded-2xl border bg-primary/5 p-4 col-span-full sm:grid-cols-2"
     >
       <legend className="px-2 text-sm font-bold">مرخصی</legend>
-      <label className="space-y-2 text-sm">
+      <label className="grid min-w-0 content-start gap-2 text-sm font-medium">
         نوع مرخصی *
         <NativeSearchSelect
           value={value.leaveType ?? 'استحقاقی'}
@@ -61,8 +61,8 @@ export function LeaveFields({
       </label>
       {policy === 'employee' ? (
         <fieldset className="min-w-0 text-sm">
-          <legend className="mb-2">مدت مرخصی</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-xl border bg-muted p-1">
+          <legend className="mb-2 font-medium">مدت مرخصی</legend>
+          <div className="grid h-11 grid-cols-2 gap-1 rounded-xl border bg-muted p-0.5">
             {(['ساعتی', 'روزانه'] as const).map((mode) => (
               <label key={mode} className="relative">
                 <input
@@ -83,7 +83,7 @@ export function LeaveFields({
                     })
                   }
                 />
-                <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg font-medium text-muted-foreground peer-checked:bg-primary peer-checked:font-bold peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                <span className="flex h-full cursor-pointer items-center justify-center rounded-lg font-medium text-muted-foreground peer-checked:bg-primary peer-checked:font-bold peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                   {mode}
                 </span>
               </label>
@@ -91,7 +91,7 @@ export function LeaveFields({
           </div>
         </fieldset>
       ) : (
-        <label className="space-y-2 text-sm">
+        <label className="grid min-w-0 content-start gap-2 text-sm font-medium">
           مدت مرخصی
           <NativeSearchSelect
             value={value.half ?? value.mode}
@@ -129,8 +129,8 @@ export function LeaveFields({
       <label
         className={
           value.mode === 'ساعتی'
-            ? 'space-y-2 text-sm sm:col-span-2'
-            : 'space-y-2 text-sm'
+            ? 'grid min-w-0 content-start gap-2 text-sm font-medium sm:col-span-2'
+            : 'grid min-w-0 content-start gap-2 text-sm font-medium'
         }
       >
         {value.mode === 'ساعتی' ? 'تاریخ مرخصی *' : 'از تاریخ *'}
@@ -151,7 +151,7 @@ export function LeaveFields({
         />
       </label>
       {value.mode === 'روزانه' && (
-        <label className="space-y-2 text-sm">
+        <label className="grid min-w-0 content-start gap-2 text-sm font-medium">
           تا تاریخ *
           <DatePicker
             minimumDate={value.from || minimumDate}
@@ -167,7 +167,7 @@ export function LeaveFields({
       )}
       {value.mode === 'ساعتی' && !value.half ? (
         <>
-          <label className="space-y-2 text-sm">
+          <label className="grid min-w-0 content-start gap-2 text-sm font-medium">
             از ساعت *
             <Input
               required
@@ -178,7 +178,7 @@ export function LeaveFields({
               }
             />
           </label>
-          <label className="space-y-2 text-sm">
+          <label className="grid min-w-0 content-start gap-2 text-sm font-medium">
             تا ساعت *
             <Input
               required
@@ -190,7 +190,7 @@ export function LeaveFields({
         </>
       ) : null}
       {(!policy || (policy === 'employee' && !!users.length)) && (
-        <label className="space-y-2 text-sm sm:col-span-2">
+        <label className="grid min-w-0 content-start gap-2 text-sm font-medium sm:col-span-2">
           {policy ? 'جانشین *' : 'جانشین احتمالی'}
           <NativeSearchSelect
             value={value.substituteUserId ?? ''}
@@ -214,7 +214,7 @@ export function LeaveFields({
         </label>
       )}
       {!hideReason && (
-        <label className="space-y-2 text-sm sm:col-span-2">
+        <label className="grid min-w-0 content-start gap-2 text-sm font-medium sm:col-span-2">
           دلیل مرخصی *
           <Textarea
             required
@@ -227,7 +227,7 @@ export function LeaveFields({
       )}
       {policy !== 'manual' && value.leaveType === 'استعلاجی' ? (
         <div className="space-y-3 rounded-xl border bg-surface p-3 sm:col-span-2">
-          <label className="block space-y-2 text-sm">
+          <label className="block grid min-w-0 content-start gap-2 text-sm font-medium">
             مدارک استعلاجی
             <Input
               type="file"

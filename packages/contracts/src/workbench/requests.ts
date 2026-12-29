@@ -100,6 +100,7 @@ export interface WorkbenchRequestItemV1 {
   canWithdraw?: boolean;
   createdAt?: string;
   financeAwaitingPayment?: boolean;
+  financePaid?: boolean;
   financeForwarded?: boolean;
   advanceAmountRial?: string;
   branchId?: string;

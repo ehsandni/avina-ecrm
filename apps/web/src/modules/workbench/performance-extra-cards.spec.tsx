@@ -7,7 +7,7 @@ import {
 } from './workbench-performance';
 
 describe('personal performance extra cards', () => {
-  it('renders all six cards without presenting missing data as zero', () => {
+  it('renders all seven cards without presenting missing data as zero', () => {
     const html = renderToStaticMarkup(<PerformanceExtraCards hr={null} />);
     for (const label of [
       'تأخیر',
@@ -15,10 +15,11 @@ describe('personal performance extra cards', () => {
       'بدهکاری',
       'بستانکاری',
       'اضافه‌کاری',
+      'کسری کار',
       'کسری کل',
     ])
       expect(html).toContain(label);
-    expect(html.match(/>—</g)).toHaveLength(6);
+    expect(html.match(/>—</g)).toHaveLength(7);
   });
   it('formats measured minutes and zero while leaving unconnected financial amounts empty', () => {
     const hr = {
@@ -33,7 +34,7 @@ describe('personal performance extra cards', () => {
     expect(html).toContain('02:05');
     expect(html).not.toContain('مهر ۱۴۰۵');
     expect(html).not.toContain('به عملکرد متصل نشده');
-    expect(html.match(/>—</g)).toHaveLength(4);
+    expect(html.match(/>—</g)).toHaveLength(5);
   });
 });
 

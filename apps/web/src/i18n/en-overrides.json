@@ -1,4 +1,8 @@
 {
+  "پرداخت شده": "Paid",
+  "در انتظار پرداخت": "Awaiting payment",
+  "کسری کار ماه": "Monthly shortfall excluding lateness",
+  "تاریخ ثبت درخواست": "Submitted on",
   "بازه و تعداد شب معتبر نیست.": "Invalid date range or number of nights.",
   "بازیابی نرخ ثبت‌شده": "Restore saved rate",
   "برای ثبت، قیمت اتاق‌های انتخاب‌شدهٔ": "To save, enter prices for the selected rooms at",

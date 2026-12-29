@@ -543,7 +543,7 @@ function NewRequestForm({
             </div>
           )}
           {requestKind === 'other' && (
-            <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
+            <label className="grid gap-3 text-sm font-semibold sm:col-span-2">
               موضوع درخواست *
               <Input
                 name="requestSubject"
@@ -558,7 +558,7 @@ function NewRequestForm({
             </label>
           )}
           {requestKind && (
-            <label className="space-y-2 text-sm font-semibold sm:col-span-2">
+            <label className="grid gap-3 text-sm font-semibold sm:col-span-2">
               <span>
                 {descriptionOptional
                   ? 'شرح درخواست (اختیاری)'

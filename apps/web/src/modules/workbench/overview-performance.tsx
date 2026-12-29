@@ -66,8 +66,16 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
       icon: Timer,
       monthly: true,
       rows: [
-        ['تأخیر ماه', duration(month?.lateMinutes)],
         ['اضافه‌کاری ماه', duration(month?.overtimeMinutes)],
+        ['تأخیر ماه', duration(month?.lateMinutes)],
+        [
+          'کسری کار ماه',
+          duration(
+            month?.deficitMinutes == null || month.lateMinutes == null
+              ? null
+              : Math.max(0, month.deficitMinutes - month.lateMinutes),
+          ),
+        ],
         ['کسری کل ماه', duration(month?.deficitMinutes)],
       ],
     },

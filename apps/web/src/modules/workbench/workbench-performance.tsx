@@ -571,15 +571,25 @@ export function PerformanceExtraCards({
   return (
     <dl className={styles.work} aria-label="جزئیات کارکرد و مالی من">
       <div>
+        <dt>اضافه‌کاری</dt>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.overtimeMinutes)}
+        </dd>
+      </div>
+      <div>
         <dt>تأخیر</dt>
         <dd className={styles.clockDuration} dir="ltr">
           {duration(month?.lateMinutes)}
         </dd>
       </div>
       <div>
-        <dt>اضافه‌کاری</dt>
+        <dt>کسری کار</dt>
         <dd className={styles.clockDuration} dir="ltr">
-          {duration(month?.overtimeMinutes)}
+          {duration(
+            month?.deficitMinutes == null || month.lateMinutes == null
+              ? null
+              : Math.max(0, month.deficitMinutes - month.lateMinutes),
+          )}
         </dd>
       </div>
       <div>

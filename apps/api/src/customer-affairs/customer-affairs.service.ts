@@ -2879,8 +2879,20 @@ export class CustomerAffairsService {
               (e) =>
                 e.type === 'WORKBENCH_SUBSTITUTE' && e.summary === actor.userId,
             ),
+            createdAt: row.createdAt?.toISOString(),
             ...(amount && {
-              createdAt: row.createdAt?.toISOString(),
+              financePaid:
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                    e.summary === actor.userId,
+                ) &&
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_PAID' ||
+                    (e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                      e.outcome === 'PAID'),
+                ),
               financeAwaitingPayment:
                 row.timeline?.some(
                   (e) =>

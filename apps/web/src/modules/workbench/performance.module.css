@@ -670,3 +670,24 @@
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border);
 }
+
+@media (min-width: 641px) {
+  .work {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+  .work > div:nth-child(n) {
+    grid-column: span 3;
+    border-inline-start: 1px solid var(--border);
+    padding-inline: clamp(0.5rem, 1.5vw, 1.4rem);
+  }
+  .work > div:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+  .work > div:is(:first-child, :nth-child(5)) {
+    border-inline-start: 0;
+  }
+}
+.work > div:nth-child(4) dd {
+  color: var(--primary);
+}

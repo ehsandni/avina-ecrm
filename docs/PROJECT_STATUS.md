@@ -320,3 +320,6 @@ Integrated the shared range panel after preserving its local baseline. Open date
 ## WB-REVISION-1229 — local preview
 
 Reviewer actions share a single toolbar. Optional revision notes (500 characters) use existing review timeline entries. Only the sender receives the new revisionNote projection for the current needs-revision state. Existing policy history and rejection requirements remain in place. No schema changes. The example is stored only in the isolated local preview database.
+
+## WB-FILTERS-1230 PC-C — Local preview
+Request filters follow visible workflow stages and exclude the obsolete expiry option. Registration timestamps cover tickets, HR substitutes and shared tasks. Finance sees its unpaid advances oldest first. Leave and performance panels separate lateness from other missing time without changing payroll. Verified 23 local filter selections, 178 web tests, 125 API tests, 9 PostgreSQL tests. No migration. Awaiting preview approval.

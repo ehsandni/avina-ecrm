@@ -146,7 +146,9 @@ describe('shared earned-leave minutes', () => {
       reserved: 1440,
       used: 1200,
     });
-    expect(() => earnedBank(held, 1405, 10, three)).toThrow('کافی نیست');
+    expect(() => earnedBank(held, 1405, 10, three)).toThrow(
+      'بخشی از سهمیه در انتظار تأیید رزرو شده است',
+    );
     expect(earnedBank(full, 1405, 10).bank.available).toBe(2400);
     hold.pending = false;
     expect(earnedBank(held, 1405, 11).bank).toMatchObject({

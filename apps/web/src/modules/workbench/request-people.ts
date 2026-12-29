@@ -8,5 +8,9 @@ export function requestPersonLabel(
   const title = role === 'sender' ? row.senderJobTitle : row.recipientJobTitle;
   if (!name)
     return role === 'sender' ? 'ثبت‌کننده' : row.destinationUnit || 'واحد مقصد';
-  return [title, name].filter(Boolean).join(' ');
+  const position = title?.replace(
+    /^(مدیر|کارشناس|سرپرست|معاون)\s+[^/]+\s*\/\s*/,
+    '$1 ',
+  );
+  return [position, name].filter(Boolean).join(' ');
 }

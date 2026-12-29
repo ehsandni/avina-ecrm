@@ -149,9 +149,70 @@ export function BankSummary({
     ['سهمیه آزاد ماه‌های آینده', bank.future],
     ['ذخیره غیرقابل استفاده ماه‌های گذشته', bank.frozen],
   ];
+  const content = (
+    <div className="space-y-3 p-3">
+      <div className="grid gap-2 font-semibold sm:grid-cols-2">
+        <span className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          آزاد از سهمیه این ماه · {durationFa(current.remaining)}
+        </span>
+        <span className="rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          در انتظار تأیید · {durationFa(current.reserved)}
+        </span>
+      </div>
+      {hourly && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2 text-xs leading-6">
+          <div className="flex w-full flex-wrap items-center gap-2 font-semibold text-primary">
+            <Clock3 className="size-4" aria-hidden />
+            مرخصی ساعتی
+            <span className="ms-auto rounded-full bg-surface px-2 text-primary">
+              {fa(hourly.remaining)} از {fa(hourly.limit)} نوبت آزاد
+            </span>
+          </div>
+          <span>
+            حداکثر {durationFa(hourly.maxMinutes)} در هر نوبت از بانک مشترک
+            ماهانه
+          </span>
+          <span className="font-semibold text-foreground">
+            {fa(hourly.used)} نوبت تأییدشده · {fa(hourly.reserved)} نوبت رزروشده
+          </span>
+        </div>
+      )}
+      <dl className="grid gap-2 sm:grid-cols-2">
+        {info.map(([label, amount], index) => (
+          <div
+            key={label}
+            className={
+              'flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 ' +
+              (index === 2 || index === 3
+                ? 'bg-primary/5 text-primary font-bold'
+                : 'bg-muted/40')
+            }
+          >
+            <dt className="text-xs">{label}</dt>
+            <dd className="shrink-0 font-medium">{durationFa(amount)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+  if (expanded)
+    return (
+      <div className="text-sm">
+        <div className="flex flex-wrap gap-2 px-3 pt-2">
+          {' '}
+          <span className="font-semibold">
+            بانک مرخصی · {monthsFa[bank.month]}{' '}
+            {bank.year.toLocaleString('fa-IR', { useGrouping: false })}
+          </span>
+          <span className="ms-auto font-bold text-primary">
+            مانده ماه {durationFa(current.remaining + current.reserved)}
+          </span>
+        </div>
+        {content}
+      </div>
+    );
   return (
     <details
-      open={expanded || undefined}
       className="group col-span-full overflow-hidden rounded-xl border border-border bg-surface text-sm"
       aria-label="بانک مرخصی استحقاقی"
     >
@@ -165,51 +226,7 @@ export function BankSummary({
         </span>
         <ChevronDown aria-hidden className="size-4 group-open:rotate-180" />
       </summary>
-      <div className="space-y-3 border-t p-3">
-        <div className="grid gap-2 font-semibold sm:grid-cols-2">
-          <span className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
-            آزاد از سهمیه این ماه · {durationFa(current.remaining)}
-          </span>
-          <span className="rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-            در انتظار تأیید · {durationFa(current.reserved)}
-          </span>
-        </div>
-        {hourly && (
-          <div className="rounded-lg bg-primary/5 p-3 leading-6">
-            <div className="flex flex-wrap items-center gap-2 font-semibold text-primary">
-              <Clock3 className="size-4" aria-hidden />
-              مرخصی ساعتی
-              <span className="ms-auto">
-                {fa(hourly.remaining)} از {fa(hourly.limit)} نوبت آزاد
-              </span>
-            </div>
-            <p>
-              حداکثر {durationFa(hourly.maxMinutes)} در هر نوبت از بانک مشترک
-              ماهانه
-            </p>
-            <p>
-              {fa(hourly.used)} نوبت تأییدشده · {fa(hourly.reserved)} نوبت
-              رزروشده
-            </p>
-          </div>
-        )}
-        <dl className="grid gap-2 sm:grid-cols-2">
-          {info.map(([label, amount], index) => (
-            <div
-              key={label}
-              className={
-                'flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 ' +
-                (index === 2 || index === 3
-                  ? 'bg-primary/5 text-primary font-bold'
-                  : 'bg-muted/40')
-              }
-            >
-              <dt className="text-xs">{label}</dt>
-              <dd className="shrink-0 font-medium">{durationFa(amount)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <div className="border-t">{content}</div>{' '}
     </details>
   );
 }
