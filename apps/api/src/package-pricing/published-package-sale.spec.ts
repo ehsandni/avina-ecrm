@@ -309,3 +309,12 @@ it('does not offer a removed hotel or an archived/closed purchase batch for a ne
   grid.purchaseBatches = [];
   expect((await service.saleCatalog('tour', actor)).data).toEqual([]);
 });
+
+it('does not offer a closed room from an otherwise open hotel', async () => {
+  const { service, tourCostGrid } = fixture();
+  const grid = await tourCostGrid();
+  Object.assign(grid.purchaseBatches[0]!.rows[0]!, {
+    roomRates: [{ roomTypeId: 'different-open-room' }],
+  });
+  expect((await service.saleCatalog('tour', actor)).data).toEqual([]);
+});
