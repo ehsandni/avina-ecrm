@@ -1,4 +1,12 @@
+import {
+  commissionBands,
+  parseAgencyRials,
+  type AgencyAmounts,
+} from '../b2b-cooperation';
+
 export interface PackageTourPriceFieldV1 {
+  /** Missing childWithBed inherits the adult amount. Explicit 0 never inherits. */
+  agencyBase?: Partial<AgencyAmounts>;
   id: string;
   title: string;
   kind:
@@ -143,11 +151,30 @@ export function validateTourPriceFields(
           (BigInt(whole) === 100n && /[1-9]/.test(fraction))))
     )
       throw new Error('دقت مبلغ یا درصد قیمت معتبر نیست.');
+    const agencyBase: Partial<AgencyAmounts> = {};
+    if (row.agencyBase !== undefined) {
+      if (
+        row.kind !== 'commission' ||
+        !row.agencyBase ||
+        typeof row.agencyBase !== 'object' ||
+        Array.isArray(row.agencyBase) ||
+        Object.keys(row.agencyBase).some(
+          (k) => !commissionBands.some((b) => b === k),
+        )
+      )
+        throw new Error('کمیسیون پایه آژانس معتبر نیست.');
+      for (const key of commissionBands) {
+        const amount = row.agencyBase[key];
+        if (amount !== undefined)
+          agencyBase[key] = parseAgencyRials(amount).toString();
+      }
+    }
     ids.add(row.id);
     kinds.add(row.kind);
     return {
       id: row.id,
       title: row.title.trim(),
+      ...(Object.keys(agencyBase).length ? { agencyBase } : {}),
       kind: row.kind,
       amount: row.amount,
       currencyCode: row.currencyCode,

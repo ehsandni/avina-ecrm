@@ -110,6 +110,10 @@ import {
 } from '../api/reference-refresh';
 import { salesApi } from '../api/client';
 import {
+  useSalesAgencyPricing,
+  AgencyPricingSummary,
+} from './sales-agency-pricing';
+import {
   prepareTicketSearch,
   type PreparedTicketSearch,
 } from '../api/ticket-search';
@@ -287,7 +291,10 @@ export function SalesContractForm() {
         ...draftState,
         passengerTotalPricing:
           !draftState.packageSaleAvailable &&
-          draftState.serviceKinds.some((k) => k === 'FLIGHT' || k === 'HOTEL'),
+          (draftState.customerKind === 'organization' ||
+            draftState.serviceKinds.some(
+              (k) => k === 'FLIGHT' || k === 'HOTEL',
+            )),
         automaticComponentPricing: !draftState.packageSaleAvailable,
         priceEntryMode: 'CONTRACT_TOTAL',
         servicePricing: draftState.servicePricing ?? {},
@@ -714,9 +721,13 @@ export function SalesContractForm() {
   const occupancyRoom = hotelRoomRates.find(
     (room) => room.roomTypeId === state.hotel.roomTypeId,
   );
-  const pricedState = state.legacyContract
-    ? state
-    : hotelOccupancySaleDefaults(state, occupancyRoom, hotelRoomRates);
+  const agency = useSalesAgencyPricing(
+    state.legacyContract
+      ? state
+      : hotelOccupancySaleDefaults(state, occupancyRoom, hotelRoomRates),
+    step > 0,
+  );
+  const pricedState = agency.priced;
   const passengerCounts = salesPassengerCounts(state);
   const capacityTargets = salesFlightCapacityTargets(state);
   const capacityKey = JSON.stringify(capacityTargets);
@@ -827,6 +838,7 @@ export function SalesContractForm() {
   const finalBlockers = (() => {
     if (step !== 1) return [];
     const issues: string[] = hotelCapacityError ? [hotelCapacityError] : [];
+    if (agency.error) issues.push(agency.error);
     const validate = (check: () => void) => {
       try {
         check();
@@ -973,6 +985,7 @@ export function SalesContractForm() {
       });
     try {
       if (hotelCapacityError) throw new Error(hotelCapacityError);
+      if (agency.error) throw new Error(agency.error);
       const payload = salesPayload(pricedState);
       validateSalesCurrencySelection(payload, references.currencies);
       validatePassengerPackagePrices(
@@ -2662,7 +2675,7 @@ export function SalesContractForm() {
                   />
                 ) : (
                   <ContractTotalPrices
-                    state={state}
+                    state={pricedState}
                     currencies={references.currencies}
                     onChange={(contractPrices, packageSaleCommission) =>
                       patchState({ contractPrices, packageSaleCommission })
@@ -2673,11 +2686,12 @@ export function SalesContractForm() {
                   !state.packageSaleAvailable &&
                   !(state.tour && state.serviceKinds.includes('HOTEL')) && (
                     <PassengerServicePrices
-                      state={state}
+                      state={pricedState}
                       currencies={references.currencies}
                       onChange={patchState}
                     />
                   )}
+                <AgencyPricingSummary pricing={agency} />
                 <InsuranceExtraSummary state={state} />
                 <SalesChequeCalculator
                   allowNewAgreement={!savedId}
@@ -2829,8 +2843,9 @@ export function SalesContractForm() {
                 catalog={packageCatalog}
                 references={references}
               />
+              <AgencyPricingSummary pricing={agency} />
               <ContractTotalPrices
-                state={state}
+                state={pricedState}
                 currencies={references.currencies}
                 onChange={(contractPrices, packageSaleCommission) =>
                   patchState({ contractPrices, packageSaleCommission })

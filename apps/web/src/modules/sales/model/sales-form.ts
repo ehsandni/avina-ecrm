@@ -1,3 +1,4 @@
+import type { AgencyCommissionSnapshot } from '@nora/contracts';
 import { enforceSalesHotelCapacity } from '@nora/contracts';
 import { HOTEL_JOURNEYS, type HotelJourneyV1 } from '@nora/contracts';
 import {
@@ -296,6 +297,7 @@ export interface SalesFormState {
   passengerPrices?: Record<string, SalesMoney[]>;
   passengerTotalPricing?: boolean;
   agencyCommission?: AgencyCommissionV1;
+  agencyPricing?: AgencyCommissionSnapshot;
   passengerFlightPrices?: Record<string, SalesMoney[]>;
   automaticComponentPricing?: boolean;
   passengerAccommodations?: Record<string, SalesAccommodationKind>;
@@ -354,6 +356,18 @@ export function salesPassengerDeductions(
       return Object.keys(rows).length ? [[p.customerId, rows]] : [];
     }),
   );
+  if (state.passengerTotalPricing && state.agencyPricing) {
+    for (const line of state.agencyPricing.lines) {
+      const customerId = state.passengers[line.passengerIndex]!.customerId;
+      values[customerId] = {
+        ...values[customerId],
+        commission: {
+          currencyCode: 'IRR',
+          amount: (BigInt(line.base) + BigInt(line.extra)).toString(),
+        },
+      };
+    }
+  }
   return readPassengerDeductions(
     [{ metadata: { [PASSENGER_DEDUCTIONS]: JSON.stringify(values) } }],
     state.passengers,
@@ -539,8 +553,25 @@ export function contractSaleComponents(
     ? {}
     : salesPassengerDeductions(state);
   if (Object.keys(deductions).length) salesNetServicePrices(state);
+  const commission = state.agencyPricing?.total ?? '0';
+  if (
+    state.packageSaleQuote &&
+    commission !== '0' &&
+    moneyUnits(commission) > (totals.get('IRR') ?? 0n)
+  )
+    throw Error('کمیسیون آژانس از مبلغ ریالی بیشتر است.');
   return [
     ...components,
+    ...(state.packageSaleQuote && commission !== '0'
+      ? [
+          {
+            type: 'DISCOUNT' as const,
+            currencyCode: 'IRR',
+            title: 'کمیسیون فروش آژانس',
+            amount: commission,
+          },
+        ]
+      : []),
     ...Object.values(deductions).flatMap((row) =>
       Object.entries(row)
         .filter(([, p]) => moneyUnits(p!.amount) > 0n)
@@ -2159,6 +2190,7 @@ export function salesPayload(
     : [];
   return {
     customerId: state.customerId,
+    ...(state.agencyPricing ? { agencyPricing: state.agencyPricing } : {}),
     payerCustomerId: state.customerId,
     ...(state.buyerContact ? { buyerContact: state.buyerContact } : {}),
     tripType: state.tripType,

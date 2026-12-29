@@ -1,6 +1,13 @@
 'use client';
 
-import { tourPriceFields, type PackageTourPriceFieldV1 } from '@nora/contracts';
+import {
+  agencyPackageBase,
+  asAgencyToman,
+  commissionBands,
+  commissionBandLabels,
+  tourPriceFields,
+  type PackageTourPriceFieldV1,
+} from '@nora/contracts';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
@@ -22,7 +29,12 @@ export function TourPriceFields({
 }) {
   function update(id: string, patch: Partial<PackageTourPriceFieldV1>) {
     onChange(
-      value.map((field) => (field.id === id ? { ...field, ...patch } : field)),
+      value.map((field) => {
+        if (field.id !== id) return field;
+        const next = { ...field, ...patch };
+        if (next.kind !== 'commission') delete next.agencyBase;
+        return next;
+      }),
     );
   }
   const types = tourPriceFields();
@@ -221,6 +233,75 @@ export function TourPriceFields({
                 </NativeSearchSelect>
               </label>
             ) : null}
+            {field.kind === 'commission' && (
+              <fieldset className="col-span-full grid gap-2 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+                <legend className="px-1 text-sm font-bold">
+                  کمیسیون پایه هر مسافر آژانس به ریال
+                </legend>
+                {commissionBands.map((band) => {
+                  const resolved = agencyPackageBase(field);
+                  const inherit =
+                    band === 'childWithBed' &&
+                    field.agencyBase?.childWithBed === undefined;
+                  const linkedAdult =
+                    band === 'adult' &&
+                    field.mode === 'fixed' &&
+                    field.currencyCode === 'IRR' &&
+                    field.agencyBase?.adult === undefined;
+                  return (
+                    <div key={band} className="grid gap-1">
+                      <label className="grid gap-1 text-xs font-medium">
+                        {commissionBandLabels[band]}
+                        <MoneyInput
+                          aria-label={`کمیسیون پایه ${commissionBandLabels[band]}`}
+                          disabled={disabled}
+                          value={resolved[band]}
+                          onValueChange={(raw) => {
+                            const amount = raw || '0';
+                            if (!/^(?:0|[1-9]\d{0,19})$/.test(amount)) return;
+                            if (linkedAdult) update(field.id, { amount });
+                            else
+                              update(field.id, {
+                                agencyBase: {
+                                  ...field.agencyBase,
+                                  [band]: amount,
+                                },
+                              });
+                          }}
+                        />
+                      </label>
+                      <span className="text-xs text-muted-foreground">
+                        {/^(?:0|[1-9]\d{0,19})$/.test(resolved[band])
+                          ? asAgencyToman(resolved[band])
+                          : '—'}
+                      </span>
+                      {band === 'childWithBed' && (
+                        <label className="flex items-center gap-1 text-xs">
+                          <input
+                            type="checkbox"
+                            disabled={disabled}
+                            checked={inherit}
+                            onChange={(e) => {
+                              const agencyBase = { ...field.agencyBase };
+                              if (e.target.checked)
+                                delete agencyBase.childWithBed;
+                              else
+                                agencyBase.childWithBed = resolved.childWithBed;
+                              update(field.id, { agencyBase });
+                            }}
+                          />
+                          هم‌اندازه بزرگسال
+                        </label>
+                      )}
+                    </div>
+                  );
+                })}
+                <p className="col-span-full text-xs text-muted-foreground">
+                  اگر مبلغ یک رده صفر باشد، کمیسیون پایه و اضافه گرید به آن تعلق
+                  نمی‌گیرد.
+                </p>
+              </fieldset>
+            )}
             {field.kind === 'custom' ? (
               <span className="col-span-full text-xs text-muted-foreground">
                 مبلغ هر پکیج اتاق
