@@ -52,6 +52,8 @@ export const accountingFinancialEventLabels: Record<string, string> = {
   SUPPLIER_PAYMENT: 'پرداخت فاکتور خرید',
   TICKET_PAYMENT: 'پرداخت خرید بلیت',
   RESERVATION_PAYMENT: 'پرداخت رزرواسیون',
+  EMPLOYEE_ADVANCE_PAYMENT: 'پرداخت مساعده کارکنان',
+  EMPLOYEE_ADVANCE_REVERSAL: 'برگشت مساعده کارکنان',
   PAYROLL_PAYMENT: 'پرداخت حقوق',
   REFUND_PAYMENT: 'استرداد وجه',
   COMMISSION_PAYMENT: 'پرداخت کارمزد',

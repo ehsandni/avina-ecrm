@@ -22,8 +22,18 @@ import { useAccessPermissions } from '@/modules/iam/access-context';
 import { FinanceInboxApiError, apiRequest } from '../api/finance-inbox-api';
 import { FinanceHistoryPanel } from './finance-history-panel';
 import { PayingSupplierPicker } from './paying-supplier-picker';
+import {
+  AdvanceFacts,
+  AdvanceOperations,
+  advancePaymentInput,
+  isEmployeeAdvance,
+  needsBankPayee,
+  type EmployeeAdvanceDetail,
+  type OperationalRevision,
+} from './finance-employee-advance';
 
 type Detail = {
+  employeeAdvance?: EmployeeAdvanceDetail;
   contractRefunds?: {
     id: string;
     title: string;
@@ -75,12 +85,7 @@ type Detail = {
     reason: string;
   };
   remainingAmount: string;
-  revisions: {
-    id: string;
-    action: string;
-    reason: string;
-    createdAt: string;
-  }[];
+  revisions: OperationalRevision[];
 };
 const actionLabels: Record<string, string> = {
   CREATE: 'ثبت درخواست',
@@ -91,6 +96,9 @@ const actionLabels: Record<string, string> = {
   RESUBMIT: 'بازارسال',
   PAY: 'ثبت پرداخت یا دریافت',
   CLOSE: 'بستن تنخواه',
+  PAYMENT_FAILED: 'پرداخت ناموفق',
+  CANCEL: 'لغو درخواست',
+  REVERSE: 'برگشت پرداخت',
 };
 export function FinancePayrollActions({
   item,
@@ -119,6 +127,7 @@ export function FinancePayrollActions({
     item.amount?.currencyCode !== 'IRR' &&
     !detail?.kind.startsWith('PETTY_CASH_');
   const [selection, change] = useState(emptyBankSelection);
+  const [verifiedPayee, setVerifiedPayee] = useState('');
   const [methodId, setMethodId] = useState('');
   const [receiptMethods, setReceiptMethods] = useState<
     readonly FinancePaymentMethodOptionV1[]
@@ -128,7 +137,11 @@ export function FinancePayrollActions({
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const lock = useRef(false);
-  const attempt = useRef<{ action: string; payload: string } | null>(null);
+  const attempt = useRef<{
+    action: string;
+    payload: string;
+    originalPaymentId: string | undefined;
+  } | null>(null);
   useEffect(() => {
     let active = true;
     void apiRequest<Detail>(`/finance/requests/${item.sourceReference}`)
@@ -171,12 +184,41 @@ export function FinancePayrollActions({
     'CONTRACT_AMENDMENT',
     'CANCELLATION_RESULT',
   ].includes(item.operationSubtype ?? '');
-  async function act(action: string) {
+  const advance = isEmployeeAdvance(item);
+  const bankPayee = needsBankPayee(
+    advance,
+    accounts.find((account) => account.id === accountId)?.kind,
+    methods.find((method) => method.id === methodId)?.channel,
+  );
+  const advanceInput =
+    advance && detail?.employeeAdvance
+      ? advancePaymentInput(
+          amount,
+          detail.remainingAmount,
+          paidAt,
+          detail.employeeAdvance.approvedAt,
+          reference,
+          detail.revisions,
+        )
+      : null;
+  const actionDisabled = busy || (advance && uncertain);
+  async function act(action: string, originalPaymentId?: string) {
     if (lock.current || !detail) return;
-    if (attempt.current && attempt.current.action !== action) {
+    if (
+      attempt.current &&
+      (attempt.current.action !== action ||
+        attempt.current.originalPaymentId !== originalPaymentId)
+    ) {
       setError('ابتدا نتیجه عملیات قبلی را با تکرار همان عملیات مشخص کنید.');
       return;
     }
+    if (
+      advance &&
+      action === 'PAY' &&
+      !attempt.current &&
+      !advanceInput?.transferAt
+    )
+      return;
     const payload =
       attempt.current?.payload ??
       JSON.stringify({
@@ -184,6 +226,7 @@ export function FinancePayrollActions({
         expectedVersion: detail.version,
         action,
         reason,
+        ...(originalPaymentId ? { originalPaymentId } : {}),
         ...(action === 'PAY'
           ? {
               paidAmount: amount,
@@ -193,15 +236,17 @@ export function FinancePayrollActions({
                 ? { beneficiaryId: selection.beneficiaryId }
                 : {}),
               methodId,
-              transferAt: detail.missionFinance
-                ? paidAt
-                : new Date().toISOString(),
+              transferAt: advance
+                ? advanceInput?.transferAt
+                : detail.missionFinance
+                  ? paidAt
+                  : new Date().toISOString(),
               ...(detail.missionFinance ? { paymentProof: proof } : {}),
-              paymentReference: reference,
+              paymentReference: advance ? reference.trim() : reference,
             }
           : {}),
       });
-    attempt.current = { action, payload };
+    attempt.current = { action, payload, originalPaymentId };
     setUncertain(true);
     lock.current = true;
     setBusy(true);
@@ -231,6 +276,7 @@ export function FinancePayrollActions({
       setAmount('');
       setProof(null);
       setPaidAt('');
+      if (advance) setReference('');
       onChanged();
       window.dispatchEvent(new Event('finance-transactions-changed'));
       if (caseReview) {
@@ -248,7 +294,8 @@ export function FinancePayrollActions({
     } catch (cause) {
       if (
         cause instanceof FinanceInboxApiError &&
-        [400, 403].includes(cause.status)
+        ([400, 403].includes(cause.status) ||
+          (advance && [409, 422].includes(cause.status)))
       ) {
         attempt.current = null;
         setUncertain(false);
@@ -267,6 +314,15 @@ export function FinancePayrollActions({
     (detail?.kind !== 'PETTY_CASH_RETURN' ||
       permissions.includes('finance.receipt.approve'));
   const status = detail?.status ?? item.status;
+  if (advance && !detail) return error ? <p role="alert">{error}</p> : null;
+  if (
+    (advance || detail?.kind === 'EMPLOYEE_ADVANCE') &&
+    (!advance ||
+      detail?.kind !== 'EMPLOYEE_ADVANCE' ||
+      !detail.employeeAdvance ||
+      item.amount?.currencyCode !== 'IRR')
+  )
+    return <p role="alert">جزئیات مساعده در دسترس نیست.</p>;
   return (
     <div className="space-y-3 rounded-xl border p-3">
       {caseReview && detail?.caseSummary ? (
@@ -340,14 +396,18 @@ export function FinancePayrollActions({
           ))}
         </section>
       ) : null}
-      {!caseReview && (
-        <p>
-          {item.kind === 'PAYROLL_REQUEST'
-            ? 'حقوق قابل پرداخت تأییدشده منابع انسانی'
-            : 'درخواست مستقیم مالی'}{' '}
-          — مانده: {detail?.remainingAmount ?? item.amount?.amount}{' '}
-          {currencySymbol(item.amount?.currencyCode ?? '')}
-        </p>
+      {advance && detail?.employeeAdvance ? (
+        <AdvanceFacts advance={detail.employeeAdvance} />
+      ) : (
+        !caseReview && (
+          <p>
+            {item.kind === 'PAYROLL_REQUEST'
+              ? 'حقوق قابل پرداخت تأییدشده منابع انسانی'
+              : 'درخواست مستقیم مالی'}{' '}
+            — مانده: {detail?.remainingAmount ?? item.amount?.amount}{' '}
+            {currencySymbol(item.amount?.currencyCode ?? '')}
+          </p>
+        )
       )}
       {detail?.kind === 'PETTY_CASH_ADVANCE' ? (
         <p>شناسه تنخواه: {item.sourceReference}</p>
@@ -365,20 +425,29 @@ export function FinancePayrollActions({
         توضیح / علت برگشت
         <Textarea
           value={reason}
+          maxLength={advance ? 2000 : undefined}
           disabled={busy || uncertain}
           onChange={(event) => setReason(event.target.value)}
         />
       </label>
+      {advance && detail && (
+        <AdvanceOperations
+          revisions={detail.revisions}
+          status={status}
+          disabled={actionDisabled || !reason.trim()}
+          act={act}
+        />
+      )}
       <div className="flex flex-wrap gap-2">
         {manage && !caseReview && status === 'NEW' ? (
-          <Button disabled={busy} onClick={() => void act('REVIEW')}>
+          <Button disabled={actionDisabled} onClick={() => void act('REVIEW')}>
             شروع بررسی
           </Button>
         ) : null}
         {manage &&
         (status === 'UNDER_REVIEW' || (caseReview && status === 'NEW')) ? (
           <Button
-            disabled={busy || (caseReview && !reason.trim())}
+            disabled={actionDisabled || (caseReview && !reason.trim())}
             onClick={() => void act('APPROVE')}
           >
             {caseReview
@@ -391,14 +460,14 @@ export function FinancePayrollActions({
         {manage && ['NEW', 'UNDER_REVIEW'].includes(status) ? (
           <>
             <Button
-              disabled={busy || !reason.trim()}
+              disabled={actionDisabled || !reason.trim()}
               variant="outline"
               onClick={() => void act('CORRECTION_REQUIRED')}
             >
               برگشت با علت
             </Button>
             <Button
-              disabled={busy || !reason.trim()}
+              disabled={actionDisabled || !reason.trim()}
               variant="outline"
               onClick={() => void act('REJECT')}
             >
@@ -408,6 +477,7 @@ export function FinancePayrollActions({
         ) : null}
         {manage &&
         !caseReview &&
+        !advance &&
         !detail?.missionFinance &&
         detail?.kind !== 'PAYROLL_WORKSHEET' &&
         status === 'CORRECTION_REQUIRED' ? (
@@ -459,7 +529,10 @@ export function FinancePayrollActions({
                 className="block w-full rounded border p-2"
                 value={accountId}
                 disabled={busy || uncertain}
-                onChange={(event) => setAccountId(event.target.value)}
+                onChange={(event) => {
+                  if (advance) change(emptyBankSelection);
+                  setAccountId(event.target.value);
+                }}
               >
                 <option value="">انتخاب حساب</option>
                 {accounts
@@ -479,8 +552,8 @@ export function FinancePayrollActions({
           )}
           {!foreignPayment &&
             !detail?.kind.startsWith('PETTY_CASH_') &&
-            methods.find((m) => m.id === methodId)?.channel ===
-              'BANK_TRANSFER' && (
+            !(advance && uncertain) &&
+            bankPayee && (
               <BrokerPaymentControls
                 item={item}
                 exchange={false}
@@ -491,6 +564,7 @@ export function FinancePayrollActions({
                 date=""
                 selection={selection}
                 change={change}
+                {...(advance && { onVerifiedPayee: setVerifiedPayee })}
                 selectTransfer={() => {}}
               />
             )}
@@ -500,7 +574,10 @@ export function FinancePayrollActions({
               className="block w-full rounded border p-2"
               value={methodId}
               disabled={busy || uncertain}
-              onChange={(event) => setMethodId(event.target.value)}
+              onChange={(event) => {
+                if (advance) change(emptyBankSelection);
+                setMethodId(event.target.value);
+              }}
             >
               <option value="">انتخاب روش</option>
               {(detail?.kind === 'PETTY_CASH_RETURN'
@@ -517,10 +594,26 @@ export function FinancePayrollActions({
             شماره رسید / مرجع
             <Input
               value={reference}
+              maxLength={advance ? 160 : undefined}
               disabled={busy || uncertain}
               onChange={(event) => setReference(event.target.value)}
             />
           </label>
+          {advance && (
+            <label className="grid gap-1">
+              زمان واقعی پرداخت به وقت تهران
+              <DatePicker
+                withinDialog
+                includeTime
+                required
+                aria-label="زمان واقعی پرداخت به وقت تهران"
+                disabled={busy || uncertain}
+                value={paidAt}
+                onChange={setPaidAt}
+              />
+            </label>
+          )}
+          {advanceInput?.error && <p role="alert">{advanceInput.error}</p>}
           {detail.missionFinance && item.branchReference && (
             <>
               <label>
@@ -538,7 +631,12 @@ export function FinancePayrollActions({
           )}
           <Button
             disabled={
-              busy ||
+              actionDisabled ||
+              (advance &&
+                (!advanceInput?.transferAt ||
+                  (bankPayee &&
+                    (!selection.beneficiaryId ||
+                      verifiedPayee !== selection.beneficiaryId)))) ||
               (detail.missionFinance &&
                 (!proof || !paidAt || !reference.trim())) ||
               !amount ||
@@ -556,6 +654,16 @@ export function FinancePayrollActions({
         </div>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
+      {advance && uncertain && !busy && (
+        <Button
+          onClick={() => {
+            const previous = attempt.current;
+            if (previous) void act(previous.action, previous.originalPaymentId);
+          }}
+        >
+          پیگیری نتیجه عملیات قبلی
+        </Button>
+      )}
       <ol>
         {detail?.revisions.map((revision) => (
           <li key={revision.id}>

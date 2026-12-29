@@ -1,3 +1,7 @@
+## Finance employee advances / PC-D 1229
+
+Finance accepts an authoritative HR-approved Workbench snapshot in the existing requests inbox. Employee advances retain the normal review and payment controls, with explicit failure, cancellation, reversal, per-consumer replay and Tehran calendar totals. The [handoff](tasks/FINANCE-WORKBENCH-SALARY-ADVANCE-INTEGRATION.md) defines the approval reader and consumers still required from Workbench and HR. Migration 20261229150000_finance_employee_advance is additive and performs no backfill. No payroll deductions, automatic transfers, production deployment or PR merge in this task.
+
 ## BANK-AUTOMATIC-DETAIL-1229 / PC-D
 
 Saving a company bank account in Treasury or Master Data now attaches it to the selected company's active book and creates or updates the linked bank detail in the same transaction. The accounting editor reuses the saved detail. The scope of numbering remains per book. Shared beneficiaries are excluded. Existing accounts require a validated save with a bank branch and account type. Conflicting historical links and duplicate identifiers block attachment.

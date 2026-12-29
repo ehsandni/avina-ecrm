@@ -1,3 +1,13 @@
+import type {
+  EmployeeAdvancePaymentRequestV1,
+  EmployeeAdvancePaymentResultV1,
+} from '@nora/contracts';
+import { HrWorkbenchRequestUnits } from '../../hr/hr-workbench-request-units';
+import { FinanceEmployeeAdvancePublicService } from './employee-advance.public';
+import { EmployeeAdvanceDelivery } from './employee-advance-delivery';
+import { FinanceFiscalStorage } from '../fiscal-context/finance-fiscal-storage';
+import { FinanceInboxService } from '../finance-inbox.service';
+import { readFinanceHistory } from '../finance-history';
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -642,5 +652,418 @@ describe.skipIf(!enabled)('Salary workflow isolated real PostgreSQL', () => {
       payrollPeriod: '2026-11',
       status: 'NEW',
     });
+  }, 60000);
+  it('links one verified advance to the existing inbox, records actual transfers once and delivers compensations independently', async () => {
+    const f = await fixture();
+    const db = { client } as never;
+    const branchId = f.employee.branchId;
+    const reviewer = await client.user.create({
+      data: {
+        username: randomUUID(),
+        displayName: 'Synthetic HR',
+        passwordHash: 'disabled',
+      },
+    });
+    const requester = await client.user.create({
+      data: {
+        username: randomUUID(),
+        displayName: 'Synthetic requester',
+        passwordHash: 'disabled',
+      },
+    });
+    const unit = await client.hrRecord.create({
+      data: {
+        code: randomUUID(),
+        branchId,
+        section: 'organization',
+        tab: 'units',
+        values: ['Test'],
+        status: 'فعال',
+      },
+    });
+    await client.hrEmployee.update({
+      where: { id: f.employee.id },
+      data: { userId: requester.id, status: 'فعال' },
+    });
+    const entity = await client.legalEntity.create({
+      data: {
+        code: 'QA' + randomUUID().slice(0, 7).toUpperCase(),
+        persianName: 'Synthetic company',
+      },
+    });
+    const company = {
+      id: entity.id,
+      code: entity.code,
+      title: entity.persianName,
+    };
+    const book = await client.accountingBook.create({
+      data: {
+        branchId,
+        legalEntityId: company.id,
+        code: company.code,
+        title: company.title,
+        baseCurrency: 'IRR',
+        allowsPosting: true,
+      },
+    });
+    const year = await client.accountingConfiguration.create({
+      data: {
+        bookId: book.id,
+        kind: 'fiscal-years',
+        code: 'QA',
+        title: 'Test',
+        attributes: {},
+      },
+    });
+    const period = await client.accountingPeriod.create({
+      data: {
+        bookId: book.id,
+        fiscalYearId: year.id,
+        startDate: '2024-01-01',
+        endDate: '2099-12-31',
+        isDefault: true,
+      },
+    });
+    const fiscal = {
+      ...period,
+      status: 'OPEN' as const,
+      yearActive: true,
+      code: 'QA',
+      title: 'Test',
+    };
+    const actor = {
+      ...f.actor,
+      permissions: [...f.actor.permissions, 'finance.journal.reverse'],
+    } as AuthenticatedActor;
+    const scope = {
+      actorId: actor.userId,
+      mode: 'default' as const,
+      companySelection: company.code,
+      issuerCompanyId: company.id,
+      company,
+      isAggregate: false,
+      bookId: book.id,
+      bookVersion: 1,
+      defaultPeriodId: fiscal.id,
+      periods: [fiscal],
+      period: fiscal,
+    };
+    const hr = {
+      ...actor,
+      userId: reviewer.id,
+      permissions: ['hr.manage', 'hr.approve', 'hr.sensitive'],
+    } as unknown as AuthenticatedActor;
+    const self = { ...actor, userId: requester.id, permissions: [] };
+    const service = new FinanceEmployeeAdvancePublicService(
+      db,
+      { current: async () => ({ company, isAggregate: false }) } as never,
+      new HrWorkbenchRequestUnits(db),
+    );
+    const input = async (): Promise<EmployeeAdvancePaymentRequestV1> => {
+      const id = randomUUID(),
+        trackingNumber = 'TEST-' + id.slice(0, 8);
+      await client.customerAffairsTicket.create({
+        data: {
+          id,
+          trackingNumber,
+          branchId,
+          subject: 'Synthetic advance',
+          description: 'Synthetic',
+          channel: 'CHAT',
+          contactOccurredAt: new Date(),
+          category: 'WORKBENCH_ADVANCE',
+          serviceType: 'INTERNAL_REQUEST',
+          impact: 'NORMAL',
+          urgency: 'LOW',
+          priority: 'NORMAL',
+          customerOwnerUserId: requester.id,
+          executionOwnerUserId: reviewer.id,
+          executionUnit: 'Test',
+          references: [],
+          slaPolicyVersion: 'test',
+          firstResponseDueAt: new Date(Date.now() + 3600000),
+          resolutionDueAt: new Date(Date.now() + 86400000),
+          nextAction: 'Review',
+          nextActionAt: new Date(),
+          createdByUserId: requester.id,
+          updatedByUserId: reviewer.id,
+          status: 'RESOLVED',
+          resolutionOutcome: 'WORKBENCH_HR:APPROVED',
+        },
+      });
+      return {
+        requestId: id,
+        trackingNumber,
+        branchId,
+        branchName: 'Test',
+        companyId: company.id,
+        employeeId: f.employee.id,
+        requesterUserId: requester.id,
+        organizationUnitId: unit.id,
+        requestedAmount: '35000000',
+        approvedAmount: '30000000',
+        currencyCode: 'IRR',
+        requestedAt: '2025-12-01T10:00:00Z',
+        approvedAt: '2025-12-02T10:00:00Z',
+        approvedByUserId: reviewer.id,
+        approvedByName: reviewer.displayName,
+        status: 'APPROVED',
+        sourceVersion: 2,
+        deliveryKey: 'advance-finance:' + id,
+        idempotencyKey: randomUUID(),
+      };
+    };
+    const submit = (s: EmployeeAdvancePaymentRequestV1) =>
+      service.submitApprovedAdvance(
+        s.requestId,
+        { readApproved: async () => s },
+        hr,
+      );
+    const first = await input();
+    await expect(
+      service.submitApprovedAdvance(
+        first.requestId,
+        { readApproved: async () => null },
+        hr,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      submit({ ...first, branchId: randomUUID() }),
+    ).rejects.toThrow();
+    await expect(
+      submit({ ...first, companyId: randomUUID() }),
+    ).rejects.toThrow();
+    expect(await client.financeEmployeeAdvance.count()).toBe(0);
+    const [one, replay] = await Promise.all([
+      submit(first),
+      submit({ ...first, idempotencyKey: randomUUID() }),
+    ]);
+    expect(one).toEqual(replay);
+    expect(one).toMatchObject({
+      paymentStatus: 'PENDING_PAYMENT',
+      paidAmount: '0',
+    });
+    const id = one.financeRequestId;
+    await expect(submit({ ...first, approvedAmount: '1' })).rejects.toThrow();
+    await expect(
+      service.getAdvanceStatus(first.requestId, {
+        ...self,
+        userId: reviewer.id,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      service.getAdvanceStatus(first.requestId, { ...actor, branchIds: [] }),
+    ).rejects.toThrow();
+    // Simulate an older API attempting to process this new subtype without its transaction guard.
+    await expect(
+      client.financeOperationalRequest.update({
+        where: { id },
+        data: { status: 'APPROVED' },
+      }),
+    ).rejects.toThrow();
+    const month = {
+      employeeId: f.employee.id,
+      branchId,
+      companyId: company.id,
+      period: '1404-11',
+    };
+    await expect(service.getMonthlyPaidTotal(month, self)).rejects.toThrow();
+    expect((await service.getMonthlyPaidTotal(month, hr)).paidAmount).toBe('0');
+    const storage = new FinanceFiscalStorage();
+    const empty = async () => [];
+    const inbox = new FinanceInboxService(
+      { financeInbox: empty } as never,
+      { readFinanceInbox: empty } as never,
+      { list: empty } as never,
+      {} as never,
+      db,
+      {
+        listFinanceTicketPurchases: empty,
+        listFinanceInvoiceSources: empty,
+        listFinanceCorrections: empty,
+      } as never,
+      { queueStates: async () => new Map() } as never,
+    );
+    const queue = () =>
+      inbox.page(
+        {
+          category: 'PAYMENT',
+          approvalGroup: 'PENDING',
+          search: first.trackingNumber,
+        },
+        actor,
+      );
+    expect(
+      (await storage.run({ ...scope, bookId: randomUUID() }, queue)).items,
+    ).toHaveLength(0);
+    await storage.run(scope, async () => {
+      const page = await queue();
+      expect(page.items).toMatchObject([
+        {
+          operationSubtype: 'EMPLOYEE_ADVANCE',
+          source: 'HR',
+          sourceReference: id,
+          kind: 'OPERATIONAL_REQUEST',
+          status: 'NEW',
+          dueAt: null,
+          employeeAdvanceLastAction: 'CREATE',
+        },
+      ]);
+      const act = (body: unknown, requestId = id) =>
+        f.service.action(requestId, body, actor);
+      await act(command(1, 'REVIEW'));
+      await act(command(2, 'APPROVE'));
+      await act({
+        ...command(3, 'PAYMENT_FAILED'),
+        reason: 'Synthetic bank failure',
+      });
+      expect(await service.getAdvanceStatus(first.requestId, hr)).toMatchObject(
+        { paymentStatus: 'PAYMENT_FAILED', paidAmount: '0' },
+      );
+      const pay = {
+        ...command(4, 'PAY'),
+        paidAmount: '10000000',
+        accountId: f.account.id,
+        methodId: f.method.id,
+        transferAt: '2026-02-01T12:00:00Z',
+        paymentReference: 'TEST-101',
+      };
+      await expect(act({ ...pay, paidAmount: '30000001' })).rejects.toThrow();
+      await expect(act({ ...pay, paidAmount: '0.3' })).rejects.toThrow();
+      const other = { ...pay, operationId: randomUUID() };
+      const concurrent = await Promise.allSettled([act(pay), act(other)]);
+      expect(concurrent.filter((x) => x.status === 'fulfilled')).toHaveLength(
+        1,
+      );
+      const winner = concurrent[0]!.status === 'fulfilled' ? pay : other;
+      expect(await act(winner)).toMatchObject({
+        status: 'PAYING',
+        remainingAmount: '20000000',
+      });
+      await expect(act({ ...pay, ...command(5, 'PAY') })).rejects.toThrow();
+      const final = {
+        ...pay,
+        ...command(5, 'PAY'),
+        paidAmount: '20000000',
+        paymentReference: 'TEST-102',
+      };
+      expect(await act(final)).toMatchObject({
+        status: 'PAID',
+        remainingAmount: '0',
+      });
+      const own = await service.getAdvanceStatus(first.requestId, self);
+      expect(own).toMatchObject({
+        paymentStatus: 'PAID',
+        cumulativePaidAmount: '30000000',
+      });
+      expect(own).not.toHaveProperty('paymentReference');
+      expect(own).not.toHaveProperty('paidByUserId');
+      const second = await submit(await input());
+      await act(command(1, 'REVIEW'), second.financeRequestId);
+      await act(command(2, 'APPROVE'), second.financeRequestId);
+      await act(
+        {
+          ...pay,
+          ...command(3, 'PAY'),
+          paidAmount: '20000000',
+          paymentReference: 'TEST-103',
+        },
+        second.financeRequestId,
+      );
+      expect(await service.getMonthlyPaidTotal(month, hr)).toMatchObject({
+        netAmount: '50000000',
+        paidAmount: '50000000',
+      });
+      const cancellation = await submit(await input());
+      await act(
+        { ...command(1, 'CANCEL'), reason: 'Void before transfer' },
+        cancellation.financeRequestId,
+      );
+      expect(
+        await client.financeAccountingEvent.count({
+          where: { requestId: cancellation.financeRequestId },
+        }),
+      ).toBe(0);
+      const reverse = {
+        ...command(6, 'REVERSE'),
+        originalPaymentId: final.operationId,
+        reason: 'Synthetic return',
+      };
+      await act(reverse);
+      await act(reverse);
+      await expect(
+        act({ ...reverse, ...command(7, 'REVERSE') }),
+      ).rejects.toThrow();
+      expect(
+        await client.financeAccountingEvent.count({ where: { requestId: id } }),
+      ).toBe(3);
+      expect(await service.getMonthlyPaidTotal(month, hr)).toMatchObject({
+        paidAmount: '50000000',
+      });
+      const history = await readFinanceHistory(
+        db,
+        {} as never,
+        {} as never,
+        { source: 'OPERATIONAL', requestId: id },
+        actor,
+      );
+      expect(history.items).toHaveLength(2);
+      expect(
+        history.items
+          .filter((item) => item.title.includes('پرداخت برگشت‌خورده'))
+          .map((item) => item.id),
+      ).toEqual([final.operationId]);
+      const movements = await service.listEmployeePayments(
+        { ...month, from: '2025-01-01T00:00:00Z', to: '2100-01-01T00:00:00Z' },
+        hr,
+      );
+      expect(
+        movements.filter((x) => x.paymentStatus === 'REVERSED'),
+      ).toMatchObject([
+        { paymentId: final.operationId, paidAmount: '20000000' },
+      ]);
+      const tail = await service.listPaymentResults(first.requestId, 5, hr);
+      expect(tail.map((x) => x.version)).toEqual([6, 7]);
+      expect(tail[1]?.cumulativePaidAmount).toBe('10000000');
+      expect(
+        (
+          await client.financeOperationalRequest.findUniqueOrThrow({
+            where: { id: f.result.requestId },
+          })
+        ).status,
+      ).toBe('NEW');
+    });
+    const delivery = new EmployeeAdvanceDelivery(db);
+    const received = new Set<string>();
+    const failOnce = vi.fn(async (event: EmployeeAdvancePaymentResultV1) => {
+      const firstAttempt = received.size === 0;
+      received.add(event.eventId);
+      if (firstAttempt) throw new Error('Simulate lost acknowledgement');
+    });
+    try {
+      delivery.register('workbench', failOnce);
+      await vi.waitFor(
+        () => expect(failOnce.mock.calls.length).toBeGreaterThan(0),
+        { timeout: 5000 },
+      );
+      await vi.waitFor(
+        async () => {
+          await delivery.deliver('workbench');
+          expect(
+            await client.financeEmployeeAdvance.findUniqueOrThrow({
+              where: { requestId: id },
+            }),
+          ).toMatchObject({
+            workbenchDeliveredVersion: 7,
+            hrDeliveredVersion: 0,
+          });
+          expect(received.size).toBe(13);
+        },
+        { timeout: 10000 },
+      );
+      expect(failOnce).toHaveBeenCalledTimes(14);
+    } finally {
+      delivery.onModuleDestroy();
+    }
   }, 60000);
 });

@@ -1,3 +1,6 @@
+import { HrWorkbenchRequestUnits } from '../hr/hr-workbench-request-units';
+import { FinanceEmployeeAdvancePublicService } from './operations/employee-advance.public';
+import { EmployeeAdvanceDelivery } from './operations/employee-advance-delivery';
 import { GuestReceiptController } from './operations/guest-receipt.controller';
 import { GuestReceiptService } from './operations/guest-receipt.service';
 import { GatewayBankSettlementController } from './operations/gateway-bank-settlement.controller';
@@ -89,7 +92,11 @@ import { FinanceTicketCostModule } from './finance-ticket-cost.module';
     FinanceFollowupController,
     FinanceRequestsController,
   ],
+  exports: [FinanceEmployeeAdvancePublicService, EmployeeAdvanceDelivery],
   providers: [
+    HrWorkbenchRequestUnits,
+    FinanceEmployeeAdvancePublicService,
+    EmployeeAdvanceDelivery,
     GatewayBankSettlementService,
     GuestReceiptService,
     FinanceSourceReferences,

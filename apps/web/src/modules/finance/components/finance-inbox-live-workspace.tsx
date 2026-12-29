@@ -60,6 +60,10 @@ import { isActionablePayment } from '../model/inbox-filters';
 import { paymentWithReceipt } from '../model/payment-with-receipt';
 import { FinanceExportActions } from './finance-export-actions';
 import { FinancePayrollActions } from './finance-payroll-actions';
+import {
+  advancePaymentLabel,
+  isEmployeeAdvance,
+} from './finance-employee-advance';
 import type {
   FinanceInboxItemV1,
   FinanceInboxSource,
@@ -469,7 +473,14 @@ function ScopedInbox() {
       (item) =>
         item.kind === 'RECEIPT_VERIFICATION' || item.direction === 'RECEIPT',
     );
-    const paymentItems = openItems.filter(isActionablePayment);
+    const paymentItems = openItems.filter(
+      (item) =>
+        isActionablePayment(item) ||
+        (isEmployeeAdvance(item) &&
+          item.direction === 'PAYMENT' &&
+          item.amount &&
+          ['APPROVED', 'PAYING'].includes(item.status)),
+    );
     const dueItems = [...openItems]
       .filter((item) => item.dueAt)
       .sort((left, right) =>
@@ -1470,6 +1481,7 @@ function ScopedInbox() {
           </div>
           {items.map((item) => {
             const active = selected?.id === item.id;
+            const advanceLabel = advancePaymentLabel(item);
             const overdue = Boolean(
               data &&
               item.dueAt &&
@@ -1493,6 +1505,7 @@ function ScopedInbox() {
                           : sourceLabels[item.source]}
                       </Badge>
                       <Badge>{statusLabels[item.status] ?? item.status}</Badge>
+                      {advanceLabel && <Badge>{advanceLabel}</Badge>}
                       {overdue ? (
                         <Badge className="bg-rose-100 text-rose-700">
                           سررسید گذشته
@@ -1802,7 +1815,9 @@ function ScopedInbox() {
                           '—',
                       ],
                       [
-                        'مرجع ثبت‌شده',
+                        isEmployeeAdvance(selected)
+                          ? 'شماره پیگیری'
+                          : 'مرجع ثبت‌شده',
                         ['SALES', 'RESERVATIONS'].includes(selected.source)
                           ? '—'
                           : (selected.contractReference ?? '—'),
@@ -1811,7 +1826,10 @@ function ScopedInbox() {
                         'طرف‌حساب / کارمند',
                         selected.partyDisplaySnapshot ?? '—',
                       ],
-                      ['مبلغ', money(selected)],
+                      [
+                        isEmployeeAdvance(selected) ? 'مبلغ تأییدشده' : 'مبلغ',
+                        money(selected),
+                      ],
                       ...(selected.checkCustody
                         ? [
                             [

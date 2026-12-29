@@ -1,3 +1,9 @@
+### Finance employee advances (2026-12-29)
+
+An approved Workbench ticket can link to one FinanceOperationalRequest of kind EMPLOYEE_ADVANCE through FinanceEmployeeAdvance. Both endpoints and the delivery idempotency key are unique. The link freezes company, unit, personnel and approval evidence. Amounts are positive whole IRR in Decimal columns. The requested and approved amounts are separate. Existing employee, branch, requester, reference and accounting period fields identify the payment case. There is no payroll period or per-month uniqueness constraint. The approval timestamp fills the required operational dueAt field and does not impose a new payment deadline.
+
+FinanceOperationalRevision is the append-only source for replay. A unique nullable reversesPaymentId points to the original PAY. An actual transfer uses transferAt and an adjustment uses the reversal creation instant, each interpreted in Tehran for monthly queries. Workbench and HR acknowledge consecutive versions independently. Transaction-local guards prevent legacy handlers from mutating advances or reversing a compensated journal again. No historical requests are linked or paid on migration. See [the integration guide](tasks/FINANCE-WORKBENCH-SALARY-ADVANCE-INTEGRATION.md).
+
 ### Performance indexes (2026-12-20)
 
 Telephony retention queries have a partial PostgreSQL index on status and processedAt for rows with an encrypted payload. This SQL-managed index avoids scanning preserved deduplication tombstones. Master Data audit notifications have an index on outcome, occurredAt descending and id descending matching their bounded, ordered read. Both indexes use bounded lock and statement timeouts during creation and leave all existing constraints and rows intact.

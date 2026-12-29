@@ -107,6 +107,7 @@ enum AuditOutcome {
 }
 
 model User {
+  approvedEmployeeAdvances        FinanceEmployeeAdvance[]
   hotelRateImportFiles            ReservationHotelRateImportFile[]
   agencyWalletEntries             B2bWalletEntry[]
   standaloneHotelSalePublications PackagePricingHotelSalePublication[]
@@ -3628,6 +3629,7 @@ enum LegalEntityDocumentIssueStatus {
 }
 
 model LegalEntity {
+  employeeAdvances                          FinanceEmployeeAdvance[]
   agencyAccess                              B2bCompanyAccess[]
   accountingBooks                           AccountingBook[]
   salesContracts                            SalesContract[]
@@ -4095,6 +4097,7 @@ model HrEmployee {
 }
 
 model HrRecord {
+  unitEmployeeAdvances      FinanceEmployeeAdvance[]
   sharedSourceId            String?                       @map("shared_source_id") @db.Uuid
   sharedSource              HrRecord?                     @relation("HrSharedSource", fields: [sharedSourceId], references: [id], onDelete: Restrict)
   sharedCopies              HrRecord[]                    @relation("HrSharedSource")
@@ -5401,7 +5404,35 @@ model FinanceBankAccountAudit {
   @@index([actorUserId, occurredAt])
 }
 
+model FinanceEmployeeAdvance {
+  requestId                 String                    @id @db.Uuid
+  request                   FinanceOperationalRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  workbenchRequestId        String                    @unique @db.Uuid
+  workbenchRequest          CustomerAffairsTicket     @relation(fields: [workbenchRequestId], references: [id], onDelete: Restrict)
+  idempotencyKey            String                    @unique @db.VarChar(160)
+  companyId                 String                    @db.Uuid
+  company                   LegalEntity               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  companyName               String                    @db.VarChar(200)
+  branchName                String                    @db.VarChar(200)
+  organizationUnitId        String                    @db.Uuid
+  organizationUnit          HrRecord                  @relation(fields: [organizationUnitId], references: [id], onDelete: Restrict)
+  unitName                  String                    @db.VarChar(200)
+  personnelCode             String                    @db.VarChar(100)
+  requestedAmount           Decimal                   @db.Decimal(24, 4)
+  requestedAt               DateTime                  @db.Timestamptz(3)
+  approvedAt                DateTime                  @db.Timestamptz(3)
+  approvedByUserId          String                    @db.Uuid
+  approvedBy                User                      @relation(fields: [approvedByUserId], references: [id], onDelete: Restrict)
+  approvedByName            String                    @db.VarChar(200)
+  workbenchDeliveredVersion Int                       @default(0)
+  hrDeliveredVersion        Int                       @default(0)
+
+  @@index([companyId, approvedAt])
+  @@map("finance_employee_advances")
+}
+
 model FinanceOperationalRequest {
+  employeeAdvance            FinanceEmployeeAdvance?
   contractId                 String?                            @db.Uuid
   contract                   SalesContract?                     @relation(fields: [contractId], references: [id], onDelete: Restrict)
   servicePurchaseId          String?                            @unique @db.Uuid
@@ -5459,34 +5490,37 @@ model FinanceOperationalRequest {
 }
 
 model FinanceOperationalRevision {
-  postingEffects   AccountingPostingEffect[]
-  beneficiaryId    String?                   @db.Uuid
-  beneficiary      FinanceBeneficiary?       @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
-  salesRefund      SalesPaymentRefund?
-  payingSupplierId String?                   @db.Uuid
-  payingSupplier   MasterSupplier?           @relation(fields: [payingSupplierId], references: [id], onDelete: Restrict)
-  id               String                    @id @db.Uuid
-  requestId        String                    @db.Uuid
-  actorId          String                    @db.Uuid
-  version          Int
-  action           String                    @db.VarChar(24)
-  fromStatus       String?                   @db.VarChar(24)
-  toStatus         String                    @db.VarChar(24)
-  reason           String                    @db.VarChar(2000)
-  fingerprint      String                    @db.VarChar(64)
-  snapshot         Json
-  paidAmount       Decimal?                  @db.Decimal(24, 4)
-  cumulativePaid   Decimal                   @default(0) @db.Decimal(24, 4)
-  remainingAmount  Decimal                   @db.Decimal(24, 4)
-  accountId        String?                   @db.Uuid
-  methodId         String?                   @db.Uuid
-  transferAt       DateTime?                 @db.Timestamptz(3)
-  paymentReference String?                   @db.VarChar(160)
-  createdAt        DateTime                  @default(now()) @db.Timestamptz(3)
-  request          FinanceOperationalRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  actor            User                      @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  account          FinanceSettlementAccount? @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  method           MasterPaymentMethod?      @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  reversesPaymentId String?                     @unique @db.Uuid
+  reversesPayment   FinanceOperationalRevision? @relation("EmployeeAdvanceReversal", fields: [reversesPaymentId], references: [id], onDelete: Restrict)
+  reversedBy        FinanceOperationalRevision? @relation("EmployeeAdvanceReversal")
+  postingEffects    AccountingPostingEffect[]
+  beneficiaryId     String?                     @db.Uuid
+  beneficiary       FinanceBeneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  salesRefund       SalesPaymentRefund?
+  payingSupplierId  String?                     @db.Uuid
+  payingSupplier    MasterSupplier?             @relation(fields: [payingSupplierId], references: [id], onDelete: Restrict)
+  id                String                      @id @db.Uuid
+  requestId         String                      @db.Uuid
+  actorId           String                      @db.Uuid
+  version           Int
+  action            String                      @db.VarChar(24)
+  fromStatus        String?                     @db.VarChar(24)
+  toStatus          String                      @db.VarChar(24)
+  reason            String                      @db.VarChar(2000)
+  fingerprint       String                      @db.VarChar(64)
+  snapshot          Json
+  paidAmount        Decimal?                    @db.Decimal(24, 4)
+  cumulativePaid    Decimal                     @default(0) @db.Decimal(24, 4)
+  remainingAmount   Decimal                     @db.Decimal(24, 4)
+  accountId         String?                     @db.Uuid
+  methodId          String?                     @db.Uuid
+  transferAt        DateTime?                   @db.Timestamptz(3)
+  paymentReference  String?                     @db.VarChar(160)
+  createdAt         DateTime                    @default(now()) @db.Timestamptz(3)
+  request           FinanceOperationalRequest   @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  actor             User                        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  account           FinanceSettlementAccount?   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  method            MasterPaymentMethod?        @relation(fields: [methodId], references: [id], onDelete: Restrict)
 
   @@unique([requestId, version])
   @@index([requestId, transferAt])
@@ -6574,6 +6608,7 @@ model CustomerAffairsLead {
 }
 
 model CustomerAffairsTicket {
+  employeeAdvance         FinanceEmployeeAdvance?
   callCenterTasks         AutomationTask[]
   callCenterContactId     String?                           @map("call_center_contact_id") @db.Uuid
   callCenterContact       CallCenterContact?                @relation(fields: [callCenterContactId], references: [id], onDelete: Restrict, map: "cc_ticket_contact_fk")
