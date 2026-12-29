@@ -21,6 +21,16 @@ describe('Finance company account client', () => {
       '/finance/banks/bank-id/accounts/options',
     );
   });
+  it('scopes both master-data picker requests to the selected company', async () => {
+    await bankAccountsApi.list('bank-id', 1, undefined, undefined, 'COMPANY');
+    await bankAccountsApi.options('bank-id', 'COMPANY');
+    expect(
+      vi.mocked(apiRequest).mock.calls.map(([, init]) => init?.headers),
+    ).toEqual([
+      { 'x-finance-company': 'COMPANY' },
+      { 'x-finance-company': 'COMPANY' },
+    ]);
+  });
   it('uses an explicit POST for audited full-number reads, never a cached GET', async () => {
     await bankAccountsApi.details('bank-id', 'account-id');
     expect(apiRequest).toHaveBeenCalledWith(

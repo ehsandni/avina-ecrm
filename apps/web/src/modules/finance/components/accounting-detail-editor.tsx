@@ -261,7 +261,40 @@ export function AccountingDetailEditor({
         { kind: sourceKind!, search: ownerSearch, page: String(ownerPage) },
       ),
   });
-  function adoptSource(row: AccountingDetailOwnerV1) {
+  function adoptSource(
+    row: AccountingDetailOwnerV1,
+    saved?: AccountingDetailV1,
+  ) {
+    // The bank transaction already persisted this detail. Continue editing its
+    // version instead of posting another create from the enclosing editor.
+    const linked =
+      row.kind === 'BANK' && row.accountId
+        ? (saved ??
+          detailRows.find((item) => item.sourceAccountId === row.accountId))
+        : undefined;
+    if (
+      linked &&
+      linked.bookId === book?.book.id &&
+      linked.sourceAccountId === row.accountId
+    ) {
+      setSelected(linked);
+      const same = selected?.id === linked.id;
+      if (!same) setNotes(parseSetupNotes(linked.attributes.notes));
+      setDraft((old) =>
+        same
+          ? {
+              ...old,
+              title: linked.title,
+              active: linked.active,
+              code: linked.code,
+            }
+          : initial(linked),
+      );
+      setManualCode(false);
+      setSourceDialog(null);
+      void sourceOwners.refetch();
+      return;
+    }
     setDraft((old) => ({
       ...old,
       title: row.title,

@@ -24,6 +24,7 @@ import {
   saveTreasuryBankProfile,
 } from './bank-account-profile';
 import { BankAccountCrypto, type BankIdentifiers } from './bank-account.crypto';
+import { syncBankDetail } from '../accounting/bank-detail';
 import { currentFinanceFiscalRequest } from '../fiscal-context/finance-fiscal-storage';
 import {
   bankInput,
@@ -69,7 +70,9 @@ export class BankAccountService {
   }) {
     return `finance:company-bank:v1:${row.branchId}:${row.bankId}:${row.id}`;
   }
-  private projection(row: Account): Omit<CompanyBankAccountV1, 'bankProfile'> {
+  private projection(
+    row: Account,
+  ): Omit<CompanyBankAccountV1, 'bankProfile' | 'accountingDetail'> {
     return {
       id: row.id,
       branchId: row.branchId,
@@ -100,11 +103,41 @@ export class BankAccountService {
   ): Promise<CompanyBankAccountOptionsV1> {
     this.require(actor);
     await this.directory.assertBank(bankUuid(bankId));
-    const [branches, currencies] = await Promise.all([
+    const scope = currentFinanceFiscalRequest();
+    const bookId =
+      scope && !scope.isAggregate && scope.actorId === actor.userId
+        ? scope.bookId
+        : null;
+    const [branches, currencies, book] = await Promise.all([
       this.directory.branches([...actor.branchIds]),
       this.directory.currencies(),
+      bookId && actor.permissions.includes('finance.account.manage')
+        ? this.db.client.accountingBook.findFirst({
+            where: {
+              id: bookId,
+              active: true,
+              allowsPosting: true,
+              branchId: { in: [...actor.branchIds] },
+              legalEntity: { isActive: true },
+            },
+            select: { branchId: true, title: true },
+          })
+        : null,
     ]);
     return {
+      ...(book && bookId
+        ? {
+            ledger: {
+              bookId,
+              ...book,
+              types: await this.db.client.accountingConfiguration.findMany({
+                where: { bookId, kind: 'bank-account-types' },
+                select: { id: true, title: true, active: true },
+                orderBy: { title: 'asc' },
+              }),
+            },
+          }
+        : {}),
       branches,
       currencies: currencies.map(({ code, name }) => ({ code, name })),
       canManage: actor.permissions.includes('finance.account.manage'),
@@ -134,6 +167,7 @@ export class BankAccountService {
       )
         throw new NotFoundException('دفتر حسابداری پیدا نشد.');
     }
+    const selectedBook = currentFinanceFiscalRequest()?.bookId;
     const number = page === undefined ? 1 : Number(page);
     if (!Number.isSafeInteger(number) || number < 1 || number > 100000)
       throw new BadRequestException('صفحه حساب‌ها معتبر نیست.');
@@ -167,6 +201,18 @@ export class BankAccountService {
                 : {}),
             }
           : {
+              ...(selectedBook
+                ? {
+                    AND: [
+                      {
+                        OR: [
+                          { treasuryBookId: selectedBook },
+                          { treasuryBookId: null },
+                        ],
+                      },
+                    ],
+                  }
+                : {}),
               OR: [
                 { branchId: { in: [...actor.branchIds] } },
                 { branchId: null, isExternal: true },
@@ -209,7 +255,7 @@ export class BankAccountService {
     row: Account,
     actor: AuthenticatedActor,
     action: string,
-    before?: Omit<CompanyBankAccountV1, 'bankProfile'>,
+    before?: Omit<CompanyBankAccountV1, 'bankProfile' | 'accountingDetail'>,
   ) {
     await tx.financeBankAccountAudit.create({
       data: {
@@ -338,6 +384,56 @@ export class BankAccountService {
       ibanFingerprint: this.crypto.fingerprint('iban', values.iban),
     };
   }
+  private async savedAccount(
+    tx: Prisma.TransactionClient,
+    row: Account,
+    previousActive?: boolean,
+  ): Promise<CompanyBankAccountV1> {
+    const saved: CompanyBankAccountV1 = this.projection(row);
+    if (row.treasuryBookId)
+      saved.accountingDetail = await syncBankDetail(tx, row, previousActive);
+    return saved;
+  }
+  // A legacy alias may keep its own history without being linked. Once one
+  // record is attached, every other alias must remain outside the ledger.
+  private async checkBankIdentity(
+    tx: Prisma.TransactionClient,
+    id: string,
+    bankId: string,
+    data: ReturnType<BankAccountService['protectedData']>,
+    existingIdentifiers: boolean,
+  ) {
+    // One bank can appear under multiple master records. Serialize matching identifiers
+    // even when different company books (and hence different code locks) are selected.
+    const { ibanFingerprint, cardFingerprint, accountFingerprint } = data;
+    const keys = [
+      ibanFingerprint,
+      cardFingerprint,
+      accountFingerprint && bankId + accountFingerprint,
+    ];
+    for (const key of keys.filter(Boolean).sort()) {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'bank-identity:' + key},0))::text`;
+    }
+    const duplicate = await tx.financeSettlementAccount.findFirst({
+      where: {
+        kind: 'BANK',
+        isExternal: false,
+        deletedAt: null,
+        id: { not: id },
+        ...(existingIdentifiers ? { treasuryBookId: { not: null } } : {}),
+        OR: [
+          ...(ibanFingerprint ? [{ ibanFingerprint }] : []),
+          ...(cardFingerprint ? [{ cardFingerprint }] : []),
+          ...(accountFingerprint ? [{ bankId, accountFingerprint }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    if (duplicate)
+      throw new ConflictException(
+        'این حساب بانکی قبلاً ثبت شده است. حساب موجود را ویرایش کنید.',
+      );
+  }
   async save(
     bankId: string,
     id: string | null,
@@ -413,6 +509,24 @@ export class BankAccountService {
           }
           if (currencyCode)
             await this.directory.assertCurrency(currencyCode, tx);
+          const scope = currentFinanceFiscalRequest();
+          if (
+            !isExternal &&
+            scope &&
+            (!scope.bookId ||
+              scope.actorId !== actor.userId ||
+              scope.isAggregate)
+          )
+            throw new ForbiddenException('دفتر شرکت فعال را انتخاب کنید.');
+          if (
+            !isExternal &&
+            scope &&
+            !current?.treasuryBookId &&
+            !input.treasury
+          )
+            throw new BadRequestException(
+              'شماره حساب، شعبه بانک و نوع حساب را وارد کنید.',
+            );
           let treasury: TreasuryBankReferencesV1 | undefined;
           if (input.treasury !== undefined || current?.treasuryBookId) {
             const refs =
@@ -424,7 +538,7 @@ export class BankAccountService {
                   ])
                 : current!;
             treasury = {
-              treasuryBookId: bankUuid(refs.treasuryBookId),
+              treasuryBookId: bankUuid(refs.treasuryBookId ?? scope?.bookId),
               bankBranchId: bankUuid(refs.bankBranchId),
               bankAccountTypeId: bankUuid(refs.bankAccountTypeId),
             };
@@ -435,7 +549,6 @@ export class BankAccountService {
                 current.treasuryBookId !== treasury.treasuryBookId)
             )
               throw new BadRequestException('دفتر حساب بانکی معتبر نیست.');
-            const scope = currentFinanceFiscalRequest();
             if (scope && scope.bookId !== treasury.treasuryBookId)
               throw new ForbiddenException('دفتر شرکت فعال را انتخاب کنید.');
             // A legacy account may belong to a shared operational branch with no ledger.
@@ -477,7 +590,16 @@ export class BankAccountService {
                       allowsPosting: true,
                       legalEntity: { isActive: true },
                     }
-                  : { branchId },
+                  : {
+                      branchId,
+                      ...(scope
+                        ? {
+                            active: true,
+                            allowsPosting: true,
+                            legalEntity: { isActive: true },
+                          }
+                        : {}),
+                    },
               },
               select: { id: true },
             });
@@ -576,6 +698,22 @@ export class BankAccountService {
                 retained,
               );
             }
+            const protectedData = this.protectedData(
+              identifiers,
+              this.context({ ...current, branchId }),
+            );
+            if (treasury)
+              await this.checkBankIdentity(
+                tx,
+                id,
+                bankId,
+                protectedData,
+                !current.isExternal &&
+                  current.accountFingerprint ===
+                    protectedData.accountFingerprint &&
+                  current.ibanFingerprint === protectedData.ibanFingerprint &&
+                  current.cardFingerprint === protectedData.cardFingerprint,
+              );
             const result = await tx.financeSettlementAccount.updateMany({
               where: {
                 id,
@@ -590,10 +728,7 @@ export class BankAccountService {
                 branchId,
                 currencyCode,
                 ...treasury,
-                ...this.protectedData(
-                  identifiers,
-                  this.context({ ...current, branchId }),
-                ),
+                ...protectedData,
                 version: { increment: 1 },
               },
             });
@@ -610,7 +745,7 @@ export class BankAccountService {
               'UPDATE',
               this.projection(current),
             );
-            return this.projection(row);
+            return this.savedAccount(tx, row, current.isActive);
           }
           const identifiers = this.identifiers(
             input,
@@ -664,7 +799,7 @@ export class BankAccountService {
               throw new ConflictException(
                 'این درخواست قبلاً با اطلاعات دیگری ثبت شده است.',
               );
-            return this.projection(previous);
+            return this.savedAccount(tx, previous, previous.isActive);
           }
           if (bankProfile && treasury && branchId)
             await assertTreasuryBankProfile(
@@ -677,6 +812,14 @@ export class BankAccountService {
                 currencyCode,
               },
               bankProfile,
+            );
+          if (treasury)
+            await this.checkBankIdentity(
+              tx,
+              requestId,
+              bankId,
+              protectedData,
+              false,
             );
           const row = await tx.financeSettlementAccount.create({
             data: {
@@ -696,7 +839,7 @@ export class BankAccountService {
           if (bankProfile)
             await saveTreasuryBankProfile(tx, row.id, bankProfile);
           await this.audit(tx, row, actor, 'CREATE');
-          return this.projection(row);
+          return this.savedAccount(tx, row);
         },
         {
           maxWait: 15000,
