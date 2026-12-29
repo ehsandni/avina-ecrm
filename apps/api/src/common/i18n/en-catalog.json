@@ -10395,6 +10395,7 @@
   "شهر معتبر نیست.": "The city is invalid.",
   "شهر مقصد فعال نیست.": "The destination city is not active.",
   "شهر و بازه اقامت باید در مقصد و تاریخ نوبت انتخاب‌شده باشد.": "The city and period of stay must be in the destination and date of the chosen appointment.",
+  "شهر یا صفحه معتبر نیست.": "Invalid city or page.",
   "شهر، بازه، نوع اتاق، ضریب و ظرفیت نرخ‌های انتخاب‌شده را کامل و معتبر وارد کنید.": "Enter the city, range, room type, factor and capacity of the selected rates completely and validly.",
   "شهرها": "cities",
   "شهرها باید فعال و متعلق به کشور انتخاب‌شده باشند.": "Cities must be active and belong to the selected country.",
