@@ -107,6 +107,7 @@ enum AuditOutcome {
 }
 
 model User {
+  agencyWalletEntries             B2bWalletEntry[]
   standaloneHotelSalePublications PackagePricingHotelSalePublication[]
   coefficientDefaults             ReservationHotelCoefficientDefault[]
   hotelRateDrafts                 ReservationHotelRateDraft[]
@@ -373,6 +374,7 @@ model RolePermission {
 }
 
 model Branch {
+  agencyJoinRequests  B2bAgencyRequest[]
   coefficientDefaults ReservationHotelCoefficientDefault[]
   hotelRateDrafts     ReservationHotelRateDraft[]
 
@@ -1196,6 +1198,7 @@ model MasterCountry {
 }
 
 model MasterCity {
+  agencyRates                  B2bCommissionRule[]
   salesHotelStays              SalesContractHotelStay[]
   ticketSaleOrigins            TicketOfferSaleRoute[]             @relation("TicketSaleOrigin")
   ticketSaleDestinations       TicketOfferSaleRoute[]             @relation("TicketSaleDestination")
@@ -1531,6 +1534,9 @@ model MasterPaymentMethod {
 }
 
 model MasterOrganization {
+  cooperation                 B2bCooperation?
+  agencyRates                 B2bCommissionRule[]
+  agencyJoinRequests          B2bAgencyRequest[]
   agencyCode                  String?                      @unique @db.VarChar(8)
   agencyDetails               AccountingDetail[]
   websiteAgencyAccounts       WebsiteAgencyAccount[]
@@ -1874,6 +1880,187 @@ model B2bOrganizationUser {
 
   @@index([organizationId, branchId, isActive])
   @@map("b2b_organization_users")
+}
+
+/// Grading is global to an agency. Missing rows read as NORMAL with no site access.
+model B2bCooperation {
+  organizationId String             @id @db.Uuid
+  grade          String             @default("NORMAL") @db.VarChar(8)
+  usernameBase   String?            @unique @db.VarChar(40)
+  nextNumber     Int                @default(0)
+  version        Int                @default(1)
+  organization   MasterOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  companies      B2bCompanyAccess[]
+  signs          B2bAgencySign[]
+
+  @@index([grade])
+  @@map("b2b_cooperation")
+}
+
+/// Disabling a site never discards an agency's balance or accounting history.
+model B2bCompanyAccess {
+  organizationId String           @db.Uuid
+  companyId      String           @db.Uuid
+  enabled        Boolean          @default(true)
+  cooperation    B2bCooperation   @relation(fields: [organizationId], references: [organizationId], onDelete: Restrict)
+  company        LegalEntity      @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  wallet         B2bAgencyWallet?
+  orders         B2bAgencyOrder[]
+
+  @@id([organizationId, companyId])
+  @@index([companyId, enabled])
+  @@map("b2b_company_access")
+}
+
+model B2bCommissionRule {
+  id             String              @id @default(uuid()) @db.Uuid
+  grade          String              @db.VarChar(8)
+  organizationId String?             @db.Uuid
+  currencyCode   String              @default("IRR") @db.VarChar(3)
+  adult          Decimal             @default(0) @db.Decimal(20, 0)
+  childWithBed   Decimal             @default(0) @db.Decimal(20, 0)
+  childNoBed     Decimal             @default(0) @db.Decimal(20, 0)
+  infant         Decimal             @default(0) @db.Decimal(20, 0)
+  validFrom      DateTime?           @db.Date
+  validTo        DateTime?           @db.Date
+  departureFrom  DateTime?           @db.Date
+  departureTo    DateTime?           @db.Date
+  destinationId  String?             @db.Uuid
+  tourId         String?             @db.Uuid
+  enabled        Boolean             @default(true)
+  version        Int                 @default(1)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+  organization   MasterOrganization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  destination    MasterCity?         @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  tour           TourPackage?        @relation(fields: [tourId], references: [id], onDelete: Restrict)
+
+  @@index([grade, organizationId, enabled])
+  @@map("b2b_commission_rules")
+}
+
+/// Site-only accounts have no IAM or ERP privileges.
+model B2bAgencySign {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @db.Uuid
+  username         String             @unique @db.VarChar(64)
+  fullName         String             @db.VarChar(120)
+  mobile           String             @unique @db.VarChar(11)
+  role             String             @db.VarChar(12)
+  passwordHash     String?            @db.VarChar(255)
+  activationDigest String?            @unique @db.VarChar(64)
+  activationUntil  DateTime?          @db.Timestamptz(3)
+  active           Boolean            @default(true)
+  failedAttempts   Int                @default(0)
+  lockedUntil      DateTime?          @db.Timestamptz(3)
+  version          Int                @default(1)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  cooperation      B2bCooperation     @relation(fields: [organizationId], references: [organizationId], onDelete: Restrict)
+  sessions         B2bAgencySession[]
+  requests         B2bAgencyRequest[]
+  orders           B2bAgencyOrder[]
+
+  @@index([organizationId, active])
+  @@map("b2b_agency_signs")
+}
+
+model B2bAgencySession {
+  digest    String        @id @db.VarChar(64)
+  signId    String        @db.Uuid
+  site      String        @db.VarChar(24)
+  expiresAt DateTime      @db.Timestamptz(3)
+  sign      B2bAgencySign @relation(fields: [signId], references: [id], onDelete: Cascade)
+
+  @@index([signId])
+  @@index([expiresAt])
+  @@map("b2b_agency_sessions")
+}
+
+model B2bAgencyRequest {
+  id             String              @id @default(uuid()) @db.Uuid
+  site           String              @db.VarChar(24)
+  branchId       String              @db.Uuid
+  kind           String              @db.VarChar(10)
+  organizationId String?             @db.Uuid
+  requesterId    String?             @db.Uuid
+  agencyName     String              @db.VarChar(160)
+  fullName       String              @db.VarChar(120)
+  mobile         String              @db.VarChar(11)
+  requestedRole  String              @db.VarChar(12)
+  note           String              @db.VarChar(700)
+  status         String              @default("PENDING") @db.VarChar(12)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  resolvedAt     DateTime?           @db.Timestamptz(3)
+  organization   MasterOrganization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  requester      B2bAgencySign?      @relation(fields: [requesterId], references: [id], onDelete: Restrict)
+  branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, status, createdAt])
+  @@index([organizationId])
+  @@map("b2b_agency_requests")
+}
+
+model B2bAgencyWallet {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  companyId      String           @db.Uuid
+  currencyCode   String           @default("IRR") @db.VarChar(3)
+  onlineIn       Decimal          @default(0) @db.Decimal(24, 0)
+  manualIn       Decimal          @default(0) @db.Decimal(24, 0)
+  onlineBalance  Decimal          @default(0) @db.Decimal(24, 0)
+  manualBalance  Decimal          @default(0) @db.Decimal(24, 0)
+  version        Int              @default(1)
+  access         B2bCompanyAccess @relation(fields: [organizationId, companyId], references: [organizationId, companyId], onDelete: Restrict)
+  entries        B2bWalletEntry[]
+
+  @@unique([organizationId, companyId])
+  @@map("b2b_agency_wallets")
+}
+
+model B2bWalletEntry {
+  id          String          @id @default(uuid()) @db.Uuid
+  walletId    String          @db.Uuid
+  commandKey  String          @unique @db.VarChar(128)
+  kind        String          @db.VarChar(16)
+  onlineDelta Decimal         @db.Decimal(24, 0)
+  manualDelta Decimal         @db.Decimal(24, 0)
+  orderId     String?         @db.Uuid
+  actorUserId String          @db.Uuid
+  note        String          @db.VarChar(300)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  actor       User            @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  wallet      B2bAgencyWallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  order       B2bAgencyOrder? @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, kind])
+  @@index([walletId, createdAt])
+  @@map("b2b_wallet_entries")
+}
+
+model B2bAgencyOrder {
+  id               String           @id @default(uuid()) @db.Uuid
+  site             String           @db.VarChar(24)
+  externalId       String           @db.VarChar(100)
+  organizationId   String           @db.Uuid
+  companyId        String           @db.Uuid
+  signId           String           @db.Uuid
+  kind             String           @db.VarChar(12)
+  status           String           @db.VarChar(16)
+  amount           Decimal          @db.Decimal(24, 0)
+  currencyCode     String           @default("IRR") @db.VarChar(3)
+  commission       Json?
+  contractId       String?          @unique @db.Uuid
+  gatewayReference String?          @unique @db.VarChar(160)
+  fingerprint      String           @db.VarChar(64)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+  access           B2bCompanyAccess @relation(fields: [organizationId, companyId], references: [organizationId, companyId], onDelete: Restrict)
+  sign             B2bAgencySign    @relation(fields: [signId], references: [id], onDelete: Restrict)
+  contract         SalesContract?   @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  entries          B2bWalletEntry[]
+
+  @@unique([site, externalId])
+  @@index([organizationId, companyId, createdAt])
+  @@map("b2b_agency_orders")
 }
 
 model B2bAuditEvent {
@@ -3438,6 +3625,7 @@ enum LegalEntityDocumentIssueStatus {
 }
 
 model LegalEntity {
+  agencyAccess                              B2bCompanyAccess[]
   accountingBooks                           AccountingBook[]
   salesContracts                            SalesContract[]
   procurementInvoiceIssuerlegalentityidRows ProcurementInvoice[]         @relation("ProcurementInvoiceIssuerlegalentityid")
@@ -4239,6 +4427,8 @@ model SalesContractNumberCounter {
 }
 
 model SalesContract {
+  agencyOrder               B2bAgencyOrder?
+  agencyCommission          Json?                          @map("agency_commission")
   postingEffects            AccountingPostingEffect[]
   financeAuthorizations     FinanceContractAuthorization[]
   guaranteeCycles           FinanceGuaranteeCycle[]
@@ -4561,6 +4751,7 @@ model SalesContractStatusHistory {
 
 // Published tour definitions and occurrences are immutable; revisions create new definitions.
 model TourPackage {
+  agencyRates         B2bCommissionRule[]
   floatingSaleCatalog FloatingTourSaleCatalog?
   archivedAt          DateTime?                @db.Timestamptz(3)
   id                  String                   @id @default(uuid()) @db.Uuid

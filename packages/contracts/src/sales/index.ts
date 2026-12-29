@@ -1,5 +1,6 @@
 export * from './hotel-rooms';
 export * from './passenger-age';
+import type { AgencyCommissionSnapshot } from '../b2b-cooperation';
 import type { SalesHotelRoomV1 } from './hotel-rooms';
 import type { SalesServicePricingV1 } from './pricing';
 import type { LegalEntityCode } from '../legal-entities';
@@ -242,6 +243,8 @@ export interface SalesBuyerContactV1 {
 }
 
 export interface SalesContractCreateRequest {
+  /** Server recalculates before persisting. Never accepted as an authority for a website checkout. */
+  agencyPricing?: AgencyCommissionSnapshot;
   paymentTerms?: SalesPaymentTerms | null;
   buyerContact?: SalesBuyerContactV1 | null;
   customerId: string;
