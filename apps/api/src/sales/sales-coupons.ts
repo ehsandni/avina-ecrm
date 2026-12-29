@@ -8,6 +8,7 @@ import type { AuthenticatedActor } from '@nora/contracts';
 import { Prisma } from '@nora/database';
 
 type Tx = Prisma.TransactionClient;
+export const dailyCouponBaseIrr = 300_000_000n;
 export type Selection = { code: string; phone: string; discount: string };
 type Key = { siteCode: string; branchId: string; externalId: string };
 type Coupon = {
@@ -138,17 +139,28 @@ export async function quote(
     throw invalid('مهلت استفاده از کد به پایان رسیده است.');
   const discount = discountFor(c, gross, service);
   const [usage] = await tx.$queryRaw<
-    { all_count: bigint; mine: bigint; spent: bigint; budget: bigint | null }[]
+    {
+      all_count: bigint;
+      mine: bigint;
+      spent: bigint;
+      budget: bigint | null;
+      today: bigint;
+      daily: bigint;
+    }[]
   >`
  SELECT count(*) FILTER(WHERE o.code=${code}) all_count,
  count(*) FILTER(WHERE o.code=${code} AND o.customer=${customer}) mine,
  COALESCE(sum(o.discount) FILTER(WHERE o.reserved_at >= (date_trunc('month',now() AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran')),0)::bigint spent,
+ COALESCE(sum(o.discount) FILTER(WHERE o.reserved_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran')),0)::bigint today,
+ COALESCE((SELECT daily_limit FROM sales_coupon_daily_limits WHERE seller=${owner.seller}::uuid AND business_day=(now() AT TIME ZONE 'Asia/Tehran')::date),${dailyCouponBaseIrr}::bigint) daily,
  (SELECT monthly FROM sales_coupon_limits WHERE seller=${owner.seller}::uuid) budget
  FROM sales_coupon_activity o JOIN sales_coupons s ON s.code=o.code WHERE s.seller=${owner.seller}::uuid`;
   if (!usage || usage.all_count >= BigInt(c.uses))
     throw new ConflictException('ظرفیت این کد تکمیل شده است.');
   if (usage.mine >= BigInt(c.per_customer))
     throw new ConflictException('سقف استفاده شما از این کد تکمیل شده است.');
+  if (usage.today + discount > usage.daily)
+    throw new ConflictException('سهمیه تخفیف امروز فروشنده کافی نیست.');
   if (usage.budget !== null && usage.spent + discount > usage.budget)
     throw new ConflictException('سهمیه تخفیف فروشنده در این ماه کافی نیست.');
   const result = {

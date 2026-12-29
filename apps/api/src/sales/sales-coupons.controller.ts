@@ -21,6 +21,7 @@ import { isDeliverySite } from '../site-commerce/commerce-sites';
 import { SiteCommerceWriteGuard } from '../site-commerce/site-commerce-write.guard';
 import {
   couponCode,
+  dailyCouponBaseIrr,
   lockSeller,
   manager,
   numberField,
@@ -65,8 +66,14 @@ export class SalesCouponsController {
  WHERE ${team} OR s.seller=${a.userId}::uuid GROUP BY s.code,u."displayName" ORDER BY s.created_at DESC`;
     const limits = team
       ? await this.db.client.$queryRaw`
- SELECT u.id,u."displayName" AS name,l.monthly::text,l.automatic::text
+ SELECT u.id,u."displayName" AS name,l.monthly::text,l.automatic::text,
+ (now() AT TIME ZONE 'Asia/Tehran')::date::text AS day,
+ COALESCE(d.daily_limit,${dailyCouponBaseIrr}::bigint)::text AS daily,
+ COALESCE(usage.spent,0)::text AS today
  FROM iam_users u LEFT JOIN sales_coupon_limits l ON u.id=l.seller
+ LEFT JOIN sales_coupon_daily_limits d ON d.seller=u.id AND d.business_day=(now() AT TIME ZONE 'Asia/Tehran')::date
+ LEFT JOIN (SELECT s.seller,sum(o.discount) AS spent FROM sales_coupon_activity o JOIN sales_coupons s ON s.code=o.code
+ WHERE o.reserved_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran') GROUP BY s.seller) usage ON usage.seller=u.id
  WHERE u.status='ACTIVE' AND u.id::text <> ALL(${siteAccounts()}::text[]) AND EXISTS (SELECT 1 FROM iam_user_branches b WHERE b."userId"=u.id) ORDER BY u."displayName"`
       : [];
     return { data, manager: team, limits };
@@ -131,6 +138,37 @@ export class SalesCouponsController {
       if (!count) throw new ConflictException('این کد قبلاً ساخته شده است.');
       return { code, approved };
     });
+  }
+  @Post('coupons/daily-limit')
+  async extendDaily(
+    @Req() req: AuthenticatedRequest,
+    @Body() b: { seller: string; daily: string; day: string },
+  ) {
+    if (!(await manager(this.db.client, req.actor)))
+      throw new ForbiddenException();
+    if (
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b?.seller) ||
+      b.seller.toLowerCase() === req.actor.userId.toLowerCase() ||
+      siteAccounts().includes(b.seller.toLowerCase()) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(b.day)
+    )
+      throw new BadRequestException('فروشنده را انتخاب کنید.');
+    const daily = numberField(b.daily);
+    if (daily <= dailyCouponBaseIrr)
+      throw new BadRequestException('سقف جدید باید بیشتر از سقف امروز باشد.');
+    await this.db.client.$transaction(async (tx) => {
+      await lockSeller(tx, b.seller);
+      const changed =
+        await tx.$executeRaw`INSERT INTO sales_coupon_daily_limits(seller,business_day,daily_limit,editor)
+        SELECT u.id,(now() AT TIME ZONE 'Asia/Tehran')::date,${daily},${req.actor.userId}::uuid
+        FROM iam_users u WHERE u.id=${b.seller}::uuid AND (now() AT TIME ZONE 'Asia/Tehran')::date::text=${b.day}
+        AND EXISTS (SELECT 1 FROM sales_coupons s WHERE s.seller=u.id)
+        ON CONFLICT(seller,business_day) DO UPDATE SET daily_limit=excluded.daily_limit,editor=excluded.editor,updated_at=now()
+        WHERE sales_coupon_daily_limits.daily_limit < excluded.daily_limit`;
+      if (!changed)
+        throw new ConflictException('سقف امروز را دوباره بررسی کنید.');
+    });
+    return { ok: true };
   }
   @Post('coupons/limits')
   async limits(

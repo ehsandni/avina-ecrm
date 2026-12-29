@@ -1,4 +1,11 @@
 {
+  "سهمیه تخفیف امروز فروشنده کافی نیست.": "The seller has insufficient discount allowance today.",
+  "سقف جدید باید بیشتر از سقف امروز باشد.": "The new limit must exceed today's current limit.",
+  "سقف امروز را دوباره بررسی کنید.": "Check today's limit again.",
+  "سقف امروز ·": "Today's limit ·",
+  "مصرف و رزرو امروز ·": "Used and reserved today ·",
+  "سقف جدید امروز به تومان": "New total limit for today in tomans",
+  "افزایش سقف امروز": "Increase today's limit",
   "حساب بانکی و تفصیلی ذخیره شدند.": "Bank account and accounting detail saved.",
   "با ذخیرهٔ حساب، تفصیلی بانکی در همین دفتر ثبت می‌شود.": "Saving the bank account also saves its accounting detail in this ledger.",
   "ابتدا نوع حساب بانکی را در دریافت و پرداخت تعریف کنید.": "First define a bank account type under Receipts and Payments.",
