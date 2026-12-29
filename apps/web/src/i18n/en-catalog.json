@@ -1,4 +1,11 @@
 {
+  "اکسل‌های بارگذاری‌شده": "Uploaded Excel files",
+  "برای این شعبه و شهر فایلی ثبت نشده است.": "No files have been uploaded for this branch and city.",
+  "برای مشاهدهٔ فایل‌ها، شعبه و شهر را انتخاب کنید.": "Select a branch and city to view files.",
+  "در حال دریافت فایل‌ها…": "Loading files…",
+  "شهر یا صفحه معتبر نیست.": "Invalid city or page.",
+  "صفحه‌های اکسل": "Excel sheets",
+  "فایل نرخ هتل یا خروجی نورا (.xlsx)": "Hotel rate file or Nora export (.xlsx)",
   "کد حساب بانکی دفتر معتبر نیست.": "Invalid bank account code for this ledger.",
   "ابتدا نوع تفصیلی حساب‌های بانکی را در این دفتر فعال کنید.": "Enable the bank detail type in this ledger first.",
   "اتصال قبلی تفصیلی بانک را بررسی کنید.": "Check the existing bank detail link.",

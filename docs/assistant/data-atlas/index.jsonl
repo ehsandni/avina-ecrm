@@ -1734,6 +1734,7 @@
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#list","method":"GET","route":"/sales/coupons","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#details","method":"GET","route":"/sales/coupons/:code","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#create","method":"POST","route":"/sales/coupons","directCalls":[],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#extendDaily","method":"POST","route":"/sales/coupons/daily-limit","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#limits","method":"POST","route":"/sales/coupons/limits","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#change","method":"POST","route":"/sales/coupons/:code/:action","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/sales-customer-behavior.public.ts","module":"sales","tableNameReferences":["sales_contracts"],"access":"internal-only"}
