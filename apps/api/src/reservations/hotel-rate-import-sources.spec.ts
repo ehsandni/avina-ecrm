@@ -86,3 +86,24 @@ it('accepts the existing 15 MiB workbook limit and refuses larger originals befo
   ).rejects.toThrow();
   expect(write).toHaveBeenCalledOnce();
 });
+
+it('scopes history metadata to the authorized branch and city and pages five at a time', async () => {
+  const query = vi
+    .fn()
+    .mockResolvedValue(Array.from({ length: 6 }, (_, id) => ({ id })));
+  const service = new HotelRateImportSources({
+    client: { $queryRaw: query },
+  } as unknown as DatabaseService);
+  const viewer = actor(['reservations.read']);
+  await expect(service.history(viewer, branch, city, 2)).resolves.toEqual({
+    items: [0, 1, 2, 3, 4].map((id) => ({ id })),
+    hasMore: true,
+  });
+  expect(query.mock.calls[0]!.slice(1)).toEqual([branch, city, 6, 5]);
+  expect(query.mock.calls[0]![0].join('')).not.toContain('content');
+  await expect(
+    service.history(actor(['reservations.read'], []), branch, city, 1),
+  ).rejects.toThrow();
+  await expect(service.history(viewer, branch, city, 0)).rejects.toThrow();
+  expect(query).toHaveBeenCalledTimes(1);
+});

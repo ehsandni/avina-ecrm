@@ -533,7 +533,7 @@ export function ExistingPacksBrowser({
           sourceFile.branchId === branchId &&
           sourceFile.cityId === sourceCityId && (
             <a
-              className="rounded border px-3 py-2"
+              className={styles.sourceLink}
               href={
                 getPublicApiBaseUrl() +
                 '/reservations/hotel-rates/import-source-files/' +
@@ -541,7 +541,7 @@ export function ExistingPacksBrowser({
                 '/download'
               }
             >
-              آخرین اکسل بارگذاری‌شده · {sourceFile.fileName} ·{' '}
+              آخرین اکسل بارگذاری‌شده · <bdi>{sourceFile.fileName}</bdi> ·{' '}
               {new Date(sourceFile.createdAt).toLocaleString('fa-IR')}
             </a>
           )}

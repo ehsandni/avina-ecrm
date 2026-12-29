@@ -978,3 +978,202 @@
     padding-inline: 3px;
   }
 }
+
+/* Excel toolbar: destination and file actions stay together above the preview. */
+.root .excelSetup {
+  display: grid;
+  grid-template-columns: minmax(165px, 0.85fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--primary) 6%, var(--surface)),
+    color-mix(in srgb, var(--primary) 14%, var(--surface))
+  );
+  margin-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  border-bottom: 0;
+}
+.excelSetup .destinationRow {
+  display: contents;
+}
+.excelSetup .destinationRow h2 {
+  display: none;
+}
+.root .excelSetup > h2 {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 4px solid var(--primary);
+  font-weight: 800;
+}
+.excelSetup .branchFilter,
+.excelSetup .destinationField {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.excelSetup button[role='combobox'] {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+}
+.excelSetup [role='alert'] {
+  grid-column: 1/-1;
+}
+.root .excelBody {
+  border-radius: 0 0 14px 14px;
+  padding: 14px 18px;
+}
+.excelBody > * + * {
+  margin-top: 16px;
+}
+.excelActions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(165px, 0.22fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.excelActions .templateButton,
+.root .sourceLink,
+.excelFile span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.excelActions .templateButton:hover,
+.root .sourceLink:hover,
+.excelFile:hover span {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+}
+.excelFile {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px 6px 4px 14px;
+  font-size: 13px;
+}
+.excelFile bdi {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.excelFile span {
+  padding: 6px 10px;
+}
+.excelFile:focus-within {
+  outline: 2px solid var(--primary);
+}
+.excelFile:has(:disabled) {
+  opacity: 0.65;
+}
+.root .excelFile input[type='file'] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.excelFile input:disabled {
+  cursor: not-allowed;
+}
+.excelFile > svg,
+.templateButton svg,
+.excelArchive li > svg {
+  color: #168459;
+  flex-shrink: 0;
+}
+.root .excelArchive {
+  padding: 0 18px 10px;
+}
+.root .excelArchive h2 {
+  margin: 0 -18px;
+  padding: 12px 18px;
+  font-size: 15px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  border-radius: 14px 14px 0 0;
+}
+.excelArchive li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.excelArchive li + li {
+  border-top: 1px solid var(--border);
+}
+.excelArchive bdi,
+.root .sourceLink bdi {
+  overflow-wrap: anywhere;
+}
+.excelArchive time {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.root .sourceLink {
+  font-size: 13px;
+  white-space: normal;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+}
+@media (max-width: 1100px) {
+  .root .excelSetup {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .root .excelSetup > h2 {
+    grid-column: 1/-1;
+    font-size: 15px;
+  }
+  .excelActions {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .root .excelSetup,
+  .excelActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .excelSetup .branchFilter,
+  .excelFile {
+    grid-column: 1/-1;
+  }
+  .excelFile {
+    grid-row: 1;
+  }
+  .excelActions .templateButton,
+  .excelActions .primary {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .excelArchive li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .excelArchive time {
+    grid-column: 2;
+  }
+  .excelArchive a {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+}
