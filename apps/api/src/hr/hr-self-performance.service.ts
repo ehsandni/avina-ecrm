@@ -57,6 +57,18 @@ export class HrSelfPerformanceService {
     }));
   }
 
+  async employmentStart(actor: AuthenticatedActor) {
+    const employee = await this.database.client.hrEmployee.findFirst({
+      where: {
+        userId: actor.userId,
+        branchId: { in: actor.branchIds },
+        deletedAt: null,
+      },
+      select: { startedAt: true },
+    });
+    return employee?.startedAt.toISOString().slice(0, 10);
+  }
+
   async get(
     actor: AuthenticatedActor,
     windowDays?: number,
@@ -135,6 +147,7 @@ export class HrSelfPerformanceService {
             .slice(0, 10));
     const rangeEnd = range?.to ?? today;
     const fromDate = attendanceFrom(requestedFromDate);
+    const attendanceLimit = Math.max(1000, (windowDays ?? 0) * 2);
     const allMonthlyRows = await this.database.client.hrRecord.findMany({
       where: {
         ...scope,
@@ -146,7 +159,7 @@ export class HrSelfPerformanceService {
         ],
       },
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
-      take: 1001,
+      take: attendanceLimit + 1,
     });
     const monthlyRows = allMonthlyRows.filter(
       (row) => !inactiveAttendance(row),
@@ -167,7 +180,7 @@ export class HrSelfPerformanceService {
     const todayInactive = todayRows.some(
       (row) => (row.values as string[])[1] === today && inactiveAttendance(row),
     );
-    if (allMonthlyRows.length > 1000)
+    if (allMonthlyRows.length > attendanceLimit)
       throw new Error('Monthly attendance limit exceeded');
     // One latest reviewed calculation per day; do not double-count superseded rows.
     const days = new Map<string, Record<string, unknown>>();

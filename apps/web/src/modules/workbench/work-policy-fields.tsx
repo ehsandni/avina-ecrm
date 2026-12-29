@@ -127,7 +127,13 @@ export function readyPreview(
   return undefined;
 }
 
-export function BankSummary({ bank }: { bank: HrLeaveBank }) {
+export function BankSummary({
+  bank,
+  expanded = false,
+}: {
+  bank: HrLeaveBank;
+  expanded?: boolean;
+}) {
   const current = bank.months[bank.month - 1]!;
   const hourly = bank.hourly;
   const fa = (n: number) => n.toLocaleString('fa-IR');
@@ -136,6 +142,7 @@ export function BankSummary({ bank }: { bank: HrLeaveBank }) {
     ['مصرف این ماه', current.taken],
     ['مانده تا پایان سال', bank.confirmedAvailable ?? bank.available],
     ['آزاد تا پایان سال پس از رزرو', bank.available],
+    ['در انتظار تأیید', bank.reserved],
     ['سهمیه سال', bank.annual],
     ['مصرف سال', bank.used],
     ['انتقالی آزاد از سال قبل', bank.carryRemaining],
@@ -144,10 +151,11 @@ export function BankSummary({ bank }: { bank: HrLeaveBank }) {
   ];
   return (
     <details
-      className="group col-span-full rounded-xl border bg-background text-sm"
+      open={expanded || undefined}
+      className="group col-span-full overflow-hidden rounded-xl border border-border bg-surface text-sm"
       aria-label="بانک مرخصی استحقاقی"
     >
-      <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring">
+      <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl bg-primary/5 px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring">
         <span className="font-semibold">
           بانک مرخصی · {monthsFa[bank.month]}{' '}
           {bank.year.toLocaleString('fa-IR', { useGrouping: false })}
@@ -158,9 +166,13 @@ export function BankSummary({ bank }: { bank: HrLeaveBank }) {
         <ChevronDown aria-hidden className="size-4 group-open:rotate-180" />
       </summary>
       <div className="space-y-3 border-t p-3">
-        <div className="flex flex-wrap justify-between gap-2 font-semibold">
-          <span>آزاد از سهمیه این ماه · {durationFa(current.remaining)}</span>
-          <span>در انتظار تأیید · {durationFa(bank.reserved)}</span>
+        <div className="grid gap-2 font-semibold sm:grid-cols-2">
+          <span className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+            آزاد از سهمیه این ماه · {durationFa(current.remaining)}
+          </span>
+          <span className="rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            در انتظار تأیید · {durationFa(current.reserved)}
+          </span>
         </div>
         {hourly && (
           <div className="rounded-lg bg-primary/5 p-3 leading-6">
@@ -181,13 +193,18 @@ export function BankSummary({ bank }: { bank: HrLeaveBank }) {
             </p>
           </div>
         )}
-        <dl className="divide-y">
-          {info.map(([label, amount]) => (
+        <dl className="grid gap-2 sm:grid-cols-2">
+          {info.map(([label, amount], index) => (
             <div
               key={label}
-              className="flex items-center justify-between gap-3 py-2"
+              className={
+                'flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 ' +
+                (index === 2 || index === 3
+                  ? 'bg-primary/5 text-primary font-bold'
+                  : 'bg-muted/40')
+              }
             >
-              <dt className="text-muted-foreground">{label}</dt>
+              <dt className="text-xs">{label}</dt>
               <dd className="shrink-0 font-medium">{durationFa(amount)}</dd>
             </div>
           ))}
@@ -253,11 +270,13 @@ export function BorrowNotice({
 }
 
 export function CorrectionFields({
+  dateLimits,
   value,
   onChange,
   preview,
   disabled,
 }: {
+  dateLimits?: { minimumDate: string; maximumDate: string };
   value: WorkbenchCorrectionV2;
   onChange: (c: WorkbenchCorrectionV2) => void;
   preview: WorkbenchPolicyPreview | undefined;
@@ -273,6 +292,7 @@ export function CorrectionFields({
       <label className="col-span-full grid gap-2 text-sm">
         تاریخ تردد *
         <DatePicker
+          {...dateLimits}
           value={value.date}
           onChange={(date) => onChange({ date: date ?? '' })}
         />

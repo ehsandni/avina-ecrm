@@ -8578,5 +8578,18 @@
   "حذف پیام انجام نشد.": "Could not delete message.",
   "حذف پیام‌ها": "Delete messages",
   "فقط برای طرف مقابل": "Only for the other participant",
-  "فقط برای من": "Only for me"
+  "فقط برای من": "Only for me",
+  "بازه باید مرتب و تا امروز باشد.": "Choose an ordered date range ending no later than today.",
+  "از تاریخ انتخابی تا امروز": "From the selected date through today",
+  "از شروع همکاری تا تاریخ انتخابی": "From employment start through the selected date",
+  "انتخاب دوره": "Select period",
+  "بانک مرخصی‌ها ·": "Leave balances ·",
+  "برای نمایش گزارش، «اعمال بازه» را بزنید.": "Select Apply range to view the report.",
+  "حداقل یک تاریخ انتخاب کنید.": "Choose at least one date.",
+  "خارج از بازه مجاز": "Outside the allowed date range",
+  "روز بازهٔ انتخابی": "days in the selected range",
+  "کارکرد، سوابق تردد، مرخصی‌های تأییدشده و فروش": "Work hours, attendance, approved leave and sales",
+  "کسری کل": "Total shortfall",
+  "کسری کل (دقیقه)": "Total shortfall (minutes)",
+  "کسری کل ماه": "Total monthly shortfall"
 }

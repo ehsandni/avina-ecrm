@@ -28,6 +28,7 @@ const emptyFinance = () => ({
   attachmentIds: [] as string[],
 });
 export function MissionFields({
+  earliestEnd,
   value,
   onChange,
   financial = false,
@@ -37,6 +38,7 @@ export function MissionFields({
 }: {
   value: WorkbenchMissionV1;
   onChange: (v: WorkbenchMissionV1) => void;
+  earliestEnd?: string;
   financial?: boolean;
   disabled?: boolean;
   branchId?: string;
@@ -94,6 +96,12 @@ export function MissionFields({
           {['تاریخ رفت', 'تاریخ برگشت'][i]}
           <DatePicker
             disabled={financial}
+            minimumDate={
+              key === 'to'
+                ? [value.from, earliestEnd ?? ''].sort().pop()
+                : undefined
+            }
+            maximumDate={key === 'from' ? value.to || undefined : undefined}
             value={value[key]}
             onChange={(v) =>
               onChange({ ...value, [key]: v ?? '', workIntervals: [] })

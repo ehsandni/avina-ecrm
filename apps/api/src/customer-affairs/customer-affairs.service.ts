@@ -2859,6 +2859,23 @@ export class CustomerAffairsService {
               (e) =>
                 e.type === 'WORKBENCH_SUBSTITUTE' && e.summary === actor.userId,
             ),
+            ...(amount && {
+              createdAt: row.createdAt?.toISOString(),
+              financeAwaitingPayment:
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                    e.summary === actor.userId &&
+                    e.outcome === 'FORWARDED',
+                ) &&
+                !row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_PAID' ||
+                    (e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                      e.outcome === 'PAID'),
+                ) &&
+                row.status === 'RESOLVED',
+            }),
             financeForwarded: row.timeline?.some(
               (e) => e.type === 'WORKBENCH_ADVANCE_FINANCE',
             ),

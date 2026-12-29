@@ -3,6 +3,7 @@ import { MissionFields, emptyMission } from './mission-fields';
 import type { WorkbenchMissionV1 } from '@nora/contracts';
 import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
 import { leaveSubmissionError } from '@nora/contracts';
+import { tehranDay } from './request-date';
 import { leaveSubmissionHint } from './leave-deadline';
 import { MoneyInput } from '@/components/ui/money-input';
 import { showActionFailure, showToast } from '@/components/ui/toast';
@@ -138,7 +139,7 @@ function NewRequestForm({
     issue,
   } = usePolicyPreview(
     optionsMatch ? (options?.requestBranchId ?? branchId) : undefined,
-    draft,
+    draft ?? (correction || mission ? {} : undefined),
   );
   const choices = (preview?.choices ?? []).map((u) => ({
     ...u,
@@ -628,6 +629,10 @@ function NewRequestForm({
           )}
           {mission && (
             <MissionFields
+              earliestEnd={tehranDay(
+                0,
+                now - (preview?.settings?.missionHours ?? 24) * 3600000,
+              )}
               value={mission}
               onChange={setMission}
               disabled={pending || uploading}
@@ -635,6 +640,13 @@ function NewRequestForm({
           )}
           {correction && (
             <CorrectionFields
+              dateLimits={{
+                minimumDate: tehranDay(
+                  -(preview?.settings?.correctionDays ?? 7),
+                  now,
+                ),
+                maximumDate: tehranDay(0, now),
+              }}
               value={correction}
               onChange={setCorrection}
               preview={preview}
@@ -661,6 +673,7 @@ function NewRequestForm({
                 hideReason
                 value={leave}
                 policy="employee"
+                minimumDate={tehranDay(leave.mode === 'روزانه' ? 1 : -1, now)}
                 onChange={(next) =>
                   setLeave({ ...next, confirmedBorrow: undefined })
                 }

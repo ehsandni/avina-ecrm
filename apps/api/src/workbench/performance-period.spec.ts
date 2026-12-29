@@ -31,11 +31,29 @@ test('validates inclusive custom boundaries and rejects invalid input', () => {
   for (const filter of [
     { range: 'custom', from: '2026-02-30', to: '2026-03-01' },
     { range: 'custom', from: '2026-12-23', to: '2026-12-22' },
-    { range: 'custom', from: '2025-01-01', to: '2026-12-22' },
-    { range: 'custom', from: '2026-12-23' },
+    { range: 'custom' },
     { range: 'custom', from: '2026-12-23', to: '2026-12-27' },
     { range: 'invalid' },
     { from: '2026-12-23' },
   ])
     expect(() => performancePeriod('30', filter, now)).toThrow();
+});
+
+test('uses Tehran today or scoped employment start for open dates', () => {
+  const now = new Date('2026-12-25T21:15:00Z');
+  expect(
+    performancePeriod('30', { range: 'custom', from: '2026-12-23' }, now)
+      .toDate,
+  ).toBe('2026-12-26');
+  expect(
+    performancePeriod(
+      '30',
+      { range: 'custom', to: '2026-12-23' },
+      now,
+      '2020-04-03',
+    ).fromDate,
+  ).toBe('2020-04-03');
+  expect(() =>
+    performancePeriod('30', { range: 'custom', to: '2026-12-23' }, now),
+  ).toThrow();
 });

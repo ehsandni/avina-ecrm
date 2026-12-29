@@ -78,7 +78,7 @@ describe('approved office request forms', () => {
       readyPreview({ correction: { date: '2026-12-27', arrival: '09:00' } }),
     ).toEqual({ correction: { date: '2026-12-27' } });
   });
-  it('offers the correct half shifts and only asks for an available colleague', () => {
+  it('offers two duration buttons and only asks for an available colleague', () => {
     const fields = (from: string, active: boolean) =>
       renderToStaticMarkup(
         <LeaveFields
@@ -101,12 +101,12 @@ describe('approved office request forms', () => {
         />,
       );
     const regular = fields('2026-12-27', true);
-    expect(regular).toContain('13:00');
-    expect(regular).toContain('17:00');
+    expect(regular.match(/type="radio"/g)).toHaveLength(2);
+    expect(regular).not.toContain('نیم‌روز');
     expect(regular).toContain('جانشین *');
     const thursday = fields('2026-12-24', false);
-    expect(thursday).toContain('11:30');
-    expect(thursday).toContain('14:00');
+    expect(thursday).toContain('ساعتی');
+    expect(thursday).toContain('روزانه');
     expect(thursday).not.toContain('جانشین *');
     expect(leaveSubmissionHint('روزانه')).not.toContain('۲ روز');
     expect(leaveSubmissionHint('ساعتی')).not.toContain('۴ نوبت');

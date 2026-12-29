@@ -350,3 +350,6 @@ Local extension of routing preview. Reserve HR leave policy, Customer Affairs de
 ## MESSAGE-DELETE-1229 / PC-C — LOCAL PREVIEW, schema lock released
 
 Reserve notification service for scoped messaging preview retirement, messaging API, Workbench chat and tests, catalogs, inventory, Prisma migration/schema lock for per-user and shared visibility. Add POST conversations/:id/messages/delete for Web, old clients keep existing filtered reads. No dependency changes.
+## WB-CARDS-1229 PC-C LOCAL PREVIEW — Workbench local UI, additive performance styling on shared preview, HR/report ranges, dates and finance request ordering, translations, tests. No migration.
+
+WB-CARDS reserves shared DatePicker optional maximumDate, employee leave mode picker, Workbench request optional createdAt and financeAwaitingPayment (Customer Affairs to Web), optional custom date bounds (Workbench to HR). Older clients retain existing fields.

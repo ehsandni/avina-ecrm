@@ -39,7 +39,8 @@ export interface DatePickerProps {
   filterCalendar?: boolean;
   availableDates?: readonly string[];
   markedDates?: readonly string[];
-  minimumDate?: string;
+  minimumDate?: string | undefined;
+  maximumDate?: string | undefined;
   calendarSystem?: CalendarSystem;
   defaultCalendarSystem?: CalendarSystem;
   withinDialog?: boolean;
@@ -68,6 +69,7 @@ export function DatePicker({
   availableDates,
   markedDates,
   minimumDate,
+  maximumDate,
   calendarSystem: controlledCalendarSystem,
   withinDialog = false,
   className,
@@ -243,6 +245,7 @@ export function DatePicker({
   const selectDay = (isoDate: string) => {
     if (
       (minimumDate && isoDate < minimumDate) ||
+      (maximumDate && isoDate > maximumDate) ||
       (availableDates && !availableDates.includes(isoDate))
     )
       return;
@@ -580,6 +583,7 @@ export function DatePicker({
                     const selected = day.isoDate === selectedDate;
                     const available =
                       (!minimumDate || day.isoDate >= minimumDate) &&
+                      (!maximumDate || day.isoDate <= maximumDate) &&
                       (!availableDates || availableDates.includes(day.isoDate));
                     const marked = markedDates?.includes(day.isoDate);
                     return (
@@ -587,7 +591,7 @@ export function DatePicker({
                         aria-label={`${day.year}/${day.month}/${day.day}${marked ? ' · دارای پرواز' : ''}`}
                         aria-pressed={selected}
                         className={cn(
-                          'relative flex aspect-square items-center justify-center rounded-lg text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-30',
+                          'relative flex aspect-square items-center justify-center rounded-lg text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 disabled:bg-muted disabled:line-through',
                           day.isCurrentMonth
                             ? 'text-foreground hover:bg-primary/10'
                             : 'text-muted-foreground/45',
@@ -603,6 +607,11 @@ export function DatePicker({
                               : 'bg-primary font-bold text-primary-foreground shadow-sm hover:bg-primary/90'),
                         )}
                         key={day.isoDate}
+                        title={
+                          !available && (minimumDate || maximumDate)
+                            ? 'خارج از بازه مجاز'
+                            : undefined
+                        }
                         disabled={!available}
                         onClick={() => selectDay(day.isoDate)}
                         type="button"

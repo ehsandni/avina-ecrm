@@ -312,3 +312,7 @@ Ticket management projects webPublished from enabled website ticket publications
 ## PC-C / MESSAGE-DELETE-1229 — local preview
 
 Workbench message actions support single or batch removal (up to 100). A member can hide incoming and outgoing messages for themselves. Only authors can withdraw their own messages for everyone or for their direct recipient. Visibility is enforced during reads, search, unread counts, quotes, reactions, forwarding and chat attachment access. Additive migration 20261229120000_messaging_visibility is required before API rollout. This is logical removal, not a storage purge. Forwarded copies, downloaded files and older notifications without message IDs remain independent. Awaiting local preview approval.
+
+## WB-CARDS-1229 / PC-C — localhost review
+
+Integrated the shared range panel after preserving its local baseline. Open date filters resolve to Tehran today or the authenticated employee's scoped start date. Current-year leave bank remains independent of report dates. Employee leave mode is hourly/daily. The UI distinguishes lateness within total shortfall. No pay formula changes. Request results prioritize the finance recipient's oldest forwarded advances before the 100-item limit. A PAID outcome on WORKBENCH_ADVANCE_FINANCE or a WORKBENCH_ADVANCE_PAID timeline event removes priority. ERP Finance must emit confirmation via the owning service on actual payment. No new payment or payroll write. No migration.

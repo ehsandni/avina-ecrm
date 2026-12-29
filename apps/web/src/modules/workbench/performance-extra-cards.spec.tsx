@@ -15,7 +15,7 @@ describe('personal performance extra cards', () => {
       'بدهکاری',
       'بستانکاری',
       'اضافه‌کاری',
-      'کسری کار',
+      'کسری کل',
     ])
       expect(html).toContain(label);
     expect(html.match(/>—</g)).toHaveLength(6);
@@ -81,10 +81,11 @@ it('renders a read-only daily attendance table with source and unknown values', 
     />,
   );
   expect(html).toContain('پنجشنبه');
+  expect(html.indexOf('09:20')).toBeLessThan(html.indexOf('09:15'));
   expect(html).toContain('انگشت');
   expect(html).toContain('دستی');
   expect(html).toContain('14:00');
-  expect(html).toContain('کسری کار');
+  expect(html).toContain('کسری کل');
   expect(html).toContain('جریمه روز (تومان)');
   expect(html).toContain('۸۰۰٬۰۰۰ تومان');
   expect(html).toContain('۰ تومان');

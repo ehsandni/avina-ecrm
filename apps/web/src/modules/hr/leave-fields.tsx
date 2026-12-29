@@ -1,6 +1,6 @@
 'use client';
 import { showActionFailure, showActionResult } from '@/components/ui/toast';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   halfDayHours,
   officeHours,
@@ -19,6 +19,7 @@ export function LeaveFields({
   branchId,
   disabled,
   hideReason,
+  minimumDate,
   policy,
   onBusy,
 }: {
@@ -28,9 +29,11 @@ export function LeaveFields({
   branchId: string;
   disabled?: boolean;
   hideReason?: boolean;
+  minimumDate?: string;
   policy?: 'manual' | 'employee';
   onBusy?: (busy: boolean) => void;
 }) {
+  const group = useId();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
@@ -56,39 +59,73 @@ export function LeaveFields({
           <option value="استعلاجی">استعلاجی</option>
         </NativeSearchSelect>
       </label>
-      <label className="space-y-2 text-sm">
-        مدت مرخصی
-        <NativeSearchSelect
-          value={value.half ?? value.mode}
-          onChange={(e) => {
-            const key = e.target.value;
-            const half = key === 'first' || key === 'second' ? key : undefined;
-            onChange({
-              ...value,
-              mode: key === 'روزانه' ? 'روزانه' : 'ساعتی',
-              half,
-              startTime: undefined,
-              endTime: undefined,
-              ...(half ? halfDayHours(value.from, half) : {}),
-              to: key === 'روزانه' ? value.to : value.from,
-            });
-          }}
-        >
-          <option value="روزانه">روزانه</option>
-          <option value="ساعتی">ساعتی</option>
-          {policy && (
-            <option value="first">
-              نیم‌روز اول · 09:00 تا {officeHours(value.from).middle}
-            </option>
-          )}
-          {policy && (
-            <option value="second">
-              نیم‌روز دوم · {officeHours(value.from).middle} تا{' '}
-              {officeHours(value.from).end}
-            </option>
-          )}
-        </NativeSearchSelect>
-      </label>
+      {policy === 'employee' ? (
+        <fieldset className="min-w-0 text-sm">
+          <legend className="mb-2">مدت مرخصی</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-xl border bg-muted p-1">
+            {(['ساعتی', 'روزانه'] as const).map((mode) => (
+              <label key={mode} className="relative">
+                <input
+                  type="radio"
+                  name={group}
+                  className="peer sr-only"
+                  value={mode}
+                  checked={value.mode === mode}
+                  onChange={() =>
+                    onChange({
+                      ...value,
+                      mode,
+                      half: undefined,
+                      startTime: undefined,
+                      endTime: undefined,
+                      from: '',
+                      to: '',
+                    })
+                  }
+                />
+                <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg font-medium text-muted-foreground peer-checked:bg-primary peer-checked:font-bold peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                  {mode}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <label className="space-y-2 text-sm">
+          مدت مرخصی
+          <NativeSearchSelect
+            value={value.half ?? value.mode}
+            onChange={(e) => {
+              const key = e.target.value;
+              const half =
+                key === 'first' || key === 'second' ? key : undefined;
+              onChange({
+                ...value,
+                mode: key === 'روزانه' ? 'روزانه' : 'ساعتی',
+                half,
+                startTime: undefined,
+                endTime: undefined,
+                ...(half ? halfDayHours(value.from, half) : {}),
+                to: key === 'روزانه' ? value.to : value.from,
+              });
+            }}
+          >
+            <option value="روزانه">روزانه</option>
+            <option value="ساعتی">ساعتی</option>
+            {policy && (
+              <option value="first">
+                نیم‌روز اول · 09:00 تا {officeHours(value.from).middle}
+              </option>
+            )}
+            {policy && (
+              <option value="second">
+                نیم‌روز دوم · {officeHours(value.from).middle} تا{' '}
+                {officeHours(value.from).end}
+              </option>
+            )}
+          </NativeSearchSelect>
+        </label>
+      )}{' '}
       <label
         className={
           value.mode === 'ساعتی'
@@ -98,13 +135,17 @@ export function LeaveFields({
       >
         {value.mode === 'ساعتی' ? 'تاریخ مرخصی *' : 'از تاریخ *'}
         <DatePicker
+          minimumDate={minimumDate}
           value={value.from}
           onChange={(from) =>
             onChange({
               ...value,
               from,
               ...(value.half ? halfDayHours(from, value.half) : {}),
-              to: value.mode === 'ساعتی' ? from : value.to || from,
+              to:
+                value.mode === 'ساعتی' || value.to < from
+                  ? from
+                  : value.to || from,
             })
           }
         />
@@ -113,6 +154,7 @@ export function LeaveFields({
         <label className="space-y-2 text-sm">
           تا تاریخ *
           <DatePicker
+            minimumDate={value.from || minimumDate}
             value={value.to}
             onChange={(to) =>
               onChange({

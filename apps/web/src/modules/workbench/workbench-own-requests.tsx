@@ -13,6 +13,12 @@ import {
   CalendarDays,
   ClipboardCheck,
   FileText,
+  Wallet,
+  CalendarRange,
+  BriefcaseBusiness,
+  Clock3,
+  CircleSlash,
+  ArchiveRestore,
   RefreshCw,
   Search,
   Plus,
@@ -200,7 +206,24 @@ export function WorkbenchOwnRequests({
             کنید.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {' '}
+          <button
+            type="button"
+            aria-pressed={archive}
+            className="inline-flex items-center gap-2 min-h-11 rounded-xl border border-border px-3 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2"
+            onClick={() => {
+              setArchive(!archive);
+              setRows([]);
+              setLoading(true);
+              setMode('outgoing');
+              setStatus('all');
+              setQuery('');
+            }}
+          >
+            {archive ? <ArchiveRestore size={16} /> : <Trash size={16} />}{' '}
+            {archive ? 'بازگشت به کارتابل' : 'حذف‌شده‌های من'}
+          </button>
           {onNewRequest && (
             <Button onClick={onNewRequest}>
               <Plus className="size-4" aria-hidden="true" />
@@ -252,21 +275,6 @@ export function WorkbenchOwnRequests({
           ))}
         </div>
       )}
-      <button
-        type="button"
-        aria-pressed={archive}
-        className="min-h-11 rounded-lg px-3 text-sm font-medium text-primary hover:bg-muted focus-visible:ring-2"
-        onClick={() => {
-          setArchive(!archive);
-          setRows([]);
-          setLoading(true);
-          setMode('outgoing');
-          setStatus('all');
-          setQuery('');
-        }}
-      >
-        {archive ? 'بازگشت به کارتابل' : 'حذف‌شده‌های من'}
-      </button>
       <div className={ui.requestTools}>
         <label className={ui.requestSearch}>
           <Search aria-hidden="true" />
@@ -342,25 +350,21 @@ export function WorkbenchOwnRequests({
             key={row.id}
           >
             <div className="space-y-4 p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
-                    <FileText className="size-5" aria-hidden="true" />
+              <div className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1">
+                <RequestIcon row={row} />
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <span className="shrink-0 py-1 text-xs font-medium leading-5 text-muted-foreground">
+                    {row.direction === 'incoming'
+                      ? 'دریافتی'
+                      : row.direction === 'self'
+                        ? 'برای خودم'
+                        : 'ارسالی'}
                   </span>
-                  <div className="min-w-0">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {row.direction === 'incoming'
-                        ? 'دریافتی'
-                        : row.direction === 'self'
-                          ? 'برای خودم'
-                          : 'ارسالی'}
-                    </span>
-                    <h3 className="mt-1 break-words text-base font-bold">
-                      {row.subject}
-                    </h3>
-                  </div>
+                  <RequestStatus row={row} compact />
                 </div>
-                <RequestStatus row={row} />
+                <h3 className="col-start-2 break-words text-base font-bold">
+                  {row.subject}
+                </h3>
               </div>
               <dl className="grid gap-3 rounded-xl border border-border p-3">
                 <div>
@@ -401,6 +405,18 @@ export function WorkbenchOwnRequests({
               )}
               {row.advanceAmountRial && (
                 <p className="text-sm font-bold">
+                  {row.createdAt && (
+                    <span className="mb-2 flex justify-between text-xs font-medium text-muted-foreground">
+                      تاریخ درخواست
+                      <time dateTime={row.createdAt}>
+                        {new Date(row.createdAt).toLocaleString('fa-IR', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                          timeZone: 'Asia/Tehran',
+                        })}
+                      </time>
+                    </span>
+                  )}
                   مبلغ مساعده{' '}
                   <bdi dir="ltr">{formatSalesMoney(row.advanceAmountRial)}</bdi>{' '}
                   ریال
@@ -429,10 +445,11 @@ export function WorkbenchOwnRequests({
                   dir="rtl"
                   size="sm"
                   variant="outline"
-                  className="min-h-11 px-2"
+                  className="min-h-11 gap-1 border-amber-300 bg-amber-50 px-1 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
                   onClick={() => setWithdraw(row)}
                 >
-                  لغو درخواست
+                  <CircleSlash aria-hidden className="size-4 shrink-0" /> لغو
+                  درخواست
                 </Button>
               )}
               {!archive && canReview(row) && (
@@ -843,5 +860,43 @@ export function WorkbenchOwnRequests({
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+function RequestIcon({ row }: { row: WorkbenchRequest }) {
+  const [Icon, color] = row.advanceAmountRial
+    ? ([
+        Wallet,
+        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+      ] as const)
+    : row.leave || row.policy?.kind === 'leave'
+      ? ([
+          CalendarRange,
+          'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+        ] as const)
+      : row.mission || row.policy?.kind === 'mission'
+        ? ([
+            BriefcaseBusiness,
+            'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300',
+          ] as const)
+        : row.policy?.kind === 'correction' ||
+            row.subject.includes('اصلاح تردد')
+          ? ([
+              Clock3,
+              'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
+            ] as const)
+          : ([
+              FileText,
+              'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+            ] as const);
+  return (
+    <span
+      className={
+        'row-span-2 grid size-11 shrink-0 place-items-center rounded-2xl ' +
+        color
+      }
+    >
+      <Icon className="size-5" aria-hidden />
+    </span>
   );
 }

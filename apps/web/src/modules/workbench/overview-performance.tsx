@@ -68,7 +68,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
       rows: [
         ['تأخیر ماه', duration(month?.lateMinutes)],
         ['اضافه‌کاری ماه', duration(month?.overtimeMinutes)],
-        ['کسری کار ماه', duration(month?.deficitMinutes)],
+        ['کسری کل ماه', duration(month?.deficitMinutes)],
       ],
     },
     {
@@ -162,7 +162,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
                     className={
                       attendance
                         ? 'mt-3 grid flex-1 auto-rows-fr divide-y divide-border'
-                        : 'mt-3 divide-y divide-border'
+                        : 'mt-3 grid flex-1 auto-rows-fr divide-y divide-border'
                     }
                   >
                     {rows.map(([label, value], index) => (
@@ -171,19 +171,19 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
                         className={
                           attendance
                             ? 'flex items-center justify-between gap-2 py-2'
-                            : 'flex items-baseline justify-between gap-3 py-2.5'
+                            : 'flex items-center justify-between gap-3 py-2.5'
                         }
                       >
                         <dt
                           className={
                             attendance
                               ? 'text-sm font-medium text-foreground'
-                              : 'text-xs leading-relaxed text-muted-foreground'
+                              : 'text-sm leading-relaxed text-muted-foreground'
                           }
                         >
                           {label}
                         </dt>
-                        <dd className="min-w-0 break-words text-end text-sm font-bold tabular-nums">
+                        <dd className="min-w-0 break-words text-end text-base font-bold tabular-nums">
                           {attendance ? (
                             <span
                               dir="ltr"

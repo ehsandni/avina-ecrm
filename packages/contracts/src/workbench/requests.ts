@@ -97,6 +97,8 @@ export interface WorkbenchRequestOptionsV1 {
 export interface WorkbenchRequestItemV1 {
   policy?: WorkbenchPolicyView | undefined;
   canWithdraw?: boolean;
+  createdAt?: string;
+  financeAwaitingPayment?: boolean;
   financeForwarded?: boolean;
   advanceAmountRial?: string;
   branchId?: string;
