@@ -75,7 +75,10 @@ export async function api(op, body, signal) {
       'ارتباط قطع شد. پیش از پرداخت مجدد، سوابق خرید را بررسی کنید.',
     );
   }
-  if (res.status === 401 && !['login', 'me', 'activate'].includes(op)) {
+  if (
+    res.status === 401 &&
+    !['login', 'me', 'activate', 'invitation', 'activation-code'].includes(op)
+  ) {
     location.assign('/agency-sales');
     throw new Error('دوباره وارد شوید.');
   }
@@ -131,13 +134,10 @@ export const field = (title, key, attrs = '', value = '') =>
   attrs +
   '></label>';
 export const password = (label, name, mode) =>
-  field(
-    label,
-    name,
-    'type="password" maxlength="200" required dir="ltr" autocomplete="' +
-      mode +
-      '"',
-  );
+  `<div class="secret"><label for="pw-${name}">${esc(label)}</label>
+  <div><input id="pw-${name}" name="${name}" type="password" maxlength="200" required dir="ltr" autocomplete="${mode}">
+  <button type="button" aria-label="نمایش ${esc(label)}" aria-pressed="false" aria-controls="pw-${name}">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div></div>`;
 export const icon = (name, size = 21) => {
   const items = {
     ticket:

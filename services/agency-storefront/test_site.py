@@ -122,7 +122,7 @@ class TestSite(unittest.TestCase):
         erp, payments, origin = gateway(":memory:", "nss", False)
         with TestClient(create_app(erp, payments, Path(".")), base_url=origin) as c:
             headers = {"Origin": origin, "X-Agency-Site": "1"}
-            for op in ("activate", "join"):
+            for op in ("invitation", "activation-code", "activate", "join"):
                 self.assertEqual(
                     c.post(PREFIX + "/api/" + op, json={}, headers=headers).status_code,
                     200,

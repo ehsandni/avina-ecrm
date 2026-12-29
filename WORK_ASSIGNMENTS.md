@@ -1,3 +1,7 @@
+## Agency activation / PC-A 1229 — READY FOR REVIEW
+
+Reserve B2B signs, agency storefront, additive OTP fields and migration. ERP provides invitation and activation-code POST, activate requires code. Deploy storefront with API. No new dependencies.
+
 ## WORKBENCH-ROUTING-1229 / PC-C — READY FOR REVIEW
 
 Owner-requested executive direct-report routing, reviewer role labels and optional advance description. Reserve scoped IAM/HR/Customer Affairs request code, Workbench form and shared additive route metadata, targeted tests and translations, workflow inventory, status and task notes. No Finance, migration, dependency or permission changes.

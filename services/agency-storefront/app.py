@@ -24,7 +24,8 @@ SITES = {
 BASE = Path(__file__).parent
 PREFIX = "/agency-sales"
 COOKIE = "__Secure-agency_session"
-WRITES = {"join", "activate", "login", "staff", "logout", "quote", "purchase", "topup"}
+PUBLIC = {"join", "activate", "login", "invitation", "activation-code"}
+WRITES = PUBLIC | {"staff", "logout", "quote", "purchase", "topup"}
 READS = {"me", "orders", "catalog"}
 
 
@@ -42,9 +43,14 @@ class Attempts:
         while history and history[0] <= now - 60:
             history.popleft()
         if len(history) >= (
-            {"join": 5, "login": 15, "activate": 12, "purchase": 12, "topup": 10}.get(
-                action, 90
-            )
+            {
+                "join": 5,
+                "login": 15,
+                "activate": 12,
+                "activation-code": 6,
+                "purchase": 12,
+                "topup": 10,
+            }.get(action, 90)
         ):
             raise HTTPException(
                 429, "تعداد درخواست‌ها زیاد است. یک دقیقه دیگر تلاش کنید."
@@ -165,9 +171,7 @@ def create_app(erp, payments, assets):
             except (UnicodeDecodeError, ValueError, TypeError, RecursionError):
                 raise HTTPException(400, "اطلاعات ارسالی معتبر نیست.") from None
         token = request.cookies.get(COOKIE, "")
-        if action not in {"join", "activate", "login"} and not re.fullmatch(
-            r"[A-Za-z0-9_-]{43}", token
-        ):
+        if action not in PUBLIC and not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
             raise HTTPException(401, "لطفاً دوباره وارد شوید.")
         direct = action == "purchase" and body.get("payment") == "DIRECT"
         if (direct or action == "topup") and not payments.active:
@@ -183,9 +187,7 @@ def create_app(erp, payments, assets):
                 COOKIE, path=PREFIX, secure=True, httponly=True, samesite="lax"
             )
             return response
-        result = await erp.call(
-            action, body, None if action in {"join", "activate", "login"} else token
-        )
+        result = await erp.call(action, body, None if action in PUBLIC else token)
         if action == "login":
             session = result.get("token")
             if not isinstance(session, str) or not re.fullmatch(

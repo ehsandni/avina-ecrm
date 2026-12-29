@@ -46,9 +46,25 @@ export class AgencySiteController {
   ) {
     return this.requests.open(site, input, req.actor);
   }
+  @Post('invitation')
+  invitation(
+    @Param('site') site: string,
+    @Body('token') token: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.signs.invitation(site, token, req.actor);
+  }
+  @Post('activation-code')
+  sendCode(
+    @Param('site') site: string,
+    @Body('token') token: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.signs.sendCode(site, token, req.actor);
+  }
   @Post('activate') activate(
     @Param('site') site: string,
-    @Body() input: { token: string; password: string },
+    @Body() input: { token: string; password: string; code: string },
     @Req() req: AuthenticatedRequest,
   ) {
     return this.signs.activate(site, input, req.actor);
