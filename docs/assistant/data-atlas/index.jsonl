@@ -1685,6 +1685,12 @@
 {"kind":"api-route","id":"apps/api/src/sales/sales-assistant.controller.ts#weekly","method":"GET","route":"/sales/assistant/weekly","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-assistant.controller.ts#filtered","method":"GET","route":"/sales/assistant/report","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/sales-cancellation-reporting.public.ts","module":"sales","tableNameReferences":["branches"],"access":"internal-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#preview","method":"POST","route":"/sales/site-commerce/v1/:site/coupons/preview","directCalls":[],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#list","method":"GET","route":"/sales/coupons","directCalls":[],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#details","method":"GET","route":"/sales/coupons/:code","directCalls":[],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#create","method":"POST","route":"/sales/coupons","directCalls":[],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#limits","method":"POST","route":"/sales/coupons/limits","directCalls":[],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#change","method":"POST","route":"/sales/coupons/:code/:action","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/sales-customer-behavior.public.ts","module":"sales","tableNameReferences":["sales_contracts"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/sales-dashboard-activity.public.ts","module":"sales","tableNameReferences":["sales_contracts"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/sales-dashboard-customers.public.ts","module":"sales","tableNameReferences":["sales_contracts"],"access":"internal-only"}

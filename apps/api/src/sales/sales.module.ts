@@ -1,3 +1,4 @@
+import { SalesCouponsController } from './sales-coupons.controller';
 import { SettingsModule } from '../settings/settings.module';
 import { SalesFinanceReview } from './finance-sale-review.public';
 import {
@@ -78,6 +79,7 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
     ReservationsRuntimeModule,
   ],
   controllers: [
+    SalesCouponsController,
     SiteCommerceController,
     WebsiteOrderReportController,
     WebsiteContractPaymentIntakeController,
