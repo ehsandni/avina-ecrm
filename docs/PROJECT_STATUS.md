@@ -1,3 +1,9 @@
+## BANK-AUTOMATIC-DETAIL-1229 / PC-D
+
+Saving a company bank account in Treasury or Master Data now attaches it to the selected company's active book and creates or updates the linked bank detail in the same transaction. The accounting editor reuses the saved detail. The scope of numbering remains per book. Shared beneficiaries are excluded. Existing accounts require a validated save with a bank branch and account type. Conflicting historical links and duplicate identifiers block attachment.
+
+No schema change, bulk backfill, production data changes or vouchers. Deploy API and Web together with the rebuilt contracts. Verified 38 API tests including isolated PostgreSQL concurrency and rollback cases, and 43 Web tests.
+
 ## Agency sales / PC-A 1229
 
 The Organizations workspace now owns agency grade settings, company grants, staff requests, sign activation and manual wallet credit. Four shared grades, zero default supplements, fixed IRR by priced passenger, only once when an eligible base exists. Company balances remain separate. Only the authenticated brand adapter initiates site orders. See services/agency-storefront for the three deployment targets. No automatic sign creation or change to existing sales. Deploy additive 20261229074500_agency_sales before the API and worker, then the ERP web and site adapters. Never enable a payment gateway without an ERP settlement binding and verified provider configuration.

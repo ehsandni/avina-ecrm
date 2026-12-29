@@ -1,3 +1,7 @@
+## BANK-AUTOMATIC-DETAIL-1229 / PC-D — READY
+
+Owner-requested Finance bank save and Accounting detail integration (PC-A/PC-B/PC-D), company bank dialog, tests and scoped i18n on codex/pc-d-bank-automatic-detail-1229. Reuse existing treasury references and active book, optional response fields for the ledger on options and linked detail on save (Finance producer, Treasury, Master Data and accounting editor consumers). No migration or dependency changes.
+
 ## Shared sales coupons / PC-A 1228
 
 Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.

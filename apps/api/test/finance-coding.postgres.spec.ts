@@ -4,6 +4,7 @@ import { CustomerService } from '../src/customers/customer.service';
 import { CustomerRepository } from '../src/customers/customer.repository';
 import { CustomerContactCrypto } from '../src/customers/customer-contact.crypto';
 import { CustomerNationalIdProtector } from '../src/customers/customer-national-id';
+import { FinanceFiscalStorage } from '../src/finance/fiscal-context/finance-fiscal-storage';
 import { BankAccountService } from '../src/finance/bank-accounts/bank-account.service';
 import { BankAccountCrypto } from '../src/finance/bank-accounts/bank-account.crypto';
 import { MasterProcurementDirectory } from '../src/master-data/master-procurement-directory';
@@ -621,29 +622,29 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
     await expect(
       run(otherBook, 'save-detail', { ...input, typeId: otherType }),
     ).rejects.toMatchObject({ status: 422 });
-    const key = randomUUID();
-    const saved = await run<Detail>(
-      firstBook,
-      'save-detail',
-      input,
-      undefined,
-      actor,
-      key,
-    );
+    const saved = one.accountingDetail!;
+    const other = two.accountingDetail!;
+    expect(saved).toMatchObject({
+      bookId: firstBook,
+      sourceAccountId: one.id,
+      typeId: firstType,
+      code: '5000001',
+      currency: 'IRR',
+    });
+    expect(other).toMatchObject({
+      bookId: otherBook,
+      sourceAccountId: two.id,
+      typeId: otherType,
+    });
+    expect(saved.id).not.toBe(other.id);
     expect(
-      await run(firstBook, 'save-detail', input, undefined, actor, key),
-    ).toEqual(saved);
-    expect(saved.code).toBe('5000001');
+      await db.accountingDetail.count({ where: { sourceAccountId: one.id } }),
+    ).toBe(1);
     expect(
       await db.accountingDetail.count({
-        where: { bookId: otherBook, code: saved.code },
+        where: { bookId: otherBook, sourceAccountId: one.id },
       }),
     ).toBe(0);
-    const other = await run<Detail>(otherBook, 'save-detail', {
-      typeId: otherType,
-      title: two.title,
-      sourceAccountId: two.id,
-    });
     expect(other.code).toBe(saved.code);
     await expect(run(firstBook, 'save-detail', input)).rejects.toMatchObject({
       status: 422,
@@ -725,6 +726,15 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
       actor,
     );
     expect(renamed.accountingCode).toBe(attached.accountingCode);
+    expect(renamed.accountingDetail).toMatchObject({
+      id: attached.accountingDetail!.id,
+      code: attached.accountingCode,
+      title: 'Edited bank',
+      sourceAccountId: old.id,
+    });
+    expect(
+      await db.accountingDetail.count({ where: { sourceAccountId: old.id } }),
+    ).toBe(1);
     await expect(
       db.financeSettlementAccount.update({
         where: { id: old.id },
@@ -740,6 +750,54 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it('rolls back both records on detail failure and reuses the saved detail on retry', async () => {
+    const input = accountInput(firstBook);
+    const id = await typeId(firstBook, financeCodingProfiles[3].typeCode);
+    await db.accountingConfiguration.update({
+      where: { id },
+      data: { active: false },
+    });
+    try {
+      await expect(
+        bankAccounts.save(bankId, null, input, actor),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(
+        await db.financeSettlementAccount.findUnique({
+          where: { id: input.requestId },
+        }),
+      ).toBeNull();
+      expect(
+        await db.financeBankAccountAudit.count({
+          where: { accountId: input.requestId },
+        }),
+      ).toBe(0);
+    } finally {
+      await db.accountingConfiguration.update({
+        where: { id },
+        data: { active: true },
+      });
+    }
+    const saved = await bankAccounts.save(bankId, null, input, actor);
+    expect(saved.accountingDetail?.code).toBe(saved.accountingCode);
+    expect(await bankAccounts.save(bankId, null, input, actor)).toEqual(saved);
+    expect(
+      await db.accountingDetail.count({ where: { sourceAccountId: saved.id } }),
+    ).toBe(1);
+  });
+
+  it('prevents duplicate IBANs across books even on concurrent registration', async () => {
+    const iban = 'GB82WEST12345698765432';
+    const attempts = await Promise.allSettled(
+      [firstBook, otherBook].map((book) =>
+        bankAccounts.save(bankId, null, { ...accountInput(book), iban }, actor),
+      ),
+    );
+    expect(attempts.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    expect(attempts.find((x) => x.status === 'rejected')).toMatchObject({
+      reason: { status: 409 },
+    });
   });
 
   it('round-trips profile fields and masks identifiers in the title list', async () => {
@@ -1065,5 +1123,52 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
         sourceConfigurationId: owner.id,
       }),
     ).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('derives the active ledger from company scope and links the first save without a separate accounting command', async () => {
+    const company = await db.legalEntity.findUniqueOrThrow({
+      where: { code: 'NIYAYESH_SEIR_SAHAR' },
+    });
+    await db.accountingBook.update({
+      where: { id: firstBook },
+      data: { legalEntityId: company.id },
+    });
+    const ctx = new FinanceFiscalStorage();
+    const scope = {
+      actorId: actor.userId,
+      bookId: firstBook,
+      isAggregate: false,
+    };
+    await ctx.run(scope as never, async () => {
+      const options = await bankAccounts.options(bankId, actor);
+      expect(options.ledger).toMatchObject({ bookId: firstBook, branchId });
+      expect(options.ledger?.types.map((t) => t.id)).toContain(
+        typeByBook.get(firstBook),
+      );
+      const input = accountInput(firstBook);
+      const saved = await bankAccounts.save(
+        bankId,
+        null,
+        {
+          ...input,
+          treasury: {
+            bankBranchId,
+            bankAccountTypeId: typeByBook.get(firstBook),
+          },
+        },
+        actor,
+      );
+      expect(saved.treasury?.treasuryBookId).toBe(firstBook);
+      expect(saved.accountingDetail).toMatchObject({
+        bookId: firstBook,
+        code: saved.accountingCode,
+        sourceAccountId: saved.id,
+      });
+      expect(
+        await db.accountingDetail.count({
+          where: { sourceAccountId: saved.id },
+        }),
+      ).toBe(1);
+    });
   });
 });
