@@ -258,6 +258,30 @@ describe('MasterDataRepository geography listing', () => {
 });
 
 describe('MasterDataRepository organization role listing', () => {
+  it('limits both the page and its count to active contract buyers before pagination', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const count = vi.fn().mockResolvedValue(0);
+    const repository = new MasterDataRepository({
+      client: { masterOrganization: { findMany, count } },
+    } as never);
+    await repository.list('organizations', {
+      search: '',
+      status: 'active',
+      organizationRoles: ['AGENCY', 'CORPORATE_CUSTOMER'],
+      sortBy: 'name',
+      sortDirection: 'asc',
+      page: 2,
+      pageSize: 100,
+    });
+    const where = {
+      isActive: true,
+      roles: { some: { roleCode: { in: ['AGENCY', 'CORPORATE_CUSTOMER'] } } },
+    };
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where, skip: 100, take: 100 }),
+    );
+    expect(count).toHaveBeenCalledWith({ where });
+  });
   it('filters the shared Organization entity by its canonical AGENCY role', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const count = vi.fn().mockResolvedValue(0);
