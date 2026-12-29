@@ -846,6 +846,7 @@ function validateExportInput(input: ExportInput): MasterDataResource {
     'paymentDirection',
     'organizationId',
     'organizationRole',
+    'agencyGrade',
     'serviceId',
     'insurerId',
     'currencyId',
@@ -909,6 +910,15 @@ function validateExportInput(input: ExportInput): MasterDataResource {
     !['asc', 'desc'].includes(String(input.filters.sortDirection))
   )
     throw new BadRequestException('جهت مرتب‌سازی خروجی معتبر نیست.');
+  if (
+    input.filters.agencyGrade !== undefined &&
+    (input.resource !== 'organizations' ||
+      input.filters.organizationRole !== 'AGENCY' ||
+      !['NORMAL', 'SILVER', 'GOLD', 'CUSTOM'].includes(
+        String(input.filters.agencyGrade),
+      ))
+  )
+    throw new BadRequestException('گرید همکاری معتبر نیست.');
   if (
     input.filters.organizationRole !== undefined &&
     (input.resource !== 'organizations' ||
@@ -1085,6 +1095,14 @@ function exportQuery(input: ExportInput): MasterDataListQuery {
       : {}),
     ...(typeof input.filters.organizationId === 'string'
       ? { organizationId: input.filters.organizationId }
+      : {}),
+    ...(typeof input.filters.agencyGrade === 'string'
+      ? {
+          agencyGrade: input.filters.agencyGrade as Exclude<
+            MasterDataListQuery['agencyGrade'],
+            undefined
+          >,
+        }
       : {}),
     ...(typeof input.filters.organizationRole === 'string'
       ? {
@@ -1771,6 +1789,11 @@ export class MasterDataService {
     requestedBranch?: string,
   ) {
     const resource = validateExportInput(input);
+    if (
+      input.filters.agencyGrade &&
+      !actor.permissions.includes('b2b.agency.read')
+    )
+      throw new ForbiddenException();
     this.assertResourceControl(resource, actor);
     const request = await this.repository.createExport({
       resource,
@@ -1804,6 +1827,11 @@ export class MasterDataService {
     if (input.format !== 'xlsx')
       throw new BadRequestException('این مسیر فقط خروجی Excel را می‌پذیرد.');
     const resource = validateExportInput(input);
+    if (
+      input.filters.agencyGrade &&
+      !actor.permissions.includes('b2b.agency.read')
+    )
+      throw new ForbiddenException();
     this.assertResourceControl(resource, actor);
     const actorBranchId = branchOf(actor, requestedBranch);
     const query = exportQuery(input);

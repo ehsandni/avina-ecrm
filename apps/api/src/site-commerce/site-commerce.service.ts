@@ -544,7 +544,7 @@ export class SiteCommerceService {
     };
   }
 
-  private async ticketTarget(site: string, branchId: string) {
+  async ticketTarget(site: string, branchId: string) {
     const binding = await this.db.client.websiteCatalogDelivery.findUnique({
       where: { siteCode: site },
     });
@@ -943,8 +943,19 @@ export class SiteCommerceService {
     offerId: string,
     branchIds: readonly string[],
     targetId?: string,
+    agencyQuote = false,
   ) {
-    const offer = await this.tickets.websiteOffer(offerId, branchIds, targetId);
+    const offer = agencyQuote
+      ? await this.tickets.websiteOffer(
+          offerId,
+          branchIds,
+          targetId,
+          undefined,
+          undefined,
+          undefined,
+          true,
+        )
+      : await this.tickets.websiteOffer(offerId, branchIds, targetId);
     const [origin, destination, originAirport, destinationAirport] =
       await Promise.all([
         this.references.detail('cities', offer.originId),
@@ -1025,12 +1036,18 @@ export class SiteCommerceService {
     actor: AuthenticatedActor,
     includeFloating = false,
     floatingOnly = false,
+    agencyIds?: readonly string[],
   ) {
     const scoped = this.scoped(site, actor);
     const rows = await this.db.client.websitePublication.findMany({
       where: {
         siteCode: site,
         branchId: scoped.branchIds[0]!,
+        ...(agencyIds
+          ? agencyIds.length
+            ? { id: { in: [...agencyIds] } }
+            : { enabled: true, salesStopped: false }
+          : {}),
         ...(floatingOnly
           ? { kind: 'floating-tour' }
           : !includeFloating
@@ -1079,6 +1096,7 @@ export class SiteCommerceService {
                   row.resourceId,
                   scoped.branchIds,
                   await this.ticketTarget(site, scoped.branchIds[0]!),
+                  !!agencyIds?.length,
                 ),
               }
             : row.kind === 'floating-tour'
@@ -1278,6 +1296,7 @@ export class SiteCommerceService {
         });
       }
     }
+    if (agencyIds) return { version: 1, data, cancelledOrders: [] };
     const cancelledOrders = await this.cancelledOrders(site, scoped);
     if (!this.documents || !isDeliverySite(site))
       return { version: 1, data, cancelledOrders };

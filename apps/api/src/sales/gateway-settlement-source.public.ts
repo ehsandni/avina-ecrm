@@ -1,12 +1,16 @@
+import { agencyTopupOwnsReceipt } from '../b2b/agency-wallet.public';
 import { Prisma } from '@nora/database';
 export async function nativeGatewayOwnsReceipt(
   tx: Prisma.TransactionClient,
   identity: string,
 ) {
-  return !!(await tx.salesContractPaymentEntry.findFirst({
-    where: { method: 'ONLINE_GATEWAY', financePaymentReference: identity },
-    select: { id: true },
-  }));
+  return (
+    (await agencyTopupOwnsReceipt(tx, identity)) ||
+    !!(await tx.salesContractPaymentEntry.findFirst({
+      where: { method: 'ONLINE_GATEWAY', financePaymentReference: identity },
+      select: { id: true },
+    }))
+  );
 }
 export async function nativeGatewayIdentities(
   tx: Prisma.TransactionClient,

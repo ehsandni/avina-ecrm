@@ -513,7 +513,10 @@ export class WebsiteCheckoutHoldsService {
     }
     if (!['VERIFIED', 'BOUND'].includes(row.status))
       throw new ConflictException('ابتدا تأیید قطعی بانک لازم است.');
-    if ((row.quoteSnapshot as Record<string, unknown>).floatingDraft)
+    if (
+      (row.quoteSnapshot as Record<string, unknown>).floatingDraft ||
+      (row.quoteSnapshot as Record<string, unknown>).agency
+    )
       throw new ConflictException('قرارداد با رزرو پرداخت مطابقت ندارد.');
     const snapshot = row.quoteSnapshot as unknown as {
       offerIds: string[];
@@ -654,6 +657,10 @@ export class WebsiteCheckoutHoldsService {
         )
       )
         throw new ConflictException('وضعیت رزرو اجازه پرداخت تازه نمی‌دهد.');
+      const agency = (row.quoteSnapshot as { agency?: { orderId: string } })
+        .agency;
+      if (agency && agency.orderId !== attemptKey)
+        throw new ConflictException('شناسه خرید آژانس معتبر نیست.');
       if ((row.quoteSnapshot as Record<string, unknown>).floatingDraft) {
         if (
           !/^[A-Za-z0-9_.:-]{16,160}$/.test(attemptKey) ||
@@ -697,10 +704,15 @@ export class WebsiteCheckoutHoldsService {
         );
         const snapshot = row.quoteSnapshot as unknown as {
           priceComponents: { amount: string; currencyCode: string }[];
+          agency?: { orderId: string; net: string };
         };
+        const payable = snapshot.agency
+          ? [{ currencyCode: 'IRR', amount: snapshot.agency.net }]
+          : snapshot.priceComponents;
         if (
-          snapshot.priceComponents.some((p) => p.currencyCode !== 'IRR') ||
-          !snapshot.priceComponents
+          (snapshot.agency && snapshot.agency.orderId !== input.attemptKey) ||
+          payable.some((p) => p.currencyCode !== 'IRR') ||
+          !payable
             .reduce((n, p) => n.add(p.amount), new Prisma.Decimal(0))
             .eq(proof.amount)
         )

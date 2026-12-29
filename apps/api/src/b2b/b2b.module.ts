@@ -48,8 +48,23 @@ import {
 import { B2bPhoneVerificationService } from './b2b-phone-verification.service';
 import { B2bPhoneVerificationStore } from './b2b-phone-verification.store';
 
+import { AgencyCommissionPublic } from './agency-commission.public';
+import { AgencyBookingPrice } from './agency-booking-price';
+import { AgencyBookingService } from './agency-booking.service';
+import { AgencyAdministrationController } from './agency-administration.controller';
+import { AgencySiteController } from './agency-site.controller';
+import { AgencyCooperationService } from './agency-cooperation.service';
+import { AgencyRequestsService } from './agency-requests.service';
+import { AgencySignService } from './agency-sign.service';
+import { AgencyWalletService } from './agency-wallet.service';
+import { SalesReceiptAccountsModule } from '../finance/payments/sales-receipt-accounts.public';
+import { LegalEntitiesModule } from '../legal-entities/legal-entities.module';
+import { SiteCommerceWriteGuard } from '../site-commerce/site-commerce-write.guard';
+
 @Module({
   imports: [
+    LegalEntitiesModule,
+    SalesReceiptAccountsModule,
     FinancePartnerModule,
     IamModule,
     MasterDataModule,
@@ -59,6 +74,8 @@ import { B2bPhoneVerificationStore } from './b2b-phone-verification.store';
     ReservationsRuntimeModule,
   ],
   controllers: [
+    AgencyAdministrationController,
+    AgencySiteController,
     WebsiteAgencyTermsController,
     B2bActivityController,
     B2bCrmConnectionsController,
@@ -68,6 +85,14 @@ import { B2bPhoneVerificationStore } from './b2b-phone-verification.store';
     B2bPhoneVerificationController,
   ],
   providers: [
+    AgencyCommissionPublic,
+    AgencyBookingPrice,
+    AgencyBookingService,
+    AgencyCooperationService,
+    AgencyRequestsService,
+    AgencySignService,
+    AgencyWalletService,
+    SiteCommerceWriteGuard,
     {
       provide: FINANCE_PARTNER_EXPOSURE_PORT,
       useExisting: FinancePartnerService,

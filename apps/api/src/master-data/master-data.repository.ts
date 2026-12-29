@@ -1209,6 +1209,24 @@ export class MasterDataRepository {
       where.externalProviderReference = query.providerConnected
         ? { not: null }
         : null;
+    if (
+      resource === 'organizations' &&
+      query.organizationRole === 'AGENCY' &&
+      query.agencyGrade &&
+      !selectionOnly
+    ) {
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : []),
+        query.agencyGrade === 'NORMAL'
+          ? {
+              OR: [
+                { cooperation: { is: null } },
+                { cooperation: { is: { grade: 'NORMAL' } } },
+              ],
+            }
+          : { cooperation: { is: { grade: query.agencyGrade } } },
+      ];
+    }
     if (resource === 'organization-contacts') {
       if (query.organizationId) where.organizationId = query.organizationId;
       if (query.hasWhatsapp !== undefined)

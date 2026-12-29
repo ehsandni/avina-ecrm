@@ -84,6 +84,9 @@ export class MasterDataListQueryDto {
   @IsUUID()
   organizationId?: string;
   @IsOptional()
+  @IsIn(['NORMAL', 'SILVER', 'GOLD', 'CUSTOM'])
+  agencyGrade?: 'NORMAL' | 'SILVER' | 'GOLD' | 'CUSTOM';
+  @IsOptional()
   @IsIn(MASTER_ORGANIZATION_ROLE_CODES)
   organizationRole?: (typeof MASTER_ORGANIZATION_ROLE_CODES)[number];
   @IsOptional()
