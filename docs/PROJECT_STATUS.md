@@ -335,3 +335,7 @@ Package pricing compares matched hotel and broker purchases with the preceding r
 
 ## PC-A IMPORT-SALE-POLICY-1230
 Matrix imports replace the explicit period's hotel/room list; CLOSE, CLOSED and Persian closure markers are unavailable, including an explicitly emptied date column. The contract catalog excludes missing/currently unavailable purchase rows and keeps historical publications intact. Room overrides now retain validated ordered percentage/amount rules in per-person terms; reimports replay rules once on new purchase costs, including child/extra supplements with their corresponding double. SET/manual fixed pricing resets relative policy. Legacy untyped differences retain compatibility. No migration or dependency changes.
+
+## PC-A DELPHIN-STAY-1229
+
+Match the exact imported hotel column across a single departure. Do not borrow another stay for missing or closed cells. Recheck adult availability and show the actual hotel duration for early returns. Remove stale selections on read and require review before republishing affected drafts. Historical records are unchanged. Covered by matrix, pricing grid, draft, publication and UI tests.

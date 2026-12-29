@@ -1,3 +1,4 @@
+import { packageHotelNights } from './package-hotel-nights';
 import { expect, it } from 'vitest';
 import {
   tourPriceFields,
@@ -273,4 +274,36 @@ it('only offers existing nonempty reservation packs for combined sales', () => {
     tour: { ...grid.tour, package: { ...grid.tour.package, details: null } },
   } as unknown as PackageTourCostGridV1;
   expect(salesHotelGrid(ordinary)).toBe(ordinary);
+});
+
+it('never offers a hotel from another duration even when it has no longer rate', () => {
+  const batch = (id: string, checkOut: string) => ({
+    id,
+    branchId: 'one',
+    method: 'STAY',
+    checkIn: '2026-12-20',
+    checkOut,
+    rows: [
+      {
+        id,
+        batchId: id,
+        hotelId: id,
+        basePerNight: '90',
+        factors: { DBL: '2' },
+        roomRates: [],
+      },
+    ],
+  });
+  const grid = {
+    ...hotelGrid,
+    purchaseBatches: [batch('short', '2026-12-23'), batch('six', '2026-12-26')],
+  } as unknown as PackageTourCostGridV1;
+  expect(packageHotelNights(grid, grid.purchaseBatches[1])).toBe(6);
+  expect(initialTourHotelRateIds(grid, 'six', null)).toEqual(['six']);
+  expect(
+    initialTourHotelRateIds(grid, 'six', {
+      ...draft,
+      selectedHotelRateIds: ['short', 'six'],
+    }),
+  ).toEqual(['six']);
 });

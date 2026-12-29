@@ -369,3 +369,7 @@ Package pricing compares matched hotel and broker purchases with the preceding r
 
 ## PC-A IMPORT-SALE-POLICY-1230
 Reserve import replacement, sale policy contracts and pricing producer/consumer to preserve percentage and amount steps and exclude removed/closed hotels. Base origin/develop; no migration/dependency change. Backward compatible optional rebasePolicy; old differences remain supported.
+
+## PC-A DELPHIN-STAY-1229
+
+Exact hotel matrix period matching, exclusion of closed and unpriced rooms from package and banner, focused tests and a read-only draft review flag. No schema or dependency changes.

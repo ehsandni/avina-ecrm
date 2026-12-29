@@ -1,4 +1,11 @@
 {
+  "بازیابی تعدیل معتبر نیست.": "The price adjustment could not be restored.",
+  "شناسه معتبر نیست.": "The ID is invalid.",
+  "شهر معتبر نیست.": "The city is invalid.",
+  "آخرین اکسل بارگذاری‌شده ·": "Last uploaded Excel file ·",
+  "تعدیل‌های قبلی روی نرخ خرید جدید اعمال شد؛ پیش‌نویس را ذخیره کنید.": "Previous adjustments were applied to the new purchase rate. Save the draft.",
+  "تغییرات قیمت خرید نسبت به نسخهٔ قبل (": "Purchase rate changes since the previous version (",
+  "نرخ‌ها ثبت شدند، اما نگهداری فایل اصلی موفق نشد؛ همین فایل را دوباره ثبت کنید.": "Rates were saved, but the original file could not be archived. Upload the same file again.",
   "تاریخ انقضا را انتخاب کنید.": "Select an expiry date.",
   "· تخفیف": "· Discount",
   "٪ تا": "% up to",

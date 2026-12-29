@@ -119,7 +119,12 @@ export function parsePackageHotelMatrix(
     ];
     for (const period of periods) {
       const base = cells[period.index]?.trim() ?? '';
-      if (!base || /^(?:0+(?:\.0+)?|closed?|کلوز|بسته|n\/a)$/i.test(base)) {
+      if (
+        !base ||
+        /^(?:0+(?:\.0+)?|closed?|کلوز|بسته|stop[ -]?sales?|n\s*\/\s*a)$/i.test(
+          base,
+        )
+      ) {
         excluded++;
         continue;
       }

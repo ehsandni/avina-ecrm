@@ -74,13 +74,14 @@ const batch: PackageTourHotelPurchaseBatchV1 = {
 };
 
 const grid = {
+  purchaseBatches: [batch],
   tour: {
     id: 'departure',
     startsOn: '2030-01-01',
     endsOn: '2030-01-06',
     package: { details: {} },
   },
-} as PackageTourCostGridV1;
+} as unknown as PackageTourCostGridV1;
 
 it('selects active departures by inclusive departure day, including duplicate dates', () => {
   const departures = [
