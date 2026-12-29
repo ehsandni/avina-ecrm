@@ -1,3 +1,7 @@
+import { SalesAgencyPricing } from './sales-agency-pricing';
+import { AgencyCommissionPublic } from '../b2b/agency-commission.public';
+import { AgencyCheckoutPublic } from '../site-commerce/agency-checkout.public';
+import { SalesCouponsController } from './sales-coupons.controller';
 import { SettingsModule } from '../settings/settings.module';
 import { SalesFinanceReview } from './finance-sale-review.public';
 import {
@@ -78,6 +82,7 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
     ReservationsRuntimeModule,
   ],
   controllers: [
+    SalesCouponsController,
     SiteCommerceController,
     WebsiteOrderReportController,
     WebsiteContractPaymentIntakeController,
@@ -95,6 +100,9 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
     SalesAgencyCustomerController,
   ],
   providers: [
+    SalesAgencyPricing,
+    AgencyCommissionPublic,
+    AgencyCheckoutPublic,
     WebsiteCatalogDispatcher,
     SiteCommerceService,
     WebsiteContractPayments,
@@ -122,6 +130,9 @@ import { SalesReservationDispatcher } from './sales-reservation-dispatcher';
     },
   ],
   exports: [
+    AgencyCheckoutPublic,
+    SiteCommerceService,
+    WebsiteCheckoutHoldsService,
     SalesService,
     SalesAssistantConfirmationService,
     SalesFinanceReview,

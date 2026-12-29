@@ -1,4 +1,5 @@
 'use client';
+import type { AgencyCommissionSnapshot } from '@nora/contracts';
 import { waitForPurchaseContext } from '../model/new-contract-purchases';
 import type { ReservationIntakeV1 } from '@nora/contracts';
 import type { StagedPurchase } from '../model/new-contract-purchases';
@@ -131,6 +132,22 @@ export type WebsiteContractPayment = {
 };
 
 export const salesApi = {
+  agencyPricing: (input: SalesContractCreateRequest, signal: AbortSignal) =>
+    request<{
+      data: AgencyCommissionSnapshot | null;
+    }>('/contracts/agency-pricing', {
+      method: 'POST',
+      body: JSON.stringify(input),
+      signal,
+    }),
+  coupons<T>(path = '', data?: unknown) {
+    return request<T>(
+      '/coupons' + path,
+      data === undefined
+        ? undefined
+        : { method: 'POST', body: JSON.stringify(data) },
+    );
+  },
   cancellationPolicy: () =>
     request<{ data: SalesCancellationPolicy | null }>('/cancellation-policy'),
   websiteContractPayments(contractNumber: string, page = 1) {

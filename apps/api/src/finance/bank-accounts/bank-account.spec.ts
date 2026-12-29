@@ -170,7 +170,7 @@ describe('company bank account owner commands', () => {
         const row = {
           version: 1,
           createdAt: new Date(),
-          accountingCode: '5000001',
+          accountingCode: data.treasuryBookId ? '5000001' : null,
           ...data,
         };
         rows.set(data.id, row);
@@ -210,6 +210,37 @@ describe('company bank account owner commands', () => {
       } as never,
       bankTestCrypto(),
     );
+  });
+  it('rejects a missing or mismatched ledger binding in active company context before any insert', async () => {
+    const view = new FinanceFiscalStorage();
+    const scope = {
+      bookId: randomUUID(),
+      actorId: actor.userId,
+      isAggregate: false,
+    };
+    await expect(
+      view.run(scope as never, () =>
+        service.save(bankId, null, input(), actor),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      view.run(scope as never, () =>
+        service.save(
+          bankId,
+          null,
+          {
+            ...input(),
+            treasury: {
+              treasuryBookId: randomUUID(),
+              bankBranchId: randomUUID(),
+              bankAccountTypeId: randomUUID(),
+            },
+          },
+          actor,
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(rows.size).toBe(0);
   });
   it('persists an external source without title, branch, currency or identifiers and replays it', async () => {
     const request = { requestId: randomUUID(), isExternal: true };
@@ -348,7 +379,7 @@ describe('company bank account owner commands', () => {
   it('creates multiple accounts with masked ordinary output and secret-free audit, and replays once', async () => {
     const first = input();
     const row = await service.save(bankId, null, first, actor);
-    expect(row.accountingCode).toBe('5000001');
+    expect(row.accountingCode).toBeNull();
     expect(row.accountNumber).toBe('••••2345');
     expect(JSON.stringify(row)).not.toContain(first.cardNumber);
     expect(JSON.stringify(audit.mock.calls)).not.toContain(first.iban);

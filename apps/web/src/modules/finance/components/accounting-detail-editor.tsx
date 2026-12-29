@@ -177,6 +177,7 @@ export function AccountingDetailEditor({
   const suggesting =
     !isType &&
     !codingProfile &&
+    sourceKind !== 'BANK' &&
     !manualCode &&
     (!selected || !('typeId' in selected) || selected.typeId !== draft.typeId);
   const suggestedCode =
@@ -260,10 +261,44 @@ export function AccountingDetailEditor({
         { kind: sourceKind!, search: ownerSearch, page: String(ownerPage) },
       ),
   });
-  function adoptSource(row: AccountingDetailOwnerV1) {
+  function adoptSource(
+    row: AccountingDetailOwnerV1,
+    saved?: AccountingDetailV1,
+  ) {
+    // The bank transaction already persisted this detail. Continue editing its
+    // version instead of posting another create from the enclosing editor.
+    const linked =
+      row.kind === 'BANK' && row.accountId
+        ? (saved ??
+          detailRows.find((item) => item.sourceAccountId === row.accountId))
+        : undefined;
+    if (
+      linked &&
+      linked.bookId === book?.book.id &&
+      linked.sourceAccountId === row.accountId
+    ) {
+      setSelected(linked);
+      const same = selected?.id === linked.id;
+      if (!same) setNotes(parseSetupNotes(linked.attributes.notes));
+      setDraft((old) =>
+        same
+          ? {
+              ...old,
+              title: linked.title,
+              active: linked.active,
+              code: linked.code,
+            }
+          : initial(linked),
+      );
+      setManualCode(false);
+      setSourceDialog(null);
+      void sourceOwners.refetch();
+      return;
+    }
     setDraft((old) => ({
       ...old,
       title: row.title,
+      ...(row.kind === 'BANK' && !selected ? { code: row.code } : {}),
       sourceConfigurationId: row.configurationId ?? '',
       sourceAccountId: row.accountId ?? '',
       ...(row.currency ? { currency: row.currency } : {}),
@@ -372,7 +407,10 @@ export function AccountingDetailEditor({
         id={`detail-${key}`}
         required={required}
         disabled={disabled}
-        readOnly={key === 'code' && !!codingProfile && !editableCodingProfile}
+        readOnly={
+          key === 'code' &&
+          (sourceKind === 'BANK' || (!!codingProfile && !editableCodingProfile))
+        }
         {...(key === 'code' && editableCodingProfile
           ? {
               placeholder: codeSuggestion.data?.code ?? '',
@@ -395,11 +433,13 @@ export function AccountingDetailEditor({
               dir: 'ltr',
               maxLength: 20,
               pattern:
-                key === 'code' && codingProfile
-                  ? codingProfile.prefix +
-                    (editableCodingProfile ? '(?!0000000)' : '') +
-                    '[0-9]{7}'
-                  : '[0-9]+',
+                key === 'code' && sourceKind === 'BANK'
+                  ? '5[0-9]{6,7}'
+                  : key === 'code' && codingProfile
+                    ? codingProfile.prefix +
+                      (editableCodingProfile ? '(?!0000000)' : '') +
+                      '[0-9]{7}'
+                    : '[0-9]+',
             }
           : {})}
         onBlur={() => {
@@ -454,7 +494,7 @@ export function AccountingDetailEditor({
             })
           }
         >
-          تعریف نوع‌های تفصیلی ۸ رقمی
+          تعریف نوع‌های تفصیلی سیستمی
         </AccountingButton>
       )}
       {isType && missingCodingTypes && codingConflicts.length > 0 && (
@@ -516,6 +556,7 @@ export function AccountingDetailEditor({
                 ? {
                     code:
                       suggesting ||
+                      (sourceKind === 'BANK' && !selected) ||
                       (codingProfile && !editableCodingProfile && !selected)
                         ? ''
                         : draft.code,
@@ -679,7 +720,12 @@ export function AccountingDetailEditor({
                 )}
               </div>
               <div>
-                {field('code', 'کد', !codingProfile, !type)}
+                {field(
+                  'code',
+                  'کد',
+                  !codingProfile && sourceKind !== 'BANK',
+                  !type,
+                )}
                 {codingProfile && invalidGeneratedCode && (
                   <p role="alert" className="text-xs text-destructive">
                     قالب کد تفصیلی دریافتی معتبر نیست.
@@ -706,9 +752,10 @@ export function AccountingDetailEditor({
                           : 'بازه کد این نوع تفصیلی تکمیل شده است.'}
                   </p>
                 )}
-                {codingProfile && !editableCodingProfile && !draft.code && (
+                {sourceKind === 'BANK' && !draft.code && (
                   <p className="text-xs text-muted-foreground">
-                    کد پس از ذخیره اختصاص داده می‌شود.
+                    حساب را از فهرست عنوان انتخاب کنید. کد بانکی هر دفتر از
+                    5000001 شروع می‌شود.
                   </p>
                 )}
                 {suggesting && type && !suggestedCode && (
@@ -777,7 +824,7 @@ export function AccountingDetailEditor({
                                     detailRows.find(
                                       (detail) =>
                                         detail.sourceAccountId === row.id,
-                                    )?.code ?? '',
+                                    )?.code ?? row.code,
                                     row.currency ?? '',
                                     String(
                                       row.attributes.bankAccountType ?? '',

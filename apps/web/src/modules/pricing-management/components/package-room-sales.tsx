@@ -1,4 +1,5 @@
 'use client';
+import { relativeSalePolicy } from './composition-person-prices';
 import { useState } from 'react';
 import {
   changePackageSale,
@@ -61,7 +62,10 @@ export function PackageRoomSales({
         keyOf(item.hotelRateId, item.roomCode, item.currencyCode) ===
         keyOf(cell.hotelRateId, cell.roomCode, cell.currencyCode),
     )?.amount ?? cell.amount;
-  function update(changed: PackageRoomSaleOverrideV1[]) {
+  function update(
+    changed: PackageRoomSaleOverrideV1[],
+    rebaseMode: 'fixed' | 'delta' = 'fixed',
+  ) {
     const map = new Map(
       overrides.map((item) => [
         keyOf(item.hotelRateId, item.roomCode, item.currencyCode),
@@ -69,7 +73,19 @@ export function PackageRoomSales({
       ]),
     );
     changed.forEach((item) =>
-      map.set(keyOf(item.hotelRateId, item.roomCode, item.currencyCode), item),
+      map.set(keyOf(item.hotelRateId, item.roomCode, item.currencyCode), {
+        ...item,
+        rebaseMode:
+          rebaseMode === 'fixed' ||
+          overrides.find(
+            (old) =>
+              old.hotelRateId === item.hotelRateId &&
+              old.roomCode === item.roomCode &&
+              old.currencyCode === item.currencyCode,
+          )?.rebaseMode === 'fixed'
+            ? 'fixed'
+            : 'delta',
+      }),
     );
     onChange([...map.values()]);
   }
@@ -155,6 +171,15 @@ export function PackageRoomSales({
                 )
                 .map((cell) => ({
                   ...cell,
+                  rebasePolicy: relativeSalePolicy(
+                    cell,
+                    overrides,
+                    cell.amount,
+                    amount(cell),
+                    kind,
+                    value,
+                    direction,
+                  ),
                   amount: changePackageSale(
                     amount(cell),
                     cell.currencyCode,
@@ -163,7 +188,7 @@ export function PackageRoomSales({
                     direction,
                   ),
                 }));
-              update(changed);
+              update(changed, kind === 'SET' ? 'fixed' : 'delta');
               setError('');
             } catch (cause) {
               setError(

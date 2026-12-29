@@ -1,3 +1,4 @@
+import { packageHotelNights } from './package-hotel-nights';
 import { hotelPurchaseParts } from './poster-hotel-purchase';
 import { wholePrice } from './whole-price';
 import { posterDates } from './period-label';
@@ -130,7 +131,7 @@ function buildPackageGeneratorData(
         ? 'کوالالامپور'
         : (grid.destinationName ?? grid.tour.package.name),
     date: posterDates(grid.tour),
-    duration: String(grid.nights) + ' شب',
+    duration: String(packageHotelNights(grid, batch)) + ' شب',
     services:
       grid.tour.package.details?.services ||
       (grid.tour.returnOfferId
@@ -221,7 +222,7 @@ export function packageGeneratorData(
       outboundAt: grid.tour.outbound?.departureAt ?? '',
       returningAt: grid.tour.returning?.departureAt ?? '',
       startsOn: grid.tour.startsOn,
-      nights: String(grid.nights),
+      nights: String(packageHotelNights(grid, batch)),
     },
   };
 }
@@ -330,7 +331,7 @@ function compositionGeneratorData(
     sourceId: publication.id,
     title: grid.destinationName ?? grid.tour.package.name,
     date: posterDates(grid.tour),
-    duration: String(grid.nights) + ' شب',
+    duration: String(packageHotelNights(grid, batch)) + ' شب',
     services: grid.tour.package.details?.services ?? '',
     groups: [...groups.values()],
   };

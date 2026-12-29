@@ -1,3 +1,8 @@
+import {
+  currentHotelDraft,
+  currentHotelPublication,
+} from './hotel-package-availability';
+import { rebaseHotelDraft } from './hotel-rate-draft-rebase';
 import { pairedBatch, pairedDraft } from './multi-period-pricing';
 import type { PackageTourCostGridV1 } from '@nora/contracts';
 import { combinedSaleCompanions } from './combined-sale-companions';
@@ -708,6 +713,19 @@ export class PackageTourPricingService {
           : batch?.rows.find((r) => r.id === price.hotelRateId);
         const identity = packageRoomIdentity(price.roomCode);
         if (!row || !identity) continue;
+        const availableRooms = batch?.rows.find(
+          (r) => r.id === price.hotelRateId,
+        )?.roomRates;
+        if (
+          !publicationIds &&
+          !combination &&
+          availableRooms &&
+          !availableRooms.some(
+            (room) => room.roomTypeId === identity.roomTypeId,
+          )
+        )
+          continue;
+
         let publishedRoomCode = price.roomCode;
         const hotelStay = packageHotelStay(grid, row.batchId);
         const amounts =
@@ -1134,7 +1152,118 @@ export class PackageTourPricingService {
       },
       include: { adjustments: { orderBy: { hotelRateId: 'asc' } } },
     });
-    return draft ? this.toDraft(draft) : null;
+    const target = packageTourSelectionBatch(grid, batchId);
+    if (draft) return currentHotelDraft(this.toDraft(draft), target);
+    if (!target || target.registeredHotelRates) return null;
+    const source =
+      await this.database.client.reservationHotelRateBatch.findUnique({
+        where: { id: batchId },
+        select: { packId: true, version: true },
+      });
+    if (!source?.packId) return null;
+    const prior = await this.database.client.packagePricingTourDraft.findFirst({
+      where: {
+        tourDepartureId: tourId,
+        branchId: grid.tour.branchId,
+        batch: { packId: source.packId, version: { lt: source.version } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        adjustments: true,
+        batch: { include: { rows: { include: { roomRates: true } } } },
+      },
+    });
+    if (
+      !prior?.batch ||
+      (prior.hotelCombinations &&
+        Array.isArray(prior.hotelCombinations) &&
+        prior.hotelCombinations.length)
+    )
+      return null;
+    const references = new Set<string>([
+      ...(Array.isArray(prior.selectedHotelRateIds)
+        ? (prior.selectedHotelRateIds as string[])
+        : []),
+      ...(Array.isArray(prior.roomSaleOverrides)
+        ? (prior.roomSaleOverrides as unknown as { hotelRateId: string }[]).map(
+            (s) => s.hotelRateId,
+          )
+        : []),
+      ...prior.adjustments.map((a) => a.hotelRateId),
+    ]);
+    const sources =
+      await this.database.client.reservationHotelRateBatch.findMany({
+        where: {
+          branchId: grid.tour.branchId,
+          OR: [
+            { id: prior.batch.id },
+            { rows: { some: { id: { in: [...references] } } } },
+          ],
+        },
+        include: {
+          rows: { include: { roomRates: true } },
+          pack: { select: { currentVersion: true } },
+        },
+      });
+    const versions =
+      await this.database.client.reservationHotelRateBatch.findMany({
+        where: {
+          packId: { in: sources.flatMap((b) => (b.packId ? [b.packId] : [])) },
+        },
+        select: { id: true, packId: true, version: true },
+      });
+    const successors = new Map(
+      sources.flatMap((b) => {
+        const current = versions.find(
+          (v) => v.packId === b.packId && v.version === b.pack?.currentVersion,
+        );
+        return current ? [[b.id, current.id] as const] : [];
+      }),
+    );
+    const previousBatches: (typeof target)[] = sources.map((source) => ({
+      ...target,
+      id: source.id,
+      checkIn: source.checkIn.toISOString().slice(0, 10),
+      checkOut: source.checkOut.toISOString().slice(0, 10),
+      rows: source.rows.map((row) => ({
+        ...row,
+        brokerId: row.registeredBrokerId ?? row.brokerId,
+        version: 1 as const,
+        observedAt: source.createdAt.toISOString(),
+        basePerNight: row.base.toString(),
+        currencyCode: row.currency,
+        factors:
+          row.factors as unknown as (typeof target.rows)[number]['factors'],
+        roomRates: row.roomRates.map((room) => ({
+          ...room,
+          factor: room.factor.toString(),
+          occupancyRates: (Array.isArray(room.occupancyRates)
+            ? room.occupancyRates
+            : []) as unknown as NonNullable<
+            (typeof target.rows)[number]['roomRates'][number]['occupancyRates']
+          >,
+        })),
+      })),
+    }));
+    const old = {
+      ...target,
+      id: prior.batch.id,
+      rows: previousBatches.flatMap((b) => b.rows),
+    };
+    try {
+      return rebaseHotelDraft(
+        this.toDraft(prior),
+        old,
+        target,
+        grid,
+        previousBatches,
+        successors,
+      );
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'بازیابی تعدیل معتبر نیست.',
+      );
+    }
   }
 
   private saleCurrencies(input: PackageTourDraftSaveV1) {
@@ -2294,8 +2423,12 @@ export class PackageTourPricingService {
         batch.rows.map((rate) => [rate.hotelId, rate.hotelName] as const),
       ),
     );
+    const available = packageTourSelectionBatch(grid, batchId);
     return rows.map((row) => {
-      const publication = this.toPublication(row);
+      const publication = currentHotelPublication(
+        this.toPublication(row),
+        available,
+      );
       if (!publication.hotelCombinations?.length) return publication;
       return {
         ...publication,

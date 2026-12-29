@@ -5,6 +5,31 @@ Workbench separates approved balances from reservations, exposes the sender’s 
 ## WORKBENCH-ROUTING-1229 / PC-C
 
 Workbench now uses role labels for automatic recipients. Active direct reports to the senior director route to HR without a substitute. Advance description is optional in both UI and API. [Implementation and validation](tasks/WORKBENCH-ROUTING-1229.md). No Finance, schema or permission change.
+## BANK-AUTOMATIC-DETAIL-1229 / PC-D
+
+Saving a company bank account in Treasury or Master Data now attaches it to the selected company's active book and creates or updates the linked bank detail in the same transaction. The accounting editor reuses the saved detail. The scope of numbering remains per book. Shared beneficiaries are excluded. Existing accounts require a validated save with a bank branch and account type. Conflicting historical links and duplicate identifiers block attachment.
+
+No schema change, bulk backfill, production data changes or vouchers. Deploy API and Web together with the rebuilt contracts. Verified 38 API tests including isolated PostgreSQL concurrency and rollback cases, and 43 Web tests.
+
+## Agency sales / PC-A 1229
+
+Agency tour checkout now shows original components when an approved website sell rate is unavailable and declines the quote. With valid rates it shows the conversion, rechecks before purchase and freezes the original prices, SELL rates and rial amount in the checkout. Wallet and verified bank settlement use the same snapshot. No exchange rate records were created or changed.
+
+The Organizations workspace now owns agency grade settings, company grants, staff requests, sign activation and manual wallet credit. Four shared grades, zero default supplements, fixed IRR by priced passenger, only once when an eligible base exists. Company balances remain separate. Only the authenticated brand adapter initiates site orders. See services/agency-storefront for the three deployment targets. No automatic sign creation or change to existing sales. Deploy additive 20261229074500_agency_sales before the API and worker, then the ERP web and site adapters. Never enable a payment gateway without an ERP settlement binding and verified provider configuration.
+
+## Shared sales coupons / PC-A 1228
+
+Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.
+
+## PC-A TICKET-XLSX-1228
+
+Compact eight-column filtered flight pricing export in Sales. UI, workbook and tests only. No schema changes.
+
+## BANK-CODES-BY-BOOK-1228 / PC-D
+
+Each ledger starts its own bank account series at `5000001`. Creating a linked account or assigning an unlinked account reserves the first available code in that ledger. New bank details inherit the account code. Personnel and customer numbering remains shared.
+
+Release the API and Web together with migration `20261228201500_bank_codes_by_book`. Pause bank edits during migration. The old numbers remain in `legacyAccountingCode`, linked accounts keep their codes and unassigned accounts wait for an explicit ledger selection. Existing details and journals keep their identities. Review any conflicting historical events before assigning an account. No production assignments or journal writes were performed.
 
 ## FLIGHT-SUMMARY-1228 / PC-A
 
@@ -329,3 +354,33 @@ Overview attendance uses the same Tehran Persian month-to-date range as Performa
 
 ## WB-TYPE-1230 PC-C — Local preview
 Overview leave durations and shift hours use the monthly performance number style. Browser verified all four rows at widths 390 and 1610. Display only.
+## Sales contract buyer directory / PC-A 1229
+
+The organization picker now limits active results and counts to AGENCY and CORPORATE_CUSTOMER before pagination. Detail and buyer resolution reuse the eligibility check. Multi-role buyers with an eligible role remain visible. Branch rights and purchase lookup are preserved. No migration. 51 API and 5 web tests passed. API compilation passed after regenerating the local contracts and database client.
+
+## PC-A HOTEL-PACK-READ-EXPORT-1228
+
+Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.
+
+## PC-A PRESERVE-PACKAGE-RATE-MARKUPS-1229
+
+Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Excel re-import. Rebase legacy sales differences onto matching latest hotel/room rates, retain explicit fixed-price policy for new edits, preserve old publications, and archive future original source workbooks with branch-scoped read access. Migration owner for reservation_hotel_rate_import_files, no dependency change.
+
+Recovery completed on production with seven new drafts and 558 matched overrides, verified against 579 immutable published amounts and purchase references. Twenty-one Concorde rows have no new purchase match. Old publications remain unchanged. Exact original workbook bytes were not retained by previous uploads. Future originals support branch-scoped read/download. Both additive source-file migrations are applied. Validated 21 API, 45 UI/model and five exact-price tests.
+
+## PC-A HOTEL-DELTA-1229
+
+Package pricing compares matched hotel and broker purchases with the preceding revision of the same pack and stay window. Optional previousPurchase from Reservations to Pricing is omitted for unchanged inputs and legacy sources. Only changed room/board combinations appear above sales cards. No migration or dependency change. API and web focused tests passed. Target develop only.
+
+## PC-A IMPORT-SALE-POLICY-1230
+Matrix imports replace the explicit period's hotel/room list; CLOSE, CLOSED and Persian closure markers are unavailable, including an explicitly emptied date column. The contract catalog excludes missing/currently unavailable purchase rows and keeps historical publications intact. Room overrides now retain validated ordered percentage/amount rules in per-person terms; reimports replay rules once on new purchase costs, including child/extra supplements with their corresponding double. SET/manual fixed pricing resets relative policy. Legacy untyped differences retain compatibility. No migration or dependency changes.
+
+## PC-A DELPHIN-STAY-1229
+
+Match the exact imported hotel column across a single departure. Do not borrow another stay for missing or closed cells. Recheck adult availability and show the actual hotel duration for early returns. Remove stale selections on read and require review before republishing affected drafts. Historical records are unchanged. Covered by matrix, pricing grid, draft, publication and UI tests.
+
+- PC-A | codex/pc-a-ticket-entry-1229 | ticket-workspace: restore local flights without automatic publication on page entry.
+
+## PC-A EXCEL-BLUE-1229
+
+Hotel rate Excel layout 3 puts branch and destination above template, local filename and preview. Read-only import history shows five original workbook downloads per page for the selected branch and city, refreshed after save. Existing latest and download endpoints preserved. 26 web tests and 4 API tests passed. No migration. Target develop only.

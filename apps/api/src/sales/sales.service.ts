@@ -1,3 +1,4 @@
+import { SalesAgencyPricing } from './sales-agency-pricing';
 import { StandaloneHotelSalesService } from '../package-pricing/standalone-hotel-sales.service';
 import { isDeepStrictEqual } from 'node:util';
 import { finalizedHotels } from './sales-finalized-hotels';
@@ -573,7 +574,52 @@ export class SalesService {
     @Optional()
     @Inject(StandaloneHotelSalesService)
     private readonly standaloneHotelSales?: StandaloneHotelSalesService,
+    @Optional()
+    @Inject(SalesAgencyPricing)
+    private readonly agencyPricing?: SalesAgencyPricing,
   ) {}
+
+  async previewAgencyPricing(
+    input: SalesContractCreateRequest,
+    actor: AuthenticatedActor,
+    requestedBranch?: string,
+  ) {
+    if (
+      !this.agencyPricing ||
+      !has(actor, 'sales.contracts.create') ||
+      !canViewRoute(actor.permissions, '/sales/contracts/new')
+    )
+      throw new ForbiddenException();
+    const branchId = branch(actor, requestedBranch);
+    domainCall(() => validateSalesContract(input));
+    const customer = await this.customers.resolveSnapshot(
+      input.customerId,
+      actor,
+    );
+    let fares: ReturnType<typeof contractPassengerFares> | undefined;
+    if (input.services.some((s) => s.metadata?.packagePublishedSale)) {
+      if (!this.packageQuotes)
+        throw new BadRequestException('قیمت فروش معتبر نیست.');
+      await this.packageQuotes.validateContractSale(
+        input,
+        actor,
+        branchId,
+        undefined,
+        (values) => {
+          fares = values;
+        },
+      );
+    }
+    return {
+      data: await this.agencyPricing.calculate(
+        input,
+        branchId,
+        customer.organizationId,
+        fares,
+        false,
+      ),
+    };
+  }
 
   async cancellationPolicy(
     actor: AuthenticatedActor,
@@ -1493,6 +1539,10 @@ export class SalesService {
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
     siteIssuerCode?: LegalEntityCode,
     sendToReservations = false,
+    onSiteContractCreated?: (
+      tx: Prisma.TransactionClient,
+      created: SalesContractRow,
+    ) => Promise<void>,
   ) {
     if (!has(actor, 'sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
@@ -1612,10 +1662,20 @@ export class SalesService {
       actor,
     );
     await this.customers.assertPassengers(input.passengers, actor);
+    const agencyPricing = siteIssuerCode
+      ? null
+      : await this.agencyPricing?.calculate(
+          input,
+          branchId,
+          customer.organizationId,
+          publishedFares,
+          true,
+        );
     const afterCreate = async (
       tx: Prisma.TransactionClient,
       created: SalesContractRow,
     ) => {
+      if (onSiteContractCreated) await onSiteContractCreated(tx, created);
       await this.queueReservation(
         created,
         created.version,
@@ -1640,8 +1700,13 @@ export class SalesService {
         {
           ...this.context(actor, branchId, traceId),
           ...(legalEntityId ? { legalEntityId } : {}),
+          ...(agencyPricing ? { agencyPricing } : {}),
         },
-        ...(sendToReservations ? ([afterCreate] as const) : []),
+        ...(sendToReservations
+          ? ([afterCreate] as const)
+          : onSiteContractCreated
+            ? ([onSiteContractCreated] as const)
+            : []),
       );
     } catch (error) {
       if (

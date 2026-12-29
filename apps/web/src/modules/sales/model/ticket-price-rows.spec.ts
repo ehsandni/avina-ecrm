@@ -221,7 +221,7 @@ describe('flight cabins in ticket pricing', () => {
   });
 });
 
-it('keeps hidden pairs in the management rows and marks their destinations in Excel', () => {
+it('keeps hidden pairs in the management rows', () => {
   const offer = {
     ...outbound,
     remainingCapacity: 50,
@@ -252,33 +252,6 @@ it('keeps hidden pairs in the management rows and marks their destinations in Ex
   const rows = ticketPriceRows([offer]);
   expect(rows).toHaveLength(2);
   expect(rows[1]?.base?.amount).toBe('260');
-  const exported = ticketPriceExportRows(
-    rows,
-    [
-      {
-        id: 'another-partner',
-        branchId: 'second-branch',
-        name: 'Partner',
-        code: 'PARTNER-2',
-        version: 1,
-        isActive: true,
-      },
-      {
-        id: 'partner',
-        branchId: 'branch',
-        name: 'Partner',
-        code: 'PARTNER',
-        version: 1,
-        isActive: true,
-      },
-    ],
-    {},
-  );
-  expect(
-    exported[0]?.filter((header) => String(header).includes('Partner')),
-  ).toHaveLength(2);
-  expect(exported[1]?.slice(-2)).toEqual(['100', 'عدم نمایش']);
-  expect(exported[2]?.slice(-2)).toEqual(['100.0000', 'عدم نمایش']);
 });
 
 describe('unpriced defined load pairs', () => {
@@ -383,4 +356,57 @@ it('filters a shared fare by its explicit second destination without creating an
       (o) => o.id,
     ),
   ).toEqual([]);
+});
+
+it('exports eight filtered columns with Tehran dates, numeric zero and blank missing fares', () => {
+  const rows = ticketPriceRows([outbound]);
+  const data = ticketPriceExportRows(
+    [
+      {
+        ...rows[0]!,
+        base: {
+          amount: '100',
+          currencyCode: 'USD',
+          revision: 1,
+          childAmount: '0',
+          infantAmount: null,
+        },
+      },
+      {
+        ...rows[0]!,
+        returning: { ...outbound, carrierName: 'Other' },
+        base: undefined,
+      },
+    ],
+    { tehran: 'تهران', antalya: 'آنتالیا' },
+  );
+  expect(data[0]).toEqual([
+    'مسیر',
+    'ایرلاین',
+    'تاریخ رفت',
+    'تاریخ برگشت',
+    'قیمت بزرگسال',
+    'قیمت کودک',
+    'قیمت نوزاد',
+    'ارز',
+  ]);
+  expect(data[1]).toEqual([
+    'تهران ← آنتالیا',
+    'Air',
+    '2027-01-02',
+    '',
+    '100',
+    '0',
+    '',
+    'USD',
+  ]);
+  expect(data[2]?.slice(1)).toEqual([
+    'Air / Other',
+    '2027-01-02',
+    '2027-01-02',
+    '',
+    '',
+    '',
+    '',
+  ]);
 });

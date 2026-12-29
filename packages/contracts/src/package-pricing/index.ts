@@ -334,6 +334,11 @@ export interface PackageTourHotelPurchaseRowV1 {
   starRating?: number;
   brokerId: string | null;
   brokerName: string;
+  /** Previous revision of the same hotel/broker tariff, for pricing comparison only. */
+  previousPurchase?: Pick<
+    PackageTourHotelPurchaseRowV1,
+    'basePerNight' | 'currencyCode' | 'factors' | 'roomRates'
+  >;
   basePerNight: string;
   /** Row currency; omitted only for legacy batches that used batch currency. */
   currencyCode?: string;
@@ -421,6 +426,8 @@ export interface PackageTourDraftSaveV1 {
 }
 
 export interface PackageTourDraftV1 extends PackageTourDraftSaveV1 {
+  /** A saved selection was removed because it has no price for this stay. */
+  requiresHotelRateReview?: boolean;
   rialConversion?: Record<string, string> | null;
   id: string;
   draftVersion: number;

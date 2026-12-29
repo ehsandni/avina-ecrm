@@ -16,7 +16,9 @@ export function detailOwnerKind(
   title: string,
   typeCode?: string,
 ): AccountingDetailOwnerKind | undefined {
-  if (financeCodingProfile(typeCode)?.prefix === '2') return 'STAFF';
+  const profile = financeCodingProfile(typeCode);
+  if (profile?.prefix === '2') return 'STAFF';
+  if (profile?.prefix === '5') return 'BANK';
   const key = (s: string) =>
     s
       .replaceAll('ي', 'ی')

@@ -153,6 +153,7 @@ export class HotelPurchaseRatesPublicService {
     includeOccupancy = false,
     allMatches = false,
     includeContainedStays = false,
+    includePreviousPurchase = false,
   ): Promise<readonly PackageTourHotelPurchaseBatchV1[]> {
     if (!hotelIds.length && !tourDepartureId && !cityId) return [];
     const start = new Date(`${startsOn}T00:00:00.000Z`);
@@ -261,6 +262,27 @@ export class HotelPurchaseRatesPublicService {
         `
       : [];
     const activeIds = new Set(active.map(({ id }) => id));
+    // The branch-scoped query already contains earlier revisions. Never compare
+    // unrelated packs, stay windows or currencies, even for an identical hotel.
+    const revisionKey = (batch: (typeof batches)[number], version: number) =>
+      JSON.stringify([
+        batch.packId,
+        version,
+        batch.cityId,
+        batch.tourDepartureId,
+        batch.checkIn,
+        batch.checkOut,
+        batch.flexibleNights,
+        batch.method,
+        batch.currency,
+      ]);
+    const revisions = new Map(
+      includePreviousPurchase
+        ? batches.map(
+            (batch) => [revisionKey(batch, batch.version), batch] as const,
+          )
+        : [],
+    );
     return current
       .filter(({ packId }) => !packId || activeIds.has(packId))
       .slice(0, allMatches ? undefined : 100)
@@ -295,6 +317,46 @@ export class HotelPurchaseRatesPublicService {
                 endsOnExclusive: endsOn,
               }))
             : rates;
+        const purchase = (row: (typeof batch.rows)[number]) => ({
+          basePerNight: row.base.toString(),
+          currencyCode: row.currency,
+          factors: row.factors as Record<string, string>,
+          roomRates: (row.roomRates ?? [])
+            .filter(
+              (room) =>
+                !includeOccupancy ||
+                !Array.isArray(room.occupancyRates) ||
+                (room.occupancyRates as unknown as HotelOccupancyRateV1[]).some(
+                  matchesStay,
+                ),
+            )
+            .map((room) => ({
+              roomTypeId: room.roomTypeId,
+              roomTypeName: room.roomTypeName,
+              factor: room.factor.toString(),
+              maxAdults: room.maxAdults,
+              maxChildren: room.maxChildren,
+              maxChildren2To6: room.maxChildren2To6,
+              maxChildren6To12: room.maxChildren6To12,
+              maxInfants: room.maxInfants,
+              ...(Array.isArray(room.occupancyRates)
+                ? {
+                    occupancyRates: projectedRates(
+                      room.occupancyRates as unknown as HotelOccupancyRateV1[],
+                    ),
+                  }
+                : {}),
+            })),
+        });
+        const previous =
+          includePreviousPurchase && batch.packId && batch.version > 1
+            ? revisions.get(revisionKey(batch, batch.version - 1))
+            : undefined;
+        const hotelKey = (row: (typeof batch.rows)[number]) =>
+          JSON.stringify([row.hotelId, hotelRateBrokerId(row), row.currency]);
+        const priorRows = new Map(
+          previous?.rows.map((row) => [hotelKey(row), row] as const),
+        );
         return {
           id: batch.id,
           ...(batch.flexibleNights
@@ -334,56 +396,37 @@ export class HotelPurchaseRatesPublicService {
                     ).some(matchesStay),
                 ),
             )
-            .map((row) => ({
-              id: row.id,
-              version: 1 as const,
-              batchId: row.batchId,
-              hotelId: row.hotelId,
-              hotelName:
-                row.hotel?.englishName?.trim() ||
-                row.hotel?.name ||
-                row.hotelName,
-              ...(row.hotel?.sourceDestination
-                ? { sourceDestination: row.hotel.sourceDestination }
-                : {}),
-              ...(row.hotel?.address
-                ? { hotelAddress: row.hotel.address }
-                : {}),
-              ...(row.hotel?.starRating
-                ? { starRating: row.hotel.starRating }
-                : {}),
-              brokerId: hotelRateBrokerId(row),
-              brokerName: row.brokerName,
-              basePerNight: row.base.toString(),
-              currencyCode: row.currency,
-              factors: row.factors as Record<string, string>,
-              roomRates: (row.roomRates ?? [])
-                .filter(
-                  (room) =>
-                    !includeOccupancy ||
-                    !Array.isArray(room.occupancyRates) ||
-                    (
-                      room.occupancyRates as unknown as HotelOccupancyRateV1[]
-                    ).some(matchesStay),
-                )
-                .map((room) => ({
-                  roomTypeId: room.roomTypeId,
-                  roomTypeName: room.roomTypeName,
-                  factor: room.factor.toString(),
-                  maxAdults: room.maxAdults,
-                  maxChildren: room.maxChildren,
-                  maxChildren2To6: room.maxChildren2To6,
-                  maxChildren6To12: room.maxChildren6To12,
-                  maxInfants: room.maxInfants,
-                  ...(Array.isArray(room.occupancyRates)
-                    ? {
-                        occupancyRates: projectedRates(
-                          room.occupancyRates as unknown as HotelOccupancyRateV1[],
-                        ),
-                      }
-                    : {}),
-                })),
-            })),
+            .map((row) => {
+              const pricing = purchase(row);
+              const prior = row.hotelId && priorRows.get(hotelKey(row));
+              const previousPurchase = prior ? purchase(prior) : undefined;
+              return {
+                id: row.id,
+                version: 1 as const,
+                batchId: row.batchId,
+                hotelId: row.hotelId,
+                hotelName:
+                  row.hotel?.englishName?.trim() ||
+                  row.hotel?.name ||
+                  row.hotelName,
+                ...(row.hotel?.sourceDestination
+                  ? { sourceDestination: row.hotel.sourceDestination }
+                  : {}),
+                ...(row.hotel?.address
+                  ? { hotelAddress: row.hotel.address }
+                  : {}),
+                ...(row.hotel?.starRating
+                  ? { starRating: row.hotel.starRating }
+                  : {}),
+                brokerId: hotelRateBrokerId(row),
+                brokerName: row.brokerName,
+                ...pricing,
+                ...(previousPurchase &&
+                JSON.stringify(previousPurchase) !== JSON.stringify(pricing)
+                  ? { previousPurchase }
+                  : {}),
+              };
+            }),
         };
       })
       .filter((batch) => !includeOccupancy || batch.rows.length > 0);

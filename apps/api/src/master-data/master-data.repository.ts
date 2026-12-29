@@ -11,6 +11,7 @@ import {
 import { isMasterTransportFormResource } from '@nora/contracts';
 import type {
   MasterDataListQuery,
+  MasterOrganizationRoleCode,
   MasterDataRecord,
   MasterDataResource,
 } from '@nora/contracts';
@@ -57,6 +58,10 @@ type JsonValue =
 function json(value: unknown): Exclude<JsonValue, null> {
   return JSON.parse(JSON.stringify(value)) as Exclude<JsonValue, null>;
 }
+
+export type DirectoryListQuery = MasterDataListQuery & {
+  organizationRoles?: readonly MasterOrganizationRoleCode[];
+};
 
 const protectedContactFields = new Set([
   'phoneEncrypted',
@@ -1081,7 +1086,7 @@ export class MasterDataRepository {
 
   async list(
     resource: MasterDataResource,
-    query: MasterDataListQuery,
+    query: DirectoryListQuery,
     selectionOnly = false,
   ) {
     const model = delegate(this.database.client, resource);
@@ -1209,6 +1214,24 @@ export class MasterDataRepository {
       where.externalProviderReference = query.providerConnected
         ? { not: null }
         : null;
+    if (
+      resource === 'organizations' &&
+      query.organizationRole === 'AGENCY' &&
+      query.agencyGrade &&
+      !selectionOnly
+    ) {
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : []),
+        query.agencyGrade === 'NORMAL'
+          ? {
+              OR: [
+                { cooperation: { is: null } },
+                { cooperation: { is: { grade: 'NORMAL' } } },
+              ],
+            }
+          : { cooperation: { is: { grade: query.agencyGrade } } },
+      ];
+    }
     if (resource === 'organization-contacts') {
       if (query.organizationId) where.organizationId = query.organizationId;
       if (query.hasWhatsapp !== undefined)
@@ -1221,8 +1244,14 @@ export class MasterDataRepository {
       if (query.contactCompleteness === 'incomplete')
         where.AND = [{ OR: [{ phoneMasked: null }, { emailMasked: null }] }];
     }
-    if (resource === 'organizations' && query.organizationRole)
-      where.roles = { some: { roleCode: query.organizationRole } };
+    if (resource === 'organizations') {
+      if (query.organizationRoles)
+        where.roles = {
+          some: { roleCode: { in: [...query.organizationRoles] } },
+        };
+      else if (query.organizationRole)
+        where.roles = { some: { roleCode: query.organizationRole } };
+    }
     if (isMasterTransportFormResource(resource) && query.transportStatus) {
       where.isUnderReview = query.transportStatus === 'UNDER_REVIEW';
       where.isActive = query.transportStatus === 'ACTIVE';

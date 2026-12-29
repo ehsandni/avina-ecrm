@@ -74,13 +74,14 @@ const batch: PackageTourHotelPurchaseBatchV1 = {
 };
 
 const grid = {
+  purchaseBatches: [batch],
   tour: {
     id: 'departure',
     startsOn: '2030-01-01',
     endsOn: '2030-01-06',
     package: { details: {} },
   },
-} as PackageTourCostGridV1;
+} as unknown as PackageTourCostGridV1;
 
 it('selects active departures by inclusive departure day, including duplicate dates', () => {
   const departures = [
@@ -326,4 +327,39 @@ it('shows the inherited child fare when only the adult field is changed', () => 
     before: '50.00',
     after: '60.00',
   });
+});
+
+it('persists the sequence of percentage and amount changes, while SET resets the policy', () => {
+  const first = planHotelPackageDraft(grid, batch, null, undefined, [
+    { ...increase, mode: 'PERCENT', amount: '10' },
+  ])!;
+  const draft = {
+    ...first.input,
+    id: 'draft',
+    draftVersion: 1,
+    lastEditorUserId: 'editor',
+    updatedAt: '2029-12-01',
+  } as PackageTourDraftV1;
+  const second = planHotelPackageDraft(grid, batch, draft, undefined, [
+    { ...increase, direction: 'decrease', amount: '7' },
+  ])!;
+  const sale = second.input.roomSaleOverrides!.find(
+    (s) => s.roomCode === double,
+  )!;
+  expect(sale.rebasePolicy?.steps).toEqual([
+    { mode: 'PERCENT', value: '10', direction: 'increase' },
+    { mode: 'AMOUNT', value: '7', direction: 'decrease' },
+  ]);
+  const fixed = planHotelPackageDraft(
+    grid,
+    batch,
+    { ...draft, ...second.input },
+    undefined,
+    [{ ...increase, mode: 'SET', amount: '90' }],
+  )!;
+  const fixedSale = fixed.input.roomSaleOverrides!.find(
+    (s) => s.roomCode === double,
+  )!;
+  expect(fixedSale.rebaseMode).toBe('fixed');
+  expect(fixedSale.rebasePolicy).toBeUndefined();
 });

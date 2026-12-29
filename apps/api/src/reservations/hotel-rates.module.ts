@@ -1,3 +1,6 @@
+import { HotelRateImportSources } from './hotel-rate-import-sources';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { UseInterceptors, UploadedFile } from '@nestjs/common';
 import { HotelRateDrafts } from './hotel-rate-drafts';
 import {
   CombinedHotelRatePacksController,
@@ -54,6 +57,9 @@ export class HotelRatesService {
     @Inject(MasterTravelDirectory)
     private readonly directory: MasterTravelDirectory,
   ) {}
+  importSources() {
+    return new HotelRateImportSources(this.db);
+  }
   require(actor: AuthenticatedActor, write = false) {
     if (
       !actor.permissions.includes(
@@ -212,6 +218,47 @@ export class HotelRatesController {
     @Inject(MasterTravelDirectory)
     private readonly directory: MasterTravelDirectory,
   ) {}
+  @Get('import-source-files')
+  @Header('Cache-Control', 'private, no-store')
+  latestImport(
+    @Req() req: AuthenticatedRequest,
+    @Query('branchId') branchId: string,
+    @Query('cityId') cityId: string,
+  ) {
+    return this.rates.importSources().latest(req.actor, branchId, cityId);
+  }
+  @Get('import-source-files/history')
+  @Header('Cache-Control', 'private, no-store')
+  importHistory(
+    @Req() req: AuthenticatedRequest,
+    @Query('branchId') branchId: string,
+    @Query('cityId') cityId: string,
+    @Query('page') page = '1',
+  ) {
+    return this.rates
+      .importSources()
+      .history(req.actor, branchId, cityId, Number(page));
+  }
+  @Get('import-source-files/:id/download')
+  @Header('Cache-Control', 'private, no-store')
+  downloadImport(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.rates.importSources().download(req.actor, id);
+  }
+  @Post('import-source-files')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 15728640, files: 1 } }),
+  )
+  saveImport(
+    @Req() req: AuthenticatedRequest,
+    @Body('branchId') branchId: string,
+    @Body('cityId') cityId: string,
+    @UploadedFile() file: { buffer: Buffer; originalname: string },
+  ) {
+    return this.rates.importSources().save(req.actor, branchId, cityId, file);
+  }
   @Get('hotel-drafts')
   @Header('Cache-Control', 'private, no-store')
   listHotelDrafts(

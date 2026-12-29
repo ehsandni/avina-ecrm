@@ -24,7 +24,31 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  agencyGrades,
+  agencyGradeLabels,
+  type AgencyGrade,
+  type AgencyCooperation,
+} from '@nora/contracts';
+import {
+  KeyRound,
+  Wallet,
+  ContactRound,
+  Inbox,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { agencySales } from '../api/agency-sales';
+import { AgencyRequests } from './agency-accounts';
+import { AgencyRateSettings } from './agency-rate-settings';
+import { AgencySalesPanel } from './agency-sales-panel';
+import {
+  GradeBadge,
+  SalesError,
+  useSalesLoad,
+  type SalesTab,
+  type AgencyPanel,
+} from './agency-sales-ui';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useSuppressHrConnections } from '@/modules/hr/hr-connections-visibility';
@@ -146,6 +170,86 @@ export function OrganizationsWorkspace() {
     ++requestId.current;
   }, []);
   const pageSize = 20;
+  const [grade, setGrade] = useState<AgencyGrade | 'all'>('all');
+  const [tab, setTab] = useState<SalesTab>('directory');
+  const [panel, setPanel] = useState<{
+    row: AgencyCooperation;
+    name: string;
+    initialTab: AgencyPanel;
+  }>();
+  const sales = useMemo(
+    () => agencySales(commercialBranch),
+    [commercialBranch],
+  );
+  const isAgency =
+    role === 'AGENCY' &&
+    permissions.includes('b2b.agency.read') &&
+    !!commercialBranch;
+  const canManage = permissions.includes('b2b.agency.manage');
+  const canRate = permissions.includes('b2b.rate.manage');
+  const canCredit =
+    permissions.includes('b2b.credit.read') ||
+    permissions.includes('b2b.credit.manage');
+  const details = useSalesLoad(
+    useCallback(
+      () =>
+        isAgency
+          ? sales.directory(records.map((r) => r.id))
+          : Promise.resolve(undefined),
+      [isAgency, sales, records],
+    ),
+  );
+  function salesCell(record: MasterDataRecord, mode: 'grade' | 'actions') {
+    const row = details.data?.agencies.find(
+      (a) => a.organizationId === record.id,
+    );
+    if (!row)
+      return (
+        <span className="text-muted-foreground">
+          {details.error ? '—' : '…'}
+        </span>
+      );
+    const open = (initialTab: AgencyPanel) =>
+      setPanel({ row, name: record.name, initialTab });
+    if (mode === 'grade')
+      return (
+        <GradeBadge
+          grade={row.grade}
+          name={record.name}
+          onClick={
+            canManage && record.status === 'active'
+              ? () => open('profile')
+              : undefined
+          }
+        />
+      );
+    return (
+      <div className="flex flex-wrap gap-2 text-xs">
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => open('signs')}
+            className="inline-flex items-center gap-1 rounded-lg border px-2 py-2 hover:bg-muted"
+            aria-label={`ساین‌های ${record.name}`}
+          >
+            <KeyRound className="size-4 text-primary" /> ساین{' '}
+            {row.accountCount.toLocaleString('fa-IR')}
+          </button>
+        )}
+        {canCredit && (
+          <button
+            type="button"
+            onClick={() => open('wallet')}
+            className="inline-flex items-center gap-1 rounded-lg border px-2 py-2 hover:bg-muted"
+            aria-label={`کیف پول ${record.name}`}
+          >
+            <Wallet className="size-4 text-primary" />
+            اعتبار
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const load = useCallback(async () => {
     const current = ++requestId.current;
@@ -171,6 +275,7 @@ export function OrganizationsWorkspace() {
         status,
         page,
         pageSize,
+        ...(grade !== 'all' && role === 'AGENCY' ? { agencyGrade: grade } : {}),
         role,
         sortBy,
         sortDirection: sortBy === 'updatedAt' ? 'desc' : 'asc',
@@ -189,7 +294,7 @@ export function OrganizationsWorkspace() {
         setState('forbidden');
       else setState('error');
     }
-  }, [page, search, status, role, sortBy]);
+  }, [page, search, status, role, sortBy, grade]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 300);
@@ -388,6 +493,7 @@ export function OrganizationsWorkspace() {
           search,
           status,
           organizationRole: role,
+          ...(isAgency && grade !== 'all' ? { agencyGrade: grade } : {}),
           sortBy,
           sortDirection: sortBy === 'updatedAt' ? 'desc' : 'asc',
         },
@@ -426,475 +532,586 @@ export function OrganizationsWorkspace() {
       data-selected={profileOpen ? selected?.id : undefined}
     >
       <div hidden={profileOpen}>
-        {role === 'AGENCY' && permissions.includes('b2b.agency.read') && (
-          <WebsiteAgencyAccounts
-            canApprove={permissions.includes('b2b.agency.manage')}
-          />
-        )}
         <div className="page-head">
           <div className="title">
             <h1 ref={directoryHeading} tabIndex={-1}>
-              مشتریان B2B
+              {isAgency ? 'مدیریت فروش آژانس‌ها' : 'مشتریان B2B'}
             </h1>
           </div>
+          {isAgency && (
+            <nav
+              aria-label="مدیریت فروش آژانس‌ها"
+              className="flex max-w-full flex-wrap gap-1 rounded-xl border bg-card p-1"
+            >
+              {(
+                [
+                  ['directory', 'آژانس‌ها', ContactRound, true],
+                  [
+                    'rules',
+                    'گرید و کمیسیون',
+                    SlidersHorizontal,
+                    canRate || permissions.includes('b2b.rate.read'),
+                  ],
+                  ['requests', 'درخواست‌ها', Inbox, canManage],
+                ] as const
+              ).map(
+                ([key, title, Icon, show]) =>
+                  show && (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold ${tab === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+                      aria-pressed={tab === key}
+                      onClick={() => setTab(key)}
+                    >
+                      <Icon aria-hidden className="size-4" />
+                      {title}
+                      {key === 'requests' && !!details.data?.pending && (
+                        <span className="rounded-full bg-amber-100 px-2 text-xs text-amber-900">
+                          {details.data.pending.toLocaleString('fa-IR')}
+                        </span>
+                      )}
+                    </button>
+                  ),
+              )}
+            </nav>
+          )}
         </div>
-        <section className="kpis agencies-kpis">
-          <CorporateMetric
-            label="نتایج فیلتر فعلی"
-            value={
-              state === 'ready' || state === 'empty'
-                ? total.toLocaleString('fa-IR')
-                : '—'
-            }
-            icon={Building2}
-          />
-          <CorporateMetric
-            label="آژانس همکار"
-            value={metricValue(metrics?.agencies)}
-            icon={Users}
-            tone="purple"
-          />
-          <CorporateMetric
-            label="مشتری سازمانی"
-            value={metricValue(metrics?.corporateCustomers)}
-            icon={Building2}
-            tone="green"
-          />
-          <CorporateMetric
-            label="نیازمند تکمیل هویت"
-            value={metricValue(metrics?.incompleteIdentity)}
-            icon={TriangleAlert}
-            tone="amber"
-          />
-        </section>
-
-        <Card
-          aria-label="ثبت آژانس و مشتری سازمانی"
-          className="mb-5 flex flex-col gap-4 border-primary/25 bg-primary/[0.04] p-5 text-foreground xl:flex-row xl:items-center xl:justify-between"
-          role="region"
-        >
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Button
-              disabled={
-                exporting || !permissions.includes('master_data.export')
-              }
-              onClick={() => void exportExcel()}
-              size="lg"
-              type="button"
-              variant="outline"
-            >
-              <Download aria-hidden="true" className="size-4" />
-              {exporting ? 'در حال ساخت خروجی…' : 'خروجی Excel'}
-            </Button>
-            <Button
-              disabled={
-                ![
-                  'master_data.read',
-                  'master_data.create',
-                  'master_data.import',
-                ].every((permission) =>
-                  permissions.includes(permission as IamPermissionCode),
-                )
-              }
-              onClick={() => setExcelOpen(true)}
-              size="lg"
-              type="button"
-              variant="outline"
-            >
-              <Upload aria-hidden="true" className="size-4" />
-              ورود از Excel
-            </Button>
-            <Button
-              disabled={
-                !permissions.includes('master_data.read') ||
-                (!permissions.includes('master_data.create') &&
-                  !permissions.includes('master_data.update'))
-              }
-              onClick={() => setWizardOpen(true)}
-              size="lg"
-              type="button"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              بازکردن فرم ثبت
-            </Button>
+        {isAgency && tab === 'rules' && (
+          <AgencyRateSettings client={sales} canEdit={canRate} />
+        )}
+        {isAgency && tab === 'requests' && canManage && (
+          <div className="grid gap-3">
+            <AgencyRequests client={sales} changed={details.refresh} />
+            <WebsiteAgencyAccounts canApprove={canManage} />
           </div>
-        </Card>
+        )}
+        {isAgency && panel && (
+          <AgencySalesPanel
+            initial={panel.row}
+            initialTab={panel.initialTab}
+            name={panel.name}
+            client={sales}
+            companies={details.data?.companies ?? []}
+            permissions={permissions}
+            close={() => setPanel(undefined)}
+            saved={() => {
+              details.refresh();
+              if (grade !== 'all') void load();
+            }}
+          />
+        )}
+        <div hidden={isAgency && tab !== 'directory'}>
+          {isAgency && <SalesError message={details.error} />}
+          <section className="kpis agencies-kpis">
+            <CorporateMetric
+              label="نتایج فیلتر فعلی"
+              value={
+                state === 'ready' || state === 'empty'
+                  ? total.toLocaleString('fa-IR')
+                  : '—'
+              }
+              icon={Building2}
+            />
+            <CorporateMetric
+              label="آژانس همکار"
+              value={metricValue(metrics?.agencies)}
+              icon={Users}
+              tone="purple"
+            />
+            <CorporateMetric
+              label="مشتری سازمانی"
+              value={metricValue(metrics?.corporateCustomers)}
+              icon={Building2}
+              tone="green"
+            />
+            <CorporateMetric
+              label="نیازمند تکمیل هویت"
+              value={metricValue(metrics?.incompleteIdentity)}
+              icon={TriangleAlert}
+              tone="amber"
+            />
+          </section>
 
-        {notice ? <Alert description={notice} title="نتیجه عملیات" /> : null}
-
-        <div className="directory-filters">
-          <FilterBar>
-            <label className="min-w-44 space-y-2">
-              <span className="text-sm font-bold">نوع همکاری</span>
-              <Select
-                value={role}
-                onValueChange={(value) => {
-                  setPage(1);
-                  setRole(value as typeof role);
-                }}
+          <Card
+            aria-label="ثبت آژانس و مشتری سازمانی"
+            className="mb-5 flex flex-col gap-4 border-primary/25 bg-primary/[0.04] p-5 text-foreground xl:flex-row xl:items-center xl:justify-between"
+            role="region"
+          >
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button
+                disabled={
+                  exporting || !permissions.includes('master_data.export')
+                }
+                onClick={() => void exportExcel()}
+                size="lg"
+                type="button"
+                variant="outline"
               >
-                <SelectTrigger aria-label="نوع همکاری">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="AGENCY">آژانس همکار</SelectItem>
-                  <SelectItem value="CORPORATE_CUSTOMER">
-                    مشتری سازمانی
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-            <label className="min-w-64 flex-1 space-y-2">
-              <span className="text-sm font-bold">جست‌وجو</span>
-              <span className="relative block">
-                <Search className="absolute end-3 top-3 size-4 text-muted-foreground" />
-                <Input
-                  className="pe-9"
-                  onChange={(event) => {
+                <Download aria-hidden="true" className="size-4" />
+                {exporting ? 'در حال ساخت خروجی…' : 'خروجی Excel'}
+              </Button>
+              <Button
+                disabled={
+                  ![
+                    'master_data.read',
+                    'master_data.create',
+                    'master_data.import',
+                  ].every((permission) =>
+                    permissions.includes(permission as IamPermissionCode),
+                  )
+                }
+                onClick={() => setExcelOpen(true)}
+                size="lg"
+                type="button"
+                variant="outline"
+              >
+                <Upload aria-hidden="true" className="size-4" />
+                ورود از Excel
+              </Button>
+              <Button
+                disabled={
+                  !permissions.includes('master_data.read') ||
+                  (!permissions.includes('master_data.create') &&
+                    !permissions.includes('master_data.update'))
+                }
+                onClick={() => setWizardOpen(true)}
+                size="lg"
+                type="button"
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                بازکردن فرم ثبت
+              </Button>
+            </div>
+          </Card>
+
+          {notice ? <Alert description={notice} title="نتیجه عملیات" /> : null}
+
+          <div className="directory-filters">
+            <FilterBar>
+              <label className="min-w-44 space-y-2">
+                <span className="text-sm font-bold">نوع همکاری</span>
+                <Select
+                  value={role}
+                  onValueChange={(value) => {
                     setPage(1);
-                    setSearch(event.target.value);
+                    setGrade('all');
+                    setTab('directory');
+                    setRole(value as typeof role);
                   }}
-                  placeholder="نام یا کد سازمان"
-                  maxLength={100}
-                  data-b2b-search=""
-                  value={search}
-                />
-              </span>
-            </label>
-            <label className="min-w-44 space-y-2">
-              <span className="text-sm font-bold">مرتب‌سازی</span>
-              <Select
-                value={sortBy}
-                onValueChange={(value) => {
-                  setPage(1);
-                  setSortBy(value as MasterDataSortField);
-                }}
-              >
-                <SelectTrigger aria-label="مرتب‌سازی">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="updatedAt">آخرین تغییر</SelectItem>
-                  <SelectItem value="name">نام</SelectItem>
-                  <SelectItem value="code">کد</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-            <label className="min-w-48 space-y-2">
-              <span className="text-sm font-bold">وضعیت سازمان</span>
-              <Select
-                onValueChange={(value) => {
-                  setPage(1);
-                  setStatus(value as 'all' | MasterDataStatus);
-                }}
-                value={status}
-              >
-                <SelectTrigger aria-label="وضعیت سازمان">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">همه وضعیت‌ها</SelectItem>
-                  <SelectItem value="active">فعال</SelectItem>
-                  <SelectItem value="inactive">غیرفعال</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-            <label className="min-w-44 space-y-2">
-              <span className="text-sm font-bold">شعبه اطلاعات تجاری</span>
-              <Select
-                value={commercialBranch}
-                onValueChange={setCommercialBranch}
-              >
-                <SelectTrigger aria-label="شعبه اطلاعات تجاری">
-                  <SelectValue placeholder="انتخاب شعبه" />
-                </SelectTrigger>
-                <SelectContent>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            <Button onClick={() => void load()} type="button" variant="outline">
-              <RefreshCw className="size-4" /> تازه‌سازی
-            </Button>
-          </FilterBar>
-        </div>
-
-        {state === 'loading' ? (
-          <div aria-label="در حال بارگذاری آژانس‌ها" className="space-y-3">
-            {[0, 1, 2].map((item) => (
-              <Skeleton className="h-20 w-full" key={item} />
-            ))}
-          </div>
-        ) : state === 'unauthorized' ? (
-          <EmptyState
-            description="نشست شما معتبر نیست؛ دوباره وارد سامانه شوید."
-            icon={ShieldX}
-            title="ورود مجدد لازم است"
-          />
-        ) : state === 'forbidden' ? (
-          <EmptyState
-            description="اجازه مشاهده اطلاعات پایه سازمان‌ها را ندارید."
-            icon={ShieldX}
-            title="دسترسی وجود ندارد"
-          />
-        ) : state === 'error' ? (
-          <ErrorState
-            action={<Button onClick={() => void load()}>تلاش دوباره</Button>}
-            description="دریافت فهرست سازمان‌ها ناموفق بود."
-            title="خطا در دریافت سازمان‌ها"
-          />
-        ) : state === 'empty' ? (
-          <EmptyState
-            description="با فیلتر فعلی سازمانی پیدا نشد."
-            icon={Building2}
-            title="فهرست سازمان‌ها خالی است"
-          />
-        ) : (
-          <>
-            <div className="grid gap-3 md:hidden">
-              {records.map((record) => (
-                <Card
-                  key={record.id}
-                  className={`min-w-0 space-y-3 p-4 ${record.attributes.importReviewFields ? 'organization-review-row' : ''}`}
                 >
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <strong className="break-words">{record.name}</strong>
-                    {record.attributes.importReviewFields ? (
-                      <span className="text-xs text-red-700">
-                        نیازمند اصلاح اطلاعات وارداتی
-                      </span>
-                    ) : null}
-                    <Badge>
-                      {record.status === 'active' ? 'فعال' : 'غیرفعال'}
-                    </Badge>
-                  </div>
-                  <p className="break-all text-sm" dir="ltr">
-                    {masterDataDisplayCode(record)}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {cooperationLabel(record.attributes.roleCodes)}
-                  </p>
-                  <p className="text-sm">
-                    مدیر حساب:{' '}
-                    {commercial[record.id]?.manager ?? 'در حال دریافت…'}
-                  </p>
-                  <p className="text-sm">
-                    قرارداد چارچوب فعال:{' '}
-                    {commercial[record.id]?.agreements ?? 'در حال دریافت…'}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void openProfile(record)}
-                      title="مشاهده پرونده"
-                      aria-label={`مشاهده پرونده ${record.name}`}
-                      className="size-10 p-0"
-                    >
-                      <Eye aria-hidden="true" className="size-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!permissions.includes('master_data.update')}
-                      onClick={() => {
-                        void openProfile(record);
-                        setRegistrationEditOpen(true);
-                      }}
-                      title="ویرایش"
-                      aria-label={`ویرایش ${record.name}`}
-                      className="size-10 p-0"
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={!permissions.includes('master_data.delete')}
-                      onClick={() =>
-                        setDeleteTarget({ resource: 'organizations', record })
-                      }
-                      aria-label={`حذف دائمی ${record.name}`}
-                      title="حذف دائمی"
-                      className="size-10 p-0"
-                    >
-                      <Trash2 aria-hidden="true" className="size-4" />
-                    </Button>
-                  </div>
-                </Card>
+                  <SelectTrigger aria-label="نوع همکاری">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="AGENCY">آژانس همکار</SelectItem>
+                    <SelectItem value="CORPORATE_CUSTOMER">
+                      مشتری سازمانی
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+              {isAgency && (
+                <label className="min-w-32 space-y-2">
+                  <span className="text-sm font-bold">گرید</span>
+                  <Select
+                    value={grade}
+                    onValueChange={(value) => {
+                      setPage(1);
+                      setGrade(value as typeof grade);
+                    }}
+                  >
+                    <SelectTrigger aria-label="گرید همکاری">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">همه گریدها</SelectItem>
+                      {agencyGrades.map((g) => (
+                        <SelectItem key={g} value={g}>
+                          {agencyGradeLabels[g]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+              )}
+              <label className="directory-search min-w-48 flex-1 space-y-2">
+                <span className="text-sm font-bold">جست‌وجو</span>
+                <span className="relative block">
+                  <Search className="absolute end-3 top-3 size-4 text-muted-foreground" />
+                  <Input
+                    className="pe-9"
+                    onChange={(event) => {
+                      setPage(1);
+                      setSearch(event.target.value);
+                    }}
+                    placeholder="نام یا کد سازمان"
+                    maxLength={100}
+                    data-b2b-search=""
+                    value={search}
+                  />
+                </span>
+              </label>
+              <label className="min-w-44 space-y-2">
+                <span className="text-sm font-bold">مرتب‌سازی</span>
+                <Select
+                  value={sortBy}
+                  onValueChange={(value) => {
+                    setPage(1);
+                    setSortBy(value as MasterDataSortField);
+                  }}
+                >
+                  <SelectTrigger aria-label="مرتب‌سازی">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="updatedAt">آخرین تغییر</SelectItem>
+                    <SelectItem value="name">نام</SelectItem>
+                    <SelectItem value="code">کد</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="min-w-48 space-y-2">
+                <span className="text-sm font-bold">وضعیت سازمان</span>
+                <Select
+                  onValueChange={(value) => {
+                    setPage(1);
+                    setStatus(value as 'all' | MasterDataStatus);
+                  }}
+                  value={status}
+                >
+                  <SelectTrigger aria-label="وضعیت سازمان">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">همه وضعیت‌ها</SelectItem>
+                    <SelectItem value="active">فعال</SelectItem>
+                    <SelectItem value="inactive">غیرفعال</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="min-w-44 space-y-2">
+                <span className="text-sm font-bold">شعبه اطلاعات تجاری</span>
+                <Select
+                  value={commercialBranch}
+                  onValueChange={setCommercialBranch}
+                >
+                  <SelectTrigger aria-label="شعبه اطلاعات تجاری">
+                    <SelectValue placeholder="انتخاب شعبه" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branches.map((branch) => (
+                      <SelectItem key={branch.id} value={branch.id}>
+                        {branch.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <Button
+                onClick={() => void load()}
+                type="button"
+                variant="outline"
+              >
+                <RefreshCw className="size-4" /> تازه‌سازی
+              </Button>
+            </FilterBar>
+          </div>
+
+          {state === 'loading' ? (
+            <div aria-label="در حال بارگذاری آژانس‌ها" className="space-y-3">
+              {[0, 1, 2].map((item) => (
+                <Skeleton className="h-20 w-full" key={item} />
               ))}
             </div>
-            <div className="directory-table hidden overflow-x-auto md:block">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-muted-foreground">
-                  <tr>
-                    {[
-                      'سازمان',
-                      'نوع طرف',
-                      'کد سازمان',
-                      'مدیر حساب',
-                      'قرارداد چارچوب فعال',
-                      'اعتبار قابل استفاده',
-                      'وضعیت',
-                      'عملیات',
-                    ].map((head) => (
-                      <th className="p-4 text-start" key={head}>
-                        {head}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.map((record) => (
-                    <tr
-                      className={`border-t border-border ${record.attributes.importReviewFields ? 'organization-review-row cursor-pointer' : ''}`}
-                      key={record.id}
-                      title={
-                        record.attributes.importReviewFields
-                          ? 'برای اصلاح فیلدهای نیازمند بازبینی کلیک کنید'
-                          : undefined
-                      }
-                      onClick={(event) => {
-                        if (
-                          !record.attributes.importReviewFields ||
-                          (event.target as HTMLElement).closest('button')
-                        )
-                          return;
-                        void openProfile(record);
-                        setRegistrationEditOpen(true);
-                      }}
-                    >
-                      <td>
-                        <div className="org-cell">
-                          <div className="avatar">
-                            {record.name.slice(0, 1)}
-                          </div>
-                          <div>
-                            <b>{record.name}</b>
-                            {record.attributes.importReviewFields ? (
-                              <small className="text-red-700">
-                                نیازمند اصلاح اطلاعات وارداتی
-                              </small>
-                            ) : null}
-                            <small>
-                              {record.attributes.nationalId
-                                ? `شناسه ملی: ${record.attributes.nationalId}`
-                                : 'شناسه ملی ثبت نشده'}
-                            </small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="badge purple">
-                          {cooperationLabel(record.attributes.roleCodes)}
+          ) : state === 'unauthorized' ? (
+            <EmptyState
+              description="نشست شما معتبر نیست؛ دوباره وارد سامانه شوید."
+              icon={ShieldX}
+              title="ورود مجدد لازم است"
+            />
+          ) : state === 'forbidden' ? (
+            <EmptyState
+              description="اجازه مشاهده اطلاعات پایه سازمان‌ها را ندارید."
+              icon={ShieldX}
+              title="دسترسی وجود ندارد"
+            />
+          ) : state === 'error' ? (
+            <ErrorState
+              action={<Button onClick={() => void load()}>تلاش دوباره</Button>}
+              description="دریافت فهرست سازمان‌ها ناموفق بود."
+              title="خطا در دریافت سازمان‌ها"
+            />
+          ) : state === 'empty' ? (
+            <EmptyState
+              description="با فیلتر فعلی سازمانی پیدا نشد."
+              icon={Building2}
+              title="فهرست سازمان‌ها خالی است"
+            />
+          ) : (
+            <>
+              <div className="agency-directory-cards grid gap-3 md:hidden">
+                {records.map((record) => (
+                  <Card
+                    key={record.id}
+                    className={`min-w-0 space-y-3 p-4 ${record.attributes.importReviewFields ? 'organization-review-row' : ''}`}
+                  >
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <strong className="break-words">{record.name}</strong>
+                      {record.attributes.importReviewFields ? (
+                        <span className="text-xs text-red-700">
+                          نیازمند اصلاح اطلاعات وارداتی
                         </span>
-                      </td>
-                      <td>
-                        <bdi>{masterDataDisplayCode(record)}</bdi>
-                      </td>
-                      <td>
-                        {commercial[record.id]?.manager ??
-                          (commercialBranch
-                            ? 'در حال دریافت…'
-                            : 'شعبه انتخاب نشده')}
-                      </td>
-                      <td>
-                        {commercial[record.id]?.agreements ??
-                          (commercialBranch
-                            ? 'در حال دریافت…'
-                            : 'شعبه انتخاب نشده')}
-                      </td>
-                      <td className="unavailable-value">در دسترس نیست</td>
-                      <td className="p-4">
-                        <Badge
-                          className={
-                            record.status === 'active'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-100 text-slate-700'
-                          }
-                        >
-                          {record.status === 'active' ? 'فعال' : 'غیرفعال'}
-                        </Badge>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            onClick={() => void openProfile(record)}
-                            size="icon"
-                            variant="outline"
-                            title="مشاهده پرونده"
-                            aria-label={`مشاهده پرونده ${record.name}`}
-                          >
-                            <Eye aria-hidden="true" className="size-4" />
-                          </Button>
-                          <Button
-                            disabled={
-                              !permissions.includes('master_data.update')
-                            }
-                            onClick={() => {
-                              void openProfile(record);
-                              setRegistrationEditOpen(true);
-                            }}
-                            size="icon"
-                            variant="outline"
-                            title="ویرایش"
-                            aria-label={`ویرایش ${record.name}`}
-                          >
-                            <Pencil aria-hidden="true" className="size-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="destructive"
-                            disabled={
-                              !permissions.includes('master_data.delete')
-                            }
-                            onClick={() =>
-                              setDeleteTarget({
-                                resource: 'organizations',
-                                record,
-                              })
-                            }
-                            aria-label={`حذف دائمی ${record.name}`}
-                            title="حذف دائمی"
-                          >
-                            <Trash2 aria-hidden="true" className="size-4" />
-                          </Button>
-                        </div>
-                      </td>
+                      ) : null}
+                      <Badge>
+                        {record.status === 'active' ? 'فعال' : 'غیرفعال'}
+                      </Badge>
+                    </div>
+                    <p className="break-all text-sm" dir="ltr">
+                      {masterDataDisplayCode(record)}
+                    </p>
+                    {isAgency ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {salesCell(record, 'grade')}
+                        {salesCell(record, 'actions')}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {cooperationLabel(record.attributes.roleCodes)}
+                      </p>
+                    )}
+                    <p className="text-sm">
+                      مدیر حساب:{' '}
+                      {commercial[record.id]?.manager ?? 'در حال دریافت…'}
+                    </p>
+                    <p className="text-sm">
+                      قرارداد چارچوب فعال:{' '}
+                      {commercial[record.id]?.agreements ?? 'در حال دریافت…'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void openProfile(record)}
+                        title="مشاهده پرونده"
+                        aria-label={`مشاهده پرونده ${record.name}`}
+                        className="size-10 p-0"
+                      >
+                        <Eye aria-hidden="true" className="size-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!permissions.includes('master_data.update')}
+                        onClick={() => {
+                          void openProfile(record);
+                          setRegistrationEditOpen(true);
+                        }}
+                        title="ویرایش"
+                        aria-label={`ویرایش ${record.name}`}
+                        className="size-10 p-0"
+                      >
+                        <Pencil aria-hidden="true" className="size-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={!permissions.includes('master_data.delete')}
+                        onClick={() =>
+                          setDeleteTarget({ resource: 'organizations', record })
+                        }
+                        aria-label={`حذف دائمی ${record.name}`}
+                        title="حذف دائمی"
+                        className="size-10 p-0"
+                      >
+                        <Trash2 aria-hidden="true" className="size-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+              <div className="directory-table hidden overflow-x-auto md:block">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-muted-foreground">
+                    <tr>
+                      {[
+                        'سازمان',
+                        ...(isAgency ? ['گرید'] : ['نوع طرف', 'کد سازمان']),
+                        'مدیر حساب',
+                        'قرارداد چارچوب فعال',
+                        isAgency ? 'ساین و اعتبار' : 'اعتبار قابل استفاده',
+                        'وضعیت',
+                        'عملیات',
+                      ].map((head) => (
+                        <th className="p-4 text-start" key={head}>
+                          {head}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
+                  </thead>
+                  <tbody>
+                    {records.map((record) => (
+                      <tr
+                        className={`border-t border-border ${record.attributes.importReviewFields ? 'organization-review-row cursor-pointer' : ''}`}
+                        key={record.id}
+                        title={
+                          record.attributes.importReviewFields
+                            ? 'برای اصلاح فیلدهای نیازمند بازبینی کلیک کنید'
+                            : undefined
+                        }
+                        onClick={(event) => {
+                          if (
+                            !record.attributes.importReviewFields ||
+                            (event.target as HTMLElement).closest('button')
+                          )
+                            return;
+                          void openProfile(record);
+                          setRegistrationEditOpen(true);
+                        }}
+                      >
+                        <td>
+                          <div className="org-cell">
+                            <div className="avatar">
+                              {record.name.slice(0, 1)}
+                            </div>
+                            <div>
+                              <b>{record.name}</b>
+                              {isAgency && (
+                                <small>
+                                  <bdi>{masterDataDisplayCode(record)}</bdi>
+                                </small>
+                              )}
+                              {record.attributes.importReviewFields ? (
+                                <small className="text-red-700">
+                                  نیازمند اصلاح اطلاعات وارداتی
+                                </small>
+                              ) : null}
+                              <small>
+                                {record.attributes.nationalId
+                                  ? `شناسه ملی: ${record.attributes.nationalId}`
+                                  : 'شناسه ملی ثبت نشده'}
+                              </small>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          {isAgency ? (
+                            salesCell(record, 'grade')
+                          ) : (
+                            <span className="badge purple">
+                              {cooperationLabel(record.attributes.roleCodes)}
+                            </span>
+                          )}
+                        </td>
+                        {!isAgency && (
+                          <td>
+                            <bdi>{masterDataDisplayCode(record)}</bdi>
+                          </td>
+                        )}
+                        <td>
+                          {commercial[record.id]?.manager ??
+                            (commercialBranch
+                              ? 'در حال دریافت…'
+                              : 'شعبه انتخاب نشده')}
+                        </td>
+                        <td>
+                          {commercial[record.id]?.agreements ??
+                            (commercialBranch
+                              ? 'در حال دریافت…'
+                              : 'شعبه انتخاب نشده')}
+                        </td>
+                        {isAgency ? (
+                          <td>{salesCell(record, 'actions')}</td>
+                        ) : (
+                          <td className="unavailable-value">در دسترس نیست</td>
+                        )}
+                        <td className="p-4">
+                          <Badge
+                            className={
+                              record.status === 'active'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-100 text-slate-700'
+                            }
+                          >
+                            {record.status === 'active' ? 'فعال' : 'غیرفعال'}
+                          </Badge>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-2">
+                            <Button
+                              onClick={() => void openProfile(record)}
+                              size="icon"
+                              variant="outline"
+                              title="مشاهده پرونده"
+                              aria-label={`مشاهده پرونده ${record.name}`}
+                            >
+                              <Eye aria-hidden="true" className="size-4" />
+                            </Button>
+                            <Button
+                              disabled={
+                                !permissions.includes('master_data.update')
+                              }
+                              onClick={() => {
+                                void openProfile(record);
+                                setRegistrationEditOpen(true);
+                              }}
+                              size="icon"
+                              variant="outline"
+                              title="ویرایش"
+                              aria-label={`ویرایش ${record.name}`}
+                            >
+                              <Pencil aria-hidden="true" className="size-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="destructive"
+                              disabled={
+                                !permissions.includes('master_data.delete')
+                              }
+                              onClick={() =>
+                                setDeleteTarget({
+                                  resource: 'organizations',
+                                  record,
+                                })
+                              }
+                              aria-label={`حذف دائمی ${record.name}`}
+                              title="حذف دائمی"
+                            >
+                              <Trash2 aria-hidden="true" className="size-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
 
-        <div className="flex items-center justify-between gap-3">
-          <PaginationShell
-            currentPage={page}
-            totalLabel={`${total.toLocaleString('fa-IR')} سازمان`}
-          />
-          <div className="flex gap-2">
-            <Button
-              disabled={page <= 1}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              size="sm"
-              variant="outline"
-            >
-              <ChevronRight className="size-4" /> قبلی
-            </Button>
-            <Button
-              disabled={page >= totalPages}
-              onClick={() => setPage((current) => current + 1)}
-              size="sm"
-              variant="outline"
-            >
-              بعدی <ChevronLeft className="size-4" />
-            </Button>
+          <div className="flex items-center justify-between gap-3">
+            <PaginationShell
+              currentPage={page}
+              totalLabel={`${total.toLocaleString('fa-IR')} سازمان`}
+            />
+            <div className="flex gap-2">
+              <Button
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                size="sm"
+                variant="outline"
+              >
+                <ChevronRight className="size-4" /> قبلی
+              </Button>
+              <Button
+                disabled={page >= totalPages}
+                onClick={() => setPage((current) => current + 1)}
+                size="sm"
+                variant="outline"
+              >
+                بعدی <ChevronLeft className="size-4" />
+              </Button>
+            </div>
           </div>
         </div>
       </div>

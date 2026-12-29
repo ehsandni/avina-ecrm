@@ -42,39 +42,42 @@ export function availableTourHotelRateIds(
   const sourceBatches = new Map(
     grid.purchaseBatches.map((batch) => [batch.id, batch]),
   );
-  const bestCoverage = new Map<string, number>();
-  const candidates = rows
+  const stay = packageHotelStay(grid, batchId);
+  return rows
     .filter((row) => {
       const owner = sourceBatches.get(row.batchId)?.tourDepartureId;
+      if (
+        (owner && owner !== grid.tour.id) ||
+        (packageHotels.size && !packageHotels.has(row.hotelId))
+      )
+        return false;
+      const period = packageHotelStay(grid, row.batchId);
+      if (
+        period.checkIn !== stay.checkIn ||
+        period.checkOut !== stay.checkOut ||
+        period.checkIn >= period.checkOut
+      )
+        return false;
+      // Excel uses 1 for the container's base and factor, even for empty tariffs.
+      if (row.roomRates.some((room) => Array.isArray(room.occupancyRates))) {
+        return row.roomRates.some((room) =>
+          room.occupancyRates?.some(
+            (rate) =>
+              rate.adults > 0 &&
+              Number(rate.amount) > 0 &&
+              (!rate.exactStay ||
+                (rate.startsOn === stay.checkIn &&
+                  rate.endsOnExclusive === stay.checkOut)),
+          ),
+        );
+      }
       return (
-        (!owner || owner === grid.tour.id) &&
-        (!packageHotels.size || packageHotels.has(row.hotelId))
+        Number(row.basePerNight) > 0 &&
+        (Object.values(row.factors).some((factor) => Number(factor) > 0) ||
+          row.roomRates.some((room) => Number(room.factor) > 0))
       );
     })
-    .filter(
-      (row) =>
-        (Number(row.basePerNight) > 0 &&
-          (Object.values(row.factors).some((factor) => Number(factor) > 0) ||
-            row.roomRates.some((room) => Number(room.factor) > 0))) ||
-        row.roomRates.some((room) =>
-          room.occupancyRates?.some((rate) => Number(rate.amount) > 0),
-        ),
-    )
-    .map((row) => {
-      const stay = packageHotelStay(grid, row.batchId);
-      const coverage = Date.parse(stay.checkOut) - Date.parse(stay.checkIn);
-      bestCoverage.set(
-        row.hotelId,
-        Math.max(bestCoverage.get(row.hotelId) ?? 0, coverage),
-      );
-      return { row, coverage };
-    });
-  return candidates
-    .filter(
-      ({ row, coverage }) =>
-        coverage > 0 && coverage === bestCoverage.get(row.hotelId),
-    )
-    .map(({ row }) => row.id);
+    .map((row) => row.id);
 }
 
 function stable(value: unknown): unknown {

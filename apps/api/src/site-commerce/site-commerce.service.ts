@@ -1,3 +1,4 @@
+import { attachCoupon, type Selection } from '../sales/sales-coupons';
 import { SettingsRuntimeService } from '../settings/settings-runtime.service';
 import { websiteAirlineDirectory } from './airline-directory';
 import { ContractCompanyScope } from '../sales/contract-company-scope.public';
@@ -544,7 +545,7 @@ export class SiteCommerceService {
     };
   }
 
-  private async ticketTarget(site: string, branchId: string) {
+  async ticketTarget(site: string, branchId: string) {
     const binding = await this.db.client.websiteCatalogDelivery.findUnique({
       where: { siteCode: site },
     });
@@ -943,8 +944,19 @@ export class SiteCommerceService {
     offerId: string,
     branchIds: readonly string[],
     targetId?: string,
+    agencyQuote = false,
   ) {
-    const offer = await this.tickets.websiteOffer(offerId, branchIds, targetId);
+    const offer = agencyQuote
+      ? await this.tickets.websiteOffer(
+          offerId,
+          branchIds,
+          targetId,
+          undefined,
+          undefined,
+          undefined,
+          true,
+        )
+      : await this.tickets.websiteOffer(offerId, branchIds, targetId);
     const [origin, destination, originAirport, destinationAirport] =
       await Promise.all([
         this.references.detail('cities', offer.originId),
@@ -1025,12 +1037,18 @@ export class SiteCommerceService {
     actor: AuthenticatedActor,
     includeFloating = false,
     floatingOnly = false,
+    agencyIds?: readonly string[],
   ) {
     const scoped = this.scoped(site, actor);
     const rows = await this.db.client.websitePublication.findMany({
       where: {
         siteCode: site,
         branchId: scoped.branchIds[0]!,
+        ...(agencyIds
+          ? agencyIds.length
+            ? { id: { in: [...agencyIds] } }
+            : { enabled: true, salesStopped: false }
+          : {}),
         ...(floatingOnly
           ? { kind: 'floating-tour' }
           : !includeFloating
@@ -1079,6 +1097,7 @@ export class SiteCommerceService {
                   row.resourceId,
                   scoped.branchIds,
                   await this.ticketTarget(site, scoped.branchIds[0]!),
+                  !!agencyIds?.length,
                 ),
               }
             : row.kind === 'floating-tour'
@@ -1278,6 +1297,7 @@ export class SiteCommerceService {
         });
       }
     }
+    if (agencyIds) return { version: 1, data, cancelledOrders: [] };
     const cancelledOrders = await this.cancelledOrders(site, scoped);
     if (!this.documents || !isDeliverySite(site))
       return { version: 1, data, cancelledOrders };
@@ -1709,7 +1729,16 @@ export class SiteCommerceService {
     return this.draft(
       site,
       externalId,
-      datedTourDraft(input, tour, pricing.data),
+      Object.assign(
+        datedTourDraft(input, tour, pricing.data),
+        (input as DatedTourBooking & { salesCoupon?: Selection }).salesCoupon
+          ? {
+              salesCoupon: (
+                input as DatedTourBooking & { salesCoupon?: Selection }
+              ).salesCoupon,
+            }
+          : {},
+      ),
       actor,
       true,
     );
@@ -1725,7 +1754,20 @@ export class SiteCommerceService {
     const scoped = this.scoped(site, actor);
     externalOrderId(externalId);
     assertWebsiteDraft(input);
+    const { salesCoupon: selection, ...native } =
+      input as SalesContractCreateRequest & { salesCoupon?: Selection };
+    if (
+      selection &&
+      (site === 'nss' ||
+        !['ghestiroo', 'jahan-bastan'].includes(site) ||
+        (input.paymentTerms?.version === 2 &&
+          input.paymentTerms.mode === 'INSTALLMENTS'))
+    )
+      throw new BadRequestException(
+        'اعمال تخفیف در این روش پرداخت امکان‌پذیر نیست.',
+      );
     const fingerprint = stableFingerprint(input);
+    input = native;
     const key = { siteCode: site, branchId: scoped.branchIds[0]!, externalId };
     const previous = await this.db.client.websiteOrder.findUnique({
       where: { siteCode_branchId_externalId: key },
@@ -1836,6 +1878,8 @@ export class SiteCommerceService {
       undefined,
       checkout?.frozenPackageSales,
       siteContractIssuer(site),
+      false,
+      selection || checkout?.coupon ? attachCoupon(key, selection) : undefined,
     );
     // Native Sales create is durable/idempotent; a timeout before this link is safe to retry.
     await this.linkWebsiteOrder(key, fingerprint, created.data);
@@ -1992,6 +2036,10 @@ export class SiteCommerceService {
         undefined,
         undefined,
         siteContractIssuer(site),
+        false,
+        (hold.quoteSnapshot as Record<string, unknown>).coupon
+          ? attachCoupon(key)
+          : undefined,
       );
       contract = created.data;
     }

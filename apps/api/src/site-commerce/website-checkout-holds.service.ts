@@ -1,4 +1,9 @@
 import {
+  agencyHoldTotals,
+  type AgencyExchange,
+} from './agency-exchange.public';
+import { grossAmount, quote, resolveCoupon } from '../sales/sales-coupons';
+import {
   VerifiedGatewayReceiptPublic,
   type VerifiedGatewayProof,
 } from '../finance/payments/verified-gateway-receipt.public';
@@ -19,11 +24,7 @@ import type {
   SalesContractCreateRequest,
   PackagePublishedSaleV1,
 } from '@nora/contracts';
-import {
-  matchingPublishedRooms,
-  publishedSaleTotals,
-  packageRoomIdentity,
-} from '@nora/contracts';
+import { matchingPublishedRooms, packageRoomIdentity } from '@nora/contracts';
 import * as Joi from 'joi';
 import { DatabaseService } from '../database/database.service';
 import { TicketPublicService } from '../ticket-catalog/ticket-public.service';
@@ -154,7 +155,7 @@ export class WebsiteCheckoutHoldsService {
   private publicSnapshot(value: Prisma.JsonValue) {
     const s = value as unknown as Record<string, unknown>;
     return Object.fromEntries(
-      ['offerIds', 'counts', 'seatCount', 'quotes', 'priceComponents']
+      ['offerIds', 'counts', 'seatCount', 'quotes', 'priceComponents', 'coupon']
         .filter((k) => k in s)
         .map((k) => [k, s[k]]),
     );
@@ -234,13 +235,17 @@ export class WebsiteCheckoutHoldsService {
     externalId: string,
     input: CheckoutHoldInput,
     actor: AuthenticatedActor,
+    // Only the B2B service can supply this argument, never the public input.
+    agencyExchange?: AgencyExchange,
   ) {
     const scoped = this.scope(site, actor),
       branchId = scoped.branchIds[0]!;
     externalOrderId(externalId);
     if (schema.validate(input, { convert: false }).error)
       throw new BadRequestException('درخواست رزرو خرید معتبر نیست.');
-    const fingerprint = stableFingerprint(input),
+    const fingerprint = stableFingerprint(
+        agencyExchange ? [input, agencyExchange] : input,
+      ),
       key = { siteCode: site, branchId, externalId };
     return this.db.client.$transaction(
       async (tx) => {
@@ -424,7 +429,7 @@ export class WebsiteCheckoutHoldsService {
               if (!selected.length || used.length !== input.birthDates.length)
                 throw new ConflictException('تخصیص اتاق کامل نیست.');
               frozenPackageSales.push(...selected);
-              priceComponents = publishedSaleTotals(selected);
+              priceComponents = agencyHoldTotals(selected, agencyExchange);
             } else {
               const sums = new Map<string, Prisma.Decimal>();
               for (const q of quotes)
@@ -470,6 +475,7 @@ export class WebsiteCheckoutHoldsService {
                 priceComponents,
                 offers,
                 frozenPackageSales,
+                ...(agencyExchange ? { agencyExchange } : {}),
                 birthDates: input.birthDates,
                 targetId: target?.salePriceTargetId ?? null,
                 tourId: tour?.id ?? null,
@@ -513,7 +519,10 @@ export class WebsiteCheckoutHoldsService {
     }
     if (!['VERIFIED', 'BOUND'].includes(row.status))
       throw new ConflictException('ابتدا تأیید قطعی بانک لازم است.');
-    if ((row.quoteSnapshot as Record<string, unknown>).floatingDraft)
+    if (
+      (row.quoteSnapshot as Record<string, unknown>).floatingDraft ||
+      (row.quoteSnapshot as Record<string, unknown>).agency
+    )
       throw new ConflictException('قرارداد با رزرو پرداخت مطابقت ندارد.');
     const snapshot = row.quoteSnapshot as unknown as {
       offerIds: string[];
@@ -592,6 +601,9 @@ export class WebsiteCheckoutHoldsService {
         throw new ConflictException('پرواز با رزرو پرداخت‌شده مطابقت ندارد.');
     }
     return {
+      ...((row.quoteSnapshot as Record<string, unknown>).coupon
+        ? { coupon: true }
+        : {}),
       frozenPackageSales: snapshot.frozenPackageSales,
       targetId: snapshot.targetId,
     };
@@ -644,6 +656,7 @@ export class WebsiteCheckoutHoldsService {
     externalId: string,
     attemptKey: string,
     actor: AuthenticatedActor,
+    salesCoupon?: { code: string; discount: string },
   ) {
     return this.locked(site, externalId, actor, async (tx, row) => {
       if (
@@ -654,6 +667,10 @@ export class WebsiteCheckoutHoldsService {
         )
       )
         throw new ConflictException('وضعیت رزرو اجازه پرداخت تازه نمی‌دهد.');
+      const agency = (row.quoteSnapshot as { agency?: { orderId: string } })
+        .agency;
+      if (agency && (agency.orderId !== attemptKey || salesCoupon))
+        throw new ConflictException('شناسه خرید آژانس معتبر نیست.');
       if ((row.quoteSnapshot as Record<string, unknown>).floatingDraft) {
         if (
           !/^[A-Za-z0-9_.:-]{16,160}$/.test(attemptKey) ||
@@ -661,10 +678,42 @@ export class WebsiteCheckoutHoldsService {
         )
           throw new ConflictException('وضعیت رزرو اجازه پرداخت تازه نمی‌دهد.');
       } else await this.capacity.pin(tx, row.id, row.branchId, attemptKey);
+      const snapshot = row.quoteSnapshot as unknown as {
+        priceComponents: { amount: string; currencyCode: string }[];
+        tourId?: string;
+        floatingDraft?: unknown;
+        coupon?: { code: string; discount: string };
+      };
+      if (
+        row.status === 'PAYMENT_PENDING' &&
+        (snapshot.coupon?.code !== salesCoupon?.code ||
+          snapshot.coupon?.discount !== salesCoupon?.discount)
+      )
+        throw new ConflictException(
+          'کد تخفیف با تلاش پرداخت قبلی مطابقت ندارد.',
+        );
+      if (salesCoupon && row.status === 'PREPARED') {
+        if (site !== 'nss')
+          throw new BadRequestException(
+            'این مسیر پرداخت برای این سایت فعال نیست.',
+          );
+        const coupon = await quote(
+          tx,
+          { ...salesCoupon, phone: row.requesterPhone },
+          grossAmount(snapshot.priceComponents),
+          snapshot.tourId || snapshot.floatingDraft ? 'TOUR' : 'FLIGHT',
+          { siteCode: site, branchId: row.branchId, externalId },
+        );
+        snapshot.coupon = coupon;
+      }
       return this.view(
         await tx.websiteCheckoutSession.update({
           where: { id: row.id },
-          data: { status: 'PAYMENT_PENDING', paymentAttemptKey: attemptKey },
+          data: {
+            status: 'PAYMENT_PENDING',
+            paymentAttemptKey: attemptKey,
+            ...(salesCoupon ? { quoteSnapshot: asJson(snapshot) } : {}),
+          },
         }),
       );
     });
@@ -696,15 +745,28 @@ export class WebsiteCheckoutHoldsService {
           scoped,
         );
         const snapshot = row.quoteSnapshot as unknown as {
+          coupon?: { discount: string };
           priceComponents: { amount: string; currencyCode: string }[];
+          agency?: { orderId: string; net: string };
         };
+        const payable = snapshot.agency
+          ? [{ currencyCode: 'IRR', amount: snapshot.agency.net }]
+          : snapshot.priceComponents;
         if (
-          snapshot.priceComponents.some((p) => p.currencyCode !== 'IRR') ||
-          !snapshot.priceComponents
+          (snapshot.agency && snapshot.agency.orderId !== input.attemptKey) ||
+          payable.some((p) => p.currencyCode !== 'IRR') ||
+          !payable
             .reduce((n, p) => n.add(p.amount), new Prisma.Decimal(0))
+            .sub(snapshot.coupon?.discount ?? 0)
             .eq(proof.amount)
         )
           throw new ConflictException('مبلغ بانک با رزرو مطابقت ندارد.');
+        if (snapshot.coupon)
+          await resolveCoupon(
+            tx,
+            { siteCode: site, branchId: row.branchId, externalId },
+            true,
+          );
         const fingerprint = stableFingerprint(input.gatewayReceipt);
         if (
           row.resolutionFingerprint &&
@@ -736,6 +798,12 @@ export class WebsiteCheckoutHoldsService {
         input.failureProof,
         scoped,
       );
+      if ((row.quoteSnapshot as Record<string, unknown>).coupon)
+        await resolveCoupon(
+          tx,
+          { siteCode: site, branchId: row.branchId, externalId },
+          false,
+        );
       if (!(row.quoteSnapshot as Record<string, unknown>).floatingDraft)
         await this.capacity.releaseFailed(
           tx,
@@ -774,6 +842,7 @@ export class WebsiteCheckoutHoldsService {
         scoped,
       );
       const snapshot = row.quoteSnapshot as unknown as {
+        coupon?: { code: string; discount: string };
         floatingDraft?: SalesContractCreateRequest;
         offerIds: string[];
         counts: { adults: number; children: number; infants: number };
@@ -806,8 +875,21 @@ export class WebsiteCheckoutHoldsService {
         contract.status === 'CANCELLED' ||
         JSON.stringify(ids) !== JSON.stringify([...snapshot.offerIds].sort()) ||
         stableFingerprint(categories) !== stableFingerprint(snapshot.counts) ||
-        stableFingerprint(totals(contract.priceComponents)) !==
-          stableFingerprint(totals(snapshot.priceComponents))
+        (snapshot.coupon &&
+          !contract.priceComponents.some(
+            (p) =>
+              p.type === 'DISCOUNT' &&
+              p.title === 'کد تخفیف ' + snapshot.coupon!.code &&
+              p.currencyCode === 'IRR' &&
+              new Prisma.Decimal(p.amount).eq(snapshot.coupon!.discount),
+          )) ||
+        stableFingerprint(
+          totals(
+            contract.priceComponents.filter(
+              (p) => !snapshot.coupon || p.type !== 'DISCOUNT',
+            ),
+          ),
+        ) !== stableFingerprint(totals(snapshot.priceComponents))
       )
         throw new ConflictException('قرارداد با رزرو پرداخت مطابقت ندارد.');
       if (!snapshot.floatingDraft)

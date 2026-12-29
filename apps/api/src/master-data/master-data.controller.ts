@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  ForbiddenException,
   Headers,
   HttpCode,
   Inject,
@@ -89,7 +90,15 @@ export class MasterDataController {
   list(
     @Param('resource') resource: string,
     @Query() query: MasterDataListQueryDto,
+    @Req() req?: AuthenticatedRequest,
   ) {
+    if (
+      query.agencyGrade &&
+      (resource !== 'organizations' ||
+        query.organizationRole !== 'AGENCY' ||
+        !req?.actor.permissions.includes('b2b.agency.read'))
+    )
+      throw new ForbiddenException();
     return this.service.list(resource, query as MasterDataListQuery);
   }
 

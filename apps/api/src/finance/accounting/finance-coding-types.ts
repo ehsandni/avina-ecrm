@@ -4,7 +4,6 @@ import {
   financeCodingCapacity,
   financeCodingProfileForValue,
   financeCodingProfiles,
-  financeCodingWidth,
   type FinanceCodingProfile,
 } from '@nora/contracts';
 import { Prisma } from '@nora/database';
@@ -22,7 +21,7 @@ export function newFinanceCodingTypes(bookId: string) {
     title: profile.title,
     attributes: {
       isSystem: true,
-      classificationNumberLength: String(financeCodingWidth),
+      classificationNumberLength: String(profile.firstCode.length),
       defaultFirstCode: profile.firstCode,
       parentTypeId: '',
       enforceParent: false,
@@ -62,13 +61,14 @@ export function assertFinanceCodingTypeUnchanged(
   attributes: ReturnType<typeof v.attributes>,
 ) {
   if (
-    attributes.classificationNumberLength !== String(financeCodingWidth) ||
+    attributes.classificationNumberLength !==
+      String(profile.firstCode.length) ||
     attributes.defaultFirstCode !== profile.firstCode ||
     attributes.isSystem !== true ||
     attributes.enforceParent === true ||
     attributes.parentTypeId
   )
-    v.rule('قواعد نوع تفصیلی ۸ رقمی ثابت است.');
+    v.rule('قواعد نوع تفصیلی سیستمی ثابت است.');
 }
 
 /** Find the first gap across both saved details and permanent issuance history. */
@@ -76,6 +76,8 @@ export async function suggestFinanceAccountingCode(
   tx: Prisma.TransactionClient,
   profile: FinanceCodingProfile,
 ) {
+  if (profile.prefix === '5')
+    v.rule('کد حساب بانکی از دفتر شرکت خوانده می‌شود.');
   const first = profile.firstCode;
   const last = profile.prefix + financeCodingCapacity;
   const pattern = '^' + profile.prefix + '[0-9]{7}$';
@@ -108,6 +110,8 @@ export async function allocateFinanceAccountingCode(
   detailId: string,
   requestedCode: string,
 ) {
+  if (profile.prefix === '5')
+    v.rule('کد حساب بانکی از دفتر شرکت خوانده می‌شود.');
   const manual = allowsManualFinanceCode(profile);
   if (requestedCode) {
     if (!manual) v.rule('کد تفصیلی ۸ رقمی به‌صورت خودکار صادر می‌شود.');

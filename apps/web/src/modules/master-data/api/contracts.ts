@@ -54,6 +54,7 @@ export const masterDataListQuerySchema = z.object({
     .optional(),
   paymentDirection: z.enum(['RECEIPT', 'PAYMENT', 'BOTH']).optional(),
   organizationId: z.string().uuid().optional(),
+  agencyGrade: z.enum(['NORMAL', 'SILVER', 'GOLD', 'CUSTOM']).optional(),
   organizationRole: z
     .enum([
       'AGENCY',
@@ -198,6 +199,7 @@ export function serializeMasterDataListQuery(query: MasterDataListQuery) {
     'paymentDirection',
     'organizationId',
     'organizationRole',
+    'agencyGrade',
     'serviceId',
     'collaborationStatus',
     'contactCompleteness',

@@ -1,6 +1,21 @@
 ## WORKBENCH-ROUTING-1229 / PC-C — READY FOR REVIEW
 
 Owner-requested executive direct-report routing, reviewer role labels and optional advance description. Reserve scoped IAM/HR/Customer Affairs request code, Workbench form and shared additive route metadata, targeted tests and translations, workflow inventory, status and task notes. No Finance, migration, dependency or permission changes.
+## BANK-AUTOMATIC-DETAIL-1229 / PC-D — READY
+
+Owner-requested Finance bank save and Accounting detail integration (PC-A/PC-B/PC-D), company bank dialog, tests and scoped i18n on codex/pc-d-bank-automatic-detail-1229. Reuse existing treasury references and active book, optional response fields for the ledger on options and linked detail on save (Finance producer, Treasury, Master Data and accounting editor consumers). No migration or dependency changes.
+
+## Shared sales coupons / PC-A 1228
+
+Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.
+
+## PC-A TICKET-XLSX-1228
+
+Compact eight-column filtered flight pricing export in Sales. UI, workbook and tests only. No schema changes.
+
+## BANK-CODES-BY-BOOK-1228 / PC-D — READY
+
+Owner-requested Finance (PC-A) and Accounting (PC-B) integration on codex/pc-d-bank-codes-by-book-1228. Delivered the bank code migration, Prisma schema, bank detail coding contract, API, Web, English catalogs, data atlas and regression tests. Release the migration lock upon integration. No dependency or production changes.
 
 ## FLIGHT-SUMMARY-1228 / PC-A
 
@@ -9,6 +24,14 @@ Sales flight load grid footer and focused UI regression. No schema changes.
 ## HR-WORKBENCH-POLICY-1228 / PC-C — READY FOR REVIEW
 
 Owner-assigned Workbench and HR implementation on `codex/pc-c-hr-workbench-policy-1228`. [Policy and handoff](docs/tasks/HR-WORKBENCH-POLICY-1228.md). Scoped Customer Affairs request orchestration, IAM personnel routing, HR attendance, balances and closed-period differences, Web, additive contracts, tests, translations and generated inventories. Previous request workflows remain readable. Salary advances and Finance are excluded. No locks on migrations, dependencies or financial files.
+
+## PC-A AGENCY-B2B-1229
+
+Owner-approved mixed-currency extension on `codex/pc-a-agency-rial-1229` follows the agency release. Same B2B, website holds and storefront scope. Use the existing approved website sell-rate feed. No new schema, permission, master-rate or provider changes.
+
+Implementation ready for integration. Real PostgreSQL verification covers paid orders, single-use receipts, balances and cancellations. Site rollout uses a per-brand service at /agency-sales. Handoff for other workstations: pull develop, regenerate Prisma, rebuild database and contracts, then run migrations on the intended database.
+
+Owner-authorized B2B sales and agency site access from develop 24c2c6c4bdc. Reserve Organizations, B2B, Sales, Pricing and site integration scopes, additive B2B migration, Prisma schema, contract exports, scoped translations, inventory and tests. ERP produces staff-only grade settings and site-bound passenger quotes for authorized branded site consumers. Preserve existing identities, issued contracts and API compatibility. No dependency changes.
 
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
@@ -357,3 +380,33 @@ WB-CARDS reserves shared DatePicker optional maximumDate, employee leave mode pi
 ## WB-FILTERS-1230 PC-C LOCAL PREVIEW — Workbench status, chronological requests, people, leave layout, attendance summaries, pagination, translations and tests. No migration. Customer Affairs emits optional financePaid for assigned finance reviewer to Workbench, absent on older APIs.
 ## WB-MONTH-1230 PC-C LOCAL — OverviewPerformance calendar month and period boundary tests. No shared API or schema changes.
 ## WB-TYPE-1230 PC-C LOCAL — OverviewPerformance leave card numeric typography only.
+## PC-A / SALES-BUYER-1229
+
+Reserve Sales contract customer references, Master Sales Directory internal role filter, its repository query and regression tests. No migration or external contract change.
+
+## PC-A HOTEL-PACK-READ-EXPORT-1228
+
+Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.
+
+## PC-A PRESERVE-PACKAGE-RATE-MARKUPS-1229
+
+Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Excel re-import. Rebase legacy sales differences onto matching latest hotel/room rates, retain explicit fixed-price policy for new edits, preserve old publications, and archive future original source workbooks with branch-scoped read access. Migration owner for reservation_hotel_rate_import_files, no dependency change.
+
+## PC-A HOTEL-DELTA-1229
+
+Package pricing compares matched hotel and broker purchases with the preceding revision of the same pack and stay window. Optional previousPurchase from Reservations to Pricing is omitted for unchanged inputs and legacy sources. Only changed room/board combinations appear above sales cards. No migration or dependency change. API and web focused tests passed. Target develop only.
+
+## PC-A IMPORT-SALE-POLICY-1230
+
+Reserve import replacement, sale policy contracts and pricing producer/consumer to preserve percentage and amount steps and exclude removed/closed hotels. Base origin/develop; no migration/dependency change. Backward compatible optional rebasePolicy; old differences remain supported.
+
+## PC-A DELPHIN-STAY-1229
+
+Exact hotel matrix period matching, exclusion of closed and unpriced rooms from package and banner, focused tests and a read-only draft review flag. No schema or dependency changes.
+
+- PC-A | codex/pc-a-ticket-entry-1229 | ticket-workspace: restore local flights without automatic publication on page entry.
+
+## PC-A EXCEL-BLUE-1229
+
+Reserve reservations hotel rates Excel import layout, uploaded source files and related tests. No migration or dependency lock.
+Implemented compact Excel entry and permission-scoped history, focused tests and generated inventories. Ready for develop.

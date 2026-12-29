@@ -1,3 +1,8 @@
+import { reverseAgencyWalletPayment } from './agency-receipt.public';
+import {
+  cancelAgencyOrder,
+  assertAgencyReactivation,
+} from '../b2b/agency-wallet.public';
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@nora/database';
 /** Finance authorizes the change. Sales persists its own contract and immutable status/audit history. */
@@ -32,6 +37,11 @@ export async function applyFinanceContractLifecycle(
   });
   if (changed.count !== 1)
     throw new ConflictException('قرارداد هم‌زمان تغییر کرده است.');
+  if (status === 'CANCELLED') {
+    const refunded = await cancelAgencyOrder(tx, input.id, input.actorId);
+    if (refunded)
+      await reverseAgencyWalletPayment(tx, input.id, refunded, input.actorId);
+  } else await assertAgencyReactivation(tx, input.id);
   await tx.salesContractStatusHistory.create({
     data: {
       contractId: input.id,

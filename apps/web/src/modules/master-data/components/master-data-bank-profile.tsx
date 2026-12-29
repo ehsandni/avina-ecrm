@@ -19,6 +19,7 @@ import {
   MasterDataProfileIdentity,
 } from './master-data-profile-details';
 import { MasterDataLogoCell } from './master-data-logo-cell';
+import { useLegalEntityContext } from '@/modules/legal-entities/components/legal-entity-context';
 import { CompanyBankAccounts } from '@/modules/finance/components/company-bank-accounts';
 import { MasterDataDeleteButton } from './master-data-delete-button';
 
@@ -31,6 +32,7 @@ export function MasterDataBankProfile({
   bank: MasterDataRecord;
   onOpenChange: (open: boolean) => void;
 }) {
+  const company = useLegalEntityContext().context?.selection;
   const [branches, setBranches] = useState<readonly MasterDataRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +114,11 @@ export function MasterDataBankProfile({
               }
             />
           </MasterDataDetailSection>
-          <CompanyBankAccounts bankId={bank.id} key={bank.id} />
+          <CompanyBankAccounts
+            bankId={bank.id}
+            company={company}
+            key={bank.id + ':' + company}
+          />
           <Card className="space-y-3 p-4">
             <h3 className="font-bold">شعب بانک {bank.name}</h3>
             {notice ? <Alert title={notice} /> : null}

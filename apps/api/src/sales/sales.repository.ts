@@ -1,3 +1,8 @@
+import { reverseAgencyWalletPayment } from './agency-receipt.public';
+import {
+  cancelAgencyOrder,
+  agencyTopupOwnsReceipt,
+} from '../b2b/agency-wallet.public';
 import {
   lockGatewayIdentity,
   assertGuestHasNoEffect,
@@ -31,6 +36,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import type {
+  AgencyCommissionSnapshot,
   SalesContractCreateRequest,
   SalesContractListQuery,
   SalesPaymentCreateRequest,
@@ -78,6 +84,7 @@ export type SalesContractRow = Prisma.SalesContractGetPayload<{
 }>;
 
 export interface SalesActorContext {
+  agencyPricing?: AgencyCommissionSnapshot;
   legalEntityId?: string;
   userId: string;
   branchId: string;
@@ -819,6 +826,9 @@ export class SalesRepository {
             data: {
               contractNumber,
               legalEntityId: issuerId,
+              ...(actor.agencyPricing
+                ? { agencyCommission: json(actor.agencyPricing) }
+                : {}),
               createdAt,
               branchId: actor.branchId,
               ownerUserId: actor.userId,
@@ -1479,6 +1489,11 @@ export class SalesRepository {
         },
       });
       if (changed.count !== 1) return false;
+      if (toStatus === 'CANCELLED') {
+        const refunded = await cancelAgencyOrder(tx, id, actor.userId);
+        if (refunded)
+          await reverseAgencyWalletPayment(tx, id, refunded, actor.userId);
+      }
       if (afterTransition) await afterTransition(tx);
       if (reservationSnapshot && idempotencyKey && fingerprint)
         await tx.salesReservationRequest.create({
@@ -1654,7 +1669,11 @@ export class SalesRepository {
           return 'replayed';
         }
         if (gatewayIdentity)
-          await assertGuestHasNoEffect(tx, event.financePaymentReference);
+          if (await agencyTopupOwnsReceipt(tx, event.financePaymentReference))
+            throw new ConflictException(
+              'رسید قبلاً برای شارژ کیف پول ثبت شده است.',
+            );
+        await assertGuestHasNoEffect(tx, event.financePaymentReference);
         if (
           payment.status !== 'PENDING_FINANCE_CONFIRMATION' &&
           !(payment.status === 'SCHEDULED' && payment.dueAt <= new Date())
