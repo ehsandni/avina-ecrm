@@ -104,7 +104,8 @@ class ERP:
                 if response.status_code in {400, 401, 403, 404, 409, 422, 429}
                 else 503
             )
-            message = raw.get("message") if isinstance(raw, dict) else None
+            error = raw.get("error", raw) if isinstance(raw, dict) else {}
+            message = error.get("message") if isinstance(error, dict) else None
             if (
                 code == 503
                 or not isinstance(message, str)
