@@ -1,5 +1,5 @@
 'use client';
-import { durationFa } from './work-policy-fields';
+import { BankSummary, durationFa } from './work-policy-fields';
 import { previewPerformance } from './performance-preview';
 import styles from './performance.module.css';
 import { currencySymbol } from '@/lib/currency-symbol';
@@ -61,7 +61,13 @@ export function WorkbenchPerformance() {
     void workbenchPersonalApi
       .performance(
         '30',
-        applied.range === 'custom' ? applied : { range: applied.range },
+        applied.range === 'custom'
+          ? {
+              range: 'custom',
+              ...(applied.from && { from: applied.from }),
+              ...(applied.to && { to: applied.to }),
+            }
+          : { range: applied.range },
       )
       .then((response) => {
         if (active) {
@@ -113,15 +119,35 @@ export function WorkbenchPerformance() {
             )}
           </h2>
         </div>
+        <Button
+          variant="outline"
+          aria-label="به‌روزرسانی عملکرد"
+          title="به‌روزرسانی عملکرد"
+          onClick={reload}
+        >
+          <RefreshCw aria-hidden="true" className="size-4" />
+        </Button>
+      </header>
+      <section className={styles.rangePanel} aria-label="بازه زمانی گزارش">
+        <div className={styles.rangeInfo}>
+          <CalendarDays aria-hidden="true" className="size-5 text-primary" />
+          <div>
+            <h3>بازه زمانی گزارش</h3>
+            <p>کارکرد، سوابق تردد، مرخصی‌های تأییدشده و فروش</p>
+          </div>
+        </div>
         <div className={styles.controls}>
           <div className={styles.filterField}>
+            <span>انتخاب دوره</span>
             <WorkbenchSelect
-              label="بازه زمانی"
-              valuePrefix="بازه زمانی"
+              label="انتخاب دوره"
+              valuePrefix="دوره"
               value={range}
               onValueChange={(value) => {
                 setRange(value);
                 if (value !== 'custom') {
+                  setFrom('');
+                  setTo('');
                   setApplied({ range: value, from: '', to: '' });
                   reload();
                 }
@@ -136,51 +162,55 @@ export function WorkbenchPerformance() {
               ]}
             />
           </div>
-          <label className={styles.filterField}>
-            <span className="sr-only">از تاریخ</span>
-            <DatePicker
-              value={from}
-              onChange={(value) => {
-                setFrom(value);
-                setRange('custom');
-              }}
-              placeholder="از تاریخ"
-              aria-label="از تاریخ"
-            />
-          </label>
-          <label className={styles.filterField}>
-            <span className="sr-only">تا تاریخ</span>
-            <DatePicker
-              value={to}
-              onChange={(value) => {
-                setTo(value);
-                setRange('custom');
-              }}
-              placeholder="تا تاریخ"
-              aria-label="تا تاریخ"
-            />
-          </label>
           {range === 'custom' && (
-            <Button
-              disabled={!from || !to || from > to}
-              onClick={() => {
-                setApplied({ range, from, to });
-                reload();
-              }}
-            >
-              اعمال
-            </Button>
+            <>
+              <div className={styles.filterField}>
+                <span>از تاریخ</span>
+                <DatePicker
+                  value={from}
+                  onChange={setFrom}
+                  placeholder="انتخاب تاریخ"
+                  aria-label="از تاریخ"
+                />
+              </div>
+              <div className={styles.filterField}>
+                <span>تا تاریخ</span>
+                <DatePicker
+                  value={to}
+                  onChange={setTo}
+                  placeholder="انتخاب تاریخ"
+                  aria-label="تا تاریخ"
+                />
+              </div>
+              <Button
+                disabled={(!from && !to) || !!(from && to && from > to)}
+                onClick={() => {
+                  setApplied({ range, from, to });
+                  reload();
+                }}
+              >
+                اعمال بازه
+              </Button>
+            </>
           )}
-          <Button
-            variant="outline"
-            aria-label="به‌روزرسانی عملکرد"
-            title="به‌روزرسانی عملکرد"
-            onClick={() => reload()}
-          >
-            <RefreshCw aria-hidden="true" className="size-4" />
-          </Button>
         </div>
-      </header>
+        {range === 'custom' && (
+          <p className={styles.rangeHint} role="status">
+            {from && to && from > to
+              ? 'تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.'
+              : !from && !to
+                ? 'حداقل یک تاریخ انتخاب کنید.'
+                : !from
+                  ? 'از شروع همکاری تا تاریخ انتخابی'
+                  : !to
+                    ? 'از تاریخ انتخابی تا امروز'
+                    : applied.from !== from || applied.to !== to
+                      ? 'برای نمایش گزارش، «اعمال بازه» را بزنید.'
+                      : null}
+          </p>
+        )}
+      </section>
+
       {error ? (
         <Alert
           tone="error"
@@ -337,7 +367,7 @@ export function PersonalPerformance({
           </div>
           <dl>
             <div className={styles.row}>
-              <dt>درخواست تأییدشده در {number(days)} روز اخیر</dt>
+              <dt>درخواست تأییدشده در {number(days)} روز بازهٔ انتخابی</dt>
               <dd>{number(hr.approvedLeaveCount)}</dd>
             </div>
             <div className={styles.row}>
@@ -347,7 +377,8 @@ export function PersonalPerformance({
               <dd>
                 {leave?.bank
                   ? durationFa(
-                      leave.bank.months[leave.bank.month - 1]!.remaining,
+                      leave.bank.months[leave.bank.month - 1]!.remaining +
+                        leave.bank.months[leave.bank.month - 1]!.reserved,
                     )
                   : leave
                     ? `${number(leave.remainingDays)} روز`
@@ -356,18 +387,24 @@ export function PersonalPerformance({
             </div>
             <div className={styles.row}>
               <dt>
-                {leave?.bank
-                  ? 'قابل استفاده تا پایان سال'
-                  : 'مانده ساعتی این ماه'}
+                {leave?.bank ? 'مانده تا پایان سال' : 'مانده ساعتی این ماه'}
               </dt>
               <dd>
                 {leave?.bank
-                  ? durationFa(leave.bank.available)
+                  ? durationFa(
+                      leave.bank.confirmedAvailable ?? leave.bank.available,
+                    )
                   : leave
                     ? `${number(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? number(leave.slotMinutes / 60) + ' ساعت' : number(leave.slotMinutes) + ' دقیقه'}`
                     : '—'}
               </dd>
             </div>
+            {!!leave?.bank?.reserved && (
+              <div className={styles.row}>
+                <dt>در انتظار تأیید</dt>
+                <dd>{durationFa(leave.bank.reserved)}</dd>
+              </div>
+            )}
           </dl>
         </section>
       </div>
@@ -383,7 +420,13 @@ export function PersonalPerformance({
         <div className={styles.salesTotal}>
           <span>
             <Wallet />
-            خالص آخرین فیش تأییدشده
+            خالص آخرین فیش تأییدشده{' '}
+            {payslip
+              ? field(payslip, 'دوره')?.replace(
+                  /^([۰-۹0-9]{4})\s+(.+)$/,
+                  '$2 $1',
+                )
+              : null}
           </span>
           {process.env.NODE_ENV === 'development' &&
           hr.employee.personnelCode === 'DEMO-WB-1224' &&
@@ -397,7 +440,6 @@ export function PersonalPerformance({
             </span>
           ) : payslip ? (
             <strong>
-              {field(payslip, 'دوره')} ·{' '}
               <CurrencyAmounts
                 amounts={[
                   {
@@ -419,7 +461,7 @@ export function PersonalPerformance({
       <div className={styles.panel}>
         <details className={styles.detail}>
           <summary>
-            سوابق تردد در {number(days)} روز اخیر
+            سوابق تردد در {number(days)} روز بازهٔ انتخابی
             <ChevronDown />
           </summary>
           <AttendanceHistory rows={hr.attendanceHistory ?? []} />
@@ -466,37 +508,49 @@ export function PersonalPerformance({
             <p>هنوز برنامه شیفتی ثبت نشده است.</p>
           )}
         </details>
-        {!!hr.leaveBalances.length && (
+        {(!!hr.leaveBalances.length || !!leave?.bank) && (
           <details className={styles.detail}>
             <summary>
-              دفتر مرخصی · {leaveLedgerPeriodLabel(hr.leaveYear)}
+              بانک مرخصی‌ها ·{' '}
+              {leave?.bank
+                ? leave.bank.year.toLocaleString('fa-IR', {
+                    useGrouping: false,
+                  })
+                : leaveLedgerPeriodLabel(hr.leaveYear)}
               <ChevronDown />
             </summary>
-            {hr.leaveBalances.map((item) => (
-              <div key={item.type} className={styles.record}>
-                <strong>{item.type}</strong>
-                <dl className={styles.leaveMetrics}>
-                  <div>
-                    <dt>سهمیهٔ ثبت‌شده</dt>
-                    <dd>
-                      {money(item.granted)} <span>روز</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>مرخصی مصرف‌شده</dt>
-                    <dd>
-                      {money(item.used)} <span>روز</span>
-                    </dd>
-                  </div>
-                  <div className={styles.leaveRemaining}>
-                    <dt>ماندهٔ مرخصی</dt>
-                    <dd>
-                      {money(item.balance)} <span>روز</span>
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            ))}
+            {leave?.bank && (
+              <section className="p-3">
+                <BankSummary bank={leave.bank} expanded />
+              </section>
+            )}
+            {hr.leaveBalances
+              .filter((item) => !leave?.bank || item.type !== 'استحقاقی')
+              .map((item) => (
+                <div key={item.type} className={styles.record}>
+                  <strong>{item.type}</strong>
+                  <dl className={styles.leaveMetrics}>
+                    <div>
+                      <dt>سهمیهٔ ثبت‌شده</dt>
+                      <dd>
+                        {money(item.granted)} <span>روز</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>مرخصی مصرف‌شده</dt>
+                      <dd>
+                        {money(item.used)} <span>روز</span>
+                      </dd>
+                    </div>
+                    <div className={styles.leaveRemaining}>
+                      <dt>ماندهٔ مرخصی</dt>
+                      <dd>
+                        {money(item.balance)} <span>روز</span>
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
           </details>
         )}
       </div>
@@ -517,19 +571,29 @@ export function PerformanceExtraCards({
   return (
     <dl className={styles.work} aria-label="جزئیات کارکرد و مالی من">
       <div>
-        <dt>تأخیر</dt>
-        <dd className={styles.clockDuration} dir="ltr">
-          {duration(month?.lateMinutes)}
-        </dd>
-      </div>
-      <div>
         <dt>اضافه‌کاری</dt>
         <dd className={styles.clockDuration} dir="ltr">
           {duration(month?.overtimeMinutes)}
         </dd>
       </div>
       <div>
+        <dt>تأخیر</dt>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(month?.lateMinutes)}
+        </dd>
+      </div>
+      <div>
         <dt>کسری کار</dt>
+        <dd className={styles.clockDuration} dir="ltr">
+          {duration(
+            month?.deficitMinutes == null || month.lateMinutes == null
+              ? null
+              : Math.max(0, month.deficitMinutes - month.lateMinutes),
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>کسری کل</dt>
         <dd className={styles.clockDuration} dir="ltr">
           {duration(month?.deficitMinutes)}
         </dd>
@@ -852,7 +916,7 @@ export function AttendanceHistory({
                 'نوع ثبت',
                 'تأخیر (دقیقه)',
                 'اضافه‌کاری (دقیقه)',
-                'کسری کار (دقیقه)',
+                'کسری کل (دقیقه)',
                 'جریمه روز (تومان)',
               ].map((label) => (
                 <th
@@ -866,44 +930,48 @@ export function AttendanceHistory({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.date} className="border-t hover:bg-muted/40">
-                <td className="whitespace-nowrap px-4 py-3">
-                  {date(row.date)}
-                </td>
-                <td className="whitespace-nowrap px-4 py-3">
-                  {new Intl.DateTimeFormat('fa-IR', {
-                    weekday: 'long',
-                    timeZone: 'Asia/Tehran',
-                  }).format(new Date(`${row.date}T12:00:00Z`))}
-                </td>
-                <td className="px-4 py-3">
-                  <span dir="ltr">{row.firstIn ?? '—'}</span>
-                </td>
-                <td className="px-4 py-3">
-                  <span dir="ltr">{row.lastOut ?? '—'}</span>
-                </td>
-                <td className="px-4 py-3">
-                  {row.registrationType === 'device'
-                    ? 'انگشت'
-                    : row.registrationType === 'manual'
-                      ? 'دستی'
-                      : '—'}
-                </td>
-                {[row.lateMinutes, row.overtimeMinutes, row.deficitMinutes].map(
-                  (value, i) => (
+            {[...rows]
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .map((row) => (
+                <tr key={row.date} className="border-t hover:bg-muted/40">
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {date(row.date)}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {new Intl.DateTimeFormat('fa-IR', {
+                      weekday: 'long',
+                      timeZone: 'Asia/Tehran',
+                    }).format(new Date(`${row.date}T12:00:00Z`))}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span dir="ltr">{row.firstIn ?? '—'}</span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span dir="ltr">{row.lastOut ?? '—'}</span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {row.registrationType === 'device'
+                      ? 'انگشت'
+                      : row.registrationType === 'manual'
+                        ? 'دستی'
+                        : '—'}
+                  </td>
+                  {[
+                    row.lateMinutes,
+                    row.overtimeMinutes,
+                    row.deficitMinutes,
+                  ].map((value, i) => (
                     <td className="px-4 py-3" key={i}>
                       {number(value ?? undefined)}
                     </td>
-                  ),
-                )}
-                <td className="whitespace-nowrap px-4 py-3">
-                  {row.dailyPenaltyToman == null
-                    ? '—'
-                    : `${Number(row.dailyPenaltyToman).toLocaleString('fa-IR')} تومان`}
-                </td>
-              </tr>
-            ))}
+                  ))}
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {row.dailyPenaltyToman == null
+                      ? '—'
+                      : `${Number(row.dailyPenaltyToman).toLocaleString('fa-IR')} تومان`}
+                  </td>
+                </tr>
+              ))}
             {!rows.length && (
               <tr>
                 <td

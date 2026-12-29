@@ -1,3 +1,7 @@
+## WORKBENCH-ROUTING-1229 / PC-C — READY FOR REVIEW
+
+Owner-requested executive direct-report routing, reviewer role labels and optional advance description. Reserve scoped IAM/HR/Customer Affairs request code, Workbench form and shared additive route metadata, targeted tests and translations, workflow inventory, status and task notes. No Finance, migration, dependency or permission changes.
+
 ## BANK-AUTOMATIC-DETAIL-1229 / PC-D — READY
 
 Owner-requested Finance bank save and Accounting detail integration (PC-A/PC-B/PC-D), company bank dialog, tests and scoped i18n on codex/pc-d-bank-automatic-detail-1229. Reuse existing treasury references and active book, optional response fields for the ledger on options and linked detail on save (Finance producer, Treasury, Master Data and accounting editor consumers). No migration or dependency changes.
@@ -362,6 +366,26 @@ Reserve generator charter workbook export, metadata bridge and price model for t
 ## PC-A / FLIGHT-WEB-1228
 
 Reserve the management flight load web column, read-only ticket management projection, optional TicketOfferV1 webPublished flag and focused tests. No migration or dependency lock.
+
+## LEAVE-RESERVATIONS-1229 / PC-C — ACTIVE
+
+Local extension of routing preview. Reserve HR leave policy, Customer Affairs decisions, additive contracts, Workbench UI, tests, translations and status. No schema or dependency changes.
+
+## MESSAGE-DELETE-1229 / PC-C — LOCAL PREVIEW, schema lock released
+
+Reserve notification service for scoped messaging preview retirement, messaging API, Workbench chat and tests, catalogs, inventory, Prisma migration/schema lock for per-user and shared visibility. Add POST conversations/:id/messages/delete for Web, old clients keep existing filtered reads. No dependency changes.
+
+## WB-CARDS-1229 PC-C LOCAL PREVIEW — Workbench local UI, additive performance styling on shared preview, HR/report ranges, dates and finance request ordering, translations, tests. No migration.
+
+WB-CARDS reserves shared DatePicker optional maximumDate, employee leave mode picker, Workbench request optional createdAt and financeAwaitingPayment (Customer Affairs to Web), optional custom date bounds (Workbench to HR). Older clients retain existing fields.
+
+## WB-REVISION-1229 PC-C LOCAL PREVIEW — Customer Affairs review note, optional revisionNote on WorkbenchRequestItemV1 for sender, Web review UI, translations, tests and inventory. No migration.
+
+## WB-FILTERS-1230 PC-C LOCAL PREVIEW — Workbench status, chronological requests, people, leave layout, attendance summaries, pagination, translations and tests. No migration. Customer Affairs emits optional financePaid for assigned finance reviewer to Workbench, absent on older APIs.
+
+## WB-MONTH-1230 PC-C LOCAL — OverviewPerformance calendar month and period boundary tests. No shared API or schema changes.
+
+## WB-TYPE-1230 PC-C LOCAL — OverviewPerformance leave card numeric typography only.
 
 ## PC-A / SALES-BUYER-1229
 

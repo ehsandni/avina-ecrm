@@ -7,7 +7,7 @@ import {
 } from './workbench-performance';
 
 describe('personal performance extra cards', () => {
-  it('renders all six cards without presenting missing data as zero', () => {
+  it('renders all seven cards without presenting missing data as zero', () => {
     const html = renderToStaticMarkup(<PerformanceExtraCards hr={null} />);
     for (const label of [
       'تأخیر',
@@ -16,9 +16,10 @@ describe('personal performance extra cards', () => {
       'بستانکاری',
       'اضافه‌کاری',
       'کسری کار',
+      'کسری کل',
     ])
       expect(html).toContain(label);
-    expect(html.match(/>—</g)).toHaveLength(6);
+    expect(html.match(/>—</g)).toHaveLength(7);
   });
   it('formats measured minutes and zero while leaving unconnected financial amounts empty', () => {
     const hr = {
@@ -33,7 +34,7 @@ describe('personal performance extra cards', () => {
     expect(html).toContain('02:05');
     expect(html).not.toContain('مهر ۱۴۰۵');
     expect(html).not.toContain('به عملکرد متصل نشده');
-    expect(html.match(/>—</g)).toHaveLength(4);
+    expect(html.match(/>—</g)).toHaveLength(5);
   });
 });
 
@@ -81,10 +82,11 @@ it('renders a read-only daily attendance table with source and unknown values', 
     />,
   );
   expect(html).toContain('پنجشنبه');
+  expect(html.indexOf('09:20')).toBeLessThan(html.indexOf('09:15'));
   expect(html).toContain('انگشت');
   expect(html).toContain('دستی');
   expect(html).toContain('14:00');
-  expect(html).toContain('کسری کار');
+  expect(html).toContain('کسری کل');
   expect(html).toContain('جریمه روز (تومان)');
   expect(html).toContain('۸۰۰٬۰۰۰ تومان');
   expect(html).toContain('۰ تومان');

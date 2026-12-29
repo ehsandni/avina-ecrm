@@ -1,4 +1,5 @@
 'use client';
+import { ChevronDown, Clock3 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import {
   type WorkbenchPolicyDraft,
@@ -126,42 +127,107 @@ export function readyPreview(
   return undefined;
 }
 
-export function BankSummary({ bank }: { bank: HrLeaveBank }) {
+export function BankSummary({
+  bank,
+  expanded = false,
+}: {
+  bank: HrLeaveBank;
+  expanded?: boolean;
+}) {
   const current = bank.months[bank.month - 1]!;
+  const hourly = bank.hourly;
+  const fa = (n: number) => n.toLocaleString('fa-IR');
   const info: [string, number][] = [
+    ['سهمیه ماه', current.quota],
+    ['مصرف این ماه', current.taken],
+    ['مانده تا پایان سال', bank.confirmedAvailable ?? bank.available],
+    ['آزاد تا پایان سال پس از رزرو', bank.available],
+    ['در انتظار تأیید', bank.reserved],
     ['سهمیه سال', bank.annual],
     ['مصرف سال', bank.used],
+    ['انتقالی آزاد از سال قبل', bank.carryRemaining],
+    ['سهمیه آزاد ماه‌های آینده', bank.future],
     ['ذخیره غیرقابل استفاده ماه‌های گذشته', bank.frozen],
-    ['سهمیه ماه', current.quota],
-    ['مرخصی این ماه', current.taken],
-    ['مانده ماه', current.remaining],
-    ['مانده انتقالی از سال قبل', bank.carryRemaining],
-    ['مانده ماه‌های آینده', bank.future],
-    ['در انتظار تأیید', bank.reserved],
   ];
-  return (
-    <section
-      className="col-span-full rounded-xl border bg-muted/30 p-3 text-sm"
-      aria-label="بانک مرخصی استحقاقی"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>
-          بانک مرخصی · {monthsFa[bank.month]}{' '}
-          {bank.year.toLocaleString('fa-IR', { useGrouping: false })}
-        </strong>
-        <span className="font-semibold text-primary">
-          قابل استفاده تا پایان سال {durationFa(bank.available)}
+  const content = (
+    <div className="space-y-3 p-3">
+      <div className="grid gap-2 font-semibold sm:grid-cols-2">
+        <span className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          آزاد از سهمیه این ماه · {durationFa(current.remaining)}
+        </span>
+        <span className="rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          در انتظار تأیید · {durationFa(current.reserved)}
         </span>
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {info.map(([label, amount]) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
-            <dd className="mt-1 font-medium">{durationFa(amount)}</dd>
+      {hourly && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2 text-xs leading-6">
+          <div className="flex w-full flex-wrap items-center gap-2 font-semibold text-primary">
+            <Clock3 className="size-4" aria-hidden />
+            مرخصی ساعتی
+            <span className="ms-auto rounded-full bg-surface px-2 text-primary">
+              {fa(hourly.remaining)} از {fa(hourly.limit)} نوبت آزاد
+            </span>
+          </div>
+          <span>
+            حداکثر {durationFa(hourly.maxMinutes)} در هر نوبت از بانک مشترک
+            ماهانه
+          </span>
+          <span className="font-semibold text-foreground">
+            {fa(hourly.used)} نوبت تأییدشده · {fa(hourly.reserved)} نوبت رزروشده
+          </span>
+        </div>
+      )}
+      <dl className="grid gap-2 sm:grid-cols-2">
+        {info.map(([label, amount], index) => (
+          <div
+            key={label}
+            className={
+              'flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 ' +
+              (index === 2 || index === 3
+                ? 'bg-primary/5 text-primary font-bold'
+                : 'bg-muted/40')
+            }
+          >
+            <dt className="text-xs">{label}</dt>
+            <dd className="shrink-0 font-medium">{durationFa(amount)}</dd>
           </div>
         ))}
       </dl>
-    </section>
+    </div>
+  );
+  if (expanded)
+    return (
+      <div className="text-sm">
+        <div className="flex flex-wrap gap-2 px-3 pt-2">
+          {' '}
+          <span className="font-semibold">
+            بانک مرخصی · {monthsFa[bank.month]}{' '}
+            {bank.year.toLocaleString('fa-IR', { useGrouping: false })}
+          </span>
+          <span className="ms-auto font-bold text-primary">
+            مانده ماه {durationFa(current.remaining + current.reserved)}
+          </span>
+        </div>
+        {content}
+      </div>
+    );
+  return (
+    <details
+      className="group col-span-full overflow-hidden rounded-xl border border-border bg-surface text-sm"
+      aria-label="بانک مرخصی استحقاقی"
+    >
+      <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl bg-primary/5 px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="font-semibold">
+          بانک مرخصی · {monthsFa[bank.month]}{' '}
+          {bank.year.toLocaleString('fa-IR', { useGrouping: false })}
+        </span>
+        <span className="ms-auto font-bold text-primary">
+          مانده ماه {durationFa(current.remaining + current.reserved)}
+        </span>
+        <ChevronDown aria-hidden className="size-4 group-open:rotate-180" />
+      </summary>
+      <div className="border-t">{content}</div>{' '}
+    </details>
   );
 }
 export function BorrowNotice({
@@ -179,6 +245,13 @@ export function BorrowNotice({
   return (
     <div className="col-span-full space-y-3 rounded-xl border border-amber-400/50 bg-amber-100/20 p-3 text-sm leading-7">
       <p role="status">
+        {preview.bank.reserved > 0 && (
+          <>
+            برای درخواست‌های در انتظار تأیید،{' '}
+            {durationFa(preview.bank.reserved)} رزرو شده است. می‌توانید منتظر
+            نتیجه بمانید، درخواست قبلی را لغو کنید یا مدت را کاهش دهید.{' '}
+          </>
+        )}
         مدت درخواست از مانده مرخصی این ماه و سهمیه انتقالی بیشتر است. از{' '}
         {durationFa(preview.bank.future)} سهمیه باقی‌مانده ماه‌های آینده،{' '}
         {durationFa(amount)} کسر می‌شود. در نتیجه، مرخصی قابل استفاده در این
@@ -214,11 +287,13 @@ export function BorrowNotice({
 }
 
 export function CorrectionFields({
+  dateLimits,
   value,
   onChange,
   preview,
   disabled,
 }: {
+  dateLimits?: { minimumDate: string; maximumDate: string };
   value: WorkbenchCorrectionV2;
   onChange: (c: WorkbenchCorrectionV2) => void;
   preview: WorkbenchPolicyPreview | undefined;
@@ -234,6 +309,7 @@ export function CorrectionFields({
       <label className="col-span-full grid gap-2 text-sm">
         تاریخ تردد *
         <DatePicker
+          {...dateLimits}
           value={value.date}
           onChange={(date) => onChange({ date: date ?? '' })}
         />
@@ -351,7 +427,9 @@ export function CancelPolicy({
   id,
   version,
   onDone,
+  expanded = false,
 }: {
+  expanded?: boolean;
   id: string;
   version: number;
   onDone: () => void;
@@ -360,11 +438,21 @@ export function CancelPolicy({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
-    <details className="space-y-3 rounded-xl border p-3 text-sm">
-      <summary className="cursor-pointer font-semibold text-destructive">
+    <details
+      open={expanded || undefined}
+      className="space-y-3 rounded-xl border p-3 text-sm"
+    >
+      <summary
+        className={
+          expanded ? 'hidden' : 'cursor-pointer font-semibold text-destructive'
+        }
+      >
         لغو درخواست
       </summary>
-      <p>با لغو درخواست، اثر آن از کارکرد و بانک مرخصی برداشته می‌شود.</p>
+      <p>
+        با لغو، بررسی متوقف و هرگونه رزرو مرخصی آزاد می‌شود. سابقه درخواست باقی
+        می‌ماند.
+      </p>
       <label className="grid gap-1">
         دلیل لغو *
         <Input

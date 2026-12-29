@@ -152,7 +152,10 @@ describe.skipIf(!enabled)(
           leaveSubstituteUsers: async () =>
             [...actors.keys()].map((id) => ({ id })),
           describeMessagingParticipants: async (ids: string[]) =>
-            ids.map((id) => ({ id, username: 'nima' })),
+            client.user.findMany({
+              where: { id: { in: ids } },
+              select: { id: true, username: true },
+            }),
         } as never,
         {} as never,
         {} as never,
@@ -743,6 +746,71 @@ describe.skipIf(!enabled)(
         leave: { ...half, substituteUserId: peerId },
       }).expect(400);
       const pair = { leave: { ...half, substituteUserId: colleague } };
+      // A legacy invitation may still be marked NEW after a substitute declined.
+      const legacy = (await create(senderId, pair).expect(201)).body.data.id;
+      await client.customerAffairsTimeline.deleteMany({
+        where: { ticketId: legacy, type: 'WORKBENCH_POLICY' },
+      });
+      await client.customerAffairsTimeline.create({
+        data: {
+          ticketId: legacy,
+          type: 'WORKBENCH_SUBSTITUTE',
+          actorUserId: senderId,
+          outcome: 'PENDING',
+          summary: colleague,
+          documentVersionIds: [],
+        },
+      });
+      await request(http)
+        .patch(base + 'requests/' + legacy + '/substitute')
+        .set('x-test-actor', colleague)
+        .send({ status: 'REJECTED', version: 1 })
+        .expect(200);
+      expect(
+        await client.customerAffairsTicket.findUnique({
+          where: { id: legacy },
+        }),
+      ).toMatchObject({ status: 'CANCELLED' });
+      await client.customerAffairsTicket.update({
+        where: { id: legacy },
+        data: { status: 'NEW', resolutionOutcome: null },
+      });
+      expect((await preview(senderId)).bank.reserved).toBe(0);
+      const rejected = (await create(senderId, pair).expect(201)).body.data.id;
+      expect((await preview(senderId)).bank).toMatchObject({
+        confirmedAvailable: 3600,
+        reserved: 240,
+        available: 3360,
+        hourly: { remaining: 4 },
+      });
+      await decision(
+        colleague,
+        rejected,
+        1,
+        'REJECTED',
+        'عدم امکان جانشینی',
+      ).expect(200);
+      expect((await preview(senderId)).bank).toMatchObject({
+        reserved: 0,
+        available: 3600,
+      });
+      await request(http)
+        .delete(base + 'requests/' + rejected)
+        .set('x-test-actor', senderId)
+        .expect(200);
+      const archive = async (actor: string) =>
+        (
+          await request(http)
+            .get(base + 'requests?removed=mine')
+            .set('x-test-actor', actor)
+            .expect(200)
+        ).body.data;
+      expect(await archive(senderId)).toContainEqual(
+        expect.objectContaining({ id: rejected, status: 'REJECTED' }),
+      );
+      expect(await archive(colleague)).not.toContainEqual(
+        expect.objectContaining({ id: rejected }),
+      );
       const id = (await create(senderId, pair).expect(201)).body.data.id;
       expect(
         (await stages(id)).stages.map((s: { stage: string }) => s.stage),
@@ -1396,6 +1464,163 @@ describe.skipIf(!enabled)(
           fullAbsence: false,
           overtimeMinutes,
         });
+      }
+    }, 60000);
+    it('sends executive direct reports to HR without a peer and accepts an empty advance description', async () => {
+      await addManagers();
+      vi.setSystemTime(new Date('2026-12-28T15:00:00Z'));
+      // A prior independent test disables this fixture to prove recipient checks.
+      await client.user.update({
+        where: { id: recipientId },
+        data: { status: 'ACTIVE' },
+      });
+      const directorId = randomUUID();
+      await client.hrRecord.create({
+        data: {
+          branchId,
+          code: randomUUID(),
+          section: 'organization',
+          tab: 'units',
+          values: ['مدیریت'],
+          status: 'فعال',
+        },
+      });
+      await client.user.create({
+        data: {
+          id: directorId,
+          username: 'danial',
+          displayName: 'Synthetic director',
+          passwordHash: 'not-a-login',
+          status: 'ACTIVE',
+          branches: { create: { branchId } },
+        },
+      });
+      let directorFileId: string | undefined;
+      try {
+        const director = await client.hrEmployee.create({
+          data: {
+            branchId,
+            userId: directorId,
+            personnelCode: randomUUID(),
+            name: 'Synthetic director',
+            unit: 'مدیریت',
+            kind: 'تمام‌وقت',
+            grade: 'مدیر ارشد',
+            position: 'مدیر ارشد',
+            startedAt: new Date('2026-01-01'),
+            status: 'فعال',
+          },
+        });
+        directorFileId = director.id;
+        await client.hrEmployee.update({
+          where: { userId: recipientId },
+          data: { managerId: director.id },
+        });
+        const http = app.getHttpServer();
+        const post = (path: string, body: object) =>
+          request(http)
+            .post('/customer-affairs/workbench/' + path)
+            .set('x-test-actor', recipientId)
+            .set('x-branch-id', branchId)
+            .set('idempotency-key', randomUUID())
+            .send(body);
+        const opts = (
+          await request(http)
+            .get('/customer-affairs/workbench/request-options')
+            .set('x-test-actor', recipientId)
+            .set('x-branch-id', branchId)
+            .expect(200)
+        ).body.data;
+        expect(opts.policyRoute).toMatchObject({
+          recipientId: hrId,
+          stage: 'hr',
+        });
+        const leave = {
+          from: '2027-01-04',
+          to: '2027-01-04',
+          mode: 'ساعتی',
+          startTime: '09:00',
+          endTime: '11:00',
+        };
+        const pre = (await post('request-preview', { leave }).expect(201)).body
+          .data;
+        expect(pre.choices).toEqual([]);
+        const base = {
+          subject: 'درخواست آزمایشی',
+          description: '',
+          priority: 'NORMAL',
+          organizationUnitId: reservationUnit,
+          executionOwnerUserId: peerId,
+        };
+        const created = (await post('requests', { ...base, leave }).expect(201))
+          .body.data;
+        const row = await client.customerAffairsTicket.findUniqueOrThrow({
+          where: { id: created.id },
+          include: { timeline: true },
+        });
+        expect(row.executionOwnerUserId).toBe(hrId);
+        expect(
+          JSON.parse(
+            row.timeline.find((e) => e.type === 'WORKBENCH_POLICY')!.summary,
+          ).steps.map((s: { stage: string }) => s.stage),
+        ).toEqual(['hr']);
+        await request(http)
+          .patch('/customer-affairs/workbench/hr-requests/' + row.id)
+          .set('x-test-actor', managerId)
+          .send({ status: 'APPROVED', version: row.version })
+          .expect(403);
+        await request(http)
+          .patch('/customer-affairs/workbench/hr-requests/' + row.id)
+          .set('x-test-actor', hrId)
+          .send({ status: 'APPROVED', version: row.version })
+          .expect(200);
+        const approved = await client.customerAffairsTicket.findUniqueOrThrow({
+          where: { id: row.id },
+        });
+        expect(approved.status).toBe('RESOLVED');
+        const mission = (
+          await post('requests', {
+            ...base,
+            description: 'جلسه کاری',
+            mission: {
+              destination: 'تهران',
+              from: '2027-01-05',
+              to: '2027-01-05',
+              startTime: '10:00',
+              endTime: '11:00',
+            },
+          }).expect(201)
+        ).body.data;
+        expect(
+          (
+            await client.customerAffairsTicket.findUniqueOrThrow({
+              where: { id: mission.id },
+            })
+          ).executionOwnerUserId,
+        ).toBe(hrId);
+        const advance = (
+          await post('requests', {
+            ...base,
+            requestKind: 'advance',
+            advanceAmountRial: '45000000',
+          }).expect(201)
+        ).body.data;
+        expect(
+          (
+            await client.customerAffairsTicket.findUniqueOrThrow({
+              where: { id: advance.id },
+            })
+          ).description,
+        ).toBe('درخواست مساعده');
+      } finally {
+        if (directorFileId) {
+          await client.hrEmployee.updateMany({
+            where: { managerId: directorFileId },
+            data: { managerId: null },
+          });
+          await client.hrEmployee.delete({ where: { id: directorFileId } });
+        }
+        await client.user.delete({ where: { id: directorId } });
       }
     }, 60000);
   },

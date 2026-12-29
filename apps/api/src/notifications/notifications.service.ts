@@ -113,6 +113,24 @@ export class NotificationsService {
     });
   }
 
+  async redactMessageWithinTransaction(
+    transaction: NotificationTransaction,
+    conversationId: string,
+    hrefs: string[],
+    recipientUserId?: string,
+  ) {
+    await transaction.notification.updateMany({
+      where: {
+        sourceModule: 'messaging',
+        entityType: 'messaging-conversation',
+        entityId: conversationId,
+        href: { in: hrefs },
+        ...(recipientUserId ? { recipientUserId } : {}),
+      },
+      data: { message: 'پیام حذف شد.', readAt: new Date() },
+    });
+  }
+
   /** Retire superseded Call Center task reminders in the domain transaction. */
   async retireCallCenterTaskWithinTransaction(
     transaction: NotificationTransaction,

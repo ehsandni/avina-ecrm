@@ -555,8 +555,13 @@ export class CustomerAffairsController {
 
   @Get('workbench/requests')
   @Header('Cache-Control', 'private, no-store')
-  workbenchRequests(@Req() req: AuthenticatedRequest) {
-    return this.service.workbenchRequests(req.actor);
+  workbenchRequests(
+    @Req() req: AuthenticatedRequest,
+    @Query('removed') removed?: string,
+  ) {
+    return removed === 'mine'
+      ? this.service.workbenchRequests(req.actor, { removed: true })
+      : this.service.workbenchRequests(req.actor);
   }
   @Get('workbench/requests/mine')
   @Header('Cache-Control', 'private, no-store')

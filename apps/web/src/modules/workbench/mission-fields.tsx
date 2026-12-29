@@ -1,6 +1,6 @@
 'use client';
 import { showActionFailure, showActionResult } from '@/components/ui/toast';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import Image from '@/i18n/image';
 import type { WorkbenchMissionV1 } from '@nora/contracts';
 import { Button, Input } from '@/components/ui';
@@ -28,6 +28,7 @@ const emptyFinance = () => ({
   attachmentIds: [] as string[],
 });
 export function MissionFields({
+  earliestEnd,
   value,
   onChange,
   financial = false,
@@ -37,6 +38,7 @@ export function MissionFields({
 }: {
   value: WorkbenchMissionV1;
   onChange: (v: WorkbenchMissionV1) => void;
+  earliestEnd?: string;
   financial?: boolean;
   disabled?: boolean;
   branchId?: string;
@@ -44,6 +46,8 @@ export function MissionFields({
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const group = useId();
+  const multiDay = !!(value.from && value.to && value.from !== value.to);
   const finance = value.finance ?? emptyFinance();
   const update = (key: string, text: string) =>
     onChange({ ...value, [key]: text });
@@ -65,33 +69,39 @@ export function MissionFields({
           maxLength={200}
         />
       </label>
-      <label className="grid gap-2 text-sm">
-        مدت مأموریت
-        <select
-          className="rounded-lg border bg-background px-3 py-2"
-          disabled={
-            financial || !!(value.from && value.to && value.from !== value.to)
-          }
-          value={
-            value.daily || (value.from && value.to && value.from !== value.to)
-              ? 'daily'
-              : 'hourly'
-          }
-          onChange={(e) => {
-            const { workIntervals: _old, ...rest } = value;
-            void _old;
-            onChange({ ...rest, daily: e.target.value === 'daily' });
-          }}
-        >
-          <option value="hourly">ساعتی</option>
-          <option value="daily">روزانه</option>
-        </select>
-      </label>
+      <fieldset disabled={financial || multiDay} className="min-w-0 text-sm">
+        <legend className="mb-2">مدت مأموریت</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-xl border bg-muted p-1">
+          {[false, true].map((daily) => (
+            <label key={String(daily)} className="relative">
+              <input
+                type="radio"
+                name={group}
+                className="peer sr-only"
+                value={daily ? 'daily' : 'hourly'}
+                checked={daily === (multiDay || !!value.daily)}
+                onChange={() =>
+                  onChange({ ...value, daily, workIntervals: [] })
+                }
+              />
+              <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg font-medium text-muted-foreground transition-colors peer-checked:bg-primary peer-checked:font-bold peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:cursor-default motion-reduce:transition-none">
+                {daily ? 'روزانه' : 'ساعتی'}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {(['from', 'to'] as const).map((key, i) => (
         <label className="grid gap-2 text-sm" key={key}>
           {['تاریخ رفت', 'تاریخ برگشت'][i]}
           <DatePicker
             disabled={financial}
+            minimumDate={
+              key === 'to'
+                ? [value.from, earliestEnd ?? ''].sort().pop()
+                : undefined
+            }
+            maximumDate={key === 'from' ? value.to || undefined : undefined}
             value={value[key]}
             onChange={(v) =>
               onChange({ ...value, [key]: v ?? '', workIntervals: [] })

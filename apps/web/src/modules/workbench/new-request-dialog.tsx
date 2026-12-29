@@ -3,6 +3,7 @@ import { MissionFields, emptyMission } from './mission-fields';
 import type { WorkbenchMissionV1 } from '@nora/contracts';
 import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
 import { leaveSubmissionError } from '@nora/contracts';
+import { tehranDay } from './request-date';
 import { leaveSubmissionHint } from './leave-deadline';
 import { MoneyInput } from '@/components/ui/money-input';
 import { showActionFailure, showToast } from '@/components/ui/toast';
@@ -44,6 +45,7 @@ import {
   requestRecipientSelection,
 } from './request-recipient-fields';
 import { requestTextWarning } from './request-text-warning';
+import { automaticReviewerTitle } from './request-recipient-fields';
 import { customerAffairsApi } from '@/modules/customer-affairs/api/customer-affairs-client';
 
 type NewRequestDialogProps = {
@@ -124,6 +126,7 @@ function NewRequestForm({
       ? (manualRoute ?? defaultRoute)
       : { unitId: '', recipientId: '' },
   );
+  const descriptionOptional = !!leave || requestKind === 'advance';
   const priority = 'NORMAL';
   const draft = readyPreview({
     leave: leave ?? undefined,
@@ -136,7 +139,7 @@ function NewRequestForm({
     issue,
   } = usePolicyPreview(
     optionsMatch ? (options?.requestBranchId ?? branchId) : undefined,
-    draft,
+    draft ?? (correction || mission ? {} : undefined),
   );
   const choices = (preview?.choices ?? []).map((u) => ({
     ...u,
@@ -280,7 +283,9 @@ function NewRequestForm({
               warn(policyError || 'منتظر بررسی اطلاعات درخواست بمانید.');
               return;
             }
-            const hint = leave ? undefined : requestTextWarning(title, body);
+            const hint = descriptionOptional
+              ? undefined
+              : requestTextWarning(title, body);
             if (hint) {
               warn(hint);
               return;
@@ -522,23 +527,23 @@ function NewRequestForm({
                 : optionsLoading
                   ? 'در حال بررسی مسیر ارجاع…'
                   : leave && chosen
-                    ? 'درخواست ابتدا برای ' +
-                      chosen.displayName +
-                      ' ارسال می‌شود.'
+                    ? 'درخواست ابتدا برای جانشین ارسال می‌شود.'
                     : missingSubstitute
                       ? 'ابتدا جانشین خود را از همکاران در دسترس انتخاب کنید.'
                       : recipient && unit
                         ? 'درخواست به‌صورت خودکار برای ' +
-                          (options?.units
-                            .find((u) => u.id === unit)
-                            ?.users.find((u) => u.id === recipient)
-                            ?.displayName || 'تأییدکننده') +
+                          automaticReviewerTitle(
+                            leave || mission || correction
+                              ? options?.policyRoute?.stage
+                              : undefined,
+                            options?.units.find((u) => u.id === unit)?.name,
+                          ) +
                           ' ارسال می‌شود.'
                         : 'گیرندهٔ خودکار پیدا نشد. از منابع انسانی بخواهید واحد و مدیر مربوط به حساب شما را بررسی کند.'}
             </div>
           )}
           {requestKind === 'other' && (
-            <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
+            <label className="grid gap-3 text-sm font-semibold sm:col-span-2">
               موضوع درخواست *
               <Input
                 name="requestSubject"
@@ -553,12 +558,16 @@ function NewRequestForm({
             </label>
           )}
           {requestKind && (
-            <label className="space-y-2 text-sm font-semibold sm:col-span-2">
-              <span>{leave ? 'شرح درخواست (اختیاری)' : 'شرح درخواست *'}</span>
+            <label className="grid gap-3 text-sm font-semibold sm:col-span-2">
+              <span>
+                {descriptionOptional
+                  ? 'شرح درخواست (اختیاری)'
+                  : 'شرح درخواست *'}
+              </span>
               <Textarea
                 name="requestDescription"
-                required={!leave}
-                minLength={leave ? 0 : 3}
+                required={!descriptionOptional}
+                minLength={descriptionOptional ? 0 : 3}
                 disabled={pending || uploading}
                 rows={5}
                 maxLength={leave ? 500 : 2000}
@@ -620,6 +629,10 @@ function NewRequestForm({
           )}
           {mission && (
             <MissionFields
+              earliestEnd={tehranDay(
+                0,
+                now - (preview?.settings?.missionHours ?? 24) * 3600000,
+              )}
               value={mission}
               onChange={setMission}
               disabled={pending || uploading}
@@ -627,6 +640,13 @@ function NewRequestForm({
           )}
           {correction && (
             <CorrectionFields
+              dateLimits={{
+                minimumDate: tehranDay(
+                  -(preview?.settings?.correctionDays ?? 7),
+                  now,
+                ),
+                maximumDate: tehranDay(0, now),
+              }}
               value={correction}
               onChange={setCorrection}
               preview={preview}
@@ -653,6 +673,7 @@ function NewRequestForm({
                 hideReason
                 value={leave}
                 policy="employee"
+                minimumDate={tehranDay(leave.mode === 'روزانه' ? 1 : -1, now)}
                 onChange={(next) =>
                   setLeave({ ...next, confirmedBorrow: undefined })
                 }

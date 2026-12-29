@@ -238,6 +238,8 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       status: 'APPROVED',
       direction: 'incoming',
       financeForwarded: true,
+      financeAwaitingPayment: true,
+      createdAt: expect.any(String),
       advanceAmountRial: '45000000',
       recipientReview: false,
     });
@@ -246,6 +248,58 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
         where: { ticketId: id, type: 'WORKBENCH_ADVANCE_FINANCE' },
       }),
     ).toBe(1);
+  }, 30000);
+  it('prioritizes the oldest pending advance and retires it after finance confirms payment', async () => {
+    const ids: string[] = [await request(), await request()];
+    for (const [index, id] of ids.entries()) {
+      await db.customerAffairsTicket.update({
+        where: { id },
+        data: {
+          createdAt: new Date(Date.UTC(2025, 0, index + 1)),
+          category: 'WORKBENCH_ADVANCE',
+          status: 'RESOLVED',
+          resolutionOutcome: 'WORKBENCH_HR:APPROVED',
+        },
+      });
+      await db.customerAffairsTimeline.updateMany({
+        where: { ticketId: id, type: 'WORKBENCH_LEAVE' },
+        data: {
+          type: 'WORKBENCH_ADVANCE',
+          summary: '45000000',
+          outcome: 'IRR',
+        },
+      });
+      await db.customerAffairsTimeline.create({
+        data: {
+          ticketId: id,
+          type: 'WORKBENCH_ADVANCE_FINANCE',
+          summary: initialReviewer,
+          actorUserId: reviewer,
+          outcome: 'FORWARDED',
+          documentVersionIds: [],
+        },
+      });
+    }
+    const queue = async () =>
+      (
+        await service.workbenchRequests({ ...actor, userId: initialReviewer })
+      ).data
+        .filter((item) => item.financeAwaitingPayment && ids.includes(item.id))
+        .map((item) => item.id);
+    expect(await queue()).toEqual(ids);
+    await db.customerAffairsTimeline.updateMany({
+      where: { ticketId: ids[0]!, type: 'WORKBENCH_ADVANCE_FINANCE' },
+      data: { outcome: 'PAID' },
+    });
+    expect(await queue()).toEqual([ids[1]]);
+    const reviewed = await service.workbenchRequests({
+      ...actor,
+      userId: initialReviewer,
+    });
+    expect(reviewed.data.find((r) => r.id === ids[0])).toMatchObject({
+      financePaid: true,
+      financeAwaitingPayment: false,
+    });
   }, 30000);
   it('routes once after recipient consent without consuming leave before HR review', async () => {
     const id = await request();
@@ -439,6 +493,25 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       const id = await request();
       await service.reviewHrWorkbenchRequest(id, { version: 1, status }, actor);
       expect(await db.hrRecord.count({ where: { code: `WB-${id}` } })).toBe(0);
+    }
+  }, 30000);
+  it('shows the optional revision note in the sender inbox only', async () => {
+    for (const reason of ['  Please correct the amount.  ', '   ']) {
+      const id = await request();
+      await service.reviewHrWorkbenchRequest(
+        id,
+        { version: 1, status: 'NEEDS_REVISION', reason },
+        actor,
+      );
+      const item = async (userId: string) =>
+        (await service.workbenchRequests({ ...actor, userId })).data.find(
+          (row) => row.id === id,
+        );
+      expect((await item(sender))?.status).toBe('NEEDS_REVISION');
+      expect((await item(sender))?.revisionNote).toBe(
+        reason.trim() || undefined,
+      );
+      expect((await item(reviewer))?.revisionNote).toBeUndefined();
     }
   }, 30000);
   it('accepts late review without expiring an open ticket', async () => {

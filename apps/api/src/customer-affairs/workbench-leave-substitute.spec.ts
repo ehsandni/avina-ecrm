@@ -58,7 +58,15 @@ describe('substitute consent', () => {
       });
       expect(tx.customerAffairsTicket.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: { version: { increment: 1 }, updatedByUserId: actor.userId },
+          data: {
+            version: { increment: 1 },
+            updatedByUserId: actor.userId,
+            ...(status === 'REJECTED' && {
+              status: 'CANCELLED',
+              resolutionOutcome: 'WORKBENCH_HR:REJECTED',
+              resolvedAt: expect.any(Date),
+            }),
+          },
         }),
       );
       expect(notifications.createWithinTransaction).toHaveBeenCalledWith(

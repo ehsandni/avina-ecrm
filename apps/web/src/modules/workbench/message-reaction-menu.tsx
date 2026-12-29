@@ -6,7 +6,7 @@ import {
   type MessagingMessageV1,
   type MessagingReactionEmojiV1,
 } from '@nora/contracts';
-import { Forward, Reply } from 'lucide-react';
+import { Forward, Reply, Trash2, SquareCheck } from 'lucide-react';
 import { useRef } from 'react';
 import {
   DropdownMenu,
@@ -31,6 +31,8 @@ export function MessageReactionMenu({
   onClose,
   onReply,
   onForward,
+  onDelete,
+  onSelectMessage,
   onReact,
 }: {
   message: MessagingMessageV1;
@@ -44,6 +46,8 @@ export function MessageReactionMenu({
   disabled: boolean;
   onClose: () => void;
   onReply: (message: MessagingMessageV1) => void;
+  onDelete?: (message: MessagingMessageV1) => void;
+  onSelectMessage?: (message: MessagingMessageV1) => void;
   onForward?: (message: MessagingMessageV1) => void;
   onReact: (
     message: MessagingMessageV1,
@@ -195,6 +199,23 @@ export function MessageReactionMenu({
         >
           <Reply className="size-4" aria-hidden="true" /> پاسخ به پیام
         </DropdownMenuItem>
+        {onSelectMessage && (
+          <DropdownMenuItem
+            disabled={disabled}
+            onSelect={() => onSelectMessage(message)}
+          >
+            <SquareCheck className="size-4" aria-hidden /> انتخاب چند پیام
+          </DropdownMenuItem>
+        )}
+        {onDelete && (
+          <DropdownMenuItem
+            disabled={disabled}
+            className="text-red-600 dark:text-red-400"
+            onSelect={() => onDelete(message)}
+          >
+            <Trash2 className="size-4" aria-hidden /> حذف پیام
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

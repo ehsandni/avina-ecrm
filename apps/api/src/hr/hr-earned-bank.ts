@@ -9,6 +9,8 @@ import {
 } from '@nora/contracts';
 import { leaveMinutes, persianPeriod } from './hr-office-policy';
 
+import { MONTHLY_HOURLY_LEAVE_LIMIT } from './hr-leave-policy';
+
 export type LeaveCharge = {
   leave: WorkbenchLeaveInputV1;
   pending: boolean;
@@ -96,7 +98,8 @@ export function earnedBank(
     });
     let carryRemaining = carry,
       used = 0,
-      reserved = 0;
+      reserved = 0,
+      carryReserved = 0;
     function consume(entry: Entry, checking = false) {
       const { amount, month: period, pending } = entry;
       const allocations: HrLeaveAllocation[] = [];
@@ -118,14 +121,19 @@ export function earnedBank(
           bucket.remaining -= minutes;
           if (pending) bucket.reserved += minutes;
           else bucket.used += minutes;
-        } else carryRemaining -= minutes;
+        } else {
+          carryRemaining -= minutes;
+          if (pending) carryReserved += minutes;
+        }
         allocations.push({ source, month: period, minutes });
         remaining -= minutes;
         if (!remaining) break;
       }
       if (remaining > 0 && (checking || entry.locked))
         throw new ConflictException(
-          'مانده مرخصی تا پایان سال کافی نیست. سهمیه‌های رزروشده را نیز بررسی کنید.',
+          reserved > 0
+            ? 'بخشی از سهمیه در انتظار تأیید رزرو شده است. مدت را کاهش دهید یا درخواست‌های قبلی را در کارتابل بررسی و در صورت نیاز لغو کنید.'
+            : 'مانده مرخصی تا پایان سال کافی نیست. مدت درخواست را کاهش دهید.',
         );
       if (pending) reserved += amount;
       else {
@@ -137,7 +145,36 @@ export function earnedBank(
     for (const entry of monthCharges(input, y)) consume(entry);
     const sum = (rows: typeof months) =>
       rows.reduce((n, r) => n + r.remaining, 0);
+    const hourly = {
+      limit: MONTHLY_HOURLY_LEAVE_LIMIT,
+      maxMinutes: 240,
+      used: 0,
+      reserved: 0,
+      remaining: 0,
+    };
+    for (const { leave, pending } of input.charges) {
+      if (
+        leave.mode !== 'ساعتی' ||
+        leave.half ||
+        leave.leaveType === 'استعلاجی'
+      )
+        continue;
+      const p = persianPeriod(leave.from);
+      if (p.year === y && p.month === m)
+        hourly[pending ? 'reserved' : 'used']++;
+    }
+    hourly.remaining = Math.max(
+      0,
+      hourly.limit - hourly.used - hourly.reserved,
+    );
     const bank: HrLeaveBank = {
+      hourly,
+      confirmedAvailable: months
+        .slice(m - 1)
+        .reduce(
+          (n, r) => n + r.remaining + r.reserved,
+          carryRemaining + carryReserved,
+        ),
       year: y,
       month: m,
       months: months.map((r) => ({ ...r })),
@@ -172,6 +209,17 @@ export function earnedBank(
   const allocations: HrLeaveAllocation[] = [];
   let minutes = 0;
   if (request) {
+    if (
+      request.mode === 'ساعتی' &&
+      !request.half &&
+      request.leaveType !== 'استعلاجی' &&
+      !bank.hourly!.remaining
+    )
+      throw new ConflictException(
+        bank.hourly!.reserved
+          ? 'چهار نوبت مرخصی ساعتی این ماه مصرف یا رزرو شده است. درخواست‌های در انتظار را بررسی کنید یا تاریخ دیگری در ماه بعد انتخاب کنید.'
+          : 'چهار نوبت مرخصی ساعتی این ماه مصرف شده است. تاریخی در ماه بعد انتخاب کنید.',
+      );
     if (request.from < input.startDate)
       throw new BadRequestException('تاریخ مرخصی پیش از شروع همکاری است.');
     if (persianPeriod(request.to).year !== year)

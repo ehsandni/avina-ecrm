@@ -80,6 +80,18 @@ describe('HR review chain with current staff links', () => {
     staff.find((p) => p.userId === 'danial')!.userId = 'different-account';
     await expect(path('HR')).rejects.toThrow();
   });
+  it('routes executive direct reports to HR even when unit managers and peers exist', async () => {
+    const { staff, path } = setup();
+    staff[0]!.managerId = 'danial-file';
+    expect(await path('worker')).toEqual(['hr-HR']);
+    await expect(path('worker', 'substitute')).rejects.toThrow();
+    staff.find((p) => p.userId === 'different')!.managerId = 'danial-file';
+    expect(await path('different')).toEqual(['hr-HR']);
+    staff.find((p) => p.userId === 'danial')!.userId = 'unrelated';
+    await expect(path('worker')).rejects.toThrow('یکتا');
+    staff[0]!.managerId = 'manager-file';
+    expect(await path('worker')).toEqual(['manager-manager', 'hr-HR']);
+  });
   it('uses the active specialist grades, never an intern, assistant or supervisor', async () => {
     const { staff, path } = setup();
     const peer = staff.find((p) => p.userId === 'substitute')!;

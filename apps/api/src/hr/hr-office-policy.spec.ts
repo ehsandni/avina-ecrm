@@ -42,6 +42,35 @@ const punches = (...times: string[]) =>
     at: localClockToUtc(day.date, time),
   }));
 describe('shared earned-leave minutes', () => {
+  it('keeps pending time visible but prevents spending a reserved hour or slot twice', () => {
+    const hourly = {
+      ...leave,
+      mode: 'ساعتی' as const,
+      startTime: '10:00',
+      endTime: '11:00',
+    };
+    const input = {
+      ...year,
+      charges: [true, false, true, false].map((pending) => ({
+        leave: hourly,
+        pending,
+      })),
+    };
+    const { bank } = earnedBank(input, 1405, 10);
+    expect(bank.hourly).toMatchObject({ used: 2, reserved: 2, remaining: 0 });
+    expect(bank.confirmedAvailable).toBe(3480);
+    expect(bank.available).toBe(3360);
+    expect(() => earnedBank(input, 1405, 10, hourly)).toThrow(/رزرو/);
+    const released = earnedBank(
+      { ...input, charges: input.charges.slice(1) },
+      1405,
+      10,
+      hourly,
+    );
+    expect(released.bank.hourly?.remaining).toBe(1);
+    expect(released.bank.available).toBe(3420);
+    expect(released.bank.confirmedAvailable).toBe(3480);
+  });
   it('starts on 1 Dey and round-trips the Persian calendar', () => {
     expect(persianPeriod(HR_POLICY_FROM)).toEqual({
       year: 1405,
@@ -117,7 +146,9 @@ describe('shared earned-leave minutes', () => {
       reserved: 1440,
       used: 1200,
     });
-    expect(() => earnedBank(held, 1405, 10, three)).toThrow('کافی نیست');
+    expect(() => earnedBank(held, 1405, 10, three)).toThrow(
+      'بخشی از سهمیه در انتظار تأیید رزرو شده است',
+    );
     expect(earnedBank(full, 1405, 10).bank.available).toBe(2400);
     hold.pending = false;
     expect(earnedBank(held, 1405, 11).bank).toMatchObject({

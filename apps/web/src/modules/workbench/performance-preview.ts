@@ -54,24 +54,24 @@ export function previewPerformance(response: WorkbenchPerformanceResponseV1) {
       const deficitMinutes = i % 3 === 2 ? 10 : 0;
       return {
         date: date(i),
-        firstIn: lateMinutes ? '09:08' : '09:00',
+        firstIn: lateMinutes ? '09:23' : '09:00',
         lastOut: short
           ? deficitMinutes
             ? '13:50'
             : overtimeMinutes
-              ? '14:30'
+              ? '15:00'
               : '14:00'
           : deficitMinutes
             ? '16:50'
             : overtimeMinutes
-              ? '17:30'
+              ? '18:00'
               : '17:00',
         registrationType:
           i % 4 === 2 ? ('manual' as const) : ('device' as const),
         lateMinutes,
         overtimeMinutes,
-        deficitMinutes,
-        dailyPenaltyToman: lateMinutes ? '40000' : '0',
+        deficitMinutes: lateMinutes + deficitMinutes,
+        dailyPenaltyToman: String(50000 * (lateMinutes + deficitMinutes)),
       };
     });
   const sum = (key: 'lateMinutes' | 'overtimeMinutes' | 'deficitMinutes') =>

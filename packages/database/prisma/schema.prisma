@@ -267,6 +267,7 @@ model User {
   messagingConversationsCreated                    MessagingConversation[]                   @relation("MessagingConversationCreator")
   messagingMemberships                             MessagingMember[]
   messagingMessagesSent                            MessagingMessage[]                        @relation("MessagingMessageSender")
+  hiddenMessages                                   MessagingMessageHidden[]
   messagingReactions                               MessagingMessageReaction[]
   workbenchFeedbackSubmitted                       WorkbenchFeedback[]                       @relation("WorkbenchFeedbackSubmitter")
   workbenchNotes                                   WorkbenchNote[]
@@ -772,7 +773,21 @@ model MessagingMember {
   @@map("messaging_members")
 }
 
+model MessagingMessageHidden {
+  messageId String           @db.Uuid
+  userId    String           @db.Uuid
+  hiddenAt  DateTime         @default(now()) @db.Timestamptz(3)
+  message   MessagingMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId])
+  @@map("messaging_message_hidden")
+}
+
 model MessagingMessage {
+  deletedAt              DateTime?                    @map("deleted_at") @db.Timestamptz(3)
+  hiddenFor              MessagingMessageHidden[]
   receipts               MessagingReadReceipt[]
   id                     String                       @id @default(uuid()) @db.Uuid
   conversationId         String                       @db.Uuid

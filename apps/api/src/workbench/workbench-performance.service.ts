@@ -66,6 +66,10 @@ export class WorkbenchPerformanceService {
     const { fromDate, toDate, ...period } = performancePeriod(
       daysInput,
       filter,
+      new Date(),
+      filter.range === 'custom' && !filter.from && filter.to
+        ? await this.hr.employmentStart(actor)
+        : undefined,
     );
     const days = period.days;
     const [hr, sales, activity] = await Promise.all([

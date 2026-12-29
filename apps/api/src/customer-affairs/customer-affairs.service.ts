@@ -1,5 +1,6 @@
 import {
   cancelPolicy,
+  canWithdrawRequest,
   decidePolicy,
   planRequest,
   policyView,
@@ -2495,7 +2496,9 @@ export class CustomerAffairsService {
       throw new BadRequestException('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
     if (
       input.subject.trim().length < 3 ||
-      (!input.leave && input.description.trim().length < 3)
+      (!input.leave &&
+        kind !== 'advance' &&
+        input.description.trim().length < 3)
     )
       throw new BadRequestException(
         'عنوان و شرح درخواست باید حداقل ۳ نویسه داشته باشند.',
@@ -2515,7 +2518,7 @@ export class CustomerAffairsService {
           .filter(Boolean)
           .join(' · ')
       : '';
-    const description = `${input.description.trim()}${correctionSummary}${leaveSummary}${input.reference?.trim() ? `\n\nمرجع پرونده: ${input.reference.trim()}` : ''}`;
+    const description = `${kind === 'advance' && input.description.trim().length < 3 ? 'درخواست مساعده\n' : ''}${input.description.trim()}${correctionSummary}${leaveSummary}${input.reference?.trim() ? `\n\nمرجع پرونده: ${input.reference.trim()}` : ''}`;
     if (description.length > 2000)
       throw new BadRequestException(
         'شرح درخواست همراه مرجع پرونده حداکثر ۲۰۰۰ نویسه است.',
@@ -2583,7 +2586,11 @@ export class CustomerAffairsService {
         )
           .then(([first]) =>
             first
-              ? { unitId: first.unitId, recipientId: first.userId }
+              ? {
+                  unitId: first.unitId,
+                  recipientId: first.userId,
+                  stage: first.stage,
+                }
               : undefined,
           )
           .catch(() => undefined),
@@ -2788,7 +2795,7 @@ export class CustomerAffairsService {
 
   async workbenchRequests(
     actor: AuthenticatedActor,
-    own?: { trackingNumber?: string },
+    own?: { trackingNumber?: string; removed?: boolean },
   ) {
     if (own && !canViewScreen(actor.permissions, 'workbench.tab.requests'))
       throw new ForbiddenException('WORKBENCH_REQUESTS_RESTRICTED');
@@ -2835,6 +2842,24 @@ export class CustomerAffairsService {
             (e) => e.type === 'WORKBENCH_ADVANCE',
           )?.summary;
           const policy = policyView(row.timeline);
+          const revision =
+            row.createdByUserId === actor.userId &&
+            workbenchReviewStatus(row) === 'NEEDS_REVISION'
+              ? row.timeline
+                  ?.filter(
+                    (event) =>
+                      [
+                        'WORKBENCH_HR_REVIEW',
+                        'WORKBENCH_RECIPIENT_REVIEW',
+                        'WORKBENCH_EXPENSE_DECISION',
+                      ].includes(event.type) &&
+                      event.outcome === 'NEEDS_REVISION',
+                  )
+                  .sort(
+                    (a, b) => b.occurredAt.getTime() - a.occurredAt.getTime(),
+                  )[0]
+                  ?.summary.trim()
+              : undefined;
           const senderJobTitle = jobTitle(row.createdByUserId, row.branchId);
           const recipientJobTitle = jobTitle(
             row.executionOwnerUserId,
@@ -2844,11 +2869,9 @@ export class CustomerAffairsService {
             id: row.id,
             version: row.version,
             policy,
-            canWithdraw:
-              row.createdByUserId === actor.userId &&
-              row.status === 'NEW' &&
-              !!policy &&
-              !policy.applied,
+            ...(revision &&
+              revision !== 'NEEDS_REVISION' && { revisionNote: revision }),
+            canWithdraw: canWithdrawRequest(row, actor.userId),
             substituteStatus: row.timeline?.find(
               (e) => e.type === 'WORKBENCH_SUBSTITUTE',
             )?.outcome as 'PENDING' | 'APPROVED' | 'REJECTED' | undefined,
@@ -2856,6 +2879,35 @@ export class CustomerAffairsService {
               (e) =>
                 e.type === 'WORKBENCH_SUBSTITUTE' && e.summary === actor.userId,
             ),
+            createdAt: row.createdAt?.toISOString(),
+            ...(amount && {
+              financePaid:
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                    e.summary === actor.userId,
+                ) &&
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_PAID' ||
+                    (e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                      e.outcome === 'PAID'),
+                ),
+              financeAwaitingPayment:
+                row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                    e.summary === actor.userId &&
+                    e.outcome === 'FORWARDED',
+                ) &&
+                !row.timeline?.some(
+                  (e) =>
+                    e.type === 'WORKBENCH_ADVANCE_PAID' ||
+                    (e.type === 'WORKBENCH_ADVANCE_FINANCE' &&
+                      e.outcome === 'PAID'),
+                ) &&
+                row.status === 'RESOLVED',
+            }),
             financeForwarded: row.timeline?.some(
               (e) => e.type === 'WORKBENCH_ADVANCE_FINANCE',
             ),
@@ -2915,7 +2967,14 @@ export class CustomerAffairsService {
                 ) as WorkbenchLeaveInputV1)
               : undefined,
             destinationUnit: row.executionUnit,
-            status: workbenchReviewStatus(row),
+            status:
+              row.status === 'NEW' &&
+              row.timeline?.some(
+                (e) =>
+                  e.type === 'WORKBENCH_SUBSTITUTE' && e.outcome === 'REJECTED',
+              )
+                ? 'REJECTED'
+                : workbenchReviewStatus(row),
             priority: row.priority,
             nextActionAt: row.nextActionAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
@@ -3263,7 +3322,10 @@ export class CustomerAffairsService {
               ticketId: id,
               type: 'WORKBENCH_RECIPIENT_REVIEW',
               outcome: input.status,
-              summary: input.status,
+              summary:
+                input.status === 'NEEDS_REVISION'
+                  ? input.reason?.trim() || ''
+                  : input.status,
               actorUserId: actor.userId,
               documentVersionIds: [],
             },
@@ -3340,10 +3402,8 @@ export class CustomerAffairsService {
         const expense =
           row.timeline.some((e) => e.type === 'WORKBENCH_POLICY') &&
           row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED');
-        if (expense && input.status !== 'APPROVED' && !input.reason?.trim())
-          throw new BadRequestException(
-            'برای رد یا بازگشت درخواست، دلیل را بنویسید.',
-          );
+        if (expense && input.status === 'REJECTED' && !input.reason?.trim())
+          throw new BadRequestException('برای رد درخواست، دلیل را بنویسید.');
         const finance =
           input.status === 'APPROVED' && row.category === 'WORKBENCH_ADVANCE'
             ? await this.requestDirectory!.advanceFinanceRecipient(
@@ -3398,7 +3458,10 @@ export class CustomerAffairsService {
               ? 'WORKBENCH_EXPENSE_DECISION'
               : 'WORKBENCH_HR_REVIEW',
             outcome: input.status,
-            summary: expense ? input.reason?.trim() || '' : input.status,
+            summary:
+              expense || input.status === 'NEEDS_REVISION'
+                ? input.reason?.trim() || ''
+                : input.status,
             actorUserId: actor.userId,
             documentVersionIds: [],
           },
@@ -3519,7 +3582,17 @@ export class CustomerAffairsService {
       });
       await tx.customerAffairsTicket.update({
         where: { id },
-        data: { version: { increment: 1 }, updatedByUserId: actor.userId },
+        data: {
+          version: { increment: 1 },
+          updatedByUserId: actor.userId,
+          ...(input.status === 'REJECTED'
+            ? {
+                status: 'CANCELLED' as const,
+                resolutionOutcome: 'WORKBENCH_HR:REJECTED',
+                resolvedAt: new Date(),
+              }
+            : {}),
+        },
       });
       await this.notifications.createWithinTransaction(tx, {
         recipientUserIds: [

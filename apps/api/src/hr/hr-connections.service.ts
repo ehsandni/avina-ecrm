@@ -562,6 +562,7 @@ export class HrConnectionsService {
       return {
         id: row.id,
         trackingNumber: data.sourceCode,
+        createdAt: row.createdAt.toISOString(),
         subject: data.title,
         description: data.message,
         destinationUnit: 'بازارسال منابع انسانی',

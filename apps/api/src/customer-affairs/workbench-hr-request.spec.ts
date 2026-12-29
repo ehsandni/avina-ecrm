@@ -492,6 +492,37 @@ describe('automatic HR review', () => {
     );
     expect(directory.workPolicyChain).not.toHaveBeenCalled();
   });
+  it.each(['', ' ', 'x'])(
+    'accepts an optional advance description %j',
+    async (description) => {
+      const { service, directory } = setup();
+      const create = vi
+        .spyOn(service, 'createTicket')
+        .mockResolvedValue({} as never);
+      await service.createWorkbenchRequest(
+        {
+          requestKind: 'advance',
+          advanceAmountRial: '45000000',
+          subject: 'درخواست مساعده',
+          description,
+          priority: 'NORMAL',
+          organizationUnitId: 'other',
+          executionOwnerUserId: 'another',
+        },
+        { ...actor, userId: 'sender' },
+        'branch',
+        'key',
+      );
+      const [ticket, , , , , , assignment] = create.mock.calls[0]!;
+      expect(ticket.description).toBe('درخواست مساعده\n' + description.trim());
+      expect(assignment).toMatchObject({
+        advanceAmountRial: '45000000',
+        unitId: 'hr',
+        recipientId: 'reviewer',
+      });
+      expect(directory.workPolicyChain).not.toHaveBeenCalled();
+    },
+  );
   it.each(['0', '-1', '1.2', '450,000', '1234567890123456789'])(
     'rejects invalid raw amount %s',
     async (amount) => {

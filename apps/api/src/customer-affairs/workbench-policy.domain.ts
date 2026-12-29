@@ -173,12 +173,10 @@ export async function decidePolicy(
   const reason = input.reason?.trim() ?? '';
   if (
     !['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status) ||
-    (!ok && !reason) ||
+    (input.status === 'REJECTED' && !reason) ||
     reason.length > 500
   )
-    throw new BadRequestException(
-      'برای رد یا بازگشت درخواست، دلیل را بنویسید.',
-    );
+    throw new BadRequestException('برای رد درخواست، دلیل را بنویسید.');
   const read = <T>(type: string): T | undefined => {
     const item = timeline.find((e) => e.type === type);
     return item ? (JSON.parse(item.summary) as T) : undefined;
@@ -305,6 +303,35 @@ export async function decidePolicy(
   return { branchId, leave: undefined, senderId: sender };
 }
 
+export function canWithdrawRequest(
+  row: Pick<
+    Row,
+    'createdByUserId' | 'status' | 'category' | 'resolutionOutcome' | 'timeline'
+  >,
+  userId: string,
+) {
+  return (
+    row.createdByUserId === userId &&
+    row.status === 'NEW' &&
+    !row.resolutionOutcome &&
+    [
+      'WORKBENCH_INTERNAL',
+      'WORKBENCH_ADVANCE',
+      'WORKBENCH_CORRECTION',
+    ].includes(row.category) &&
+    !row.timeline?.some(
+      (e) =>
+        [
+          'WORKBENCH_APPLIED',
+          'WORKBENCH_ADVANCE_FINANCE',
+          'MISSION_FINANCE_SUBMITTED',
+          'WORKBENCH_CANCEL',
+        ].includes(e.type) ||
+        (e.type === 'WORKBENCH_SUBSTITUTE' && e.outcome === 'REJECTED'),
+    )
+  );
+}
+
 export async function cancelPolicy(
   deps: Services,
   tx: Tx,
@@ -315,7 +342,7 @@ export async function cancelPolicy(
 ) {
   const { id, branchId, createdByUserId: sender } = row;
   if (
-    !parsePlan(row.timeline) ||
+    (!parsePlan(row.timeline) && !canWithdrawRequest(row, actor.userId)) ||
     row.version !== version ||
     !['NEW', 'RESOLVED'].includes(row.status) ||
     row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED')

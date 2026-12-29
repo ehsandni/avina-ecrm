@@ -11,35 +11,52 @@ import type { Prisma } from '@nora/database';
 import { DatabaseService } from '../database/database.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
-const messageSelection = {
-  id: true,
-  conversationId: true,
-  senderUserId: true,
-  body: true,
-  createdAt: true,
-  replyTo: { select: { id: true, body: true, senderUserId: true } },
-  reactions: {
-    select: { emoji: true, userId: true },
-    orderBy: { userId: 'asc' },
-  },
-  forwardedFrom: { select: { id: true, senderUserId: true } },
-  attachments: {
-    select: { documentId: true, title: true },
-    orderBy: { createdAt: 'asc' },
-  },
-} satisfies Prisma.MessagingMessageSelect;
+const messageHref = (conversationId: string, messageId: string) =>
+  `/workbench?tab=messages&conversation=${encodeURIComponent(conversationId)}&message=${messageId}`;
+const visible = (userId: string) => ({
+  deletedAt: null,
+  hiddenFor: { none: { userId } },
+});
+const messageSelection = (userId: string) =>
+  ({
+    id: true,
+    conversationId: true,
+    senderUserId: true,
+    body: true,
+    createdAt: true,
+    replyTo: {
+      select: {
+        id: true,
+        body: true,
+        senderUserId: true,
+        deletedAt: true,
+        hiddenFor: { where: { userId }, select: { userId: true } },
+      },
+    },
+    reactions: {
+      select: { emoji: true, userId: true },
+      orderBy: { userId: 'asc' },
+    },
+    forwardedFrom: { select: { id: true, senderUserId: true } },
+    attachments: {
+      select: { documentId: true, title: true },
+      orderBy: { createdAt: 'asc' },
+    },
+  }) satisfies Prisma.MessagingMessageSelect;
 
-const conversationInclusion = {
-  members: {
-    select: { userId: true, role: true, lastReadAt: true },
-    orderBy: { joinedAt: 'asc' },
-  },
-  messages: {
-    select: messageSelection,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: 1,
-  },
-} satisfies Prisma.MessagingConversationInclude;
+const conversationInclusion = (userId: string) =>
+  ({
+    members: {
+      select: { userId: true, role: true, lastReadAt: true },
+      orderBy: { joinedAt: 'asc' },
+    },
+    messages: {
+      where: visible(userId),
+      select: messageSelection(userId),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 1,
+    },
+  }) satisfies Prisma.MessagingConversationInclude;
 
 @Injectable()
 export class MessagingRepository {
@@ -68,7 +85,8 @@ export class MessagingRepository {
         WHERE member."userId" = ${userId}::uuid
           AND c."branchId" = ANY(${branchIds}::uuid[])
           AND m."senderUserId" <> member."userId"
-          AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
+          AND m.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM messaging_message_hidden h WHERE h."messageId"=m.id AND h."userId"=member."userId")
+        AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
         AND NOT EXISTS (SELECT 1 FROM messaging_read_receipts r
           WHERE r."conversationId" = m."conversationId" AND r."userId" = member."userId" AND r."messageId" = m.id)
       )
@@ -84,7 +102,7 @@ export class MessagingRepository {
   listConversations(userId: string, branchIds: string[]) {
     return this.database.client.messagingConversation.findMany({
       where: { branchId: { in: branchIds }, members: { some: { userId } } },
-      include: conversationInclusion,
+      include: conversationInclusion(userId),
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       take: 100,
     });
@@ -93,7 +111,7 @@ export class MessagingRepository {
   conversation(id: string, userId: string, branchIds: string[]) {
     return this.database.client.messagingConversation.findFirst({
       where: { id, branchId: { in: branchIds }, members: { some: { userId } } },
-      include: conversationInclusion,
+      include: conversationInclusion(userId),
     });
   }
 
@@ -172,7 +190,7 @@ export class MessagingRepository {
       else await tx.messagingMember.update({ where, data: { role: 'OWNER' } });
       return tx.messagingConversation.findUniqueOrThrow({
         where: { id },
-        include: conversationInclusion,
+        include: conversationInclusion(actorId),
       });
     });
   }
@@ -215,7 +233,7 @@ export class MessagingRepository {
             },
           },
         },
-        include: conversationInclusion,
+        include: conversationInclusion(userId),
       });
     });
   }
@@ -253,7 +271,7 @@ export class MessagingRepository {
           ],
         },
       },
-      include: conversationInclusion,
+      include: conversationInclusion(input.actorUserId),
     });
   }
 
@@ -272,7 +290,7 @@ export class MessagingRepository {
             createRequestId: input.clientRequestId,
           },
         },
-        include: conversationInclusion,
+        include: conversationInclusion(input.actorUserId),
       });
     if (existing) return existing;
     return this.database.client.messagingConversation.create({
@@ -292,7 +310,7 @@ export class MessagingRepository {
           ],
         },
       },
-      include: conversationInclusion,
+      include: conversationInclusion(input.actorUserId),
     });
   }
 
@@ -300,19 +318,87 @@ export class MessagingRepository {
     conversationId: string,
     cursor: string | undefined,
     take: number,
-    search = '',
+    search: string,
+    userId: string,
   ) {
     return this.database.client.messagingMessage.findMany({
       where: {
         conversationId,
+        ...visible(userId),
         ...(search
           ? { body: { contains: search, mode: 'insensitive' as const } }
           : {}),
       },
-      select: messageSelection,
+      select: messageSelection(userId),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       take,
+    });
+  }
+
+  async deleteMessages(
+    conversationId: string,
+    userId: string,
+    branchIds: string[],
+    ids: string[],
+    scope: 'ME' | 'EVERYONE' | 'RECIPIENT',
+  ) {
+    return this.database.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM messaging_conversations WHERE id=${conversationId}::uuid FOR UPDATE`;
+      const conversation = await tx.messagingConversation.findFirst({
+        where: {
+          id: conversationId,
+          branchId: { in: branchIds },
+          members: { some: { userId } },
+        },
+        select: { type: true, directPairKey: true },
+      });
+      if (!conversation)
+        throw new ForbiddenException('گفت‌وگو در محدوده دسترسی شما نیست.');
+      const rows = await tx.messagingMessage.findMany({
+        where: { conversationId, id: { in: ids }, ...visible(userId) },
+        select: { senderUserId: true },
+      });
+      if (rows.length !== ids.length)
+        throw new NotFoundException('پیام پیدا نشد.');
+      if (scope !== 'ME' && rows.some((row) => row.senderUserId !== userId))
+        throw new ForbiddenException(
+          'فقط پیام‌های خودتان را می‌توانید برای دیگران حذف کنید.',
+        );
+      const hrefs = ids.map((id) => messageHref(conversationId, id));
+      if (scope === 'EVERYONE') {
+        await this.notifications.redactMessageWithinTransaction(
+          tx,
+          conversationId,
+          hrefs,
+        );
+        await tx.messagingMessage.updateMany({
+          where: { conversationId, id: { in: ids } },
+          data: { deletedAt: new Date() },
+        });
+      } else {
+        const target =
+          scope === 'ME'
+            ? userId
+            : conversation.type === 'DIRECT'
+              ? conversation.directPairKey
+                  ?.split(':')
+                  .slice(-2)
+                  .find((id) => id !== userId)
+              : null;
+        if (!target) throw new BadRequestException('گفت‌وگو پیدا نشد.');
+        await this.notifications.redactMessageWithinTransaction(
+          tx,
+          conversationId,
+          hrefs,
+          target,
+        );
+        await tx.messagingMessageHidden.createMany({
+          data: ids.map((messageId) => ({ messageId, userId: target })),
+          skipDuplicates: true,
+        });
+      }
+      return { count: ids.length };
     });
   }
 
@@ -324,6 +410,7 @@ export class MessagingRepository {
       JOIN messaging_members member ON member."conversationId" = m."conversationId"
       WHERE member."userId" = ${userId}::uuid AND m."conversationId" = ${conversationId}::uuid
         AND m.id = ANY(${ids}::uuid[]) AND m."senderUserId" <> member."userId"
+        AND m.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM messaging_message_hidden h WHERE h."messageId"=m.id AND h."userId"=member."userId")
         AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
         AND NOT EXISTS (SELECT 1 FROM messaging_read_receipts r
           WHERE r."conversationId" = m."conversationId" AND r."userId" = member."userId" AND r."messageId" = m.id)
@@ -345,6 +432,7 @@ export class MessagingRepository {
       JOIN messaging_members member ON member."conversationId" = m."conversationId"
       WHERE member."userId" = ${userId}::uuid AND m."conversationId" = ANY(${ids}::uuid[])
         AND m."senderUserId" <> member."userId"
+        AND m.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM messaging_message_hidden h WHERE h."messageId"=m.id AND h."userId"=member."userId")
         AND (member.last_read_at IS NULL OR m."createdAt" > member.last_read_at)
         AND NOT EXISTS (SELECT 1 FROM messaging_read_receipts r
           WHERE r."conversationId" = m."conversationId" AND r."userId" = member."userId" AND r."messageId" = m.id)
@@ -388,9 +476,37 @@ export class MessagingRepository {
             clientRequestId: input.clientRequestId,
           },
         },
-        select: messageSelection,
+        select: {
+          ...messageSelection(input.senderUserId),
+          deletedAt: true,
+          hiddenFor: {
+            where: { userId: input.senderUserId },
+            select: { userId: true },
+          },
+        },
       });
+      if (existing?.deletedAt || existing?.hiddenFor.length)
+        throw new NotFoundException('پیام پیدا نشد.');
       if (existing) return existing;
+      for (const id of [input.replyToMessageId, input.forwardedFromMessageId]) {
+        if (
+          id &&
+          !(await transaction.messagingMessage.findFirst({
+            where: {
+              id,
+              ...visible(input.senderUserId),
+              ...(id === input.replyToMessageId
+                ? { conversationId: input.conversationId }
+                : {}),
+              conversation: {
+                members: { some: { userId: input.senderUserId } },
+              },
+            },
+            select: { id: true },
+          }))
+        )
+          throw new NotFoundException('پیام پیدا نشد.');
+      }
       if (locked.type === 'DIRECT')
         await transaction.messagingMember.createMany({
           data: recipients.map((userId) => ({
@@ -422,7 +538,7 @@ export class MessagingRepository {
             ? { forwardedFromMessageId: input.forwardedFromMessageId }
             : {}),
         },
-        select: messageSelection,
+        select: messageSelection(input.senderUserId),
       });
       if (input.attachments?.length) {
         await transaction.messagingMessageAttachment.createMany({
@@ -469,7 +585,7 @@ export class MessagingRepository {
           return id ? [id] : [];
         }),
       );
-      const href = `/workbench?tab=messages&conversation=${encodeURIComponent(input.conversationId)}`;
+      const href = messageHref(input.conversationId, message.id);
       await this.notifications.createWithinTransaction(transaction, {
         recipientUserIds: recipients.filter((id) => !mentionedIds.has(id)),
         actorUserId: input.senderUserId,
@@ -495,14 +611,14 @@ export class MessagingRepository {
         });
       return transaction.messagingMessage.findUniqueOrThrow({
         where: { id: message.id },
-        select: messageSelection,
+        select: messageSelection(input.senderUserId),
       });
     });
   }
 
-  replyTarget(conversationId: string, messageId: string) {
+  replyTarget(conversationId: string, messageId: string, userId: string) {
     return this.database.client.messagingMessage.findFirst({
-      where: { id: messageId, conversationId },
+      where: { id: messageId, conversationId, ...visible(userId) },
       select: { id: true },
     });
   }
@@ -517,6 +633,7 @@ export class MessagingRepository {
       const message = await tx.messagingMessage.findFirst({
         where: {
           id: messageId,
+          ...visible(userId),
           conversationId,
           conversation: { members: { some: { userId } } },
         },
@@ -535,8 +652,8 @@ export class MessagingRepository {
         });
       }
       return tx.messagingMessage.findUniqueOrThrow({
-        where: { id: messageId },
-        select: messageSelection,
+        where: { id: messageId, ...visible(userId) },
+        select: messageSelection(userId),
       });
     });
   }
@@ -545,18 +662,23 @@ export class MessagingRepository {
     return this.database.client.messagingMessage.findFirst({
       where: {
         id,
+        ...visible(userId),
         conversation: {
           branchId: { in: branchIds },
           members: { some: { userId } },
         },
       },
-      select: messageSelection,
+      select: messageSelection(userId),
     });
   }
 
-  attachmentReference(conversationId: string, documentId: string) {
+  attachmentReference(
+    conversationId: string,
+    documentId: string,
+    userId: string,
+  ) {
     return this.database.client.messagingMessageAttachment.findFirst({
-      where: { documentId, message: { conversationId } },
+      where: { documentId, message: { conversationId, ...visible(userId) } },
       select: { messageId: true },
     });
   }

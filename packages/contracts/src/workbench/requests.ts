@@ -74,7 +74,11 @@ export interface WorkbenchRequestInputV1 {
 export interface WorkbenchRequestOptionsV1 {
   requestBranchId?: string;
   missionRoute?: { unitId: string; recipientId: string };
-  policyRoute?: { unitId: string; recipientId: string };
+  policyRoute?: {
+    unitId: string;
+    recipientId: string;
+    stage?: WorkbenchReviewStage;
+  };
   leaveRoute?: { unitId: string; recipientId: string };
   substituteUsers?:
     Array<{ id: string; displayName: string; username: string }> | undefined;
@@ -91,8 +95,12 @@ export interface WorkbenchRequestOptionsV1 {
 }
 
 export interface WorkbenchRequestItemV1 {
+  revisionNote?: string;
   policy?: WorkbenchPolicyView | undefined;
   canWithdraw?: boolean;
+  createdAt?: string;
+  financeAwaitingPayment?: boolean;
+  financePaid?: boolean;
   financeForwarded?: boolean;
   advanceAmountRial?: string;
   branchId?: string;
@@ -171,6 +179,14 @@ export type HrLeaveAllocation = {
   minutes: number;
 };
 export interface HrLeaveBank {
+  confirmedAvailable?: number;
+  hourly?: {
+    limit: number;
+    maxMinutes: number;
+    used: number;
+    reserved: number;
+    remaining: number;
+  };
   year: number;
   month: number;
   annual: number;

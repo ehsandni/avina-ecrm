@@ -3864,8 +3864,31 @@ export class HrService {
         mode === 'manual' || preview,
         mode === 'post',
       );
+    const directManager = employee.managerId
+      ? await tx.hrEmployee.findFirst({
+          where: {
+            id: employee.managerId,
+            branchId: employee.branchId,
+            status: 'فعال',
+            deletedAt: null,
+          },
+        })
+      : null;
+    const directExecutive =
+      !!directManager?.userId &&
+      managerGrade(directManager.grade) &&
+      (
+        await this.iam.describeMessagingParticipants([directManager.userId])
+      ).some(
+        (u) =>
+          u.id === directManager.userId &&
+          u.username?.toLowerCase() === 'danial',
+      );
     const needsPeer =
-      !!leave && mode !== 'manual' && !managerGrade(employee.grade);
+      !!leave &&
+      mode !== 'manual' &&
+      !managerGrade(employee.grade) &&
+      !directExecutive;
     const colleagues = needsPeer
       ? (
           await tx.hrEmployee.findMany({
@@ -4513,6 +4536,7 @@ export class HrService {
           version: r.version,
           trackingNumber: r.code,
           subject: 'درخواست جانشینی مرخصی',
+          createdAt: r.createdAt.toISOString(),
           description: `${r.employee?.name ?? ''} · ${v[2]} — ${v[3]} · ${v[4]} ${v[5] ?? ''} ${v[6] ?? ''}`,
           destinationUnit: 'منابع انسانی',
           status: r.status,
@@ -6638,8 +6662,8 @@ export class HrService {
     return {
       bank,
       usedDays: current.taken / 480,
-      remainingDays: current.remaining / 480,
-      remainingSlots: Math.floor(current.remaining / 240),
+      remainingDays: (current.remaining + current.reserved) / 480,
+      remainingSlots: bank.hourly!.remaining,
       slotMinutes: 240,
     };
   }

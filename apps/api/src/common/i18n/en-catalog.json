@@ -11487,5 +11487,19 @@
   "Tagها": "Tags",
   "Timezone باید شناسه معتبر IANA باشد.": "Timezone must be a valid IANA identifier.",
   "version برای ویرایش آدرس الزامی است.": "version is required to edit the address.",
-  "version برای ویرایش الزامی است.": "version is required for editing."
+  "version برای ویرایش الزامی است.": "version is required for editing.",
+  "برای این درخواست جانشین لازم نیست.": "A substitute is not required for this request.",
+  "درخواست ابتدا برای جانشین ارسال می‌شود.": "The request is first sent to the substitute.",
+  "مدیر منابع انسانی": "Human resources manager",
+  "مدیر ارشد": "senior manager",
+  "مدیر واحد": "Unit manager",
+  "چهار نوبت مرخصی ساعتی این ماه مصرف شده است. تاریخی در ماه بعد انتخاب کنید.": "All four hourly leave slots this month are used. Select a date next month.",
+  "چهار نوبت مرخصی ساعتی این ماه مصرف یا رزرو شده است. درخواست‌های در انتظار را بررسی کنید یا تاریخ دیگری در ماه بعد انتخاب کنید.": "All four hourly leave slots this month are used or reserved. Check pending requests or select a date next month.",
+  "بخشی از سهمیه در انتظار تأیید رزرو شده است. مدت را کاهش دهید یا درخواست‌های قبلی را در کارتابل بررسی و در صورت نیاز لغو کنید.": "Pending requests reserve part of your balance. Shorten this request or check and cancel prior requests if needed.",
+  "مانده مرخصی تا پایان سال کافی نیست. مدت درخواست را کاهش دهید.": "Insufficient leave through year end. Shorten this request.",
+  "پیام حذف شد.": "Message deleted.",
+  "فقط پیام‌های خودتان را می‌توانید برای دیگران حذف کنید.": "You can only delete your own messages for others.",
+  "انتخاب پیام معتبر نیست.": "Invalid message selection.",
+  "بازه باید مرتب و تا امروز باشد.": "Choose an ordered date range ending no later than today.",
+  "برای رد درخواست، دلیل را بنویسید.": "Provide a reason for rejection."
 }

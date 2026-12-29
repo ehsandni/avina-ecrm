@@ -1,3 +1,10 @@
+## LEAVE-RESERVATIONS-1229 / PC-C — Local preview
+
+Workbench separates approved balances from reservations, exposes the sender’s removed requests and provides cancellation on eligible cards. [Scope and validation](tasks/LEAVE-RESERVATIONS-1229.md). Preview approval pending.
+
+## WORKBENCH-ROUTING-1229 / PC-C
+
+Workbench now uses role labels for automatic recipients. Active direct reports to the senior director route to HR without a substitute. Advance description is optional in both UI and API. [Implementation and validation](tasks/WORKBENCH-ROUTING-1229.md). No Finance, schema or permission change.
 ## BANK-AUTOMATIC-DETAIL-1229 / PC-D
 
 Saving a company bank account in Treasury or Master Data now attaches it to the selected company's active book and creates or updates the linked bank detail in the same transaction. The accounting editor reuses the saved detail. The scope of numbering remains per book. Shared beneficiaries are excluded. Existing accounts require a validated save with a bank branch and account type. Conflicting historical links and duplicate identifiers block attachment.
@@ -327,6 +334,26 @@ Validation for PACKAGE-EXCEL-DETAILS-1228 passed 74 web generator/model tests an
 
 Ticket management projects webPublished from enabled website ticket publications matched by branch and dated offer ID in one lookup per page. Sales pauses are independent from publication. Flight load shows a check on published outbound and return rows. 27 web tests and 14 API tests passed. No migration.
 
+## PC-C / MESSAGE-DELETE-1229 — local preview
+
+Workbench message actions support single or batch removal (up to 100). A member can hide incoming and outgoing messages for themselves. Only authors can withdraw their own messages for everyone or for their direct recipient. Visibility is enforced during reads, search, unread counts, quotes, reactions, forwarding and chat attachment access. Additive migration 20261229120000_messaging_visibility is required before API rollout. This is logical removal, not a storage purge. Forwarded copies, downloaded files and older notifications without message IDs remain independent. Awaiting local preview approval.
+
+## WB-CARDS-1229 / PC-C — localhost review
+
+Integrated the shared range panel after preserving its local baseline. Open date filters resolve to Tehran today or the authenticated employee's scoped start date. Current-year leave bank remains independent of report dates. Employee leave mode is hourly/daily. The UI distinguishes lateness within total shortfall. No pay formula changes. Request results prioritize the finance recipient's oldest forwarded advances before the 100-item limit. A PAID outcome on WORKBENCH_ADVANCE_FINANCE or a WORKBENCH_ADVANCE_PAID timeline event removes priority. ERP Finance must emit confirmation via the owning service on actual payment. No new payment or payroll write. No migration.
+
+## WB-REVISION-1229 — local preview
+
+Reviewer actions share a single toolbar. Optional revision notes (500 characters) use existing review timeline entries. Only the sender receives the new revisionNote projection for the current needs-revision state. Existing policy history and rejection requirements remain in place. No schema changes. The example is stored only in the isolated local preview database.
+
+## WB-FILTERS-1230 PC-C — Local preview
+Request filters follow visible workflow stages and exclude the obsolete expiry option. Registration timestamps cover tickets, HR substitutes and shared tasks. Finance sees its unpaid advances oldest first. Leave and performance panels separate lateness from other missing time without changing payroll. Verified 23 local filter selections, 178 web tests, 125 API tests, 9 PostgreSQL tests. No migration. Awaiting preview approval.
+
+## WB-MONTH-1230 PC-C — Local preview
+Overview attendance uses the same Tehran Persian month-to-date range as Performance. Verified the first day rollover, the 8 Dey example and all four displayed totals on local sample data. 49 targeted tests and lint passed. No migration.
+
+## WB-TYPE-1230 PC-C — Local preview
+Overview leave durations and shift hours use the monthly performance number style. Browser verified all four rows at widths 390 and 1610. Display only.
 ## Sales contract buyer directory / PC-A 1229
 
 The organization picker now limits active results and counts to AGENCY and CORPORATE_CUSTOMER before pagination. Detail and buyer resolution reuse the eligibility check. Multi-role buyers with an eligible role remain visible. Branch rights and purchase lookup are preserved. No migration. 51 API and 5 web tests passed. API compilation passed after regenerating the local contracts and database client.

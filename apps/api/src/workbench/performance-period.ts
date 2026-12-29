@@ -4,6 +4,7 @@ export function performancePeriod(
   daysInput: string,
   filter: { range?: string; from?: string; to?: string } = {},
   now = new Date(),
+  employmentStart?: string,
 ) {
   const today = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Asia/Tehran',
@@ -20,10 +21,14 @@ export function performancePeriod(
       /^\d{4}-\d{2}-\d{2}$/.test(v) &&
       Number.isFinite(Date.parse(v)) &&
       new Date(v).toISOString().slice(0, 10) === v;
-    if (!valid(filter.from) || !valid(filter.to))
+    if (!filter.from && !filter.to)
       throw new BadRequestException('از تاریخ و تا تاریخ را معتبر وارد کنید.');
-    from = filter.from;
-    to = filter.to;
+    const start = filter.from || employmentStart;
+    const end = filter.to || today;
+    if (!valid(start) || !valid(end))
+      throw new BadRequestException('از تاریخ و تا تاریخ را معتبر وارد کنید.');
+    from = start;
+    to = end;
   } else if (filter.from || filter.to) {
     throw new BadRequestException(
       'برای تاریخ دلخواه بازه سفارشی را انتخاب کنید.',
@@ -63,10 +68,8 @@ export function performancePeriod(
     from = shift(today, 1 - Number(daysInput));
   }
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
-  if (days < 1 || days > 366 || to > today)
-    throw new BadRequestException(
-      'بازه باید حداکثر ۳۶۶ روز، مرتب و تا امروز باشد.',
-    );
+  if (days < 1 || days > 36600 || to > today)
+    throw new BadRequestException('بازه باید مرتب و تا امروز باشد.');
   return {
     from: new Date(`${from}T00:00:00+03:30`).toISOString(),
     to: new Date(`${to}T23:59:59.999+03:30`).toISOString(),

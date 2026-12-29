@@ -552,69 +552,107 @@ export class CustomerAffairsRepository {
     });
   }
 
-  workbenchRequests(
+  async workbenchRequests(
     userId: string,
     branchIds: string[],
-    own?: { trackingNumber?: string },
+    own?: { trackingNumber?: string; removed?: boolean },
   ) {
-    return this.database.client.customerAffairsTicket.findMany({
-      where: {
-        timeline: { none: { type: 'WORKBENCH_REMOVED', actorUserId: userId } },
-        ...(own && { createdByUserId: userId }),
-        ...(own?.trackingNumber && { trackingNumber: own.trackingNumber }),
-        OR: [
-          { createdByUserId: userId },
-          {
-            timeline: {
-              some: {
-                type: 'WORKBENCH_RECIPIENT_REVIEW',
-                outcome: 'APPROVED',
-                actorUserId: userId,
-              },
-            },
-          },
-          { executionOwnerUserId: userId },
-          {
-            timeline: {
-              some: {
-                type: {
-                  in: ['WORKBENCH_SUBSTITUTE', 'WORKBENCH_ADVANCE_FINANCE'],
-                },
-                summary: userId,
-              },
-            },
-          },
-        ],
-        branchId: { in: branchIds },
-        category: { startsWith: 'WORKBENCH_' },
-      },
-      include: {
-        timeline: {
+    const pending = own
+      ? []
+      : await this.database.client.customerAffairsTicket.findMany({
           where: {
-            type: {
-              in: [
-                'WORKBENCH_SUBSTITUTE',
-                'WORKBENCH_POLICY',
-                'WORKBENCH_APPLIED',
-                'WORKBENCH_DECISION',
-                'WORKBENCH_CANCEL',
-                'WORKBENCH_EXPENSE_DECISION',
-                'WORKBENCH_LEAVE',
-                'WORKBENCH_MISSION',
-                'WORKBENCH_RECIPIENT_REVIEW',
-                'WORKBENCH_HR_REVIEW',
-                'WORKBENCH_ADVANCE',
-                'WORKBENCH_ADVANCE_FINANCE',
-              ],
+            branchId: { in: branchIds },
+            category: 'WORKBENCH_ADVANCE',
+            status: 'RESOLVED',
+            timeline: {
+              some: {
+                type: 'WORKBENCH_ADVANCE_FINANCE',
+                summary: userId,
+                outcome: 'FORWARDED',
+              },
+              none: {
+                OR: [
+                  { type: 'WORKBENCH_REMOVED', actorUserId: userId },
+                  { type: 'WORKBENCH_ADVANCE_PAID' },
+                  { type: 'WORKBENCH_ADVANCE_FINANCE', outcome: 'PAID' },
+                ],
+              },
             },
           },
+          select: { id: true },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          take: 100,
+        });
+    const read = (priority: boolean) =>
+      this.database.client.customerAffairsTicket.findMany({
+        where: {
+          ...(priority && { id: { in: pending.map((r) => r.id) } }),
+          timeline: own?.removed
+            ? { some: { type: 'WORKBENCH_REMOVED', actorUserId: userId } }
+            : { none: { type: 'WORKBENCH_REMOVED', actorUserId: userId } },
+          ...(own && { createdByUserId: userId }),
+          ...(own?.trackingNumber && { trackingNumber: own.trackingNumber }),
+          OR: [
+            { createdByUserId: userId },
+            {
+              timeline: {
+                some: {
+                  type: 'WORKBENCH_RECIPIENT_REVIEW',
+                  outcome: 'APPROVED',
+                  actorUserId: userId,
+                },
+              },
+            },
+            { executionOwnerUserId: userId },
+            {
+              timeline: {
+                some: {
+                  type: {
+                    in: ['WORKBENCH_SUBSTITUTE', 'WORKBENCH_ADVANCE_FINANCE'],
+                  },
+                  summary: userId,
+                },
+              },
+            },
+          ],
+          branchId: { in: branchIds },
+          category: { startsWith: 'WORKBENCH_' },
         },
-        createdBy: { select: { displayName: true } },
-        executionOwner: { select: { displayName: true } },
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      take: own ? 101 : 100,
-    });
+        include: {
+          timeline: {
+            where: {
+              type: {
+                in: [
+                  'WORKBENCH_SUBSTITUTE',
+                  'WORKBENCH_POLICY',
+                  'WORKBENCH_APPLIED',
+                  'WORKBENCH_DECISION',
+                  'WORKBENCH_CANCEL',
+                  'WORKBENCH_EXPENSE_DECISION',
+                  'WORKBENCH_LEAVE',
+                  'WORKBENCH_MISSION',
+                  'WORKBENCH_RECIPIENT_REVIEW',
+                  'WORKBENCH_HR_REVIEW',
+                  'WORKBENCH_ADVANCE',
+                  'WORKBENCH_ADVANCE_PAID',
+                  'WORKBENCH_ADVANCE_FINANCE',
+                ],
+              },
+            },
+          },
+          createdBy: { select: { displayName: true } },
+          executionOwner: { select: { displayName: true } },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        take: own ? 101 : 100,
+      });
+    if (!pending.length) return read(false);
+    const [queue, rest] = await Promise.all([read(true), read(false)]);
+    const ids = new Set(queue.map((row) => row.id));
+    return [
+      ...queue.reverse(),
+      ...rest.filter((row) => !ids.has(row.id)),
+    ].slice(0, 100);
   }
 
   async removeHrWorkbenchRequest(id: string, userId: string) {

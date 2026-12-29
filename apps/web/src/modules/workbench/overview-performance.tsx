@@ -21,7 +21,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
   useEffect(() => {
     let active = true;
     void workbenchPersonalApi
-      .performance('30')
+      .performance('30', { range: 'month' })
       .then((result) => {
         if (active) {
           setData(result);
@@ -35,6 +35,17 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
       active = false;
     };
   }, [revision, retry]);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') setRetry((r) => r + 1);
+    };
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
+  }, []);
   const hr = data?.hr.status === 'ready' ? data.hr.data : null;
   const month = hr?.monthlyAttendance;
   const leave = hr?.monthlyLeave;
@@ -55,9 +66,17 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
       icon: Timer,
       monthly: true,
       rows: [
-        ['تأخیر ماه', duration(month?.lateMinutes)],
         ['اضافه‌کاری ماه', duration(month?.overtimeMinutes)],
-        ['کسری کار ماه', duration(month?.deficitMinutes)],
+        ['تأخیر ماه', duration(month?.lateMinutes)],
+        [
+          'کسری کار ماه',
+          duration(
+            month?.deficitMinutes == null || month.lateMinutes == null
+              ? null
+              : Math.max(0, month.deficitMinutes - month.lateMinutes),
+          ),
+        ],
+        ['کسری کل ماه', duration(month?.deficitMinutes)],
       ],
     },
     {
@@ -69,19 +88,25 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
         [
           leave?.bank ? 'مانده مرخصی ماه' : 'مانده مرخصی روزانه',
           leave?.bank
-            ? duration(leave.bank.months[leave.bank.month - 1]!.remaining)
+            ? duration(
+                leave.bank.months[leave.bank.month - 1]!.remaining +
+                  leave.bank.months[leave.bank.month - 1]!.reserved,
+              )
             : leave
               ? `${count(leave.remainingDays)} روز`
               : '—',
         ],
         [
-          leave?.bank ? 'قابل استفاده تا پایان سال' : 'مانده مرخصی ساعتی',
+          leave?.bank ? 'مانده تا پایان سال' : 'مانده مرخصی ساعتی',
           leave?.bank
-            ? duration(leave.bank.available)
+            ? duration(leave.bank.confirmedAvailable ?? leave.bank.available)
             : leave
               ? `${count(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? count(leave.slotMinutes / 60) + ' ساعت' : count(leave.slotMinutes) + ' دقیقه'}`
               : '—',
         ],
+        ...(leave?.bank?.reserved
+          ? [['در انتظار تأیید', duration(leave.bank.reserved)]]
+          : []),
         ['شیفت امروز', hr?.todayShift ?? '—'],
       ],
     },
@@ -145,28 +170,28 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
                     className={
                       attendance
                         ? 'mt-3 grid flex-1 auto-rows-fr divide-y divide-border'
-                        : 'mt-3 divide-y divide-border'
+                        : 'mt-3 grid flex-1 auto-rows-fr divide-y divide-border'
                     }
                   >
-                    {rows.map(([label, value], index) => (
+                    {rows.map(([label, value]) => (
                       <div
                         key={label}
                         className={
                           attendance
                             ? 'flex items-center justify-between gap-2 py-2'
-                            : 'flex items-baseline justify-between gap-3 py-2.5'
+                            : 'flex items-center justify-between gap-3 py-2.5'
                         }
                       >
                         <dt
                           className={
                             attendance
                               ? 'text-sm font-medium text-foreground'
-                              : 'text-xs leading-relaxed text-muted-foreground'
+                              : 'text-sm leading-relaxed text-muted-foreground'
                           }
                         >
                           {label}
                         </dt>
-                        <dd className="min-w-0 break-words text-end text-sm font-bold tabular-nums">
+                        <dd className="min-w-0 break-words text-end text-base font-bold tabular-nums">
                           {attendance ? (
                             <span
                               dir="ltr"
@@ -187,7 +212,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
                               )}
                             </span>
                           ) : (monthly ||
-                              (shift && index === rows.length - 1)) &&
+                              (shift && /^\d+:/.test(String(value)))) &&
                             value !== '—' ? (
                             <span
                               dir="ltr"
