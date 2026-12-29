@@ -135,6 +135,7 @@ export function LeaveFields({
       >
         {value.mode === 'ساعتی' ? 'تاریخ مرخصی *' : 'از تاریخ *'}
         <DatePicker
+          calendarDirection="rtl"
           minimumDate={minimumDate}
           value={value.from}
           onChange={(from) =>
@@ -154,6 +155,7 @@ export function LeaveFields({
         <label className="grid min-w-0 content-start gap-2 text-sm font-medium">
           تا تاریخ *
           <DatePicker
+            calendarDirection="rtl"
             minimumDate={value.from || minimumDate}
             value={value.to}
             onChange={(to) =>
@@ -172,6 +174,7 @@ export function LeaveFields({
             <Input
               required
               type="time"
+              timePickerVariant="request"
               value={value.startTime ?? ''}
               onChange={(e) =>
                 onChange({ ...value, startTime: e.target.value })
@@ -183,6 +186,7 @@ export function LeaveFields({
             <Input
               required
               type="time"
+              timePickerVariant="request"
               value={value.endTime ?? ''}
               onChange={(e) => onChange({ ...value, endTime: e.target.value })}
             />

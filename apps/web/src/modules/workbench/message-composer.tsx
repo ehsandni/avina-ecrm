@@ -1508,14 +1508,32 @@ export function MessageComposer({
                         </div>
                       )}
                       <div
-                        className={`flex w-full min-w-0 shrink-0 items-end gap-2 ${mine ? 'justify-start' : 'justify-end'}`}
+                        className={`relative flex w-full min-w-0 shrink-0 items-end gap-2 rounded-xl ${pickedIds.includes(message.id) ? 'bg-primary/10' : ''} ${mine ? 'justify-start' : 'justify-end'}`}
                         onDoubleClick={(event) => {
+                          if (pickedIds.length) return;
                           if (
                             !(event.target as HTMLElement).closest('button,a')
                           )
                             replyTo(message);
                         }}
                       >
+                        {pickedIds.length > 0 && (
+                          <button
+                            type="button"
+                            className="absolute inset-0 z-10 rounded-xl outline-none hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={
+                              'انتخاب پیام ' +
+                              (message.body || '').slice(0, 100)
+                            }
+                            aria-pressed={pickedIds.includes(message.id)}
+                            disabled={
+                              pickedIds.length >= 100 &&
+                              !pickedIds.includes(message.id)
+                            }
+                            onClick={() => togglePick(message.id)}
+                            onContextMenu={(event) => event.preventDefault()}
+                          />
+                        )}
                         {pickedIds.length > 0 && (
                           <input
                             type="checkbox"
@@ -1526,17 +1544,13 @@ export function MessageComposer({
                               pickedIds.length >= 100 &&
                               !pickedIds.includes(message.id)
                             }
-                            onChange={() => togglePick(message.id)}
+                            readOnly
+                            tabIndex={-1}
+                            aria-hidden="true"
                           />
                         )}
                         <article
-                          onClickCapture={(event) => {
-                            if (pickedIds.length) {
-                              event.preventDefault();
-                              event.stopPropagation();
-                              togglePick(message.id);
-                            }
-                          }}
+                          inert={pickedIds.length > 0 || undefined}
                           data-incoming-id={mine ? undefined : message.id}
                           id={`chat-message-${message.id}`}
                           tabIndex={0}

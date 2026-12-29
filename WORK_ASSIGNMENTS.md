@@ -419,3 +419,5 @@ Reserve reservations hotel rates Excel import layout, uploaded source files and 
 Implemented compact Excel entry and permission-scoped history, focused tests and generated inventories. Ready for develop.
 
 ## WB-PERIOD-LABEL-1230 PC-C LOCAL — Remove only the period selection display prefix in workbench-performance.tsx. No reporting behavior changes.
+
+## WB-PICKERS-1230 PC-C LOCAL — Workbench bank heading, full-row message selection, request-only time picker layout and optional RTL calendar prop. Reserve shared TimePicker, form-controls and DatePicker for backward-compatible optional props, plus request consumers, catalogs and focused tests. No migration or dependency change.

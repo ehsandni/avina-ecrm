@@ -153,10 +153,10 @@ export function BankSummary({
     <div className="space-y-3 p-3">
       <div className="grid gap-2 font-semibold sm:grid-cols-2">
         <span className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
-          آزاد از سهمیه این ماه · {durationFa(current.remaining)}
+          آزاد از سهمیه این ماه: {durationFa(current.remaining)}
         </span>
         <span className="rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          در انتظار تأیید · {durationFa(current.reserved)}
+          در انتظار تأیید: {durationFa(current.reserved)}
         </span>
       </div>
       {hourly && (
@@ -195,22 +195,7 @@ export function BankSummary({
       </dl>
     </div>
   );
-  if (expanded)
-    return (
-      <div className="text-sm">
-        <div className="flex flex-wrap gap-2 px-3 pt-2">
-          {' '}
-          <span className="font-semibold">
-            بانک مرخصی · {monthsFa[bank.month]}{' '}
-            {bank.year.toLocaleString('fa-IR', { useGrouping: false })}
-          </span>
-          <span className="ms-auto font-bold text-primary">
-            مانده ماه {durationFa(current.remaining + current.reserved)}
-          </span>
-        </div>
-        {content}
-      </div>
-    );
+  if (expanded) return <div className="text-sm">{content}</div>;
   return (
     <details
       className="group col-span-full overflow-hidden rounded-xl border border-border bg-surface text-sm"
@@ -309,6 +294,7 @@ export function CorrectionFields({
       <label className="col-span-full grid gap-2 text-sm">
         تاریخ تردد *
         <DatePicker
+          calendarDirection="rtl"
           {...dateLimits}
           value={value.date}
           onChange={(date) => onChange({ date: date ?? '' })}
@@ -327,6 +313,7 @@ export function CorrectionFields({
         اصلاح ساعت ورود
         <Input
           type="time"
+          timePickerVariant="request"
           value={value.arrival ?? ''}
           onChange={(e) =>
             onChange({ ...value, arrival: e.target.value || undefined })
@@ -337,6 +324,7 @@ export function CorrectionFields({
         اصلاح ساعت خروج
         <Input
           type="time"
+          timePickerVariant="request"
           value={value.departure ?? ''}
           onChange={(e) =>
             onChange({ ...value, departure: e.target.value || undefined })
