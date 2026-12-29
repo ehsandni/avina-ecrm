@@ -329,11 +329,17 @@ export class AgencyBookingPrice {
       validateDatedTourBooking(booking);
       input = datedTourDraft(booking, tour, contracted);
       if (exchange) {
-        const metadata = input.services.find(
+        const sold = input.services.find(
           (s) => s.metadata?.packagePublishedSale,
-        )?.metadata;
-        if (!metadata) throw changed();
-        metadata.agencyExchange = JSON.stringify(exchange);
+        );
+        if (!sold) throw changed();
+        const metadata = {
+          ...sold.metadata,
+          agencyExchange: JSON.stringify(exchange),
+        };
+        input.services = input.services.map((service) =>
+          service === sold ? { ...service, metadata } : service,
+        );
       }
       input.passengers = input.passengers.map((person) =>
         person.ageCategory === 'CHD' &&
@@ -500,7 +506,7 @@ export class AgencyBookingPrice {
     ]);
     return {
       quoteId,
-      exchange,
+      ...(exchange ? { exchange } : {}),
       commission,
       gross,
       net,
