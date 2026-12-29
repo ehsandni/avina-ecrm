@@ -20,6 +20,8 @@ Owner-assigned Workbench and HR implementation on `codex/pc-c-hr-workbench-polic
 
 ## PC-A AGENCY-B2B-1229
 
+Implementation ready for integration. Real PostgreSQL verification covers paid orders, single-use receipts, balances and cancellations. Site rollout uses a per-brand service at /agency-sales. Handoff for other workstations: pull develop, regenerate Prisma, rebuild database and contracts, then run migrations on the intended database.
+
 Owner-authorized B2B sales and agency site access from develop 24c2c6c4bdc. Reserve Organizations, B2B, Sales, Pricing and site integration scopes, additive B2B migration, Prisma schema, contract exports, scoped translations, inventory and tests. ERP produces staff-only grade settings and site-bound passenger quotes for authorized branded site consumers. Preserve existing identities, issued contracts and API compatibility. No dependency changes.
 
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
