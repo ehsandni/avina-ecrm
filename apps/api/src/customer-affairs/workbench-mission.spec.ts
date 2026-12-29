@@ -59,6 +59,11 @@ function fixture(to = '2020-01-01') {
       options: vi
         .fn()
         .mockResolvedValue({ units: [{ id: 'hr', name: 'منابع انسانی' }] }),
+      workPolicyChain: vi
+        .fn()
+        .mockResolvedValue([
+          { stage: 'manager', userId: 'manager', unitId: 'unit' },
+        ]),
       missionRecipient: vi
         .fn()
         .mockResolvedValue({ recipientId: 'nima', unitId: 'hr' }),
@@ -69,7 +74,7 @@ function fixture(to = '2020-01-01') {
   return { service, tx, row, mission, dependencies };
 }
 describe('workbench mission finance', () => {
-  it('forces initial mission delivery to HR regardless of requested recipient', async () => {
+  it('uses the first verified reviewer for a new mission regardless of the requested recipient', async () => {
     const t = fixture();
     const create = vi.fn().mockResolvedValue({ data: { id: 'ticket' } });
     Object.assign(t.service, { createTicket: create });
@@ -88,8 +93,8 @@ describe('workbench mission finance', () => {
     );
     expect(create.mock.calls[0]![6]).toEqual(
       expect.objectContaining({
-        unitId: 'hr',
-        recipientId: 'nima',
+        unitId: 'unit',
+        recipientId: 'manager',
         mission: t.mission,
       }),
     );

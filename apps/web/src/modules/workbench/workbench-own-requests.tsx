@@ -5,6 +5,7 @@ import {
   RequestProgress,
   requestCalendarDate,
 } from './request-progress';
+import { CancelPolicy, PolicyHistory } from './work-policy-fields';
 import { MissionDetails, MissionFinanceEditor } from './mission-fields';
 import { hrRequest } from '@/modules/hr/hr-api';
 
@@ -71,10 +72,12 @@ export function WorkbenchOwnRequests({
     row: WorkbenchRequest;
     status: WorkbenchDecision;
   } | null>(null);
+  const [decisionReason, setDecisionReason] = useState('');
   const [decisionError, setDecisionError] = useState('');
   const cancelDecision = useRef<HTMLButtonElement>(null);
   function chooseDecision(row: WorkbenchRequest, status: WorkbenchDecision) {
     setDecisionError('');
+    setDecisionReason('');
     setDecision({ row, status });
   }
   async function confirmDecision() {
@@ -85,7 +88,7 @@ export function WorkbenchOwnRequests({
     setDecisionError('');
     try {
       if (status === 'DELETE') setRemoving(row.id);
-      await recordWorkbenchDecision(row, status);
+      await recordWorkbenchDecision(row, status, decisionReason.trim());
       if (status === 'DELETE') {
         removed.current.add(row.id);
         setRows((current) => current.filter((item) => item.id !== row.id));
@@ -421,9 +424,14 @@ export function WorkbenchOwnRequests({
                 size="sm"
                 variant="destructive"
                 className="min-h-11 border-destructive/60 px-2.5 font-semibold disabled:opacity-70"
-                disabled={removing !== null || row.source === 'hr'}
+                disabled={
+                  removing !== null ||
+                  row.source === 'hr' ||
+                  (!!row.policy && ['NEW', 'IN_PROGRESS'].includes(row.status))
+                }
                 title={
-                  row.source === 'hr'
+                  row.source === 'hr' ||
+                  (row.policy && ['NEW', 'IN_PROGRESS'].includes(row.status))
                     ? 'حذف این درخواست از این بخش امکان‌پذیر نیست.'
                     : undefined
                 }
@@ -609,6 +617,9 @@ export function WorkbenchOwnRequests({
                       id={selected.id}
                     />
                     {selected.direction !== 'incoming' &&
+                      (!selected.policy ||
+                        (selected.policy.applied &&
+                          !selected.policy.cancelledAt)) &&
                       selected.branchId &&
                       selected.version && (
                         <MissionFinanceEditor
@@ -621,7 +632,21 @@ export function WorkbenchOwnRequests({
                       )}
                   </>
                 )}
-                {selected.leave && <RequestProgress row={selected} />}
+                {selected.policy ? (
+                  <PolicyHistory view={selected.policy} />
+                ) : (
+                  selected.leave && <RequestProgress row={selected} />
+                )}
+                {selected.canWithdraw && selected.version && (
+                  <CancelPolicy
+                    id={selected.id}
+                    version={selected.version}
+                    onDone={() => {
+                      setSelected(null);
+                      setRefresh((r) => r + 1);
+                    }}
+                  />
+                )}
               </div>
             </div>
           ) : null}
@@ -681,6 +706,20 @@ export function WorkbenchOwnRequests({
                         ? 'نتیجه رد درخواست برای فرستنده ثبت و ارسال می‌شود.'
                         : 'درخواست با وضعیت نیازمند اصلاح به فرستنده بازگردانده می‌شود.'}
                 </DialogDescription>
+                {decision.row.policy &&
+                  (decision.status === 'REJECTED' ||
+                    decision.status === 'NEEDS_REVISION') && (
+                    <label className="grid gap-2 text-sm">
+                      دلیل تصمیم *
+                      <textarea
+                        className="rounded-lg border bg-background p-3"
+                        required
+                        maxLength={500}
+                        value={decisionReason}
+                        onChange={(e) => setDecisionReason(e.target.value)}
+                      />
+                    </label>
+                  )}
                 {decisionError && <Alert tone="error" title={decisionError} />}
               </div>
               <div className="flex flex-wrap justify-end gap-3 border-t bg-muted/30 px-6 py-4">
@@ -699,7 +738,13 @@ export function WorkbenchOwnRequests({
                       ? 'destructive'
                       : 'primary'
                   }
-                  disabled={reviewing}
+                  disabled={
+                    reviewing ||
+                    (!!decision.row.policy &&
+                      (decision.status === 'REJECTED' ||
+                        decision.status === 'NEEDS_REVISION') &&
+                      !decisionReason.trim())
+                  }
                   onClick={() => void confirmDecision()}
                 >
                   {reviewing

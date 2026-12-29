@@ -67,14 +67,20 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
       shift: true,
       rows: [
         [
-          'مانده مرخصی روزانه',
-          leave ? `${count(leave.remainingDays)} روز` : '—',
+          leave?.bank ? 'مانده مرخصی ماه' : 'مانده مرخصی روزانه',
+          leave?.bank
+            ? duration(leave.bank.months[leave.bank.month - 1]!.remaining)
+            : leave
+              ? `${count(leave.remainingDays)} روز`
+              : '—',
         ],
         [
-          'مانده مرخصی ساعتی',
-          leave
-            ? `${count(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? count(leave.slotMinutes / 60) + ' ساعت' : count(leave.slotMinutes) + ' دقیقه'}`
-            : '—',
+          leave?.bank ? 'قابل استفاده تا پایان سال' : 'مانده مرخصی ساعتی',
+          leave?.bank
+            ? duration(leave.bank.available)
+            : leave
+              ? `${count(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? count(leave.slotMinutes / 60) + ' ساعت' : count(leave.slotMinutes) + ' دقیقه'}`
+              : '—',
         ],
         ['شیفت امروز', hr?.todayShift ?? '—'],
       ],

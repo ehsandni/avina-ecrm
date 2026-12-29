@@ -1,7 +1,11 @@
 'use client';
 import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { useState } from 'react';
-import type { WorkbenchLeaveInputV1 } from '@nora/contracts';
+import {
+  halfDayHours,
+  officeHours,
+  type WorkbenchLeaveInputV1,
+} from '@nora/contracts';
 import { DatePicker } from '@/components/ui/date-picker';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 import { Button, Input, Textarea } from '@/components/ui';
@@ -15,6 +19,7 @@ export function LeaveFields({
   branchId,
   disabled,
   hideReason,
+  policy,
   onBusy,
 }: {
   value: WorkbenchLeaveInputV1;
@@ -23,6 +28,7 @@ export function LeaveFields({
   branchId: string;
   disabled?: boolean;
   hideReason?: boolean;
+  policy?: 'manual' | 'employee';
   onBusy?: (busy: boolean) => void;
 }) {
   const [uploading, setUploading] = useState(false);
@@ -53,17 +59,34 @@ export function LeaveFields({
       <label className="space-y-2 text-sm">
         مدت مرخصی
         <NativeSearchSelect
-          value={value.mode}
-          onChange={(e) =>
+          value={value.half ?? value.mode}
+          onChange={(e) => {
+            const key = e.target.value;
+            const half = key === 'first' || key === 'second' ? key : undefined;
             onChange({
               ...value,
-              mode: e.target.value as 'روزانه' | 'ساعتی',
-              to: e.target.value === 'ساعتی' ? value.from : value.to,
-            })
-          }
+              mode: key === 'روزانه' ? 'روزانه' : 'ساعتی',
+              half,
+              startTime: undefined,
+              endTime: undefined,
+              ...(half ? halfDayHours(value.from, half) : {}),
+              to: key === 'روزانه' ? value.to : value.from,
+            });
+          }}
         >
           <option>روزانه</option>
           <option>ساعتی</option>
+          {policy && (
+            <option value="first">
+              نیم‌روز اول · 09:00 تا {officeHours(value.from).middle}
+            </option>
+          )}
+          {policy && (
+            <option value="second">
+              نیم‌روز دوم · {officeHours(value.from).middle} تا{' '}
+              {officeHours(value.from).end}
+            </option>
+          )}
         </NativeSearchSelect>
       </label>
       <label
@@ -80,6 +103,7 @@ export function LeaveFields({
             onChange({
               ...value,
               from,
+              ...(value.half ? halfDayHours(from, value.half) : {}),
               to: value.mode === 'ساعتی' ? from : value.to || from,
             })
           }
@@ -99,7 +123,7 @@ export function LeaveFields({
           />
         </label>
       )}
-      {value.mode === 'ساعتی' ? (
+      {value.mode === 'ساعتی' && !value.half ? (
         <>
           <label className="space-y-2 text-sm">
             از ساعت *
@@ -123,27 +147,30 @@ export function LeaveFields({
           </label>
         </>
       ) : null}
-      <label className="space-y-2 text-sm sm:col-span-2">
-        جانشین احتمالی
-        <NativeSearchSelect
-          value={value.substituteUserId ?? ''}
-          onChange={(e) =>
-            onChange({
-              ...value,
-              substituteUserId: e.target.value || undefined,
-              substitute: users.find((u) => u.id === e.target.value)
-                ?.displayName,
-            })
-          }
-        >
-          <option value="">بدون جانشین</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.displayName} · {u.username}
-            </option>
-          ))}
-        </NativeSearchSelect>
-      </label>
+      {(!policy || (policy === 'employee' && !!users.length)) && (
+        <label className="space-y-2 text-sm sm:col-span-2">
+          {policy ? 'جانشین *' : 'جانشین احتمالی'}
+          <NativeSearchSelect
+            value={value.substituteUserId ?? ''}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                substituteUserId: e.target.value || undefined,
+                substitute: users.find((u) => u.id === e.target.value)
+                  ?.displayName,
+              })
+            }
+          >
+            <option value="">{policy ? 'انتخاب همکار' : 'بدون جانشین'}</option>
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.displayName}
+                {u.username ? ' · ' + u.username : ''}
+              </option>
+            ))}
+          </NativeSearchSelect>
+        </label>
+      )}
       {!hideReason && (
         <label className="space-y-2 text-sm sm:col-span-2">
           دلیل مرخصی *
@@ -156,7 +183,7 @@ export function LeaveFields({
           />
         </label>
       )}
-      {value.leaveType === 'استعلاجی' ? (
+      {policy !== 'manual' && value.leaveType === 'استعلاجی' ? (
         <div className="space-y-3 rounded-xl border bg-surface p-3 sm:col-span-2">
           <label className="block space-y-2 text-sm">
             مدارک استعلاجی

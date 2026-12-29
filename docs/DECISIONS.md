@@ -1,3 +1,11 @@
+## 2026-12-28 — Workbench attendance and leave from 1 Dey 1405
+
+The owner selected Tehran 1405-10-01 (2026-12-22) as the effective date for HR calculations. The new Workbench flow applies to new leave, mission and punch-correction submissions. In-flight tickets retain their original decisions and approval path. A versioned plan in the Customer Affairs timeline identifies new requests. The IAM directory resolves active recipients from HR membership, and HR posts the reviewed intervals inside the same transaction. The new earned-leave account replaces separate hourly and daily quotas for these submissions. The decision includes the source months of any reservation. Unused monthly grants roll once at Nowruz up to 72 hours.
+
+For ordinary office shifts, grace applies only at the 09:00 start. Overtime starts at 17:30 or 14:30 on Thursdays. The Sales unit earns no overtime. Daily missions protect the scheduled day and have separate pay. Actual hourly mission work is merged with punches. Monthly adjustments use the agreed salary for full-day absence, whole hours for overtime and the union of uncovered minutes for shortages. HR retains closed pay snapshots and reconciles differences on the next open worksheet. Advance handling, settlement, Finance ownership and permissions stay unchanged.
+
+[Policy and handoff](tasks/HR-WORKBENCH-POLICY-1228.md)
+
 ## 2026-12-14 — Currency reference rates and company-specific financial definitions
 
 The shared currency directory and central rate history serve all companies. An accountant selects an approved reference, the applicable interval and a proposed rate for one book. A different rate requires a reason. A different authorized user approves that book snapshot. Manual journal lines retain the snapshot for the document date. Subsequent reference or book rates do not recalculate posted lines. Changing a rate for a backdated document uses a new snapshot.

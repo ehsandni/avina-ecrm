@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   hrBranchName,
+  isWorkbenchSubstituteGrade,
   type AuthenticatedActor,
   type WorkbenchRequestOptionsV1,
 } from '@nora/contracts';
@@ -308,6 +309,108 @@ export class IamWorkbenchRequestDirectory {
     return routes[0]!;
   }
 
+  /** Resolve from active employee and unit links on each step. No client-supplied approver. */
+  async workPolicyChain(
+    actor: AuthenticatedActor,
+    branchId: string,
+    requesterId: string,
+    substituteId?: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const members = await this.units.members(branchId, tx);
+    const options = await this.options(actor, branchId, tx);
+    const person = members.find((p) => p.userId === requesterId);
+    if (!person)
+      throw new BadRequestException(
+        'پرونده فعال کارمند به این شعبه متصل نیست.',
+      );
+    type Member = typeof person;
+    const manager = (p: Member) =>
+      ['مدیر', 'مدیر ارشد'].includes(p.grade.trim());
+    const hr = (p: Member) =>
+      manager(p) && /منابع انسانی|سرمایه انسانی/.test(p.unit);
+    const same = (p: Member) =>
+      hrBranchName(p.unit) === hrBranchName(person.unit) &&
+      p.organizationBranchId === person.organizationBranchId;
+    const users = options.units.flatMap((u) =>
+      u.users.map((user) => ({ ...user, unitId: u.id, unit: u.name })),
+    );
+    const actorUser = users.find((u) => u.id === requesterId);
+    if (!actorUser || actorUser.username.toLowerCase() === 'danial')
+      throw new BadRequestException(
+        'ثبت درخواست کارکرد برای این حساب مجاز نیست.',
+      );
+    const routes: Array<{
+      stage: 'substitute' | 'manager' | 'hr' | 'executive';
+      unitId: string;
+      unit: string;
+      userId: string;
+      name: string;
+    }> = [];
+    const append = (
+      stage: (typeof routes)[number]['stage'],
+      people: Member[],
+    ) => {
+      const choices = users.filter((u) =>
+        people.some(
+          (p) =>
+            p.userId === u.id && hrBranchName(p.unit) === hrBranchName(u.unit),
+        ),
+      );
+      const user = choices[0];
+      if (
+        !user ||
+        choices.length !== 1 ||
+        user.id === requesterId ||
+        routes.some((r) => r.userId === user.id)
+      )
+        throw new BadRequestException(
+          'مسئول فعال هر مرحله را در ساختار منابع انسانی به‌صورت یکتا مشخص کنید.',
+        );
+      routes.push({
+        stage,
+        userId: user.id,
+        unitId: user.unitId,
+        unit: user.unit,
+        name: user.displayName,
+      });
+    };
+    if (substituteId) {
+      if (manager(person))
+        throw new BadRequestException('برای درخواست مدیر جانشین لازم نیست.');
+      append(
+        'substitute',
+        members.filter(
+          (p) =>
+            same(p) &&
+            isWorkbenchSubstituteGrade(p.grade) &&
+            p.userId === substituteId,
+        ),
+      );
+    }
+    if (hr(person)) {
+      append(
+        'executive',
+        members.filter(
+          (p) =>
+            manager(p) &&
+            users.some(
+              (u) => u.id === p.userId && u.username.toLowerCase() === 'danial',
+            ),
+        ),
+      );
+    } else {
+      if (!manager(person)) {
+        const candidates = members.filter((p) => manager(p) && same(p));
+        const direct = candidates.find((p) => p.id === person.managerId);
+        // A unit's HR manager performs the final step only once.
+        if (!/منابع انسانی|سرمایه انسانی/.test(person.unit))
+          append('manager', direct ? [direct] : candidates);
+      }
+      append('hr', members.filter(hr));
+    }
+    return routes;
+  }
   async isFinalLeaveReviewer(
     branchId: string,
     userId: string,

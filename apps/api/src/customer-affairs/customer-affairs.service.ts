@@ -1,3 +1,10 @@
+import {
+  cancelPolicy,
+  decidePolicy,
+  planRequest,
+  policyView,
+} from './workbench-policy.domain';
+import { halfDayHours, type WorkbenchPolicyDraft } from '@nora/contracts';
 import type {
   WorkbenchMissionV1,
   WorkbenchLeaveInputV1,
@@ -1062,6 +1069,7 @@ export class CustomerAffairsService {
       unitId: string;
       recipientId: string;
       fingerprint: string;
+      draft?: WorkbenchPolicyDraft;
       advanceAmountRial?: string;
       leave?: WorkbenchLeaveInputV1;
       mission?: WorkbenchMissionV1;
@@ -1132,156 +1140,195 @@ export class CustomerAffairsService {
           : fallbackPolicy;
     const trackingNumber = `CA-T-${now.getUTCFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
     try {
-      const id = await this.repository.transaction(async (tx) => {
-        const assignment = workbenchAssignment
-          ? await this.requestDirectory!.resolve(
+      const id = await this.repository.transaction(
+        async (tx) => {
+          if (
+            input.category === 'WORKBENCH_CORRECTION' &&
+            !workbenchAssignment?.draft?.correction
+          )
+            throw new BadRequestException(
+              'تاریخ و ساعت اصلاحی را در فرم جدید وارد کنید.',
+            );
+          const workPolicy = workbenchAssignment?.draft
+            ? await planRequest(
+                this.policyServices(),
+                tx,
+                actor,
+                branchId,
+                workbenchAssignment.draft,
+              )
+            : undefined;
+          const assignment = workPolicy
+            ? workPolicy.assignment
+            : workbenchAssignment
+              ? await this.requestDirectory!.resolve(
+                  tx,
+                  actor,
+                  branchId,
+                  workbenchAssignment.unitId,
+                  workbenchAssignment.recipientId,
+                )
+              : null;
+          if (!workPolicy && workbenchAssignment?.leave)
+            await this.hr!.validateWorkbenchLeaveSubmission(
               tx,
-              actor,
               branchId,
-              workbenchAssignment.unitId,
-              workbenchAssignment.recipientId,
-            )
-          : null;
-        if (workbenchAssignment?.leave)
-          await this.hr!.validateWorkbenchLeaveSubmission(
-            tx,
-            branchId,
-            actor.userId,
-            workbenchAssignment.leave,
-            actor,
-          );
-        if (
-          workbenchAssignment?.leave &&
-          Date.now() >= leaveSubmissionCutoff(workbenchAssignment.leave)
-        )
-          throw new BadRequestException('مهلت ثبت این مرخصی پایان یافته است.');
-        const row = await tx.customerAffairsTicket.create({
-          data: {
-            ...this.ticketData(input),
-            ...(assignment
-              ? {
-                  executionOwnerUserId: assignment.recipient.id,
-                  executionUnit: assignment.unit.name.slice(0, 80),
-                  nextAction: `بررسی توسط ${assignment.recipient.displayName}`,
-                }
-              : {}),
-            branchId,
-            trackingNumber,
-            customerOwnerUserId: owner,
-            slaPolicyVersion:
-              configuredSla.version > 0
-                ? `${SLA_POLICY_VERSION}:settings-${configuredSla.version}`
-                : SLA_POLICY_VERSION,
-            firstResponseDueAt: new Date(now.getTime() + policy.first * 60_000),
-            resolutionDueAt: new Date(
-              now.getTime() + policy.resolution * 60_000,
-            ),
-            createdByUserId: actor.userId,
-            updatedByUserId: actor.userId,
-          },
-        });
+              actor.userId,
+              workbenchAssignment.leave,
+              actor,
+            );
+          if (
+            workbenchAssignment?.leave &&
+            Date.now() >= leaveSubmissionCutoff(workbenchAssignment.leave)
+          )
+            throw new BadRequestException(
+              'مهلت ثبت این مرخصی پایان یافته است.',
+            );
+          const row = await tx.customerAffairsTicket.create({
+            data: {
+              ...this.ticketData(input),
+              ...(assignment
+                ? {
+                    executionOwnerUserId: assignment.recipient.id,
+                    executionUnit: assignment.unit.name.slice(0, 80),
+                    nextAction: `بررسی توسط ${assignment.recipient.displayName}`,
+                  }
+                : {}),
+              branchId,
+              trackingNumber,
+              customerOwnerUserId: owner,
+              slaPolicyVersion:
+                configuredSla.version > 0
+                  ? `${SLA_POLICY_VERSION}:settings-${configuredSla.version}`
+                  : SLA_POLICY_VERSION,
+              firstResponseDueAt: new Date(
+                now.getTime() + policy.first * 60_000,
+              ),
+              resolutionDueAt: new Date(
+                now.getTime() + policy.resolution * 60_000,
+              ),
+              createdByUserId: actor.userId,
+              updatedByUserId: actor.userId,
+            },
+          });
 
-        if (workbenchAssignment?.advanceAmountRial)
+          if (workPolicy)
+            await tx.customerAffairsTimeline.create({
+              data: {
+                ticketId: row.id,
+                type: 'WORKBENCH_POLICY',
+                summary: JSON.stringify(workPolicy.plan),
+                actorUserId: actor.userId,
+                documentVersionIds: [],
+              },
+            });
+          if (workbenchAssignment?.advanceAmountRial)
+            await tx.customerAffairsTimeline.create({
+              data: {
+                ticketId: row.id,
+                type: 'WORKBENCH_ADVANCE',
+                summary: workbenchAssignment.advanceAmountRial,
+                outcome: 'IRR',
+                actorUserId: actor.userId,
+                documentVersionIds: [],
+              },
+            });
+          if (workbenchAssignment?.mission)
+            await tx.customerAffairsTimeline.create({
+              data: {
+                ticketId: row.id,
+                type: 'WORKBENCH_MISSION',
+                summary: JSON.stringify(workbenchAssignment.mission),
+                actorUserId: actor.userId,
+                documentVersionIds: [],
+              },
+            });
+          if (workbenchAssignment?.leave)
+            await tx.customerAffairsTimeline.create({
+              data: {
+                ticketId: row.id,
+                type: 'WORKBENCH_LEAVE',
+                summary: JSON.stringify(workbenchAssignment.leave),
+                actorUserId: actor.userId,
+                documentVersionIds: [],
+              },
+            });
+          if (!workPolicy && workbenchAssignment?.leave?.substituteUserId)
+            await tx.customerAffairsTimeline.create({
+              data: {
+                ticketId: row.id,
+                type: 'WORKBENCH_SUBSTITUTE',
+                outcome: 'PENDING',
+                summary: workbenchAssignment.leave.substituteUserId,
+                actorUserId: actor.userId,
+                deliveryKey: `leave-substitute:${row.id}:${workbenchAssignment.leave.substituteUserId}`,
+                documentVersionIds: [],
+              },
+            });
+          if (siteOrigin)
+            await tx.customerAffairsSiteTicket.create({
+              data: { ...siteOrigin, ticketId: row.id, fingerprint: hash },
+            });
           await tx.customerAffairsTimeline.create({
             data: {
               ticketId: row.id,
-              type: 'WORKBENCH_ADVANCE',
-              summary: workbenchAssignment.advanceAmountRial,
-              outcome: 'IRR',
+              type: 'STATUS_CHANGE',
+              outcome: 'NEW',
+              summary: 'تیکت ثبت شد.',
               actorUserId: actor.userId,
               documentVersionIds: [],
             },
           });
-        if (workbenchAssignment?.mission)
-          await tx.customerAffairsTimeline.create({
+          await tx.customerAffairsCommand.create({
             data: {
-              ticketId: row.id,
-              type: 'WORKBENCH_MISSION',
-              summary: JSON.stringify(workbenchAssignment.mission),
               actorUserId: actor.userId,
-              documentVersionIds: [],
+              scope: 'ticket.create',
+              idempotencyKey: key,
+              requestFingerprint: hash,
+              resultEntityId: row.id,
             },
           });
-        if (workbenchAssignment?.leave)
-          await tx.customerAffairsTimeline.create({
-            data: {
-              ticketId: row.id,
-              type: 'WORKBENCH_LEAVE',
-              summary: JSON.stringify(workbenchAssignment.leave),
-              actorUserId: actor.userId,
-              documentVersionIds: [],
-            },
-          });
-        if (workbenchAssignment?.leave?.substituteUserId)
-          await tx.customerAffairsTimeline.create({
-            data: {
-              ticketId: row.id,
-              type: 'WORKBENCH_SUBSTITUTE',
-              outcome: 'PENDING',
-              summary: workbenchAssignment.leave.substituteUserId,
-              actorUserId: actor.userId,
-              deliveryKey: `leave-substitute:${row.id}:${workbenchAssignment.leave.substituteUserId}`,
-              documentVersionIds: [],
-            },
-          });
-        if (siteOrigin)
-          await tx.customerAffairsSiteTicket.create({
-            data: { ...siteOrigin, ticketId: row.id, fingerprint: hash },
-          });
-        await tx.customerAffairsTimeline.create({
-          data: {
-            ticketId: row.id,
-            type: 'STATUS_CHANGE',
-            outcome: 'NEW',
-            summary: 'تیکت ثبت شد.',
+          await this.notifications.createWithinTransaction(tx, {
+            recipientUserIds: [
+              owner,
+              ...(!workPolicy && workbenchAssignment?.leave?.substituteUserId
+                ? [workbenchAssignment.leave.substituteUserId]
+                : []),
+              ...(row.executionOwnerUserId ? [row.executionOwnerUserId] : []),
+            ],
             actorUserId: actor.userId,
-            documentVersionIds: [],
-          },
-        });
-        await tx.customerAffairsCommand.create({
-          data: {
-            actorUserId: actor.userId,
-            scope: 'ticket.create',
-            idempotencyKey: key,
-            requestFingerprint: hash,
-            resultEntityId: row.id,
-          },
-        });
-        await this.notifications.createWithinTransaction(tx, {
-          recipientUserIds: [
-            owner,
-            ...(workbenchAssignment?.leave?.substituteUserId
-              ? [workbenchAssignment.leave.substituteUserId]
-              : []),
-            ...(row.executionOwnerUserId ? [row.executionOwnerUserId] : []),
-          ],
-          actorUserId: actor.userId,
-          sourceModule: 'customer-affairs',
-          eventType: 'ticket.assigned',
-          title: input.category.startsWith('WORKBENCH_')
-            ? 'درخواست جدید میزکار'
-            : 'تیکت جدید',
-          message: `${trackingNumber} به شما تخصیص یافت.`,
-          entityType: 'customer-affairs-ticket',
-          entityId: row.id,
-          href: input.category.startsWith('WORKBENCH_')
-            ? `/workbench?tab=requests&request=${row.id}`
-            : `/customer-affairs?view=tickets&ticket=${row.id}`,
-        });
-        await tx.customerAffairsAuditEvent.create({
-          data: {
-            branchId,
-            actorUserId: actor.userId,
-            entityType: 'TICKET',
+            sourceModule: 'customer-affairs',
+            eventType: 'ticket.assigned',
+            title: input.category.startsWith('WORKBENCH_')
+              ? 'درخواست جدید میزکار'
+              : 'تیکت جدید',
+            message: `${trackingNumber} به شما تخصیص یافت.`,
+            entityType: 'customer-affairs-ticket',
             entityId: row.id,
-            action: 'CREATE',
-            traceId: traceId ?? null,
-            version: row.version,
-            afterSnapshot: json({ trackingNumber, status: row.status, owner }),
-          },
-        });
-        return row.id;
-      });
+            href: input.category.startsWith('WORKBENCH_')
+              ? `/workbench?tab=requests&request=${row.id}`
+              : `/customer-affairs?view=tickets&ticket=${row.id}`,
+          });
+          await tx.customerAffairsAuditEvent.create({
+            data: {
+              branchId,
+              actorUserId: actor.userId,
+              entityType: 'TICKET',
+              entityId: row.id,
+              action: 'CREATE',
+              traceId: traceId ?? null,
+              version: row.version,
+              afterSnapshot: json({
+                trackingNumber,
+                status: row.status,
+                owner,
+              }),
+            },
+          });
+          return row.id;
+        },
+        workbenchAssignment?.draft ? { timeout: 30000 } : undefined,
+      );
       return this.getTicket(id, actor);
     } catch (error) {
       if (
@@ -2279,6 +2326,58 @@ export class CustomerAffairsService {
     }
   }
 
+  private policyServices() {
+    return {
+      hr: this.hr!,
+      directory: this.requestDirectory!,
+      notifications: this.notifications,
+    };
+  }
+  async previewWorkPolicy(
+    draft: WorkbenchPolicyDraft,
+    actor: AuthenticatedActor,
+    requestedBranch?: string,
+  ) {
+    const branchId = await this.requestDirectory!.requestBranch(
+      actor,
+      branchScope(actor, requestedBranch),
+    );
+    return {
+      data: await this.repository.transaction((tx) =>
+        this.hr!.workPolicyPreview(tx, branchId, actor, draft),
+      ),
+    };
+  }
+  async cancelWorkPolicy(
+    id: string,
+    version: number,
+    reason: string,
+    actor: AuthenticatedActor,
+  ) {
+    return this.repository.transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM customer_affairs_tickets WHERE id=${id}::uuid FOR UPDATE`;
+        const row = await tx.customerAffairsTicket.findFirst({
+          where: {
+            id,
+            branchId: { in: actor.branchIds },
+            category: { startsWith: 'WORKBENCH_' },
+          },
+          include: { timeline: true },
+        });
+        if (!row) throw new NotFoundException();
+        return cancelPolicy(
+          this.policyServices(),
+          tx,
+          row,
+          actor,
+          version,
+          reason,
+        );
+      },
+      { timeout: 60000 },
+    );
+  }
   async createWorkbenchRequest(
     input: WorkbenchRequestInputV1,
     actor: AuthenticatedActor,
@@ -2314,6 +2413,32 @@ export class CustomerAffairsService {
         .length > 1
     )
       throw new BadRequestException('نوع درخواست را مشخص کنید.');
+    if (kind === 'correction' && !input.correction)
+      throw new BadRequestException('حداقل یک ساعت ورود یا خروج وارد کنید.');
+    if (input.correction && kind !== 'correction')
+      throw new BadRequestException('نوع اصلاح تردد را مشخص کنید.');
+    if (input.leave?.half)
+      input = {
+        ...input,
+        leave: {
+          ...input.leave,
+          mode: 'ساعتی',
+          ...halfDayHours(input.leave.from, input.leave.half),
+        },
+      };
+    if (input.leave && input.leave.mode === 'روزانه')
+      input = {
+        ...input,
+        leave: { ...input.leave, startTime: undefined, endTime: undefined },
+      };
+    const draft: WorkbenchPolicyDraft | undefined =
+      input.leave || input.mission || input.correction
+        ? {
+            leave: input.leave,
+            mission: input.mission,
+            correction: input.correction,
+          }
+        : undefined;
     if (input.mission) {
       const mission = input.mission;
       const start = new Date(`${mission.from}T${mission.startTime}:00+03:30`);
@@ -2336,7 +2461,7 @@ export class CustomerAffairsService {
       )
         throw new BadRequestException('بازه مأموریت معتبر نیست.');
     }
-    if (input.mission || kind) {
+    if (!draft && kind) {
       const route = await this.requestDirectory!.missionRecipient(
         actor,
         branchId,
@@ -2347,8 +2472,16 @@ export class CustomerAffairsService {
         executionOwnerUserId: route.recipientId,
       };
     }
-    if (input.leave) {
-      const route = await this.requestDirectory!.leaveRoute(actor, branchId);
+    if (draft) {
+      const first = (
+        await this.requestDirectory!.workPolicyChain(
+          actor,
+          branchId,
+          actor.userId,
+          input.leave?.substituteUserId,
+        )
+      )[0]!;
+      const route = { unitId: first.unitId, recipientId: first.userId };
       input = {
         ...input,
         organizationUnitId: route.unitId,
@@ -2360,14 +2493,29 @@ export class CustomerAffairsService {
       throw new BadRequestException('رسیدگی به درخواست خود مجاز نیست.');
     if (!input.organizationUnitId || !input.executionOwnerUserId)
       throw new BadRequestException('واحد مقصد و کاربر گیرنده را انتخاب کنید.');
-    if (input.subject.trim().length < 3 || input.description.trim().length < 3)
+    if (
+      input.subject.trim().length < 3 ||
+      (!input.leave && input.description.trim().length < 3)
+    )
       throw new BadRequestException(
         'عنوان و شرح درخواست باید حداقل ۳ نویسه داشته باشند.',
       );
     const leaveSummary = input.leave
-      ? `\n\nمرخصی ${input.leave.mode}\nاز ${new Date(input.leave.from).toLocaleDateString('fa-IR', { timeZone: 'UTC' })} تا ${new Date(input.leave.to).toLocaleDateString('fa-IR', { timeZone: 'UTC' })}\n${input.leave.startTime ?? ''} ${input.leave.endTime ?? ''}\nدلیل: ${input.leave.reason}\nجانشین احتمالی: ${input.leave.substitute || '—'}`
+      ? `\n\nمرخصی ${input.leave.mode}\nاز ${new Date(input.leave.from).toLocaleDateString('fa-IR', { timeZone: 'UTC' })} تا ${new Date(input.leave.to).toLocaleDateString('fa-IR', { timeZone: 'UTC' })}\n${input.leave.startTime ?? ''} ${input.leave.endTime ?? ''}${input.leave.reason && input.leave.reason !== input.description ? '\n' + input.leave.reason : ''}`
       : '';
-    const description = `${input.description.trim()}${leaveSummary}${input.reference?.trim() ? `\n\nمرجع پرونده: ${input.reference.trim()}` : ''}`;
+    const correctionSummary = input.correction
+      ? '\n' +
+        [
+          input.correction.date,
+          input.correction.arrival ? 'ورود ' + input.correction.arrival : '',
+          input.correction.departure
+            ? 'خروج ' + input.correction.departure
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
+    const description = `${input.description.trim()}${correctionSummary}${leaveSummary}${input.reference?.trim() ? `\n\nمرجع پرونده: ${input.reference.trim()}` : ''}`;
     if (description.length > 2000)
       throw new BadRequestException(
         'شرح درخواست همراه مرجع پرونده حداکثر ۲۰۰۰ نویسه است.',
@@ -2408,6 +2556,7 @@ export class CustomerAffairsService {
         unitId: input.organizationUnitId,
         recipientId: input.executionOwnerUserId,
         fingerprint: fingerprint(input),
+        ...(draft ? { draft } : {}),
         ...(input.advanceAmountRial && {
           advanceAmountRial: input.advanceAmountRial,
         }),
@@ -2427,6 +2576,17 @@ export class CustomerAffairsService {
     return {
       data: {
         requestBranchId: branchId,
+        policyRoute: await this.requestDirectory!.workPolicyChain?.(
+          actor,
+          branchId,
+          actor.userId,
+        )
+          .then(([first]) =>
+            first
+              ? { unitId: first.unitId, recipientId: first.userId }
+              : undefined,
+          )
+          .catch(() => undefined),
         ...(await this.requestDirectory!.options(actor, branchId)),
         missionRoute: await this.requestDirectory!.missionRecipient(
           actor,
@@ -2481,6 +2641,13 @@ export class CustomerAffairsService {
       });
       const event = row?.timeline.find((e) => e.type === 'WORKBENCH_MISSION');
       if (!row || !event) throw new NotFoundException();
+      if (
+        row.timeline.some((e) => e.type === 'WORKBENCH_POLICY') &&
+        !row.timeline.some((e) => e.type === 'WORKBENCH_APPLIED')
+      )
+        throw new ConflictException(
+          'ثبت هزینه نیازمند تأیید نهایی مأموریت است.',
+        );
       const savedMission = JSON.parse(event.summary) as WorkbenchMissionV1;
       if (
         row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED') &&
@@ -2667,6 +2834,7 @@ export class CustomerAffairsService {
           const amount = row.timeline?.find(
             (e) => e.type === 'WORKBENCH_ADVANCE',
           )?.summary;
+          const policy = policyView(row.timeline);
           const senderJobTitle = jobTitle(row.createdByUserId, row.branchId);
           const recipientJobTitle = jobTitle(
             row.executionOwnerUserId,
@@ -2675,6 +2843,12 @@ export class CustomerAffairsService {
           return {
             id: row.id,
             version: row.version,
+            policy,
+            canWithdraw:
+              row.createdByUserId === actor.userId &&
+              row.status === 'NEW' &&
+              !!policy &&
+              !policy.applied,
             substituteStatus: row.timeline?.find(
               (e) => e.type === 'WORKBENCH_SUBSTITUTE',
             )?.outcome as 'PENDING' | 'APPROVED' | 'REJECTED' | undefined,
@@ -2704,21 +2878,33 @@ export class CustomerAffairsService {
                     .summary,
                 ) as WorkbenchMissionV1)
               : undefined,
-            progress: {
-              managerApproved:
-                row.timeline?.some(
-                  (e) =>
-                    e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
-                    e.outcome === 'APPROVED',
-                ) ?? false,
-              hrApproved:
-                row.timeline?.some(
-                  (e) =>
-                    e.type === 'WORKBENCH_HR_REVIEW' &&
-                    e.outcome === 'APPROVED',
-                ) ?? false,
-              completed: workbenchReviewStatus(row) === 'APPROVED',
-            },
+            progress: policy
+              ? {
+                  managerApproved: policy.stages.some(
+                    (s) => s.stage === 'manager' && s.status === 'APPROVED',
+                  ),
+                  hrApproved: policy.stages.some(
+                    (s) =>
+                      (s.stage === 'hr' || s.stage === 'executive') &&
+                      s.status === 'APPROVED',
+                  ),
+                  completed: !!policy.applied && !policy.cancelledAt,
+                }
+              : {
+                  managerApproved:
+                    row.timeline?.some(
+                      (e) =>
+                        e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
+                        e.outcome === 'APPROVED',
+                    ) ?? false,
+                  hrApproved:
+                    row.timeline?.some(
+                      (e) =>
+                        e.type === 'WORKBENCH_HR_REVIEW' &&
+                        e.outcome === 'APPROVED',
+                    ) ?? false,
+                  completed: workbenchReviewStatus(row) === 'APPROVED',
+                },
             trackingNumber: row.trackingNumber,
             subject: row.subject,
             description: row.description,
@@ -2733,18 +2919,22 @@ export class CustomerAffairsService {
             priority: row.priority,
             nextActionAt: row.nextActionAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
-            direction: row.timeline?.some(
-              (e) =>
-                e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
-                e.outcome === 'APPROVED' &&
-                e.actorUserId === actor.userId,
-            )
-              ? 'outgoing'
-              : row.createdByUserId === actor.userId
-                ? row.executionOwnerUserId === actor.userId
-                  ? 'self'
-                  : 'outgoing'
-                : 'incoming',
+            direction: policy
+              ? row.createdByUserId === actor.userId
+                ? 'outgoing'
+                : 'incoming'
+              : row.timeline?.some(
+                    (e) =>
+                      e.type === 'WORKBENCH_RECIPIENT_REVIEW' &&
+                      e.outcome === 'APPROVED' &&
+                      e.actorUserId === actor.userId,
+                  )
+                ? 'outgoing'
+                : row.createdByUserId === actor.userId
+                  ? row.executionOwnerUserId === actor.userId
+                    ? 'self'
+                    : 'outgoing'
+                  : 'incoming',
             senderName: row.createdBy?.displayName ?? '',
             recipientName: row.executionOwner?.displayName ?? null,
             ...(senderJobTitle && { senderJobTitle }),
@@ -2786,6 +2976,8 @@ export class CustomerAffairsService {
       data: rows.map((row) => ({
         id: row.id,
         version: row.version,
+        policy: policyView(row.timeline),
+        recipientReview: row.executionOwnerUserId === actor.userId,
         substituteStatus: row.timeline.find(
           (e) => e.type === 'WORKBENCH_SUBSTITUTE',
         )?.outcome,
@@ -2925,106 +3117,290 @@ export class CustomerAffairsService {
 
   async reviewHrWorkbenchRequest(
     id: string,
-    input: { version: number; status: string; overrideSubstitute?: boolean },
+    input: {
+      version: number;
+      status: string;
+      overrideSubstitute?: boolean;
+      reason?: string;
+    },
     actor: AuthenticatedActor,
   ) {
-    const result = await this.repository.transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM customer_affairs_tickets WHERE id=${id}::uuid FOR UPDATE`;
-      const row = await tx.customerAffairsTicket.findFirst({
-        where: {
-          id,
-          branchId: { in: actor.branchIds },
-          category: { startsWith: 'WORKBENCH_' },
-        },
-        include: { timeline: true },
-      });
-      if (!row) throw new NotFoundException();
-      const isLeave = row.timeline.some(
-        (event) => event.type === 'WORKBENCH_LEAVE',
-      );
-      if (
-        (isLeave ||
-          ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
-            row.category,
-          ) ||
-          row.timeline.some((e) => e.type === 'WORKBENCH_MISSION')) &&
-        (row.executionOwnerUserId !== actor.userId ||
-          row.createdByUserId === actor.userId)
-      )
-        throw new ForbiddenException();
-      const manualRequest =
-        row.category === 'WORKBENCH_INTERNAL' &&
-        !isLeave &&
-        !row.timeline.some((e) => e.type === 'WORKBENCH_MISSION');
-      const finalLeaveReviewer =
-        isLeave &&
-        (await this.requestDirectory!.isFinalLeaveReviewer(
-          row.branchId,
-          actor.userId,
-          tx,
-          row.createdByUserId,
-        ));
-      const automatic = ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
-        row.category,
-      );
-      if (
-        isLeave
-          ? !finalLeaveReviewer
-          : !automatic && (manualRequest || !isHrRequestUnit(row.executionUnit))
-      ) {
+    const result = await this.repository.transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM customer_affairs_tickets WHERE id=${id}::uuid FOR UPDATE`;
+        const row = await tx.customerAffairsTicket.findFirst({
+          where: {
+            id,
+            branchId: { in: actor.branchIds },
+            category: { startsWith: 'WORKBENCH_' },
+          },
+          include: { timeline: true },
+        });
+        if (!row) throw new NotFoundException();
         if (
-          row.executionOwnerUserId !== actor.userId ||
-          row.createdByUserId === actor.userId
+          row.timeline.some((e) => e.type === 'WORKBENCH_POLICY') &&
+          !row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED')
+        )
+          return decidePolicy(this.policyServices(), tx, row, actor, input);
+        const isLeave = row.timeline.some(
+          (event) => event.type === 'WORKBENCH_LEAVE',
+        );
+        if (
+          (isLeave ||
+            ['WORKBENCH_ADVANCE', 'WORKBENCH_CORRECTION'].includes(
+              row.category,
+            ) ||
+            row.timeline.some((e) => e.type === 'WORKBENCH_MISSION')) &&
+          (row.executionOwnerUserId !== actor.userId ||
+            row.createdByUserId === actor.userId)
         )
           throw new ForbiddenException();
-        const leaveEvent = row.timeline.find(
-          (e) => e.type === 'WORKBENCH_LEAVE',
-        );
-        const mission = row.timeline.some(
-          (e) => e.type === 'WORKBENCH_MISSION',
-        );
+        const manualRequest =
+          row.category === 'WORKBENCH_INTERNAL' &&
+          !isLeave &&
+          !row.timeline.some((e) => e.type === 'WORKBENCH_MISSION');
+        const finalLeaveReviewer =
+          isLeave &&
+          (await this.requestDirectory!.isFinalLeaveReviewer(
+            row.branchId,
+            actor.userId,
+            tx,
+            row.createdByUserId,
+          ));
+        const automatic = [
+          'WORKBENCH_ADVANCE',
+          'WORKBENCH_CORRECTION',
+        ].includes(row.category);
         if (
-          (!leaveEvent && !mission && !manualRequest) ||
+          isLeave
+            ? !finalLeaveReviewer
+            : !automatic &&
+              (manualRequest || !isHrRequestUnit(row.executionUnit))
+        ) {
+          if (
+            row.executionOwnerUserId !== actor.userId ||
+            row.createdByUserId === actor.userId
+          )
+            throw new ForbiddenException();
+          const leaveEvent = row.timeline.find(
+            (e) => e.type === 'WORKBENCH_LEAVE',
+          );
+          const mission = row.timeline.some(
+            (e) => e.type === 'WORKBENCH_MISSION',
+          );
+          if (
+            (!leaveEvent && !mission && !manualRequest) ||
+            row.version !== input.version ||
+            !['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(
+              input.status,
+            ) ||
+            ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status)
+          )
+            throw conflict();
+          const hrRoute =
+            input.status === 'APPROVED' && !mission && !manualRequest
+              ? await this.requestDirectory!.hrLeaveRecipient(
+                  actor,
+                  row.branchId,
+                )
+              : undefined;
+          const recipients = hrRoute ? [hrRoute.recipientId] : [];
+          if (
+            input.status === 'APPROVED' &&
+            !mission &&
+            !manualRequest &&
+            !recipients.length
+          )
+            throw new ConflictException(
+              'گیرنده منابع انسانی در این شعبه تعریف نشده است.',
+            );
+          await tx.customerAffairsTicket.update({
+            where: { id },
+            data: {
+              ...(input.status === 'APPROVED' && !mission && !manualRequest
+                ? {
+                    executionUnit: hrRoute ? 'منابع انسانی' : row.executionUnit,
+                    executionOwnerUserId: recipients[0]!,
+                    status: 'NEW',
+                    resolutionOutcome: null,
+                  }
+                : {
+                    status:
+                      input.status === 'APPROVED'
+                        ? 'RESOLVED'
+                        : input.status === 'REJECTED'
+                          ? 'CANCELLED'
+                          : 'WAITING_CUSTOMER',
+                    resolutionOutcome: `WORKBENCH_HR:${input.status}`,
+                  }),
+              version: { increment: 1 },
+              updatedByUserId: actor.userId,
+            },
+          });
+          await tx.customerAffairsAuditEvent.create({
+            data: {
+              branchId: row.branchId,
+              actorUserId: actor.userId,
+              entityType: 'TICKET',
+              entityId: id,
+              action: 'RECIPIENT_REVIEW',
+              version: row.version + 1,
+              beforeSnapshot: json({
+                status: row.status,
+                executionUnit: row.executionUnit,
+              }),
+              afterSnapshot: json({
+                decision: input.status,
+                executionUnit:
+                  input.status === 'APPROVED' && !mission && !manualRequest
+                    ? 'منابع انسانی'
+                    : row.executionUnit,
+              }),
+            },
+          });
+          await tx.customerAffairsTimeline.create({
+            data: {
+              ticketId: id,
+              type: 'WORKBENCH_RECIPIENT_REVIEW',
+              outcome: input.status,
+              summary: input.status,
+              actorUserId: actor.userId,
+              documentVersionIds: [],
+            },
+          });
+          await this.notifications.createWithinTransaction(tx, {
+            recipientUserIds:
+              input.status === 'APPROVED' && !mission && !manualRequest
+                ? recipients
+                : [row.createdByUserId],
+            actorUserId: actor.userId,
+            sourceModule: 'customer-affairs',
+            eventType: 'ticket.updated',
+            title: row.subject,
+            message: row.subject,
+            entityType: 'customer-affairs-ticket',
+            entityId: id,
+            href:
+              input.status === 'APPROVED' && !mission && !manualRequest
+                ? '/hr?section=requests'
+                : '/workbench?tab=requests',
+          });
+          return {
+            branchId: row.branchId,
+            leave: undefined,
+            senderId: row.createdByUserId,
+          };
+        }
+        if (
+          !actor.permissions.includes('hr.manage') ||
+          !actor.permissions.includes('hr.approve')
+        )
+          throw new ForbiddenException('مجوز رسیدگی منابع انسانی لازم است.');
+        if (row.createdByUserId === actor.userId)
+          throw new ForbiddenException('رسیدگی به درخواست خود مجاز نیست.');
+        const event = row.timeline.find(
+          (item) => item.type === 'WORKBENCH_LEAVE',
+        );
+        const leave = event
+          ? (JSON.parse(event.summary) as WorkbenchLeaveInputV1)
+          : undefined;
+        if (workbenchReviewStatus(row) === input.status)
+          return {
+            branchId: row.branchId,
+            leave,
+            senderId: row.createdByUserId,
+          };
+        if (
           row.version !== input.version ||
-          !['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status) ||
-          ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status)
+          ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status) ||
+          ['APPROVED', 'REJECTED', 'EXPIRED'].includes(
+            workbenchReviewStatus(row),
+          )
         )
           throw conflict();
-        const hrRoute =
-          input.status === 'APPROVED' && !mission && !manualRequest
-            ? await this.requestDirectory!.hrLeaveRecipient(actor, row.branchId)
-            : undefined;
-        const recipients = hrRoute ? [hrRoute.recipientId] : [];
+        if (!['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status))
+          throw new BadRequestException();
         if (
           input.status === 'APPROVED' &&
-          !mission &&
-          !manualRequest &&
-          !recipients.length
-        )
-          throw new ConflictException(
-            'گیرنده منابع انسانی در این شعبه تعریف نشده است.',
+          leave?.substituteUserId &&
+          !row.timeline.some(
+            (e) =>
+              e.type === 'WORKBENCH_SUBSTITUTE' &&
+              e.summary === leave.substituteUserId &&
+              e.outcome === 'APPROVED',
+          )
+        ) {
+          if (!(await this.iam?.isNimaNaderi(actor.userId)))
+            throw new ConflictException(
+              'ابتدا جانشین باید درخواست را تأیید کند.',
+            );
+          if (input.overrideSubstitute !== true)
+            throw new ConflictException('SUBSTITUTE_CONFIRM_REQUIRED');
+        }
+        const expense =
+          row.timeline.some((e) => e.type === 'WORKBENCH_POLICY') &&
+          row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED');
+        if (expense && input.status !== 'APPROVED' && !input.reason?.trim())
+          throw new BadRequestException(
+            'برای رد یا بازگشت درخواست، دلیل را بنویسید.',
           );
+        const finance =
+          input.status === 'APPROVED' && row.category === 'WORKBENCH_ADVANCE'
+            ? await this.requestDirectory!.advanceFinanceRecipient(
+                tx,
+                actor,
+                row.branchId,
+              )
+            : undefined;
+        if (
+          input.status === 'APPROVED' &&
+          row.category === 'WORKBENCH_CORRECTION'
+        ) {
+          await this.hr!.approveWorkbenchCorrection(
+            tx,
+            row.branchId,
+            row.createdByUserId,
+            row.id,
+            row.description,
+            actor,
+          );
+        }
+        if (input.status === 'APPROVED' && leave) {
+          validateWorkbenchLeave(leave);
+          await this.hr!.approveWorkbenchLeave(
+            tx,
+            row.id,
+            row.branchId,
+            row.createdByUserId,
+            leave,
+            actor,
+          );
+        }
         await tx.customerAffairsTicket.update({
           where: { id },
           data: {
-            ...(input.status === 'APPROVED' && !mission && !manualRequest
-              ? {
-                  executionUnit: hrRoute ? 'منابع انسانی' : row.executionUnit,
-                  executionOwnerUserId: recipients[0]!,
-                  status: 'NEW',
-                  resolutionOutcome: null,
-                }
-              : {
-                  status:
-                    input.status === 'APPROVED'
-                      ? 'RESOLVED'
-                      : input.status === 'REJECTED'
-                        ? 'CANCELLED'
-                        : 'WAITING_CUSTOMER',
-                  resolutionOutcome: `WORKBENCH_HR:${input.status}`,
-                }),
+            status:
+              input.status === 'APPROVED'
+                ? 'RESOLVED'
+                : input.status === 'REJECTED'
+                  ? 'CANCELLED'
+                  : 'WAITING_CUSTOMER',
+            resolutionOutcome: `WORKBENCH_HR:${input.status}`,
+            ...(input.status === 'APPROVED' ? { resolvedAt: new Date() } : {}),
             version: { increment: 1 },
             updatedByUserId: actor.userId,
+          },
+        });
+        await tx.customerAffairsTimeline.create({
+          data: {
+            ticketId: id,
+            type: expense
+              ? 'WORKBENCH_EXPENSE_DECISION'
+              : 'WORKBENCH_HR_REVIEW',
+            outcome: input.status,
+            summary: expense ? input.reason?.trim() || '' : input.status,
+            actorUserId: actor.userId,
+            documentVersionIds: [],
           },
         });
         await tx.customerAffairsAuditEvent.create({
@@ -3033,205 +3409,56 @@ export class CustomerAffairsService {
             actorUserId: actor.userId,
             entityType: 'TICKET',
             entityId: id,
-            action: 'RECIPIENT_REVIEW',
+            action: 'HR_REVIEW',
             version: row.version + 1,
-            beforeSnapshot: json({
-              status: row.status,
-              executionUnit: row.executionUnit,
-            }),
+            beforeSnapshot: json({ status: row.status }),
             afterSnapshot: json({
-              decision: input.status,
-              executionUnit:
-                input.status === 'APPROVED' && !mission && !manualRequest
-                  ? 'منابع انسانی'
-                  : row.executionUnit,
+              status: input.status,
+              overrideSubstitute: input.overrideSubstitute === true,
             }),
           },
         });
-        await tx.customerAffairsTimeline.create({
-          data: {
-            ticketId: id,
-            type: 'WORKBENCH_RECIPIENT_REVIEW',
-            outcome: input.status,
-            summary: input.status,
+
+        if (finance) {
+          await tx.customerAffairsTimeline.create({
+            data: {
+              ticketId: id,
+              type: 'WORKBENCH_ADVANCE_FINANCE',
+              summary: finance.recipient.id,
+              actorUserId: actor.userId,
+              outcome: 'FORWARDED',
+              documentVersionIds: [],
+              deliveryKey: 'advance-finance:' + id,
+            },
+          });
+          await this.notifications.createWithinTransaction(tx, {
+            recipientUserIds: [finance.recipient.id],
             actorUserId: actor.userId,
-            documentVersionIds: [],
-          },
-        });
+            sourceModule: 'customer-affairs',
+            eventType: 'ticket.updated',
+            title: 'مساعده تأییدشده برای اقدام مالی',
+            message:
+              'درخواست مساعده پس از تأیید نهایی برای رسیدگی مالی به شما ارجاع شد.',
+            entityType: 'customer-affairs-ticket',
+            entityId: id,
+            href: '/workbench?tab=requests&request=' + id,
+          });
+        }
         await this.notifications.createWithinTransaction(tx, {
-          recipientUserIds:
-            input.status === 'APPROVED' && !mission && !manualRequest
-              ? recipients
-              : [row.createdByUserId],
+          recipientUserIds: [row.createdByUserId],
           actorUserId: actor.userId,
           sourceModule: 'customer-affairs',
           eventType: 'ticket.updated',
-          title: row.subject,
+          title: 'نتیجه رسیدگی درخواست',
           message: row.subject,
           entityType: 'customer-affairs-ticket',
           entityId: id,
-          href:
-            input.status === 'APPROVED' && !mission && !manualRequest
-              ? '/hr?section=requests'
-              : '/workbench?tab=requests',
+          href: `/workbench?tab=requests&request=${id}`,
         });
-        return {
-          branchId: row.branchId,
-          leave: undefined,
-          senderId: row.createdByUserId,
-        };
-      }
-      if (
-        !actor.permissions.includes('hr.manage') ||
-        !actor.permissions.includes('hr.approve')
-      )
-        throw new ForbiddenException('مجوز رسیدگی منابع انسانی لازم است.');
-      if (row.createdByUserId === actor.userId)
-        throw new ForbiddenException('رسیدگی به درخواست خود مجاز نیست.');
-      const event = row.timeline.find(
-        (item) => item.type === 'WORKBENCH_LEAVE',
-      );
-      const leave = event
-        ? (JSON.parse(event.summary) as WorkbenchLeaveInputV1)
-        : undefined;
-      if (workbenchReviewStatus(row) === input.status)
         return { branchId: row.branchId, leave, senderId: row.createdByUserId };
-      if (
-        row.version !== input.version ||
-        ['RESOLVED', 'CANCELLED', 'CLOSED'].includes(row.status) ||
-        ['APPROVED', 'REJECTED', 'EXPIRED'].includes(workbenchReviewStatus(row))
-      )
-        throw conflict();
-      if (!['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status))
-        throw new BadRequestException();
-      if (
-        input.status === 'APPROVED' &&
-        leave?.substituteUserId &&
-        !row.timeline.some(
-          (e) =>
-            e.type === 'WORKBENCH_SUBSTITUTE' &&
-            e.summary === leave.substituteUserId &&
-            e.outcome === 'APPROVED',
-        )
-      ) {
-        if (!(await this.iam?.isNimaNaderi(actor.userId)))
-          throw new ConflictException(
-            'ابتدا جانشین باید درخواست را تأیید کند.',
-          );
-        if (input.overrideSubstitute !== true)
-          throw new ConflictException('SUBSTITUTE_CONFIRM_REQUIRED');
-      }
-      const finance =
-        input.status === 'APPROVED' && row.category === 'WORKBENCH_ADVANCE'
-          ? await this.requestDirectory!.advanceFinanceRecipient(
-              tx,
-              actor,
-              row.branchId,
-            )
-          : undefined;
-      if (
-        input.status === 'APPROVED' &&
-        row.category === 'WORKBENCH_CORRECTION'
-      ) {
-        await this.hr!.approveWorkbenchCorrection(
-          tx,
-          row.branchId,
-          row.createdByUserId,
-          row.id,
-          row.description,
-          actor,
-        );
-      }
-      if (input.status === 'APPROVED' && leave) {
-        validateWorkbenchLeave(leave);
-        await this.hr!.approveWorkbenchLeave(
-          tx,
-          row.id,
-          row.branchId,
-          row.createdByUserId,
-          leave,
-          actor,
-        );
-      }
-      await tx.customerAffairsTicket.update({
-        where: { id },
-        data: {
-          status:
-            input.status === 'APPROVED'
-              ? 'RESOLVED'
-              : input.status === 'REJECTED'
-                ? 'CANCELLED'
-                : 'WAITING_CUSTOMER',
-          resolutionOutcome: `WORKBENCH_HR:${input.status}`,
-          ...(input.status === 'APPROVED' ? { resolvedAt: new Date() } : {}),
-          version: { increment: 1 },
-          updatedByUserId: actor.userId,
-        },
-      });
-      await tx.customerAffairsTimeline.create({
-        data: {
-          ticketId: id,
-          type: 'WORKBENCH_HR_REVIEW',
-          outcome: input.status,
-          summary: input.status,
-          actorUserId: actor.userId,
-          documentVersionIds: [],
-        },
-      });
-      await tx.customerAffairsAuditEvent.create({
-        data: {
-          branchId: row.branchId,
-          actorUserId: actor.userId,
-          entityType: 'TICKET',
-          entityId: id,
-          action: 'HR_REVIEW',
-          version: row.version + 1,
-          beforeSnapshot: json({ status: row.status }),
-          afterSnapshot: json({
-            status: input.status,
-            overrideSubstitute: input.overrideSubstitute === true,
-          }),
-        },
-      });
-
-      if (finance) {
-        await tx.customerAffairsTimeline.create({
-          data: {
-            ticketId: id,
-            type: 'WORKBENCH_ADVANCE_FINANCE',
-            summary: finance.recipient.id,
-            actorUserId: actor.userId,
-            outcome: 'FORWARDED',
-            documentVersionIds: [],
-            deliveryKey: 'advance-finance:' + id,
-          },
-        });
-        await this.notifications.createWithinTransaction(tx, {
-          recipientUserIds: [finance.recipient.id],
-          actorUserId: actor.userId,
-          sourceModule: 'customer-affairs',
-          eventType: 'ticket.updated',
-          title: 'مساعده تأییدشده برای اقدام مالی',
-          message:
-            'درخواست مساعده پس از تأیید نهایی برای رسیدگی مالی به شما ارجاع شد.',
-          entityType: 'customer-affairs-ticket',
-          entityId: id,
-          href: '/workbench?tab=requests&request=' + id,
-        });
-      }
-      await this.notifications.createWithinTransaction(tx, {
-        recipientUserIds: [row.createdByUserId],
-        actorUserId: actor.userId,
-        sourceModule: 'customer-affairs',
-        eventType: 'ticket.updated',
-        title: 'نتیجه رسیدگی درخواست',
-        message: row.subject,
-        entityType: 'customer-affairs-ticket',
-        entityId: id,
-        href: `/workbench?tab=requests&request=${id}`,
-      });
-      return { branchId: row.branchId, leave, senderId: row.createdByUserId };
-    });
+      },
+      { timeout: 60000 },
+    );
     if (input.status === 'APPROVED' && result.leave)
       await this.hr!.reconcileWorkbenchLeave(
         result.branchId,
@@ -3243,7 +3470,12 @@ export class CustomerAffairsService {
   }
   async reviewLeaveSubstitute(
     id: string,
-    input: { version: number; status: string; overrideSubstitute?: boolean },
+    input: {
+      version: number;
+      status: string;
+      overrideSubstitute?: boolean;
+      reason?: string;
+    },
     actor: AuthenticatedActor,
   ) {
     if (!['APPROVED', 'REJECTED'].includes(input.status))
@@ -3328,7 +3560,12 @@ export class CustomerAffairsService {
     if (!actor.permissions.includes('hr.manage'))
       throw new ForbiddenException();
     const rows = await this.hrWorkbenchRequests(actor);
-    if (!rows.data.some((row) => row.id === id)) throw new NotFoundException();
+    const row = rows.data.find((item) => item.id === id);
+    if (!row) throw new NotFoundException();
+    if (row.policy && ['NEW', 'IN_PROGRESS'].includes(row.status))
+      throw new ConflictException(
+        'درخواست در حال بررسی است. ابتدا درخواست را لغو یا تعیین تکلیف کنید.',
+      );
     return this.repository.removeHrWorkbenchRequest(id, actor.userId);
   }
 

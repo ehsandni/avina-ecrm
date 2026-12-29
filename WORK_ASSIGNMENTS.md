@@ -2,6 +2,10 @@
 
 Sales flight load grid footer and focused UI regression. No schema changes.
 
+## HR-WORKBENCH-POLICY-1228 / PC-C — READY FOR REVIEW
+
+Owner-assigned Workbench and HR implementation on `codex/pc-c-hr-workbench-policy-1228`. [Policy and handoff](docs/tasks/HR-WORKBENCH-POLICY-1228.md). Scoped Customer Affairs request orchestration, IAM personnel routing, HR attendance, balances and closed-period differences, Web, additive contracts, tests, translations and generated inventories. Previous request workflows remain readable. Salary advances and Finance are excluded. No locks on migrations, dependencies or financial files.
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.

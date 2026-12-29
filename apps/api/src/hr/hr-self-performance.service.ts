@@ -1,3 +1,5 @@
+import { effectivePunches } from './hr-office-day';
+import { HR_POLICY_FROM, officeHours } from '@nora/contracts';
 import { inactiveAttendance } from './hr-attendance-activation';
 import { attendanceFrom } from './hr-attendance-range';
 import { resolveDeviceDirections } from './hr-device-attendance.domain';
@@ -174,7 +176,8 @@ export class HrSelfPerformanceService {
       if (day && !days.has(day))
         days.set(
           day,
-          ['حاضر', 'غایب', 'مرخصی'].includes(row.status) ||
+          (row.data as { officePolicy?: boolean } | null)?.officePolicy ||
+            ['حاضر', 'غایب', 'مرخصی'].includes(row.status) ||
             (typeof (row.data as Record<string, unknown> | null)?.firstIn ===
               'string' &&
               Number.isFinite(
@@ -204,36 +207,34 @@ export class HrSelfPerformanceService {
         ? values.reduce((sum, value) => sum + value, 0)
         : null;
     };
-    const todayRow =
+    const scheduleRows =
       canReadHr || allowOwnAttendance
-        ? (
-            await this.database.client.hrRecord.findMany({
-              where: {
-                ...scope,
-                section: 'time',
-                tab: 'shift',
-                status: 'فعال',
-                AND: [
-                  { values: { path: ['7'], lte: today } },
-                  { values: { path: ['8'], gte: today } },
-                ],
-              },
-              orderBy: [
-                { effectiveAt: 'desc' },
-                { createdAt: 'desc' },
-                { id: 'asc' },
+        ? await this.database.client.hrRecord.findMany({
+            where: {
+              ...scope,
+              section: 'time',
+              tab: 'shift',
+              status: 'فعال',
+              AND: [
+                { values: { path: ['7'], lte: today } },
+                { values: { path: ['8'], gte: today } },
               ],
-              select: { values: true, data: true },
-            })
-          ).find((row) => {
-            const schedule = (row.data as HrWorkflowData | null)
-              ?.templateSchedule;
-            return (
-              hrShiftMatchesDate(row.values as string[], today) &&
-              (!schedule || schedule[today])
-            );
+            },
+            orderBy: [
+              { effectiveAt: 'desc' },
+              { createdAt: 'desc' },
+              { id: 'asc' },
+            ],
+            select: { values: true, data: true },
           })
-        : undefined;
+        : [];
+    const todayRow = scheduleRows.find((row) => {
+      const schedule = (row.data as HrWorkflowData | null)?.templateSchedule;
+      return (
+        hrShiftMatchesDate(row.values as string[], today) &&
+        (!schedule || schedule[today])
+      );
+    });
     const schedule = (todayRow?.data as HrWorkflowData | null)
       ?.templateSchedule;
     const [start, end] = schedule
@@ -241,12 +242,19 @@ export class HrSelfPerformanceService {
       : ((todayRow?.values as string[] | undefined)?.slice(1, 3) ?? []);
     const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
     const todayShift =
-      start &&
-      end &&
-      validTime.test(digits(start)) &&
-      validTime.test(digits(end))
-        ? `${digits(start)} – ${digits(end)}`
-        : null;
+      today >= HR_POLICY_FROM &&
+      (canReadHr || allowOwnAttendance) &&
+      (!scheduleRows.length ||
+        (!!start && ['09:00', '09:15'].includes(digits(start))))
+        ? new Date(today + 'T12:00Z').getUTCDay() === 5
+          ? null
+          : '09:00 – ' + officeHours(today).end
+        : start &&
+            end &&
+            validTime.test(digits(start)) &&
+            validTime.test(digits(end))
+          ? `${digits(start)} – ${digits(end)}`
+          : null;
     const [leaves, shifts, payslips, balances, approvedLeaveCount, punches] =
       await Promise.all([
         canReadHr
@@ -342,12 +350,7 @@ export class HrSelfPerformanceService {
     if (punches.length > 200)
       throw new Error('Daily attendance limit exceeded');
     // An approved correction replaces the day's original punches, as in HR attendance.
-    const correction = punches.find((row) => row.parentId != null);
-    const selected = todayInactive
-      ? []
-      : correction
-        ? punches.filter((row) => row.parentId === correction.parentId)
-        : punches;
+    const selected = todayInactive ? [] : effectivePunches(punches);
     const resolved = resolveDeviceDirections(
       selected.flatMap((row) => {
         const v = row.values as string[];

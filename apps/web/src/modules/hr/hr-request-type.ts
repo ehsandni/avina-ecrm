@@ -14,6 +14,12 @@ export function matchesHrRequestType(record: HrRecordDto, type: string) {
       ['time.corrections', 'requests.attendance'].includes(key) ||
       subtype === 'اصلاح تردد'
     );
+  if (type === 'mission')
+    return (
+      ['time.mission', 'expenses.mission', 'requests.radanMission'].includes(
+        key,
+      ) || subtype.startsWith('مأموریت')
+    );
   if (type === 'advance')
     return key === 'expenses.advances' || subtype === 'مساعده';
   return false;

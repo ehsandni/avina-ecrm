@@ -45,6 +45,7 @@ function setup(status = 'NEW', overrideEligible = false) {
   const repository = { transaction: vi.fn(async (fn) => fn(tx)) };
   const hr = {
     approveWorkbenchLeave: vi.fn(),
+    approveWorkbenchCorrection: vi.fn(),
     reconcileWorkbenchLeave: vi.fn(),
   };
   const notifications = { createWithinTransaction: vi.fn() };
@@ -52,6 +53,10 @@ function setup(status = 'NEW', overrideEligible = false) {
     advanceFinanceRecipient: vi
       .fn()
       .mockResolvedValue({ recipient: { id: 'finance' } }),
+    workPolicyChain: vi.fn().mockResolvedValue([
+      { userId: 'manager', unitId: 'sales', stage: 'manager' },
+      { userId: 'reviewer', unitId: 'hr', stage: 'hr' },
+    ]),
     missionRecipient: vi
       .fn()
       .mockResolvedValue({ unitId: 'hr', recipientId: 'reviewer' }),
@@ -286,6 +291,9 @@ describe('structured leave validation', () => {
   it('accepts valid full-day and hourly leave', () => {
     expect(() => validateWorkbenchLeave(leave)).not.toThrow();
     expect(() =>
+      validateWorkbenchLeave({ ...leave, reason: '' }),
+    ).not.toThrow();
+    expect(() =>
       validateWorkbenchLeave({
         ...leave,
         mode: 'ساعتی',
@@ -298,7 +306,7 @@ describe('structured leave validation', () => {
     { to: '2026-11-04' },
     { from: '2026-02-30' },
     { to: '2027-11-05' },
-    { reason: '' },
+    { reason: 'ر'.repeat(501) },
     { mode: 'ساعتی' as const, startTime: '11:15', endTime: '09:15' },
   ])('rejects invalid data %j', (patch) => {
     expect(() => validateWorkbenchLeave({ ...leave, ...patch })).toThrow(
@@ -399,9 +407,14 @@ describe('open-ended review', () => {
 });
 describe('automatic HR review', () => {
   it.each(['advance', 'correction'] as const)(
-    'forces %s to the HR route',
+    'forces %s to its assigned first reviewer',
     async (requestKind) => {
-      const { service } = setup();
+      const { service, directory } = setup();
+      const correction = {
+        date: '2026-12-26',
+        departure: '17:00',
+        attendanceVersion: 1,
+      };
       const create = vi
         .spyOn(service, 'createTicket')
         .mockResolvedValue({} as never);
@@ -410,7 +423,7 @@ describe('automatic HR review', () => {
           requestKind,
           ...(requestKind === 'advance'
             ? { advanceAmountRial: '45000000' }
-            : {}),
+            : { correction }),
           subject: 'درخواست',
           description: 'توضیحات',
           priority: 'NORMAL',
@@ -421,12 +434,64 @@ describe('automatic HR review', () => {
         'branch',
         'key',
       );
-      expect(create.mock.calls[0]?.[6]).toMatchObject({
-        recipientId: 'reviewer',
-        unitId: 'hr',
-      });
+      if (requestKind === 'advance') {
+        expect(create.mock.calls[0]?.[6]).toMatchObject({
+          recipientId: 'reviewer',
+          unitId: 'hr',
+        });
+        expect(directory.workPolicyChain).not.toHaveBeenCalled();
+      } else {
+        expect(create.mock.calls[0]?.[6]).toMatchObject({
+          recipientId: 'manager',
+          unitId: 'sales',
+          draft: { correction },
+        });
+        expect(directory.missionRecipient).not.toHaveBeenCalled();
+      }
     },
   );
+  it('requires structured times for new corrections and retains the original reviewer for existing tickets', async () => {
+    const { service, row, tx, hr, directory } = setup();
+    const description = 'دلیل اصلاح زمان خروج';
+    const create = vi
+      .spyOn(service, 'createTicket')
+      .mockResolvedValue({} as never);
+    await expect(
+      service.createWorkbenchRequest(
+        {
+          requestKind: 'correction',
+          subject: 'درخواست اصلاح تردد',
+          description,
+          priority: 'NORMAL',
+          organizationUnitId: 'hr',
+          executionOwnerUserId: 'reviewer',
+        },
+        { ...actor, userId: 'sender' },
+        'branch',
+        'key',
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(create).not.toHaveBeenCalled();
+    Object.assign(row, {
+      category: 'WORKBENCH_CORRECTION',
+      timeline: [],
+      description,
+    });
+    await service.reviewHrWorkbenchRequest(
+      row.id,
+      { status: 'APPROVED', version: row.version },
+      actor,
+    );
+    expect(hr.approveWorkbenchCorrection).toHaveBeenCalledWith(
+      tx,
+      'branch',
+      'sender',
+      row.id,
+      description,
+      actor,
+    );
+    expect(directory.workPolicyChain).not.toHaveBeenCalled();
+  });
   it.each(['0', '-1', '1.2', '450,000', '1234567890123456789'])(
     'rejects invalid raw amount %s',
     async (amount) => {
