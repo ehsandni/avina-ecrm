@@ -355,3 +355,7 @@ Matrix imports replace the explicit period's hotel/room list; CLOSE, CLOSED and 
 Match the exact imported hotel column across a single departure. Do not borrow another stay for missing or closed cells. Recheck adult availability and show the actual hotel duration for early returns. Remove stale selections on read and require review before republishing affected drafts. Historical records are unchanged. Covered by matrix, pricing grid, draft, publication and UI tests.
 
 - PC-A | codex/pc-a-ticket-entry-1229 | ticket-workspace: restore local flights without automatic publication on page entry.
+
+## PC-A EXCEL-BLUE-1229
+
+Hotel rate Excel layout 3 puts branch and destination above template, local filename and preview. Read-only import history shows five original workbook downloads per page for the selected branch and city, refreshed after save. Existing latest and download endpoints preserved. 26 web tests and 4 API tests passed. No migration. Target develop only.

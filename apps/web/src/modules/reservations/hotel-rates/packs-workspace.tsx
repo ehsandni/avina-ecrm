@@ -15,6 +15,7 @@ import { refreshAuthenticatedSession } from '@/lib/auth-session';
 import { DatePicker } from '@/components/ui/date-picker';
 import { StayTiming, ValidityEnd } from './stay-timing';
 import { validHotelRateWindow } from '@nora/contracts';
+import { HotelExcelHistory } from './hotel-excel-history';
 import { PackDestinationFields } from './pack-destination-fields';
 import {
   loadPackDestinations,
@@ -317,10 +318,11 @@ export function HotelRatePacksWorkspace({
         if (active) {
           setSession(value);
           if (
-            initialMode !== 'existing' &&
-            value?.user.permissions.includes(
-              'reservations.hotel_purchase.write',
-            )
+            initialMode === 'excel' ||
+            (initialMode === 'manual' &&
+              value?.user.permissions.includes(
+                'reservations.hotel_purchase.write',
+              ))
           )
             setEditorMode('new');
           setBranch(value?.user.branches[0]?.id ?? '');
@@ -990,10 +992,30 @@ export function HotelRatePacksWorkspace({
   if (!session.user.permissions.includes('reservations.read'))
     return <p role="alert">مجوز مشاهدهٔ رزرواسیون ندارید.</p>;
 
+  const branchField = (
+    <label className={styles.branchFilter}>
+      شعبه
+      <Choice
+        label="شعبهٔ جدول نرخ هتل"
+        disabled={
+          combinedBusy ||
+          combinedEditing ||
+          hotelDrafts.saving ||
+          (inputMode === 'excel' && busy)
+        }
+        value={branch}
+        onChange={switchBranch}
+        options={session.user.branches.map((item) => ({
+          id: item.id,
+          name: item.name,
+        }))}
+      />
+    </label>
+  );
   return (
     <section className={styles.root} dir="rtl">
-      <header className={styles.toolbar}>
-        {initialMode === 'manual' && (
+      {initialMode === 'manual' && (
+        <header className={styles.toolbar}>
           <button
             className={styles.primary}
             type="button"
@@ -1002,8 +1024,8 @@ export function HotelRatePacksWorkspace({
           >
             + پکیج جدید
           </button>
-        )}
-      </header>
+        </header>
+      )}
       {error && (
         <p role="alert" className={styles.error}>
           {error}
@@ -1012,33 +1034,36 @@ export function HotelRatePacksWorkspace({
       {feedback.text && !feedback.afterSave && (
         <p role="status">{feedback.text}</p>
       )}
-      <div className={styles.modeBar} aria-label="روش ورود نرخ">
-        <label className={styles.branchFilter}>
-          شعبه
-          <Choice
-            label="شعبهٔ جدول نرخ هتل"
-            disabled={combinedBusy || combinedEditing || hotelDrafts.saving}
-            value={branch}
-            onChange={switchBranch}
-            options={session.user.branches.map((item) => ({
-              id: item.id,
-              name: item.name,
-            }))}
-          />
-        </label>
-      </div>
-      {editorMode !== 'list' && (
+      {inputMode !== 'excel' && (
+        <div className={styles.modeBar} aria-label="روش ورود نرخ">
+          {branchField}
+        </div>
+      )}
+      {(editorMode !== 'list' || inputMode === 'excel') && (
         <section
           ref={destinationRef}
-          className={styles.destinationSetup}
+          className={
+            inputMode === 'excel' ? styles.excelSetup : styles.destinationSetup
+          }
           aria-label="انتخاب مقصد و هتل"
         >
+          {inputMode === 'excel' && (
+            <>
+              <h2>ورودی اکسل نرخ‌ها</h2>
+              {branchField}
+            </>
+          )}
           <PackDestinationFields
             countries={countries}
             cities={cities}
             countryId={countryId}
             cityId={cityId}
-            disabled={!canWrite || busy || opening || editorMode === 'edit'}
+            disabled={
+              (!canWrite && inputMode !== 'excel') ||
+              busy ||
+              opening ||
+              editorMode === 'edit'
+            }
             onCountryChange={(id) => changeDestination('country', id)}
             onCityChange={(id) => changeDestination('city', id)}
             onCitySearch={setCitySearch}
@@ -1448,6 +1473,13 @@ export function HotelRatePacksWorkspace({
           onBusy={setBusy}
           onDirtyChange={setImportDirty}
           onSaved={() => setRevision((value) => value + 1)}
+        />
+      )}
+      {inputMode === 'excel' && (
+        <HotelExcelHistory
+          key={JSON.stringify([branch, cityId, revision])}
+          branchId={branch}
+          cityId={cityId}
         />
       )}
       {!canWrite && (

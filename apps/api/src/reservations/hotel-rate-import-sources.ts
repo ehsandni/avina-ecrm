@@ -40,6 +40,32 @@ export class HotelRateImportSources {
     >`SELECT id, "branchId", "cityId", "fileName", "createdAt" FROM reservation_hotel_rate_import_files WHERE "branchId"=${branchId}::uuid AND "cityId"=${cityId}::uuid ORDER BY "createdAt" DESC, id LIMIT 1`;
     return rows[0] ?? null;
   }
+  async history(
+    actor: AuthenticatedActor,
+    branchId: string,
+    cityId: string,
+    page: number,
+  ) {
+    this.access(actor, branchId);
+    if (
+      !uuid(cityId) ||
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      page > 1000000
+    )
+      throw new BadRequestException('شهر یا صفحه معتبر نیست.');
+    const limit = 5;
+    const rows = await this.db.client.$queryRaw<
+      Pick<Source, 'id' | 'fileName' | 'createdAt'>[]
+    >`
+      SELECT id, "fileName", "createdAt"
+      FROM reservation_hotel_rate_import_files
+      WHERE "branchId"=${branchId}::uuid AND "cityId"=${cityId}::uuid
+      ORDER BY "createdAt" DESC, id
+      LIMIT ${limit + 1} OFFSET ${(page - 1) * limit}
+    `;
+    return { items: rows.slice(0, limit), hasMore: rows.length > limit };
+  }
   async save(
     actor: AuthenticatedActor,
     branchId: string,

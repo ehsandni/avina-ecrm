@@ -227,6 +227,18 @@ export class HotelRatesController {
   ) {
     return this.rates.importSources().latest(req.actor, branchId, cityId);
   }
+  @Get('import-source-files/history')
+  @Header('Cache-Control', 'private, no-store')
+  importHistory(
+    @Req() req: AuthenticatedRequest,
+    @Query('branchId') branchId: string,
+    @Query('cityId') cityId: string,
+    @Query('page') page = '1',
+  ) {
+    return this.rates
+      .importSources()
+      .history(req.actor, branchId, cityId, Number(page));
+  }
   @Get('import-source-files/:id/download')
   @Header('Cache-Control', 'private, no-store')
   downloadImport(
