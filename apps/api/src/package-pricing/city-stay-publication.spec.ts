@@ -275,6 +275,16 @@ describe('city total pricing', () => {
         packagePricingTourDraft: {
           findFirst: vi.fn(async () => draft),
           findMany: vi.fn(async () => [
+            {
+              ...draft,
+              publications: [
+                {
+                  ...publication,
+                  id: 'old-city-publication',
+                  publishedAt: new Date(0),
+                },
+              ],
+            },
             { ...draft, publications: [publication] },
           ]),
         },
@@ -316,10 +326,12 @@ describe('city total pricing', () => {
     const web = await service.saleCatalog('tour', actor, 'branch', true);
     expect(web.cityMenus).toBeUndefined();
     expect(web.data.length).toBeGreaterThan(0);
+    expect(web.data.every((s) => s.publicationId === output.id)).toBe(true);
     expect(web.data.every((s) => s.stays?.[1]?.hotelId === 'SIN0')).toBe(true);
     const erp = await service.saleCatalog('tour', actor, 'branch', false, [
       { publicationId: output.id, indexes: [0, 3] },
     ]);
+    expect(erp.cityMenus).toHaveLength(1);
     expect(erp.cityMenus?.[0]?.destinations[1]?.options).toHaveLength(2);
     const mixed = erp.data.find(
       (p) =>
@@ -355,10 +367,18 @@ describe('city total pricing', () => {
     ).rejects.toThrow();
     await expect(
       service.validateContractSale(input as never, actor, 'branch'),
-    ).resolves.toBeDefined();
-    stays[1]!.hotelId = 'SIN0';
-    await expect(
-      service.validateContractSale(input as never, actor, 'branch'),
     ).rejects.toThrow();
+    const internal = () =>
+      service.assertContractSale(
+        input as never,
+        actor,
+        'branch',
+        undefined,
+        undefined,
+        'ERP',
+      );
+    await expect(internal()).resolves.toBeDefined();
+    stays[1]!.hotelId = 'SIN0';
+    await expect(internal()).rejects.toThrow();
   });
 });

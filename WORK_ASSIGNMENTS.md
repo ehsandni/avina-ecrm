@@ -1,6 +1,6 @@
-## PC-A CITY-STAY-SALES
+## PC-A CITY-STAY-SALES — READY FOR REVIEW
 
-Reserve combined tour pricing, contract sale picker, shared optional city tariff contracts, and generated coverage for independent per-stay hotel totals. Pricing supplies curated pairs to banners and website checkout. Authorized ERP contracts can also quote the published city options. Preserve legacy draft and publication reads. No schema or lockfile change.
+Reserve combined tour pricing, contract sale picker, sales contract validation channel, shared optional city tariff contracts, and generated coverage for independent per-stay hotel totals. Pricing supplies curated pairs to banners and website checkout. Authorized ERP contracts can also quote the published city options. Preserve legacy draft and publication reads. No schema or lockfile change.
 
 ## Shared sales coupons / PC-A 1228
 

@@ -84,9 +84,15 @@ export function PublishedPackageSale({
         throw Error(
           'این اتاق‌ها تعرفهٔ مشترک ندارند یا نسخهٔ قیمت تغییر کرده است. ترکیب قبلی تغییر نکرد.',
         );
+      // Keep another supplier's identical hotel/room from taking over the chosen price.
+      const stayKey = (rate: PackagePublishedSaleV1) =>
+        JSON.stringify(
+          rate.stays?.map((stay) => [stay.hotelId, stay.roomTypeId]),
+        );
+      const chosenStay = stayKey(picked);
       const next = [
         ...matching,
-        ...answer.data.filter((r) => !matching.includes(r)),
+        ...answer.data.filter((r) => stayKey(r) !== chosenStay),
       ];
       setCatalog(next);
       setChoices({});

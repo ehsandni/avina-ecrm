@@ -46,6 +46,7 @@ export interface CityMenu {
       hotelName: string;
       roomTypeName: string;
       board: string;
+      doubleSale?: { amount: string; currencyCode: string };
     }[];
   }[];
 }

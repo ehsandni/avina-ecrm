@@ -13,7 +13,7 @@ export function salesHotelGrid(
 ): PackageTourCostGridV1 {
   const details = grid.tour.package.details;
   if (!details?.isCombined && !details?.destinations?.length) return grid;
-  const cityOptions = cityStayOptions(grid);
+  const cityOptions = grid.tour.priceGroupId ? [] : cityStayOptions(grid);
   const registered = grid.purchaseBatches.filter(
     (batch) => !!batch.registeredHotelRates?.rates.length,
   );

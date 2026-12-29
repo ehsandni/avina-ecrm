@@ -608,6 +608,7 @@ export class SalesService {
         (values) => {
           fares = values;
         },
+        'ERP',
       );
     }
     return {
@@ -1641,6 +1642,7 @@ export class SalesService {
           publishedFares = fares;
           publishedStays = stays;
         },
+        siteIssuerCode ? 'WEBSITE' : 'ERP',
       );
     } else if (input.services.some((s) => s.metadata?.packagePublishedSale))
       throw new BadRequestException('قیمت فروش معتبر نیست.');
@@ -2060,6 +2062,7 @@ export class SalesService {
               storedFares = JSON.stringify(fares);
               publishedStays = stays;
             },
+            'ERP',
           );
     }
     input = withPublishedPassengerFares(input, storedFares);

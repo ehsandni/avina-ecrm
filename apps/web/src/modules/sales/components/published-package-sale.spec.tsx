@@ -734,7 +734,9 @@ it('selects a non-banner pair from the ERP menu, replacing both the room and the
       data: [curated],
       cityMenus: [{ publicationId: 'pub', destinations: [] }],
     })
-    .mockResolvedValueOnce({ data: [curated, custom] });
+    .mockResolvedValueOnce({
+      data: [curated, { ...curated, stays: custom.stays }, custom],
+    });
   render();
   await Promise.resolve();
   const picker = allElements(render()).find(

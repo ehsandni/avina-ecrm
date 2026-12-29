@@ -202,6 +202,7 @@ export class PackageTourPricingService {
       fares: ReturnType<typeof contractPassengerFares>,
       stays: PackagePublishedSaleV1['stays'],
     ) => void,
+    channel: 'ERP' | 'WEBSITE' = 'WEBSITE',
   ) {
     if (input.services.some((s) => s.metadata?.packagePublishedSale))
       return this.validateContractSale(
@@ -210,6 +211,7 @@ export class PackageTourPricingService {
         branchId,
         frozenPackageSales,
         onValidatedSale,
+        channel,
       );
     const tourId = input.services.find(
       (s) => typeof s.metadata?.tourDepartureId === 'string',
@@ -231,6 +233,7 @@ export class PackageTourPricingService {
       fares: ReturnType<typeof contractPassengerFares>,
       stays: PackagePublishedSaleV1['stays'],
     ) => void,
+    channel: 'ERP' | 'WEBSITE' = 'WEBSITE',
   ) {
     const values = input.services
       .map((s) => s.metadata?.packagePublishedSale)
@@ -260,7 +263,12 @@ export class PackageTourPricingService {
       typeof tourId !== 'string' ||
       quote.tourDepartureId !== tourId ||
       !Array.isArray(quote.items) ||
-      quote.items.length !== hotel.rooms.length
+      quote.items.length !== hotel.rooms.length ||
+      !quote.items.every(
+        (item) =>
+          typeof item?.publicationId === 'string' &&
+          typeof item?.roomCode === 'string',
+      )
     )
       throw new BadRequestException('قیمت فروش معتبر نیست.');
     const catalog = frozenPackageSales
@@ -270,7 +278,9 @@ export class PackageTourPricingService {
           actor,
           branchId,
           false,
-          quote.items.flatMap(selectionFromCode),
+          channel === 'ERP'
+            ? quote.items.flatMap(selectionFromCode)
+            : undefined,
         );
     const selected = hotel.rooms.map((room, index) =>
       matchingPublishedRooms(catalog.data, {
@@ -629,6 +639,18 @@ export class PackageTourPricingService {
         },
       },
     });
+    // A replacement purchase batch can move the same departure to another draft.
+    // Keep historical versions for documents, but only the latest city menu for new sales.
+    const currentCity = !publicationIds
+      ? drafts
+          .flatMap((draft) => draft.publications)
+          .filter((p) => cityPublication(p.hotelCombinations))
+          .sort(
+            (a, b) =>
+              b.publishedAt.getTime() - a.publishedAt.getTime() ||
+              b.id.localeCompare(a.id),
+          )[0]
+      : undefined;
     const data: PackagePublishedSaleV1[] = [];
     const passengerRates: PassengerRate[] = [];
     for (const draft of drafts) {
@@ -639,8 +661,9 @@ export class PackageTourPricingService {
       const publication = draft.publications[0];
       if (!publication) continue;
       const city = cityPublication(publication.hotelCombinations);
+      if (city && currentCity && publication.id !== currentCity.id) continue;
       if (internalSelections && city)
-        cityMenus.push(cityMenu(publication.id, city.rooms));
+        cityMenus.push(cityMenu(publication.id, city.rooms, city.rialRates));
       const combinedQuotes = saleCombinations(
         publication.hotelCombinations,
         publication.id,

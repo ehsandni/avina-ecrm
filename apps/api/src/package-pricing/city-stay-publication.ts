@@ -35,6 +35,7 @@ export function cityDraft(value: unknown) {
 export function cityMenu(
   publicationId: string,
   rooms: PublishedCityRoom[],
+  rialRates?: Record<string, string> | null,
 ): CityMenu {
   const destinations: CityMenu['destinations'] = [];
   rooms.forEach(
@@ -48,6 +49,8 @@ export function cityMenu(
         hotelName,
         roomTypeName,
         board,
+        sales,
+        currencyCode,
       },
       index,
     ) => {
@@ -57,7 +60,22 @@ export function cityMenu(
         checkOut,
         options: [],
       });
-      dest.options.push({ index, hotelName, roomTypeName, board });
+      dest.options.push({
+        index,
+        hotelName,
+        roomTypeName,
+        board,
+        ...(sales.DBL
+          ? {
+              doubleSale: {
+                amount: rialRates
+                  ? packageAmountToRial(sales.DBL, currencyCode, rialRates)
+                  : sales.DBL,
+                currencyCode: rialRates ? 'IRR' : currencyCode,
+              },
+            }
+          : {}),
+      });
     },
   );
   return { publicationId, destinations };

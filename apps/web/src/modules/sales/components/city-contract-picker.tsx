@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { formatSalesMoney } from '@/components/ui/money-input';
+import { wholePrice } from '@/modules/pricing-management/model/whole-price';
 import {
   type CityMenu,
   type CitySelection,
@@ -68,7 +70,16 @@ export function CityContractPicker({
               <option value="">انتخاب هتل و نوع اتاق</option>
               {stay.options.map((option) => (
                 <option key={option.index} value={String(option.index)}>
-                  {[option.hotelName, option.roomTypeName, option.board]
+                  {[
+                    option.hotelName,
+                    option.roomTypeName,
+                    option.board,
+                    option.doubleSale &&
+                      'دوتخته ' +
+                        formatSalesMoney(wholePrice(option.doubleSale.amount)) +
+                        ' ' +
+                        option.doubleSale.currencyCode,
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </option>
