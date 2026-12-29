@@ -244,11 +244,10 @@ it('replays a child supplement policy against the updated adult double in the sa
     [current, '400'],
   ] as const) {
     const rate = b.rows[0]!.roomRates![0]!.occupancyRates![0]!;
-    b.rows[0]!.roomRates![0]!.occupancyRates!.push({
-      ...rate,
-      childAges: [{ min: 6, maxExclusive: 12 }],
-      amount: value,
-    });
+    b.rows[0]!.roomRates![0]!.occupancyRates = [
+      ...b.rows[0]!.roomRates![0]!.occupancyRates!,
+      { ...rate, childAges: [{ min: 6, maxExclusive: 12 }], amount: value },
+    ];
   }
   const oldDouble = Number(baseline(previous)),
     newDouble = Number(baseline(current));
