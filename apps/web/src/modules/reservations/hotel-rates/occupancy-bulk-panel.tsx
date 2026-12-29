@@ -3,6 +3,8 @@ import { getPublicApiBaseUrl } from '@/lib/environment';
 import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { hotelRateDay } from './hotel-rate-day';
+import { FileSpreadsheet, Paperclip } from 'lucide-react';
+import styles from './rates.module.css';
 import { useState } from 'react';
 import { createHotelRateTemplate } from './hotel-rate-template';
 import {
@@ -231,58 +233,63 @@ export function OccupancyBulkPanel({
     }
   }
   return (
-    <section
-      className="space-y-4 rounded-xl border p-5"
-      aria-label="ثبت گروهی فایل نرخ هتل"
-    >
-      <h2 className="font-bold">ورودی اکسل — ثبت همه هتل‌ها و نرخ‌ها</h2>
-      <button
-        type="button"
-        className="rounded border px-3 py-2"
-        onClick={() =>
-          downloadLocalFile('دریافت قالب نرخ هتل', () => {
-            const template = createHotelRateTemplate();
-            const url = URL.createObjectURL(
-              new Blob([template], {
-                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-              }),
-            );
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'package.xlsx';
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-          })
-        }
-      >
-        دانلود قالب نرخ هتل
-      </button>
-      <label className="block">
-        فایل نرخ هتل یا خروجی نورا
-        <input
-          className="block w-full rounded border p-3"
-          type="file"
-          accept=".xlsx"
-          disabled={disabled || busy}
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            onDirtyChange?.(Boolean(e.target.files?.[0]));
-            setPreview(null);
-            setPlanReady(false);
-            setDone(false);
-            setError('');
-            setMessage('');
-          }}
-        />
-      </label>
-      <button
-        className="rounded bg-primary px-4 py-3 text-primary-foreground disabled:opacity-50"
-        type="button"
-        disabled={disabled || busy || !file}
-        onClick={() => void read()}
-      >
-        دیدن پیش‌نمایش اکسل
-      </button>
+    <section className={styles.excelBody} aria-label="ثبت گروهی فایل نرخ هتل">
+      <div className={styles.excelActions}>
+        <button
+          type="button"
+          className={styles.templateButton}
+          onClick={() =>
+            downloadLocalFile('دریافت قالب نرخ هتل', () => {
+              const template = createHotelRateTemplate();
+              const url = URL.createObjectURL(
+                new Blob([template], {
+                  type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                }),
+              );
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'package.xlsx';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            })
+          }
+        >
+          <FileSpreadsheet size={19} aria-hidden="true" /> دانلود قالب نرخ هتل
+        </button>
+        <label className={styles.excelFile}>
+          <span>
+            <Paperclip size={16} aria-hidden="true" />
+            انتخاب فایل
+          </span>
+          <bdi title={file?.name}>
+            {file?.name ?? 'فایل نرخ هتل یا خروجی نورا (.xlsx)'}
+          </bdi>
+          {file && <FileSpreadsheet size={20} aria-hidden="true" />}
+          <input
+            aria-label="فایل نرخ هتل یا خروجی نورا"
+            type="file"
+            accept=".xlsx"
+            disabled={disabled || busy}
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              onDirtyChange?.(Boolean(e.target.files?.[0]));
+              setPreview(null);
+              setPlanReady(false);
+              setDone(false);
+              setError('');
+              setMessage('');
+            }}
+          />
+        </label>
+        <button
+          className={styles.primary}
+          type="button"
+          disabled={disabled || busy || !file}
+          onClick={() => void read()}
+        >
+          دیدن پیش‌نمایش اکسل
+        </button>
+      </div>
       {preview && (
         <>
           {preview.hotelMatrix && (
