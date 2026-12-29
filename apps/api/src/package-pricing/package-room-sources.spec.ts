@@ -16,7 +16,22 @@ it('requests exact occupancy tariffs through Reservations rather than filtering 
       rows: [
         {
           hotelId: 'hotel',
-          roomRates: [{ occupancyRates: [{ adults: 2, amount: '100' }] }],
+          currencyCode: 'EUR',
+          roomRates: [
+            {
+              occupancyRates: [
+                {
+                  adults: 2,
+                  childAges: [],
+                  amount: '100',
+                  board: 'BB',
+                  currencyCode: 'EUR',
+                  startsOn: tour.startsOn,
+                  endsOnExclusive: tour.endsOn,
+                },
+              ],
+            },
+          ],
         },
       ],
     },

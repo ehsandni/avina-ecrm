@@ -94,3 +94,71 @@ it('advances earlier months and adds checkout nights across December', () => {
     ['2027-01-01', '2027-01-04'],
   ]);
 });
+
+it('reads each January arrival and duration independently and multiplies the nightly price only once', () => {
+  const parsed = parsePackageHotelMatrix(
+    [
+      [
+        ...packageHotelHeaders,
+        '03 jan 5 nights',
+        '03 jan 7 nights',
+        '05 jan 5 nights',
+        '05 jan 6 nights',
+        '05 jan 7 nights',
+        '06 jan 7 nights',
+        '08 jan 7 nights',
+      ],
+      [
+        'Delphin',
+        'Lara',
+        '5*/UALL',
+        'Standard',
+        '1.5',
+        'EUR',
+        '91',
+        ' CLOSE ',
+        '104',
+        '80',
+        '100',
+        'Closed',
+        '',
+      ],
+      [
+        'Open',
+        'Lara',
+        '5*/UALL',
+        'Standard',
+        '1.5',
+        'EUR',
+        '54',
+        '65',
+        '0',
+        'CLOSE',
+        'STOP SALE',
+        'N/A',
+        '88',
+      ],
+    ],
+    new Date('2026-12-29T10:00:00Z'),
+  );
+  expect(parsed.issues).toEqual([]);
+  const rates = parsed.rows.filter((r) => r.hotel === 'Delphin');
+  const quote = (day: string, end: string) =>
+    quoteHotelOccupancy(rates, {
+      adults: 2,
+      childAges: [],
+      rooms: 1,
+      checkIn: '2027-01-' + day,
+      checkOut: '2027-01-' + end,
+    });
+  expect(Number(quote('03', '08')?.amount) / 2).toBe(455);
+  expect(quote('03', '10')).toBeNull();
+  expect(Number(quote('05', '10')?.amount) / 2).toBe(520);
+  expect(Number(quote('05', '11')?.amount) / 2).toBe(480);
+  expect(Number(quote('05', '12')?.amount) / 2).toBe(700);
+  expect(quote('06', '13')).toBeNull();
+  expect(quote('08', '15')).toBeNull();
+  expect(parsed.closedPeriods).toEqual([
+    { checkIn: '2027-01-06', checkOut: '2027-01-13' },
+  ]);
+});
