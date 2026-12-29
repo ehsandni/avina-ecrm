@@ -18,6 +18,12 @@ Sales flight load grid footer and focused UI regression. No schema changes.
 
 Owner-assigned Workbench and HR implementation on `codex/pc-c-hr-workbench-policy-1228`. [Policy and handoff](docs/tasks/HR-WORKBENCH-POLICY-1228.md). Scoped Customer Affairs request orchestration, IAM personnel routing, HR attendance, balances and closed-period differences, Web, additive contracts, tests, translations and generated inventories. Previous request workflows remain readable. Salary advances and Finance are excluded. No locks on migrations, dependencies or financial files.
 
+## PC-A AGENCY-B2B-1229
+
+Implementation ready for integration. Real PostgreSQL verification covers paid orders, single-use receipts, balances and cancellations. Site rollout uses a per-brand service at /agency-sales. Handoff for other workstations: pull develop, regenerate Prisma, rebuild database and contracts, then run migrations on the intended database.
+
+Owner-authorized B2B sales and agency site access from develop 24c2c6c4bdc. Reserve Organizations, B2B, Sales, Pricing and site integration scopes, additive B2B migration, Prisma schema, contract exports, scoped translations, inventory and tests. ERP produces staff-only grade settings and site-bound passenger quotes for authorized branded site consumers. Preserve existing identities, issued contracts and API compatibility. No dependency changes.
+
 ## PC-A HOTEL-CURRENCY-RIGHT-1228
 
 Align the per-hotel currency selector immediately to the right of temporary save in the RTL rate panel. No schema changes.

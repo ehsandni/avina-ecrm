@@ -1,3 +1,5 @@
+import type { AgencyGrade } from '../b2b-cooperation';
+
 export const MASTER_DATA_CONTRACT_VERSION = 14 as const;
 export { normalizeAirlineCode } from './airline-code';
 export const MASTER_DATA_API_PREFIX = '/api/v1/master-data' as const;
@@ -168,6 +170,7 @@ export interface MasterDataListQuery {
   organizationId?: string;
   /** Exact shared-organization role filter; additive for operational consumers. */
   organizationRole?: MasterOrganizationRoleCode;
+  agencyGrade?: AgencyGrade;
   serviceId?: string;
   collaborationStatus?: MasterCollaborationStatus;
   providerConnected?: boolean;

@@ -49,6 +49,7 @@ function fixture(failRelease = false, staleVersion = false) {
     return { count: 2 };
   });
   const tx = {
+    b2bAgencyOrder: { findUnique: vi.fn(async () => null) },
     salesContract: {
       updateMany: vi.fn(async () => {
         if (staleVersion) return { count: 0 };

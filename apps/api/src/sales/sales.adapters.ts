@@ -225,7 +225,13 @@ export class SalesCustomersPublicAdapter {
     const response = await this.customers.maskedDetail(customerId, actor);
     if (response.data.status !== 'active')
       throw new BadRequestException('مشتری انتخاب‌شده غیرفعال است.');
-    return { id: response.data.id, displayName: response.data.displayName };
+    return {
+      id: response.data.id,
+      displayName: response.data.displayName,
+      ...(response.data.organizationId
+        ? { organizationId: response.data.organizationId }
+        : {}),
+    };
   }
 
   async assertPassengers(

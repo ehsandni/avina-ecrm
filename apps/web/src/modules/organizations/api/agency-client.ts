@@ -1,3 +1,4 @@
+import type { AgencyGrade } from '@nora/contracts';
 import { formFeedback } from '@/lib/form-feedback';
 import { localizedFetch } from '@/i18n/localized-fetch';
 import type {
@@ -47,6 +48,7 @@ export interface AgencyListQuery {
   page: number;
   pageSize: number;
   role?: 'AGENCY' | 'CORPORATE_CUSTOMER';
+  agencyGrade?: AgencyGrade;
   sortBy?: MasterDataSortField;
   sortDirection?: MasterDataSortDirection;
 }
@@ -61,7 +63,7 @@ export class B2bApiError extends Error {
   }
 }
 
-async function b2bRequest<T>(
+export async function b2bRequest<T>(
   path: string,
   init?: RequestInit,
   retried = false,
