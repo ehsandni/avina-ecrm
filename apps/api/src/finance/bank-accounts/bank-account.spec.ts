@@ -211,6 +211,37 @@ describe('company bank account owner commands', () => {
       bankTestCrypto(),
     );
   });
+  it('rejects a missing or mismatched ledger binding in active company context before any insert', async () => {
+    const view = new FinanceFiscalStorage();
+    const scope = {
+      bookId: randomUUID(),
+      actorId: actor.userId,
+      isAggregate: false,
+    };
+    await expect(
+      view.run(scope as never, () =>
+        service.save(bankId, null, input(), actor),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      view.run(scope as never, () =>
+        service.save(
+          bankId,
+          null,
+          {
+            ...input(),
+            treasury: {
+              treasuryBookId: randomUUID(),
+              bankBranchId: randomUUID(),
+              bankAccountTypeId: randomUUID(),
+            },
+          },
+          actor,
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(rows.size).toBe(0);
+  });
   it('persists an external source without title, branch, currency or identifiers and replays it', async () => {
     const request = { requestId: randomUUID(), isExternal: true };
     const row = await service.save(bankId, null, request, actor);

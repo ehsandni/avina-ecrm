@@ -43,12 +43,16 @@ const labels = {
 export function CompanyBankAccounts({
   bankId,
   companyBranchId,
-  treasury,
+  treasury: explicitTreasury,
+  company,
+  onSaved,
   onSelected,
   initialAccountId,
 }: {
   onSelected?: (row: CompanyBankAccountV1) => void;
   initialAccountId?: string | undefined;
+  company?: string | undefined;
+  onSaved?: () => void;
   bankId: string;
   companyBranchId?: string;
   treasury?: { bookId: string; types: AccountingConfigurationV1[] };
@@ -86,7 +90,8 @@ export function CompanyBankAccounts({
       setPending(false);
     }
   }
-  const treasuryBookId = treasury?.bookId;
+  const treasury = explicitTreasury ?? options?.ledger;
+  const treasuryBookId = explicitTreasury?.bookId;
   const load = useCallback(async () => {
     const current = ++generation.current;
     setLoading(true);
@@ -95,8 +100,14 @@ export function CompanyBankAccounts({
     setOptions(null);
     try {
       const [list, available] = await Promise.all([
-        bankAccountsApi.list(bankId, page, companyBranchId, treasuryBookId),
-        bankAccountsApi.options(bankId),
+        bankAccountsApi.list(
+          bankId,
+          page,
+          companyBranchId,
+          treasuryBookId,
+          company,
+        ),
+        bankAccountsApi.options(bankId, company),
       ]);
       if (generation.current !== current) return;
       setRows(list.items);
@@ -121,7 +132,7 @@ export function CompanyBankAccounts({
     } finally {
       if (generation.current === current) setLoading(false);
     }
-  }, [bankId, page, companyBranchId, treasuryBookId]);
+  }, [bankId, page, companyBranchId, treasuryBookId, company]);
   const invalidate = useCallback(() => {
     generation.current++;
   }, []);
@@ -212,6 +223,7 @@ export function CompanyBankAccounts({
       return;
     }
     if (
+      !editor.values.isExternal &&
       treasury &&
       (!editor.values.accountNumber?.trim() ||
         !editor.values.treasury?.bankAccountTypeId ||
@@ -225,20 +237,29 @@ export function CompanyBankAccounts({
     setPending(true);
     setFormError('');
     try {
-      if (captured.mode === 'create')
-        await bankAccountsApi.create(bankId, {
-          ...captured.values,
-          branchId: captured.branchId || null,
-          requestId: captured.requestId,
-        });
-      else
-        await bankAccountsApi.update(bankId, captured.record!.id, {
-          ...captured.values,
-          branchId: captured.branchId || null,
-          expectedVersion: captured.record!.version,
-        });
+      const values = { ...captured.values };
+      if (values.isExternal) delete values.treasury;
+      const saved =
+        captured.mode === 'create'
+          ? await bankAccountsApi.create(bankId, {
+              ...values,
+              branchId: captured.branchId || null,
+              requestId: captured.requestId,
+            })
+          : await bankAccountsApi.update(bankId, captured.record!.id, {
+              ...values,
+              branchId: captured.branchId || null,
+              expectedVersion: captured.record!.version,
+            });
       setEditor(null);
-      setNotice('حساب بانکی با موفقیت ذخیره شد.');
+      setNotice(
+        saved.accountingDetail
+          ? 'حساب بانکی و تفصیلی ذخیره شدند.' +
+              ' ' +
+              saved.accountingDetail.code
+          : 'حساب بانکی با موفقیت ذخیره شد.',
+      );
+      onSaved?.();
       if (page === 1) await load();
       else setPage(1);
     } catch (cause) {
@@ -265,7 +286,11 @@ export function CompanyBankAccounts({
                 mode: 'create',
                 requestId: crypto.randomUUID(),
                 branchId:
-                  options.branches.length === 1 ? options.branches[0]!.id : '',
+                  companyBranchId ??
+                  options.ledger?.branchId ??
+                  (options.branches.length === 1
+                    ? options.branches[0]!.id
+                    : ''),
                 values: {
                   title: '',
                   currencyCode:
@@ -509,7 +534,12 @@ export function CompanyBankAccounts({
                 <input
                   type="checkbox"
                   checked={editor.values.isExternal ?? false}
-                  disabled={pending || readonly || !!companyBranchId}
+                  disabled={
+                    pending ||
+                    readonly ||
+                    !!companyBranchId ||
+                    !!editor.record?.treasury
+                  }
                   onChange={(event) => {
                     setFormError('');
                     const restoreScope =
@@ -520,7 +550,9 @@ export function CompanyBankAccounts({
                       ...editor,
                       branchId: restoreScope
                         ? (editor.record!.branchId ?? '')
-                        : editor.branchId,
+                        : !event.target.checked
+                          ? (options?.ledger?.branchId ?? editor.branchId)
+                          : editor.branchId,
                       values: {
                         ...editor.values,
                         isExternal: event.target.checked,
@@ -550,78 +582,94 @@ export function CompanyBankAccounts({
                   />
                 </FormField>
               ) : null}
-              {treasury && editor.values.treasury && (
-                <>
-                  <FormField
-                    id="treasury-bank-branch"
-                    label="شعبه بانک"
-                    required
-                  >
-                    <MasterDataReferenceSelector
+              {!editor.values.isExternal &&
+                treasury &&
+                editor.values.treasury && (
+                  <div className="space-y-1 rounded-lg border bg-muted/30 p-3 text-sm sm:col-span-2">
+                    {options?.ledger && <strong>{options.ledger.title}</strong>}
+                    <p>با ذخیرهٔ حساب، تفصیلی بانکی در همین دفتر ثبت می‌شود.</p>
+                    {!treasury.types.some((t) => t.active) && (
+                      <p role="alert">
+                        ابتدا نوع حساب بانکی را در دریافت و پرداخت تعریف کنید.
+                      </p>
+                    )}
+                  </div>
+                )}
+              {!editor.values.isExternal &&
+                treasury &&
+                editor.values.treasury && (
+                  <>
+                    <FormField
                       id="treasury-bank-branch"
                       label="شعبه بانک"
                       required
-                      config={{
-                        target: 'bank-branches',
-                        payload: 'id',
-                        scopeField: 'bankId',
-                      }}
-                      scopeValue={bankId}
-                      disabled={pending || readonly}
-                      value={editor.values.treasury.bankBranchId}
-                      onChange={(id) =>
-                        setEditor({
-                          ...editor,
-                          values: {
-                            ...editor.values,
-                            treasury: {
-                              ...editor.values.treasury!,
-                              bankBranchId: id,
-                            },
-                          },
-                        })
-                      }
-                    />
-                  </FormField>
-                  <FormField
-                    id="treasury-bank-type"
-                    label="نوع حساب بانکی"
-                    required
-                  >
-                    <select
-                      id="treasury-bank-type"
-                      required
-                      disabled={pending || readonly}
-                      value={editor.values.treasury.bankAccountTypeId}
-                      onChange={(e) =>
-                        setEditor({
-                          ...editor,
-                          values: {
-                            ...editor.values,
-                            treasury: {
-                              ...editor.values.treasury!,
-                              bankAccountTypeId: e.target.value,
-                            },
-                          },
-                        })
-                      }
                     >
-                      <option value="">انتخاب کنید</option>
-                      {treasury.types
-                        .filter(
-                          (t) =>
-                            t.active ||
-                            t.id === editor.values.treasury?.bankAccountTypeId,
-                        )
-                        .map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.title}
-                          </option>
-                        ))}
-                    </select>
-                  </FormField>
-                </>
-              )}
+                      <MasterDataReferenceSelector
+                        id="treasury-bank-branch"
+                        label="شعبه بانک"
+                        required
+                        config={{
+                          target: 'bank-branches',
+                          payload: 'id',
+                          scopeField: 'bankId',
+                        }}
+                        scopeValue={bankId}
+                        disabled={pending || readonly}
+                        value={editor.values.treasury.bankBranchId}
+                        onChange={(id) =>
+                          setEditor({
+                            ...editor,
+                            values: {
+                              ...editor.values,
+                              treasury: {
+                                ...editor.values.treasury!,
+                                bankBranchId: id,
+                              },
+                            },
+                          })
+                        }
+                      />
+                    </FormField>
+                    <FormField
+                      id="treasury-bank-type"
+                      label="نوع حساب بانکی"
+                      required
+                    >
+                      <select
+                        id="treasury-bank-type"
+                        required
+                        disabled={pending || readonly}
+                        value={editor.values.treasury.bankAccountTypeId}
+                        onChange={(e) =>
+                          setEditor({
+                            ...editor,
+                            values: {
+                              ...editor.values,
+                              treasury: {
+                                ...editor.values.treasury!,
+                                bankAccountTypeId: e.target.value,
+                              },
+                            },
+                          })
+                        }
+                      >
+                        <option value="">انتخاب کنید</option>
+                        {treasury.types
+                          .filter(
+                            (t) =>
+                              t.active ||
+                              t.id ===
+                                editor.values.treasury?.bankAccountTypeId,
+                          )
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.title}
+                            </option>
+                          ))}
+                      </select>
+                    </FormField>
+                  </>
+                )}
               <FormField
                 id="company-bank-title"
                 label="عنوان حساب"
@@ -655,6 +703,7 @@ export function CompanyBankAccounts({
                     pending ||
                     readonly ||
                     !!companyBranchId ||
+                    (!editor.values.isExternal && !!treasury) ||
                     (editor.mode !== 'create' &&
                       !editor.values.isExternal &&
                       !editor.record?.isExternal)
@@ -740,7 +789,11 @@ export function CompanyBankAccounts({
                       id={`company-bank-${field}`}
                       dir="ltr"
                       autoComplete="off"
-                      required={!!treasury && field === 'accountNumber'}
+                      required={
+                        !editor.values.isExternal &&
+                        !!treasury &&
+                        field === 'accountNumber'
+                      }
                       maxLength={120}
                       value={editor.values[field] ?? ''}
                       disabled={pending || readonly}
@@ -807,7 +860,9 @@ export function CompanyBankAccounts({
                         (!editor.branchId || !editor.values.currencyCode))
                     }
                   >
-                    ذخیره حساب
+                    {treasury && !editor.values.isExternal
+                      ? 'ذخیره حساب و تفصیلی'
+                      : 'ذخیره حساب'}
                   </Button>
                 ) : (
                   <Button
