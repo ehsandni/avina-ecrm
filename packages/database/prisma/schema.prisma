@@ -107,7 +107,7 @@ enum AuditOutcome {
 }
 
 model User {
-  hotelRateImportFiles ReservationHotelRateImportFile[]
+  hotelRateImportFiles            ReservationHotelRateImportFile[]
   agencyWalletEntries             B2bWalletEntry[]
   standaloneHotelSalePublications PackagePricingHotelSalePublication[]
   coefficientDefaults             ReservationHotelCoefficientDefault[]
@@ -376,9 +376,9 @@ model RolePermission {
 
 model Branch {
   hotelRateImportFiles ReservationHotelRateImportFile[]
-  agencyJoinRequests  B2bAgencyRequest[]
-  coefficientDefaults ReservationHotelCoefficientDefault[]
-  hotelRateDrafts     ReservationHotelRateDraft[]
+  agencyJoinRequests   B2bAgencyRequest[]
+  coefficientDefaults  ReservationHotelCoefficientDefault[]
+  hotelRateDrafts      ReservationHotelRateDraft[]
 
   financeChecks           FinanceCheck[]
   seoControls             SeoControl[]
@@ -1200,7 +1200,7 @@ model MasterCountry {
 }
 
 model MasterCity {
-  hotelRateImportFiles ReservationHotelRateImportFile[]
+  hotelRateImportFiles         ReservationHotelRateImportFile[]
   agencyRates                  B2bCommissionRule[]
   salesHotelStays              SalesContractHotelStay[]
   ticketSaleOrigins            TicketOfferSaleRoute[]             @relation("TicketSaleOrigin")
@@ -10135,17 +10135,18 @@ model ReservationHotelRateDraft {
 }
 
 model ReservationHotelRateImportFile {
-  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  city MasterCity @relation(fields: [cityId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  branchId String @db.Uuid
-  cityId String @db.Uuid
-  actorId String @db.Uuid
-  fileName String @db.VarChar(255)
-  sha256 String @db.Char(64)
-  content Bytes @db.ByteA
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  city      MasterCity @relation(fields: [cityId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  actor     User       @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId  String     @db.Uuid
+  cityId    String     @db.Uuid
+  actorId   String     @db.Uuid
+  fileName  String     @db.VarChar(255)
+  sha256    String     @db.Char(64)
+  content   Bytes      @db.ByteA
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
   @@index([branchId, cityId, createdAt(sort: Desc)], map: "hotel_rate_import_file_latest")
   @@map("reservation_hotel_rate_import_files")
 }
