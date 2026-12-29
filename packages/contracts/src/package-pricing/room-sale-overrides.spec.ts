@@ -115,3 +115,19 @@ it('prices a child from one adult share then adds the uplift and fixed amount ex
   expect(() => childSaleFromDouble('2160', 'EUR', '101', '0', '0')).toThrow();
   expect(() => childSaleFromDouble('2160', 'IRR', '30', '0', '0.5')).toThrow();
 });
+
+it('retains explicit fixed and relative sale policies for later purchase-rate imports', () => {
+  for (const rebaseMode of ['fixed', 'delta'] as const) {
+    expect(
+      validatePackageRoomSales([
+        {
+          hotelRateId: 'hotel',
+          roomCode: 'double',
+          currencyCode: 'EUR',
+          amount: '170',
+          rebaseMode,
+        },
+      ])[0],
+    ).toMatchObject({ amount: '170.00', rebaseMode });
+  }
+});

@@ -3,6 +3,7 @@ import type { TourRoomCurrencyAmount } from './tour-calculation';
 
 /** Final per-person package sale, independent of the immutable hotel purchase. */
 export interface PackageRoomSaleOverrideV1 {
+  rebaseMode?: 'fixed' | 'delta';
   hotelRateId: string;
   roomCode: string;
   currencyCode: string;
@@ -60,6 +61,9 @@ export function validatePackageRoomSales(
       hotelRateId: item.hotelRateId,
       roomCode: item.roomCode,
       currencyCode: item.currencyCode,
+      ...(item.rebaseMode === 'fixed' || item.rebaseMode === 'delta'
+        ? { rebaseMode: item.rebaseMode }
+        : {}),
       amount: text(
         units(item.amount, precision(item.currencyCode)),
         precision(item.currencyCode),

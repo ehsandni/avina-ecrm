@@ -366,7 +366,15 @@ export function planHotelPackageDraft(
       const current = compositionPersonSale(saleRow, room, cell, baseline);
       const amount = adjustedAmount(current, cell.currencyCode, adjustment);
       if (amount === null) continue;
-      roomChanges.push({ ...cell, amount });
+      roomChanges.push({
+        ...cell,
+        amount,
+        rebaseMode:
+          adjustment.mode === 'SET' ||
+          draftSales.get(saleKey(cell))?.rebaseMode === 'fixed'
+            ? 'fixed'
+            : 'delta',
+      });
       changes.push({
         field: 'hotel',
         detail: [

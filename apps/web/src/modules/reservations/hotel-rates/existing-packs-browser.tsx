@@ -1,4 +1,5 @@
 'use client';
+import { getPublicApiBaseUrl } from '@/lib/environment';
 import type { CombinedHotelRatePackV1 } from '@nora/contracts';
 import { savedPackXlsx } from './saved-pack-xlsx';
 import { hotelRateDay } from './hotel-rate-day';
@@ -290,6 +291,42 @@ export function ExistingPacksBrowser({
   const [page, setPage] = useState(1);
   const [combinedBusy, setCombinedBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [sourceFile, setSourceFile] = useState<{
+    id: string;
+    fileName: string;
+    createdAt: string;
+    branchId: string;
+    cityId: string;
+  } | null>(null);
+  const sourceCityId =
+    packs.find((pack) => pack.id === packId)?.cityId || cityId;
+  useEffect(() => {
+    let active = true;
+    const city = sourceCityId;
+    if (branchId && city)
+      void rateRequest<{
+        id: string;
+        fileName: string;
+        createdAt: string;
+        branchId: string;
+        cityId: string;
+      } | null>(
+        '/import-source-files?branchId=' +
+          encodeURIComponent(branchId) +
+          '&cityId=' +
+          encodeURIComponent(city),
+      )
+        .then((file) => {
+          if (active) setSourceFile(file);
+        })
+        .catch(() => {
+          if (active) setSourceFile(null);
+        });
+    return () => {
+      active = false;
+    };
+  }, [branchId, sourceCityId, revision]);
+
   const [archived, setArchived] = useState(false);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -492,6 +529,22 @@ export function ExistingPacksBrowser({
       aria-labelledby="existing-packs-title"
     >
       <div className={styles.toolbar}>
+        {sourceFile &&
+          sourceFile.branchId === branchId &&
+          sourceFile.cityId === sourceCityId && (
+            <a
+              className="rounded border px-3 py-2"
+              href={
+                getPublicApiBaseUrl() +
+                '/reservations/hotel-rates/import-source-files/' +
+                sourceFile.id +
+                '/download'
+              }
+            >
+              آخرین اکسل بارگذاری‌شده · {sourceFile.fileName} ·{' '}
+              {new Date(sourceFile.createdAt).toLocaleString('fa-IR')}
+            </a>
+          )}
         {(opened || combined) && (
           <button
             type="button"
