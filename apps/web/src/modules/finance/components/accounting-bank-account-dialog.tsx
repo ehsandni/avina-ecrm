@@ -9,6 +9,7 @@ import {
   type AccountingConfigurationV1,
   type AccountingDetailOwnerPageV1,
   type AccountingDetailOwnerV1,
+  type AccountingDetailV1,
   type AccountingSnapshotV1,
   type CompanyBankAccountV1,
   type MasterDataListQuery,
@@ -40,7 +41,10 @@ type Props = {
   book: AccountingSnapshotV1;
   initial?: AccountingDetailOwnerV1 | undefined;
   run: PersistedEditorRun;
-  onSelected: (row: AccountingDetailOwnerV1) => void;
+  onSelected: (
+    row: AccountingDetailOwnerV1,
+    detail?: AccountingDetailV1,
+  ) => void;
   onClose: () => void;
 };
 
@@ -379,11 +383,14 @@ function BankAccountFields({
             ...payload,
             requestId: requestId.current,
           });
-      if (!saved.isActive) {
+      void client.invalidateQueries({
+        queryKey: ['accounting', 'snapshot', ledger.id],
+      });
+      if (!saved.isActive && !saved.accountingDetail) {
         onClose();
         return;
       }
-      onSelected(asBankDetailOwner(saved));
+      onSelected(asBankDetailOwner(saved), saved.accountingDetail);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'ذخیره حساب بانکی ناموفق بود.',
@@ -962,7 +969,7 @@ function BankAccountFields({
               (Boolean(bankId) && !options.data?.canManage)
             }
           >
-            ذخیره و انتخاب حساب بانکی
+            ذخیره حساب و تفصیلی
           </Button>
           <Button
             type="button"

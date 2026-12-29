@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   accountingDetailOwners,
   type AccountingDetailOwnerV1,
+  type AccountingDetailV1,
   type AccountingDetailOwnerKind,
   type AccountingSnapshotV1,
 } from '@nora/contracts';
@@ -23,7 +24,10 @@ type Props = {
   book: AccountingSnapshotV1;
   initial?: AccountingDetailOwnerV1 | undefined;
   run: PersistedEditorRun;
-  onSelected: (row: AccountingDetailOwnerV1) => void;
+  onSelected: (
+    row: AccountingDetailOwnerV1,
+    detail?: AccountingDetailV1,
+  ) => void;
   onClose: () => void;
 };
 export function AccountingDetailOwnerDialog(p: Props) {

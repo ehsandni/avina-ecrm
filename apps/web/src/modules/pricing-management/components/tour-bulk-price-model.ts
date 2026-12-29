@@ -366,14 +366,33 @@ export function planHotelPackageDraft(
       const current = compositionPersonSale(saleRow, room, cell, baseline);
       const amount = adjustedAmount(current, cell.currencyCode, adjustment);
       if (amount === null) continue;
+      const priorSale = draftSales.get(saleKey(cell));
+      const fixed =
+        adjustment.mode === 'SET' || priorSale?.rebaseMode === 'fixed';
+      const policy = priorSale?.rebasePolicy ?? {
+        initial: current,
+        baseline: compositionPersonSale(saleRow, room, cell, []),
+        steps: [],
+      };
       roomChanges.push({
         ...cell,
         amount,
-        rebaseMode:
-          adjustment.mode === 'SET' ||
-          draftSales.get(saleKey(cell))?.rebaseMode === 'fixed'
-            ? 'fixed'
-            : 'delta',
+        rebaseMode: fixed ? 'fixed' : 'delta',
+        ...(!fixed && adjustment.mode !== 'SET'
+          ? {
+              rebasePolicy: {
+                ...policy,
+                steps: [
+                  ...policy.steps,
+                  {
+                    mode: adjustment.mode,
+                    value: adjustment.amount,
+                    direction: adjustment.direction,
+                  },
+                ],
+              },
+            }
+          : {}),
       });
       changes.push({
         field: 'hotel',

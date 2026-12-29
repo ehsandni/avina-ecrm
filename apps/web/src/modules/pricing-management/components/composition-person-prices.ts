@@ -187,6 +187,10 @@ export function updateCompositionPersonSales(
           map.get(key(base))?.amount ?? compositionStoredSale(base, overrides);
         map.set(key(cell), {
           ...cell,
+          ...(!change ? map.get(key(cell)) : {}),
+          ...(change?.rebasePolicy
+            ? { rebasePolicy: change.rebasePolicy }
+            : {}),
           ...(change?.rebaseMode ? { rebaseMode: change.rebaseMode } : {}),
           amount: money(
             units(supplement, part.currencyCode) +
@@ -233,4 +237,24 @@ export function purchaseDifference(
       '',
     ),
   };
+}
+
+/** Retain the operation, rather than inferring a percentage from its result. */
+export function relativeSalePolicy(
+  cell: Cell,
+  overrides: readonly Cell[],
+  baseline: string,
+  current: string,
+  mode: 'PERCENT' | 'AMOUNT' | 'SET',
+  value: string,
+  direction: 'increase' | 'decrease',
+): Cell['rebasePolicy'] {
+  const previous = overrides.find((item) => key(item) === key(cell));
+  if (mode === 'SET' || previous?.rebaseMode === 'fixed') return undefined;
+  const policy = previous?.rebasePolicy ?? {
+    initial: current,
+    baseline,
+    steps: [],
+  };
+  return { ...policy, steps: [...policy.steps, { mode, value, direction }] };
 }

@@ -713,6 +713,19 @@ export class PackageTourPricingService {
           : batch?.rows.find((r) => r.id === price.hotelRateId);
         const identity = packageRoomIdentity(price.roomCode);
         if (!row || !identity) continue;
+        const availableRooms = batch?.rows.find(
+          (r) => r.id === price.hotelRateId,
+        )?.roomRates;
+        if (
+          !publicationIds &&
+          !combination &&
+          availableRooms &&
+          !availableRooms.some(
+            (room) => room.roomTypeId === identity.roomTypeId,
+          )
+        )
+          continue;
+
         let publishedRoomCode = price.roomCode;
         const hotelStay = packageHotelStay(grid, row.batchId);
         const amounts =

@@ -121,7 +121,9 @@ export function parsePackageHotelMatrix(
       const base = cells[period.index]?.trim() ?? '';
       if (
         !base ||
-        /^(?:0+(?:\.0+)?|close[d]?|stop[ -]?sales?|n\s*\/\s*a)$/i.test(base)
+        /^(?:0+(?:\.0+)?|closed?|کلوز|بسته|stop[ -]?sales?|n\s*\/\s*a)$/i.test(
+          base,
+        )
       ) {
         excluded++;
         continue;
@@ -154,11 +156,10 @@ export function parsePackageHotelMatrix(
     }
   });
   const openColumns = new Set(result.map((row) => row.sourceColumn));
-  const closedPeriods =
-    excluded && !issues.length
-      ? periods
-          .filter((p) => !openColumns.has(p.index))
-          .map((p) => ({ checkIn: p.startsOn, checkOut: p.endsOnExclusive }))
-      : [];
+  const closedPeriods = !issues.length
+    ? periods
+        .filter((p) => !openColumns.has(p.index))
+        .map((p) => ({ checkIn: p.startsOn, checkOut: p.endsOnExclusive }))
+    : [];
   return { rows: result, issues, excluded, closedPeriods };
 }

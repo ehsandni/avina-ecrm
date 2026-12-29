@@ -131,3 +131,35 @@ it('retains explicit fixed and relative sale policies for later purchase-rate im
     ).toMatchObject({ amount: '170.00', rebaseMode });
   }
 });
+
+it('round trips ordered relative rules and rejects malformed or oversized policies', () => {
+  const sale = {
+    hotelRateId: 'h',
+    roomCode: 'double',
+    currencyCode: 'EUR',
+    amount: '213',
+    rebasePolicy: {
+      initial: '200',
+      baseline: '200',
+      steps: [
+        { mode: 'PERCENT', value: '10', direction: 'increase' },
+        { mode: 'AMOUNT', value: '7', direction: 'decrease' },
+      ],
+    },
+  };
+  expect(validatePackageRoomSales([sale])[0]?.rebasePolicy).toEqual(
+    sale.rebasePolicy,
+  );
+  for (const rebasePolicy of [
+    null,
+    { ...sale.rebasePolicy, steps: [] },
+    { ...sale.rebasePolicy, steps: Array(65).fill(sale.rebasePolicy.steps[0]) },
+    {
+      ...sale.rebasePolicy,
+      steps: [{ mode: 'PERCENT', value: '101', direction: 'increase' }],
+    },
+  ])
+    expect(() =>
+      validatePackageRoomSales([{ ...sale, rebasePolicy }]),
+    ).toThrow();
+});

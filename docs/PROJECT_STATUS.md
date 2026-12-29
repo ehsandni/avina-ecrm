@@ -1,3 +1,9 @@
+## BANK-AUTOMATIC-DETAIL-1229 / PC-D
+
+Saving a company bank account in Treasury or Master Data now attaches it to the selected company's active book and creates or updates the linked bank detail in the same transaction. The accounting editor reuses the saved detail. The scope of numbering remains per book. Shared beneficiaries are excluded. Existing accounts require a validated save with a bank branch and account type. Conflicting historical links and duplicate identifiers block attachment.
+
+No schema change, bulk backfill, production data changes or vouchers. Deploy API and Web together with the rebuilt contracts. Verified 38 API tests including isolated PostgreSQL concurrency and rollback cases, and 43 Web tests.
+
 ## Agency sales / PC-A 1229
 
 Agency tour checkout now shows original components when an approved website sell rate is unavailable and declines the quote. With valid rates it shows the conversion, rechecks before purchase and freezes the original prices, SELL rates and rial amount in the checkout. Wallet and verified bank settlement use the same snapshot. No exchange rate records were created or changed.
@@ -338,6 +344,9 @@ Recovery completed on production with seven new drafts and 558 matched overrides
 ## PC-A HOTEL-DELTA-1229
 
 Package pricing compares matched hotel and broker purchases with the preceding revision of the same pack and stay window. Optional previousPurchase from Reservations to Pricing is omitted for unchanged inputs and legacy sources. Only changed room/board combinations appear above sales cards. No migration or dependency change. API and web focused tests passed. Target develop only.
+
+## PC-A IMPORT-SALE-POLICY-1230
+Matrix imports replace the explicit period's hotel/room list; CLOSE, CLOSED and Persian closure markers are unavailable, including an explicitly emptied date column. The contract catalog excludes missing/currently unavailable purchase rows and keeps historical publications intact. Room overrides now retain validated ordered percentage/amount rules in per-person terms; reimports replay rules once on new purchase costs, including child/extra supplements with their corresponding double. SET/manual fixed pricing resets relative policy. Legacy untyped differences retain compatibility. No migration or dependency changes.
 
 ## PC-A DELPHIN-STAY-1229
 
