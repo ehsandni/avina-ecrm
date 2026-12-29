@@ -370,3 +370,5 @@ Package pricing compares matched hotel and broker purchases with the preceding r
 ## PC-A DELPHIN-STAY-1229
 
 Exact hotel matrix period matching, exclusion of closed and unpriced rooms from package and banner, focused tests and a read-only draft review flag. No schema or dependency changes.
+
+- PC-A | codex/pc-a-ticket-entry-1229 | ticket-workspace: restore local flights without automatic publication on page entry.
