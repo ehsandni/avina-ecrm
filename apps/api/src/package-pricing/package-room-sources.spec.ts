@@ -45,5 +45,6 @@ it('requests exact occupancy tariffs through Reservations rather than filtering 
     true,
     true,
     true,
+    true,
   );
 });

@@ -10,6 +10,7 @@ import {
 } from '@nora/contracts';
 import type { PackageSaleRow } from './package-room-sales';
 import {
+  purchaseDifference,
   compositionStoredSale,
   compositionPersonAmount,
   compositionPersonSale,
@@ -70,6 +71,57 @@ export const compositionSelectionKey = (
   hotelRateId: string,
   roomCode: string,
 ) => JSON.stringify([hotelRateId, roomCode]);
+type SalesRow = PackageSaleRow & {
+  previousPrices?: PackageSaleRow['prices'] | undefined;
+};
+
+function HotelPurchaseChanges({ rows }: { rows: readonly SalesRow[] }) {
+  const changes = rows.flatMap((row) => {
+    if (!row.previousPrices?.length) return [];
+    const previous = { ...row, prices: row.previousPrices };
+    const key = (price: PackageSaleRow['prices'][number]) =>
+      JSON.stringify([price.roomCode, price.board, price.currencyCode]);
+    const prior = new Map(previous.prices.map((price) => [key(price), price]));
+    return row.prices.flatMap((price) => {
+      const before = prior.get(key(price));
+      if (!before) return [];
+      const delta = purchaseDifference(row, previous, price, before);
+      if (!delta) return [];
+      return [
+        <li
+          key={row.id + key(price)}
+          className="flex flex-wrap items-center gap-x-2 py-1"
+        >
+          <bdi className="font-semibold">{row.hotelName}</bdi>
+          <bdi>{row.brokerName}</bdi>
+          <bdi>
+            {price.roomTypeName} · {price.board}
+          </bdi>
+          <span>{packageRoomTitle(price.roomCode)}</span>
+          <strong
+            className={delta.increase ? 'text-red-700' : 'text-emerald-700'}
+          >
+            <bdi dir="ltr">
+              {formatSalesMoney(delta.amount)}{' '}
+              {currencySymbol(price.currencyCode)}
+            </bdi>{' '}
+            {delta.increase ? 'افزایش' : 'کاهش'}
+          </strong>
+        </li>,
+      ];
+    });
+  });
+  if (!changes.length) return null;
+  return (
+    <section className="rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+      <h3 className="font-semibold">
+        تغییرات قیمت خرید نسبت به نسخهٔ قبل ({changes.length})
+      </h3>
+      <ul className="mt-1 max-h-32 divide-y overflow-y-auto">{changes}</ul>
+    </section>
+  );
+}
+
 export function PackageCompositionSales({
   rows,
   overrides,
@@ -80,7 +132,7 @@ export function PackageCompositionSales({
   onEventChange,
   disabled = false,
 }: {
-  rows: readonly PackageSaleRow[];
+  rows: readonly SalesRow[];
   overrides: readonly PackageRoomSaleOverrideV1[];
   onChange: (value: PackageRoomSaleOverrideV1[]) => void;
   selectedRoomKeys: readonly string[];
@@ -327,6 +379,7 @@ export function PackageCompositionSales({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
+      <HotelPurchaseChanges rows={rows} />
       {rows
         .flatMap((row) => {
           const groups = new Map<string, typeof row.prices>();

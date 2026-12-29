@@ -341,3 +341,87 @@ it('omits a superseded package even when pricing requested a hotel it used to co
   );
   expect(rates.map(({ id }) => id)).toEqual(['new']);
 });
+
+it('compares only the preceding revision for the same hotel and broker in pricing', async () => {
+  const batch = {
+    packId: 'pack',
+    pack: { currentVersion: 3 },
+    branchId: 'branch',
+    method: 'STAY',
+    checkIn: new Date('2026-10-01'),
+    checkOut: new Date('2026-10-06'),
+    createdAt: new Date(),
+    currency: 'EUR',
+  };
+  const row = {
+    hotelId: 'hotel',
+    brokerId: 'broker',
+    base: 120,
+    currency: 'EUR',
+    factors: {},
+    roomRates: [],
+  };
+  const unchanged = { ...row, hotelId: 'unchanged' };
+  const coefficient = { ...row, hotelId: 'factor', factors: { single: '1.5' } };
+  const findMany = vi.fn().mockResolvedValue([
+    {
+      ...batch,
+      id: 'active',
+      version: 3,
+      rows: [
+        row,
+        { ...row, brokerId: 'another' },
+        { ...row, hotelId: 'new' },
+        unchanged,
+        coefficient,
+      ],
+    },
+    {
+      ...batch,
+      id: 'previous',
+      version: 2,
+      rows: [
+        { ...row, base: 100 },
+        unchanged,
+        { ...coefficient, factors: { single: '1.2' } },
+      ],
+    },
+    { ...batch, id: 'older', version: 1, rows: [{ ...row, base: 50 }] },
+    {
+      ...batch,
+      id: 'other',
+      packId: 'different',
+      version: 2,
+      rows: [{ ...row, base: 70 }],
+    },
+  ]);
+  const service = new HotelPurchaseRatesPublicService({
+    client: {
+      reservationHotelRateBatch: { findMany },
+      $queryRaw: vi.fn().mockResolvedValue([{ id: 'pack' }]),
+    },
+  } as unknown as DatabaseService);
+  const args = [
+    'branch',
+    [],
+    '2026-10-01',
+    '2026-10-06',
+    undefined,
+    'city',
+    true,
+    true,
+    true,
+  ] as const;
+  expect((await service.forTour(...args))[0]?.rows[0]).not.toHaveProperty(
+    'previousPurchase',
+  );
+  const [active] = await service.forTour(...args, true);
+  expect(active?.rows.map((r) => r.previousPurchase?.basePerNight)).toEqual([
+    '100',
+    undefined,
+    undefined,
+    undefined,
+    '120',
+  ]);
+  expect(active?.rows[4]?.previousPurchase?.factors.single).toBe('1.2');
+});

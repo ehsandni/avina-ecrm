@@ -1583,6 +1583,9 @@ export function TourPricingWorkspace() {
                     hotelName: row.hotelName,
                     brokerName: row.brokerName,
                     prices: tablePrices(row, false),
+                    previousPrices: row.previousPurchase
+                      ? tablePrices({ ...row, ...row.previousPurchase }, false)
+                      : undefined,
                   }))}
                 selectedRoomKeys={selectedRoomKeys}
                 hotelEvent={hotelEvent}
