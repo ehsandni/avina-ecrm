@@ -329,6 +329,10 @@ Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Exc
 
 Recovery completed on production with seven new drafts and 558 matched overrides, verified against 579 immutable published amounts and purchase references. Twenty-one Concorde rows have no new purchase match. Old publications remain unchanged. Exact original workbook bytes were not retained by previous uploads. Future originals support branch-scoped read/download. Both additive source-file migrations are applied. Validated 21 API, 45 UI/model and five exact-price tests.
 
+## PC-A HOTEL-DELTA-1229
+
+Package pricing compares matched hotel and broker purchases with the preceding revision of the same pack and stay window. Optional previousPurchase from Reservations to Pricing is omitted for unchanged inputs and legacy sources. Only changed room/board combinations appear above sales cards. No migration or dependency change. API and web focused tests passed. Target develop only.
+
 ## PC-A DELPHIN-STAY-1229
 
 Match the exact imported hotel column across a single departure. Do not borrow another stay for missing or closed cells. Recheck adult availability and show the actual hotel duration for early returns. Remove stale selections on read and require review before republishing affected drafts. Historical records are unchanged. Covered by matrix, pricing grid, draft, publication and UI tests.

@@ -334,6 +334,11 @@ export interface PackageTourHotelPurchaseRowV1 {
   starRating?: number;
   brokerId: string | null;
   brokerName: string;
+  /** Previous revision of the same hotel/broker tariff, for pricing comparison only. */
+  previousPurchase?: Pick<
+    PackageTourHotelPurchaseRowV1,
+    'basePerNight' | 'currencyCode' | 'factors' | 'roomRates'
+  >;
   basePerNight: string;
   /** Row currency; omitted only for legacy batches that used batch currency. */
   currencyCode?: string;

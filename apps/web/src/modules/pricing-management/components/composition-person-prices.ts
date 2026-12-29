@@ -198,3 +198,39 @@ export function updateCompositionPersonSales(
     }
   return [...map.values()];
 }
+
+export function purchaseDifference(
+  row: PackageSaleRow,
+  previous: PackageSaleRow,
+  price: Price,
+  before: Price,
+) {
+  const currency = price.currencyCode;
+  const amount = (source: PackageSaleRow, item: Price) =>
+    compositionPersonAmount(
+      source,
+      item,
+      item.hotelPurchase,
+      currency,
+      (double) => double.hotelPurchase,
+    );
+  let currentAmount: string;
+  let previousAmount: string;
+  try {
+    currentAmount = amount(row, price);
+    previousAmount = amount(previous, before);
+  } catch {
+    // A missing reference double makes the supplement incomparable.
+    return null;
+  }
+  const difference =
+    units(currentAmount, currency) - units(previousAmount, currency);
+  if (!difference) return null;
+  return {
+    increase: difference > 0n,
+    amount: money(difference > 0n ? difference : -difference, currency).replace(
+      /\.00$/,
+      '',
+    ),
+  };
+}

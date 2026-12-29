@@ -311,6 +311,9 @@ export class PackagePricingService {
                     undefined,
                     stay.cityId,
                     true,
+                    false,
+                    false,
+                    true,
                   )
                   .then((batches) =>
                     batches
@@ -326,6 +329,7 @@ export class PackagePricingService {
               tour.endsOn,
               tour.id,
               tour.package.destinationId,
+              true,
               true,
               true,
               true,
