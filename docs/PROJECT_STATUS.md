@@ -342,3 +342,5 @@ Package pricing compares matched hotel and broker purchases with the preceding r
 ## PC-A DELPHIN-STAY-1229
 
 Match the exact imported hotel column across a single departure. Do not borrow another stay for missing or closed cells. Recheck adult availability and show the actual hotel duration for early returns. Remove stale selections on read and require review before republishing affected drafts. Historical records are unchanged. Covered by matrix, pricing grid, draft, publication and UI tests.
+
+- PC-A | codex/pc-a-ticket-entry-1229 | ticket-workspace: restore local flights without automatic publication on page entry.

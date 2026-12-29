@@ -180,10 +180,16 @@ describe('ticket workspace entry points', () => {
     expect(source).toContain('managedOffers()');
     expect(source).toContain('publishExistingFlights(');
     expect(source).toContain('`ticket-catalog:${product.id}`');
-    expect(source).toContain('backfillStarted.current');
-    expect(source).toContain('announceProblems = true');
-    expect(source).toMatch(
-      /publishExistingFlights\(\s*restoredProducts,\s*stored\.references,\s*false/,
+    const hydration = source.slice(
+      source.indexOf('const stored = parseCatalogSnapshot'),
+      source.indexOf('setHydrated(true)'),
+    );
+    expect(hydration).toContain('setProducts(restoredProducts)');
+    expect(hydration).not.toMatch(
+      /publishExistingFlights|publishFlights|publishOffer/,
+    );
+    expect(source).toContain(
+      'await publishExistingFlights([current], references)',
     );
     expect(source).toContain('repeatedDefinitions(');
     expect(source).toContain('publishRepeatedProducts(');
