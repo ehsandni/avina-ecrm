@@ -141,7 +141,6 @@ export function WorkbenchPerformance() {
             <span>انتخاب دوره</span>
             <WorkbenchSelect
               label="انتخاب دوره"
-              valuePrefix="دوره"
               value={range}
               onValueChange={(value) => {
                 setRange(value);

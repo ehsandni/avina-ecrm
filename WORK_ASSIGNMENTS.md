@@ -417,3 +417,5 @@ Exact hotel matrix period matching, exclusion of closed and unpriced rooms from 
 
 Reserve reservations hotel rates Excel import layout, uploaded source files and related tests. No migration or dependency lock.
 Implemented compact Excel entry and permission-scoped history, focused tests and generated inventories. Ready for develop.
+
+## WB-PERIOD-LABEL-1230 PC-C LOCAL — Remove only the period selection display prefix in workbench-performance.tsx. No reporting behavior changes.

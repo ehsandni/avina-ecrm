@@ -384,3 +384,6 @@ Match the exact imported hotel column across a single departure. Do not borrow a
 ## PC-A EXCEL-BLUE-1229
 
 Hotel rate Excel layout 3 puts branch and destination above template, local filename and preview. Read-only import history shows five original workbook downloads per page for the selected branch and city, refreshed after save. Existing latest and download endpoints preserved. 26 web tests and 4 API tests passed. No migration. Target develop only.
+
+## WB-PERIOD-LABEL-1230 PC-C — Local preview
+Removed the display prefix from the performance period picker. Browser confirms the selected value is only the period name.
