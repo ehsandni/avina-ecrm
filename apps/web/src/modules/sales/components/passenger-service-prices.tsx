@@ -40,7 +40,10 @@ export function PassengerServicePrices({
   ) => void;
 }) {
   const language = useDisplayLanguage();
-  if (!state.serviceKinds.some((s) => s === 'FLIGHT' || s === 'HOTEL'))
+  if (
+    !state.passengerTotalPricing &&
+    !state.serviceKinds.some((s) => s === 'FLIGHT' || s === 'HOTEL')
+  )
     return null;
   const guests = new Set(salesHotelGuestIds(state));
   const foreignCurrencies = currencies.filter((c) => c.code !== 'IRR');
@@ -126,7 +129,7 @@ export function PassengerServicePrices({
                 'قیمت ریالی',
                 'قیمت ارزی',
                 'تخفیف',
-                'کمیسیون',
+                state.agencyPricing ? 'کمیسیون پایه' : 'کمیسیون',
               ].map((title) => (
                 <th key={title} className="p-2 text-start whitespace-nowrap">
                   {title}

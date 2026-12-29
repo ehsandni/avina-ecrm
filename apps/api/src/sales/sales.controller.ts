@@ -265,6 +265,15 @@ export class SalesController {
     };
   }
 
+  @Post('contracts/agency-pricing')
+  @Header('Cache-Control', 'private, no-store')
+  agencyPricing(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: SalesContractCreateRequest,
+    @Headers('x-branch-id') branchId?: string,
+  ) {
+    return this.service.previewAgencyPricing(body, req.actor, branchId);
+  }
   @Post('contracts')
   create(
     @Body() input: SalesContractCreateRequest,

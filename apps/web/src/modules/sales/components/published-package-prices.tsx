@@ -5,6 +5,15 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { currencySymbol } from '@/lib/currency-symbol';
 import type { SalesFormState } from '../model/sales-form';
 
+function packageNet(state: SalesFormState, price: SalesMoney) {
+  const net =
+    state.contractPrices?.find((p) => p.currencyCode === price.currencyCode)
+      ?.amount ?? price.amount;
+  if (!state.agencyPricing || price.currencyCode !== 'IRR' || !net) return net;
+  const amount = moneyUnits(net) - moneyUnits(state.agencyPricing.total);
+  return amount < 0n ? '—' : moneyDecimal(amount);
+}
+
 /** Discount and sales commission reduce the contract total in their own currencies. */
 export function PublishedPackagePrices({
   state,
@@ -44,9 +53,11 @@ export function PublishedPackagePrices({
     const nextDiscounts = commission
       ? discounts
       : { ...discounts, [code]: value };
-    const nextCommissions = commission
-      ? { ...commissions, [code]: value }
-      : commissions;
+    const nextCommissions: Record<string, string> = {
+      ...commissions,
+      ...(commission ? { [code]: value } : {}),
+      ...(state.agencyPricing ? { IRR: '0' } : {}),
+    };
     setDiscounts(nextDiscounts);
     setCommissions(nextCommissions);
     let invalid = false;
@@ -95,22 +106,33 @@ export function PublishedPackagePrices({
               }
             />
           </label>
-          <label>
-            کمیسیون فروش
-            <MoneyInput
-              aria-label={`کمیسیون فروش ${price.currencyCode}`}
-              value={commissions[price.currencyCode] ?? '0'}
-              onValueChange={(value) => adjust(price.currencyCode, value, true)}
-            />
-          </label>
+          {state.agencyPricing && price.currencyCode === 'IRR' ? (
+            <div>
+              <span>کمیسیون آژانس</span>
+              <p>
+                <bdi>
+                  {state.agencyPricing.total}{' '}
+                  {currencySymbol(price.currencyCode)}
+                </bdi>
+              </p>
+            </div>
+          ) : (
+            <label>
+              کمیسیون فروش
+              <MoneyInput
+                aria-label={`کمیسیون فروش ${price.currencyCode}`}
+                value={commissions[price.currencyCode] ?? '0'}
+                onValueChange={(value) =>
+                  adjust(price.currencyCode, value, true)
+                }
+              />
+            </label>
+          )}
           <div>
             <span>مبلغ کل قرارداد</span>
             <p>
               <bdi>
-                {state.contractPrices?.find(
-                  (p) => p.currencyCode === price.currencyCode,
-                )?.amount ?? price.amount}{' '}
-                {currencySymbol(price.currencyCode)}
+                {packageNet(state, price)} {currencySymbol(price.currencyCode)}
               </bdi>
             </p>
           </div>

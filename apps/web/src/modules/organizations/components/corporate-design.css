@@ -1493,3 +1493,165 @@
   --line: var(--border);
   --bg: var(--background);
 }
+
+.b2b-design[data-b2b-directory][data-role='AGENCY'] {
+  container: agencylist / inline-size;
+  .page-head {
+    align-items: center;
+    gap: 12px;
+    margin-block: 4px 16px;
+  }
+  .title h1 {
+    font-size: clamp(20px, 2.1vw, 25px);
+    margin: 0;
+  }
+  .agencies-kpis {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .agencies-kpis .kpi {
+    padding: 12px 16px;
+    min-height: 76px;
+    box-shadow: none;
+  }
+  [aria-label='ثبت آژانس و مشتری سازمانی'] {
+    box-shadow: none;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .directory-table {
+    padding-inline: 6px;
+    max-width: 100%;
+  }
+  .directory-table table {
+    min-width: 0;
+    width: 100%;
+  }
+  .directory-table th,
+  .directory-table td {
+    padding: 10px 8px;
+    line-height: 1.55;
+  }
+  .directory-table th {
+    font-size: 12px;
+  }
+  .directory-table td:first-child {
+    width: 23%;
+  }
+  .directory-table .org-cell {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .directory-table td:last-child button {
+    width: 34px;
+    height: 34px;
+  }
+  .directory-table td:last-child > div {
+    gap: 4px;
+  }
+  .directory-table .org-cell small {
+    display: inline;
+    margin-inline-end: 6px;
+  }
+  .directory-table .org-cell small + small::before {
+    content: '·';
+    margin-inline-end: 6px;
+  }
+  .directory-table .org-cell b {
+    display: block;
+  }
+}
+@container agencylist (max-width: 1230px) {
+  .b2b-design[data-b2b-directory] .directory-filters > div {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters label {
+    min-width: 0;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters label.directory-search {
+    grid-column: span 2;
+  }
+}
+@container agencylist (max-width: 1030px) {
+  .b2b-design[data-b2b-directory] .directory-table {
+    display: none;
+  }
+  .b2b-design[data-b2b-directory] .agency-directory-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    margin-block: 12px;
+  }
+  .b2b-design[data-b2b-directory] .page-head {
+    flex-wrap: wrap;
+  }
+}
+@container agencylist (max-width: 620px) {
+  .b2b-design[data-b2b-directory] .agencies-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .b2b-design[data-b2b-directory] .agencies-kpis .kpi {
+    min-width: 0;
+    padding: 10px;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters label {
+    min-width: 0;
+    width: 100%;
+  }
+  .b2b-design[data-b2b-directory] .page-head {
+    align-items: stretch;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .b2b-design[data-b2b-directory] .page-head nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .b2b-design[data-b2b-directory] .page-head nav button {
+    justify-content: center;
+    flex: 1 1 auto;
+    font-size: 13px;
+    min-height: 40px;
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .b2b-design[data-b2b-directory] .page-head nav svg {
+    display: none;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters {
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+  .b2b-design[data-b2b-directory] .directory-filters label.directory-search {
+    grid-row: 1;
+  }
+  .b2b-design[data-b2b-directory] .agencies-kpis .kpi {
+    min-height: 64px;
+    padding: 8px;
+  }
+  .b2b-design[data-b2b-directory] .agencies-kpis .kpi-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .b2b-design[data-b2b-directory] [aria-label='ثبت آژانس و مشتری سازمانی'] {
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .b2b-design[data-b2b-directory]
+    [aria-label='ثبت آژانس و مشتری سازمانی']
+    button {
+    flex: 1 1 auto;
+    font-size: 12px;
+    padding-inline: 5px;
+    gap: 3px;
+  }
+}
