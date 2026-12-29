@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   treasuryDocumentTypes,
   type TreasuryDefinition,
@@ -36,6 +36,7 @@ type Props = {
 };
 
 function AccountsByBank({ book }: { book: AccountingSnapshotV1 }) {
+  const client = useQueryClient();
   const [selected, setSelected] = useState(''),
     [search, setSearch] = useState(''),
     [page, setPage] = useState(1);
@@ -103,8 +104,13 @@ function AccountsByBank({ book }: { book: AccountingSnapshotV1 }) {
       )}
       {selected && (
         <CompanyBankAccounts
-          key={selected}
+          key={book.book.id + ':' + selected}
           bankId={selected}
+          onSaved={() =>
+            void client.invalidateQueries({
+              queryKey: ['accounting', 'snapshot', book.book.id],
+            })
+          }
           companyBranchId={book.book.branchId}
           treasury={{
             bookId: book.book.id,

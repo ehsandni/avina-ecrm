@@ -134,3 +134,56 @@ it('restores ordinary-account requirements when unchecked and prevents empty ide
     'حداقل یکی از شماره حساب، کارت یا شبا را وارد کنید.',
   );
 });
+
+it('uses the active book and its branch on the first submit without a separate detail request', async () => {
+  hooks.states[1] = {
+    ...(hooks.states[1] as object),
+    branches: [
+      { id: 'one', name: 'A' },
+      { id: 'two', name: 'B' },
+    ],
+    ledger: {
+      bookId: 'book-b',
+      title: 'Book B',
+      branchId: 'two',
+      types: [{ id: 'current', title: 'Current', active: true }],
+    },
+  };
+  hooks.create.mockResolvedValue({ accountingDetail: { code: '5000001' } });
+  open();
+  const editor = hooks.states[7] as {
+    branchId: string;
+    values: {
+      treasury: {
+        treasuryBookId: string;
+        bankBranchId: string;
+        bankAccountTypeId: string;
+      };
+      accountNumber: string;
+      title: string;
+    };
+  };
+  expect(editor.branchId).toBe('two');
+  expect(editor.values.treasury.treasuryBookId).toBe('book-b');
+  Object.assign(editor.values, {
+    accountNumber: '123456789',
+    title: 'Synthetic account',
+  });
+  Object.assign(editor.values.treasury, {
+    bankBranchId: 'bank-branch',
+    bankAccountTypeId: 'current',
+  });
+  const submit = render().find((node) => node.type === 'form')!.props
+    .onSubmit as (e: unknown) => void;
+  submit({ preventDefault() {} });
+  submit({ preventDefault() {} });
+  await vi.waitFor(() => expect(hooks.states[6]).toContain('5000001'));
+  expect(hooks.create).toHaveBeenCalledOnce();
+  expect(hooks.create).toHaveBeenCalledWith(
+    'bank',
+    expect.objectContaining({
+      branchId: 'two',
+      treasury: editor.values.treasury,
+    }),
+  );
+});

@@ -1,3 +1,9 @@
+## BANK-AUTOMATIC-DETAIL-1229 / PC-D
+
+Saving a company bank account in Treasury or Master Data now attaches it to the selected company's active book and creates or updates the linked bank detail in the same transaction. The accounting editor reuses the saved detail. The scope of numbering remains per book. Shared beneficiaries are excluded. Existing accounts require a validated save with a bank branch and account type. Conflicting historical links and duplicate identifiers block attachment.
+
+No schema change, bulk backfill, production data changes or vouchers. Deploy API and Web together with the rebuilt contracts. Verified 38 API tests including isolated PostgreSQL concurrency and rollback cases, and 43 Web tests.
+
 ## Shared sales coupons / PC-A 1228
 
 Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.
