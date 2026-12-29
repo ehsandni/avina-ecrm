@@ -1,3 +1,7 @@
+## Agency sales / PC-A 1229
+
+The Organizations workspace now owns agency grade settings, company grants, staff requests, sign activation and manual wallet credit. Four shared grades, zero default supplements, fixed IRR by priced passenger, only once when an eligible base exists. Company balances remain separate. Only the authenticated brand adapter initiates site orders. See services/agency-storefront for the three deployment targets. No automatic sign creation or change to existing sales. Deploy additive 20261229074500_agency_sales before the API and worker, then the ERP web and site adapters. Never enable a payment gateway without an ERP settlement binding and verified provider configuration.
+
 ## Shared sales coupons / PC-A 1228
 
 Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.
@@ -339,3 +343,5 @@ Matrix imports replace the explicit period's hotel/room list; CLOSE, CLOSED and 
 ## PC-A DELPHIN-STAY-1229
 
 Match the exact imported hotel column across a single departure. Do not borrow another stay for missing or closed cells. Recheck adult availability and show the actual hotel duration for early returns. Remove stale selections on read and require review before republishing affected drafts. Historical records are unchanged. Covered by matrix, pricing grid, draft, publication and UI tests.
+
+- PC-A | codex/pc-a-ticket-entry-1229 | ticket-workspace: restore local flights without automatic publication on page entry.

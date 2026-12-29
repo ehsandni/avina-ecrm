@@ -221,6 +221,7 @@ export class TicketPublicService {
     client: Prisma.TransactionClient = this.database.client,
     publishingActorId?: string,
     protectedReturnIds?: ReadonlySet<string>,
+    internalAgencyQuote = false,
   ) {
     if (
       salePriceTargetId &&
@@ -351,8 +352,10 @@ export class TicketPublicService {
       }
     }
     delete offer.targetedStandaloneSalePrices;
-    delete offer.baseStandaloneSalePrice;
-    delete offer.baseRoundTripSalePrices;
+    if (!internalAgencyQuote) {
+      delete offer.baseStandaloneSalePrice;
+      delete offer.baseRoundTripSalePrices;
+    }
     delete offer.saleCommissions;
     offer.roundTripSalePrices = (offer.roundTripSalePrices ?? []).map(
       (price) => {
