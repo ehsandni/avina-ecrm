@@ -131,8 +131,29 @@ export function PackageCompositionSales({
     const price = row.prices.find((price) => price.roomCode === cell.roomCode)!;
     return compositionPersonSale(row, price, cell, overrides);
   };
-  const update = (changes: PackageRoomSaleOverrideV1[]) =>
-    onChange(updateCompositionPersonSales(rows, overrides, changes));
+  const update = (
+    changes: PackageRoomSaleOverrideV1[],
+    rebaseMode: 'fixed' | 'delta' = 'fixed',
+  ) =>
+    onChange(
+      updateCompositionPersonSales(
+        rows,
+        overrides,
+        changes.map((cell) => ({
+          ...cell,
+          rebaseMode:
+            rebaseMode === 'fixed' ||
+            overrides.find(
+              (old) =>
+                old.hotelRateId === cell.hotelRateId &&
+                old.roomCode === cell.roomCode &&
+                old.currencyCode === cell.currencyCode,
+            )?.rebaseMode === 'fixed'
+              ? ('fixed' as const)
+              : ('delta' as const),
+        })),
+      ),
+    );
   return (
     <section aria-label="قیمت فروش ترکیب‌های پکیج" className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
@@ -286,7 +307,7 @@ export function PackageCompositionSales({
                     ),
                   };
                 });
-              update(changed);
+              update(changed, kind === 'SET' ? 'fixed' : 'delta');
               setError('');
             } catch (e) {
               setError(

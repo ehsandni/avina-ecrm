@@ -1,4 +1,5 @@
 'use client';
+import { getPublicApiBaseUrl } from '@/lib/environment';
 import { showActionFailure, showActionResult } from '@/components/ui/toast';
 import { downloadLocalFile } from '@/components/ui/file-feedback';
 import { hotelRateDay } from './hotel-rate-day';
@@ -155,6 +156,22 @@ export function OccupancyBulkPanel({
         },
         onSaved,
       });
+      if (file) {
+        const source = new FormData();
+        source.set('branchId', branchId);
+        source.set('cityId', cityId);
+        source.set('file', file);
+        const response = await fetch(
+          getPublicApiBaseUrl() +
+            '/reservations/hotel-rates/import-source-files',
+          { method: 'POST', credentials: 'include', body: source },
+        );
+        if (!response.ok)
+          throw Error(
+            'نرخ‌ها ثبت شدند، اما نگهداری فایل اصلی موفق نشد؛ همین فایل را دوباره ثبت کنید.',
+          );
+        onSaved();
+      }
       // A closed matrix cell is an explicit instruction, not a skipped row.
       const skipped =
         preview.issues.length ||
