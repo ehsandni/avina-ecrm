@@ -71,7 +71,7 @@ export function assertFinanceCodingTypeUnchanged(
     v.rule('قواعد نوع تفصیلی سیستمی ثابت است.');
 }
 
-/** Find the first gap across both saved details and permanent issuance history. */
+/** Preview and automatic issuance use the same global first available code. */
 export async function suggestFinanceAccountingCode(
   tx: Prisma.TransactionClient,
   profile: FinanceCodingProfile,
@@ -81,15 +81,27 @@ export async function suggestFinanceAccountingCode(
   const first = profile.firstCode;
   const last = profile.prefix + financeCodingCapacity;
   const pattern = '^' + profile.prefix + '[0-9]{7}$';
+  // Personnel titles can be saved before a detail exists. Their free-text
+  // codes may use Persian or Arabic digits and repeat across ledgers.
+  const staffCodes =
+    profile.prefix === '2'
+      ? Prisma.sql`
+          UNION
+          SELECT translate(code, '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')
+          FROM accounting_configurations
+          WHERE kind = 'detail-owner-staff'
+        `
+      : Prisma.empty;
   const [result] = await tx.$queryRaw<{ code: string }[]>(Prisma.sql`
     WITH used_codes AS (
       SELECT code FROM accounting_details WHERE code BETWEEN ${first} AND ${last}
       UNION
       ${issuedFinanceCodesInRange(first, last)}
+      ${staffCodes}
     ), ordered_codes AS (
       SELECT code::bigint AS value, ROW_NUMBER() OVER (ORDER BY code) AS position
       FROM used_codes
-      WHERE code ~ ${pattern}
+      WHERE code BETWEEN ${first} AND ${last} AND code ~ ${pattern}
     )
     SELECT (
       ${first}::bigint - 1 + COALESCE(

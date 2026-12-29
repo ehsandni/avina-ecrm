@@ -7477,6 +7477,7 @@
   "در حال دریافت کد پیشنهادی…": "Loading the suggested code…",
   "دریافت کد پیشنهادی ناموفق بود.": "The suggested code could not be loaded.",
   "برای دریافت خودکار کد پیشنهادی، این کادر را خالی بگذارید.": "Leave this field blank to assign a code automatically.",
+  "برای درج کد پیشنهادی Tab بزنید یا برای تخصیص خودکار، کادر را خالی بگذارید.": "Press Tab to enter the suggested code or leave the field blank for automatic assignment.",
   "برای این عنوان از تعریف نوع‌های تفصیلی ۸ رقمی استفاده کنید.": "Set up the eight-digit detail types to use this title.",
   "اطلاعات تکمیلی بانک معتبر نیست.": "The bank profile is invalid.",
   "اطلاعات تکمیلی حساب": "Additional account information",

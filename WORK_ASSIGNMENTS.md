@@ -1,3 +1,7 @@
+## DETAIL-CODE-TAB-1229 / PC-D — DONE
+
+Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.
+
 ## WORKBENCH-ROUTING-1229 / PC-C — READY FOR REVIEW
 
 Owner-requested executive direct-report routing, reviewer role labels and optional advance description. Reserve scoped IAM/HR/Customer Affairs request code, Workbench form and shared additive route metadata, targeted tests and translations, workflow inventory, status and task notes. No Finance, migration, dependency or permission changes.

@@ -452,6 +452,50 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
     }
   });
 
+  it('skips personnel codes before their details exist, independently of the title picker page', async () => {
+    const profile = financeCodingProfiles[0];
+    const type = await typeId(firstBook, profile.typeCode);
+    const owners = [
+      '20000001',
+      '۲۰۰۰۰۰۰۲',
+      '٢٠٠٠٠٠٠٣',
+      '20000004',
+      '20000000',
+      '20000006',
+      '30000001',
+      'STAFF-7',
+    ].map((code, index) => ({
+      id: randomUUID(),
+      bookId: index === 2 ? otherBook : firstBook,
+      kind: 'detail-owner-staff',
+      code,
+      title: 'Synthetic staff ' + index,
+      attributes: { staffKind: 'person' },
+    }));
+    await db.accountingConfiguration.createMany({ data: owners });
+    try {
+      await expect(
+        accounting.detailCodeSuggestion(firstBook, type, actor),
+      ).resolves.toEqual({ code: '20000005' });
+      expect(
+        await db.systemIssuedNumber.findUnique({
+          where: { issuedValue: '20000005' },
+        }),
+      ).toBeNull();
+      await expect(
+        accounting.detailCodeSuggestion(
+          firstBook,
+          await typeId(firstBook, financeCodingProfiles[1].typeCode),
+          actor,
+        ),
+      ).resolves.toEqual({ code: '30000001' });
+    } finally {
+      await db.accountingConfiguration.deleteMany({
+        where: { id: { in: owners.map((owner) => owner.id) } },
+      });
+    }
+  });
+
   it('issues the first three per type across two ledgers, serializes concurrent writes and replays a request', async () => {
     for (const profile of financeCodingProfiles.filter(
       allowsManualFinanceCode,
