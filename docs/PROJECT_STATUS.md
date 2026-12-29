@@ -326,3 +326,6 @@ Request filters follow visible workflow stages and exclude the obsolete expiry o
 
 ## WB-MONTH-1230 PC-C — Local preview
 Overview attendance uses the same Tehran Persian month-to-date range as Performance. Verified the first day rollover, the 8 Dey example and all four displayed totals on local sample data. 49 targeted tests and lint passed. No migration.
+
+## WB-TYPE-1230 PC-C — Local preview
+Overview leave durations and shift hours use the monthly performance number style. Browser verified all four rows at widths 390 and 1610. Display only.

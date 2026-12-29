@@ -173,7 +173,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
                         : 'mt-3 grid flex-1 auto-rows-fr divide-y divide-border'
                     }
                   >
-                    {rows.map(([label, value], index) => (
+                    {rows.map(([label, value]) => (
                       <div
                         key={label}
                         className={
@@ -212,7 +212,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
                               )}
                             </span>
                           ) : (monthly ||
-                              (shift && index === rows.length - 1)) &&
+                              (shift && /^\d+:/.test(String(value)))) &&
                             value !== '—' ? (
                             <span
                               dir="ltr"

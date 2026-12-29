@@ -356,3 +356,4 @@ WB-CARDS reserves shared DatePicker optional maximumDate, employee leave mode pi
 ## WB-REVISION-1229 PC-C LOCAL PREVIEW — Customer Affairs review note, optional revisionNote on WorkbenchRequestItemV1 for sender, Web review UI, translations, tests and inventory. No migration.
 ## WB-FILTERS-1230 PC-C LOCAL PREVIEW — Workbench status, chronological requests, people, leave layout, attendance summaries, pagination, translations and tests. No migration. Customer Affairs emits optional financePaid for assigned finance reviewer to Workbench, absent on older APIs.
 ## WB-MONTH-1230 PC-C LOCAL — OverviewPerformance calendar month and period boundary tests. No shared API or schema changes.
+## WB-TYPE-1230 PC-C LOCAL — OverviewPerformance leave card numeric typography only.
