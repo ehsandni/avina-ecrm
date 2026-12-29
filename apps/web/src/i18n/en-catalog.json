@@ -1,4 +1,11 @@
 {
+  "آخرین اکسل بارگذاری‌شده ·": "Last Excel upload ·",
+  "بازیابی تعدیل معتبر نیست.": "Invalid price adjustment recovery.",
+  "تعدیل‌های قبلی روی نرخ خرید جدید اعمال شد؛ پیش‌نویس را ذخیره کنید.": "Previous adjustments applied to the new purchase rates. Save the draft.",
+  "تغییرات قیمت خرید نسبت به نسخهٔ قبل (": "Purchase price changes since the previous version (",
+  "شناسه معتبر نیست.": "Invalid ID.",
+  "شهر معتبر نیست.": "Invalid city.",
+  "نرخ‌ها ثبت شدند، اما نگهداری فایل اصلی موفق نشد؛ همین فایل را دوباره ثبت کنید.": "Rates saved. The original file could not be stored. Submit the same file again.",
   "· دسترسی بسته": "· Access disabled",
   "آژانس طرف حساب غیرفعال است.": "The buyer agency is inactive.",
   "آژانس فعال یافت نشد.": "No active agency was found.",

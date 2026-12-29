@@ -1,4 +1,8 @@
 {
+  "بازیابی تعدیل معتبر نیست.": "Invalid price adjustment recovery.",
+  "شناسه معتبر نیست.": "Invalid ID.",
+  "شهر معتبر نیست.": "Invalid city.",
+  "فایل اکسل معتبر نیست.": "The Excel file is not valid.",
   "آژانس طرف حساب غیرفعال است.": "The buyer agency is inactive.",
   "آژانس فعال یافت نشد.": "No active agency was found.",
   "ابتدا دسترسی حداقل یک شرکت دارای سایت را فعال کنید.": "Enable access to at least one company with a website first.",
