@@ -58,7 +58,7 @@ const grid = {
   tour: { startsOn: next.checkIn, endsOn: next.checkOut, package: {} },
   purchaseBatches: [next],
 } as unknown as PackageTourCostGridV1;
-function baseline(batch: PackageTourHotelPurchaseBatchV1) {
+function baseline(batch: PackageTourHotelPurchaseBatchV1, code = roomCode) {
   const zero = { amount: '0', currencyCode: 'EUR' };
   return buildHotelOnlyPackageCompositions({
     row: batch.rows[0]!,
@@ -73,7 +73,7 @@ function baseline(batch: PackageTourHotelPurchaseBatchV1) {
       businessCabin: false,
       commissionPercent: '0',
     },
-  }).find((p) => p.roomCode === roomCode)!.currencyAmounts[0]!.sale;
+  }).find((p) => p.roomCode === code)!.currencyAmounts[0]!.sale;
 }
 const draft = {
   id: 'draft',
@@ -96,6 +96,18 @@ it('restores a 70-per-person markup on new purchase amounts once and maps the ne
   expect(result.roomSaleOverrides![0]!.amount).toBe(
     (Number(baseline(next)) + 140).toFixed(2),
   );
+  const odd = {
+    ...draft,
+    roomSaleOverrides: [
+      {
+        ...draft.roomSaleOverrides![0]!,
+        amount: (Number(draft.roomSaleOverrides![0]!.amount) + 0.01).toFixed(2),
+      },
+    ],
+  };
+  expect(
+    rebaseHotelDraft(odd, old, next, grid).roomSaleOverrides![0]!.amount,
+  ).toBe((Number(baseline(next)) + 140.01).toFixed(2));
   expect(result.selectedHotelRateIds).toEqual(['next-hotel']);
   expect(result.selectedRoomKeys).toEqual([
     JSON.stringify(['next-hotel', roomCode]),
@@ -176,4 +188,111 @@ it('blocks an unmatched purchase currency instead of silently removing a saved m
       purchaseBatches: [changed],
     }),
   ).toThrow('ارز خرید');
+});
+
+it('replays percentage then a fixed reduction on each new purchase without compounding across imports', () => {
+  const policy = {
+    initial: '200',
+    baseline: '200',
+    steps: [
+      { mode: 'PERCENT' as const, value: '10', direction: 'increase' as const },
+      { mode: 'AMOUNT' as const, value: '7', direction: 'decrease' as const },
+    ],
+  };
+  const source = {
+    ...draft,
+    roomSaleOverrides: [
+      {
+        ...draft.roomSaleOverrides![0]!,
+        amount: '426.00',
+        rebaseMode: 'delta' as const,
+        rebasePolicy: policy,
+      },
+    ],
+  };
+  const first = rebaseHotelDraft(source, old, next, grid);
+  expect(first.roomSaleOverrides![0]!.amount).toBe('646.00');
+  const third = batch('third', '400');
+  const second = rebaseHotelDraft(first, next, third, {
+    ...grid,
+    purchaseBatches: [third],
+  });
+  expect(second.roomSaleOverrides![0]!.amount).toBe('866.00');
+});
+it('drops removed hotels and room tariffs including their policies and selected keys', () => {
+  const withoutRoom = structuredClone(next);
+  withoutRoom.rows[0]!.roomRates = [];
+  const result = rebaseHotelDraft(draft, old, withoutRoom, {
+    ...grid,
+    purchaseBatches: [withoutRoom],
+  });
+  expect(result.selectedRoomKeys).toEqual([]);
+  expect(result.roomSaleOverrides).toEqual([]);
+});
+
+it('replays a child supplement policy against the updated adult double in the same room', () => {
+  const childCode = packageRoomCode({
+    roomTypeId: 'room',
+    adults: 2,
+    childAges: [{ min: 6, maxExclusive: 12 }],
+    board: 'BB',
+  });
+  const previous = structuredClone(old),
+    current = structuredClone(next);
+  for (const [b, value] of [
+    [previous, '250'],
+    [current, '400'],
+  ] as const) {
+    const rate = b.rows[0]!.roomRates![0]!.occupancyRates![0]!;
+    b.rows[0]!.roomRates![0]!.occupancyRates = [
+      ...b.rows[0]!.roomRates![0]!.occupancyRates!,
+      { ...rate, childAges: [{ min: 6, maxExclusive: 12 }], amount: value },
+    ];
+  }
+  const oldDouble = Number(baseline(previous)),
+    newDouble = Number(baseline(current));
+  const oldChild = Number(baseline(previous, childCode)),
+    newChild = Number(baseline(current, childCode));
+  const policy = (value: string) => ({
+    initial: value,
+    baseline: value,
+    steps: [
+      { mode: 'PERCENT' as const, value: '10', direction: 'increase' as const },
+    ],
+  });
+  const source = {
+    ...draft,
+    roomSaleOverrides: [
+      {
+        ...draft.roomSaleOverrides![0]!,
+        amount: (oldDouble * 1.1).toFixed(2),
+        rebasePolicy: policy(String(oldDouble / 2)),
+      },
+      {
+        ...draft.roomSaleOverrides![0]!,
+        roomCode: childCode,
+        amount: (oldChild * 1.1).toFixed(2),
+        rebasePolicy: policy(String(oldChild - oldDouble)),
+      },
+    ],
+  };
+  const result = rebaseHotelDraft(source, previous, current, {
+    ...grid,
+    purchaseBatches: [current],
+  });
+  expect(
+    result.roomSaleOverrides!.find((s) => s.roomCode === childCode)!.amount,
+  ).toBe((newDouble * 1.1 + (newChild - newDouble) * 1.1).toFixed(2));
+  Object.assign(source.roomSaleOverrides[1]!.rebasePolicy, {
+    initial: '0',
+    baseline: '0',
+    doubleSharePercent: '30',
+  });
+  const shared = rebaseHotelDraft(source, previous, current, {
+    ...grid,
+    purchaseBatches: [current],
+  });
+  expect(
+    shared.roomSaleOverrides!.find((s) => s.roomCode === childCode)!.amount,
+  ).toBe((newDouble * 1.1 + ((newDouble * 1.1) / 2) * 0.3 * 1.1).toFixed(2));
 });

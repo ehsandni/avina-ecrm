@@ -3,6 +3,18 @@ import type { TourRoomCurrencyAmount } from './tour-calculation';
 
 /** Final per-person package sale, independent of the immutable hotel purchase. */
 export interface PackageRoomSaleOverrideV1 {
+  rebasePolicy?:
+    | {
+        doubleSharePercent?: string;
+        initial: string;
+        baseline: string;
+        steps: {
+          mode: 'PERCENT' | 'AMOUNT';
+          value: string;
+          direction: 'increase' | 'decrease';
+        }[];
+      }
+    | undefined;
   rebaseMode?: 'fixed' | 'delta';
   hotelRateId: string;
   roomCode: string;
@@ -61,6 +73,14 @@ export function validatePackageRoomSales(
       hotelRateId: item.hotelRateId,
       roomCode: item.roomCode,
       currencyCode: item.currencyCode,
+      ...(item.rebasePolicy === undefined
+        ? {}
+        : {
+            rebasePolicy: validateRebasePolicy(
+              item.rebasePolicy,
+              item.currencyCode,
+            ),
+          }),
       ...(item.rebaseMode === 'fixed' || item.rebaseMode === 'delta'
         ? { rebaseMode: item.rebaseMode }
         : {}),
@@ -70,6 +90,46 @@ export function validatePackageRoomSales(
       ),
     };
   });
+}
+
+function validateRebasePolicy(
+  value: unknown,
+  currency: string,
+): NonNullable<PackageRoomSaleOverrideV1['rebasePolicy']> {
+  const policy = value as NonNullable<
+    PackageRoomSaleOverrideV1['rebasePolicy']
+  >;
+  if (
+    !policy ||
+    !Array.isArray(policy.steps) ||
+    !policy.steps.length ||
+    policy.steps.length > 64
+  )
+    throw Error('Invalid adjustment policy');
+  units(policy.initial, precision(currency));
+  units(policy.baseline, precision(currency));
+  if (
+    policy.doubleSharePercent !== undefined &&
+    units(policy.doubleSharePercent, 2) > 10000n
+  )
+    throw Error('Invalid child share');
+  return {
+    ...(policy.doubleSharePercent !== undefined
+      ? { doubleSharePercent: policy.doubleSharePercent }
+      : {}),
+    initial: policy.initial,
+    baseline: policy.baseline,
+    steps: policy.steps.map((step) => {
+      if (
+        !step ||
+        !['PERCENT', 'AMOUNT'].includes(step.mode) ||
+        !['increase', 'decrease'].includes(step.direction)
+      )
+        throw Error('Invalid adjustment policy');
+      changePackageSale('0', currency, step.mode, step.value, 'increase');
+      return { mode: step.mode, value: step.value, direction: step.direction };
+    }),
+  };
 }
 
 export function changePackageSale(

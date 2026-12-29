@@ -1,4 +1,5 @@
 'use client';
+import { relativeSalePolicy } from './composition-person-prices';
 import { useState } from 'react';
 import {
   changePackageSale,
@@ -170,6 +171,15 @@ export function PackageRoomSales({
                 )
                 .map((cell) => ({
                   ...cell,
+                  rebasePolicy: relativeSalePolicy(
+                    cell,
+                    overrides,
+                    cell.amount,
+                    amount(cell),
+                    kind,
+                    value,
+                    direction,
+                  ),
                   amount: changePackageSale(
                     amount(cell),
                     cell.currencyCode,

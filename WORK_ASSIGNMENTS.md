@@ -377,6 +377,10 @@ Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Exc
 
 Package pricing compares matched hotel and broker purchases with the preceding revision of the same pack and stay window. Optional previousPurchase from Reservations to Pricing is omitted for unchanged inputs and legacy sources. Only changed room/board combinations appear above sales cards. No migration or dependency change. API and web focused tests passed. Target develop only.
 
+## PC-A IMPORT-SALE-POLICY-1230
+
+Reserve import replacement, sale policy contracts and pricing producer/consumer to preserve percentage and amount steps and exclude removed/closed hotels. Base origin/develop; no migration/dependency change. Backward compatible optional rebasePolicy; old differences remain supported.
+
 ## PC-A DELPHIN-STAY-1229
 
 Exact hotel matrix period matching, exclusion of closed and unpriced rooms from package and banner, focused tests and a read-only draft review flag. No schema or dependency changes.
