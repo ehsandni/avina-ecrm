@@ -37,6 +37,7 @@ export type CalendarDateRange = { start: string; end: string };
 export interface DatePickerProps {
   onVisibleDateRangeChange?: (range: CalendarDateRange) => void;
   filterCalendar?: boolean;
+  calendarDirection?: 'rtl' | 'ltr';
   availableDates?: readonly string[];
   markedDates?: readonly string[];
   minimumDate?: string | undefined;
@@ -66,6 +67,7 @@ export interface DatePickerProps {
 
 export function DatePicker({
   filterCalendar = false,
+  calendarDirection,
   availableDates,
   markedDates,
   minimumDate,
@@ -437,7 +439,7 @@ export function DatePicker({
               </div>
 
               <div
-                dir="ltr"
+                dir={calendarDirection ?? 'ltr'}
                 className={cn(
                   'mb-3 flex items-center justify-between gap-2 rounded-xl bg-primary px-2 py-2 text-primary-foreground',
                   rubiCalendar &&
@@ -450,7 +452,11 @@ export function DatePicker({
                   onClick={navigateBackward}
                   type="button"
                 >
-                  <ChevronLeft aria-hidden="true" className="size-5" />
+                  {calendarDirection === 'rtl' ? (
+                    <ChevronRight aria-hidden="true" className="size-5" />
+                  ) : (
+                    <ChevronLeft aria-hidden="true" className="size-5" />
+                  )}
                 </button>
                 <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
                   {calendarView === 'years' ? (
@@ -500,14 +506,20 @@ export function DatePicker({
                   onClick={navigateForward}
                   type="button"
                 >
-                  <ChevronRight aria-hidden="true" className="size-5" />
+                  {calendarDirection === 'rtl' ? (
+                    <ChevronLeft aria-hidden="true" className="size-5" />
+                  ) : (
+                    <ChevronRight aria-hidden="true" className="size-5" />
+                  )}
                 </button>
               </div>
 
               {calendarView === 'months' ? (
                 <div
                   aria-label={t('شبکه انتخاب ماه', 'Choose month')}
-                  dir={filterCalendar ? 'ltr' : undefined}
+                  dir={
+                    calendarDirection ?? (filterCalendar ? 'ltr' : undefined)
+                  }
                   className="grid grid-cols-3 gap-2 rounded-xl bg-primary/5 p-2"
                   role="group"
                 >
@@ -541,7 +553,9 @@ export function DatePicker({
               ) : calendarView === 'years' ? (
                 <div
                   aria-label={t('شبکه انتخاب سال', 'Choose year')}
-                  dir={filterCalendar ? 'ltr' : undefined}
+                  dir={
+                    calendarDirection ?? (filterCalendar ? 'ltr' : undefined)
+                  }
                   className="grid grid-cols-3 gap-2 rounded-xl bg-primary/5 p-2"
                   role="group"
                 >
@@ -574,7 +588,10 @@ export function DatePicker({
                   ))}
                 </div>
               ) : (
-                <div dir="ltr" className="grid grid-cols-7 gap-1 text-center">
+                <div
+                  dir={calendarDirection ?? 'ltr'}
+                  className="grid grid-cols-7 gap-1 text-center"
+                >
                   <DatePickerWeekdays
                     calendarSystem={calendarSystem}
                     english={calendarEnglish}

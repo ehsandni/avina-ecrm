@@ -29,96 +29,122 @@ function attribute(node: ts.JsxOpeningElement, name: string): string {
 describe('project-wide calendar physical direction', () => {
   for (const path of calendars) {
     const isWorkbench = path === 'modules/workbench/workbench-calendar.tsx';
-    const direction = isWorkbench ? 'rtl' : 'ltr';
-    it(path + ': aligned ' + direction + ' arrows and weekday/day grid', () => {
-      const source = ts.createSourceFile(
-        path,
-        readFileSync(join(process.cwd(), 'src', path), 'utf8'),
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TSX,
-      );
-      const arrows: ts.JsxSelfClosingElement[] = [];
-      const grids: ts.JsxOpeningElement[] = [];
-      function visit(node: ts.Node) {
-        if (
-          ts.isJsxSelfClosingElement(node) &&
-          ['ChevronLeft', 'ChevronRight'].includes(node.tagName.getText())
-        )
-          arrows.push(node);
-        if (
-          ts.isJsxOpeningElement(node) &&
-          (isWorkbench
-            ? /ui\.(days|grid)\b/
-            : /grid-cols-7|ui\.shiftGrid/
-          ).test(attribute(node, 'className'))
-        )
-          grids.push(node);
-        ts.forEachChild(node, visit);
-      }
-      visit(source);
-      expect(arrows.map((arrow) => arrow.tagName.getText())).toEqual(
-        isWorkbench
-          ? ['ChevronRight', 'ChevronLeft']
-          : ['ChevronLeft', 'ChevronRight'],
-      );
-      for (const [index, arrow] of arrows.entries()) {
-        let button: ts.Node | undefined = arrow.parent;
-        while (
-          button &&
-          !(
-            ts.isJsxElement(button) &&
-            ['button', 'Button', 'HrButton'].includes(
-              button.openingElement.tagName.getText(),
+    const shared = path === 'components/ui/date-picker.tsx';
+    for (const direction of shared
+      ? ['ltr', 'rtl']
+      : [isWorkbench ? 'rtl' : 'ltr']) {
+      it(
+        path + ': aligned ' + direction + ' arrows and weekday/day grid',
+        () => {
+          const source = ts.createSourceFile(
+            path,
+            readFileSync(join(process.cwd(), 'src', path), 'utf8'),
+            ts.ScriptTarget.Latest,
+            true,
+            ts.ScriptKind.TSX,
+          );
+          const arrows: ts.JsxSelfClosingElement[] = [];
+          const grids: ts.JsxOpeningElement[] = [];
+          function visit(node: ts.Node) {
+            if (
+              ts.isJsxSelfClosingElement(node) &&
+              ['ChevronLeft', 'ChevronRight'].includes(node.tagName.getText())
             )
-          )
-        )
-          button = button.parent;
-        expect(button && ts.isJsxElement(button)).toBe(true);
-        const opening = (button as ts.JsxElement).openingElement;
-        expect(attribute(opening, 'onClick')).toMatch(
-          index === 0 ? /Backward|\(-1\)|, -1/ : /Forward|\(1\)|, 1/,
-        );
-        let container: ts.Node | undefined = button?.parent;
-        while (
-          container &&
-          !(
-            ts.isJsxElement(container) &&
-            container.openingElement.tagName.getText() === 'div'
-          )
-        )
-          container = container.parent;
-        expect(
-          attribute((container as ts.JsxElement).openingElement, 'dir'),
-        ).toBe(JSON.stringify(direction));
-      }
-      if (isWorkbench) {
-        expect(grids).toHaveLength(2);
-        for (const grid of grids) {
-          let container: ts.Node | undefined = grid.parent;
-          while (
-            container &&
-            !(
-              ts.isJsxElement(container) &&
-              attribute(container.openingElement, 'className') === '{ui.sheet}'
+              arrows.push(node);
+            if (
+              ts.isJsxOpeningElement(node) &&
+              (isWorkbench
+                ? /ui\.(days|grid)\b/
+                : /grid-cols-7|ui\.shiftGrid/
+              ).test(attribute(node, 'className'))
             )
-          )
-            container = container.parent;
-          expect(container && ts.isJsxElement(container)).toBe(true);
-          expect(
-            attribute((container as ts.JsxElement).openingElement, 'dir'),
-          ).toBe('"rtl"');
-        }
-        const css = readFileSync(
-          join(process.cwd(), 'src/modules/workbench/calendar.module.css'),
-          'utf8',
-        );
-        expect(css).toMatch(/\.days,\s*\.grid\s*\{[^}]*direction:\s*rtl;/);
-      } else {
-        expect(grids.length).toBeGreaterThan(0);
-        for (const grid of grids) expect(attribute(grid, 'dir')).toBe('"ltr"');
-      }
-    });
+              grids.push(node);
+            ts.forEachChild(node, visit);
+          }
+          visit(source);
+          const activeArrows = arrows.filter((arrow) => {
+            if (!shared) return true;
+            let condition: ts.Node | undefined = arrow.parent;
+            while (condition && !ts.isConditionalExpression(condition))
+              condition = condition.parent;
+            if (!condition || !ts.isConditionalExpression(condition))
+              return true;
+            const branch =
+              direction === 'rtl' ? condition.whenTrue : condition.whenFalse;
+            return arrow.pos >= branch.pos && arrow.end <= branch.end;
+          });
+          expect(activeArrows.map((arrow) => arrow.tagName.getText())).toEqual(
+            direction === 'rtl'
+              ? ['ChevronRight', 'ChevronLeft']
+              : ['ChevronLeft', 'ChevronRight'],
+          );
+          for (const [index, arrow] of activeArrows.entries()) {
+            let button: ts.Node | undefined = arrow.parent;
+            while (
+              button &&
+              !(
+                ts.isJsxElement(button) &&
+                ['button', 'Button', 'HrButton'].includes(
+                  button.openingElement.tagName.getText(),
+                )
+              )
+            )
+              button = button.parent;
+            expect(button && ts.isJsxElement(button)).toBe(true);
+            const opening = (button as ts.JsxElement).openingElement;
+            expect(attribute(opening, 'onClick')).toMatch(
+              index === 0 ? /Backward|\(-1\)|, -1/ : /Forward|\(1\)|, 1/,
+            );
+            let container: ts.Node | undefined = button?.parent;
+            while (
+              container &&
+              !(
+                ts.isJsxElement(container) &&
+                container.openingElement.tagName.getText() === 'div'
+              )
+            )
+              container = container.parent;
+            expect(
+              attribute((container as ts.JsxElement).openingElement, 'dir'),
+            ).toBe(
+              shared
+                ? "{calendarDirection ?? 'ltr'}"
+                : JSON.stringify(direction),
+            );
+          }
+          if (isWorkbench) {
+            expect(grids).toHaveLength(2);
+            for (const grid of grids) {
+              let container: ts.Node | undefined = grid.parent;
+              while (
+                container &&
+                !(
+                  ts.isJsxElement(container) &&
+                  attribute(container.openingElement, 'className') ===
+                    '{ui.sheet}'
+                )
+              )
+                container = container.parent;
+              expect(container && ts.isJsxElement(container)).toBe(true);
+              expect(
+                attribute((container as ts.JsxElement).openingElement, 'dir'),
+              ).toBe('"rtl"');
+            }
+            const css = readFileSync(
+              join(process.cwd(), 'src/modules/workbench/calendar.module.css'),
+              'utf8',
+            );
+            expect(css).toMatch(/\.days,\s*\.grid\s*\{[^}]*direction:\s*rtl;/);
+          } else {
+            expect(grids.length).toBeGreaterThan(0);
+            for (const grid of grids)
+              expect(attribute(grid, 'dir')).toBe(
+                shared ? "{calendarDirection ?? 'ltr'}" : '"ltr"',
+              );
+          }
+        },
+      );
+    }
   }
 
   it('keeps Saturday-first columns and month/year rollover correct', () => {

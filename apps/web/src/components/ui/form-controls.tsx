@@ -12,10 +12,17 @@ const controlClasses =
 
 export const Input = React.forwardRef<
   HTMLInputElement,
-  React.InputHTMLAttributes<HTMLInputElement>
->(({ className, ...props }, ref) =>
+  React.InputHTMLAttributes<HTMLInputElement> & {
+    timePickerVariant?: 'default' | 'request';
+  }
+>(({ className, timePickerVariant, ...props }, ref) =>
   props.type === 'time' ? (
-    <TimePicker {...props} className={className} ref={ref} />
+    <TimePicker
+      {...props}
+      pickerVariant={timePickerVariant ?? 'default'}
+      className={className}
+      ref={ref}
+    />
   ) : (
     <input
       className={cn(controlClasses, 'h-11', className)}

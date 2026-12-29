@@ -1,5 +1,5 @@
 'use client';
-import { BankSummary, durationFa } from './work-policy-fields';
+import { BankSummary, durationFa, monthsFa } from './work-policy-fields';
 import { previewPerformance } from './performance-preview';
 import styles from './performance.module.css';
 import { currencySymbol } from '@/lib/currency-symbol';
@@ -141,7 +141,6 @@ export function WorkbenchPerformance() {
             <span>انتخاب دوره</span>
             <WorkbenchSelect
               label="انتخاب دوره"
-              valuePrefix="دوره"
               value={range}
               onValueChange={(value) => {
                 setRange(value);
@@ -511,12 +510,23 @@ export function PersonalPerformance({
         {(!!hr.leaveBalances.length || !!leave?.bank) && (
           <details className={styles.detail}>
             <summary>
-              بانک مرخصی‌ها ·{' '}
               {leave?.bank
-                ? leave.bank.year.toLocaleString('fa-IR', {
+                ? 'بانک مرخصی · ' +
+                  monthsFa[leave.bank.month] +
+                  ' ' +
+                  leave.bank.year.toLocaleString('fa-IR', {
                     useGrouping: false,
                   })
-                : leaveLedgerPeriodLabel(hr.leaveYear)}
+                : 'بانک مرخصی‌ها · ' + leaveLedgerPeriodLabel(hr.leaveYear)}
+              {leave?.bank && (
+                <span className="ms-auto text-xs font-semibold text-primary">
+                  مانده ماه{' '}
+                  {durationFa(
+                    leave.bank.months[leave.bank.month - 1]!.remaining +
+                      leave.bank.months[leave.bank.month - 1]!.reserved,
+                  )}
+                </span>
+              )}
               <ChevronDown />
             </summary>
             {leave?.bank && (

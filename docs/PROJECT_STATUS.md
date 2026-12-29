@@ -390,3 +390,13 @@ Match the exact imported hotel column across a single departure. Do not borrow a
 ## PC-A EXCEL-BLUE-1229
 
 Hotel rate Excel layout 3 puts branch and destination above template, local filename and preview. Read-only import history shows five original workbook downloads per page for the selected branch and city, refreshed after save. Existing latest and download endpoints preserved. 26 web tests and 4 API tests passed. No migration. Target develop only.
+
+## WB-PERIOD-LABEL-1230 PC-C — Local preview
+Removed the display prefix from the performance period picker. Browser confirms the selected value is only the period name.
+
+## WB-PICKERS-1230 PC-C — Local preview
+
+Moved the leave bank month heading to the single performance disclosure and used colon separators in the two balance badges. Full message rows are selectable with native keyboard-capable buttons during selection. Requests opt into a compact two-part time input and RTL calendar grids/navigation while shared defaults are retained. The local browser checks cover invalid times, Persian/Arabic digits, Escape cancellation and a 390px viewport. Time and calendar axe scans are clean. See [verification](tasks/WORKBENCH-PICKERS-1230.md).
+## PC-A Daily package downloads 1229
+
+Workbench lists published prices across authorized branches, with Tehran publication date, search and direct Excel, Niyayesh and Jahan downloads. The browser receives sale data only. No migration.
