@@ -11516,5 +11516,6 @@
   "شماره پیگیری این پرداخت قبلاً برای همین مساعده ثبت شده است.": "This payment reference is already recorded for this advance.",
   "ذی‌نفع شخصی این مساعده را در دفتر فعال تعیین کنید.": "Designate an individual beneficiary for this advance in the active book.",
   "پرداخت مبنای برگشت مساعده معتبر نیست یا قبلاً برگشت خورده است.": "The advance payment is invalid or has already been reversed.",
-  "سند برگشت این پرداخت هنوز تعیین تکلیف نشده است.": "The reversal journal for this payment is still pending."
+  "سند برگشت این پرداخت هنوز تعیین تکلیف نشده است.": "The reversal journal for this payment is still pending.",
+  "· پرداخت برگشت‌خورده": "· Reversed payment"
 }
