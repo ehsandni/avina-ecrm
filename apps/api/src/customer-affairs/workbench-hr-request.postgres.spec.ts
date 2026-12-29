@@ -487,6 +487,25 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
       expect(await db.hrRecord.count({ where: { code: `WB-${id}` } })).toBe(0);
     }
   }, 30000);
+  it('shows the optional revision note in the sender inbox only', async () => {
+    for (const reason of ['  Please correct the amount.  ', '   ']) {
+      const id = await request();
+      await service.reviewHrWorkbenchRequest(
+        id,
+        { version: 1, status: 'NEEDS_REVISION', reason },
+        actor,
+      );
+      const item = async (userId: string) =>
+        (await service.workbenchRequests({ ...actor, userId })).data.find(
+          (row) => row.id === id,
+        );
+      expect((await item(sender))?.status).toBe('NEEDS_REVISION');
+      expect((await item(sender))?.revisionNote).toBe(
+        reason.trim() || undefined,
+      );
+      expect((await item(reviewer))?.revisionNote).toBeUndefined();
+    }
+  }, 30000);
   it('accepts late review without expiring an open ticket', async () => {
     const id = await request();
     await db.customerAffairsTimeline.updateMany({

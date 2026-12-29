@@ -353,3 +353,4 @@ Reserve notification service for scoped messaging preview retirement, messaging 
 ## WB-CARDS-1229 PC-C LOCAL PREVIEW — Workbench local UI, additive performance styling on shared preview, HR/report ranges, dates and finance request ordering, translations, tests. No migration.
 
 WB-CARDS reserves shared DatePicker optional maximumDate, employee leave mode picker, Workbench request optional createdAt and financeAwaitingPayment (Customer Affairs to Web), optional custom date bounds (Workbench to HR). Older clients retain existing fields.
+## WB-REVISION-1229 PC-C LOCAL PREVIEW — Customer Affairs review note, optional revisionNote on WorkbenchRequestItemV1 for sender, Web review UI, translations, tests and inventory. No migration.

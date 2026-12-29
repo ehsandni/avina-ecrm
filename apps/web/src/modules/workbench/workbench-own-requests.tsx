@@ -10,6 +10,7 @@ import { MissionDetails, MissionFinanceEditor } from './mission-fields';
 import { hrRequest } from '@/modules/hr/hr-api';
 
 import {
+  FilePenLine,
   CalendarDays,
   ClipboardCheck,
   FileText,
@@ -82,6 +83,7 @@ export function WorkbenchOwnRequests({
   } | null>(null);
   const [decisionReason, setDecisionReason] = useState('');
   const [decisionError, setDecisionError] = useState('');
+  const revisionInput = useRef<HTMLTextAreaElement>(null);
   const cancelDecision = useRef<HTMLButtonElement>(null);
   function chooseDecision(row: WorkbenchRequest, status: WorkbenchDecision) {
     setDecisionError('');
@@ -366,6 +368,7 @@ export function WorkbenchOwnRequests({
                   {row.subject}
                 </h3>
               </div>
+              <RevisionNote row={row} compact />
               <dl className="grid gap-3 rounded-xl border border-border p-3">
                 <div>
                   <dt className="text-xs text-muted-foreground">فرستنده</dt>
@@ -572,7 +575,8 @@ export function WorkbenchOwnRequests({
                   {canReview(selected) && (
                     <div
                       dir="ltr"
-                      className="flex shrink-0 gap-2"
+                      className="grid w-full grid-cols-3 gap-1.5 sm:gap-3 [&_button]:h-auto [&_button]:min-h-11 [&_button]:gap-1 [&_button]:whitespace-normal [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-sm"
+                      role="group"
                       aria-label="رسیدگی به درخواست"
                     >
                       <Button
@@ -584,6 +588,19 @@ export function WorkbenchOwnRequests({
                       >
                         <Check className="size-4" aria-hidden="true" />
                         تأیید درخواست
+                      </Button>
+                      <Button
+                        dir="rtl"
+                        size="sm"
+                        variant="outline"
+                        className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                        disabled={reviewing}
+                        onClick={() =>
+                          chooseDecision(selected, 'NEEDS_REVISION')
+                        }
+                      >
+                        <FilePenLine className="size-4 shrink-0" aria-hidden />
+                        نیازمند اصلاح
                       </Button>
                       <Button
                         dir="rtl"
@@ -604,17 +621,7 @@ export function WorkbenchOwnRequests({
                 {error ? <Alert tone="error" title={error} /> : null}
 
                 <RequestFields row={selected} />
-                {canReview(selected) && (
-                  <div className="flex justify-end">
-                    <Button
-                      variant="outline"
-                      disabled={reviewing}
-                      onClick={() => chooseDecision(selected, 'NEEDS_REVISION')}
-                    >
-                      نیازمند اصلاح
-                    </Button>
-                  </div>
-                )}
+                {!selected.policy && <RevisionNote row={selected} />}
                 {selected.substituteStatus ? (
                   <div className="space-y-3 rounded-xl border p-4">
                     <p>
@@ -757,55 +764,105 @@ export function WorkbenchOwnRequests({
       >
         <DialogContent
           dir="rtl"
-          className="max-w-md p-0"
+          className="max-h-[90dvh] max-w-md overflow-y-auto p-0"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            cancelDecision.current?.focus();
+            if (decision?.status === 'NEEDS_REVISION')
+              revisionInput.current?.focus();
+            else cancelDecision.current?.focus();
           }}
         >
           {decision && (
             <>
-              <div className="space-y-3 p-6">
-                <div
-                  className={
-                    decision.status === 'DELETE' ||
-                    decision.status === 'REJECTED'
-                      ? 'grid size-11 place-items-center rounded-xl bg-destructive/10 text-destructive'
-                      : 'grid size-11 place-items-center rounded-xl bg-primary/10 text-primary'
-                  }
-                >
-                  {decision.status === 'DELETE' ? (
-                    <Trash className="size-5" aria-hidden="true" />
-                  ) : decision.status === 'REJECTED' ? (
-                    <X className="size-5" aria-hidden="true" />
-                  ) : (
-                    <Check className="size-5" aria-hidden="true" />
+              {decision.status === 'NEEDS_REVISION' ? (
+                <div className="space-y-5 p-5 sm:p-6">
+                  <div className="flex items-start gap-3 pe-6">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                      <FilePenLine className="size-5" aria-hidden />
+                    </span>
+                    <div>
+                      <DialogTitle className="text-lg font-bold">
+                        بازگرداندن برای اصلاح
+                      </DialogTitle>
+                      <p className="mt-1 break-words text-sm text-muted-foreground">
+                        {decision.row.subject}
+                      </p>
+                    </div>
+                  </div>
+                  <DialogDescription className="text-sm leading-7">
+                    درخواست به فرستنده برمی‌گردد. توضیح شما در «درخواست‌های من»
+                    به او نمایش داده می‌شود.
+                  </DialogDescription>
+                  <label className="grid gap-2 text-sm">
+                    <span className="font-semibold">
+                      توضیحات اصلاح{' '}
+                      <span className="font-normal text-muted-foreground">
+                        (اختیاری)
+                      </span>
+                    </span>
+                    <textarea
+                      ref={revisionInput}
+                      disabled={reviewing}
+                      dir="auto"
+                      maxLength={500}
+                      rows={4}
+                      value={decisionReason}
+                      onChange={(e) => setDecisionReason(e.target.value)}
+                      placeholder="کدام بخش درخواست باید اصلاح شود؟"
+                      className="min-h-28 resize-y rounded-xl border border-input bg-surface px-3 py-2 leading-7 outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring/25"
+                    />
+                    <span
+                      dir="ltr"
+                      aria-hidden
+                      className="justify-self-end text-xs tabular-nums text-muted-foreground"
+                    >
+                      {decisionReason.length.toLocaleString('fa-IR')} / ۵۰۰
+                    </span>
+                  </label>
+                  {decisionError && (
+                    <Alert tone="error" title={decisionError} />
                   )}
                 </div>
-                <DialogTitle className="text-lg font-bold">
-                  {decision.status === 'DELETE'
-                    ? 'حذف این درخواست؟'
-                    : decision.status === 'APPROVED'
-                      ? 'تأیید این درخواست؟'
-                      : decision.status === 'REJECTED'
-                        ? 'رد این درخواست؟'
-                        : 'بازگرداندن برای اصلاح؟'}
-                </DialogTitle>
-                <p className="break-words font-semibold">
-                  {decision.row.subject}
-                </p>
-                <DialogDescription>
-                  {decision.status === 'DELETE'
-                    ? 'حذف فقط درخواست را از کارتابل شما پنهان می‌کند و آن را لغو نمی‌کند. درخواست‌های ارسالی در «حذف‌شده‌های من» قابل پیگیری هستند.'
-                    : decision.status === 'APPROVED'
-                      ? 'تأیید شما در گردش بررسی درخواست ثبت می‌شود. ادامه مراحل مطابق مسیر تعیین‌شده انجام خواهد شد.'
-                      : decision.status === 'REJECTED'
-                        ? 'نتیجه رد درخواست برای فرستنده ثبت و ارسال می‌شود.'
-                        : 'درخواست با وضعیت نیازمند اصلاح به فرستنده بازگردانده می‌شود.'}
-                </DialogDescription>
-                {decision.row.policy &&
-                  (decision.status === 'REJECTED' ||
-                    decision.status === 'NEEDS_REVISION') && (
+              ) : (
+                <div className="space-y-3 p-6">
+                  <div
+                    className={
+                      decision.status === 'DELETE' ||
+                      decision.status === 'REJECTED'
+                        ? 'grid size-11 place-items-center rounded-xl bg-destructive/10 text-destructive'
+                        : 'grid size-11 place-items-center rounded-xl bg-primary/10 text-primary'
+                    }
+                  >
+                    {decision.status === 'DELETE' ? (
+                      <Trash className="size-5" aria-hidden="true" />
+                    ) : decision.status === 'REJECTED' ? (
+                      <X className="size-5" aria-hidden="true" />
+                    ) : (
+                      <Check className="size-5" aria-hidden="true" />
+                    )}
+                  </div>
+                  <DialogTitle className="text-lg font-bold">
+                    {decision.status === 'DELETE'
+                      ? 'حذف این درخواست؟'
+                      : decision.status === 'APPROVED'
+                        ? 'تأیید این درخواست؟'
+                        : decision.status === 'REJECTED'
+                          ? 'رد این درخواست؟'
+                          : 'بازگرداندن برای اصلاح؟'}
+                  </DialogTitle>
+                  <p className="break-words font-semibold">
+                    {decision.row.subject}
+                  </p>
+                  <DialogDescription>
+                    {decision.status === 'DELETE'
+                      ? 'حذف فقط درخواست را از کارتابل شما پنهان می‌کند و آن را لغو نمی‌کند. درخواست‌های ارسالی در «حذف‌شده‌های من» قابل پیگیری هستند.'
+                      : decision.status === 'APPROVED'
+                        ? 'تأیید شما در گردش بررسی درخواست ثبت می‌شود. ادامه مراحل مطابق مسیر تعیین‌شده انجام خواهد شد.'
+                        : decision.status === 'REJECTED'
+                          ? 'نتیجه رد درخواست برای فرستنده ثبت و ارسال می‌شود.'
+                          : 'درخواست با وضعیت نیازمند اصلاح به فرستنده بازگردانده می‌شود.'}
+                  </DialogDescription>
+                  {decision.row.policy && decision.status === 'REJECTED' && (
                     <label className="grid gap-2 text-sm">
                       دلیل تصمیم *
                       <textarea
@@ -817,8 +874,11 @@ export function WorkbenchOwnRequests({
                       />
                     </label>
                   )}
-                {decisionError && <Alert tone="error" title={decisionError} />}
-              </div>
+                  {decisionError && (
+                    <Alert tone="error" title={decisionError} />
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap justify-end gap-3 border-t bg-muted/30 px-6 py-4">
                 <Button
                   ref={cancelDecision}
@@ -838,8 +898,7 @@ export function WorkbenchOwnRequests({
                   disabled={
                     reviewing ||
                     (!!decision.row.policy &&
-                      (decision.status === 'REJECTED' ||
-                        decision.status === 'NEEDS_REVISION') &&
+                      decision.status === 'REJECTED' &&
                       !decisionReason.trim())
                   }
                   onClick={() => void confirmDecision()}
@@ -852,7 +911,7 @@ export function WorkbenchOwnRequests({
                         ? 'ثبت تأیید'
                         : decision.status === 'REJECTED'
                           ? 'ثبت رد درخواست'
-                          : 'ثبت نیاز به اصلاح'}
+                          : 'ارسال برای اصلاح'}
                 </Button>
               </div>
             </>
@@ -898,5 +957,37 @@ function RequestIcon({ row }: { row: WorkbenchRequest }) {
     >
       <Icon className="size-5" aria-hidden />
     </span>
+  );
+}
+
+function RevisionNote({
+  row,
+  compact = false,
+}: {
+  row: WorkbenchRequest;
+  compact?: boolean;
+}) {
+  if (
+    !row.revisionNote ||
+    row.direction === 'incoming' ||
+    row.status !== 'NEEDS_REVISION'
+  )
+    return null;
+  return (
+    <aside className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+      <h4 className="flex items-center gap-2 font-bold">
+        <FilePenLine aria-hidden className="size-4" />
+        توضیحات اصلاح
+      </h4>
+      <p
+        dir="auto"
+        className={
+          'mt-1 whitespace-pre-wrap break-words leading-6 [overflow-wrap:anywhere] ' +
+          (compact ? 'line-clamp-2' : '')
+        }
+      >
+        {row.revisionNote}
+      </p>
+    </aside>
   );
 }

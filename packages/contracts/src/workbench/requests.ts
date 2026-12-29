@@ -95,6 +95,7 @@ export interface WorkbenchRequestOptionsV1 {
 }
 
 export interface WorkbenchRequestItemV1 {
+  revisionNote?: string;
   policy?: WorkbenchPolicyView | undefined;
   canWithdraw?: boolean;
   createdAt?: string;

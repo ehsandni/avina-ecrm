@@ -2842,6 +2842,24 @@ export class CustomerAffairsService {
             (e) => e.type === 'WORKBENCH_ADVANCE',
           )?.summary;
           const policy = policyView(row.timeline);
+          const revision =
+            row.createdByUserId === actor.userId &&
+            workbenchReviewStatus(row) === 'NEEDS_REVISION'
+              ? row.timeline
+                  ?.filter(
+                    (event) =>
+                      [
+                        'WORKBENCH_HR_REVIEW',
+                        'WORKBENCH_RECIPIENT_REVIEW',
+                        'WORKBENCH_EXPENSE_DECISION',
+                      ].includes(event.type) &&
+                      event.outcome === 'NEEDS_REVISION',
+                  )
+                  .sort(
+                    (a, b) => b.occurredAt.getTime() - a.occurredAt.getTime(),
+                  )[0]
+                  ?.summary.trim()
+              : undefined;
           const senderJobTitle = jobTitle(row.createdByUserId, row.branchId);
           const recipientJobTitle = jobTitle(
             row.executionOwnerUserId,
@@ -2851,6 +2869,8 @@ export class CustomerAffairsService {
             id: row.id,
             version: row.version,
             policy,
+            ...(revision &&
+              revision !== 'NEEDS_REVISION' && { revisionNote: revision }),
             canWithdraw: canWithdrawRequest(row, actor.userId),
             substituteStatus: row.timeline?.find(
               (e) => e.type === 'WORKBENCH_SUBSTITUTE',
@@ -3290,7 +3310,10 @@ export class CustomerAffairsService {
               ticketId: id,
               type: 'WORKBENCH_RECIPIENT_REVIEW',
               outcome: input.status,
-              summary: input.status,
+              summary:
+                input.status === 'NEEDS_REVISION'
+                  ? input.reason?.trim() || ''
+                  : input.status,
               actorUserId: actor.userId,
               documentVersionIds: [],
             },
@@ -3367,10 +3390,8 @@ export class CustomerAffairsService {
         const expense =
           row.timeline.some((e) => e.type === 'WORKBENCH_POLICY') &&
           row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED');
-        if (expense && input.status !== 'APPROVED' && !input.reason?.trim())
-          throw new BadRequestException(
-            'برای رد یا بازگشت درخواست، دلیل را بنویسید.',
-          );
+        if (expense && input.status === 'REJECTED' && !input.reason?.trim())
+          throw new BadRequestException('برای رد درخواست، دلیل را بنویسید.');
         const finance =
           input.status === 'APPROVED' && row.category === 'WORKBENCH_ADVANCE'
             ? await this.requestDirectory!.advanceFinanceRecipient(
@@ -3425,7 +3446,10 @@ export class CustomerAffairsService {
               ? 'WORKBENCH_EXPENSE_DECISION'
               : 'WORKBENCH_HR_REVIEW',
             outcome: input.status,
-            summary: expense ? input.reason?.trim() || '' : input.status,
+            summary:
+              expense || input.status === 'NEEDS_REVISION'
+                ? input.reason?.trim() || ''
+                : input.status,
             actorUserId: actor.userId,
             documentVersionIds: [],
           },

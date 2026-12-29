@@ -8591,5 +8591,12 @@
   "کارکرد، سوابق تردد، مرخصی‌های تأییدشده و فروش": "Work hours, attendance, approved leave and sales",
   "کسری کل": "Total shortfall",
   "کسری کل (دقیقه)": "Total shortfall (minutes)",
-  "کسری کل ماه": "Total monthly shortfall"
+  "کسری کل ماه": "Total monthly shortfall",
+  "برای رد درخواست، دلیل را بنویسید.": "Provide a reason for rejection.",
+  "بازگرداندن برای اصلاح": "Return for revision",
+  "درخواست به فرستنده برمی‌گردد. توضیح شما در «درخواست‌های من» به او نمایش داده می‌شود.": "The request will return to the sender. Your note will appear under My requests.",
+  "توضیحات اصلاح": "Revision note",
+  "(اختیاری)": "(Optional)",
+  "کدام بخش درخواست باید اصلاح شود؟": "What should the sender change?",
+  "/ ۵۰۰": "/ 500"
 }

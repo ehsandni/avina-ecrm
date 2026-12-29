@@ -11183,5 +11183,6 @@
   "پیام حذف شد.": "Message deleted.",
   "فقط پیام‌های خودتان را می‌توانید برای دیگران حذف کنید.": "You can only delete your own messages for others.",
   "انتخاب پیام معتبر نیست.": "Invalid message selection.",
-  "بازه باید مرتب و تا امروز باشد.": "Choose an ordered date range ending no later than today."
+  "بازه باید مرتب و تا امروز باشد.": "Choose an ordered date range ending no later than today.",
+  "برای رد درخواست، دلیل را بنویسید.": "Provide a reason for rejection."
 }

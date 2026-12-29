@@ -316,3 +316,7 @@ Workbench message actions support single or batch removal (up to 100). A member 
 ## WB-CARDS-1229 / PC-C — localhost review
 
 Integrated the shared range panel after preserving its local baseline. Open date filters resolve to Tehran today or the authenticated employee's scoped start date. Current-year leave bank remains independent of report dates. Employee leave mode is hourly/daily. The UI distinguishes lateness within total shortfall. No pay formula changes. Request results prioritize the finance recipient's oldest forwarded advances before the 100-item limit. A PAID outcome on WORKBENCH_ADVANCE_FINANCE or a WORKBENCH_ADVANCE_PAID timeline event removes priority. ERP Finance must emit confirmation via the owning service on actual payment. No new payment or payroll write. No migration.
+
+## WB-REVISION-1229 — local preview
+
+Reviewer actions share a single toolbar. Optional revision notes (500 characters) use existing review timeline entries. Only the sender receives the new revisionNote projection for the current needs-revision state. Existing policy history and rejection requirements remain in place. No schema changes. The example is stored only in the isolated local preview database.

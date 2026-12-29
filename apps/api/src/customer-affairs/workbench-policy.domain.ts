@@ -173,12 +173,10 @@ export async function decidePolicy(
   const reason = input.reason?.trim() ?? '';
   if (
     !['APPROVED', 'REJECTED', 'NEEDS_REVISION'].includes(input.status) ||
-    (!ok && !reason) ||
+    (input.status === 'REJECTED' && !reason) ||
     reason.length > 500
   )
-    throw new BadRequestException(
-      'برای رد یا بازگشت درخواست، دلیل را بنویسید.',
-    );
+    throw new BadRequestException('برای رد درخواست، دلیل را بنویسید.');
   const read = <T>(type: string): T | undefined => {
     const item = timeline.find((e) => e.type === type);
     return item ? (JSON.parse(item.summary) as T) : undefined;
