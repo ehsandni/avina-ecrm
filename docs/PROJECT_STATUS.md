@@ -1,3 +1,9 @@
+## BANK-CODES-BY-BOOK-1228 / PC-D
+
+Each ledger starts its own bank account series at `5000001`. Creating a linked account or assigning an unlinked account reserves the first available code in that ledger. New bank details inherit the account code. Personnel and customer numbering remains shared.
+
+Release the API and Web together with migration `20261228201500_bank_codes_by_book`. Pause bank edits during migration. The old numbers remain in `legacyAccountingCode`, linked accounts keep their codes and unassigned accounts wait for an explicit ledger selection. Existing details and journals keep their identities. Review any conflicting historical events before assigning an account. No production assignments or journal writes were performed.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Removed the totals strip below outbound and return flight tables. Individual capacity cells and contract reports retained.

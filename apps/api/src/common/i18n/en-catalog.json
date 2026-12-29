@@ -11170,5 +11170,13 @@
   "نوع اصلاح تردد را مشخص کنید.": "Specify the attendance correction type.",
   "نیمه و تاریخ مرخصی را مشخص کنید.": "Select the date and which half of the day to take off.",
   "کارکرد ثبت‌شده‌ای برای روزهای پایان‌یافته این ماه وجود ندارد.": "No attendance records were found for completed days in this month.",
-  "درخواست در حال بررسی است. ابتدا درخواست را لغو یا تعیین تکلیف کنید.": "This request is under review. Withdraw it or record a decision first."
+  "درخواست در حال بررسی است. ابتدا درخواست را لغو یا تعیین تکلیف کنید.": "This request is under review. Withdraw it or record a decision first.",
+  "قواعد نوع تفصیلی سیستمی ثابت است.": "System detail type rules cannot be changed.",
+  "برای این عنوان از تعریف نوع‌های تفصیلی سیستمی استفاده کنید.": "Use the system detail type setup for this title.",
+  "نوع تفصیلی رکورد دارای کد سیستمی قابل تغییر نیست.": "A system-coded detail cannot change type.",
+  "حساب بانکی تفصیلی پس از ثبت قابل تغییر نیست.": "The linked bank account cannot be changed after saving.",
+  "کد حساب بانکی از دفتر شرکت خوانده می‌شود.": "The bank account code comes from the company ledger.",
+  "حساب بانکی فعال و متصل به این دفتر را انتخاب کنید.": "Select an active bank account linked to this ledger.",
+  "برای این حساب یا کد در این دفتر تفصیلی ثبت شده است.": "A detail already exists for this account or code in this ledger.",
+  "این کد در دفتر به حساب بانکی اختصاص داده شده است.": "This code is reserved for a bank account in this ledger."
 }

@@ -21,7 +21,7 @@ export const financeCodingProfiles = [
     prefix: '5',
     typeCode: 'FIN-CODING-001-5',
     title: 'حساب‌های بانکی',
-    firstCode: '50000001',
+    firstCode: '5000001',
   },
 ] as const;
 
@@ -40,7 +40,13 @@ export function financeCodingProfile(typeCode: unknown) {
 }
 
 export function financeCodingProfileForValue(value: string) {
-  if (!/^[2345]\d{7}$/.test(value) || value.slice(1) === '0000000')
-    return undefined;
-  return financeCodingProfiles.find((profile) => profile.prefix === value[0]);
+  const profile = financeCodingProfiles.find(
+    (item) => item.prefix === value[0],
+  );
+  return profile &&
+    value.length === profile.firstCode.length &&
+    /^\d+$/.test(value) &&
+    value >= profile.firstCode
+    ? profile
+    : undefined;
 }
