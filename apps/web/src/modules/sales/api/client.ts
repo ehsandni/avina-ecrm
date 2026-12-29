@@ -140,6 +140,14 @@ export const salesApi = {
       body: JSON.stringify(input),
       signal,
     }),
+  coupons<T>(path = '', data?: unknown) {
+    return request<T>(
+      '/coupons' + path,
+      data === undefined
+        ? undefined
+        : { method: 'POST', body: JSON.stringify(data) },
+    );
+  },
   cancellationPolicy: () =>
     request<{ data: SalesCancellationPolicy | null }>('/cancellation-policy'),
   websiteContractPayments(contractNumber: string, page = 1) {

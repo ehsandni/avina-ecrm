@@ -430,7 +430,7 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
         title: profile.title,
         attributes: {
           isSystem: true,
-          classificationNumberLength: '8',
+          classificationNumberLength: String(profile.firstCode.length),
           defaultFirstCode: profile.firstCode,
         },
       });
@@ -442,7 +442,7 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
             ...saved,
             attributes: {
               ...(saved.attributes as object),
-              classificationNumberLength: '7',
+              classificationNumberLength: '6',
             },
           },
           saved.version,
@@ -452,7 +452,9 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
   });
 
   it('issues the first three per type across two ledgers, serializes concurrent writes and replays a request', async () => {
-    for (const profile of financeCodingProfiles) {
+    for (const profile of financeCodingProfiles.filter(
+      allowsManualFinanceCode,
+    )) {
       const first = {
         typeId: await typeId(firstBook, profile.typeCode),
         title: 'Synthetic first',
@@ -463,28 +465,24 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
         title: 'Synthetic next',
         ...(await source(otherBook, profile.prefix)),
       };
-      const manual = allowsManualFinanceCode(profile);
-      if (manual) {
-        for (const [bookId, type] of [
-          [firstBook, first.typeId],
-          [otherBook, second.typeId],
-        ] as const)
-          await expect(
-            accounting.detailCodeSuggestion(bookId, type, actor),
-          ).resolves.toEqual({ code: profile.firstCode });
-        expect(
-          await db.systemIssuedNumber.findUnique({
-            where: { issuedValue: profile.firstCode },
-          }),
-        ).toBeNull();
-      }
+      for (const [bookId, type] of [
+        [firstBook, first.typeId],
+        [otherBook, second.typeId],
+      ] as const)
+        await expect(
+          accounting.detailCodeSuggestion(bookId, type, actor),
+        ).resolves.toEqual({ code: profile.firstCode });
+      expect(
+        await db.systemIssuedNumber.findUnique({
+          where: { issuedValue: profile.firstCode },
+        }),
+      ).toBeNull();
       const key = randomUUID();
       for (const illegal of [
         profile.prefix + '0000000',
         '10000001',
         profile.prefix + '001',
         profile.prefix + '00000001',
-        ...(manual ? [] : [profile.firstCode]),
       ]) {
         await expect(
           run(firstBook, 'save-detail', { ...first, code: illegal }),
@@ -597,53 +595,151 @@ describe.skipIf(!url)('FIN-CODING-001 on isolated PostgreSQL', () => {
     ).resolves.toEqual({ code: '20000005' });
   });
 
-  it('skips occupied legacy values, preserves issued and legacy codes, and does not recycle deleted codes', async () => {
+  it('uses the bank identity in each ledger without sharing a detail or reserving a global number', async () => {
     const profile = financeCodingProfiles[3];
-    const type = await typeId(firstBook, profile.typeCode);
-    const latest = await db.accountingDetail.findFirstOrThrow({
-      where: { typeId: type, code: '50000001' },
+    const firstType = await typeId(firstBook, profile.typeCode);
+    const otherType = await typeId(otherBook, profile.typeCode);
+    const create = (book: string) =>
+      bankAccounts.save(bankId, null, accountInput(book), actor);
+    const [one, two] = await Promise.all([
+      create(firstBook),
+      create(otherBook),
+    ]);
+    expect(one.id).not.toBe(two.id);
+    expect([one.accountingCode, two.accountingCode]).toEqual([
+      '5000001',
+      '5000001',
+    ]);
+    const input = {
+      typeId: firstType,
+      title: one.title,
+      sourceAccountId: one.id,
+    };
+    await expect(
+      run(firstBook, 'save-detail', { ...input, code: '5000001' }),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      run(otherBook, 'save-detail', { ...input, typeId: otherType }),
+    ).rejects.toMatchObject({ status: 422 });
+    const key = randomUUID();
+    const saved = await run<Detail>(
+      firstBook,
+      'save-detail',
+      input,
+      undefined,
+      actor,
+      key,
+    );
+    expect(
+      await run(firstBook, 'save-detail', input, undefined, actor, key),
+    ).toEqual(saved);
+    expect(saved.code).toBe('5000001');
+    expect(
+      await db.accountingDetail.count({
+        where: { bookId: otherBook, code: saved.code },
+      }),
+    ).toBe(0);
+    const other = await run<Detail>(otherBook, 'save-detail', {
+      typeId: otherType,
+      title: two.title,
+      sourceAccountId: two.id,
+    });
+    expect(other.code).toBe(saved.code);
+    await expect(run(firstBook, 'save-detail', input)).rejects.toMatchObject({
+      status: 422,
     });
     await expect(
       run(
         firstBook,
         'save-detail',
-        { id: latest.id, typeId: type, title: latest.title, code: '50000009' },
-        1,
+        { ...input, id: saved.id, code: '5000009' },
+        saved.version,
+      ),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(
+      await db.systemIssuedNumber.findUnique({
+        where: { issuedValue: saved.code },
+      }),
+    ).toBeNull();
+    const follow = await Promise.all([
+      create(firstBook),
+      create(firstBook),
+      create(otherBook),
+    ]);
+    expect(
+      follow
+        .slice(0, 2)
+        .map((row) => row.accountingCode)
+        .sort(),
+    ).toEqual(['5000002', '5000003']);
+    expect(follow[2].accountingCode).toBe('5000002');
+    await expect(
+      run(
+        firstBook,
+        'save-detail',
+        { ...input, id: saved.id, sourceAccountId: follow[0].id },
+        saved.version,
       ),
     ).rejects.toMatchObject({ status: 422 });
     await run(
       firstBook,
       'delete-base-record',
-      { entity: 'detail', id: latest.id },
-      latest.version,
+      { entity: 'detail', id: saved.id },
+      saved.version,
     );
+    expect(
+      await db.accountingDetail.findUnique({ where: { id: other.id } }),
+    ).toMatchObject({ code: '5000001', sourceAccountId: two.id });
+    expect((await create(firstBook)).accountingCode).toBe('5000004');
     const legacy = await run<Detail>(otherBook, 'save-detail', {
       typeId: legacyTypeId,
       title: 'Legacy bank-like code',
       code: '50000004',
       active: false,
     });
-    const allocated = await run<Detail>(firstBook, 'save-detail', {
-      typeId: type,
-      title: 'Another bank detail',
-      ...(await source(firstBook, profile.prefix)),
-    });
-    expect(allocated.code).toBe('50000005');
-    expect(
-      await db.accountingDetail.findUnique({ where: { id: legacy.id } }),
-    ).toMatchObject({ code: '50000004', active: false });
-    expect(
-      await db.systemIssuedNumber.findUnique({
-        where: { issuedValue: latest.code },
-      }),
-    ).toBeTruthy();
+    expect(legacy.code).toBe('50000004');
+  });
+
+  it('assigns a number on first attachment only and prevents changing the owning ledger', async () => {
+    const { treasury, ...unlinked } = accountInput(otherBook);
+    const old = await bankAccounts.save(bankId, null, unlinked, actor);
+    expect(old.accountingCode).toBeNull();
+    const values = {
+      treasury,
+      title: old.title,
+      isActive: true,
+      currencyCode: 'IRR',
+      branchId,
+    };
+    const attached = await bankAccounts.save(
+      bankId,
+      old.id,
+      { ...values, expectedVersion: old.version },
+      actor,
+    );
+    expect(attached.accountingCode).toBe('5000003');
+    const renamed = await bankAccounts.save(
+      bankId,
+      old.id,
+      { ...values, title: 'Edited bank', expectedVersion: attached.version },
+      actor,
+    );
+    expect(renamed.accountingCode).toBe(attached.accountingCode);
     await expect(
-      run(otherBook, 'save-detail', {
-        typeId: legacyTypeId,
-        title: 'Conflicting number',
-        code: latest.code,
+      db.financeSettlementAccount.update({
+        where: { id: old.id },
+        data: { accountingCode: '5000008' },
       }),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toThrow();
+    await expect(
+      db.financeSettlementAccount.update({
+        where: { id: old.id },
+        data: {
+          treasuryBookId: firstBook,
+          bankAccountTypeId: typeByBook.get(firstBook)!,
+        },
+      }),
+    ).rejects.toThrow();
   });
 
   it('round-trips profile fields and masks identifiers in the title list', async () => {

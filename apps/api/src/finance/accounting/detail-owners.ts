@@ -152,7 +152,7 @@ export async function detailOwners(
       return {
         id: a.id,
         kind,
-        code: c?.code ?? a.accountingCode ?? '',
+        code: kind === 'BANK' ? (a.accountingCode ?? '') : (c?.code ?? ''),
         title: a.title,
         titleEn: a.treasuryInstrument?.titleEn ?? c?.titleEn ?? '',
         active: a.isActive,

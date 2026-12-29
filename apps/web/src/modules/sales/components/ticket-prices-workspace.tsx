@@ -731,12 +731,7 @@ export function TicketPricesWorkspace({
     setExporting(true);
     setError('');
     try {
-      const exportRows = ticketPriceExportRows(
-        filtered,
-        targets,
-        cities,
-        cityCountries,
-      );
+      const exportRows = ticketPriceExportRows(filtered, cities);
       const { createTicketPricesXlsx } =
         await import('../model/ticket-prices-xlsx');
       const bytes = createTicketPricesXlsx(exportRows);
@@ -767,15 +762,6 @@ export function TicketPricesWorkspace({
         title="قیمت گذاری پرواز"
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() => void exportPrices()}
-              disabled={busy || exporting || !filtered.length}
-              loading={exporting}
-            >
-              <FileSpreadsheet className="size-4" />
-              خروجی اکسل ({filtered.length.toLocaleString('fa-IR')})
-            </Button>
             <Button
               variant="outline"
               onClick={() => void load()}
@@ -1225,20 +1211,32 @@ export function TicketPricesWorkspace({
                 </SelectContent>
               </Select>
             </FormField>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setOriginId('');
-                setDestinationId('');
-                setTripType('ALL');
-                setPriceStatus('ALL');
-                setQuery('');
-                setDateFrom('');
-                setDateTo('');
-              }}
-            >
-              پاک‌کردن فیلتر
-            </Button>
+            <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1">
+              {' '}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setOriginId('');
+                  setDestinationId('');
+                  setTripType('ALL');
+                  setPriceStatus('ALL');
+                  setQuery('');
+                  setDateFrom('');
+                  setDateTo('');
+                }}
+              >
+                پاک‌کردن فیلتر
+              </Button>{' '}
+              <Button
+                variant="outline"
+                onClick={() => void exportPrices()}
+                disabled={busy || exporting || !filtered.length}
+                loading={exporting}
+              >
+                <FileSpreadsheet className="size-4" />
+                خروجی اکسل ({filtered.length.toLocaleString('fa-IR')})
+              </Button>
+            </div>
           </div>
           {dateFrom && dateTo && dateFrom > dateTo ? (
             <p role="alert" className="text-sm text-red-600">

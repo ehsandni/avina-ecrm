@@ -66,6 +66,7 @@ import {
 } from './travel-reference-form.policy';
 import { normalizeMasterDataImages } from './public-image-storage';
 import {
+  type DirectoryListQuery,
   MasterDataRepository,
   toMasterDataRecord,
 } from './master-data.repository';
@@ -1252,7 +1253,7 @@ export class MasterDataService {
 
   async list(
     resourceValue: string,
-    query: MasterDataListQuery,
+    query: DirectoryListQuery,
     selectionOnly = false,
   ) {
     const resource = resourceOf(resourceValue);

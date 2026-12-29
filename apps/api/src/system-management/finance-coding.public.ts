@@ -38,6 +38,8 @@ export async function issueFinanceCode(
     firstAvailable?: () => Promise<string | null>;
   } = {},
 ) {
+  if (profile.prefix === '5')
+    throw new ConflictException('کد حساب بانکی از دفتر شرکت خوانده می‌شود.');
   await lockProfile(tx, profile);
   const scheme = await tx.systemNumberingScheme.upsert({
     where: { code_scopeKey: { code: profile.typeCode, scopeKey: globalKey } },
@@ -148,8 +150,10 @@ export async function assertFinanceCodeUnissued(
   code: string,
 ) {
   const profile = financeCodingProfileForValue(code);
-  if (!profile) return;
-  await lockProfile(tx, profile);
+  // Legacy eight-digit bank reservations stay protected after the switch to book-local codes.
+  if (!profile && !/^5[0-9]{7}$/.test(code)) return;
+  if (profile?.prefix === '5') return;
+  if (profile) await lockProfile(tx, profile);
   if (
     await tx.systemIssuedNumber.findUnique({
       where: { issuedValue: code },

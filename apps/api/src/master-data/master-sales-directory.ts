@@ -28,6 +28,18 @@ const fields: Partial<Record<MasterDataResource, readonly string[]>> = {
   organizations: [],
 };
 
+const buyerRoles = ['AGENCY', 'CORPORATE_CUSTOMER'] as const;
+
+function eligibleReference(
+  row: MasterDataRecord,
+  resource: MasterDataResource,
+) {
+  if (row.status !== 'active' || row.resource !== resource) return false;
+  if (resource !== 'organizations') return true;
+  const roles = String(row.attributes.roleCodes ?? '').split(',');
+  return buyerRoles.some((role) => roles.includes(role));
+}
+
 @Injectable()
 export class MasterSalesDirectory {
   constructor(
@@ -69,10 +81,13 @@ export class MasterSalesDirectory {
       status: 'active',
       sortBy: 'name',
       sortDirection: 'asc',
+      ...(resource === 'organizations'
+        ? { organizationRoles: buyerRoles }
+        : {}),
     });
     return {
       data: result.data
-        .filter((row) => row.status === 'active' && row.resource === resource)
+        .filter((row) => eligibleReference(row, resource))
         .map((row) => this.project(row)),
       meta: result.meta,
     };
@@ -81,8 +96,7 @@ export class MasterSalesDirectory {
   async detail(value: string, id: string) {
     const resource = this.resource(value);
     const { data } = await this.master.detail(resource, id);
-    if (data.status !== 'active' || data.resource !== resource)
-      throw new NotFoundException();
+    if (!eligibleReference(data, resource)) throw new NotFoundException();
     return { data: this.project(data) };
   }
 

@@ -105,10 +105,28 @@ function worksheetXml(rows: readonly (readonly string[])[]) {
     .map(
       (row, rowIndex) =>
         `<row r="${rowIndex + 1}">${row
-          .map(
-            (value, columnIndex) =>
-              `<c r="${columnName(columnIndex)}${rowIndex + 1}" t="inlineStr"><is><t>${escapeXml(rowIndex === 0 ? translateUiText(value, browserDisplayLanguage()) : value)}</t></is></c>`,
-          )
+          .map((value, columnIndex) => {
+            const ref = columnName(columnIndex) + (rowIndex + 1);
+            if (rowIndex && !value) return '';
+            if (rowIndex && (columnIndex === 2 || columnIndex === 3)) {
+              const serial =
+                Date.parse(value + 'T00:00:00Z') / 86400000 + 25569;
+              if (Number.isFinite(serial))
+                return `<c r="${ref}" s="1"><v>${serial}</v></c>`;
+            }
+            if (
+              rowIndex &&
+              columnIndex >= 4 &&
+              columnIndex <= 6 &&
+              /^\d+(?:\.\d+)?$/.test(value)
+            )
+              return `<c r="${ref}"><v>${value}</v></c>`;
+            const label =
+              rowIndex === 0
+                ? translateUiText(value, browserDisplayLanguage())
+                : value;
+            return `<c r="${ref}" t="inlineStr"><is><t>${escapeXml(label)}</t></is></c>`;
+          })
           .join('')}</row>`,
     )
     .join('');
@@ -120,7 +138,7 @@ export function createTicketPricesXlsx(rows: readonly (readonly string[])[]) {
     {
       name: '[Content_Types].xml',
       content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
     },
     {
       name: '_rels/.rels',
@@ -135,7 +153,12 @@ export function createTicketPricesXlsx(rows: readonly (readonly string[])[]) {
     {
       name: 'xl/_rels/workbook.xml.rels',
       content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    },
+    {
+      name: 'xl/styles.xml',
+      content:
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
     },
     { name: 'xl/worksheets/sheet1.xml', content: worksheetXml(rows) },
   ]);

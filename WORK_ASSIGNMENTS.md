@@ -1,3 +1,15 @@
+## Shared sales coupons / PC-A 1228
+
+Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.
+
+## PC-A TICKET-XLSX-1228
+
+Compact eight-column filtered flight pricing export in Sales. UI, workbook and tests only. No schema changes.
+
+## BANK-CODES-BY-BOOK-1228 / PC-D — READY
+
+Owner-requested Finance (PC-A) and Accounting (PC-B) integration on codex/pc-d-bank-codes-by-book-1228. Delivered the bank code migration, Prisma schema, bank detail coding contract, API, Web, English catalogs, data atlas and regression tests. Release the migration lock upon integration. No dependency or production changes.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Sales flight load grid footer and focused UI regression. No schema changes.
@@ -342,3 +354,11 @@ Reserve generator charter workbook export, metadata bridge and price model for t
 ## PC-A / FLIGHT-WEB-1228
 
 Reserve the management flight load web column, read-only ticket management projection, optional TicketOfferV1 webPublished flag and focused tests. No migration or dependency lock.
+
+## PC-A / SALES-BUYER-1229
+
+Reserve Sales contract customer references, Master Sales Directory internal role filter, its repository query and regression tests. No migration or external contract change.
+
+## PC-A HOTEL-PACK-READ-EXPORT-1228
+
+Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.

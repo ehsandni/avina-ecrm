@@ -1539,7 +1539,7 @@ export class SalesService {
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
     siteIssuerCode?: LegalEntityCode,
     sendToReservations = false,
-    beforeReservation?: (
+    onSiteContractCreated?: (
       tx: Prisma.TransactionClient,
       created: SalesContractRow,
     ) => Promise<void>,
@@ -1675,7 +1675,7 @@ export class SalesService {
       tx: Prisma.TransactionClient,
       created: SalesContractRow,
     ) => {
-      if (beforeReservation) await beforeReservation(tx, created);
+      if (onSiteContractCreated) await onSiteContractCreated(tx, created);
       await this.queueReservation(
         created,
         created.version,
@@ -1702,7 +1702,11 @@ export class SalesService {
           ...(legalEntityId ? { legalEntityId } : {}),
           ...(agencyPricing ? { agencyPricing } : {}),
         },
-        ...(sendToReservations ? ([afterCreate] as const) : []),
+        ...(sendToReservations
+          ? ([afterCreate] as const)
+          : onSiteContractCreated
+            ? ([onSiteContractCreated] as const)
+            : []),
       );
     } catch (error) {
       if (

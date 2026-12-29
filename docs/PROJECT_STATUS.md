@@ -1,3 +1,17 @@
+## Shared sales coupons / PC-A 1228
+
+Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.
+
+## PC-A TICKET-XLSX-1228
+
+Compact eight-column filtered flight pricing export in Sales. UI, workbook and tests only. No schema changes.
+
+## BANK-CODES-BY-BOOK-1228 / PC-D
+
+Each ledger starts its own bank account series at `5000001`. Creating a linked account or assigning an unlinked account reserves the first available code in that ledger. New bank details inherit the account code. Personnel and customer numbering remains shared.
+
+Release the API and Web together with migration `20261228201500_bank_codes_by_book`. Pause bank edits during migration. The old numbers remain in `legacyAccountingCode`, linked accounts keep their codes and unassigned accounts wait for an explicit ledger selection. Existing details and journals keep their identities. Review any conflicting historical events before assigning an account. No production assignments or journal writes were performed.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Removed the totals strip below outbound and return flight tables. Individual capacity cells and contract reports retained.
@@ -300,3 +314,11 @@ Validation for PACKAGE-EXCEL-DETAILS-1228 passed 74 web generator/model tests an
 ## Flight load web indicator / PC-A 1228
 
 Ticket management projects webPublished from enabled website ticket publications matched by branch and dated offer ID in one lookup per page. Sales pauses are independent from publication. Flight load shows a check on published outbound and return rows. 27 web tests and 14 API tests passed. No migration.
+
+## Sales contract buyer directory / PC-A 1229
+
+The organization picker now limits active results and counts to AGENCY and CORPORATE_CUSTOMER before pagination. Detail and buyer resolution reuse the eligibility check. Multi-role buyers with an eligible role remain visible. Branch rights and purchase lookup are preserved. No migration. 51 API and 5 web tests passed. API compilation passed after regenerating the local contracts and database client.
+
+## PC-A HOTEL-PACK-READ-EXPORT-1228
+
+Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.

@@ -5305,7 +5305,8 @@ model FinanceSettlementAccount {
   bankAccountType            AccountingConfiguration?               @relation(fields: [bankAccountTypeId, treasuryBookId], references: [id, bookId], onDelete: Restrict)
   bankBranchId               String?                                @db.Uuid
   bankBranch                 MasterBankBranch?                      @relation(fields: [bankBranchId], references: [id], onDelete: Restrict)
-  accountingCode             String?                                @unique @db.VarChar(7)
+  accountingCode             String?                                @db.VarChar(7)
+  legacyAccountingCode       String?                                @db.VarChar(7)
   isExternal                 Boolean                                @default(false)
   deletedAt                  DateTime?                              @db.Timestamptz(3)
   salesDestinationPayments   SalesContractPaymentEntry[]            @relation("SalesPaymentDestinationAccount")
@@ -5344,6 +5345,7 @@ model FinanceSettlementAccount {
   @@unique([branchId, bankId, accountFingerprint], map: "FinanceBankAccount_account_key")
   @@unique([branchId, bankId, cardFingerprint], map: "FinanceBankAccount_card_key")
   @@unique([branchId, bankId, ibanFingerprint], map: "FinanceBankAccount_iban_key")
+  @@unique([treasuryBookId, accountingCode])
   @@index([bankAccountTypeId, treasuryBookId])
   @@index([bankBranchId])
   @@index([branchId, isActive, title])
