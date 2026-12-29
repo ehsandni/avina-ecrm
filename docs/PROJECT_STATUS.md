@@ -1,3 +1,7 @@
+## PC-A TICKET-XLSX-1228
+
+Compact eight-column filtered flight pricing export in Sales. UI, workbook and tests only. No schema changes.
+
 ## BANK-CODES-BY-BOOK-1228 / PC-D
 
 Each ledger starts its own bank account series at `5000001`. Creating a linked account or assigning an unlinked account reserves the first available code in that ledger. New bank details inherit the account code. Personnel and customer numbering remains shared.
