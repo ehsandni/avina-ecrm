@@ -382,3 +382,4 @@ Exact hotel matrix period matching, exclusion of closed and unpriced rooms from 
 ## PC-A EXCEL-BLUE-1229
 
 Reserve reservations hotel rates Excel import layout, uploaded source files and related tests. No migration or dependency lock.
+Implemented compact Excel entry and permission-scoped history, focused tests and generated inventories. Ready for develop.
