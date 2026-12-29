@@ -250,7 +250,7 @@ describe.skipIf(!enabled)('transactional Workbench HR leave approval', () => {
     ).toBe(1);
   }, 30000);
   it('prioritizes the oldest pending advance and retires it after finance confirms payment', async () => {
-    const ids = [await request(), await request()];
+    const ids: string[] = [await request(), await request()];
     for (const [index, id] of ids.entries()) {
       await db.customerAffairsTicket.update({
         where: { id },
