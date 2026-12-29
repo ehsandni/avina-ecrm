@@ -1,4 +1,8 @@
 {
+  "بازیابی تعدیل معتبر نیست.": "The price adjustment could not be restored.",
+  "شناسه معتبر نیست.": "The ID is invalid.",
+  "شهر معتبر نیست.": "The city is invalid.",
+  "فایل اکسل معتبر نیست.": "The Excel file is not valid.",
   "اعمال تخفیف در این روش پرداخت امکان‌پذیر نیست.": "This payment method does not support discounts.",
   "این کد قابل تغییر نیست.": "This code cannot be changed.",
   "این کد قبلاً ساخته شده است.": "This code already exists.",

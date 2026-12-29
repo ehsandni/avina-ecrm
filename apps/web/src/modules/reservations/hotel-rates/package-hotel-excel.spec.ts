@@ -103,6 +103,7 @@ it('reads each January arrival and duration independently and multiplies the nig
         '03 jan 5 nights',
         '03 jan 7 nights',
         '05 jan 5 nights',
+        '05 jan 6 nights',
         '05 jan 7 nights',
         '06 jan 7 nights',
         '08 jan 7 nights',
@@ -117,6 +118,7 @@ it('reads each January arrival and duration independently and multiplies the nig
         '91',
         ' CLOSE ',
         '104',
+        '80',
         '100',
         'Closed',
         '',
@@ -131,6 +133,7 @@ it('reads each January arrival and duration independently and multiplies the nig
         '54',
         '65',
         '0',
+        'CLOSE',
         'STOP SALE',
         'N/A',
         '88',
@@ -151,6 +154,7 @@ it('reads each January arrival and duration independently and multiplies the nig
   expect(Number(quote('03', '08')?.amount) / 2).toBe(455);
   expect(quote('03', '10')).toBeNull();
   expect(Number(quote('05', '10')?.amount) / 2).toBe(520);
+  expect(Number(quote('05', '11')?.amount) / 2).toBe(480);
   expect(Number(quote('05', '12')?.amount) / 2).toBe(700);
   expect(quote('06', '13')).toBeNull();
   expect(quote('08', '15')).toBeNull();
