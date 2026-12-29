@@ -384,3 +384,7 @@ Match the exact imported hotel column across a single departure. Do not borrow a
 ## PC-A EXCEL-BLUE-1229
 
 Hotel rate Excel layout 3 puts branch and destination above template, local filename and preview. Read-only import history shows five original workbook downloads per page for the selected branch and city, refreshed after save. Existing latest and download endpoints preserved. 26 web tests and 4 API tests passed. No migration. Target develop only.
+
+## PC-A Daily package downloads 1229
+
+Workbench lists published prices across authorized branches, with Tehran publication date, search and direct Excel, Niyayesh and Jahan downloads. The browser receives sale data only. No migration.

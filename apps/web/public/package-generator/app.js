@@ -564,3 +564,73 @@ $('png').addEventListener('click',()=>exportPackage('png'));$('pdf').addEventLis
 
 window.PackageDailyPublisher?.register('png',()=>exportPackage('png',true));
 window.PackagePricingBridge?.connect(d=>{const importId=++state.importId;window.PackageAirlineLogo.prepare(d).then(data=>{if(importId!==state.importId)return;applyData(data);window.BannerEditor?.importPricing(data);if(data.saleTableOnly&&!data.tableOutput&&!window.ComboBanner?.active)void window.PackageGeneratorModeLoader?.showBanner();});},error=>{state.importId++;state.data=null;state.cards={};state.reference=false;render();message(error.message||'فایل قابل خواندن نیست.',true);});
+
+// A fresh same-origin frame per file keeps the editor's active selection untouched.
+if(window.parent!==window && new URLSearchParams(location.search).get('v')==='daily-1229'){
+ let started=false;
+ window.addEventListener('message',async event=>{
+  if(started||event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='daily-output')return;
+  const {kind,data}=event.data;
+  if(!['excel','niyayesh','jahan'].includes(kind))return;
+  started=true;
+  try{
+   const normalized=window.PackagePricingBridge.normalize(data);
+   if(kind==='excel'){
+    CharterExport.save(normalized.groups,normalized.cards,'ISO',normalized.exportDetails);
+    reportPackageExport('charter',true);return;
+   }
+   await document.fonts.ready;
+   if(normalized.tableOutput){
+    applyData(await window.PackageAirlineLogo.prepare(normalized));
+    previewBrand(kind);
+    await window.PackageEditor?.ready();await document.fonts.ready;render();
+    if(!$('template').value.endsWith('-'+kind)||$('png').disabled)throw Error('template');
+    await exportPackage('png');return;
+   }
+   await dailySaleTable(normalized,kind);
+   reportPackageExport('package',true);
+  }catch{reportPackageExport('package',false)}
+ });
+}
+
+async function dailySaleTable(data,kind){
+ const brand=kind==='jahan'?'جهان باستان':'نیایش سیر';
+ const color=kind==='jahan'?'#103562':'#087b86';
+ const labels={double:'دو تخته',single:'یک تخته',child:'کودک با تخت',small:'کودک بدون تخت',infant:'نوزاد',extra:'تخت اضافه'};
+ const keys=Object.keys(data.groups[0].prices);
+ const w=Math.max(1380,640+keys.length*210);
+ const rows=data.groups.map(group=>{
+  const hotels=group.hotels.flatMap(h=>[h.hotel,[h.room,h.service,h.city].filter(Boolean).join(' · ')]);
+  const prices=keys.map(k=>group.prices[k]?.parts?.map(p=>p.amount+' '+p.currencyCode)??[]);
+  return {hotels,prices,h:26+32*Math.max(hotels.length,...prices.map(p=>p.length))};
+ });
+ const pages=[[]];let height=0;
+ for(const row of rows){if(height+row.h>2000){pages.push([]);height=0}pages.at(-1).push(row);height+=row.h}
+ const files={};
+ for(const [index,page] of pages.entries()){
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=260+page.reduce((s,r)=>s+r.h,0);
+ const ctx=canvas.getContext('2d');
+ function rect(y,h,c){ctx.fillStyle=c;ctx.fillRect(0,y,w,h)}
+ function line(text,x,y,width,size,c='#102744',align='center'){
+ ctx.fillStyle=c;ctx.font='bold '+size+'px Tahoma,Arial';ctx.textAlign=align;ctx.fillText(String(text||''),x,y,width)}
+ rect(0,canvas.height,'white');rect(0,135,color);
+ line(brand,36,63,320,36,'white','left');line(data.title,w-32,59,w-420,38,'white','right');
+ line([data.date,data.duration,data.airline].filter(Boolean).join('   •   '),w-32,110,w-90,26,'white','right');
+ rect(135,60,'#e1eef6');line('هتل و نوع اتاق',310,174,560,24);
+ const center=i=>640+(w-640)*(i+.5)/keys.length;
+ keys.forEach((key,i)=>line(labels[key]||key,center(i),174,200,23));
+ let y=195;
+ page.forEach((row,j)=>{
+ rect(y,row.h,j%2?'#f0f6fa':'#fff');
+ row.hotels.forEach((s,i)=>line(s,25,y+37+i*32,590,i%2?18:22,i%2?'#47617c':'#102744','left'));
+ row.prices.forEach((parts,i)=>(parts.length?parts:['—']).forEach((s,k)=>line(s,center(i),y+row.h/2+8+(k-(parts.length-1)/2)*32,199,22)));
+ y+=row.h;
+ });
+ rect(y,65,color);line(data.services||brand,w/2,y+41,w-140,22,'white');line((index+1)+'/'+pages.length,50,y+41,75,18,'white');
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ files[kind+'-'+(index+1)+'.png']=new Uint8Array(await blob.arrayBuffer());
+ }
+ const name=data.title.replace(/[\\/:*?"<>|]/g,'-')+'-'+kind;
+ if(pages.length===1)download(new Blob(Object.values(files),{type:'image/png'}),name+'.png');
+ else download(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),name+'.zip');
+}
