@@ -664,7 +664,7 @@ export class WebsiteCheckoutHoldsService {
         throw new ConflictException('وضعیت رزرو اجازه پرداخت تازه نمی‌دهد.');
       const agency = (row.quoteSnapshot as { agency?: { orderId: string } })
         .agency;
-      if (agency && agency.orderId !== attemptKey)
+      if (agency && (agency.orderId !== attemptKey || salesCoupon))
         throw new ConflictException('شناسه خرید آژانس معتبر نیست.');
       if ((row.quoteSnapshot as Record<string, unknown>).floatingDraft) {
         if (

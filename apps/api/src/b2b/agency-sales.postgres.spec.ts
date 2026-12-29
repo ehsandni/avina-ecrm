@@ -1,4 +1,9 @@
-import { randomUUID, randomInt } from 'node:crypto';
+import { randomUUID, randomInt, createHmac } from 'node:crypto';
+import {
+  VerifiedGatewayReceiptPublic,
+  gatewayProofMessage,
+  type VerifiedGatewayProof,
+} from '../finance/payments/verified-gateway-receipt.public';
 import { beforeAll, afterAll, describe, it, expect } from 'vitest';
 import { createDatabaseClient } from '@nora/database';
 import type { AuthenticatedActor } from '@nora/contracts';
@@ -55,6 +60,32 @@ describe.skipIf(!url)(
     } as unknown as AuthenticatedActor;
     const other = { ...admin, userId: randomUUID() };
     const previous = process.env.SITE_COMMERCE_BINDINGS;
+    const previousGateway = process.env.SITE_GATEWAY_SETTLEMENTS;
+    const secret = randomUUID() + randomUUID();
+    const terminalId = '123450';
+    function proof(
+      externalId: string,
+      amount: string,
+      bankReference: string = randomUUID(),
+    ) {
+      const result: VerifiedGatewayProof = {
+        version: 1,
+        provider: 'SAMAN',
+        terminalId,
+        reference: randomUUID(),
+        bankReference,
+        amount,
+        currencyCode: 'IRR',
+        verifiedAt: new Date().toISOString(),
+        signature: '',
+      };
+      return {
+        ...result,
+        signature: createHmac('sha256', secret)
+          .update(gatewayProofMessage('nss', externalId, result))
+          .digest('hex'),
+      };
+    }
     const accounts = {
       nss: { userId, branchId: branch },
       'jahan-bastan': { userId: other.userId, branchId: branch },
@@ -107,7 +138,28 @@ describe.skipIf(!url)(
       );
       signs = new AgencySignService(service, coop);
       requests = new AgencyRequestsService(service, signs);
-      ledger = new AgencyWalletService(service, {} as never);
+      const account = await db.financeSettlementAccount.create({
+        data: {
+          branchId: branch,
+          kind: 'BANK',
+          currencyCode: 'IRR',
+          title: base,
+          createdByUserId: userId,
+        },
+      });
+      process.env.SITE_GATEWAY_SETTLEMENTS = JSON.stringify({
+        nss: {
+          userId,
+          branchId: branch,
+          terminalId,
+          secret,
+          accountId: account.id,
+        },
+      });
+      ledger = new AgencyWalletService(
+        service,
+        new VerifiedGatewayReceiptPublic(service),
+      );
       const page = await coop.directory([organizationId], branch, admin);
       expect(page.agencies[0]).toMatchObject({
         grade: 'NORMAL',
@@ -150,6 +202,9 @@ describe.skipIf(!url)(
     afterAll(async () => {
       if (previous === undefined) delete process.env.SITE_COMMERCE_BINDINGS;
       else process.env.SITE_COMMERCE_BINDINGS = previous;
+      if (previousGateway === undefined)
+        delete process.env.SITE_GATEWAY_SETTLEMENTS;
+      else process.env.SITE_GATEWAY_SETTLEMENTS = previousGateway;
       await db?.$disconnect();
     });
     it('only ERP can issue a staff sign, activation is single-use, login is shared and sessions are not', async () => {
@@ -507,6 +562,7 @@ describe.skipIf(!url)(
         undefined,
         { siteIssuer: async () => companyId } as never,
       );
+      const gateway = new VerifiedGatewayReceiptPublic(service);
       const holds = new WebsiteCheckoutHoldsService(
         service,
         tickets,
@@ -514,7 +570,7 @@ describe.skipIf(!url)(
         {} as never,
         capacity,
         sales,
-        {} as never,
+        gateway,
       );
       const orderService = new AgencyBookingService(
         service,
@@ -523,7 +579,7 @@ describe.skipIf(!url)(
         customers as never,
         sales,
         checkout,
-        {} as never,
+        gateway,
       );
       const selection = { productIds: [pub.id], birthDates: ['1985-01-01'] };
       const q = await pricing.preview(principal, selection, actor);
@@ -615,6 +671,94 @@ describe.skipIf(!url)(
           })
         ).status,
       ).toBe('FINANCE_VOIDED');
+      const direct = await orderService.purchase(
+        principal,
+        { ...order, payment: 'DIRECT', key: randomUUID() },
+        actor,
+      );
+      expect(direct.paid).toBe(false);
+      const external = direct.externalId;
+      await orderService.pin('nss', external, actor);
+      await expect(
+        orderService.settle('nss', external, proof(external, '1'), actor),
+      ).rejects.toThrow();
+      expect(
+        (
+          await db.b2bAgencyOrder.findFirstOrThrow({
+            where: { externalId: external },
+          })
+        ).contractId,
+      ).toBeNull();
+      const confirmation = proof(external, q.net);
+      const settled = await orderService.settle(
+        'nss',
+        external,
+        confirmation,
+        actor,
+      );
+      expect(settled.paid).toBe(true);
+      expect(
+        await orderService.settle('nss', external, confirmation, actor),
+      ).toEqual(settled);
+      expect((await ledger.ledger(organizationId, companyId)).balance).toBe(
+        before,
+      );
+      const directOrder = await db.b2bAgencyOrder.findFirstOrThrow({
+        where: { externalId: external },
+      });
+      expect(
+        await db.salesContractPaymentEntry.count({
+          where: {
+            contractId: directOrder.contractId!,
+            status: 'FINANCE_CONFIRMED',
+            method: 'ONLINE_GATEWAY',
+          },
+        }),
+      ).toBe(1);
+      expect(
+        await db.financeAccountingEvent.count({
+          where: {
+            requestId: directOrder.contractId!,
+            kind: 'CUSTOMER_RECEIPT',
+          },
+        }),
+      ).toBe(1);
+      const topup = await ledger.start(
+        principal,
+        { amount: q.net, key: randomUUID() },
+        actor,
+      );
+      await expect(
+        ledger.settle('nss', topup.externalId, confirmation, actor),
+      ).rejects.toThrow();
+      await expect(
+        ledger.settle(
+          'nss',
+          topup.externalId,
+          proof(topup.externalId, q.net, confirmation.bankReference),
+          actor,
+        ),
+      ).rejects.toThrow();
+      expect((await ledger.ledger(organizationId, companyId)).balance).toBe(
+        before,
+      );
+      const charged = proof(topup.externalId, topup.amount);
+      const settle = () =>
+        ledger.settle('nss', topup.externalId, charged, actor);
+      expect(await Promise.all([settle(), settle()])).toEqual([
+        { paid: true },
+        { paid: true },
+      ]);
+      expect((await ledger.ledger(organizationId, companyId)).balance).toBe(
+        String(BigInt(before) + BigInt(q.net)),
+      );
+      await expect(
+        ledger.start(
+          { ...principal, site: 'jahan-bastan', companyId: otherId },
+          { amount: q.net, key: randomUUID() },
+          other,
+        ),
+      ).rejects.toThrow();
     }, 30000);
   },
 );
