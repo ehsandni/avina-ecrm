@@ -1028,3 +1028,19 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .filters .dateFilters {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  }
+  .search,
+  .search input {
+    min-height: var(--phone-target);
+  }
+  .searchField,
+  .filterSelect {
+    min-inline-size: 0;
+    font-size: var(--phone-label);
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 import { hrBranchKey } from '@nora/contracts';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { PhoneFilterToggle } from '@/components/ui/phone-menu-toggle';
 
 import { useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -647,6 +648,11 @@ export function HrEmployees({
               placeholder="نام، کد پرسنلی یا عنوان شغلی"
             />
           </label>
+          <PhoneFilterToggle
+            active={
+              [groupId, sort !== 'code', branch, unit].filter(Boolean).length
+            }
+          />
           <label>
             گروه
             <NativeSearchSelect

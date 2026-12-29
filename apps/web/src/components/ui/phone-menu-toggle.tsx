@@ -1,4 +1,7 @@
-import { ChevronDown, type LucideIcon } from 'lucide-react';
+'use client';
+
+import { ChevronDown, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 
 interface PhoneMenuToggleProps {
   controls?: string;
@@ -31,6 +34,26 @@ export function PhoneMenuToggle({
       <Icon aria-hidden="true" className="size-5 shrink-0" />
       <span>{label}</span>
       {current ? <span className="truncate">{current}</span> : null}
+      <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
+    </button>
+  );
+}
+
+// Place immediately before the optional filters. The fields remain mounted
+// so that collapsing the panel never changes the results or clears a query.
+export function PhoneFilterToggle({ active }: { active: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <button
+      type="button"
+      className="hidden"
+      data-phone-filters=""
+      aria-expanded={open}
+      onClick={() => setOpen((value) => !value)}
+    >
+      <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />
+      <span>فیلترهای بیشتر</span>
+      {active > 0 && <span>{active.toLocaleString('fa-IR')}</span>}
       <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
     </button>
   );

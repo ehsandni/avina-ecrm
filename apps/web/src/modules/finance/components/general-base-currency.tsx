@@ -261,6 +261,7 @@ function CurrencyForm({
         </label>
       ) : (
         <fieldset
+          data-erp-currency-form=""
           disabled={!canSave || busy}
           className="grid gap-x-8 gap-y-1.5 border bg-slate-50 p-3 md:grid-cols-2"
         >

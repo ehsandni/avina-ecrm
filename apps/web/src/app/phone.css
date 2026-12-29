@@ -647,3 +647,190 @@
     flex: 1;
   }
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  /* Compact KPI cards keep their full numeric value available and wrap
+     the comparison below it when space is limited. */
+  [data-dashboard-kpi-count] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
+    gap: 0.625rem;
+  }
+  [data-dashboard-kpi] {
+    display: flex;
+    flex-direction: column;
+    min-height: 7rem;
+    padding: 0.625rem;
+    gap: 0.625rem;
+    justify-content: space-between;
+  }
+  [data-dashboard-kpi] > .relative {
+    width: 100%;
+  }
+  [data-dashboard-kpi] > .relative > .flex {
+    margin-top: 0;
+    gap: 0.375rem;
+  }
+  [data-dashboard-kpi] .truncate {
+    font-size: var(--phone-label);
+    line-height: 1.65;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-dashboard-kpi] .grid:has(> .justify-self-start) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  [data-dashboard-kpi] .grid > .text-xl {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  [data-dashboard-kpi] .tabular-nums > span {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  [data-dashboard-kpi] bdi {
+    flex-shrink: 1;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  [data-erp-reports] > nav {
+    scroll-padding-inline: 0.5rem;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    gap: 0.375rem;
+  }
+  [data-erp-reports] > nav [data-erp-button] {
+    padding-inline: 0.625rem;
+    font-size: var(--phone-label);
+  }
+  [data-erp-reports] button.size-9 {
+    width: var(--phone-target);
+    height: var(--phone-target);
+  }
+  [data-erp-reports] > [data-erp-card] {
+    padding: var(--phone-gutter);
+  }
+  [data-erp-metrics='tours'] > [data-erp-card] > .flex > span:first-child {
+    color: var(--phone-ink);
+    font-size: var(--phone-label);
+    line-height: 1.65;
+  }
+  [data-erp-metrics='tours'] > [data-erp-card] > .flex > span:last-child {
+    padding: 0.375rem;
+    border-radius: 0.5rem;
+  }
+  [data-tour-search] > :is(input, select) {
+    flex: 1 1 12rem;
+  }
+  [data-document-followup] button,
+  #main-content details > summary {
+    min-block-size: var(--phone-target);
+    align-content: center;
+  }
+  [data-erp-route-tab] {
+    max-width: 100%;
+  }
+  [data-erp-route-tab] > a {
+    min-width: 0;
+    flex: 1;
+  }
+  /* The legacy currency editor has a 28px desktop height utility marked
+     important. The minimum cannot be allowed to collapse on phones. */
+  #main-content [data-erp-currency-form] {
+    padding: var(--phone-gutter);
+    row-gap: var(--phone-gap);
+    border-radius: 0.875rem;
+  }
+  #main-content [data-erp-currency-form] label {
+    font-size: var(--phone-label);
+    gap: 0.375rem;
+  }
+  #main-content
+    [data-erp-currency-form]
+    :is(input:not([type='checkbox'], [type='hidden']), select) {
+    min-block-size: var(--phone-target) !important;
+    font-size: max(1rem, 16px) !important;
+  }
+}
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  /* Keep the main search and the active branch visible when the optional
+     criteria are collapsed. Only opted-in filter groups get this control. */
+  #main-content [data-phone-filters] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    grid-column: 1 / -1;
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: var(--phone-target);
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.6875rem;
+    background: var(--muted);
+    color: var(--primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  [data-phone-filters] > span + span {
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.375rem;
+    min-block-size: 1.375rem;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-phone-filters] > svg:last-child {
+    margin-inline-start: auto;
+  }
+  [data-phone-filters][aria-expanded='true'] > svg:last-child {
+    transform: rotate(180deg);
+  }
+  #main-content [data-phone-filters][aria-expanded='false'] ~ * {
+    display: none;
+  }
+
+  .b2b-design :is(input.input, select.input) {
+    min-block-size: var(--phone-target);
+  }
+  .b2b-design :is(.field, .field label, .search-field) {
+    min-inline-size: 0;
+    font-size: var(--phone-label);
+  }
+  #main-content
+    [data-accounting-list]
+    table
+    thead
+    :is(input:not([type='checkbox']), select) {
+    min-height: var(--phone-target);
+    font-size: max(1rem, 16px);
+  }
+  [data-accounting-list] > footer {
+    padding: var(--phone-gutter);
+    gap: 0.5rem;
+  }
+  [data-accounting-list] > footer > :is(label, div) {
+    width: 100%;
+    justify-content: space-between;
+  }
+  [data-accounting-list] > footer > div {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: var(--phone-label);
+    text-align: center;
+  }
+  [data-accounting-list] > footer > div > span:first-child {
+    flex-basis: 100%;
+  }
+  [data-accounting-list] > footer > div > span:not(:first-child) {
+    flex: 1 1 min-content;
+  }
+}

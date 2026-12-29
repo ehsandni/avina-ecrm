@@ -365,3 +365,12 @@
     padding: 0.9rem;
   }
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .views button {
+    min-height: var(--phone-target);
+    white-space: normal;
+    line-height: 1.6;
+  }
+}

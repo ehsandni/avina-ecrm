@@ -60,6 +60,7 @@ import {
 } from 'react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { PhoneFilterToggle } from '@/components/ui/phone-menu-toggle';
 import {
   FormField,
   Input,
@@ -3697,6 +3698,17 @@ export function CustomerWorkspace() {
             />
           </div>
         </FormField>
+        <PhoneFilterToggle
+          active={
+            [
+              acquaintanceMethodId !== 'all',
+              createdFrom,
+              createdTo,
+              sortBy !== 'updatedAt',
+              sortDirection !== 'desc',
+            ].filter(Boolean).length
+          }
+        />
         <FormField label="نحوه آشنایی">
           <Select
             onValueChange={(value) => {

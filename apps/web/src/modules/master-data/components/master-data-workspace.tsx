@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { PhoneMenuToggle } from '@/components/ui/phone-menu-toggle';
 import {
   FormField,
   Input,
@@ -65,6 +66,7 @@ export function MasterDataWorkspace({
   initialPreviewState?: MasterDataPreviewState;
 }) {
   const [resource, setResource] = useState<MasterDataResourceKey>('countries');
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const [previewState, setPreviewState] =
     useState<MasterDataPreviewState>(initialPreviewState);
   const [search, setSearch] = useState('');
@@ -75,6 +77,7 @@ export function MasterDataWorkspace({
   const definition = getMasterDataDefinition(resource);
 
   function changeResource(next: MasterDataResourceKey) {
+    setPhoneMenuOpen(false);
     setResource(next);
     setPreviewState('empty');
     setSearch('');
@@ -134,6 +137,13 @@ export function MasterDataWorkspace({
               </p>
             </div>
           </div>
+          <PhoneMenuToggle
+            icon={Database}
+            label="دسته‌های اطلاعات پایه"
+            current={definition.label}
+            open={phoneMenuOpen}
+            onToggle={() => setPhoneMenuOpen((open) => !open)}
+          />
           <nav aria-label="دسته‌های اطلاعات پایه" className="mt-3 space-y-4">
             {groups.map((group) => (
               <section key={group}>
