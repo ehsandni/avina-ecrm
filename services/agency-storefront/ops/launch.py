@@ -88,6 +88,19 @@ def launch(site, release, gateway, port):
         "--name",
         name,
         "--restart=unless-stopped",
+        # The host image's default check points to the main site's backend.
+        "--health-cmd",
+        (
+            "python -Bc \"import http.client; "
+            "c=http.client.HTTPConnection('127.0.0.1',8088,timeout=3); "
+            f"c.request('GET','/agency-sales',headers={{'Host':'{host}'}}); "
+            "r=c.getresponse(); "
+            f"assert r.status==200 and b'data-site=\\\"{site}\\\"' in r.read()\""
+        ),
+        "--health-interval=30s",
+        "--health-timeout=5s",
+        "--health-start-period=15s",
+        "--health-retries=3",
         "--read-only",
         "--cap-drop=ALL",
         "--security-opt=no-new-privileges",
