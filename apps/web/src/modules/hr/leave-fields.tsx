@@ -52,8 +52,8 @@ export function LeaveFields({
             })
           }
         >
-          <option>استحقاقی</option>
-          <option>استعلاجی</option>
+          <option value="استحقاقی">استحقاقی</option>
+          <option value="استعلاجی">استعلاجی</option>
         </NativeSearchSelect>
       </label>
       <label className="space-y-2 text-sm">
@@ -74,8 +74,8 @@ export function LeaveFields({
             });
           }}
         >
-          <option>روزانه</option>
-          <option>ساعتی</option>
+          <option value="روزانه">روزانه</option>
+          <option value="ساعتی">ساعتی</option>
           {policy && (
             <option value="first">
               نیم‌روز اول · 09:00 تا {officeHours(value.from).middle}

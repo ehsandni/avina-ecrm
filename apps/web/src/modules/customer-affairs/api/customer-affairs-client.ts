@@ -187,9 +187,9 @@ export const customerAffairsApi = {
       `/workbench/requests/${encodeURIComponent(id)}`,
       { method: 'DELETE', ...(feedback === 'defer' && formFeedback) },
     ),
-  workbenchRequests: (signal?: AbortSignal) =>
+  workbenchRequests: (signal?: AbortSignal, removed = false) =>
     request<{ data: WorkbenchRequestItemV1[] }>(
-      '/workbench/requests',
+      removed ? '/workbench/requests?removed=mine' : '/workbench/requests',
       signal ? { signal, cache: 'no-store' } : undefined,
     ),
   countOwnWorkbenchRequests: (from: string, to: string, signal: AbortSignal) =>

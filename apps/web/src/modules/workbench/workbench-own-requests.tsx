@@ -58,6 +58,8 @@ export function WorkbenchOwnRequests({
   loadRequests?: typeof customerAffairsApi.workbenchRequests;
   onNewRequest?: () => void;
 }) {
+  const [archive, setArchive] = useState(false);
+  const [withdraw, setWithdraw] = useState<WorkbenchRequest | null>(null);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [rows, setRows] = useState<WorkbenchRequest[]>([]);
@@ -114,11 +116,15 @@ export function WorkbenchOwnRequests({
   useEffect(() => {
     let active = true;
     const load = () => {
-      void loadRequests()
+      void (archive ? loadRequests(undefined, true) : loadRequests())
         .then(({ data: loaded }) => {
           const data = loaded;
           if (active) {
-            setRows(data.filter((row) => !removed.current.has(row.id)));
+            setRows(
+              archive
+                ? data
+                : data.filter((row) => !removed.current.has(row.id)),
+            );
             setError('');
             setSelected((current) =>
               current
@@ -157,11 +163,14 @@ export function WorkbenchOwnRequests({
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
-  }, [refresh, requestedId, loadRequests]);
+  }, [refresh, requestedId, loadRequests, archive]);
   if (loading) return <Skeleton className="h-32" />;
   const visibleRows = rows.filter(
     (row) =>
-      (mode === 'all' || row.direction === mode || row.direction === 'self') &&
+      (archive ||
+        mode === 'all' ||
+        row.direction === mode ||
+        row.direction === 'self') &&
       (status === 'all' || row.status === status) &&
       [
         row.subject,
@@ -184,7 +193,7 @@ export function WorkbenchOwnRequests({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold" id="workbench-own-requests-title">
-            کارتابل درخواست‌ها
+            {archive ? 'حذف‌شده‌های من' : 'کارتابل درخواست‌ها'}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             درخواست‌های دریافتی را بررسی و وضعیت درخواست‌های ارسالی را پیگیری
@@ -208,39 +217,56 @@ export function WorkbenchOwnRequests({
           </Button>
         </div>
       </div>
-      <div
-        className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border bg-surface p-1"
-        role="group"
-        aria-label="فیلتر درخواست‌ها"
+      {!archive && (
+        <div
+          className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border bg-surface p-1"
+          role="group"
+          aria-label="فیلتر درخواست‌ها"
+        >
+          {(
+            [
+              ['outgoing', 'درخواست‌های من'],
+              ['incoming', 'درخواست‌های ارجاع‌شده به من'],
+              ['all', 'همه درخواست‌ها'],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              variant={mode === value ? 'primary' : 'ghost'}
+              className="max-sm:px-2 max-sm:text-xs max-sm:min-h-11"
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+            >
+              {label}
+              <span className={ui.requestCount}>
+                {rows
+                  .filter(
+                    (r) =>
+                      value === 'all' ||
+                      r.direction === value ||
+                      r.direction === 'self',
+                  )
+                  .length.toLocaleString('fa-IR')}
+              </span>
+            </Button>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        aria-pressed={archive}
+        className="min-h-11 rounded-lg px-3 text-sm font-medium text-primary hover:bg-muted focus-visible:ring-2"
+        onClick={() => {
+          setArchive(!archive);
+          setRows([]);
+          setLoading(true);
+          setMode('outgoing');
+          setStatus('all');
+          setQuery('');
+        }}
       >
-        {(
-          [
-            ['outgoing', 'درخواست‌های من'],
-            ['incoming', 'درخواست‌های ارجاع‌شده به من'],
-            ['all', 'همه درخواست‌ها'],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            variant={mode === value ? 'primary' : 'ghost'}
-            className="max-sm:px-2 max-sm:text-xs max-sm:min-h-11"
-            aria-pressed={mode === value}
-            onClick={() => setMode(value)}
-          >
-            {label}
-            <span className={ui.requestCount}>
-              {rows
-                .filter(
-                  (r) =>
-                    value === 'all' ||
-                    r.direction === value ||
-                    r.direction === 'self',
-                )
-                .length.toLocaleString('fa-IR')}
-            </span>
-          </Button>
-        ))}
-      </div>
+        {archive ? 'بازگشت به کارتابل' : 'حذف‌شده‌های من'}
+      </button>
       <div className={ui.requestTools}>
         <label className={ui.requestSearch}>
           <Search aria-hidden="true" />
@@ -383,7 +409,11 @@ export function WorkbenchOwnRequests({
             </div>
             <div
               dir="ltr"
-              className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border bg-muted/50 px-4 py-3 text-xs"
+              className={
+                row.canWithdraw && !archive
+                  ? 'grid grid-cols-3 items-stretch gap-1.5 border-t border-border bg-muted/50 px-2 py-3 text-xs [&>button]:h-auto [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-1 [&>button]:leading-5 [&>button]:text-balance'
+                  : 'flex flex-wrap items-center justify-between gap-1.5 border-t border-border bg-muted/50 px-4 py-3 text-xs'
+              }
             >
               <Button
                 dir="rtl"
@@ -394,7 +424,18 @@ export function WorkbenchOwnRequests({
               >
                 جزئیات درخواست
               </Button>
-              {canReview(row) && (
+              {row.canWithdraw && row.version && (
+                <Button
+                  dir="rtl"
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11 px-2"
+                  onClick={() => setWithdraw(row)}
+                >
+                  لغو درخواست
+                </Button>
+              )}
+              {!archive && canReview(row) && (
                 <>
                   <Button
                     dir="rtl"
@@ -419,31 +460,70 @@ export function WorkbenchOwnRequests({
                   </Button>
                 </>
               )}
-              <Button
-                dir="rtl"
-                size="sm"
-                variant="destructive"
-                className="min-h-11 border-destructive/60 px-2.5 font-semibold disabled:opacity-70"
-                disabled={
-                  removing !== null ||
-                  row.source === 'hr' ||
-                  (!!row.policy && ['NEW', 'IN_PROGRESS'].includes(row.status))
-                }
-                title={
-                  row.source === 'hr' ||
-                  (row.policy && ['NEW', 'IN_PROGRESS'].includes(row.status))
-                    ? 'حذف این درخواست از این بخش امکان‌پذیر نیست.'
-                    : undefined
-                }
-                onClick={() => chooseDecision(row, 'DELETE')}
-              >
-                <Trash className="size-4" aria-hidden="true" />
-                حذف درخواست
-              </Button>
+              {!archive && (
+                <Button
+                  dir="rtl"
+                  size="sm"
+                  variant="destructive"
+                  className="min-h-11 border-destructive/60 px-2.5 font-semibold disabled:opacity-70"
+                  disabled={
+                    removing !== null ||
+                    row.source === 'hr' ||
+                    !!row.canWithdraw ||
+                    (!!row.policy &&
+                      ['NEW', 'IN_PROGRESS'].includes(row.status))
+                  }
+                  title={
+                    row.source === 'hr' ||
+                    row.canWithdraw ||
+                    (row.policy && ['NEW', 'IN_PROGRESS'].includes(row.status))
+                      ? 'حذف این درخواست از این بخش امکان‌پذیر نیست.'
+                      : undefined
+                  }
+                  onClick={() => chooseDecision(row, 'DELETE')}
+                >
+                  {!row.canWithdraw && (
+                    <Trash className="size-4" aria-hidden="true" />
+                  )}
+                  حذف درخواست
+                </Button>
+              )}
+              {row.direction === 'outgoing' &&
+                row.policy?.applied &&
+                !row.policy.cancelledAt &&
+                row.status === 'APPROVED' && (
+                  <p dir="rtl" className="w-full text-muted-foreground">
+                    برای لغو درخواست تأییدشده با مدیر منابع انسانی تماس بگیرید.
+                  </p>
+                )}
             </div>
           </Card>
         ))}
       </div>
+      <Dialog
+        open={!!withdraw}
+        onOpenChange={(open) => {
+          if (!open) setWithdraw(null);
+        }}
+      >
+        <DialogContent dir="rtl">
+          <DialogTitle>لغو درخواست</DialogTitle>
+          <DialogDescription>
+            {withdraw?.subject} · {withdraw?.trackingNumber}
+          </DialogDescription>
+          {withdraw?.version && (
+            <CancelPolicy
+              expanded
+              id={withdraw.id}
+              version={withdraw.version}
+              onDone={() => {
+                setWithdraw(null);
+                setRefresh((r) => r + 1);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => !open && setSelected(null)}
@@ -699,7 +779,7 @@ export function WorkbenchOwnRequests({
                 </p>
                 <DialogDescription>
                   {decision.status === 'DELETE'
-                    ? 'این درخواست از کارتابل حذف می‌شود. برای ادامه، حذف را تأیید کنید.'
+                    ? 'حذف فقط درخواست را از کارتابل شما پنهان می‌کند و آن را لغو نمی‌کند. درخواست‌های ارسالی در «حذف‌شده‌های من» قابل پیگیری هستند.'
                     : decision.status === 'APPROVED'
                       ? 'تأیید شما در گردش بررسی درخواست ثبت می‌شود. ادامه مراحل مطابق مسیر تعیین‌شده انجام خواهد شد.'
                       : decision.status === 'REJECTED'

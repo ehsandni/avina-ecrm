@@ -157,10 +157,12 @@ export async function policyBalances(
           ...rows
             .filter((r) => r.tab === 'radanLeave' || r.tab === 'leave')
             .map((r) => ({
-              leave: recordLeave(
-                r.values as string[],
-                r.data as HrWorkflowData,
-              ),
+              leave: {
+                ...recordLeave(r.values as string[], r.data as HrWorkflowData),
+                ...((r.data as { half?: 'first' | 'second' })?.half
+                  ? { half: (r.data as { half: 'first' | 'second' }).half }
+                  : {}),
+              },
               allocations: (r.data as { allocations?: HrLeaveAllocation[] })
                 .allocations,
               pending: !APPROVED.has(r.status),

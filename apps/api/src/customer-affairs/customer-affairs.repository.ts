@@ -555,11 +555,13 @@ export class CustomerAffairsRepository {
   workbenchRequests(
     userId: string,
     branchIds: string[],
-    own?: { trackingNumber?: string },
+    own?: { trackingNumber?: string; removed?: boolean },
   ) {
     return this.database.client.customerAffairsTicket.findMany({
       where: {
-        timeline: { none: { type: 'WORKBENCH_REMOVED', actorUserId: userId } },
+        timeline: own?.removed
+          ? { some: { type: 'WORKBENCH_REMOVED', actorUserId: userId } }
+          : { none: { type: 'WORKBENCH_REMOVED', actorUserId: userId } },
         ...(own && { createdByUserId: userId }),
         ...(own?.trackingNumber && { trackingNumber: own.trackingNumber }),
         OR: [

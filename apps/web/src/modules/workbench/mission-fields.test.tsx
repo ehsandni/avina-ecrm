@@ -9,6 +9,8 @@ describe('mission request fields', () => {
     expect(html).not.toContain('هدف مأموریت');
     expect(html).toContain('مقصد');
     expect(html).toContain('مدت مأموریت');
+    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html).not.toContain('<select');
     expect(html).toContain('ساعت برگشت');
     expect(html).not.toContain('اطلاعات هزینه');
   });

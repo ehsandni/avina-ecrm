@@ -1,5 +1,6 @@
 import {
   cancelPolicy,
+  canWithdrawRequest,
   decidePolicy,
   planRequest,
   policyView,
@@ -2794,7 +2795,7 @@ export class CustomerAffairsService {
 
   async workbenchRequests(
     actor: AuthenticatedActor,
-    own?: { trackingNumber?: string },
+    own?: { trackingNumber?: string; removed?: boolean },
   ) {
     if (own && !canViewScreen(actor.permissions, 'workbench.tab.requests'))
       throw new ForbiddenException('WORKBENCH_REQUESTS_RESTRICTED');
@@ -2850,11 +2851,7 @@ export class CustomerAffairsService {
             id: row.id,
             version: row.version,
             policy,
-            canWithdraw:
-              row.createdByUserId === actor.userId &&
-              row.status === 'NEW' &&
-              !!policy &&
-              !policy.applied,
+            canWithdraw: canWithdrawRequest(row, actor.userId),
             substituteStatus: row.timeline?.find(
               (e) => e.type === 'WORKBENCH_SUBSTITUTE',
             )?.outcome as 'PENDING' | 'APPROVED' | 'REJECTED' | undefined,
@@ -2921,7 +2918,14 @@ export class CustomerAffairsService {
                 ) as WorkbenchLeaveInputV1)
               : undefined,
             destinationUnit: row.executionUnit,
-            status: workbenchReviewStatus(row),
+            status:
+              row.status === 'NEW' &&
+              row.timeline?.some(
+                (e) =>
+                  e.type === 'WORKBENCH_SUBSTITUTE' && e.outcome === 'REJECTED',
+              )
+                ? 'REJECTED'
+                : workbenchReviewStatus(row),
             priority: row.priority,
             nextActionAt: row.nextActionAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
@@ -3525,7 +3529,17 @@ export class CustomerAffairsService {
       });
       await tx.customerAffairsTicket.update({
         where: { id },
-        data: { version: { increment: 1 }, updatedByUserId: actor.userId },
+        data: {
+          version: { increment: 1 },
+          updatedByUserId: actor.userId,
+          ...(input.status === 'REJECTED'
+            ? {
+                status: 'CANCELLED' as const,
+                resolutionOutcome: 'WORKBENCH_HR:REJECTED',
+                resolvedAt: new Date(),
+              }
+            : {}),
+        },
       });
       await this.notifications.createWithinTransaction(tx, {
         recipientUserIds: [

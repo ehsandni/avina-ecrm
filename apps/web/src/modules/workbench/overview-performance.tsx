@@ -35,6 +35,17 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
       active = false;
     };
   }, [revision, retry]);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') setRetry((r) => r + 1);
+    };
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
+  }, []);
   const hr = data?.hr.status === 'ready' ? data.hr.data : null;
   const month = hr?.monthlyAttendance;
   const leave = hr?.monthlyLeave;
@@ -69,19 +80,25 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
         [
           leave?.bank ? 'مانده مرخصی ماه' : 'مانده مرخصی روزانه',
           leave?.bank
-            ? duration(leave.bank.months[leave.bank.month - 1]!.remaining)
+            ? duration(
+                leave.bank.months[leave.bank.month - 1]!.remaining +
+                  leave.bank.months[leave.bank.month - 1]!.reserved,
+              )
             : leave
               ? `${count(leave.remainingDays)} روز`
               : '—',
         ],
         [
-          leave?.bank ? 'قابل استفاده تا پایان سال' : 'مانده مرخصی ساعتی',
+          leave?.bank ? 'مانده تا پایان سال' : 'مانده مرخصی ساعتی',
           leave?.bank
-            ? duration(leave.bank.available)
+            ? duration(leave.bank.confirmedAvailable ?? leave.bank.available)
             : leave
               ? `${count(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? count(leave.slotMinutes / 60) + ' ساعت' : count(leave.slotMinutes) + ' دقیقه'}`
               : '—',
         ],
+        ...(leave?.bank?.reserved
+          ? [['در انتظار تأیید', duration(leave.bank.reserved)]]
+          : []),
         ['شیفت امروز', hr?.todayShift ?? '—'],
       ],
     },

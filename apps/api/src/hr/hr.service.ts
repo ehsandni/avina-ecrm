@@ -6661,8 +6661,8 @@ export class HrService {
     return {
       bank,
       usedDays: current.taken / 480,
-      remainingDays: current.remaining / 480,
-      remainingSlots: Math.floor(current.remaining / 240),
+      remainingDays: (current.remaining + current.reserved) / 480,
+      remainingSlots: bank.hourly!.remaining,
       slotMinutes: 240,
     };
   }

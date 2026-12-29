@@ -1,3 +1,7 @@
+## LEAVE-RESERVATIONS-1229 / PC-C — Local preview
+
+Workbench separates approved balances from reservations, exposes the sender’s removed requests and provides cancellation on eligible cards. [Scope and validation](tasks/LEAVE-RESERVATIONS-1229.md). Preview approval pending.
+
 ## WORKBENCH-ROUTING-1229 / PC-C
 
 Workbench now uses role labels for automatic recipients. Active direct reports to the senior director route to HR without a substitute. Advance description is optional in both UI and API. [Implementation and validation](tasks/WORKBENCH-ROUTING-1229.md). No Finance, schema or permission change.

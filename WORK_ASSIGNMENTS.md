@@ -342,3 +342,7 @@ Reserve generator charter workbook export, metadata bridge and price model for t
 ## PC-A / FLIGHT-WEB-1228
 
 Reserve the management flight load web column, read-only ticket management projection, optional TicketOfferV1 webPublished flag and focused tests. No migration or dependency lock.
+
+## LEAVE-RESERVATIONS-1229 / PC-C — ACTIVE
+
+Local extension of routing preview. Reserve HR leave policy, Customer Affairs decisions, additive contracts, Workbench UI, tests, translations and status. No schema or dependency changes.

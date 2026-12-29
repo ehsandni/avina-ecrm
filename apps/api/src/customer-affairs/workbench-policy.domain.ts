@@ -305,6 +305,35 @@ export async function decidePolicy(
   return { branchId, leave: undefined, senderId: sender };
 }
 
+export function canWithdrawRequest(
+  row: Pick<
+    Row,
+    'createdByUserId' | 'status' | 'category' | 'resolutionOutcome' | 'timeline'
+  >,
+  userId: string,
+) {
+  return (
+    row.createdByUserId === userId &&
+    row.status === 'NEW' &&
+    !row.resolutionOutcome &&
+    [
+      'WORKBENCH_INTERNAL',
+      'WORKBENCH_ADVANCE',
+      'WORKBENCH_CORRECTION',
+    ].includes(row.category) &&
+    !row.timeline?.some(
+      (e) =>
+        [
+          'WORKBENCH_APPLIED',
+          'WORKBENCH_ADVANCE_FINANCE',
+          'MISSION_FINANCE_SUBMITTED',
+          'WORKBENCH_CANCEL',
+        ].includes(e.type) ||
+        (e.type === 'WORKBENCH_SUBSTITUTE' && e.outcome === 'REJECTED'),
+    )
+  );
+}
+
 export async function cancelPolicy(
   deps: Services,
   tx: Tx,
@@ -315,7 +344,7 @@ export async function cancelPolicy(
 ) {
   const { id, branchId, createdByUserId: sender } = row;
   if (
-    !parsePlan(row.timeline) ||
+    (!parsePlan(row.timeline) && !canWithdrawRequest(row, actor.userId)) ||
     row.version !== version ||
     !['NEW', 'RESOLVED'].includes(row.status) ||
     row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED')

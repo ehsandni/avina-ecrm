@@ -114,6 +114,24 @@ describe('approved office request forms', () => {
   it('shows the shared monthly balance and the exact warning before borrowing the next months', () => {
     const details = renderToStaticMarkup(<BankSummary bank={bank} />);
     expect(details).toContain('۴۰ ساعت');
+    expect(details).toContain('<details');
+    expect(details).not.toContain('<details open');
+    const slots = renderToStaticMarkup(
+      <BankSummary
+        bank={{
+          ...bank,
+          hourly: {
+            limit: 4,
+            maxMinutes: 240,
+            used: 1,
+            reserved: 1,
+            remaining: 2,
+          },
+        }}
+      />,
+    );
+    expect(slots).toContain('۲ از ۴ نوبت آزاد');
+    expect(slots).toContain('۴ ساعت');
     expect(details).toContain('۲۴۰ ساعت');
     const warning = renderToStaticMarkup(
       <BorrowNotice

@@ -22,7 +22,22 @@ export async function pendingWorkbenchCommitments(
       status: { notIn: ['RESOLVED', 'CANCELLED', 'CLOSED'] },
       timeline: {
         some: { type: { in: ['WORKBENCH_LEAVE', 'WORKBENCH_MISSION'] } },
-        none: { type: 'WORKBENCH_APPLIED' },
+        none: {
+          OR: [
+            { type: { in: ['WORKBENCH_APPLIED', 'WORKBENCH_CANCEL'] } },
+            {
+              type: {
+                in: [
+                  'WORKBENCH_SUBSTITUTE',
+                  'WORKBENCH_SUBSTITUTE_REVIEW',
+                  'WORKBENCH_DECISION',
+                  'WORKBENCH_HR_REVIEW',
+                ],
+              },
+              outcome: { in: ['REJECTED', 'NEEDS_REVISION'] },
+            },
+          ],
+        },
       },
     },
     select: {

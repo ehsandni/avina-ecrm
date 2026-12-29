@@ -175,6 +175,14 @@ export type HrLeaveAllocation = {
   minutes: number;
 };
 export interface HrLeaveBank {
+  confirmedAvailable?: number;
+  hourly?: {
+    limit: number;
+    maxMinutes: number;
+    used: number;
+    reserved: number;
+    remaining: number;
+  };
   year: number;
   month: number;
   annual: number;

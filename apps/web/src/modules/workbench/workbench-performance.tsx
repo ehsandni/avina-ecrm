@@ -347,7 +347,8 @@ export function PersonalPerformance({
               <dd>
                 {leave?.bank
                   ? durationFa(
-                      leave.bank.months[leave.bank.month - 1]!.remaining,
+                      leave.bank.months[leave.bank.month - 1]!.remaining +
+                        leave.bank.months[leave.bank.month - 1]!.reserved,
                     )
                   : leave
                     ? `${number(leave.remainingDays)} روز`
@@ -356,18 +357,24 @@ export function PersonalPerformance({
             </div>
             <div className={styles.row}>
               <dt>
-                {leave?.bank
-                  ? 'قابل استفاده تا پایان سال'
-                  : 'مانده ساعتی این ماه'}
+                {leave?.bank ? 'مانده تا پایان سال' : 'مانده ساعتی این ماه'}
               </dt>
               <dd>
                 {leave?.bank
-                  ? durationFa(leave.bank.available)
+                  ? durationFa(
+                      leave.bank.confirmedAvailable ?? leave.bank.available,
+                    )
                   : leave
                     ? `${number(leave.remainingSlots)} نوبت × ${leave.slotMinutes % 60 === 0 ? number(leave.slotMinutes / 60) + ' ساعت' : number(leave.slotMinutes) + ' دقیقه'}`
                     : '—'}
               </dd>
             </div>
+            {!!leave?.bank?.reserved && (
+              <div className={styles.row}>
+                <dt>در انتظار تأیید</dt>
+                <dd>{durationFa(leave.bank.reserved)}</dd>
+              </div>
+            )}
           </dl>
         </section>
       </div>

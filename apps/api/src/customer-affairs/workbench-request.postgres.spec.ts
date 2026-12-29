@@ -746,6 +746,71 @@ describe.skipIf(!enabled)(
         leave: { ...half, substituteUserId: peerId },
       }).expect(400);
       const pair = { leave: { ...half, substituteUserId: colleague } };
+      // A legacy invitation may still be marked NEW after a substitute declined.
+      const legacy = (await create(senderId, pair).expect(201)).body.data.id;
+      await client.customerAffairsTimeline.deleteMany({
+        where: { ticketId: legacy, type: 'WORKBENCH_POLICY' },
+      });
+      await client.customerAffairsTimeline.create({
+        data: {
+          ticketId: legacy,
+          type: 'WORKBENCH_SUBSTITUTE',
+          actorUserId: senderId,
+          outcome: 'PENDING',
+          summary: colleague,
+          documentVersionIds: [],
+        },
+      });
+      await request(http)
+        .patch(base + 'requests/' + legacy + '/substitute')
+        .set('x-test-actor', colleague)
+        .send({ status: 'REJECTED', version: 1 })
+        .expect(200);
+      expect(
+        await client.customerAffairsTicket.findUnique({
+          where: { id: legacy },
+        }),
+      ).toMatchObject({ status: 'CANCELLED' });
+      await client.customerAffairsTicket.update({
+        where: { id: legacy },
+        data: { status: 'NEW', resolutionOutcome: null },
+      });
+      expect((await preview(senderId)).bank.reserved).toBe(0);
+      const rejected = (await create(senderId, pair).expect(201)).body.data.id;
+      expect((await preview(senderId)).bank).toMatchObject({
+        confirmedAvailable: 3600,
+        reserved: 240,
+        available: 3360,
+        hourly: { remaining: 4 },
+      });
+      await decision(
+        colleague,
+        rejected,
+        1,
+        'REJECTED',
+        'عدم امکان جانشینی',
+      ).expect(200);
+      expect((await preview(senderId)).bank).toMatchObject({
+        reserved: 0,
+        available: 3600,
+      });
+      await request(http)
+        .delete(base + 'requests/' + rejected)
+        .set('x-test-actor', senderId)
+        .expect(200);
+      const archive = async (actor: string) =>
+        (
+          await request(http)
+            .get(base + 'requests?removed=mine')
+            .set('x-test-actor', actor)
+            .expect(200)
+        ).body.data;
+      expect(await archive(senderId)).toContainEqual(
+        expect.objectContaining({ id: rejected, status: 'REJECTED' }),
+      );
+      expect(await archive(colleague)).not.toContainEqual(
+        expect.objectContaining({ id: rejected }),
+      );
       const id = (await create(senderId, pair).expect(201)).body.data.id;
       expect(
         (await stages(id)).stages.map((s: { stage: string }) => s.stage),
