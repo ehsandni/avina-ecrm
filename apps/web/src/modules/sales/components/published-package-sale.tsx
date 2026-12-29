@@ -6,7 +6,15 @@ import {
   defaultCombinedSale,
   usesPublishedCombinedHotels,
 } from './combined-published-picker';
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { CityContractPicker, savedCitySelection } from './city-contract-picker';
+import type { CityMenu, CitySelection } from '@nora/contracts';
+import {
+  useEffect,
+  useState,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import {
   matchingPublishedRooms,
   packageRoomIdentity,
@@ -47,13 +55,80 @@ export function PublishedPackageSale({
   const [choices, setChoices] = useState<Record<number, string>>({});
   const tourId = state.tour?.id ?? '';
   const combinedTour = usesPublishedCombinedHotels(state);
+  const [menus, setMenus] = useState<CityMenu[]>([]);
+  const [initial] = useState(() => ({
+    tourId,
+    selection: savedCitySelection(state.packageSaleQuote?.items[0]),
+  }));
+  const [checking, setChecking] = useState(false);
+  const requestId = useRef(0);
+  async function chooseCityRooms(selection: CitySelection) {
+    const id = ++requestId.current;
+    setChecking(true);
+    setError('');
+    try {
+      const answer = await salesApi.publishedPackageSales(tourId, selection);
+      if (id !== requestId.current) return;
+      const matching = answer.data.filter(
+        (rate) =>
+          rate.publicationId === selection.publicationId &&
+          JSON.stringify(savedCitySelection(rate)?.indexes) ===
+            JSON.stringify(selection.indexes),
+      );
+      const picked =
+        matching.find((rate) => {
+          const room = packageRoomIdentity(rate.roomCode);
+          return room?.adults === 2 && !room.childAges.length;
+        }) ?? defaultCombinedSale(matching);
+      if (!picked)
+        throw Error(
+          'این اتاق‌ها تعرفهٔ مشترک ندارند یا نسخهٔ قیمت تغییر کرده است. ترکیب قبلی تغییر نکرد.',
+        );
+      const next = [
+        ...matching,
+        ...answer.data.filter((r) => !matching.includes(r)),
+      ];
+      setCatalog(next);
+      setChoices({});
+      onCatalog?.({ tourDepartureId: tourId, rates: next });
+      onChange((current) =>
+        current.tour?.id === tourId
+          ? applyCombinedPublishedSale(
+              {
+                ...current,
+                publishedPackageHotelIds: [
+                  ...new Set(next.map((p) => p.hotelId)),
+                ],
+              },
+              picked,
+            )
+          : current,
+      );
+    } catch (cause) {
+      if (id === requestId.current)
+        setError(
+          cause instanceof Error ? cause.message : 'محاسبه قیمت ناموفق بود.',
+        );
+    } finally {
+      if (id === requestId.current) setChecking(false);
+    }
+  }
+
   useEffect(() => {
     let alive = true;
+    const cancelLookup = () => {
+      requestId.current += 1;
+    };
     if (!tourId) return;
-    void salesApi
-      .publishedPackageSales(tourId)
+    const request =
+      initial.tourId === tourId && initial.selection
+        ? salesApi.publishedPackageSales(tourId, initial.selection)
+        : salesApi.publishedPackageSales(tourId);
+    void request
       .then((r) => {
         if (alive) {
+          setMenus(r.cityMenus ?? []);
+          setChecking(false);
           setCatalog(r.data);
           onCatalog?.({ tourDepartureId: tourId, rates: r.data });
           setLoadedTourId(tourId);
@@ -100,8 +175,9 @@ export function PublishedPackageSale({
       });
     return () => {
       alive = false;
+      cancelLookup();
     };
-  }, [tourId, onChange, onCatalog]);
+  }, [tourId, onChange, onCatalog, initial]);
   // Published stays may cover the first booked night before an overnight flight arrives.
   // Retain manual dates and never invent a different stay or a price from a different hotel.
   useEffect(() => {
@@ -338,11 +414,27 @@ export function PublishedPackageSale({
   return (
     <section className="grid gap-2 rounded-xl border p-3">
       <h3 className="font-bold">قیمت منتشرشده پکیج</h3>
+      {combinedTour &&
+        loadedTourId === tourId &&
+        menus.map((menu) => (
+          <CityContractPicker
+            key={menu.publicationId}
+            menu={menu}
+            initial={initial.selection}
+            busy={checking}
+            onChoose={(selection) => void chooseCityRooms(selection)}
+          />
+        ))}
       <CombinedPublishedPicker
         catalog={availableRates}
         state={state}
         onChange={onChange}
-        onSelect={() => setChoices({})}
+        onSelect={() => {
+          requestId.current++;
+          setChecking(false);
+          setError('');
+          setChoices({});
+        }}
       />
       {error && <p role="alert">{error}</p>}
       {combinedRate && (

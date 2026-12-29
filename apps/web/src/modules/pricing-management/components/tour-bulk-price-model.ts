@@ -244,6 +244,8 @@ export function planHotelPackageDraft(
   const unchangedHotel = () => (changes.length ? { input, changes } : null);
   const adjustment = rules.find((rule) => rule.field === 'hotel');
   if (!adjustment) return unchangedHotel();
+  if (draft?.cityPricing)
+    throw Error('برای تغییر گروهی قیمت هتل از جدول نرخ هر مقصد استفاده کنید.');
   if (grid.tour.package.details?.destinations?.length) {
     const definitions =
       draft?.hotelCombinations ??

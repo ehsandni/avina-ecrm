@@ -1,3 +1,7 @@
+## PC-A CITY-STAY-SALES
+
+Reserve combined tour pricing, contract sale picker, shared optional city tariff contracts, and generated coverage for independent per-stay hotel totals. Pricing supplies curated pairs to banners and website checkout. Authorized ERP contracts can also quote the published city options. Preserve legacy draft and publication reads. No schema or lockfile change.
+
 ## Shared sales coupons / PC-A 1228
 
 Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.

@@ -1,9 +1,9 @@
+import { saleCombinations, selectionFromCode } from './city-stay-publication';
 import {
   childTariffBaseBoard,
   packageRoomCode,
   packageRoomIdentity,
   type SalesContractDetail,
-  type CombinedHotelQuoteV1,
   type SalesMoney,
 } from '@nora/contracts';
 
@@ -74,9 +74,11 @@ function roomPurchase(
 ): SalesMoney[] | null {
   const identity = packageRoomIdentity(code);
   if (!identity) return null;
-  if (Array.isArray(publication.hotelCombinations)) {
-    const combinations = (
-      publication.hotelCombinations as CombinedHotelQuoteV1[]
+  if (publication.hotelCombinations) {
+    const combinations = saleCombinations(
+      publication.hotelCombinations,
+      '',
+      selectionFromCode({ publicationId: '', roomCode: code }),
     ).filter(
       (q) =>
         Array.isArray(q?.stays) &&

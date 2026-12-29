@@ -1,4 +1,5 @@
 import {
+  cityStayOptions,
   packageHotelStay,
   packageTourSelectionBatch,
   tourPriceFields,
@@ -12,11 +13,21 @@ export function salesHotelGrid(
 ): PackageTourCostGridV1 {
   const details = grid.tour.package.details;
   if (!details?.isCombined && !details?.destinations?.length) return grid;
+  const cityOptions = cityStayOptions(grid);
+  const registered = grid.purchaseBatches.filter(
+    (batch) => !!batch.registeredHotelRates?.rates.length,
+  );
+  const anchor = grid.purchaseBatches.find(
+    (batch) => batch.id === cityOptions[0]?.batchId,
+  );
+  if (!anchor) return { ...grid, purchaseBatches: registered };
+  const ids = new Set(cityOptions.map((o) => o.rateId));
+  const rows = grid.purchaseBatches.flatMap((b) =>
+    b.rows.filter((row) => ids.has(row.id)),
+  );
   return {
     ...grid,
-    purchaseBatches: grid.purchaseBatches.filter(
-      (batch) => !!batch.registeredHotelRates?.rates.length,
-    ),
+    purchaseBatches: [{ ...anchor, rows, cityOptions }, ...registered],
   };
 }
 
@@ -99,6 +110,7 @@ const sorted = (rows: readonly unknown[]) =>
 function comparable(
   value: Pick<
     PackageTourDraftSaveV1,
+    | 'cityPricing'
     | 'hotelCombinations'
     | 'hotelEvent'
     | 'convertToRial'
@@ -114,6 +126,7 @@ function comparable(
 ) {
   return JSON.stringify(
     stable({
+      cityPricing: value.cityPricing,
       combinations: value.hotelCombinations ?? [],
       hotelEvent: value.hotelEvent
         ? [value.hotelEvent.kind, [...value.hotelEvent.hotelRateIds].sort()]

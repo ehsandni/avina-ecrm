@@ -311,14 +311,12 @@ export class PackagePricingService {
                     undefined,
                     stay.cityId,
                     true,
-                    false,
+                    true,
                     false,
                     true,
                   )
                   .then((batches) =>
-                    batches
-                      .filter((b) => !b.flexibleNights)
-                      .map((b) => ({ ...b, cityId: stay.cityId })),
+                    batches.map((b) => ({ ...b, cityId: stay.cityId })),
                   ),
               ),
             ).then((groups) => groups.flat())

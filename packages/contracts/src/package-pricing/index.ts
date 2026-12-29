@@ -1,3 +1,4 @@
+import type { CityStayPricing, CityStayOption } from './city-stay-pricing';
 import type {
   CombinedHotelPackageV1,
   CombinedHotelQuoteV1,
@@ -348,6 +349,8 @@ export interface PackageTourHotelPurchaseRowV1 {
 }
 
 export interface PackageTourHotelPurchaseBatchV1 {
+  /** UI group of the individual stay totals. The anchor remains a real purchase batch. */
+  cityOptions?: CityStayOption[];
   /** Optional fixed duration within the checkIn/checkOut validity window. */
   flexibleNights?: number;
   registeredHotelRates?: RegisteredCombinedHotelRatesV1;
@@ -397,6 +400,7 @@ export interface PackageHotelEventV1 {
 }
 
 export interface PackageTourDraftSaveV1 {
+  cityPricing?: CityStayPricing;
   hotelEvent?: PackageHotelEventV1 | null;
   hotelCombinations?: readonly CombinedHotelPackageV1[];
   convertToRial?: boolean;
@@ -588,6 +592,7 @@ export {
 export type { PackageRialRates } from './rial-conversion';
 
 export * from './combined-hotels';
+export * from './city-stay-pricing';
 
 export {
   euroHotelPrice,
