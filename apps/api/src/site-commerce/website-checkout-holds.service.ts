@@ -1,3 +1,7 @@
+import {
+  agencyHoldTotals,
+  type AgencyExchange,
+} from './agency-exchange.public';
 import { grossAmount, quote, resolveCoupon } from '../sales/sales-coupons';
 import {
   VerifiedGatewayReceiptPublic,
@@ -20,11 +24,7 @@ import type {
   SalesContractCreateRequest,
   PackagePublishedSaleV1,
 } from '@nora/contracts';
-import {
-  matchingPublishedRooms,
-  publishedSaleTotals,
-  packageRoomIdentity,
-} from '@nora/contracts';
+import { matchingPublishedRooms, packageRoomIdentity } from '@nora/contracts';
 import * as Joi from 'joi';
 import { DatabaseService } from '../database/database.service';
 import { TicketPublicService } from '../ticket-catalog/ticket-public.service';
@@ -235,13 +235,17 @@ export class WebsiteCheckoutHoldsService {
     externalId: string,
     input: CheckoutHoldInput,
     actor: AuthenticatedActor,
+    // Only the B2B service can supply this argument, never the public input.
+    agencyExchange?: AgencyExchange,
   ) {
     const scoped = this.scope(site, actor),
       branchId = scoped.branchIds[0]!;
     externalOrderId(externalId);
     if (schema.validate(input, { convert: false }).error)
       throw new BadRequestException('درخواست رزرو خرید معتبر نیست.');
-    const fingerprint = stableFingerprint(input),
+    const fingerprint = stableFingerprint(
+        agencyExchange ? [input, agencyExchange] : input,
+      ),
       key = { siteCode: site, branchId, externalId };
     return this.db.client.$transaction(
       async (tx) => {
@@ -425,7 +429,7 @@ export class WebsiteCheckoutHoldsService {
               if (!selected.length || used.length !== input.birthDates.length)
                 throw new ConflictException('تخصیص اتاق کامل نیست.');
               frozenPackageSales.push(...selected);
-              priceComponents = publishedSaleTotals(selected);
+              priceComponents = agencyHoldTotals(selected, agencyExchange);
             } else {
               const sums = new Map<string, Prisma.Decimal>();
               for (const q of quotes)
@@ -471,6 +475,7 @@ export class WebsiteCheckoutHoldsService {
                 priceComponents,
                 offers,
                 frozenPackageSales,
+                ...(agencyExchange ? { agencyExchange } : {}),
                 birthDates: input.birthDates,
                 targetId: target?.salePriceTargetId ?? null,
                 tourId: tour?.id ?? null,

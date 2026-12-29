@@ -1,4 +1,7 @@
 {
+  "شهر یا صفحه معتبر نیست.": "Invalid city or page.",
+  "برای این اتاق نرخ فروش معتبر ارز ثبت نشده است.": "No valid selling exchange rate is available for this room.",
+  "نرخ ارز یا مبلغ تور تغییر کرده است. دوباره استعلام بگیرید.": "The exchange rate or tour price has changed. Request a new quote.",
   "صدور سند دستی": "Issue manual journal",
   "محدوده مرور اسناد بیش از حد بزرگ است؛ بازه تاریخ را محدود کنید.": "The journal browser range is too large; narrow the date range.",
   "فیلتر شرح معتبر نیست.": "The description filter is invalid.",

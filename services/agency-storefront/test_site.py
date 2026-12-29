@@ -245,7 +245,17 @@ class TestPayments(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(
                     200, headers={"set-cookie": "nora_access=local;Path=/;Secure"}
                 )
-            return httpx.Response(401, json={"message": "مشخصات ورود معتبر نیست."})
+            return httpx.Response(
+                401,
+                json={
+                    "error": {
+                        "code": "UNAUTHORIZED",
+                        "message": "مشخصات ورود معتبر نیست.",
+                        "details": "internal trace",
+                    },
+                    "meta": {"requestId": "trace"},
+                },
+            )
 
         erp = ERP(
             "https://test.invalid/api",
@@ -254,8 +264,10 @@ class TestPayments(unittest.IsolatedAsyncioTestCase):
             "nss",
             httpx.MockTransport(handler),
         )
-        with self.assertRaises(HTTPException):
+        with self.assertRaises(HTTPException) as rejection:
             await erp.call("login", {"identity": "bad", "password": "none"})
+        self.assertEqual(rejection.exception.status_code, 401)
+        self.assertEqual(rejection.exception.detail, "مشخصات ورود معتبر نیست.")
         self.assertEqual(len(requests), 2)
         with self.assertRaises(ValueError):
             await erp.call("../users")

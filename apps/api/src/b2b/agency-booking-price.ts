@@ -20,6 +20,14 @@ import {
   type AgencyCommissionSnapshot,
 } from '@nora/contracts';
 import { Prisma } from '@nora/database';
+import { CurrencyRateService } from '../master-data/currency-rate.service';
+import {
+  agencyRoomQuote,
+  agencyRialRooms,
+  requireAgencyRates,
+  validSellRates,
+  type AgencyExchange,
+} from '../site-commerce/agency-exchange.public';
 import { DatabaseService } from '../database/database.service';
 import { publishedAgencyBase } from '../package-pricing/agency-base.public';
 import {
@@ -52,6 +60,7 @@ import type { AgencyPrincipal } from './agency-sign.service';
 export type AgencyBookedQuote = {
   input: SalesContractCreateRequest;
   commission: AgencyCommissionSnapshot;
+  exchange?: AgencyExchange;
   gross: string;
   net: string;
   quoteId: string;
@@ -80,7 +89,7 @@ const flightFields = (leg: TicketOfferV1) => ({
   cabin: leg.cabinClassCode,
   capacity: leg.remainingCapacity,
 });
-function product(row: CatalogRow) {
+function product(row: CatalogRow, rates: ReturnType<typeof validSellRates>) {
   if (!enabled(row)) return null;
   if ('tour' in row && row.tour) {
     const t = row.tour;
@@ -91,12 +100,11 @@ function product(row: CatalogRow) {
       return null;
     const rooms = row.rooms.flatMap((sale) => {
       const spec = packageRoomIdentity(sale.roomCode);
-      if (
-        !spec ||
-        !sale.prices.length ||
-        sale.prices.some((p) => p.currencyCode !== 'IRR')
-      )
-        return [];
+      if (!spec || !sale.prices.length) return [];
+      const { amount, nativePrices, missingRates } = agencyRoomQuote(
+        [sale],
+        rates,
+      );
       return [
         {
           hotel:
@@ -108,7 +116,9 @@ function product(row: CatalogRow) {
           publicationId: sale.publicationId,
           adults: spec.adults,
           children: spec.childAges,
-          amount: sale.prices[0]!.amount,
+          amount,
+          nativePrices,
+          missingRates,
         },
       ];
     });
@@ -225,12 +235,25 @@ export class AgencyBookingPrice {
     @Inject(SiteCommerceService) private readonly site: SiteCommerceService,
     @Inject(AgencyCommissionPublic)
     private readonly commissions: AgencyCommissionPublic,
+    @Inject(CurrencyRateService)
+    private readonly currency: Pick<CurrencyRateService, 'websiteSellRates'>,
   ) {}
   async catalog(p: AgencyPrincipal, actor: AuthenticatedActor) {
     const rows = (await this.site.catalog(p.site, actor, false, false, []))
       .data;
+    const rates = validSellRates(
+      rows.some(
+        (r) =>
+          'rooms' in r &&
+          r.rooms?.some((room) =>
+            room.prices.some((v) => v.currencyCode !== 'IRR'),
+          ),
+      )
+        ? await this.currency.websiteSellRates()
+        : [],
+    );
     return rows
-      .map(product)
+      .map((row) => product(row, rates))
       .filter((r) => r !== null)
       .sort((a, b) => a.outbound.departure.localeCompare(b.outbound.departure));
   }
@@ -263,6 +286,7 @@ export class AgencyBookingPrice {
       passengers: PricedCommissionPassenger[],
       international: boolean,
       tourId: string | undefined;
+    let exchange: AgencyExchange | undefined;
     let targetId: string | null = null;
     const prices: PackagePublishedSaleV1[] = [];
     let fareContext: PackagePublishedSaleV1[] = [];
@@ -284,16 +308,39 @@ export class AgencyBookingPrice {
         if (!sale) throw changed();
         prices.push(sale);
       }
+      // Preserve the published components for the hold and use the exact same
+      // locked rial prices for the sales contract and its subsequent replay.
+      if (
+        prices.some((room) => room.prices.some((v) => v.currencyCode !== 'IRR'))
+      )
+        exchange = requireAgencyRates(
+          prices,
+          await this.currency.websiteSellRates(),
+        );
+      const contracted = exchange ? agencyRialRooms(prices, exchange) : prices;
       const booking: DatedTourBooking = {
         publicationId: first.id,
         customerId: randomUUID(),
         buyerContact,
         passengers: people,
         rooms: selection.rooms,
-        expectedTotals: publishedSaleTotals(prices),
+        expectedTotals: publishedSaleTotals(contracted),
       };
       validateDatedTourBooking(booking);
-      input = datedTourDraft(booking, tour, first.rooms);
+      input = datedTourDraft(booking, tour, contracted);
+      if (exchange) {
+        const sold = input.services.find(
+          (s) => s.metadata?.packagePublishedSale,
+        );
+        if (!sold) throw changed();
+        const metadata = {
+          ...sold.metadata,
+          agencyExchange: JSON.stringify(exchange),
+        };
+        input.services = input.services.map((service) =>
+          service === sold ? { ...service, metadata } : service,
+        );
+      }
       input.passengers = input.passengers.map((person) =>
         person.ageCategory === 'CHD' &&
         (hotelAgeOn(person.birthDate, input.hotelSelection!.checkInDate) ?? 6) <
@@ -316,7 +363,16 @@ export class AgencyBookingPrice {
               candidate.roomCode !== sale.roomCode &&
               packageRoomIdentity(candidate.roomCode)?.roomTypeId ===
                 packageRoomIdentity(sale.roomCode)?.roomTypeId,
-          ) && !prices.includes(candidate),
+          ) &&
+          !prices.includes(candidate) &&
+          (!exchange ||
+            candidate.prices.every(
+              (v) =>
+                v.currencyCode === 'IRR' ||
+                exchange?.parts.some(
+                  (part) => part.currencyCode === v.currencyCode,
+                ),
+            )),
       );
       const fares = contractPassengerFares(input, prices, [
         ...prices,
@@ -446,9 +502,11 @@ export class AgencyBookingPrice {
       input.ticketSelections,
       input.services,
       input.hotelSelection ?? null,
+      ...(exchange ? [exchange, prices] : []),
     ]);
     return {
       quoteId,
+      ...(exchange ? { exchange } : {}),
       commission,
       gross,
       net,
@@ -467,6 +525,7 @@ export class AgencyBookingPrice {
     const q = await this.calculate(p, selection, actor);
     return {
       quoteId: q.quoteId,
+      exchange: q.exchange,
       gross: q.gross,
       commission: q.commission.total,
       net: q.net,

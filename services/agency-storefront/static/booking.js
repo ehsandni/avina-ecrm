@@ -8,6 +8,7 @@ import {
   waiting,
   day,
   money,
+  rial,
   toman,
   fa,
   feedback,
@@ -24,6 +25,48 @@ const route = (p) => esc(p.from) + ' به ' + esc(p.to);
 const option = (id, title) =>
   '<option value="' + esc(id) + '">' + esc(title) + '</option>';
 const integer = (amount) => String(amount).replace(/\.0+$/, '');
+function exact(value) {
+  const [whole, fraction = ''] = String(value).split('.');
+  const tail = fraction
+    .replace(/0+$/, '')
+    .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  return fa(whole) + (tail ? '٫' + tail : '');
+}
+function roomPrice(room) {
+  if (room.amount != null) return toman(integer(room.amount));
+  return room.nativePrices
+    .map((p) =>
+      p.currencyCode === 'IRR'
+        ? rial(p.amount)
+        : exact(p.amount) + ' ' + p.currencyCode,
+    )
+    .join(' + ');
+}
+function currentRoom(r) {
+  const sums = r.nativePrices?.filter((p) => p.currencyCode !== 'IRR') || [];
+  if (!sums.length) return '';
+  const shown = r.nativePrices
+    .map((p) =>
+      p.currencyCode === 'IRR'
+        ? rial(p.amount)
+        : '<bdi>' + esc(exact(p.amount)) + ' ' + esc(p.currencyCode) + '</bdi>',
+    )
+    .join(' + ');
+  return '<small class="room-original">' + shown + '</small>';
+}
+function exchangeDetails(exchange) {
+  if (!exchange) return '';
+  const row = (part) => `<div class="exchange-row">
+    <strong><bdi>${esc(exact(part.amount))} ${esc(part.currencyCode)}</bdi></strong>
+    <div>نرخ فروش هر واحد ${esc(exact(part.rate))} ریال</div>
+    <div>معادل ${rial(part.rial)}</div></div>`;
+  return `<section class="exchange" aria-label="تبدیل ارز">
+    <strong>نرخ تبدیل ارز</strong>
+    ${exchange.parts.map(row).join('')}
+    ${exchange.nativeRial === '0' ? '' : '<div>بخش ریالی سفر ' + rial(exchange.nativeRial) + '</div>'}
+    <small>با شروع پرداخت، این نرخ برای همین سفارش ثابت می‌ماند.</small>
+    </section>`;
+}
 const empty = (message) =>
   '<div class="panel box empty">' +
   icon('ticket', 32) +
@@ -217,7 +260,7 @@ export async function book(root, me, open, signal) {
         const first = cursor + 1;
         cursor += r.adults + r.children.length;
         return `<div class="room"><label>اتاق ${fa(i + 1)} · مسافر ${fa(first)}${cursor > first ? ' تا ' + fa(cursor) : ''}
-      <select class="choice" data-i="${i}">${offers.map((offer, n) => option(n, offer.room + ' · ' + occupants(offer) + ' · ' + toman(integer(offer.amount)))).join('')}</select></label>
+      <select class="choice" data-i="${i}">${offers.map((offer, n) => option(n, offer.room + ' · ' + occupants(offer) + ' · ' + roomPrice(offer))).join('')}</select>${currentRoom(r)}</label>
       ${rooms.length > 1 ? '<button class="link remove" type="button" data-i="' + i + '">حذف اتاق</button>' : ''}</div>`;
       })
       .join('')}
@@ -246,7 +289,22 @@ export async function book(root, me, open, signal) {
           chooseRooms();
         };
       count = cursor;
-      birthdays();
+      const missing = [
+        ...new Set(rooms.flatMap((room) => room.missingRates || [])),
+      ];
+      const blocked = missing.length > 0;
+      el('[type=submit]', form).disabled = blocked;
+      if (blocked) {
+        const note = document.createElement('p');
+        note.className = 'feedback';
+        note.setAttribute('role', 'status');
+        note.textContent =
+          'نرخ فروش معتبر برای ' +
+          missing.join('، ') +
+          ' ثبت نشده است. خرید این ترکیب تا ثبت نرخ امکان‌پذیر نیست.';
+        spec.append(note);
+        el('#births', root).replaceChildren();
+      } else birthdays();
     }
     if (isTour) chooseRooms();
     else {
@@ -333,6 +391,7 @@ export async function book(root, me, open, signal) {
     ${field('نشانی آژانس', 'address', 'required minlength="3" maxlength="450"') + field('کد پستی', 'postalCode', 'dir="ltr" inputmode="numeric" minlength="10" maxlength="10" required')}
     </div>
    <aside class="panel box stack invoice"><h2>صورت‌حساب</h2>
+    ${exchangeDetails(quote.exchange)}
     <div class="line"><span>مبلغ سفر</span>${toman(quote.gross)}</div>
     <details><summary>کمیسیون آژانس <strong>${toman(quote.commission)}</strong></summary>
     ${quote.passengers.map((p, i) => `<small class="line">مسافر ${fa(i + 1)} · ${ages[p.category]}<span>${toman(p.commission)}</span></small>`).join('')}</details>

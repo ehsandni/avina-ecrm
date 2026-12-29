@@ -6,6 +6,8 @@ No schema change, bulk backfill, production data changes or vouchers. Deploy API
 
 ## Agency sales / PC-A 1229
 
+Agency tour checkout now shows original components when an approved website sell rate is unavailable and declines the quote. With valid rates it shows the conversion, rechecks before purchase and freezes the original prices, SELL rates and rial amount in the checkout. Wallet and verified bank settlement use the same snapshot. No exchange rate records were created or changed.
+
 The Organizations workspace now owns agency grade settings, company grants, staff requests, sign activation and manual wallet credit. Four shared grades, zero default supplements, fixed IRR by priced passenger, only once when an eligible base exists. Company balances remain separate. Only the authenticated brand adapter initiates site orders. See services/agency-storefront for the three deployment targets. No automatic sign creation or change to existing sales. Deploy additive 20261229074500_agency_sales before the API and worker, then the ERP web and site adapters. Never enable a payment gateway without an ERP settlement binding and verified provider configuration.
 
 ## Shared sales coupons / PC-A 1228

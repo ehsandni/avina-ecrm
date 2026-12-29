@@ -1734,6 +1734,7 @@
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#list","method":"GET","route":"/sales/coupons","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#details","method":"GET","route":"/sales/coupons/:code","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#create","method":"POST","route":"/sales/coupons","directCalls":[],"module":"sales","access":"inventory-only"}
+{"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#extendDaily","method":"POST","route":"/sales/coupons/daily-limit","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#limits","method":"POST","route":"/sales/coupons/limits","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/sales/sales-coupons.controller.ts#change","method":"POST","route":"/sales/coupons/:code/:action","directCalls":[],"module":"sales","access":"inventory-only"}
 {"kind":"producer-file","id":"apps/api/src/sales/sales-customer-behavior.public.ts","module":"sales","tableNameReferences":["sales_contracts"],"access":"internal-only"}
@@ -1810,6 +1811,7 @@
 {"kind":"api-route","id":"apps/api/src/settings/settings-procurement-policy.controller.ts#create","method":"POST","route":"/settings/procurement-approval-policies","directCalls":["policies.create"],"module":"settings","access":"inventory-only"}
 {"kind":"api-route","id":"apps/api/src/settings/settings-procurement-policy.controller.ts#deactivate","method":"POST","route":"/settings/procurement-approval-policies/:id/deactivate","directCalls":["policies.deactivate"],"module":"settings","access":"inventory-only"}
 {"kind":"producer-file","id":"apps/api/src/site-commerce/agency-checkout.public.ts","module":"site-commerce","tableNameReferences":["TicketOfferCapacityHold","website_checkout_sessions","website_orders"],"access":"internal-only"}
+{"kind":"producer-file","id":"apps/api/src/site-commerce/agency-exchange.public.ts","module":"site-commerce","tableNameReferences":[],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/site-commerce/checkout-hold-references.public.ts","module":"site-commerce","tableNameReferences":["website_checkout_sessions"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/site-commerce/gateway-settlement-source.public.ts","module":"site-commerce","tableNameReferences":["website_contract_payments"],"access":"internal-only"}
 {"kind":"producer-file","id":"apps/api/src/site-commerce/guest-receipt-source.public.ts","module":"site-commerce","tableNameReferences":["website_contract_payments"],"access":"internal-only"}
