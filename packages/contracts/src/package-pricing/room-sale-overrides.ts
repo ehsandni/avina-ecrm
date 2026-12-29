@@ -3,16 +3,18 @@ import type { TourRoomCurrencyAmount } from './tour-calculation';
 
 /** Final per-person package sale, independent of the immutable hotel purchase. */
 export interface PackageRoomSaleOverrideV1 {
-  rebasePolicy?: {
-    doubleSharePercent?: string;
-    initial: string;
-    baseline: string;
-    steps: {
-      mode: 'PERCENT' | 'AMOUNT';
-      value: string;
-      direction: 'increase' | 'decrease';
-    }[];
-  };
+  rebasePolicy?:
+    | {
+        doubleSharePercent?: string;
+        initial: string;
+        baseline: string;
+        steps: {
+          mode: 'PERCENT' | 'AMOUNT';
+          value: string;
+          direction: 'increase' | 'decrease';
+        }[];
+      }
+    | undefined;
   rebaseMode?: 'fixed' | 'delta';
   hotelRateId: string;
   roomCode: string;

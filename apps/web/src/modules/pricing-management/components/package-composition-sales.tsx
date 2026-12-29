@@ -367,7 +367,7 @@ export function PackageCompositionSales({
                   }
                   return {
                     ...c,
-                    ...(childShare && share.trim() && kind !== 'SET'
+                    ...(childShare && share.trim()
                       ? {
                           rebasePolicy: {
                             initial: '0',
