@@ -1,3 +1,4 @@
+import { attachCoupon, type Selection } from '../sales/sales-coupons';
 import { SettingsRuntimeService } from '../settings/settings-runtime.service';
 import { websiteAirlineDirectory } from './airline-directory';
 import { ContractCompanyScope } from '../sales/contract-company-scope.public';
@@ -1709,7 +1710,16 @@ export class SiteCommerceService {
     return this.draft(
       site,
       externalId,
-      datedTourDraft(input, tour, pricing.data),
+      Object.assign(
+        datedTourDraft(input, tour, pricing.data),
+        (input as DatedTourBooking & { salesCoupon?: Selection }).salesCoupon
+          ? {
+              salesCoupon: (
+                input as DatedTourBooking & { salesCoupon?: Selection }
+              ).salesCoupon,
+            }
+          : {},
+      ),
       actor,
       true,
     );
@@ -1725,7 +1735,20 @@ export class SiteCommerceService {
     const scoped = this.scoped(site, actor);
     externalOrderId(externalId);
     assertWebsiteDraft(input);
+    const { salesCoupon: selection, ...native } =
+      input as SalesContractCreateRequest & { salesCoupon?: Selection };
+    if (
+      selection &&
+      (site === 'nss' ||
+        !['ghestiroo', 'jahan-bastan'].includes(site) ||
+        (input.paymentTerms?.version === 2 &&
+          input.paymentTerms.mode === 'INSTALLMENTS'))
+    )
+      throw new BadRequestException(
+        'اعمال تخفیف در این روش پرداخت امکان‌پذیر نیست.',
+      );
     const fingerprint = stableFingerprint(input);
+    input = native;
     const key = { siteCode: site, branchId: scoped.branchIds[0]!, externalId };
     const previous = await this.db.client.websiteOrder.findUnique({
       where: { siteCode_branchId_externalId: key },
@@ -1836,6 +1859,8 @@ export class SiteCommerceService {
       undefined,
       checkout?.frozenPackageSales,
       siteContractIssuer(site),
+      false,
+      selection || checkout?.coupon ? attachCoupon(key, selection) : undefined,
     );
     // Native Sales create is durable/idempotent; a timeout before this link is safe to retry.
     await this.linkWebsiteOrder(key, fingerprint, created.data);
@@ -1992,6 +2017,10 @@ export class SiteCommerceService {
         undefined,
         undefined,
         siteContractIssuer(site),
+        false,
+        (hold.quoteSnapshot as Record<string, unknown>).coupon
+          ? attachCoupon(key)
+          : undefined,
       );
       contract = created.data;
     }

@@ -41,10 +41,20 @@ export class WebsiteCheckoutHoldsController {
   @Post('payment-attempt') @Header('Cache-Control', 'private, no-store') pin(
     @Param('site') site: string,
     @Param('externalId') externalId: string,
-    @Body() body: { attemptKey: string },
+    @Body()
+    body: {
+      attemptKey: string;
+      salesCoupon?: { code: string; discount: string };
+    },
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.pin(site, externalId, body?.attemptKey, req.actor);
+    return this.service.pin(
+      site,
+      externalId,
+      body?.attemptKey,
+      req.actor,
+      body?.salesCoupon,
+    );
   }
   @Post('resolve') @Header('Cache-Control', 'private, no-store') resolve(
     @Param('site') site: string,

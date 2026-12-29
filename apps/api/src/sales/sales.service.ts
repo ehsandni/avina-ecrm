@@ -1493,6 +1493,10 @@ export class SalesService {
     frozenPackageSales?: readonly PackagePublishedSaleV1[],
     siteIssuerCode?: LegalEntityCode,
     sendToReservations = false,
+    websiteCoupon?: (
+      tx: Prisma.TransactionClient,
+      row: SalesContractRow,
+    ) => Promise<void>,
   ) {
     if (!has(actor, 'sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
@@ -1641,7 +1645,11 @@ export class SalesService {
           ...this.context(actor, branchId, traceId),
           ...(legalEntityId ? { legalEntityId } : {}),
         },
-        ...(sendToReservations ? ([afterCreate] as const) : []),
+        ...(sendToReservations
+          ? ([afterCreate] as const)
+          : websiteCoupon
+            ? ([websiteCoupon] as const)
+            : []),
       );
     } catch (error) {
       if (

@@ -1,4 +1,5 @@
 'use client';
+import { SalesCoupons } from './sales-coupons';
 import { WebsiteContractPayments } from './website-contract-payments';
 import { showActionFailure, showToast } from '@/components/ui/toast';
 import { downloadFailed, downloadStarted } from '@/components/ui/file-feedback';
@@ -509,7 +510,12 @@ export function SalesWorkspace({
         <div>
           <h1 className="text-2xl font-black">داشبورد قراردادها</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {actor?.permissions.includes('sales.contracts.create') ||
+          (actor?.permissions.includes('sales.contracts.read.all') &&
+            actor.permissions.includes('sales.contracts.confirm')) ? (
+            <SalesCoupons />
+          ) : null}
           <Button
             variant="outline"
             size="sm"

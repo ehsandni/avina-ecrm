@@ -1,3 +1,7 @@
+## Shared sales coupons / PC-A 1228
+
+Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.
+
 ## PC-A TICKET-XLSX-1228
 
 Compact eight-column filtered flight pricing export in Sales. UI, workbook and tests only. No schema changes.
