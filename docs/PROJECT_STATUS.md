@@ -323,3 +323,6 @@ Reviewer actions share a single toolbar. Optional revision notes (500 characters
 
 ## WB-FILTERS-1230 PC-C — Local preview
 Request filters follow visible workflow stages and exclude the obsolete expiry option. Registration timestamps cover tickets, HR substitutes and shared tasks. Finance sees its unpaid advances oldest first. Leave and performance panels separate lateness from other missing time without changing payroll. Verified 23 local filter selections, 178 web tests, 125 API tests, 9 PostgreSQL tests. No migration. Awaiting preview approval.
+
+## WB-MONTH-1230 PC-C — Local preview
+Overview attendance uses the same Tehran Persian month-to-date range as Performance. Verified the first day rollover, the 8 Dey example and all four displayed totals on local sample data. 49 targeted tests and lint passed. No migration.

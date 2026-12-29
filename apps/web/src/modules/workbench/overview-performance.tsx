@@ -21,7 +21,7 @@ export function OverviewPerformance({ revision }: { revision: unknown }) {
   useEffect(() => {
     let active = true;
     void workbenchPersonalApi
-      .performance('30')
+      .performance('30', { range: 'month' })
       .then((result) => {
         if (active) {
           setData(result);

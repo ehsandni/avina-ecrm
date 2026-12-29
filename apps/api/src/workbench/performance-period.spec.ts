@@ -57,3 +57,19 @@ test('uses Tehran today or scoped employment start for open dates', () => {
     performancePeriod('30', { range: 'custom', to: '2026-12-23' }, now),
   ).toThrow();
 });
+
+test('counts the Tehran month through today including the first day of Dey', () => {
+  const month = (time: string) =>
+    performancePeriod('30', { range: 'month' }, new Date(time));
+  expect(month('2026-12-21T20:29:59Z').days).toBe(30);
+  expect(month('2026-12-21T20:30:00Z')).toMatchObject({
+    fromDate: '2026-12-22',
+    toDate: '2026-12-22',
+    days: 1,
+  });
+  expect(month('2026-12-29T10:00:00Z')).toMatchObject({
+    fromDate: '2026-12-22',
+    toDate: '2026-12-29',
+    days: 8,
+  });
+});
