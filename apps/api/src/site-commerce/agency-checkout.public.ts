@@ -16,12 +16,18 @@ import {
   type SalesBuyerContactEnvelope,
 } from '../sales/sales-buyer-contact.crypto';
 import { CheckoutTicketCapacity } from '../ticket-catalog/checkout-ticket-capacity';
+import {
+  agencyRialRooms,
+  agencyHoldTotals,
+  type AgencyExchange,
+} from './agency-exchange.public';
 import { stableFingerprint } from './site-commerce.policy';
 
 type SessionKey = { siteCode: string; externalId: string; branchId: string };
 type Sale = {
   input: SalesContractCreateRequest;
   commission: AgencyCommissionSnapshot;
+  exchange?: AgencyExchange;
   gross: string;
   net: string;
   prices: readonly PackagePublishedSaleV1[];
@@ -40,6 +46,7 @@ type Frozen = {
     cabinClassCode: string;
   }[];
   frozenPackageSales: PackagePublishedSaleV1[];
+  agencyExchange?: AgencyExchange;
   priceComponents: { amount: string; currencyCode: string }[];
   agency?: {
     orderId: string;
@@ -86,6 +93,7 @@ export class AgencyCheckoutPublic {
     )
       throw conflict();
     const s = row.quoteSnapshot as unknown as Frozen;
+    if (sale.exchange) agencyHoldTotals(s.frozenPackageSales, sale.exchange);
     const { buyerContact, ...contract } = sale.input;
     const legs = sale.input.ticketSelections ?? [];
     const alreadyDeducted = sale.targetId
@@ -96,6 +104,8 @@ export class AgencyCheckoutPublic {
       !buyerContact ||
       s.agency ||
       s.targetId !== sale.targetId ||
+      stableFingerprint(s.agencyExchange ?? null) !==
+        stableFingerprint(sale.exchange ?? null) ||
       s.priceComponents.length !== 1 ||
       s.priceComponents[0]?.currencyCode !== 'IRR' ||
       !new Prisma.Decimal(s.priceComponents[0].amount).eq(published) ||
@@ -145,9 +155,12 @@ export class AgencyCheckoutPublic {
       throw conflict();
     const buyerContact = this.crypto.decrypt(s.agency.contact);
     if (!buyerContact) throw conflict();
+    const original = [...s.frozenPackageSales, ...(s.agency.fareContext ?? [])];
     return {
       input: { ...s.agency.contract, buyerContact },
-      prices: [...s.frozenPackageSales, ...(s.agency.fareContext ?? [])],
+      prices: s.agencyExchange
+        ? agencyRialRooms(original, s.agencyExchange)
+        : original,
       net: s.agency.net,
     };
   }

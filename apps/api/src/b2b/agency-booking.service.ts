@@ -224,6 +224,7 @@ export class AgencyBookingService {
         requesterPhone: p.mobile,
       },
       scoped,
+      sale.exchange,
     );
     let order: Order;
     try {

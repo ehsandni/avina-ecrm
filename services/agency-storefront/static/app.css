@@ -666,6 +666,33 @@ nav button:hover {
   top: 15px;
   font-size: 14px;
 }
+.room-original {
+  line-height: 1.8;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+#spec [role='status'] {
+  margin-top: 12px;
+}
+.exchange {
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--soft);
+  font-size: 13px;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+}
+.exchange-row {
+  border-top: 1px solid var(--stroke);
+  padding-block: 6px;
+  margin-top: 6px;
+}
+.exchange-row strong {
+  color: var(--accent);
+}
+.exchange small {
+  margin-top: 6px;
+}
 .invoice summary {
   cursor: pointer;
   color: var(--mint);

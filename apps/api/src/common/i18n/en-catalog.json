@@ -1,4 +1,6 @@
 {
+  "برای این اتاق نرخ فروش معتبر ارز ثبت نشده است.": "No valid selling exchange rate is available for this room.",
+  "نرخ ارز یا مبلغ تور تغییر کرده است. دوباره استعلام بگیرید.": "The exchange rate or tour price has changed. Request a new quote.",
   "آژانس طرف حساب غیرفعال است.": "The buyer agency is inactive.",
   "آژانس فعال یافت نشد.": "No active agency was found.",
   "ابتدا دسترسی حداقل یک شرکت دارای سایت را فعال کنید.": "Enable access to at least one company with a website first.",

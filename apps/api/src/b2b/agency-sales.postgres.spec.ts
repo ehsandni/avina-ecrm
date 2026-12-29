@@ -531,6 +531,7 @@ describe.skipIf(!url)(
         service,
         site as never,
         new AgencyCommissionPublic(service),
+        { websiteSellRates: async () => [] },
       );
       const crypto = new SalesBuyerContactCrypto({
         getOrThrow: (k: string) =>
