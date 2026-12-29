@@ -1,3 +1,4 @@
+import { DailySalesController } from './daily-sales.controller';
 import { StandaloneHotelSalesService } from './standalone-hotel-sales.service';
 import { FloatingTourPricingController } from './floating-tour-pricing.controller';
 import { FloatingTourPricingService } from './floating-tour-pricing.service';
@@ -32,6 +33,7 @@ import {
     FinanceTicketCostModule,
   ],
   controllers: [
+    DailySalesController,
     PackagePricingController,
     PackageTourPricingController,
     FloatingTourPricingController,

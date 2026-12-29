@@ -1,329 +1,233 @@
 'use client';
-
-import { downloadRequested } from '@/components/ui/file-feedback';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Eye, PackageOpen, RefreshCw } from 'lucide-react';
-import type {
-  WorkbenchDailyPackageOptionsV1,
-  WorkbenchDailyPackagesResponseV1,
-  WorkbenchDailyPackageV1,
-} from '@nora/contracts';
+import { useEffect, useState } from 'react';
 import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  EmptyState,
-  Skeleton,
-} from '@/components/ui';
+  FileSpreadsheet,
+  Image as Picture,
+  Plane,
+  RefreshCw,
+  Search,
+} from 'lucide-react';
+import { Alert, Button, Card, Skeleton } from '@/components/ui';
 import { DatePicker } from '@/components/ui/date-picker';
-import { dailyPackageBranches } from './daily-package-branches';
 import { tehranDay } from './calendar-model';
-import { WorkbenchSelect } from './workbench-select';
-import { workbenchDate } from './model';
-import { workbenchPersonalApi } from './workbench-personal-api';
+import { workbenchPersonalApi as api } from './workbench-personal-api';
+
+const downloads = [
+  ['excel', 'خروجی اکسل'],
+  ['niyayesh', 'بنر نیایش'],
+  ['jahan', 'بنر جهان باستان'],
+] as const;
+const time = new Intl.DateTimeFormat('fa-IR', {
+  timeZone: 'Asia/Tehran',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const day = new Intl.DateTimeFormat('fa-IR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Asia/Tehran',
+});
+type Row = Awaited<ReturnType<typeof api.releasedPackages>>['data'][number];
 
 export function WorkbenchDailyPackages() {
-  const [branches, setBranches] = useState<
-    WorkbenchDailyPackageOptionsV1['data']
-  >([]);
-  const [branchId, setBranchId] = useState('');
   const [date, setDate] = useState(() => tehranDay(new Date())!);
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<WorkbenchDailyPackagesResponseV1 | null>(
-    null,
-  );
-  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
-  const [openingId, setOpeningId] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{
-    item: WorkbenchDailyPackageV1;
-    url: string;
-    image: boolean;
-  } | null>(null);
-  const generation = useRef(0);
-  const previewGeneration = useRef(0);
-  const previewUrl = useRef('');
-  const invalidate = useCallback(() => {
-    generation.current++;
-  }, []);
-
-  const load = useCallback(async () => {
-    const request = ++generation.current;
-    setLoading(true);
-    setError('');
-    try {
-      let selected = branchId;
-      if (!selected) {
-        const options = await workbenchPersonalApi.dailyPackageOptions();
-        if (request !== generation.current) return;
-        const available = dailyPackageBranches(options.data);
-        setBranches(available);
-        selected = available[0]?.id ?? '';
-        if (selected) {
-          setBranchId(selected);
-          return;
+  const [refresh, setRefresh] = useState(0);
+  const [job, setJob] = useState<{ row: Row; kind: string } | null>(null);
+  useEffect(() => {
+    let current = true;
+    let serial = 0;
+    async function load() {
+      const index = ++serial;
+      try {
+        const response = await api.releasedPackages(date);
+        if (current && index === serial) {
+          setRows(response.data);
+        }
+      } catch {
+        if (current && index === serial) {
+          setRows([]);
+          setError('دریافت پکیج‌ها انجام نشد. دوباره تلاش کنید.');
         }
       }
-      if (!selected) {
-        setData(null);
-        return;
-      }
-      const result = await workbenchPersonalApi.dailyPackages({
-        branchId: selected,
-        date,
-        page,
-      });
-      if (request === generation.current) setData(result);
-    } catch (reason) {
-      if (request === generation.current) {
-        setData(null);
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : 'دریافت پکیج‌های روز انجام نشد.',
-        );
-      }
-    } finally {
-      if (request === generation.current) setLoading(false);
     }
-  }, [branchId, date, page]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => {
-      clearTimeout(timer);
-      invalidate();
+    void load();
+    const update = () => {
+      if (!document.hidden) void load();
     };
-  }, [load, invalidate]);
-  useEffect(
-    () => () => {
-      previewGeneration.current++;
-      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
-    },
-    [],
-  );
-
-  function closePreview() {
-    previewGeneration.current++;
-    setOpeningId(null);
-    setPreview(null);
-    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
-    previewUrl.current = '';
-  }
-  async function openPreview(item: WorkbenchDailyPackageV1) {
-    if (openingId) return;
-    const request = ++previewGeneration.current;
-    setOpeningId(item.id);
-    setError('');
-    try {
-      const blob = await workbenchPersonalApi.dailyPackageFile(item.id);
-      if (request !== previewGeneration.current) return;
-      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
-      previewUrl.current = URL.createObjectURL(blob);
-      setPreview({
-        item,
-        url: previewUrl.current,
-        image: blob.type === 'image/png',
-      });
-    } catch (reason) {
-      if (request === previewGeneration.current)
+    const interval = setInterval(update, 60000);
+    window.addEventListener('focus', update);
+    return () => {
+      current = false;
+      clearInterval(interval);
+      window.removeEventListener('focus', update);
+    };
+  }, [date, refresh]);
+  useEffect(() => {
+    if (!job) return;
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.style.cssText =
+      'position:fixed;left:-5000px;top:0;width:1500px;height:1100px;pointer-events:none';
+    let current = true;
+    const finish = (ok: boolean) => {
+      if (!current) return;
+      current = false;
+      if (!ok)
         setError(
-          reason instanceof Error ? reason.message : 'دریافت پکیج انجام نشد.',
+          'ساخت فایل انجام نشد. فهرست را به‌روز کنید و دوباره تلاش کنید.',
         );
-    } finally {
-      if (request === previewGeneration.current) setOpeningId(null);
-    }
-  }
-
+      setJob(null);
+    };
+    const receive = (e: MessageEvent) => {
+      if (
+        e.source === frame.contentWindow &&
+        e.origin === location.origin &&
+        e.data?.type === 'rubi-package-export'
+      )
+        finish(e.data.ok === true);
+    };
+    window.addEventListener('message', receive);
+    const timeout = setTimeout(() => finish(false), 120000);
+    void api
+      .releasedOutput(date, job.row.id)
+      .then((data) => {
+        if (!current) return;
+        frame.onload = () =>
+          frame.contentWindow?.postMessage(
+            { type: 'daily-output', kind: job.kind, data },
+            location.origin,
+          );
+        frame.src = '/package-generator/index.html?v=daily-1229';
+        document.body.appendChild(frame);
+      })
+      .catch(() => finish(false));
+    return () => {
+      current = false;
+      clearTimeout(timeout);
+      window.removeEventListener('message', receive);
+      frame.remove();
+    };
+  }, [job, date]);
+  const visible = rows?.filter((r) =>
+    r.title.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   return (
-    <div className="space-y-4">
-      <Card className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5 shadow-none">
-        <div className="flex items-center gap-3">
-          <PackageOpen className="size-6 text-primary" aria-hidden="true" />
-          <div>
-            <h2 className="text-lg font-bold">پکیج‌های روز</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              شعبه و تاریخ را انتخاب کنید تا پکیج‌های همان روز را ببینید.
-            </p>
+    <Card className="overflow-hidden">
+      <header className="flex flex-wrap items-center gap-3 p-4">
+        <h2 className="text-lg font-bold">پکیج‌های روز</h2>
+        <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs text-blue-800">
+          {visible?.length.toLocaleString('fa-IR') ?? '…'} پکیج منتشرشده
+        </span>
+        <label className="flex w-full items-center gap-2 rounded-lg border p-2 sm:ms-auto sm:w-56">
+          <Search size={17} />
+          <input
+            aria-label="جست‌وجوی پکیج"
+            className="min-w-0 flex-1 bg-transparent text-sm"
+            placeholder="جست‌وجوی پکیج"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="whitespace-nowrap">تاریخ انتشار</span>
+          <div className="w-44">
+            <DatePicker
+              value={date}
+              onChange={(v) => {
+                if (v && v !== date && !job) {
+                  setRows(null);
+                  setDate(v);
+                }
+              }}
+            />
           </div>
         </div>
         <Button
           variant="outline"
-          disabled={loading}
-          onClick={() => void load()}
+          aria-label="به‌روزرسانی"
+          onClick={() => {
+            setError('');
+            setRefresh((x) => x + 1);
+          }}
         >
-          <RefreshCw className="size-4" aria-hidden="true" />
-          به‌روزرسانی
+          <RefreshCw size={17} />
         </Button>
-      </Card>
-      <Card className="grid gap-4 p-4 sm:grid-cols-2 shadow-none">
-        <div className="grid min-w-0 gap-2">
-          <span className="font-semibold text-sm">شعبه پکیج</span>
-          <WorkbenchSelect
-            disabled={!branches.length}
-            label="شعبه پکیج"
-            value={branchId}
-            onValueChange={(value) => {
-              closePreview();
-              setBranchId(value);
-              setPage(1);
-              setData(null);
-            }}
-            options={branches.map((branch) => ({
-              value: branch.id,
-              label: branch.name,
-            }))}
-          />
-        </div>
-        <label className="grid min-w-0 gap-2">
-          <span className="font-semibold text-sm">روز ارسال پکیج</span>
-          <DatePicker
-            value={date}
-            onChange={(value) => {
-              if (value) {
-                setDate(value);
-                setPage(1);
-                setData(null);
-              }
-            }}
-            placeholder="روز ارسال پکیج"
-          />
-        </label>
-      </Card>
-      {error && (
-        <Alert tone="error" title="عملیات پکیج انجام نشد" description={error} />
-      )}
-      {loading ? (
-        <Skeleton className="h-48" />
-      ) : error && !data ? null : !data?.data.length ? (
-        <Card className="p-5">
-          {!branches.length ? (
-            <EmptyState
-              icon={PackageOpen}
-              title="شعبه‌ای برای نمایش پکیج ندارید"
-              description="دسترسی شعبه را با مدیر سامانه بررسی کنید."
-            />
-          ) : (
-            <EmptyState
-              icon={PackageOpen}
-              title="پکیجی برای این روز ثبت نشده است"
-              description="تاریخ یا شعبه دیگری را انتخاب کنید."
-            />
-          )}
-        </Card>
+      </header>
+      {error && <Alert tone="error" title="پکیج‌های روز" description={error} />}
+      <div className="hidden border-y bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600 xl:grid xl:grid-cols-[minmax(0,1fr)_140px_90px_100px_410px]">
+        <span>نام پکیج</span>
+        <span>تاریخ حرکت</span>
+        <span>مدت اقامت</span>
+        <span>ساعت انتشار</span>
+        <span>دانلود فایل‌ها</span>
+      </div>
+      {!visible ? (
+        <Skeleton className="h-20" />
+      ) : visible.length === 0 && !error ? (
+        <p className="p-8 text-center text-sm">
+          {search
+            ? 'پکیجی با این نام پیدا نشد.'
+            : 'در این تاریخ پکیجی منتشر نشده است.'}
+        </p>
       ) : (
-        <>
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
-            {data.data.map((item) => (
-              <Card
-                key={item.id}
-                className="flex min-w-0 flex-col gap-3 p-5 shadow-none"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <PackageOpen
-                    className="size-8 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <Badge>
-                    {[
-                      'CLEAN',
-                      'PENDING_SCAN',
-                      'AWAITING_ANTIVIRUS_ADAPTER',
-                    ].includes(item.scanStatus)
-                      ? 'آماده مشاهده'
-                      : ['PENDING_SCAN', 'AWAITING_ANTIVIRUS_ADAPTER'].includes(
-                            item.scanStatus,
-                          )
-                        ? 'در انتظار بررسی فایل'
-                        : 'فایل مسدود شده'}
-                  </Badge>
-                </div>
-                <h3 className="break-words font-bold">{item.title}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {item.authorName}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {workbenchDate(item.createdAt)}
-                </p>
-                <Button
-                  className="mt-auto"
-                  variant="outline"
-                  disabled={
-                    ![
-                      'CLEAN',
-                      'PENDING_SCAN',
-                      'AWAITING_ANTIVIRUS_ADAPTER',
-                    ].includes(item.scanStatus) || openingId !== null
-                  }
-                  onClick={() => void openPreview(item)}
-                >
-                  <Eye className="size-4" aria-hidden="true" />
-                  مشاهده پکیج
-                </Button>
-              </Card>
-            ))}
-          </div>
-          <div className="flex items-center justify-center gap-3">
-            <Button
-              variant="outline"
-              disabled={page === 1}
-              onClick={() => setPage((value) => value - 1)}
-            >
-              قبلی
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {page.toLocaleString('fa-IR')} /{' '}
-              {data.meta.totalPages.toLocaleString('fa-IR')}
+        visible.map((row) => (
+          <div
+            key={row.id}
+            className="grid grid-cols-3 items-center gap-y-3 border-b px-4 py-4 text-sm xl:grid-cols-[minmax(0,1fr)_140px_90px_100px_410px]"
+          >
+            <strong className="col-span-3 flex items-center gap-2 pe-2 xl:col-span-1">
+              <Plane
+                className="shrink-0 rounded-lg bg-blue-50 p-2 text-blue-700"
+                size={34}
+              />
+              {row.title}
+            </strong>
+            <span>
+              {row.startsOn ? day.format(new Date(row.startsOn)) : 'شناور'}
             </span>
-            <Button
-              variant="outline"
-              disabled={page >= data.meta.totalPages}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              بعدی
-            </Button>
+            <span>{row.nights.toLocaleString('fa-IR')} شب</span>
+            <span>
+              <span className="xl:hidden">انتشار </span>
+              {time.format(new Date(row.publishedAt))}
+            </span>
+            <div className="col-span-3 flex flex-wrap gap-2 xl:col-span-1">
+              {downloads.map(([kind, label]) => (
+                <button
+                  type="button"
+                  key={kind}
+                  disabled={!!job}
+                  className={
+                    'flex items-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold hover:shadow-sm disabled:opacity-60 ' +
+                    (kind === 'excel'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : kind === 'jahan'
+                        ? 'border-blue-200 text-blue-950'
+                        : 'border-blue-200 bg-blue-50 text-blue-800')
+                  }
+                  onClick={() => {
+                    setError('');
+                    setJob({ kind, row });
+                  }}
+                >
+                  {kind === 'excel' ? (
+                    <FileSpreadsheet size={16} />
+                  ) : (
+                    <Picture size={16} />
+                  )}
+                  {job?.row.id === row.id && job.kind === kind
+                    ? 'در حال ساخت…'
+                    : label}
+                </button>
+              ))}
+            </div>
           </div>
-        </>
+        ))
       )}
-      <Dialog
-        open={preview !== null}
-        onOpenChange={(open) => {
-          if (!open) closePreview();
-        }}
-      >
-        <DialogContent dir="rtl" className="max-w-5xl">
-          <DialogTitle>{preview?.item.title ?? 'مشاهده پکیج'}</DialogTitle>
-          <DialogDescription>خروجی نهایی پکیج</DialogDescription>
-          {preview && (
-            <>
-              {preview.image && (
-                <div className="max-h-[65vh] overflow-auto">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={preview.url}
-                    alt={preview.item.title}
-                    className="mx-auto h-auto max-w-full rounded-lg"
-                  />
-                </div>
-              )}
-              <a
-                href={preview.url}
-                download={`${preview.item.title.replace(/[\\/:*?"<>|]/g, '-')}.${preview.image ? 'png' : 'pdf'}`}
-                onClick={() => downloadRequested('دریافت پکیج روزانه')}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-white!"
-              >
-                <Download className="size-4" aria-hidden="true" />
-                دریافت پکیج
-              </a>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
+    </Card>
   );
 }

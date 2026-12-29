@@ -421,3 +421,7 @@ Implemented compact Excel entry and permission-scoped history, focused tests and
 ## WB-PERIOD-LABEL-1230 PC-C LOCAL — Remove only the period selection display prefix in workbench-performance.tsx. No reporting behavior changes.
 
 ## WB-PICKERS-1230 PC-C LOCAL — Workbench bank heading, full-row message selection, request-only time picker layout and optional RTL calendar prop. Reserve shared TimePicker, form-controls and DatePicker for backward-compatible optional props, plus request consumers, catalogs and focused tests. No migration or dependency change.
+
+## PC-A DAILY-DOWNLOADS-1229
+
+Workbench published package feed and sale-only Excel and branded downloads. No schema changes.

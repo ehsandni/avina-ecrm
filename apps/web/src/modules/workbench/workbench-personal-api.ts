@@ -85,6 +85,20 @@ const json = (method: 'POST' | 'PATCH', value: unknown): RequestInit => ({
 });
 
 export const workbenchPersonalApi = {
+  releasedPackages: (date: string) =>
+    request<{
+      data: {
+        id: string;
+        title: string;
+        startsOn: string;
+        nights: number;
+        publishedAt: string;
+      }[];
+    }>('/published-packages?' + new URLSearchParams({ date })),
+  releasedOutput: (date: string, output: string) =>
+    request<unknown>(
+      '/published-packages?' + new URLSearchParams({ date, output }),
+    ),
   dailyPackageOptions: () =>
     request<WorkbenchDailyPackageOptionsV1>('/daily-packages/options'),
   dailyPackages: (query: { branchId: string; date: string; page: number }) =>
