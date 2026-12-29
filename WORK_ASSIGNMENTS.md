@@ -338,3 +338,7 @@ Reserve generator charter workbook export, metadata bridge and price model for t
 ## PC-A / FLIGHT-WEB-1228
 
 Reserve the management flight load web column, read-only ticket management projection, optional TicketOfferV1 webPublished flag and focused tests. No migration or dependency lock.
+
+## PC-A / SALES-BUYER-1229
+
+Reserve Sales contract customer references, Master Sales Directory internal role filter, its repository query and regression tests. No migration or external contract change.
