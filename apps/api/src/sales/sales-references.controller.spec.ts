@@ -119,8 +119,39 @@ describe('contract references without Master Data administration', () => {
     request(app.getHttpServer())
       .get(path)
       .set('Cookie', 'nora_access=synthetic');
+  it('keeps only sales buyers and rejects broker detail even with a direct ID', async () => {
+    const org = (roleCodes: string) => ({
+      ...record,
+      resource: 'organizations' as const,
+      attributes: { roleCodes },
+    });
+    const broker = org('BROKER');
+    list.mockResolvedValue({
+      data: [
+        broker,
+        org('SUPPLIER'),
+        org(''),
+        org('BROKER,AGENCY'),
+        org('CORPORATE_CUSTOMER'),
+      ],
+      meta: { total: 2, page: 1, pageSize: 100 },
+    });
+    const result = await get('/sales/form-references/organizations').expect(
+      200,
+    );
+    expect(result.body.data).toHaveLength(2);
+    expect(result.body.meta.total).toBe(2);
+    detail.mockResolvedValue({ data: broker });
+    await get('/sales/form-references/organizations/' + id).expect(404);
+    detail.mockResolvedValue({ data: org('CORPORATE_CUSTOMER') });
+    await get('/sales/form-references/organizations/' + id).expect(200);
+  });
   it('lets contract creators see agencies without customer or B2B directory grants', async () => {
-    const organization = { ...record, resource: 'organizations' as const };
+    const organization = {
+      ...record,
+      resource: 'organizations' as const,
+      attributes: { ...record.attributes, roleCodes: 'AGENCY' },
+    };
     list.mockResolvedValue({
       data: [organization],
       meta: { total: 1, page: 1, pageSize: 100 },
@@ -129,6 +160,13 @@ describe('contract references without Master Data administration', () => {
       200,
     );
     expect(response.body.data[0]).toMatchObject({ id, attributes: {} });
+    expect(list).toHaveBeenCalledWith(
+      'organizations',
+      expect.objectContaining({
+        organizationRoles: ['AGENCY', 'CORPORATE_CUSTOMER'],
+        status: 'active',
+      }),
+    );
     await get('/master-data/organizations').expect(403);
     actor.permissions = [...actor.permissions, 'ui.deny.sales.new-contract'];
     await get('/sales/form-references/organizations').expect(403);
@@ -184,7 +222,14 @@ describe('contract references without Master Data administration', () => {
     async (resource) => {
       list.mockResolvedValue({
         data: [
-          { ...record, resource },
+          {
+            ...record,
+            resource,
+            attributes: {
+              ...record.attributes,
+              roleCodes: 'CORPORATE_CUSTOMER',
+            },
+          },
           { ...record, resource, id: 'inactive', status: 'inactive' },
         ],
         meta: { total: 1, page: 1, pageSize: 100 },

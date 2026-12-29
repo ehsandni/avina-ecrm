@@ -310,3 +310,7 @@ Validation for PACKAGE-EXCEL-DETAILS-1228 passed 74 web generator/model tests an
 ## Flight load web indicator / PC-A 1228
 
 Ticket management projects webPublished from enabled website ticket publications matched by branch and dated offer ID in one lookup per page. Sales pauses are independent from publication. Flight load shows a check on published outbound and return rows. 27 web tests and 14 API tests passed. No migration.
+
+## Sales contract buyer directory / PC-A 1229
+
+The organization picker now limits active results and counts to AGENCY and CORPORATE_CUSTOMER before pagination. Detail and buyer resolution reuse the eligibility check. Multi-role buyers with an eligible role remain visible. Branch rights and purchase lookup are preserved. No migration. 51 API and 5 web tests passed. API compilation passed after regenerating the local contracts and database client.
