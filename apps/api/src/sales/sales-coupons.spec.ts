@@ -78,7 +78,17 @@ describe('shared sales coupons', () => {
             ...overrides,
           },
         ],
-        [{ all_count: 0n, mine: 0n, budget: 100n, spent: 0n, ...counters }],
+        [
+          {
+            all_count: 0n,
+            mine: 0n,
+            budget: 100n,
+            spent: 0n,
+            today: 0n,
+            daily: 300000000n,
+            ...counters,
+          },
+        ],
       ];
       return quote(
         { $queryRaw: async () => results.shift() } as unknown as Parameters<
@@ -95,6 +105,13 @@ describe('shared sales coupons', () => {
       discount: '90',
       net: '510',
     });
+    await expect(preview({}, { today: 299999910n })).resolves.toMatchObject({
+      discount: '90',
+    });
+    await expect(preview({}, { today: 299999911n })).rejects.toThrow('امروز');
+    await expect(
+      preview({}, { today: 299999911n, daily: 400000000n }),
+    ).resolves.toMatchObject({ discount: '90' });
     for (const condition of [
       { approved_by: null },
       { disabled_by: 's' },

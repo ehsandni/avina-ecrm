@@ -1,4 +1,11 @@
 {
+  "سهمیه تخفیف امروز فروشنده کافی نیست.": "The seller has insufficient discount allowance today.",
+  "سقف جدید باید بیشتر از سقف امروز باشد.": "The new limit must exceed today's current limit.",
+  "سقف امروز را دوباره بررسی کنید.": "Check today's limit again.",
+  "سقف امروز ·": "Today's limit ·",
+  "مصرف و رزرو امروز ·": "Used and reserved today ·",
+  "سقف جدید امروز به تومان": "New total limit for today in tomans",
+  "افزایش سقف امروز": "Increase today's limit",
   "بازه و تعداد شب معتبر نیست.": "Invalid date range or number of nights.",
   "بازیابی نرخ ثبت‌شده": "Restore saved rate",
   "برای ثبت، قیمت اتاق‌های انتخاب‌شدهٔ": "To save, enter prices for the selected rooms at",

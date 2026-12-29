@@ -19,6 +19,7 @@ import {
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { salesApi } from '../api/client';
+import { useAccessActor } from '@/modules/iam/access-context';
 
 const labels = {
   active: 'فعال',
@@ -64,6 +65,9 @@ type Panel = {
     name: string;
     monthly: string | null;
     automatic: string | null;
+    daily: string;
+    today: string;
+    day: string;
   }[];
 };
 type Usage = {
@@ -128,6 +132,7 @@ function Amount({
   );
 }
 export function SalesCoupons() {
+  const actor = useAccessActor();
   const [open, setOpen] = useState(false),
     [report, setReport] = useState(false),
     [panel, setPanel] = useState<Panel>(),
@@ -536,6 +541,62 @@ export function SalesCoupons() {
                             {r.code}
                           </button>
                           {r.name}
+                          {panel?.manager &&
+                            panel.limits
+                              .filter((entry) => entry.id === r.seller)
+                              .map((entry) => (
+                                <details
+                                  key={entry.id + entry.day + entry.daily}
+                                  className="mt-2 text-xs"
+                                >
+                                  <summary className="cursor-pointer text-primary">
+                                    سقف امروز · {money(entry.daily)} تومان
+                                  </summary>
+                                  <p className="my-2">
+                                    مصرف و رزرو امروز · {money(entry.today)}{' '}
+                                    تومان
+                                  </p>
+                                  {actor && actor.userId !== entry.id && (
+                                    <form
+                                      className="grid gap-2 min-w-48"
+                                      onSubmit={(event) => {
+                                        event.preventDefault();
+                                        const form = new FormData(
+                                          event.currentTarget,
+                                        );
+                                        void task(async () => {
+                                          await salesApi.coupons(
+                                            '/daily-limit',
+                                            {
+                                              seller: entry.id,
+                                              day: entry.day,
+                                              daily: amount(form, 'daily'),
+                                            },
+                                          );
+                                          await reload();
+                                          setNote('سهمیه ذخیره شد.');
+                                        });
+                                      }}
+                                    >
+                                      <Amount
+                                        id="daily"
+                                        min={
+                                          Math.floor(Number(entry.daily) / 10) +
+                                          1
+                                        }
+                                        title="سقف جدید امروز به تومان"
+                                      />
+                                      <Button
+                                        type="submit"
+                                        size="sm"
+                                        disabled={busy}
+                                      >
+                                        افزایش سقف امروز
+                                      </Button>
+                                    </form>
+                                  )}
+                                </details>
+                              ))}
                         </td>
                         <td className="p-2">
                           {r.kind === 'PERCENT'
