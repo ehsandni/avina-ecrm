@@ -41,8 +41,13 @@ export function AgencySalesPanel({
   saved: () => void;
   initialTab: AgencyPanel;
 }) {
-  const [row, setRow] = useState(initial),
-    [draft, setDraft] = useState(initial),
+  // Only an unsaved profile gets the defaults. An empty saved list revokes all access.
+  const [row, setRow] = useState(() =>
+      initial.version === 0
+        ? { ...initial, companyIds: companies.map(({ id }) => id) }
+        : initial,
+    ),
+    [draft, setDraft] = useState(row),
     [tab, setTab] = useState(initialTab);
   const [notice, setNotice] = useState('');
   const { run, busy, error } = useAgencyAction();
@@ -217,7 +222,7 @@ export function AgencySalesPanel({
             {manage && (
               <Button
                 type="button"
-                disabled={!dirty || busy}
+                disabled={busy || (!dirty && row.version !== 0)}
                 onClick={() => void save()}
               >
                 ذخیره تغییرات

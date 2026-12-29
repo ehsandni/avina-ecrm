@@ -199,10 +199,7 @@ export function OrganizationsWorkspace() {
       [isAgency, sales, records],
     ),
   );
-  function salesCell(
-    record: MasterDataRecord,
-    mode: 'grade' | 'companies' | 'actions',
-  ) {
+  function salesCell(record: MasterDataRecord, mode: 'grade' | 'actions') {
     const row = details.data?.agencies.find(
       (a) => a.organizationId === record.id,
     );
@@ -214,10 +211,6 @@ export function OrganizationsWorkspace() {
       );
     const open = (initialTab: AgencyPanel) =>
       setPanel({ row, name: record.name, initialTab });
-    const names = details.data?.companies
-      .filter((c) => row.companyIds.includes(c.id))
-      .map((c) => c.persianName.replace(/^شرکت\s+/, ''))
-      .join('، ');
     if (mode === 'grade')
       return (
         <GradeBadge
@@ -229,17 +222,6 @@ export function OrganizationsWorkspace() {
               : undefined
           }
         />
-      );
-    if (mode === 'companies')
-      return (
-        <button
-          className="max-w-44 text-start text-xs leading-6 text-primary disabled:text-muted-foreground"
-          type="button"
-          disabled={!canManage || record.status !== 'active'}
-          onClick={() => open('profile')}
-        >
-          {names || (canManage ? 'انتخاب شرکت' : '—')}
-        </button>
       );
     return (
       <div className="flex flex-wrap gap-2 text-xs">
@@ -889,11 +871,8 @@ export function OrganizationsWorkspace() {
                       {masterDataDisplayCode(record)}
                     </p>
                     {isAgency ? (
-                      <div className="grid gap-2">
-                        <div className="flex flex-wrap items-center gap-3">
-                          {salesCell(record, 'grade')}
-                          {salesCell(record, 'companies')}
-                        </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {salesCell(record, 'grade')}
                         {salesCell(record, 'actions')}
                       </div>
                     ) : (
@@ -957,9 +936,7 @@ export function OrganizationsWorkspace() {
                     <tr>
                       {[
                         'سازمان',
-                        ...(isAgency
-                          ? ['گرید', 'شرکت‌ها']
-                          : ['نوع طرف', 'کد سازمان']),
+                        ...(isAgency ? ['گرید'] : ['نوع طرف', 'کد سازمان']),
                         'مدیر حساب',
                         'قرارداد چارچوب فعال',
                         isAgency ? 'ساین و اعتبار' : 'اعتبار قابل استفاده',
@@ -1026,13 +1003,11 @@ export function OrganizationsWorkspace() {
                             </span>
                           )}
                         </td>
-                        <td>
-                          {isAgency ? (
-                            salesCell(record, 'companies')
-                          ) : (
+                        {!isAgency && (
+                          <td>
                             <bdi>{masterDataDisplayCode(record)}</bdi>
-                          )}
-                        </td>
+                          </td>
+                        )}
                         <td>
                           {commercial[record.id]?.manager ??
                             (commercialBranch
