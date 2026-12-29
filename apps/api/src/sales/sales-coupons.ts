@@ -26,15 +26,31 @@ type Coupon = {
 };
 type Price = { currencyCode: string; amount: string };
 const invalid = (msg: string) => new BadRequestException(msg);
-export function manager(actor: AuthenticatedActor) {
-  return (
-    actor.permissions.includes('sales.contracts.read.all') &&
-    actor.permissions.includes('sales.contracts.confirm')
-  );
+// Site principals can submit orders but cannot issue or approve their own codes.
+export function siteAccounts() {
+  const bindings = JSON.parse(
+    process.env.SITE_COMMERCE_BINDINGS || '{}',
+  ) as Record<string, { userId: string }>;
+  return Object.values(bindings).map((b) => b.userId);
 }
 export function seller(actor: AuthenticatedActor) {
-  if (!manager(actor) && !actor.permissions.includes('sales.contracts.create'))
+  if (
+    siteAccounts().includes(actor.userId) ||
+    !actor.permissions.includes('sales.contracts.create')
+  )
     throw new ForbiddenException('دسترسی صدور کد تخفیف ندارید.');
+}
+export async function manager(tx: Tx, actor: AuthenticatedActor) {
+  seller(actor);
+  if (!actor.permissions.includes('sales.contracts.read.all')) return false;
+  const [role] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM iam_user_roles ur JOIN iam_roles r ON r.id=ur."roleId"
+      WHERE ur."userId"=${actor.userId}::uuid AND r."isActive" AND
+        (r.code IN ('administrator','sales_manager','sales-manager','demo-all-access-local')
+         OR r.name IN ('مدیر فروش','مدیر','مدیر سامانه'))
+    ) AS allowed`;
+  return !!role?.allowed;
 }
 export function numberField(v: unknown, zero = false, max = 9000000000000000) {
   if (

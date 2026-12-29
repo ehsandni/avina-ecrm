@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   couponCode,
+  seller,
   discountFor,
   grossAmount,
   identity,
@@ -16,6 +17,24 @@ const coupon = {
   minimum: 500n,
 };
 describe('shared sales coupons', () => {
+  it('prevents website integrations from managing coupons with order creation privileges', () => {
+    vi.stubEnv(
+      'SITE_COMMERCE_BINDINGS',
+      JSON.stringify({ nss: { userId: 'site-account' } }),
+    );
+    try {
+      expect(() =>
+        seller({
+          userId: 'site-account',
+          branchIds: [],
+          sessionId: 's',
+          permissions: ['sales.contracts.create'],
+        }),
+      ).toThrow();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it('uses the same mobile identity across storefronts', () => {
     expect(identity('09123456789')).toBe(identity('+98 912-345-6789'));
     expect(() => identity('')).toThrow();

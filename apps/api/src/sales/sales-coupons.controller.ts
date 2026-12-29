@@ -26,6 +26,7 @@ import {
   numberField,
   quote,
   seller,
+  siteAccounts,
 } from './sales-coupons';
 
 @Controller('sales')
@@ -50,8 +51,7 @@ export class SalesCouponsController {
   @Header('Cache-Control', 'private, no-store')
   async list(@Req() req: AuthenticatedRequest) {
     const a = req.actor;
-    seller(a);
-    const team = manager(a);
+    const team = await manager(this.db.client, a);
     const data = await this.db.client.$queryRaw`
  SELECT s.code,s.seller,u."displayName" AS name,s.kind,s.value::text,s.ceiling::text,s.minimum::text,s.service,s.created_at AS created,s.expires_at AS expires,s.uses,s.per_customer AS "perCustomer",
  CASE WHEN s.disabled_by IS NOT NULL THEN 'disabled' WHEN s.approved_by IS NULL THEN 'pending'
@@ -67,7 +67,7 @@ export class SalesCouponsController {
       ? await this.db.client.$queryRaw`
  SELECT u.id,u."displayName" AS name,l.monthly::text,l.automatic::text
  FROM iam_users u LEFT JOIN sales_coupon_limits l ON u.id=l.seller
- WHERE u.status='ACTIVE' AND EXISTS (SELECT 1 FROM iam_user_branches b WHERE b."userId"=u.id) ORDER BY u."displayName"`
+ WHERE u.status='ACTIVE' AND u.id::text <> ALL(${siteAccounts()}::text[]) AND EXISTS (SELECT 1 FROM iam_user_branches b WHERE b."userId"=u.id) ORDER BY u."displayName"`
       : [];
     return { data, manager: team, limits };
   }
@@ -75,12 +75,12 @@ export class SalesCouponsController {
   @Header('Cache-Control', 'private, no-store')
   async details(@Req() req: AuthenticatedRequest, @Param('code') code: string) {
     const a = req.actor;
-    seller(a);
+    const team = await manager(this.db.client, a);
     return {
       data: await this.db.client.$queryRaw`
  SELECT o.site,o.paid_at AS paid,o.reserved_at AS reserved,o.gross::text,o.discount::text,(o.gross-o.discount)::text AS net,o.contract_number AS number,o.customer_name_snapshot AS name
  FROM sales_coupon_activity o JOIN sales_coupons s ON s.code=o.code
- WHERE s.code=${couponCode(code)} AND (${manager(a)} OR s.seller=${a.userId}::uuid) ORDER BY o.reserved_at DESC`,
+ WHERE s.code=${couponCode(code)} AND (${team} OR s.seller=${a.userId}::uuid) ORDER BY o.reserved_at DESC`,
     };
   }
   @Post('coupons')
@@ -123,7 +123,8 @@ export class SalesCouponsController {
       const [policy] = await tx.$queryRaw<
         { automatic: bigint }[]
       >`SELECT automatic FROM sales_coupon_limits WHERE seller=${a.userId}::uuid`;
-      const approved = manager(a) || (!!policy && ceiling <= policy.automatic);
+      const approved =
+        (await manager(tx, a)) || (!!policy && ceiling <= policy.automatic);
       const count =
         await tx.$executeRaw`INSERT INTO sales_coupons(code,seller,expires_at,kind,value,ceiling,minimum,service,uses,per_customer,approved_by)
  VALUES(${code},${a.userId}::uuid,${expires},${b.kind},${value},${ceiling},${minimum},${b.service},${uses},${perCustomer},${approved ? a.userId : null}::uuid) ON CONFLICT DO NOTHING`;
@@ -136,8 +137,12 @@ export class SalesCouponsController {
     @Req() req: AuthenticatedRequest,
     @Body() b: { seller: string; monthly: string; automatic: string },
   ) {
-    if (!manager(req.actor)) throw new ForbiddenException();
-    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b?.seller))
+    if (!(await manager(this.db.client, req.actor)))
+      throw new ForbiddenException();
+    if (
+      siteAccounts().includes(b?.seller) ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b?.seller)
+    )
       throw new BadRequestException('فروشنده را انتخاب کنید.');
     const monthly = numberField(b.monthly, true),
       automatic = numberField(b.automatic, true, Number(monthly));
@@ -155,13 +160,13 @@ export class SalesCouponsController {
     @Param('action') action: string,
   ) {
     const a = req.actor;
-    seller(a);
+    const team = await manager(this.db.client, a);
     code = couponCode(code);
-    if (action !== 'disable' && !(action === 'approve' && manager(a)))
+    if (action !== 'disable' && !(action === 'approve' && team))
       throw new ForbiddenException();
     const result = await this.db.client
       .$executeRaw(Prisma.sql`UPDATE sales_coupons SET ${action === 'disable' ? Prisma.sql`disabled_by=${a.userId}::uuid, disabled_at=now()` : Prisma.sql`approved_by=${a.userId}::uuid`}
- WHERE code=${code} AND disabled_by IS NULL AND (${manager(a)} OR seller=${a.userId}::uuid) AND (${action === 'disable'} OR approved_by IS NULL)`);
+ WHERE code=${code} AND disabled_by IS NULL AND (${team} OR seller=${a.userId}::uuid) AND (${action === 'disable'} OR approved_by IS NULL)`);
     if (!result) throw new ConflictException('این کد قابل تغییر نیست.');
     return { ok: true };
   }
