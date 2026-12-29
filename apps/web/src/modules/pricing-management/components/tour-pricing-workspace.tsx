@@ -1,6 +1,12 @@
 'use client';
 import { wholePrice } from '../model/whole-price';
 import { periodLabel } from '../model/period-label';
+import {
+  initialCityPricing,
+  resolveCityPricing,
+  type CityStayPricing,
+} from '@nora/contracts';
+import { CityStaySales } from './city-stay-sales';
 import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
 import { tourDepartureOptions } from '../model/tour-departure-options';
 import { MatchingHotelPurchases } from './matching-hotel-purchases';
@@ -144,6 +150,7 @@ const defaultAdjustment = (): Adjustment => ({
 });
 
 export function TourPricingWorkspace() {
+  const [cityPricing, setCityPricing] = useState<CityStayPricing>();
   const [hotelCombinations, setHotelCombinations] = useState<
     CombinedHotelPackageV1[]
   >([]);
@@ -343,6 +350,7 @@ export function TourPricingWorkspace() {
     setRialError('');
     setSelectedRoomKeys([...(value?.selectedRoomKeys ?? [])]);
     setRoomSaleOverrides([...(value?.roomSaleOverrides ?? [])]);
+    setCityPricing(value?.cityPricing);
     setHotelCombinations([...(value?.hotelCombinations ?? [])]);
     setSelectedHotelRateIds([...hotelRateIds]);
     setShowGenerator(false);
@@ -390,6 +398,8 @@ export function TourPricingWorkspace() {
       const source = costGrid.purchaseBatches.find(
         (item) => item.id === purchaseBatchId,
       );
+      if (!saved && source?.cityOptions)
+        setCityPricing(initialCityPricing(source.cityOptions));
       if (!saved && source?.registeredHotelRates)
         setHotelCombinations(registeredCombinedHotelDefinitions(source));
       setPublications(versions);
@@ -455,9 +465,11 @@ export function TourPricingWorkspace() {
         (item) => item.id === preferredBatch,
       )
         ? preferredBatch!
-        : result.purchaseBatches.some((item) => item.flexibleNights)
-          ? ''
-          : (result.purchaseBatches[0]?.id ?? '');
+        : result.purchaseBatches[0]?.cityOptions
+          ? result.purchaseBatches[0].id
+          : result.purchaseBatches.some((item) => item.flexibleNights)
+            ? ''
+            : (result.purchaseBatches[0]?.id ?? '');
       setBatchId(selectedBatchId);
       if (selectedBatchId)
         await loadDraft(
@@ -478,9 +490,9 @@ export function TourPricingWorkspace() {
     }
   }
 
-  const choosePurchase = grid?.purchaseBatches.some(
-    (item) => item.flexibleNights,
-  );
+  const choosePurchase =
+    !grid?.purchaseBatches[0]?.cityOptions &&
+    grid?.purchaseBatches.some((item) => item.flexibleNights);
   function selectPurchase(id: string) {
     if (!grid) return;
     setBatchId(id);
@@ -545,6 +557,8 @@ export function TourPricingWorkspace() {
 
   const batch: PackageTourHotelPurchaseBatchV1 | undefined = useMemo(() => {
     if (!grid) return undefined;
+    const anchor = grid.purchaseBatches.find((item) => item.id === batchId);
+    if (anchor?.cityOptions) return anchor;
     const source = packageTourSelectionBatch(grid, batchId);
     if (!source || source.registeredHotelRates) return source;
     const ids = new Set(availableTourHotelRateIds(grid, batchId));
@@ -662,6 +676,15 @@ export function TourPricingWorkspace() {
   const combinationError = (() => {
     if (!combined || !grid) return '';
     try {
+      if (batch?.cityOptions) {
+        if (!cityPricing) return 'نرخ‌های هر شهر را بررسی کنید.';
+        resolveCityPricing(
+          batch.cityOptions,
+          grid.destinationStays?.length ?? 0,
+          cityPricing,
+        );
+        return '';
+      }
       if (!quoteCombinedHotels(grid, hotelCombinations).length)
         return 'حداقل یک ترکیب هتل لازم است.';
       return '';
@@ -818,6 +841,7 @@ export function TourPricingWorkspace() {
       : null;
   const unsaved = tourDraftChanged(draft, {
     hotelEvent,
+    ...(cityPricing ? { cityPricing } : {}),
     hotelCombinations,
     convertToRial,
     usdPerEur: usdPerEur || null,
@@ -857,7 +881,9 @@ export function TourPricingWorkspace() {
     unsaved: unsaved || hasOutdatedRoomSelections || draft?.draftVersion === 0,
     invalidSale,
     hasHotels: combined
-      ? hotelCombinations.length > 0
+      ? cityPricing
+        ? !!cityPricing.pairs.length
+        : hotelCombinations.length > 0
       : selectedHotelRateIds.length > 0,
     capacity: grid?.tour.remainingCapacity ?? 0,
     validReason: isOptionalOperationReason(publishReason),
@@ -876,7 +902,11 @@ export function TourPricingWorkspace() {
           convertToRial,
           usdPerEur: usdPerEur || null,
           priceFields,
-          ...(combined ? { hotelCombinations } : {}),
+          ...(cityPricing
+            ? { cityPricing }
+            : combined
+              ? { hotelCombinations }
+              : {}),
           selectedHotelRateIds: combined ? [] : selectedHotelRateIds,
           selectedRoomKeys: publicationRoomKeys,
           roomSaleOverrides: combined
@@ -1424,13 +1454,16 @@ export function TourPricingWorkspace() {
       {grid &&
         combined &&
         !excelMode &&
-        (batch?.registeredHotelRates ||
+        (batch?.cityOptions ||
+          batch?.registeredHotelRates ||
           (!choosePurchase && grid.purchaseBatches.length > 1)) && (
           <Card className="grid gap-4 p-5">
             <div className="flex items-center gap-2">
               <Hotel className="size-5 text-primary" />
               <h2 className="text-lg font-black">
-                قیمت فروش ترکیب‌های ثبت‌شده در رزرو
+                {batch?.cityOptions
+                  ? 'قیمت فروش هتل‌ها به تفکیک مقصد'
+                  : 'قیمت فروش ترکیب‌های ثبت‌شده در رزرو'}
               </h2>
             </div>
             {!choosePurchase && grid.purchaseBatches.length > 1 && (
@@ -1443,14 +1476,38 @@ export function TourPricingWorkspace() {
                 >
                   {grid.purchaseBatches.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.registeredHotelRates?.rates[0]?.stays
-                        .map((stay) => stay.hotelName)
-                        .join(' / ')}{' '}
-                      · {item.checkIn} — {item.checkOut}
+                      {item.cityOptions
+                        ? 'ترکیب از نرخ توتال شهرها'
+                        : item.registeredHotelRates?.rates[0]?.stays
+                            .map((stay) => stay.hotelName)
+                            .join(' / ')}{' '}
+                      · {item.cityOptions ? grid.tour.startsOn : item.checkIn} —{' '}
+                      {item.cityOptions ? grid.tour.endsOn : item.checkOut}
                     </option>
                   ))}
                 </NativeSearchSelect>
               </label>
+            )}
+            {batch?.cityOptions && cityPricing && (
+              <CityStaySales
+                key={tourId + batch.id}
+                options={batch.cityOptions}
+                stays={grid.destinationStays ?? []}
+                value={cityPricing}
+                onChange={setCityPricing}
+                disabled={
+                  loadingCosts ||
+                  saving ||
+                  !session?.user.permissions.includes(
+                    'package_pricing.period.manage',
+                  )
+                }
+              />
+            )}
+            {combinationError && batch?.cityOptions && (
+              <p role="status" className="text-sm text-amber-700">
+                {combinationError}
+              </p>
             )}
             {batch?.registeredHotelRates && (
               <RegisteredCombinedHotelPrices
@@ -1523,7 +1580,7 @@ export function TourPricingWorkspace() {
               }
               description={
                 combined
-                  ? 'ترکیب هتل‌ها را در رزرو، بخش قیمت خرید هتل، ثبت کنید. مقصدها، تعداد شب و بازهٔ اعتبار نرخ را بررسی کنید.'
+                  ? 'برای هر شهر نرخ توتال منطبق با تاریخ و تعداد شب ثبت کنید یا بستهٔ ترکیبی را در رزرواسیون بسازید.'
                   : 'برای نرخ با تاریخ دلخواه، تعداد شب باید یکسان باشد و کل سفر در یک بازهٔ اعتبار قرار بگیرد. تاریخ سفر و نرخ‌های خرید را بررسی کنید.'
               }
               icon={Hotel}

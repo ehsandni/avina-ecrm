@@ -1,7 +1,11 @@
 'use client';
 import type { AgencyCommissionSnapshot } from '@nora/contracts';
 import { waitForPurchaseContext } from '../model/new-contract-purchases';
-import type { ReservationIntakeV1 } from '@nora/contracts';
+import type {
+  ReservationIntakeV1,
+  CityMenu,
+  CitySelection,
+} from '@nora/contracts';
 import type { StagedPurchase } from '../model/new-contract-purchases';
 import { browserRandomUuid } from '@/lib/browser-random-uuid';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
@@ -311,9 +315,21 @@ export const salesApi = {
     request<{ version: 1; data: TourDepartureV1[] }>(
       '/pricing/tour-drafts/sale-departures',
     ),
-  publishedPackageSales: (tourDepartureId: string) =>
-    request<{ data: PackagePublishedSaleV1[] }>(
-      `/pricing/tour-drafts/sale-catalog?${new URLSearchParams({ tourDepartureId })}`,
+  publishedPackageSales: (tourDepartureId: string, selection?: CitySelection) =>
+    request<{
+      data: PackagePublishedSaleV1[];
+      cityMenus?: CityMenu[];
+    }>(
+      '/pricing/tour-drafts/sale-catalog?' +
+        new URLSearchParams({
+          tourDepartureId,
+          ...(selection
+            ? {
+                publicationId: selection.publicationId,
+                cityRooms: selection.indexes.join(','),
+              }
+            : {}),
+        }),
     ),
   availableHotelRoomRates: (input: {
     hotelId: string;

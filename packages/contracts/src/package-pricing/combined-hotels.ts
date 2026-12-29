@@ -157,6 +157,7 @@ export function combinedHotelOptions(
   return grid.purchaseBatches
     .filter(
       (b) =>
+        !b.flexibleNights &&
         b.cityId === stay.cityId &&
         b.branchId === grid.tour.branchId &&
         b.checkIn <= stay.checkIn &&

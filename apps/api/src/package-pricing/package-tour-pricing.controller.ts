@@ -197,8 +197,22 @@ export class PackageTourPricingController {
   saleCatalog(
     @Query('tourDepartureId', ParseUUIDPipe) tourId: string,
     @Req() req: AuthenticatedRequest,
+    @Query('publicationId') publicationId?: string,
+    @Query('cityRooms') cityRooms?: string,
   ) {
-    return this.drafts.saleCatalog(tourId, req.actor);
+    if (publicationId !== undefined || cityRooms !== undefined) {
+      if (
+        typeof publicationId !== 'string' ||
+        !/^[a-f0-9-]{36}$/i.test(publicationId) ||
+        typeof cityRooms !== 'string' ||
+        !/^\d{1,4}(,\d{1,4}){1,9}$/.test(cityRooms)
+      )
+        throw new BadRequestException('انتخاب هتل‌های شهرها معتبر نیست.');
+      return this.drafts.saleCatalog(tourId, req.actor, undefined, false, [
+        { publicationId, indexes: cityRooms.split(',').map(Number) },
+      ]);
+    }
+    return this.drafts.saleCatalog(tourId, req.actor, undefined, false, []);
   }
 
   @Get()

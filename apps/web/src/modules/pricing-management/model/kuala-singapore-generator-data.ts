@@ -152,7 +152,13 @@ export function kualaPairGeneratorData(
       parts = posterPassengerPrice(quote.prices, 1, adults === 2 ? double : []);
     } else continue;
     const group = groups.get(rowKey) ?? {
-      bannerHotelKey: JSON.stringify(stays.map((stay) => stay.hotelId)),
+      bannerHotelKey: JSON.stringify(
+        stays.map((stay) =>
+          quote.definition.hotelGroupId?.startsWith('city-')
+            ? [stay.hotelId, stay.roomTypeId]
+            : stay.hotelId,
+        ),
+      ),
       ...(quote.definition.registeredRate || doublePurchases.get(rowKey)
         ? {
             purchaseDoubleParts:

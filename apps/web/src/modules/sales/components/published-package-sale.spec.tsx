@@ -12,6 +12,7 @@ import {
   withSalesHotelDates,
   type SalesFormState,
 } from '../model/sales-form';
+import { CityContractPicker } from './city-contract-picker';
 import { PublishedPackageSale } from './published-package-sale';
 import {
   CombinedPublishedPicker,
@@ -25,12 +26,14 @@ const hooks = vi.hoisted(() => ({
   deps: [] as unknown[][],
   effectIndex: 0,
   fetch: vi.fn(),
+  requestId: { current: 0 },
 }));
 vi.mock('../api/client', () => ({
   salesApi: { publishedPackageSales: hooks.fetch },
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof ReactModule>()),
+  useRef: () => hooks.requestId,
   useState: (initial: unknown) => {
     const index = hooks.index++;
     if (!(index in hooks.states))
@@ -678,3 +681,76 @@ it.each([false, true])(
     ).toEqual([5, 10]);
   },
 );
+
+it('selects a non-banner pair from the ERP menu, replacing both the room and the previous contract price', async () => {
+  state = {
+    ...state,
+    tour: {
+      id: 'tour',
+      package: { details: { isCombined: true } },
+    } as SalesFormState['tour'],
+  };
+  const pair = (index: number, total: string) => ({
+    ...price,
+    roomCode: JSON.stringify({
+      combined: 1,
+      id: 'pair-' + index,
+      cityRooms: [0, index],
+      identity: price.roomCode,
+    }),
+    prices: [{ currencyCode: 'EUR', amount: total }],
+    stays: [
+      {
+        hotelId: price.hotelId,
+        hotelName: 'Hotel A',
+        cityId: 'KUL',
+        roomTypeId: 'room',
+        roomTypeName: 'Standard',
+        roomCode: price.roomCode,
+        checkIn: price.checkIn,
+        checkOut: price.checkOut,
+      },
+      {
+        hotelId: 'hotel-' + index,
+        hotelName: 'Hotel ' + index,
+        cityId: 'SIN',
+        roomTypeId: 'type-' + index,
+        roomTypeName: 'Suite',
+        roomCode: packageRoomCode({
+          roomTypeId: 'type-' + index,
+          adults: 2,
+          childAges: [],
+          board: 'BB',
+        }),
+        checkIn: price.checkOut,
+        checkOut: '2026-10-06',
+      },
+    ],
+  });
+  const curated = pair(1, '520.00'),
+    custom = pair(2, '600.00');
+  hooks.fetch
+    .mockResolvedValueOnce({
+      data: [curated],
+      cityMenus: [{ publicationId: 'pub', destinations: [] }],
+    })
+    .mockResolvedValueOnce({
+      data: [curated, { ...curated, stays: custom.stays }, custom],
+    });
+  render();
+  await Promise.resolve();
+  const picker = allElements(render()).find(
+    (node) => node.type === CityContractPicker,
+  )!;
+  const selection = { publicationId: 'pub', indexes: [0, 2] };
+  (picker.props.onChoose as (s: typeof selection) => void)(selection);
+  await Promise.resolve();
+  render();
+  expect(hooks.fetch).toHaveBeenLastCalledWith('tour', selection);
+  expect(state.hotel.additionalStays?.[0]?.hotelId).toBe('hotel-2');
+  expect(state.hotel.additionalStays?.[0]?.rooms?.[0]?.roomTypeId).toBe(
+    'type-2',
+  );
+  expect(state.packageSaleQuote?.items[0]?.roomCode).toBe(custom.roomCode);
+  expect(state.contractPrices).toEqual(custom.prices);
+});

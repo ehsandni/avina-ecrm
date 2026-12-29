@@ -8,6 +8,10 @@ No schema change, bulk backfill, production data changes or vouchers. Deploy API
 
 The Organizations workspace now owns agency grade settings, company grants, staff requests, sign activation and manual wallet credit. Four shared grades, zero default supplements, fixed IRR by priced passenger, only once when an eligible base exists. Company balances remain separate. Only the authenticated brand adapter initiates site orders. See services/agency-storefront for the three deployment targets. No automatic sign creation or change to existing sales. Deploy additive 20261229074500_agency_sales before the API and worker, then the ERP web and site adapters. Never enable a payment gateway without an ERP settlement binding and verified provider configuration.
 
+## PC-A CITY-STAY-SALES
+
+A single dated combined departure can use independent whole-stay per-person hotel tariffs. Sales can adjust each city or all matching rooms and publish a shortlist for banners and websites. ERP contracts can also quote a different selection from that publication. Website validation, including a direct purchase without a hold, only accepts the shortlist. Historical quotes resolve against the saved version. Release Contracts, API and Web together. No migration or backfill. See [the workflow](tasks/CITY-STAY-SALES.md).
+
 ## Shared sales coupons / PC-A 1228
 
 Owner requested ERP sales codes and three site checkout adapters. PC-A reserves Sales, site commerce, additive coupon migration and generated inventories. Existing authenticated site orders remain compatible. Site backends supply code and authenticated customer identity, ERP validates gross and quota and records a discount in the native transaction. No direct Finance writes.

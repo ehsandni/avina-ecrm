@@ -2,6 +2,21 @@ import {
   currentHotelDraft,
   currentHotelPublication,
 } from './hotel-package-availability';
+import {
+  cityStayOptions,
+  resolveCityPricing,
+  type CityMenu,
+  type CitySelection,
+} from '@nora/contracts';
+import {
+  cityDraft,
+  cityMenu,
+  cityPublication,
+  combinationSources,
+  quotesInRial,
+  saleCombinations,
+  selectionFromCode,
+} from './city-stay-publication';
 import { rebaseHotelDraft } from './hotel-rate-draft-rebase';
 import { pairedBatch, pairedDraft } from './multi-period-pricing';
 import type { PackageTourCostGridV1 } from '@nora/contracts';
@@ -187,6 +202,7 @@ export class PackageTourPricingService {
       fares: ReturnType<typeof contractPassengerFares>,
       stays: PackagePublishedSaleV1['stays'],
     ) => void,
+    channel: 'ERP' | 'WEBSITE' = 'WEBSITE',
   ) {
     if (input.services.some((s) => s.metadata?.packagePublishedSale))
       return this.validateContractSale(
@@ -195,6 +211,7 @@ export class PackageTourPricingService {
         branchId,
         frozenPackageSales,
         onValidatedSale,
+        channel,
       );
     const tourId = input.services.find(
       (s) => typeof s.metadata?.tourDepartureId === 'string',
@@ -216,6 +233,7 @@ export class PackageTourPricingService {
       fares: ReturnType<typeof contractPassengerFares>,
       stays: PackagePublishedSaleV1['stays'],
     ) => void,
+    channel: 'ERP' | 'WEBSITE' = 'WEBSITE',
   ) {
     const values = input.services
       .map((s) => s.metadata?.packagePublishedSale)
@@ -245,12 +263,25 @@ export class PackageTourPricingService {
       typeof tourId !== 'string' ||
       quote.tourDepartureId !== tourId ||
       !Array.isArray(quote.items) ||
-      quote.items.length !== hotel.rooms.length
+      quote.items.length !== hotel.rooms.length ||
+      !quote.items.every(
+        (item) =>
+          typeof item?.publicationId === 'string' &&
+          typeof item?.roomCode === 'string',
+      )
     )
       throw new BadRequestException('قیمت فروش معتبر نیست.');
     const catalog = frozenPackageSales
       ? { data: [...frozenPackageSales] }
-      : await this.saleCatalog(tourId, actor, branchId);
+      : await this.saleCatalog(
+          tourId,
+          actor,
+          branchId,
+          false,
+          channel === 'ERP'
+            ? quote.items.flatMap(selectionFromCode)
+            : undefined,
+        );
     const selected = hotel.rooms.map((room, index) =>
       matchingPublishedRooms(catalog.data, {
         ...room,
@@ -521,7 +552,7 @@ export class PackageTourPricingService {
     if (typeof raw !== 'string' || raw.length > 100000) return;
     const quote = JSON.parse(raw) as {
       tourDepartureId: string;
-      items: { publicationId: string }[];
+      items: { publicationId: string; roomCode: string }[];
     };
     const tourId = input.services.find((s) => s.metadata?.tourDepartureId)
       ?.metadata?.tourDepartureId;
@@ -541,6 +572,7 @@ export class PackageTourPricingService {
       branchId,
       false,
       ids,
+      quote.items.flatMap(selectionFromCode),
     );
     let fares: ReturnType<typeof contractPassengerFares> | undefined;
     await this.validateContractSale(input, actor, branchId, data, (result) => {
@@ -554,13 +586,22 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
     branchId?: string,
     includePassengerRates = false,
+    internalSelections?: readonly CitySelection[],
   ): Promise<{
+    cityMenus?: CityMenu[];
     data: PackagePublishedSaleV1[];
     passengerRates?: PassengerRate[];
   }> {
     if (!actor.permissions.includes('sales.contracts.create'))
       throw new ForbiddenException('مجوز ایجاد قرارداد وجود ندارد.');
-    return this.readSaleCatalog(tourId, actor, branchId, includePassengerRates);
+    return this.readSaleCatalog(
+      tourId,
+      actor,
+      branchId,
+      includePassengerRates,
+      undefined,
+      internalSelections,
+    );
   }
 
   private async readSaleCatalog(
@@ -569,7 +610,9 @@ export class PackageTourPricingService {
     branchId: string | undefined,
     includePassengerRates: boolean,
     publicationIds?: string[],
+    internalSelections?: readonly CitySelection[],
   ) {
+    const cityMenus: CityMenu[] = [];
     const grid = await this.pricing.tourCostGrid(
       tourId,
       actor,
@@ -596,6 +639,18 @@ export class PackageTourPricingService {
         },
       },
     });
+    // A replacement purchase batch can move the same departure to another draft.
+    // Keep historical versions for documents, but only the latest city menu for new sales.
+    const currentCity = !publicationIds
+      ? drafts
+          .flatMap((draft) => draft.publications)
+          .filter((p) => cityPublication(p.hotelCombinations))
+          .sort(
+            (a, b) =>
+              b.publishedAt.getTime() - a.publishedAt.getTime() ||
+              b.id.localeCompare(a.id),
+          )[0]
+      : undefined;
     const data: PackagePublishedSaleV1[] = [];
     const passengerRates: PassengerRate[] = [];
     for (const draft of drafts) {
@@ -605,9 +660,15 @@ export class PackageTourPricingService {
       );
       const publication = draft.publications[0];
       if (!publication) continue;
-      const combinedQuotes = (Array.isArray(publication.hotelCombinations)
-        ? publication.hotelCombinations
-        : []) as unknown as CombinedHotelQuoteV1[];
+      const city = cityPublication(publication.hotelCombinations);
+      if (city && currentCity && publication.id !== currentCity.id) continue;
+      if (internalSelections && city)
+        cityMenus.push(cityMenu(publication.id, city.rooms, city.rialRates));
+      const combinedQuotes = saleCombinations(
+        publication.hotelCombinations,
+        publication.id,
+        internalSelections,
+      );
       const combinedPrices = combinedQuotes.map((q) => ({
         hotelRateId:
           (q.kind ? q.definition.hotelGroupId : undefined) ??
@@ -1135,7 +1196,7 @@ export class PackageTourPricingService {
             ? passengerRates
             : charterPassengerRates(catalog),
         }
-      : { data: catalog };
+      : { data: catalog, ...(cityMenus.length ? { cityMenus } : {}) };
   }
 
   async get(
@@ -1154,7 +1215,12 @@ export class PackageTourPricingService {
     });
     const target = packageTourSelectionBatch(grid, batchId);
     if (draft) return currentHotelDraft(this.toDraft(draft), target);
-    if (!target || target.registeredHotelRates) return null;
+    if (
+      !target ||
+      target.registeredHotelRates ||
+      grid.tour.package.details?.isCombined
+    )
+      return null;
     const source =
       await this.database.client.reservationHotelRateBatch.findUnique({
         where: { id: batchId },
@@ -1370,19 +1436,47 @@ export class PackageTourPricingService {
       commissionMode,
       commissionCurrency,
     } = this.saleCurrencies(input);
-    const combined = grid.tour.package.details?.destinations?.length
-      ? (() => {
-          try {
-            const q = quoteCombinedHotels(grid, input.hotelCombinations ?? []);
-            if (!q.length) throw Error('حداقل یک ترکیب کامل هتل لازم است.');
-            return q;
-          } catch (e) {
-            throw new BadRequestException(
-              e instanceof Error ? e.message : 'ترکیب معتبر نیست.',
-            );
-          }
-        })()
-      : undefined;
+    let city: ReturnType<typeof resolveCityPricing> | undefined;
+    if (input.cityPricing) {
+      const options = cityStayOptions(grid);
+      if (
+        input.hotelCombinations?.length ||
+        input.batchId !== options[0]?.batchId ||
+        grid.tour.priceGroupId
+      )
+        throw new BadRequestException(
+          'نرخ هر شهر را برای یک نوبت مستقل و با منبع معتبر ثبت کنید.',
+        );
+      try {
+        city = resolveCityPricing(
+          options,
+          grid.destinationStays?.length ?? 0,
+          input.cityPricing,
+        );
+      } catch (e) {
+        throw new BadRequestException(
+          e instanceof Error ? e.message : 'ترکیب معتبر نیست.',
+        );
+      }
+    }
+    const combined =
+      city?.quotes ??
+      (grid.tour.package.details?.destinations?.length
+        ? (() => {
+            try {
+              const q = quoteCombinedHotels(
+                grid,
+                input.hotelCombinations ?? [],
+              );
+              if (!q.length) throw Error('حداقل یک ترکیب کامل هتل لازم است.');
+              return q;
+            } catch (e) {
+              throw new BadRequestException(
+                e instanceof Error ? e.message : 'ترکیب معتبر نیست.',
+              );
+            }
+          })()
+        : undefined);
     if (combined)
       input = {
         ...input,
@@ -1615,9 +1709,11 @@ export class PackageTourPricingService {
           : undefined);
       const combinationData = combined
         ? {
-            hotelCombinations: combined.map(
-              (q) => q.definition,
-            ) as unknown as Prisma.InputJsonValue,
+            hotelCombinations: (city
+              ? { version: 1, cityPricing: input.cityPricing }
+              : combined.map(
+                  (q) => q.definition,
+                )) as unknown as Prisma.InputJsonValue,
           }
         : {};
       const priorEvent =
@@ -1731,15 +1827,11 @@ export class PackageTourPricingService {
           where: { draftId: draft.id, publicationId: null },
         });
         await tx.packagePricingTourCombinationSource.createMany({
-          data: combined.flatMap((q) =>
-            q.definition.rooms.map((room, i) => ({
-              id: randomUUID(),
-              draftId: draft.id,
-              hotelRateId: room.rateId,
-              combinationKey: q.definition.id,
-              ordinal: i + 1,
-            })),
-          ),
+          data: combinationSources(combined, city?.rooms).map((source) => ({
+            id: randomUUID(),
+            draftId: draft.id,
+            ...source,
+          })),
         });
       }
       if (existing)
@@ -1851,13 +1943,23 @@ export class PackageTourPricingService {
     actor: AuthenticatedActor,
   ) {
     const draftId = draft.id;
+    const plan = cityDraft(draft.hotelCombinations);
+    let city: ReturnType<typeof resolveCityPricing> | undefined;
     let combined: CombinedHotelQuoteV1[] | undefined;
     if (grid.tour.package.details?.destinations?.length) {
       try {
-        combined = quoteCombinedHotels(
-          grid,
-          draft.hotelCombinations as unknown as CombinedHotelPackageV1[],
-        );
+        if (plan)
+          city = resolveCityPricing(
+            cityStayOptions(grid),
+            grid.destinationStays?.length ?? 0,
+            plan,
+          );
+        combined =
+          city?.quotes ??
+          quoteCombinedHotels(
+            grid,
+            draft.hotelCombinations as unknown as CombinedHotelPackageV1[],
+          );
         if (!combined.length) throw Error('حداقل یک ترکیب کامل هتل لازم است.');
       } catch (e) {
         throw new UnprocessableEntityException(
@@ -1951,26 +2053,11 @@ export class PackageTourPricingService {
           rialRates,
         )
       : null;
-    if (combined && rialRates)
-      combined = combined.map((q) => ({
-        ...q,
-        purchase: publishedSaleTotals([
-          {
-            prices: q.purchase.map((p) => ({
-              currencyCode: 'IRR',
-              amount: packageAmountToRial(p.amount, p.currencyCode, rialRates),
-            })),
-          },
-        ]),
-        prices: publishedSaleTotals([
-          {
-            prices: q.prices.map((p) => ({
-              currencyCode: 'IRR',
-              amount: packageAmountToRial(p.amount, p.currencyCode, rialRates),
-            })),
-          },
-        ]),
-      }));
+    if (city && rialRates) {
+      for (const row of city.rooms)
+        packageAmountToRial('1', row.currencyCode, rialRates);
+    }
+    if (combined && rialRates) combined = quotesInRial(combined, rialRates);
     const legacyPrices = () =>
       batch.rows.flatMap((row) => {
         const sellableRooms =
@@ -2278,6 +2365,7 @@ export class PackageTourPricingService {
     const fingerprint = sourceHash({
       tour: grid.tour,
       hotelCombinations: combined,
+      ...(city ? { cityRooms: city.rooms } : {}),
       batch,
       costs: grid.flightPurchaseCosts,
       draftVersion: draft.version,
@@ -2315,17 +2403,22 @@ export class PackageTourPricingService {
           ...(combined
             ? {
                 combinationSources: {
-                  create: combined.flatMap((q) =>
-                    q.definition.rooms.map((room, i) => ({
+                  create: combinationSources(combined, city?.rooms).map(
+                    (source) => ({
                       id: randomUUID(),
                       draftId: draft.id,
-                      hotelRateId: room.rateId,
-                      combinationKey: q.definition.id,
-                      ordinal: i + 1,
-                    })),
+                      ...source,
+                    }),
                   ),
                 },
-                hotelCombinations: combined as unknown as Prisma.InputJsonValue,
+                hotelCombinations: (city
+                  ? {
+                      version: 1,
+                      rooms: city.rooms,
+                      quotes: combined,
+                      rialRates,
+                    }
+                  : combined) as unknown as Prisma.InputJsonValue,
               }
             : {}),
           ...(draft.hotelEvent
@@ -2450,6 +2543,9 @@ export class PackageTourPricingService {
   ): PackageTourDraftV1 {
     return {
       version: 1,
+      ...(cityDraft(row.hotelCombinations)
+        ? { cityPricing: cityDraft(row.hotelCombinations)! }
+        : {}),
       ...(Array.isArray(row.hotelCombinations)
         ? {
             hotelCombinations:
@@ -2517,11 +2613,8 @@ export class PackageTourPricingService {
       version: 1,
       id: row.id,
       draftId: row.draftId,
-      ...(Array.isArray(row.hotelCombinations)
-        ? {
-            hotelCombinations:
-              row.hotelCombinations as unknown as CombinedHotelQuoteV1[],
-          }
+      ...(row.hotelCombinations
+        ? { hotelCombinations: saleCombinations(row.hotelCombinations, row.id) }
         : {}),
       hotelEvent:
         (row.hotelEvent as PackageTourDraftSaveV1['hotelEvent']) ?? null,
