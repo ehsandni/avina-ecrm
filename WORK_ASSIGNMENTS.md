@@ -362,3 +362,7 @@ Read-only saved regular/combined package XLSX export uses authorized GET request
 ## PC-A PRESERVE-PACKAGE-RATE-MARKUPS-1229
 
 Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Excel re-import. Rebase legacy sales differences onto matching latest hotel/room rates, retain explicit fixed-price policy for new edits, preserve old publications, and archive future original source workbooks with branch-scoped read access. Migration owner for reservation_hotel_rate_import_files, no dependency change.
+
+## PC-A HOTEL-DELTA-1229
+
+Package pricing compares matched hotel and broker purchases with the preceding revision of the same pack and stay window. Optional previousPurchase from Reservations to Pricing is omitted for unchanged inputs and legacy sources. Only changed room/board combinations appear above sales cards. No migration or dependency change. API and web focused tests passed. Target develop only.

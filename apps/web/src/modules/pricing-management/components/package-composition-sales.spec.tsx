@@ -564,3 +564,45 @@ it('adjusts only marked hotels and tracks removal in the event group', () => {
   toggle(false);
   expect(selectedRoomKeys).toEqual([]);
 });
+
+it('shows only matched purchase changes before the cards, with direction and room', () => {
+  const hotel = rows[0]!;
+  const price = hotel.prices[0]!;
+  const render = (previousPrices: PackageSaleRow['prices']) => {
+    hooks.index = 0;
+    return renderToStaticMarkup(
+      <PackageCompositionSales
+        rows={[
+          {
+            ...hotel,
+            hotelName: 'Sun Hotel',
+            prices: [
+              price,
+              { ...price, roomCode: 'single' },
+              { ...price, roomCode: 'doubleChild' },
+            ],
+            previousPrices,
+          },
+        ]}
+        selectedRoomKeys={[]}
+        overrides={[]}
+        onSelect={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
+  };
+  expect(render([])).not.toContain('تغییرات قیمت خرید');
+  expect(render([price])).not.toContain('تغییرات قیمت خرید');
+  const html = render([
+    { ...price, hotelPurchase: '80' },
+    { ...price, roomCode: 'single', hotelPurchase: '119.5' },
+    { ...price, roomCode: 'doubleChild', board: 'ALL' },
+  ]);
+  const summary = html.split('</section>')[0]!;
+  expect(summary).toContain('تغییرات قیمت خرید');
+  expect(summary).toContain('Sun Hotel');
+  expect(summary).toContain('Standard');
+  expect(summary.match(/<li /g)).toHaveLength(2);
+  expect(summary).toMatch(/20 €.*افزایش/);
+  expect(summary).toMatch(/19.50 €.*کاهش/);
+});
