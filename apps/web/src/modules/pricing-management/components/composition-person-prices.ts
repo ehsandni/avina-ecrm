@@ -187,6 +187,7 @@ export function updateCompositionPersonSales(
           map.get(key(base))?.amount ?? compositionStoredSale(base, overrides);
         map.set(key(cell), {
           ...cell,
+          ...(change?.rebaseMode ? { rebaseMode: change.rebaseMode } : {}),
           amount: money(
             units(supplement, part.currencyCode) +
               units(baseAmount, part.currencyCode),

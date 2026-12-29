@@ -63,6 +63,7 @@ const submit = 'ثبت همه هتل‌ها و نرخ‌ها';
 const messages: ToastMessage[] = [];
 let unsubscribe: () => void;
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
   vi.useFakeTimers({ toFake: ['Date'] });
   // 00:01 Tehran. The previous calendar day has ended, even for an ongoing stay.
   vi.setSystemTime(new Date('2026-12-25T20:31:00Z'));
@@ -83,12 +84,15 @@ afterEach(() => {
   unsubscribe();
   vi.useRealTimers();
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
 });
 async function preview(sheet: string[][]) {
   vi.mocked(readOccupancyXlsx).mockResolvedValueOnce(sheet);
   const input = render().find((node) => node.props.type === 'file')!;
   (input.props.onChange as (event: unknown) => void)({
-    target: { files: [{ name: 'rates.xlsx' }] },
+    target: {
+      files: [new File([new Uint8Array([80, 75, 1, 2])], 'rates.xlsx')],
+    },
   });
   (button('دیدن پیش‌نمایش اکسل').onClick as () => void)();
   await Promise.resolve();
@@ -106,7 +110,7 @@ async function confirm() {
   (save.onClick as () => void)();
   await Promise.resolve();
   expect(registerOccupancyBatch).toHaveBeenCalledOnce();
-  expect(messages).toHaveLength(1);
+  await vi.waitFor(() => expect(messages).toHaveLength(1));
   return vi.mocked(registerOccupancyBatch).mock.calls[0]![0];
 }
 it.each(['15', 'CLOSE'])(
@@ -183,4 +187,19 @@ it('explains why a partially valid matrix cannot be submitted', async () => {
       tone: 'warning',
     }),
   ]);
+});
+
+it('archives the original workbook after rates succeed using the same read-scoped source endpoint', async () => {
+  await preview(matrix(['26 dec 3 night'], ['18']));
+  await confirm();
+  const [url, options] = vi.mocked(fetch).mock.calls[0]!;
+  expect(String(url)).toContain(
+    '/reservations/hotel-rates/import-source-files',
+  );
+  expect(options?.method).toBe('POST');
+  const body = options!.body as FormData;
+  expect((body.get('file') as File).name).toBe('rates.xlsx');
+  expect(
+    new Uint8Array(await (body.get('file') as File).arrayBuffer()),
+  ).toEqual(new Uint8Array([80, 75, 1, 2]));
 });

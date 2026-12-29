@@ -322,3 +322,9 @@ The organization picker now limits active results and counts to AGENCY and CORPO
 ## PC-A HOTEL-PACK-READ-EXPORT-1228
 
 Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.
+
+## PC-A PRESERVE-PACKAGE-RATE-MARKUPS-1229
+
+Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Excel re-import. Rebase legacy sales differences onto matching latest hotel/room rates, retain explicit fixed-price policy for new edits, preserve old publications, and archive future original source workbooks with branch-scoped read access. Migration owner for reservation_hotel_rate_import_files, no dependency change.
+
+Recovery completed on production with seven new drafts and 558 matched overrides, verified against 579 immutable published amounts and purchase references. Twenty-one Concorde rows have no new purchase match. Old publications remain unchanged. Exact original workbook bytes were not retained by previous uploads. Future originals support branch-scoped read/download. Both additive source-file migrations are applied. Validated 21 API, 45 UI/model and five exact-price tests.

@@ -358,3 +358,7 @@ Reserve Sales contract customer references, Master Sales Directory internal role
 ## PC-A HOTEL-PACK-READ-EXPORT-1228
 
 Read-only saved regular/combined package XLSX export uses authorized GET requests and preserves stored purchase amounts. No write permission added. At the owner's latest instruction both Sadaf Alizadeh and Mahsa Alaei have read-only package access on production. Export requires only authorized GET access. Browser regression tests and workbook tests passed.
+
+## PC-A PRESERVE-PACKAGE-RATE-MARKUPS-1229
+
+Owner-authorized urgent recovery of Antalya sales drafts after purchase-rate Excel re-import. Rebase legacy sales differences onto matching latest hotel/room rates, retain explicit fixed-price policy for new edits, preserve old publications, and archive future original source workbooks with branch-scoped read access. Migration owner for reservation_hotel_rate_import_files, no dependency change.

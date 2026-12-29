@@ -852,7 +852,7 @@ export function TourPricingWorkspace() {
       session?.user.permissions.includes('package_pricing.read') === true,
     saving,
     hasDraft: !!draft,
-    unsaved: unsaved || hasOutdatedRoomSelections,
+    unsaved: unsaved || hasOutdatedRoomSelections || draft?.draftVersion === 0,
     invalidSale,
     hasHotels: combined
       ? hotelCombinations.length > 0
@@ -1604,7 +1604,13 @@ export function TourPricingWorkspace() {
                 <Alert title="ترکیب‌های پیش‌نویس با نرخ‌های فعلی هتل فرق دارند. ترکیب‌ها و قیمت فروش را بررسی کنید و پیش‌نویس را دوباره ذخیره کنید." />
               ) : null}
               {draft ? (
-                <Badge>پیش‌نویس ذخیره‌شده · نسخه {draft.draftVersion}</Badge>
+                <Badge>
+                  {draft.draftVersion === 0 ? (
+                    'تعدیل‌های قبلی روی نرخ خرید جدید اعمال شد؛ پیش‌نویس را ذخیره کنید.'
+                  ) : (
+                    <>پیش‌نویس ذخیره‌شده · نسخه {draft.draftVersion}</>
+                  )}
+                </Badge>
               ) : null}
             </>
           ) : null}
