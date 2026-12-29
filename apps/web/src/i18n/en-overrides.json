@@ -8638,5 +8638,11 @@
   "توضیحات اصلاح": "Revision note",
   "(اختیاری)": "(Optional)",
   "کدام بخش درخواست باید اصلاح شود؟": "What should the sender change?",
-  "/ ۵۰۰": "/ 500"
+  "/ ۵۰۰": "/ 500",
+  "آزاد از سهمیه این ماه:": "Available from this month:",
+  "تأیید ساعت": "Set time",
+  "در انتظار تأیید:": "Awaiting approval:",
+  "ساعت معتبر در محدوده مجاز وارد کنید.": "Enter a valid time within the allowed range.",
+  "ساعت و دقیقه را وارد کنید یا با کلیدهای جهت‌نما تغییر دهید.": "Type the hour and minute, or use the arrow keys.",
+  "قالب ۲۴ساعته": "24-hour format"
 }

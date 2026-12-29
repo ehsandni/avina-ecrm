@@ -46,10 +46,13 @@ export function allowedTime(
 /** A canonical 24-hour field; the browser never supplies a time picker. */
 export const TimePicker = React.forwardRef<
   HTMLInputElement,
-  React.InputHTMLAttributes<HTMLInputElement>
+  React.InputHTMLAttributes<HTMLInputElement> & {
+    pickerVariant?: 'default' | 'request';
+  }
 >(
   (
     {
+      pickerVariant = 'default',
       value,
       defaultValue,
       onChange,
@@ -70,6 +73,17 @@ export const TimePicker = React.forwardRef<
     const [internal, setInternal] = React.useState(String(defaultValue ?? ''));
     const current = value === undefined ? internal : String(value);
     const [open, setOpen] = React.useState(false);
+    const [draftHour, setDraftHour] = React.useState('00');
+    const [draftMinute, setDraftMinute] = React.useState('00');
+    const [timeIssue, setTimeIssue] = React.useState(false);
+    React.useEffect(() => {
+      if (open) {
+        const valid = timeSeconds(current) !== null;
+        setDraftHour(valid ? current.slice(0, 2) : '00');
+        setDraftMinute(valid ? current.slice(3, 5) : '00');
+        setTimeIssue(false);
+      }
+    }, [open, current]);
     const [part, setPart] = React.useState<'hour' | 'minute'>('hour');
     const input = React.useRef<HTMLInputElement>(null);
     const root = React.useRef<HTMLDivElement>(null);
@@ -193,8 +207,15 @@ export const TimePicker = React.forwardRef<
           aria-controls={open ? `${fieldId}-time-options` : undefined}
           aria-expanded={open}
           onChange={(event) => {
-            setInternal(event.target.value);
-            onChange?.(event);
+            if (pickerVariant === 'request') {
+              const next = event.target.value.replace(/[۰-۹٠-٩]/g, (d) =>
+                String(d.charCodeAt(0) - (d >= '۰' ? 1776 : 1632)),
+              );
+              commit(next, event);
+            } else {
+              setInternal(event.target.value);
+              onChange?.(event);
+            }
           }}
           onFocus={onFocus}
           onClick={(event) => {
@@ -249,111 +270,255 @@ export const TimePicker = React.forwardRef<
               }
             }}
           >
-            <div className="mb-3 flex gap-2" dir="ltr">
-              {(['hour', 'minute'] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={part === item}
-                  className={cn(
-                    'flex-1 rounded-lg border px-3 py-2 text-sm font-semibold',
-                    part === item
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-input bg-surface',
-                  )}
-                  onClick={() => setPart(item)}
+            {pickerVariant === 'request' ? (
+              <div dir={english ? 'ltr' : 'rtl'} className="space-y-4">
+                <div className="flex items-start gap-2">
+                  <Clock3
+                    className="mt-0.5 size-5 text-primary"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-sm font-bold">
+                      {english ? 'Choose time' : 'انتخاب ساعت'}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {english ? '24-hour format' : 'قالب ۲۴ساعته'}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  dir="ltr"
+                  className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 rounded-xl border border-primary/15 bg-primary/5 p-3"
                 >
-                  {item === 'hour'
-                    ? english
-                      ? 'Hour'
-                      : 'ساعت'
-                    : english
-                      ? 'Minute'
-                      : 'دقیقه'}{' '}
-                  · {item === 'hour' ? hours : minutes}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-6 gap-1" dir="ltr">
-              {Array.from(
-                { length: part === 'hour' ? 24 : 60 },
-                (_, number) => {
-                  const next = nextValue(number);
-                  const allowed =
-                    part === 'hour'
-                      ? Array.from({ length: 60 }, (_, minute) =>
-                          allowedTime(
-                            `${String(number).padStart(2, '0')}:${String(minute).padStart(2, '0')}${current.length === 8 ? current.slice(5) : ''}`,
-                            minimum,
-                            maximum,
-                            step,
-                            String(defaultValue ?? ''),
-                          ),
-                        ).some(Boolean)
-                      : allowedTime(
+                  {(['hour', 'minute'] as const).map((segment, index) => (
+                    <React.Fragment key={segment}>
+                      {index === 1 && (
+                        <span
+                          aria-hidden="true"
+                          className="pb-3 text-2xl font-bold text-muted-foreground"
+                        >
+                          :
+                        </span>
+                      )}
+                      <label className="grid gap-2 text-center text-xs font-semibold">
+                        {segment === 'hour'
+                          ? english
+                            ? 'Hour'
+                            : 'ساعت'
+                          : english
+                            ? 'Minute'
+                            : 'دقیقه'}
+                        <input
+                          type="number"
+                          style={{ fontSize: '1.75rem', fontWeight: 600 }}
+                          inputMode="numeric"
+                          min={0}
+                          max={segment === 'hour' ? 23 : 59}
+                          step={1}
+                          value={segment === 'hour' ? draftHour : draftMinute}
+                          aria-invalid={timeIssue || undefined}
+                          aria-describedby={
+                            timeIssue ? fieldId + '-time-error' : undefined
+                          }
+                          className="h-16 w-full min-w-0 rounded-xl border border-input bg-surface px-2 text-center text-3xl font-semibold tabular-nums text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
+                          onBlur={(event) => {
+                            if (event.target.value)
+                              (segment === 'hour'
+                                ? setDraftHour
+                                : setDraftMinute)(
+                                event.target.value.padStart(2, '0'),
+                              );
+                          }}
+                          onChange={(event) => {
+                            (segment === 'hour'
+                              ? setDraftHour
+                              : setDraftMinute)(event.target.value);
+                            setTimeIssue(false);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault();
+                              panel.current
+                                ?.querySelector<HTMLButtonElement>(
+                                  '[data-confirm-time]',
+                                )
+                                ?.click();
+                            }
+                          }}
+                        />
+                      </label>
+                    </React.Fragment>
+                  ))}
+                </div>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {english
+                    ? 'Type the hour and minute, or use the arrow keys.'
+                    : 'ساعت و دقیقه را وارد کنید یا با کلیدهای جهت‌نما تغییر دهید.'}
+                </p>
+                {timeIssue && (
+                  <p
+                    id={fieldId + '-time-error'}
+                    role="alert"
+                    className="text-xs text-destructive"
+                  >
+                    {english
+                      ? 'Enter a valid time within the allowed range.'
+                      : 'ساعت معتبر در محدوده مجاز وارد کنید.'}
+                  </p>
+                )}
+                <div className="flex gap-2 border-t border-border pt-3">
+                  <button
+                    type="button"
+                    data-confirm-time
+                    className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={(event) => {
+                      const next =
+                        draftHour.padStart(2, '0') +
+                        ':' +
+                        draftMinute.padStart(2, '0') +
+                        (current.length === 8 ? current.slice(5) : '');
+                      if (
+                        !draftHour ||
+                        !draftMinute ||
+                        !allowedTime(
                           next,
                           minimum,
                           maximum,
                           step,
                           String(defaultValue ?? ''),
-                        );
-                  const selected =
-                    number === Number(part === 'hour' ? hours : minutes);
-                  return (
-                    <button
-                      type="button"
-                      key={number}
-                      disabled={!allowed}
-                      aria-pressed={selected}
-                      className={cn(
-                        'rounded-lg p-2 text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30',
-                        selected
-                          ? 'bg-primary text-primary-foreground'
-                          : 'hover:bg-primary/10',
-                      )}
-                      onClick={(event) => {
-                        if (
-                          allowedTime(
-                            next,
-                            minimum,
-                            maximum,
-                            step,
-                            String(defaultValue ?? ''),
-                          )
                         )
-                          commit(next, event);
-                        else {
-                          const minute = Array.from(
-                            { length: 60 },
-                            (_, n) => n,
-                          ).find((n) =>
-                            allowedTime(
-                              `${String(number).padStart(2, '0')}:${String(n).padStart(2, '0')}`,
+                      ) {
+                        setTimeIssue(true);
+                        return;
+                      }
+                      commit(next, event);
+                      setOpen(false);
+                      input.current?.focus();
+                    }}
+                  >
+                    {english ? 'Set time' : 'تأیید ساعت'}
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => {
+                      setOpen(false);
+                      input.current?.focus();
+                    }}
+                  >
+                    {english ? 'Cancel' : 'انصراف'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="mb-3 flex gap-2" dir="ltr">
+                  {(['hour', 'minute'] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={part === item}
+                      className={cn(
+                        'flex-1 rounded-lg border px-3 py-2 text-sm font-semibold',
+                        part === item
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-input bg-surface',
+                      )}
+                      onClick={() => setPart(item)}
+                    >
+                      {item === 'hour'
+                        ? english
+                          ? 'Hour'
+                          : 'ساعت'
+                        : english
+                          ? 'Minute'
+                          : 'دقیقه'}{' '}
+                      · {item === 'hour' ? hours : minutes}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-6 gap-1" dir="ltr">
+                  {Array.from(
+                    { length: part === 'hour' ? 24 : 60 },
+                    (_, number) => {
+                      const next = nextValue(number);
+                      const allowed =
+                        part === 'hour'
+                          ? Array.from({ length: 60 }, (_, minute) =>
+                              allowedTime(
+                                `${String(number).padStart(2, '0')}:${String(minute).padStart(2, '0')}${current.length === 8 ? current.slice(5) : ''}`,
+                                minimum,
+                                maximum,
+                                step,
+                                String(defaultValue ?? ''),
+                              ),
+                            ).some(Boolean)
+                          : allowedTime(
+                              next,
                               minimum,
                               maximum,
                               step,
                               String(defaultValue ?? ''),
-                            ),
-                          );
-                          if (minute !== undefined)
-                            commit(
-                              `${String(number).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
-                              event,
                             );
-                        }
-                        if (part === 'hour') setPart('minute');
-                        else {
-                          setOpen(false);
-                          input.current?.focus();
-                        }
-                      }}
-                    >
-                      {String(number).padStart(2, '0')}
-                    </button>
-                  );
-                },
-              )}
-            </div>
+                      const selected =
+                        number === Number(part === 'hour' ? hours : minutes);
+                      return (
+                        <button
+                          type="button"
+                          key={number}
+                          disabled={!allowed}
+                          aria-pressed={selected}
+                          className={cn(
+                            'rounded-lg p-2 text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30',
+                            selected
+                              ? 'bg-primary text-primary-foreground'
+                              : 'hover:bg-primary/10',
+                          )}
+                          onClick={(event) => {
+                            if (
+                              allowedTime(
+                                next,
+                                minimum,
+                                maximum,
+                                step,
+                                String(defaultValue ?? ''),
+                              )
+                            )
+                              commit(next, event);
+                            else {
+                              const minute = Array.from(
+                                { length: 60 },
+                                (_, n) => n,
+                              ).find((n) =>
+                                allowedTime(
+                                  `${String(number).padStart(2, '0')}:${String(n).padStart(2, '0')}`,
+                                  minimum,
+                                  maximum,
+                                  step,
+                                  String(defaultValue ?? ''),
+                                ),
+                              );
+                              if (minute !== undefined)
+                                commit(
+                                  `${String(number).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+                                  event,
+                                );
+                            }
+                            if (part === 'hour') setPart('minute');
+                            else {
+                              setOpen(false);
+                              input.current?.focus();
+                            }
+                          }}
+                        >
+                          {String(number).padStart(2, '0')}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </>
+            )}
           </div>
         ) : null}
       </div>

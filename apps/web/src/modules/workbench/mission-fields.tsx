@@ -95,6 +95,7 @@ export function MissionFields({
         <label className="grid gap-2 text-sm" key={key}>
           {['تاریخ رفت', 'تاریخ برگشت'][i]}
           <DatePicker
+            calendarDirection="rtl"
             disabled={financial}
             minimumDate={
               key === 'to'
@@ -115,6 +116,7 @@ export function MissionFields({
           <Input
             required
             type="time"
+            timePickerVariant="request"
             disabled={financial}
             value={value[key]}
             onChange={(e) => update(key, e.target.value)}
@@ -158,6 +160,7 @@ export function MissionFields({
                   <Input
                     required
                     type="time"
+                    timePickerVariant="request"
                     value={interval[field]}
                     onChange={(e) =>
                       onChange({
