@@ -417,3 +417,7 @@ Exact hotel matrix period matching, exclusion of closed and unpriced rooms from 
 
 Reserve reservations hotel rates Excel import layout, uploaded source files and related tests. No migration or dependency lock.
 Implemented compact Excel entry and permission-scoped history, focused tests and generated inventories. Ready for develop.
+
+## PC-A DAILY-DOWNLOADS-1229
+
+Workbench published package feed and sale-only Excel and branded downloads. No schema changes.
