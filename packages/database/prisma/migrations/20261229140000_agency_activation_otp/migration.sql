@@ -1,0 +1,4 @@
+ALTER TABLE "b2b_agency_signs"
+  ADD COLUMN "otpDigest" VARCHAR(64),
+  ADD COLUMN "otpSentAt" TIMESTAMPTZ(3),
+  ADD COLUMN "otpAttempts" INTEGER NOT NULL DEFAULT 0;

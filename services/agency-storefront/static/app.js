@@ -49,18 +49,18 @@ const send = (name) =>
   '</button>';
 const actions = {
   join: 'ارسال درخواست همکاری',
-  activate: 'تعیین رمز عبور',
+  activate: 'ارسال کد ورود',
   login: 'ورود به پنل',
 };
 const banner = `<aside class="art"><div class="wordmark"><span>AGENCY</span> / PARTNERS</div>
-  <div><h2>از انتخاب سفر<br>تا ثبت قرارداد</h2><p>قیمت‌ها را بررسی کنید، سهم آژانس را ببینید و خرید را با مبلغ نهایی ثبت کنید.</p></div>
+  <div><h2>از انتخاب سفر<br>تا ثبت قرارداد</h2></div>
   <svg class="route" viewBox="0 0 460 190" fill="none" aria-hidden="true">
    <path d="M-20 174C70 180 153 126 222 64C299 -4 378 1 487 103" stroke="currentColor" stroke-dasharray="5 8" stroke-width="2"/>
    <circle cx="69" cy="161" r="15" stroke="currentColor" opacity=".36"/><circle cx="69" cy="161" r="5" fill="white"/>
    <circle cx="384" cy="38" r="15" stroke="currentColor" opacity=".36"/><circle cx="384" cy="38" r="5" fill="white"/>
    <path transform="translate(222 63) rotate(51)" fill="white" d="M0 -42Q6 -42 6 -23V-10L39 8V14L6 5L4 26L14 34V38L0 34L-14 38V34L-4 26L-6 5L-39 14V8L-6 -10V-23Q-6 -42 0 -42Z"/>
   </svg><div class="art-note">${icon('shield')} دسترسی ویژهٔ آژانس‌های همکار ${esc(brand)}</div></aside>`;
-function entrance(mode = 'login', message = '') {
+function entrance(mode = 'login', message = '', username = '') {
   me = null;
   account.replaceChildren();
   const join = mode === 'join',
@@ -75,7 +75,13 @@ function entrance(mode = 'login', message = '') {
       phone +
       note
     : activate
-      ? password('رمز جدید', 'password', 'new-password') +
+      ? field(
+          'نام کاربری',
+          'identity',
+          'readonly dir="ltr" autocomplete="username"',
+          username,
+        ) +
+        password('رمز جدید', 'password', 'new-password') +
         password('تکرار رمز', 'again', 'new-password')
       : field(
           'نام کاربری یا موبایل',
@@ -84,34 +90,84 @@ function entrance(mode = 'login', message = '') {
         ) + password('رمز عبور', 'password', 'current-password');
   app.innerHTML = `<div class="access panel"><article><div>
   <h1>${join ? 'درخواست همکاری' : activate ? 'فعال‌سازی حساب' : 'ورود آژانس‌ها'}</h1>
-  <p>${join ? 'درخواست شما برای بررسی به واحد همکاری با آژانس‌ها ارسال می‌شود.' : activate ? 'حداقل ۱۰ نویسه شامل حروف کوچک و بزرگ لاتین، عدد و نشانه وارد کنید.' : 'با حساب آژانس خود وارد شوید.'}</p>
+  <p>${join ? 'درخواست شما برای بررسی به واحد همکاری با آژانس‌ها ارسال می‌شود.' : activate ? 'رمز عبور و تکرار آن را وارد کنید.' : 'با حساب آژانس خود وارد شوید.'}</p>
   <form class="stack" id="entry">${fields}${feedback}${send(actions[mode])}</form>
   <div class="links">${join || activate ? '' : 'هنوز حساب ندارید؟'} <button id="switch">${join || activate ? 'بازگشت به ورود' : 'درخواست همکاری'}</button></div>
  </div></article>${banner}</div>`;
   el('#switch').onclick = () => entrance(join || activate ? 'login' : 'join');
+  for (const toggle of app.querySelectorAll('.secret button')) {
+    toggle.onclick = () => {
+      const input = toggle.previousElementSibling;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(show));
+    };
+  }
   if (message) notice(message, true);
   el('#entry').onsubmit = (e) => {
     e.preventDefault();
     const f = e.currentTarget;
     const body = Object.fromEntries(new FormData(f));
-    run(el('button', f), async () => {
+    run(el('button[type="submit"]', f), async () => {
       if (join) {
         body.mobile = digits(body.mobile.trim());
       }
       if (activate) {
         if (body.password !== body.again)
           throw new Error('دو رمز یکسان نیستند.');
-        delete body.again;
-        body.token = activation;
+        if (Array.from(body.password.trim()).length < 5)
+          throw new Error('رمز باید حداقل ۵ نویسه باشد.');
+        await api('activation-code', { token: activation });
+        if (f.isConnected) verifyCode(f, username, body.password);
+        return;
       }
       await api(mode, body);
-      if (join || activate)
-        return entrance(
-          'login',
-          join
-            ? 'درخواست همکاری برای بررسی ثبت شد.'
-            : 'رمز ذخیره شد. اکنون وارد شوید.',
-        );
+      if (join) return entrance('login', 'درخواست همکاری برای بررسی ثبت شد.');
+      await start();
+    });
+  };
+}
+function verifyCode(f, username, passwordValue) {
+  el('.access article p').textContent =
+    'کد ورود پیامک‌شده به موبایل ثبت‌شده را وارد کنید. این کد ۳ دقیقه اعتبار دارد.';
+  f.innerHTML = `<bdi>${esc(username)}</bdi>${field('کد ورود', 'code', 'required inputmode="numeric" dir="ltr" maxlength="6" autocomplete="one-time-code"')}${feedback}${send('تأیید و ساخت حساب')}<button type="button" id="resend">ارسال مجدد کد</button>`;
+  const input = f.elements.namedItem('code');
+  input.focus();
+  const resend = el('#resend');
+  function countdown() {
+    const until = Date.now() + 60000;
+    resend.disabled = true;
+    function tick() {
+      if (!f.isConnected) return;
+      const left = Math.ceil((until - Date.now()) / 1000);
+      resend.textContent =
+        left > 0 ? 'ارسال مجدد تا ' + left + ' ثانیه' : 'ارسال مجدد کد';
+      if (left > 0) setTimeout(tick, 1000);
+      else resend.disabled = false;
+    }
+    tick();
+  }
+  countdown();
+  resend.onclick = () =>
+    run(null, async () => {
+      countdown();
+      await api('activation-code', { token: activation });
+      if (f.isConnected) {
+        input.value = '';
+        input.focus();
+        notice('کد جدید ارسال شد.', true);
+      }
+    });
+  f.onsubmit = (event) => {
+    event.preventDefault();
+    run(el('button[type="submit"]', f), async () => {
+      const code = digits(input.value.trim());
+      if (!/^[0-9]{6}$/.test(code)) throw new Error('کد ۶ رقمی را وارد کنید.');
+      await api('activate', {
+        token: activation,
+        password: passwordValue,
+        code,
+      });
       await start();
     });
   };
@@ -290,5 +346,11 @@ async function start() {
     if (error.status !== 401) notice(error.message);
   }
 }
-if (activation) entrance('activate');
-else start();
+if (activation) {
+  api('invitation', { token: activation })
+    .then(({ username }) => entrance('activate', '', username))
+    .catch((error) => {
+      entrance();
+      notice(error.message);
+    });
+} else start();

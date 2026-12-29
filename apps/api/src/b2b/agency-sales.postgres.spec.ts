@@ -4,7 +4,9 @@ import {
   gatewayProofMessage,
   type VerifiedGatewayProof,
 } from '../finance/payments/verified-gateway-receipt.public';
-import { beforeAll, afterAll, describe, it, expect } from 'vitest';
+import { sendAgencyCode } from './agency-otp';
+vi.mock('./agency-otp', () => ({ sendAgencyCode: vi.fn() }));
+import { vi, beforeAll, afterAll, describe, it, expect } from 'vitest';
 import { createDatabaseClient } from '@nora/database';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { MasterOrganizationDirectory } from '../master-data/master-organization-directory';
@@ -45,7 +47,7 @@ describe.skipIf(!url)(
       organizationId = randomUUID(),
       userId = randomUUID();
     const base = 'qa' + randomUUID().replaceAll('-', '') + 's';
-    const password = randomUUID() + 'Aa!5';
+    const password = '12345';
     const mobile = '09' + randomInt(100000000, 990000000);
     const admin = {
       userId,
@@ -220,9 +222,41 @@ describe.skipIf(!url)(
       expect(Date.parse(manager.expiresAt) - Date.now()).toBeLessThanOrEqual(
         900000,
       );
-      await signs.activate('nss', { password, token }, admin);
+      expect(await signs.invitation('nss', token, admin)).toEqual({
+        username: base + '0',
+      });
       await expect(
-        signs.activate('nss', { password, token }, admin),
+        signs.activate('nss', { password, token, code: '000000' }, admin),
+      ).rejects.toThrow();
+      await signs.sendCode('nss', token, admin);
+      expect(sendAgencyCode).toHaveBeenCalledWith(
+        mobile,
+        expect.stringMatching(/^[0-9]{6}$/),
+      );
+      const code = vi.mocked(sendAgencyCode).mock.calls[0]![1];
+      await expect(
+        signs.activate('nss', { password, token, code: '000000' }, admin),
+      ).rejects.toThrow();
+      await expect(
+        signs.login('nss', { identity: mobile, password }, admin),
+      ).rejects.toThrow();
+      await expect(signs.sendCode('nss', token, admin)).rejects.toThrow();
+      await expect(
+        signs.activate('nss', { password: '1234', token, code }, admin),
+      ).rejects.toThrow();
+      const session = await signs.activate(
+        'nss',
+        { password, token, code },
+        admin,
+      );
+      expect((await signs.current('nss', session.token, admin)).companyId).toBe(
+        companyId,
+      );
+      await expect(
+        signs.current('jahan-bastan', session.token, other),
+      ).rejects.toThrow();
+      await expect(
+        signs.activate('nss', { password, token, code }, admin),
       ).rejects.toThrow();
       const [n, j] = await Promise.all([
         signs.login('nss', { identity: base + '0', password }, admin),
@@ -281,7 +315,7 @@ describe.skipIf(!url)(
         {
           action: 'PASSWORD',
           version: current.version,
-          password: password + '2',
+          password: password + 'Aa!567',
         },
         branch,
         admin,
@@ -296,7 +330,7 @@ describe.skipIf(!url)(
       await expect(
         signs.login(
           'nss',
-          { identity: mobile, password: password + '2' },
+          { identity: mobile, password: password + 'Aa!567' },
           admin,
         ),
       ).resolves.toHaveProperty('expiresAt');

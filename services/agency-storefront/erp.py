@@ -59,6 +59,8 @@ class ERP:
         if operation not in reads | {
             "join",
             "activate",
+            "invitation",
+            "activation-code",
             "login",
             "staff",
             "logout",
@@ -99,6 +101,10 @@ class ERP:
                 "ارتباط با فروش برقرار نشد. پیش از پرداخت مجدد سوابق خرید را بررسی کنید.",
             ) from None
         if not response.is_success:
+            if response.status_code >= 500 and operation == "activation-code":
+                raise HTTPException(
+                    503, "ارسال کد ورود انجام نشد. یک دقیقه دیگر تلاش کنید."
+                )
             code = (
                 response.status_code
                 if response.status_code in {400, 401, 403, 404, 409, 422, 429}

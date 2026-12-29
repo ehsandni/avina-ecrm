@@ -1,4 +1,9 @@
 {
+  "ارسال کد ورود انجام نشد. یک دقیقه دیگر تلاش کنید.": "Could not send the sign-in code. Try again in one minute.",
+  "برای ارسال مجدد کد یک دقیقه صبر کنید.": "Wait one minute before requesting another code.",
+  "رمز باید بین ۵ تا ۲۰۰ نویسه باشد.": "The password must contain 5 to 200 characters.",
+  "کد اشتباه یا منقضی است. در صورت نیاز کد جدید بگیرید.": "The code is incorrect or expired. Request a new code if needed.",
+  "لینک فعال‌سازی معتبر نیست.": "The activation link is invalid.",
   "تاریخ انتشار معتبر نیست.": "Invalid publication date.",
   "قیمت فروش قابل نمایش نیست.": "The sale price is unavailable.",
   "نسخه تغییر کرده یا در دسترس نیست. فهرست را به‌روز کنید.": "The version has changed or is unavailable. Refresh the list.",

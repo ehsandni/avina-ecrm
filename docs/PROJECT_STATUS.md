@@ -2,6 +2,12 @@
 
 The Accounting detail editor now includes personnel title codes in the first available staff code. A single forward Tab accepts the displayed suggestion in an empty editable code field and advances focus. Manual input and saved codes are preserved. Verified 17 API and 32 Web tests, type checks, both builds and a Chrome exercise against isolated PostgreSQL with synthetic data. Deploy API and Web together. No migration or production data changes.
 
+## Agency activation / PC-A 1229 — Ready for review
+
+Invitation lookup exposes only the assigned username. Agency link setup accepts 5–200 characters and requires a one-use SMS code (3 minutes, five attempts, 60s resend). Successful activation opens the site session atomically and goes straight to the panel. Internal ERP password policy unchanged. Apply 20261229140000_agency_activation_otp before deploying API and agency storefront together. Configure ERP API SMSIR_API_KEY, SMSIR_LOGIN_TEMPLATE_ID (Niayesh login), SMSIR_CODE_PARAMETER_NAME (default Code). No credentials in source. All sites sharing this storefront use that template. Verify delivery on a controlled number after deployment.
+
+Local validation: API build, isolated PostgreSQL migrations and 4 agency tests, mocked SMS.ir test, 6 storefront tests and mocked mobile Chrome flow. No live SMS or rollout.
+
 ## LEAVE-RESERVATIONS-1229 / PC-C — Local preview
 
 Workbench separates approved balances from reservations, exposes the sender’s removed requests and provides cancellation on eligible cards. [Scope and validation](tasks/LEAVE-RESERVATIONS-1229.md). Preview approval pending.

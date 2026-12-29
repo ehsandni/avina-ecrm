@@ -26,7 +26,7 @@ class Fake:
 
     async def call(self, op, body=None, session=None):
         self.calls.append((op, body, session))
-        if op == "login":
+        if op in {"login", "activate"}:
             return {"token": token}
         if op == "me":
             return {"username": "test0", "wallet": {"balance": "35"}}
@@ -118,11 +118,22 @@ class TestSite(unittest.TestCase):
                         421,
                     )
 
+    def test_activation_opens_secure_session(self):
+        erp, payments, origin = gateway(":memory:", "nss", False)
+        with TestClient(create_app(erp, payments, Path(".")), base_url=origin) as c:
+            headers = {"Origin": origin, "X-Agency-Site": "1"}
+            activation = c.post(PREFIX + "/api/activate", json={}, headers=headers)
+            self.assertEqual(activation.json(), {"ok": True})
+            self.assertEqual(c.cookies[COOKIE], token)
+            self.assertIn("HttpOnly", activation.headers["set-cookie"])
+            self.assertIn("Secure", activation.headers["set-cookie"])
+            self.assertEqual(c.get(PREFIX + "/api/me").status_code, 200)
+
     def test_activation_and_join_require_same_origin(self):
         erp, payments, origin = gateway(":memory:", "nss", False)
         with TestClient(create_app(erp, payments, Path(".")), base_url=origin) as c:
             headers = {"Origin": origin, "X-Agency-Site": "1"}
-            for op in ("activate", "join"):
+            for op in ("invitation", "activation-code", "activate", "join"):
                 self.assertEqual(
                     c.post(PREFIX + "/api/" + op, json={}, headers=headers).status_code,
                     200,
@@ -130,6 +141,7 @@ class TestSite(unittest.TestCase):
                 self.assertEqual(
                     c.post(PREFIX + "/api/" + op, json={}).status_code, 403
                 )
+            c.cookies.clear()
             self.assertEqual(
                 c.post(PREFIX + "/api/staff", json={}, headers=headers).status_code, 401
             )

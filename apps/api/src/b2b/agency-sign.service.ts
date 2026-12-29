@@ -1,4 +1,10 @@
-import { randomBytes, createHash } from 'node:crypto';
+import {
+  randomBytes,
+  createHash,
+  randomInt,
+  createHmac,
+  timingSafeEqual,
+} from 'node:crypto';
 import { hash, verify } from 'argon2';
 import {
   Injectable,
@@ -17,6 +23,7 @@ import {
 import type { Prisma } from '@nora/database';
 import * as Joi from 'joi';
 import { DatabaseService } from '../database/database.service';
+import { sendAgencyCode } from './agency-otp';
 import { passwordPolicyErrors } from '../iam/password-policy';
 import {
   commerceSites,
@@ -65,14 +72,23 @@ const authError = () =>
   new UnauthorizedException(
     'مشخصات ورود معتبر نیست یا دسترسی این شرکت فعال نشده است.',
   );
-async function strongHash(value: string | undefined) {
+const clearOtp = { otpDigest: null, otpSentAt: null, otpAttempts: 0 };
+const otpHash = (token: string, site: string, at: Date, code: string) =>
+  createHmac('sha256', token)
+    .update(JSON.stringify([site, at.getTime(), code]))
+    .digest('hex');
+async function strongHash(value: string | undefined, activationOnly = false) {
   if (
     typeof value !== 'string' ||
     value.length > 200 ||
-    passwordPolicyErrors(value).length
+    (activationOnly
+      ? Array.from(value.trim()).length < 5
+      : passwordPolicyErrors(value).length)
   )
     throw new BadRequestException(
-      'رمز باید ۱۰ تا ۲۰۰ نویسه و شامل حرف کوچک و بزرگ لاتین، عدد و نشانه باشد.',
+      activationOnly
+        ? 'رمز باید بین ۵ تا ۲۰۰ نویسه باشد.'
+        : 'رمز باید ۱۰ تا ۲۰۰ نویسه و شامل حرف کوچک و بزرگ لاتین، عدد و نشانه باشد.',
     );
   return hash(value, {
     type: 2,
@@ -259,6 +275,7 @@ export class AgencySignService {
       const changes = await tx.b2bAgencySign.updateMany({
         where: { organizationId, id, version: input.version },
         data: {
+          ...clearOtp,
           activationDigest: init ? digest(init.token) : null,
           activationUntil: init?.until ?? null,
           failedAttempts: 0,
@@ -285,46 +302,128 @@ export class AgencySignService {
         : { sign: signView(row), links: [] };
     });
   }
-  async activate(
+  private async invitationRow(
     site: string,
-    input: { token: string; password: string },
+    token: string,
     actor: AuthenticatedActor,
   ) {
-    const where = available(site, actor);
-    if (!validToken(input?.token)) throw authError();
-    const activationDigest = digest(input.token);
-    if (
-      !(await this.db.client.b2bAgencySign.findFirst({
-        where: {
-          ...where,
-          activationDigest,
-          activationUntil: { gt: new Date() },
-        },
-        select: { id: true },
-      }))
-    )
+    if (!validToken(token))
+      throw new BadRequestException('لینک فعال‌سازی معتبر نیست.');
+    const where = {
+      ...available(site, actor),
+      activationDigest: digest(token),
+      activationUntil: { gt: new Date() },
+    };
+    const row = await this.db.client.b2bAgencySign.findFirst({
+      where,
+      select: {
+        id: true,
+        username: true,
+        mobile: true,
+        otpDigest: true,
+        otpSentAt: true,
+        otpAttempts: true,
+      },
+    });
+    if (!row)
       throw new BadRequestException(
         'لینک فعال‌سازی معتبر نیست یا منقضی شده است.',
       );
-    const passwordHash = await strongHash(input.password);
+    return { row, where };
+  }
+  async invitation(site: string, token: string, actor: AuthenticatedActor) {
+    const { row } = await this.invitationRow(site, token, actor);
+    return { username: row.username };
+  }
+  async sendCode(site: string, token: string, actor: AuthenticatedActor) {
+    const { row, where } = await this.invitationRow(site, token, actor);
+    const code = randomInt(100000, 1000000).toString();
+    const at = new Date();
+    const otpDigest = otpHash(token, site, at, code);
     const result = await this.db.client.b2bAgencySign.updateMany({
       where: {
         ...where,
-        activationDigest,
-        activationUntil: { gt: new Date() },
+        id: row.id,
+        mobile: row.mobile,
+        OR: [
+          { otpSentAt: null },
+          { otpSentAt: { lte: new Date(Date.now() - 60000) } },
+        ],
       },
-      data: {
-        passwordHash,
-        activationDigest: null,
-        activationUntil: null,
-        failedAttempts: 0,
-        lockedUntil: null,
-        version: { increment: 1 },
-      },
+      data: { otpSentAt: at, otpDigest, otpAttempts: 0 },
     });
     if (!result.count)
-      throw new ConflictException('لینک منقضی یا استفاده شده است.');
-    return { activated: true };
+      throw new ConflictException('برای ارسال مجدد کد یک دقیقه صبر کنید.');
+    try {
+      await sendAgencyCode(row.mobile, code);
+    } catch (error) {
+      await this.db.client.b2bAgencySign.updateMany({
+        where: { id: row.id, otpDigest },
+        data: { otpDigest: null },
+      });
+      throw error;
+    }
+    return { sent: true };
+  }
+  async activate(
+    site: string,
+    input: { token: string; password: string; code: string },
+    actor: AuthenticatedActor,
+  ) {
+    const { row, where } = await this.invitationRow(site, input?.token, actor);
+    const invalid = () =>
+      new BadRequestException(
+        'کد اشتباه یا منقضی است. در صورت نیاز کد جدید بگیرید.',
+      );
+    if (
+      !row.otpDigest ||
+      !row.otpSentAt ||
+      row.otpAttempts >= 5 ||
+      Date.now() - row.otpSentAt.getTime() >= 180000 ||
+      typeof input.code !== 'string' ||
+      !/^[0-9]{6}$/.test(input.code)
+    )
+      throw invalid();
+    const challenge = {
+      ...where,
+      id: row.id,
+      otpDigest: row.otpDigest,
+      otpAttempts: { lt: 5 },
+    };
+    if (
+      !timingSafeEqual(
+        Buffer.from(row.otpDigest),
+        Buffer.from(otpHash(input.token, site, row.otpSentAt, input.code)),
+      )
+    ) {
+      await this.db.client.b2bAgencySign.updateMany({
+        where: challenge,
+        data: { otpAttempts: { increment: 1 } },
+      });
+      throw invalid();
+    }
+    const passwordHash = await strongHash(input.password, true);
+    return this.db.client.$transaction(async (tx) => {
+      const result = await tx.b2bAgencySign.updateMany({
+        where: {
+          ...challenge,
+          activationUntil: { gt: new Date() },
+          otpSentAt: { gt: new Date(Date.now() - 180000) },
+        },
+        data: {
+          ...clearOtp,
+          passwordHash,
+          activationDigest: null,
+          activationUntil: null,
+          failedAttempts: 0,
+          lockedUntil: null,
+          version: { increment: 1 },
+        },
+      });
+      if (!result.count)
+        throw new ConflictException('لینک منقضی یا استفاده شده است.');
+      return { activated: true, ...(await this.openSession(tx, row.id, site)) };
+    });
   }
   async login(
     site: string,
@@ -366,9 +465,7 @@ export class AgencySignService {
       });
       throw authError();
     }
-    const token = randomToken(),
-      expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
-    await this.db.client.$transaction(async (tx) => {
+    return this.db.client.$transaction(async (tx) => {
       const check = await tx.b2bAgencySign.updateMany({
         where: {
           ...where,
@@ -379,13 +476,19 @@ export class AgencySignService {
         data: { failedAttempts: 0, lockedUntil: null },
       });
       if (!check.count) throw authError();
-      await tx.b2bAgencySession.deleteMany({
-        where: { signId: row.id, expiresAt: { lte: new Date() } },
-      });
-      await tx.b2bAgencySession.create({
-        data: { signId: row.id, site, digest: digest(token), expiresAt },
-      });
+      return this.openSession(tx, row.id, site);
     });
+  }
+  private async openSession(tx: AgencyTx, signId: string, site: string) {
+    const token = randomToken(),
+      expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+    await tx.b2bAgencySession.deleteMany({
+      where: { signId, expiresAt: { lte: new Date() } },
+    });
+    await tx.b2bAgencySession.create({
+      data: { signId, site, digest: digest(token), expiresAt },
+    });
+
     return { token, expiresAt: expiresAt.toISOString() };
   }
   async current(site: string, token: string, actor: AuthenticatedActor) {
