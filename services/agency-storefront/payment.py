@@ -91,7 +91,9 @@ class Payments:
         )
         self.lock = asyncio.Lock()
         self.wakeup = asyncio.Event()
-        self.db = sqlite3.connect(path, isolation_level=None, timeout=5, check_same_thread=False)
+        self.db = sqlite3.connect(
+            path, isolation_level=None, timeout=5, check_same_thread=False
+        )
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")

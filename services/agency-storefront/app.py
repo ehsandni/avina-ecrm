@@ -106,7 +106,12 @@ def create_app(erp, payments, assets):
         response = await next_handler(request)
         response.headers.update(
             {
-                "Referrer-Policy": "no-referrer",
+                # SEP checks the merchant origin. Never send paths or activation data.
+                "Referrer-Policy": (
+                    "origin"
+                    if payments.active and request.url.path.rstrip("/") == PREFIX
+                    else "no-referrer"
+                ),
                 "X-Robots-Tag": "noindex, nofollow, noarchive",
                 "X-Content-Type-Options": "nosniff",
                 "X-Frame-Options": "DENY",
