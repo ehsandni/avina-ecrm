@@ -1,3 +1,7 @@
+## BANK-AUTOMATIC-DETAIL-1229 / PC-D — READY
+
+Owner-requested Finance bank save and Accounting detail integration (PC-A/PC-B/PC-D), company bank dialog, tests and scoped i18n on codex/pc-d-bank-automatic-detail-1229. Reuse existing treasury references and active book, optional response fields for the ledger on options and linked detail on save (Finance producer, Treasury, Master Data and accounting editor consumers). No migration or dependency changes.
+
 ## PC-A CITY-STAY-SALES — READY FOR REVIEW
 
 Reserve combined tour pricing, contract sale picker, sales contract validation channel, shared optional city tariff contracts, and generated coverage for independent per-stay hotel totals. Pricing supplies curated pairs to banners and website checkout. Authorized ERP contracts can also quote the published city options. Preserve legacy draft and publication reads. No schema or lockfile change.

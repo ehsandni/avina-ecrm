@@ -1,4 +1,9 @@
 {
+  "کد حساب بانکی دفتر معتبر نیست.": "Invalid bank account code for this ledger.",
+  "ابتدا نوع تفصیلی حساب‌های بانکی را در این دفتر فعال کنید.": "Enable the bank detail type in this ledger first.",
+  "اتصال قبلی تفصیلی بانک را بررسی کنید.": "Check the existing bank detail link.",
+  "برای این نوع تفصیلی، انتخاب تفصیلی پدر لازم است.": "Select a parent detail for this detail type.",
+  "این حساب بانکی قبلاً ثبت شده است. حساب موجود را ویرایش کنید.": "This bank account already exists. Edit the existing account.",
   "آژانس طرف حساب غیرفعال است.": "The buyer agency is inactive.",
   "آژانس فعال یافت نشد.": "No active agency was found.",
   "ابتدا دسترسی حداقل یک شرکت دارای سایت را فعال کنید.": "Enable access to at least one company with a website first.",

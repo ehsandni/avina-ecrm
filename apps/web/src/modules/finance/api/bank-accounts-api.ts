@@ -13,13 +13,18 @@ export const bankAccountsApi = {
       method: 'DELETE',
       body: JSON.stringify({ expectedVersion }),
     }),
-  options: (bankId: string) =>
-    apiRequest<CompanyBankAccountOptionsV1>(`${path(bankId)}/options`),
+  options: (bankId: string, company?: string) =>
+    company
+      ? apiRequest<CompanyBankAccountOptionsV1>(`${path(bankId)}/options`, {
+          headers: { 'x-finance-company': company },
+        })
+      : apiRequest<CompanyBankAccountOptionsV1>(`${path(bankId)}/options`),
   list: (
     bankId: string,
     page: number,
     companyBranchId?: string,
     bookId?: string,
+    company?: string,
   ) =>
     apiRequest<{
       items: CompanyBankAccountV1[];
@@ -27,6 +32,7 @@ export const bankAccountsApi = {
       page: number;
     }>(
       `${path(bankId)}?${new URLSearchParams({ page: String(page), ...(companyBranchId ? { companyBranchId } : {}), ...(bookId ? { bookId } : {}) })}`,
+      ...(company ? [{ headers: { 'x-finance-company': company } }] : []),
     ),
   details: (bankId: string, id: string) =>
     apiRequest<CompanyBankAccountV1>(
