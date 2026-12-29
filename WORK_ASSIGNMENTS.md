@@ -372,3 +372,7 @@ Package pricing compares matched hotel and broker purchases with the preceding r
 Exact hotel matrix period matching, exclusion of closed and unpriced rooms from package and banner, focused tests and a read-only draft review flag. No schema or dependency changes.
 
 - PC-A | codex/pc-a-ticket-entry-1229 | ticket-workspace: restore local flights without automatic publication on page entry.
+
+## PC-A EXCEL-BLUE-1229
+
+Reserve reservations hotel rates Excel import layout, uploaded source files and related tests. No migration or dependency lock.
