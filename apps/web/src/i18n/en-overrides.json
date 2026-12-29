@@ -8562,5 +8562,21 @@
   "مصرف این ماه": "Used this month",
   "نوبت آزاد": "slots available",
   "نوبت تأییدشده ·": "approved slots ·",
-  "نوبت رزروشده": "reserved slots"
+  "نوبت رزروشده": "reserved slots",
+  "پیام حذف شد.": "Message deleted.",
+  "فقط پیام‌های خودتان را می‌توانید برای دیگران حذف کنید.": "You can only delete your own messages for others.",
+  "انتخاب پیام معتبر نیست.": "Invalid message selection.",
+  "از ۱۰۰ پیام": "of 100 messages",
+  "انتخاب پیام": "Select message",
+  "انتخاب چند پیام": "Select multiple messages",
+  "برای هر دو نفر": "For both participants",
+  "برای همه": "For everyone",
+  "پیام از گفت‌وگوی طرف مقابل حذف شد.": "Deleted for the other participant.",
+  "پیام انتخاب شده است. این کار قابل بازگشت نیست. نسخه‌های فوروارد یا دانلودشده باقی می‌مانند.": "messages selected. You cannot undo this. Forwarded or downloaded copies will remain.",
+  "حذف انجام شد.": "Deletion complete.",
+  "حذف پیام": "Delete message",
+  "حذف پیام انجام نشد.": "Could not delete message.",
+  "حذف پیام‌ها": "Delete messages",
+  "فقط برای طرف مقابل": "Only for the other participant",
+  "فقط برای من": "Only for me"
 }

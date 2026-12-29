@@ -308,3 +308,7 @@ Validation for PACKAGE-EXCEL-DETAILS-1228 passed 74 web generator/model tests an
 ## Flight load web indicator / PC-A 1228
 
 Ticket management projects webPublished from enabled website ticket publications matched by branch and dated offer ID in one lookup per page. Sales pauses are independent from publication. Flight load shows a check on published outbound and return rows. 27 web tests and 14 API tests passed. No migration.
+
+## PC-C / MESSAGE-DELETE-1229 — local preview
+
+Workbench message actions support single or batch removal (up to 100). A member can hide incoming and outgoing messages for themselves. Only authors can withdraw their own messages for everyone or for their direct recipient. Visibility is enforced during reads, search, unread counts, quotes, reactions, forwarding and chat attachment access. Additive migration 20261229120000_messaging_visibility is required before API rollout. This is logical removal, not a storage purge. Forwarded copies, downloaded files and older notifications without message IDs remain independent. Awaiting local preview approval.

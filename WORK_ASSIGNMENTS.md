@@ -346,3 +346,7 @@ Reserve the management flight load web column, read-only ticket management proje
 ## LEAVE-RESERVATIONS-1229 / PC-C — ACTIVE
 
 Local extension of routing preview. Reserve HR leave policy, Customer Affairs decisions, additive contracts, Workbench UI, tests, translations and status. No schema or dependency changes.
+
+## MESSAGE-DELETE-1229 / PC-C — LOCAL PREVIEW, schema lock released
+
+Reserve notification service for scoped messaging preview retirement, messaging API, Workbench chat and tests, catalogs, inventory, Prisma migration/schema lock for per-user and shared visibility. Add POST conversations/:id/messages/delete for Web, old clients keep existing filtered reads. No dependency changes.

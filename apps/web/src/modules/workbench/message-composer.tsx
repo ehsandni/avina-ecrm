@@ -229,6 +229,88 @@ export function MessageComposer({
   const [groupDetails, setGroupDetails] = useState(false);
   const [groupEditing, setGroupEditing] = useState(false);
   const conversationEpoch = useRef(0);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
+  const [confirmIds, setConfirmIds] = useState<string[]>([]);
+  const [scope, setScope] = useState<'ME' | 'EVERYONE' | 'RECIPIENT'>('ME');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const ownSelection = confirmIds.every((id) =>
+    visibleMessages.some((m) => m.id === id && m.sender.id === currentUserId),
+  );
+  function allowedScope(key: typeof scope) {
+    if (key === 'ME') return true;
+    if (key === 'RECIPIENT') return active?.type === 'DIRECT' && ownSelection;
+    return ownSelection;
+  }
+  function askDelete(ids: string[]) {
+    setMessageMenu(null);
+    setScope('ME');
+    setDeleteError('');
+    setConfirmIds(ids);
+  }
+  function togglePick(id: string) {
+    setPickedIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((key) => key !== id)
+        : prev.length < 100
+          ? [...prev, id]
+          : prev,
+    );
+  }
+  async function deleteSelected() {
+    if (!activeId || deleting || !confirmIds.length) return;
+    setDeleting(true);
+    try {
+      await messagingApi.deleteMessages(activeId, confirmIds, scope);
+      const epoch = ++conversationEpoch.current;
+      setConfirmIds([]);
+      setPickedIds([]);
+      if (scope !== 'RECIPIENT') {
+        const clean = (rows: MessagingMessageV1[]) =>
+          rows
+            .filter((m) => !confirmIds.includes(m.id))
+            .map((m) =>
+              m.replyTo && confirmIds.includes(m.replyTo.id)
+                ? { ...m, replyTo: null }
+                : m,
+            );
+        setMessages(clean);
+        setSearchResults(clean);
+        setReplying((m) => (m && confirmIds.includes(m.id) ? null : m));
+        setForwarding((m) => (m && confirmIds.includes(m.id) ? null : m));
+        setConversations((rows) =>
+          rows.map((c) =>
+            c.id === activeId &&
+            c.lastMessage &&
+            confirmIds.includes(c.lastMessage.id)
+              ? { ...c, lastMessage: null }
+              : c,
+          ),
+        );
+      }
+      showActionResult(
+        'حذف پیام',
+        scope === 'RECIPIENT'
+          ? 'پیام از گفت‌وگوی طرف مقابل حذف شد.'
+          : 'حذف انجام شد.',
+        'success',
+      );
+      void messagingApi
+        .conversations()
+        .then((r) => {
+          if (epoch === conversationEpoch.current) setConversations(r.data);
+        })
+        .catch(() => {
+          /* polling retries */
+        });
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'حذف پیام انجام نشد.',
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
   const [editTitle, setEditTitle] = useState('');
   const [addMembers, setAddMembers] = useState<string[]>([]);
   const canEditGroup = active?.participants.some(
@@ -402,6 +484,8 @@ export function MessageComposer({
   useLayoutEffect(() => {
     if (activeId === previousConversationId.current) return;
     previousConversationId.current = activeId;
+    setPickedIds([]);
+    setConfirmIds([]);
     followLatest.current = true;
     setText('');
     setShowSearch(false);
@@ -506,6 +590,7 @@ export function MessageComposer({
     if (!activeId || !messageSearch.trim()) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
+      const epoch = conversationEpoch.current;
       setSearchLoading(true);
       setSearchError('');
       void messagingApi
@@ -514,7 +599,7 @@ export function MessageComposer({
           ...(searchCursor ? { cursor: searchCursor } : {}),
         })
         .then((response) => {
-          if (cancelled) return;
+          if (cancelled || epoch !== conversationEpoch.current) return;
           setSearchResults((current) =>
             searchCursor
               ? [
@@ -610,11 +695,12 @@ export function MessageComposer({
     if (!activeId) return;
     let cancelled = false;
     const loadVisible = () => {
+      const epoch = conversationEpoch.current;
       if (document.hidden) return;
       messagingApi
         .messages(activeId)
         .then((response) => {
-          if (!cancelled) {
+          if (!cancelled && epoch === conversationEpoch.current) {
             setMessages(response.data);
           }
         })
@@ -644,9 +730,17 @@ export function MessageComposer({
         const conversationResponse = await messagingApi.conversations();
         if (epoch !== conversationEpoch.current) return;
         if (cancelled) return;
+        if (activeId && searching && !searchCursor) {
+          const result = await messagingApi.messages(activeId, {
+            search: messageSearch.trim(),
+          });
+          if (cancelled || epoch !== conversationEpoch.current) return;
+          setSearchResults(result.data);
+          setNextSearchCursor(result.meta.nextCursor);
+        }
         if (activeId && !searching) {
           const messageResponse = await messagingApi.messages(activeId);
-          if (cancelled) return;
+          if (cancelled || epoch !== conversationEpoch.current) return;
           setMessages(messageResponse.data);
         }
         setConversations(conversationResponse.data);
@@ -658,7 +752,7 @@ export function MessageComposer({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [activeId, searching]);
+  }, [activeId, searching, messageSearch, searchCursor]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -1318,6 +1412,7 @@ export function MessageComposer({
                   aria-label="جست‌وجوی پیام‌ها"
                   onClick={() => {
                     setShowSearch(!showSearch);
+                    setPickedIds([]);
                     setMessageSearch('');
                     setSearchCursor(undefined);
                     followLatest.current = true;
@@ -1335,6 +1430,7 @@ export function MessageComposer({
                     value={messageSearch}
                     maxLength={100}
                     onChange={(event) => {
+                      setPickedIds([]);
                       setMessageSearch(event.target.value);
                       setSearchLoading(Boolean(event.target.value.trim()));
                       setSearchError('');
@@ -1350,6 +1446,7 @@ export function MessageComposer({
                       size="icon"
                       aria-label="پاک‌کردن جست‌وجوی پیام"
                       onClick={() => {
+                        setPickedIds([]);
                         setMessageSearch('');
                         setSearchCursor(undefined);
                         followLatest.current = true;
@@ -1419,12 +1516,33 @@ export function MessageComposer({
                             replyTo(message);
                         }}
                       >
+                        {pickedIds.length > 0 && (
+                          <input
+                            type="checkbox"
+                            className="size-5 shrink-0 self-center accent-primary"
+                            aria-label="انتخاب پیام"
+                            checked={pickedIds.includes(message.id)}
+                            disabled={
+                              pickedIds.length >= 100 &&
+                              !pickedIds.includes(message.id)
+                            }
+                            onChange={() => togglePick(message.id)}
+                          />
+                        )}
                         <article
+                          onClickCapture={(event) => {
+                            if (pickedIds.length) {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              togglePick(message.id);
+                            }
+                          }}
                           data-incoming-id={mine ? undefined : message.id}
                           id={`chat-message-${message.id}`}
                           tabIndex={0}
                           onContextMenu={(event) => {
                             event.preventDefault();
+                            if (pickedIds.length) return;
                             clearTouchTimer();
                             setMessageMenu({
                               message,
@@ -1432,6 +1550,7 @@ export function MessageComposer({
                             });
                           }}
                           onKeyDown={(event) => {
+                            if (pickedIds.length) return;
                             if (
                               event.key === 'ContextMenu' ||
                               (event.shiftKey && event.key === 'F10')
@@ -1450,6 +1569,7 @@ export function MessageComposer({
                           }}
                           onPointerDown={(event) => {
                             if (
+                              pickedIds.length > 0 ||
                               event.pointerType !== 'touch' ||
                               (event.target as HTMLElement).closest('button,a')
                             )
@@ -1581,7 +1701,26 @@ export function MessageComposer({
                   </p>
                 )}
               </section>
-              <div className={chat.composer}>
+              {pickedIds.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3">
+                  <Button variant="ghost" onClick={() => setPickedIds([])}>
+                    انصراف
+                  </Button>
+                  <span aria-live="polite" className="text-sm">
+                    {pickedIds.length.toLocaleString('fa-IR')} از ۱۰۰ پیام
+                  </span>
+                  <Button
+                    className="bg-red-700 text-white hover:bg-red-800"
+                    onClick={() => askDelete(pickedIds)}
+                  >
+                    حذف پیام‌ها
+                  </Button>
+                </div>
+              )}
+              <div
+                style={pickedIds.length ? { display: 'none' } : undefined}
+                className={chat.composer}
+              >
                 <input
                   hidden
                   ref={files}
@@ -2285,6 +2424,63 @@ export function MessageComposer({
           </div>
         </DialogContent>
       </Dialog>
+      <Dialog
+        open={confirmIds.length > 0}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setConfirmIds([]);
+        }}
+      >
+        <DialogContent dir="rtl" className="max-w-sm">
+          <DialogTitle>حذف پیام</DialogTitle>
+          <DialogDescription>
+            {confirmIds.length.toLocaleString('fa-IR')} پیام انتخاب شده است. این
+            کار قابل بازگشت نیست. نسخه‌های فوروارد یا دانلودشده باقی می‌مانند.
+          </DialogDescription>
+          <fieldset disabled={deleting} className="grid gap-2 text-sm">
+            {(['ME', 'RECIPIENT', 'EVERYONE'] as const).map((key) => {
+              if (!allowedScope(key)) return null;
+              return (
+                <label
+                  key={key}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border px-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                >
+                  <input
+                    type="radio"
+                    name="deleteScope"
+                    checked={key === scope}
+                    onChange={() => setScope(key)}
+                    className="size-4 accent-primary"
+                  />
+                  {key === 'ME'
+                    ? 'فقط برای من'
+                    : key === 'RECIPIENT'
+                      ? 'فقط برای طرف مقابل'
+                      : active?.type === 'DIRECT'
+                        ? 'برای هر دو نفر'
+                        : 'برای همه'}
+                </label>
+              );
+            })}
+          </fieldset>
+          {deleteError && <Alert tone="error" title={deleteError} />}
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setConfirmIds([])}
+            >
+              انصراف
+            </Button>
+            <Button
+              className="bg-red-700 text-white hover:bg-red-800"
+              disabled={deleting || !allowedScope(scope)}
+              onClick={() => void deleteSelected()}
+            >
+              تأیید حذف
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {messageMenu && (
         <MessageReactionMenu
           message={
@@ -2297,6 +2493,11 @@ export function MessageComposer({
           currentUserId={currentUserId}
           disabled={busy || reactionPending}
           onClose={() => setMessageMenu(null)}
+          onDelete={(m) => askDelete([m.id])}
+          onSelectMessage={(m) => {
+            setMessageMenu(null);
+            setPickedIds([m.id]);
+          }}
           onReply={replyTo}
           onForward={(message) => {
             setMessageMenu(null);

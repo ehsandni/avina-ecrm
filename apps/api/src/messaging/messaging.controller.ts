@@ -140,6 +140,15 @@ export class MessagingController {
     return this.service.read(id, body, request.actor);
   }
 
+  @Post('conversations/:id/messages/delete')
+  deleteMessages(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.service.deleteMessages(id, body, request.actor);
+  }
+
   @Post('conversations/:id/messages')
   send(
     @Param('id') id: string,

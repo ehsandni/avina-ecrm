@@ -246,6 +246,86 @@ describe.skipIf(!enabled)(
       ).toBe(0);
     });
 
+    it('isolates personal, recipient and shared deletion including replies and search', async () => {
+      const path = '/messaging/conversations/' + conversationId + '/messages';
+      const api = request(app.getHttpServer());
+      const send = async (actor: string, replyToMessageId?: string) =>
+        (
+          await api
+            .post(path)
+            .set('x-test-actor', actor)
+            .send({
+              body: 'delete-test-' + randomUUID(),
+              clientRequestId: randomUUID(),
+              replyToMessageId,
+            })
+            .expect(201)
+        ).body.data;
+      const remove = (actor: string, ids: string[], scope: string) =>
+        api
+          .post(path + '/delete')
+          .set('x-test-actor', actor)
+          .send({ ids, scope });
+      const list = async (actor: string) =>
+        (
+          await api
+            .get(path)
+            .query({ search: 'delete-test' })
+            .set('x-test-actor', actor)
+            .expect(200)
+        ).body.data;
+      const first = await send(senderId);
+      const reply = await send(recipientId, first.id);
+      await remove(outsiderId, [first.id], 'ME').expect(403);
+      await remove(senderId, [first.id, reply.id], 'RECIPIENT').expect(403);
+      await remove(senderId, [first.id, randomUUID()], 'ME').expect(404);
+      expect(await list(senderId)).toHaveLength(2);
+      await remove(recipientId, [first.id], 'ME').expect(201);
+      expect(await list(recipientId)).toMatchObject([
+        { id: reply.id, replyTo: null },
+      ]);
+      expect(await list(senderId)).toHaveLength(2);
+      const next = await send(senderId);
+      await remove(senderId, [next.id], 'RECIPIENT').expect(201);
+      expect(await list(recipientId)).toHaveLength(1);
+      expect(await list(senderId)).toHaveLength(3);
+      await remove(senderId, [first.id, next.id], 'EVERYONE').expect(201);
+      expect(await list(senderId)).toMatchObject([
+        { id: reply.id, replyTo: null },
+      ]);
+      const own = await send(senderId);
+      await remove(senderId, [own.id, reply.id], 'EVERYONE').expect(403);
+      await remove(senderId, [reply.id], 'EVERYONE').expect(403);
+      await remove(senderId, [reply.id], 'RECIPIENT').expect(403);
+      await remove(senderId, [own.id, reply.id], 'ME').expect(201);
+      expect(await list(senderId)).toHaveLength(0);
+      expect(await list(recipientId)).toHaveLength(2);
+      expect(
+        await client.notification.count({
+          where: { entityId: conversationId, message: first.body },
+        }),
+      ).toBe(0);
+    });
+
+    it('allows only the author to remove a group message for everyone', async () => {
+      const path = '/messaging/conversations/' + groupId + '/messages';
+      const api = request(app.getHttpServer());
+      const post = await api
+        .post(path)
+        .set('x-test-actor', senderId)
+        .send({ body: 'group-test', clientRequestId: randomUUID() })
+        .expect(201);
+      const ids = [post.body.data.id];
+      const remove = (actor: string, scope: string) =>
+        api
+          .post(path + '/delete')
+          .set('x-test-actor', actor)
+          .send({ ids, scope });
+      await remove(recipientId, 'EVERYONE').expect(403);
+      await remove(senderId, 'RECIPIENT').expect(400);
+      await remove(senderId, 'EVERYONE').expect(201);
+      await remove(recipientId, 'ME').expect(404);
+    });
     it('serves the Workbench photo to conversation members only', async () => {
       await client.documentType.upsert({
         where: { code: 'BRAND_ASSET_TEMPLATE' },

@@ -142,6 +142,16 @@ export const messagingApi = {
       json(input),
     );
   },
+  deleteMessages(
+    conversationId: string,
+    ids: string[],
+    scope: 'ME' | 'EVERYONE' | 'RECIPIENT',
+  ) {
+    return request<{ count: number }>(
+      `/conversations/${encodeURIComponent(conversationId)}/messages/delete`,
+      json({ ids, scope }),
+    );
+  },
   react(
     conversationId: string,
     messageId: string,

@@ -183,6 +183,7 @@ export class MessagingService {
       cursor,
       requestedLimit + 1,
       search,
+      actor.userId,
     );
 
     const hasMore = rows.length > requestedLimit;
@@ -220,6 +221,7 @@ export class MessagingService {
       !(await this.repository.replyTarget(
         conversationId,
         input.replyToMessageId,
+        actor.userId,
       ))
     )
       throw new NotFoundException('پیام پاسخ در این گفت‌وگو پیدا نشد.');
@@ -248,6 +250,28 @@ export class MessagingService {
         .filter((userId) => userId !== actor.userId),
     });
     return { data: await this.mapMessage(row) };
+  }
+
+  async deleteMessages(id: string, body: unknown, actor: AuthenticatedActor) {
+    const conversationId = validate.uuid(id, 'گفت‌وگو');
+    const { ids, scope } = (body ?? {}) as { ids?: unknown; scope?: unknown };
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      ids.length > 100 ||
+      (scope !== 'ME' && scope !== 'EVERYONE' && scope !== 'RECIPIENT')
+    )
+      throw new BadRequestException('انتخاب پیام معتبر نیست.');
+    const keys = ids.map((value) => validate.uuid(value, 'پیام').toLowerCase());
+    if (new Set(keys).size !== keys.length)
+      throw new BadRequestException('انتخاب پیام معتبر نیست.');
+    return this.repository.deleteMessages(
+      conversationId,
+      actor.userId,
+      actor.branchIds,
+      keys,
+      scope,
+    );
   }
 
   async setReaction(
@@ -308,6 +332,7 @@ export class MessagingService {
     const reference = await this.repository.attachmentReference(
       conversationId,
       attachmentId,
+      actor.userId,
     );
     if (!reference) throw new NotFoundException('پیوست پیام پیدا نشد.');
     return this.documents.downloadMessagingAttachment(
@@ -397,7 +422,13 @@ export class MessagingService {
       createdAt: Date;
       forwardedFrom: { id: string; senderUserId: string } | null;
       attachments: Array<{ documentId: string; title: string }>;
-      replyTo?: { id: string; body: string; senderUserId: string } | null;
+      replyTo?: {
+        deletedAt?: Date | null;
+        hiddenFor?: unknown[];
+        id: string;
+        body: string;
+        senderUserId: string;
+      } | null;
       reactions?: Array<{ emoji: string; userId: string }>;
     }>,
     suppliedNames?: Map<string, ParticipantDescription>,
@@ -433,15 +464,18 @@ export class MessagingService {
             : null,
         createdAt: row.createdAt.toISOString(),
         attachments: row.attachments,
-        replyTo: row.replyTo
-          ? {
-              id: row.replyTo.id,
-              body: row.replyTo.body.slice(0, 240),
-              sender:
-                names.get(row.replyTo.senderUserId) ??
-                this.fallback(row.replyTo.senderUserId),
-            }
-          : null,
+        replyTo:
+          row.replyTo &&
+          !row.replyTo.deletedAt &&
+          !row.replyTo.hiddenFor?.length
+            ? {
+                id: row.replyTo.id,
+                body: row.replyTo.body.slice(0, 240),
+                sender:
+                  names.get(row.replyTo.senderUserId) ??
+                  this.fallback(row.replyTo.senderUserId),
+              }
+            : null,
         reactions: messagingReactionEmojisV1.flatMap(
           (emoji): MessagingMessageReactionV1[] => {
             const userIds = (row.reactions ?? [])

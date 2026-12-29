@@ -147,6 +147,25 @@ describe('message context actions', () => {
     state.items[5]!.onSelect();
     expect(onForward).toHaveBeenCalledWith(sent);
   });
+  it('separates multi-selection and deletion from reply', () => {
+    const props = render();
+    state.items = [];
+    const pick = vi.fn(),
+      remove = vi.fn();
+    renderToStaticMarkup(
+      <MessageReactionMenu
+        {...props}
+        onSelectMessage={pick}
+        onDelete={remove}
+      />,
+    );
+    state.items.at(-2)!.onSelect();
+    expect(pick).toHaveBeenCalledWith(message);
+    expect(remove).not.toHaveBeenCalled();
+    state.items.at(-1)!.onSelect();
+    expect(remove).toHaveBeenCalledWith(message);
+    expect(props.onReply).not.toHaveBeenCalled();
+  });
   it('disables mutations while a request is pending', () => {
     render(true);
     expect(state.items.every((item) => item.disabled)).toBe(true);

@@ -403,6 +403,7 @@ describe('MessagingService', () => {
       undefined,
       3,
       'قرارداد',
+      actor.userId,
     );
     expect(repository.markRead).not.toHaveBeenCalled();
     await expect(
@@ -544,6 +545,7 @@ describe('MessagingService', () => {
     expect(repository.replyTarget).toHaveBeenCalledWith(
       conversationId,
       messageId,
+      actor.userId,
     );
     expect(repository.createMessage).toHaveBeenCalledWith(
       expect.objectContaining({ replyToMessageId: messageId }),
