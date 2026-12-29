@@ -1,3 +1,7 @@
+## DEVELOP-RELEASE-2344 / PC-C — deployed 2026-12-29
+
+Owner-authorized develop 24c2c6c4b is active on API, Web and Worker. All merge CI checks passed. Encrypted backups, source and image verification, old assets, health, protected routes, dependencies and worker transport passed. No migration or business data correction. [Release report](tasks/DEVELOP-RELEASE-2344.md).
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Removed the totals strip below outbound and return flight tables. Individual capacity cells and contract reports retained.

@@ -1,3 +1,7 @@
+## DEVELOP-RELEASE-2344 / PC-C — COMPLETED
+
+Owner-authorized production release of develop 24c2c6c4b. Completed encrypted backup, API/Web/Worker builds, verified activation, source checks and follow-up health. Deployment lock released. [Receipt](docs/tasks/DEVELOP-RELEASE-2344.md). No application edits or data corrections.
+
 ## FLIGHT-SUMMARY-1228 / PC-A
 
 Sales flight load grid footer and focused UI regression. No schema changes.
