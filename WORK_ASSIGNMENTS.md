@@ -1,6 +1,6 @@
 ## ERP-HANDSET-CALENDAR-1230 / PC-C — READY FOR REVIEW
 
-Integrated the new pricing workspace fingerprint and hotel pair source route from #2393, and the 11 additional English labels. The upstream fare copy implementation is preserved. File reservations released.
+Integrated the new pricing workspace fingerprint and hotel pair source route from #2393, and the 11 additional English labels. Preserved the upstream fare copy implementation and #2394 manual sync change. Normalized the handoff heading spacing. File reservations released.
 
 Follow up #2383 on `codex/pc-c-erp-handset-calendar-cost-1230`. Deferred hidden Web DatePicker grid calculations, added focused render tests and refreshed the generated source inventory. Preserved public props, calendar arithmetic, markup, styling and desktop behaviour. No API, accounting logic, dependency or migration changes.
 
@@ -511,6 +511,7 @@ Reserved independent destination price table layout and tests.
 Completed independent destination price matrix. Released.
 
 ## HR-SYNC-TIMEOUT-1230 PC-D VERIFIED - reservation released
+
 Reserve the manual sync helper, HR request options and sync regression test for the production 30s abort, plus bounded web activation and live verification. No other request timeout changes.
 
 ## PC-A COPY-STAY-PAIRS
