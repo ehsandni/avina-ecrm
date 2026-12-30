@@ -1,5 +1,6 @@
 import {
   buildHotelOnlyPackageCompositions,
+  hotelNights,
   packageHotelStay,
   changePackageSale,
   packageRoomToRial,
@@ -68,7 +69,7 @@ export function describeDeparture(tour: TourDepartureV1) {
     tour.returning?.serviceNumber
       ? `برگشت ${tour.returning.serviceNumber}`
       : '',
-    tour.id.slice(-6),
+    `${hotelNights(tour.startsOn, tour.endsOn)} شب`,
   ]
     .filter(Boolean)
     .join(' · ');
