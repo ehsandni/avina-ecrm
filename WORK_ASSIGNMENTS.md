@@ -2,7 +2,9 @@
 
 Follow up #2383 on `codex/pc-c-erp-handset-calendar-cost-1230`. Deferred hidden Web DatePicker grid calculations, added focused render tests and refreshed the generated source inventory. Preserved public props, calendar arithmetic, markup, styling and desktop behaviour. No API, accounting logic, dependency or migration changes.
 
-Updated docs/PROJECT_STATUS.md and only the seven missing hotel pricing keys in apps/web/src/i18n/en-catalog.json required to restore the coverage gate on the integrated base. Released file reservations.
+Updated docs/PROJECT_STATUS.md and only the eleven English hotel pricing entries required by the integrated base through #2391.
+
+Integrated the existing PC-C lint fixes from dab6d251b and 2297c06eb on identical base blobs. The API publication and Web stay-sales files match both reviewed changes byte for byte. Released the file reservations after pricing tests and inventory checks. No independent pricing changes or backend release.
 
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
 
@@ -502,5 +504,6 @@ Shared combined-hotel definition adds optional draft sales for pricing web and A
 Owner-directed manual sync action in the employee attendance header. Reserve hr-unified-section.tsx, scoped HR sync helper/tests and own status notes on codex/pc-d-hr-sync-now-1230. Existing HR permissions, endpoint, schedule and data scope. No migration, dependencies or Workbench edits.
 
 ## PC-A STAY-MATRIX
+
 Reserved independent destination price table layout and tests.
 Completed independent destination price matrix. Released.

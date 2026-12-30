@@ -1,8 +1,10 @@
 ## ERP-HANDSET-CALENDAR-1230 / PC-C
 
-The shared Web date picker now builds day cells only when the day grid is visible and month labels only while selecting a month. Closed Persian and Gregorian controls keep their formatted values without doing hidden grid work. The existing fiscal form test moved from 3.68–4.63 seconds to 17–39 ms in three local runs with the original timeout. The 59 focused Web tests and all three catalog checks passed. Restored seven missing English hotel pricing strings from the merged base for the coverage gate. No API, accounting, date rules, dependencies or migrations changed.
+The shared Web date picker now builds day cells only when the day grid is visible and month labels only while selecting a month. Closed Persian and Gregorian controls keep their formatted values without doing hidden grid work. The existing fiscal form test moved from 3.68–4.63 seconds to 17–39 ms in three local runs with the original timeout. The 59 focused Web tests passed. Browser checks covered Persian and Gregorian year, month and day selection at 320, 393, 430 and 1440 pixels. Restored eleven English hotel pricing strings required by the merged base through #2391. No API, accounting, date rules, dependencies or migrations changed.
 
 The viewport correction was merged to develop in #2383. The push, PR and independent verification of the same Git tree passed, including the rerun of the Web test job.
+
+The #2392 quality gate also exposed two unused destructuring bindings from the merged pricing change. Reused the same PC-C patches as #2386 to omit draft rates from a copy, preserving both inputs and results. The 36 API pricing tests, 12 Web hotel tests and both inventory checks passed. The mobile release is Web only.
 
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D
 
