@@ -11,7 +11,7 @@ it('preserves new logos and their original metadata', async () => {
     sizeBytes: bytes.length,
     stream: Readable.from(bytes),
   };
-  const result = await airlineEmblem(file);
+  const result = await airlineEmblem(file, 'unknown');
   expect(result.sizeBytes).toBe(bytes.length);
   expect(result.stream.read()).toEqual(bytes);
 });

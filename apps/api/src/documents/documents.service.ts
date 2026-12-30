@@ -1376,7 +1376,9 @@ export class DocumentsService {
         metadata,
         row,
       );
-      return input.resource === 'airlines' ? airlineEmblem(file) : file;
+      return input.resource === 'airlines'
+        ? airlineEmblem(file, row.currentVersion.sha256)
+        : file;
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
         throw new NotFoundException(

@@ -5,8 +5,13 @@ import type { DocumentFileDelivery } from './documents.service';
 
 export async function airlineEmblem(
   file: DocumentFileDelivery,
+  digest: string,
 ): Promise<DocumentFileDelivery> {
-  if (file.mimeType !== 'image/png' || file.sizeBytes > 5 * 1024 * 1024)
+  if (
+    !Object.hasOwn(frames, digest) ||
+    file.mimeType !== 'image/png' ||
+    file.sizeBytes > 5 * 1024 * 1024
+  )
     return file;
   const chunks: Buffer[] = [];
   let size = 0;
