@@ -177,6 +177,16 @@ export class PackageTourPricingController {
     return this.drafts.buyRates();
   }
 
+  @Get('hotel-pair-sources')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('package_pricing.period.manage')
+  hotelPairSources(
+    @Query('branchId', ParseUUIDPipe) branchId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.drafts.hotelPairSources(branchId, req.actor);
+  }
+
   @Get('website-publication-candidates')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('ticket_catalog.manage')
