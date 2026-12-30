@@ -471,3 +471,8 @@ Completed combined hotel quote, pricing workspace and draft anchors for flexible
 
 ## PC-A TOUR-NIGHTS-1230
 Pricing departure labels replace the short id with stay nights. No schema or dependency changes.
+
+## PC-A VISIBLE-KL-SG
+
+Reserved sales grid filter and pair price regression tests.
+Completed sales filtering and selection regression checks. Released.
