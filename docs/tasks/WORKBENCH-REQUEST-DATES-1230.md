@@ -21,3 +21,5 @@ Final integration also preserves merged handset and HR refresh changes. CI ident
 The analogous unused staySales omission in the upstream Web helper is repaired with the same immutable copy/delete operation. Full API and Web ESLint, 9 API behavior tests, 17 Web integration tests and both assistant inventories pass together before the final push.
 
 The full CI suite exposed 11 additional upstream hotel-matrix labels. Local coverage had falsely scanned zero labels because the absolute workspace name workbench-demo-1230 matched the fixture/demo exclusion. Inventory exclusion now uses repository-relative paths, and completeness asserts that the inventory is non-empty. The labels are translated, with the shared contract error mirrored for the API. This strengthens the gate rather than bypassing it.
+
+Integrated develop c5fe16daf, including copied hotel-pair and HR sync acceptance changes. The now-real source inventory scans 28,878 labels and exposed eleven additional copy-panel labels, which are translated additively. Scoped lint for all newly integrated API/Web files, 10 combined-tour API tests, 23 Web tests and both generated inventories pass.

@@ -8689,5 +8689,16 @@
   "قیمت فروش هتل‌های هر مقصد را بررسی کنید.": "Check the hotel sales prices for each destination.",
   "قیمت هر نفر برای کل اقامت · مبلغ بالا خرید و کادر پایین فروش است.": "Per-person price for the full stay · purchase price above, sales price in the field below.",
   "گزینهٔ اتاق": "Room option",
-  "هتل یا اتاقی پیدا نشد.": "No hotels or rooms found."
+  "هتل یا اتاقی پیدا نشد.": "No hotels or rooms found.",
+  "افزودن ترکیب‌های منطبق": "Add matching combinations",
+  "انتخاب پکیج و بازهٔ مبدأ": "Select source package and date range",
+  "با افزودن این ترکیب‌ها تعداد نرخ‌ها از ۵۰۰ بیشتر می‌شود.": "Adding these combinations would exceed 500 rates.",
+  "بدون تطبیق قطعی": "No exact match",
+  "ترکیب با بخشی از نرخ‌ها": "Combination with some rates",
+  "ترکیب با نرخ همین بازه اضافه شد. پس از ویرایش، پیش‌نویس را ذخیره کنید.": "The combination was added using this range’s rates. Save the draft after editing.",
+  "ترکیب‌های منتخب": "Selected combinations",
+  "تکراری ·": "Duplicate ·",
+  "در بازه‌های دیگر این شعبه ترکیبی ذخیره نشده است.": "No combinations are saved in other date ranges for this branch.",
+  "فقط هتل، نوع اتاق و رده‌های انتخاب‌شده کپی می‌شوند. قیمت‌ها از همین بازه محاسبه می‌شوند و ترکیب‌های فعلی حفظ می‌شوند.": "Only selected hotels, room types and categories are copied. Prices use the current range and existing combinations are retained.",
+  "قابل افزودن ·": "Available to add ·"
 }
