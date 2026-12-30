@@ -489,3 +489,6 @@ Completed sales filtering and selection regression checks. Released.
 ## PC-A STAY-SALES
 Reserved independent stay sales and selected combined quotes. Web, draft storage and tests.
 Shared combined-hotel definition adds optional draft sales for pricing web and API. Release after focused coverage. Completed.
+
+## HR-SYNC-NOW-1230 PC-D COMPLETE - reservation released
+Owner-directed manual sync action in the employee attendance header. Reserve hr-unified-section.tsx, scoped HR sync helper/tests and own status notes on codex/pc-d-hr-sync-now-1230. Existing HR permissions, endpoint, schedule and data scope. No migration, dependencies or Workbench edits.

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { DatePicker } from '@/components/ui/date-picker';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouteAccess } from '@/modules/iam/access-context';
 import dynamic from 'next/dynamic';
 import { ChevronDown, Download, Plus, RefreshCw } from 'lucide-react';
@@ -21,7 +21,7 @@ import {
   type HrGroup,
   type HrSource,
 } from './hr-navigation';
-import { hrApi, hrRequest } from './hr-api';
+import { hrApi, HrApiError, hrRequest } from './hr-api';
 import { allHrRecords, type HrStore } from './hr-store';
 import { recordsDataset, hrCompanies } from './hr-live-data';
 import { recentAttendanceDataset } from './employee-attendance-dataset';
@@ -52,17 +52,7 @@ import { HrAttendanceEditor } from './hr-attendance-editor';
 import { HrLeaveBalance } from './hr-leave-balance';
 import { readSavedHrFilter } from './hr-filters';
 
-type DeviceSyncStatus = {
-  state: string;
-  error?: string;
-  sources?: DeviceSyncStatus[];
-  lastSuccessfulSources?: {
-    branchId: string;
-    at: string;
-    created: number;
-    updated: number;
-  }[];
-};
+import { syncAttendance, type DeviceSyncStatus } from './hr-device-sync';
 
 export { sourceForRecord } from './hr-record-source';
 
@@ -127,8 +117,46 @@ function AccessibleHrSection({
   );
   const [busy, setBusy] = useState(false);
   const [deviceStatus, setDeviceStatus] = useState<DeviceSyncStatus>();
+  const syncPending = useRef(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState('');
   const canSyncDevice =
     section === 'time' && group.id === 'work' && store.data?.capabilities.write;
+  const syncDevice = async (selectedRange?: typeof range) => {
+    if (!canSyncDevice || busy || syncPending.current) return;
+    syncPending.current = true;
+    setBusy(true);
+    setSyncing(true);
+    setSyncError('');
+    setError('');
+    setNotice('');
+    try {
+      const result = await syncAttendance(selectedRange);
+      setDeviceStatus(result);
+      const sources = result.sources ?? [result];
+      if (sources.some((item) => item.state === 'ready')) await store.mutated();
+      if (result.state === 'ready') setNotice('ترددهای دستگاه دریافت شد.');
+      else setSyncError('همگام‌سازی یک یا چند منبع رادن انجام نشد.');
+      // A status read must not turn a completed import into a failed one.
+      void hrRequest<DeviceSyncStatus>('/attendance/device/status').then(
+        (status) =>
+          setDeviceStatus((current) => (current === result ? status : current)),
+        () => {},
+      );
+    } catch (e) {
+      setSyncError(
+        e instanceof HrApiError && e.status === 409
+          ? 'عملیات در حال انجام است؛ تا دریافت نتیجه دوباره ثبت نکنید.'
+          : e instanceof Error
+            ? e.message
+            : 'دریافت تردد انجام نشد.',
+      );
+    } finally {
+      syncPending.current = false;
+      setSyncing(false);
+      setBusy(false);
+    }
+  };
   useEffect(() => {
     if (!canSyncDevice) return;
     let active = true;
@@ -623,18 +651,35 @@ function AccessibleHrSection({
               }}
               label="نمای شیفت"
             />
-          ) : timeExport ? (
+          ) : timeExport || canSyncDevice ? (
             <div className="flex flex-wrap items-center gap-2">
-              <HrButton
-                disabled={busy}
-                onClick={() => {
-                  setExportFilters(pageFilters);
-                  setOnlySelected(selection.selectedIds.size > 0);
-                  setExportError('');
-                }}
-              >
-                <Download size={15} /> خروجی اکسل
-              </HrButton>
+              {canSyncDevice && (
+                <HrButton
+                  primary
+                  disabled={busy}
+                  aria-busy={syncing}
+                  onClick={() => void syncDevice()}
+                >
+                  <RefreshCw
+                    size={15}
+                    aria-hidden
+                    className={syncing ? 'motion-safe:animate-spin' : undefined}
+                  />
+                  {syncing ? 'در حال به‌روزرسانی…' : 'به‌روزرسانی کارکرد'}
+                </HrButton>
+              )}
+              {timeExport && (
+                <HrButton
+                  disabled={busy}
+                  onClick={() => {
+                    setExportFilters(pageFilters);
+                    setOnlySelected(selection.selectedIds.size > 0);
+                    setExportError('');
+                  }}
+                >
+                  <Download size={15} /> خروجی اکسل
+                </HrButton>
+              )}
               {attendanceView && store.data!.capabilities.manualAttendance && (
                 <HrButton onClick={() => setActivationOpen(true)}>
                   غیرفعال‌سازی
@@ -804,6 +849,11 @@ function AccessibleHrSection({
             پاک‌کردن فیلتر
           </HrButton>
         </div>
+        {canSyncDevice && syncError && (
+          <p role="alert" className={ui.error}>
+            {syncError}
+          </p>
+        )}
         {error ? (
           <p role="alert" className={ui.error}>
             {error}
@@ -1018,44 +1068,7 @@ function AccessibleHrSection({
               )}
             </div>
             <div className={ui.actions}>
-              <HrButton
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setError('');
-                  try {
-                    const result = await hrRequest<DeviceSyncStatus>(
-                      '/attendance/device/sync',
-                      {
-                        method: 'POST',
-                        ...(range.from && range.to
-                          ? {
-                              headers: { 'content-type': 'application/json' },
-                              body: JSON.stringify(range),
-                            }
-                          : {}),
-                      },
-                    );
-                    setDeviceStatus(
-                      await hrRequest<DeviceSyncStatus>(
-                        '/attendance/device/status',
-                      ),
-                    );
-                    if (result.state !== 'ready')
-                      throw new Error(
-                        'همگام‌سازی یک یا چند منبع رادن انجام نشد.',
-                      );
-                    await store.mutated();
-                    setNotice('ترددهای دستگاه دریافت شد.');
-                  } catch (e) {
-                    setError(
-                      e instanceof Error ? e.message : 'دریافت تردد انجام نشد.',
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
+              <HrButton disabled={busy} onClick={() => void syncDevice(range)}>
                 {range.from && range.to
                   ? 'همگام‌سازی بازهٔ انتخاب‌شده'
                   : 'دریافت تردد دستگاه'}
