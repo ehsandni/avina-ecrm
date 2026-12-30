@@ -18,16 +18,17 @@ import {
   CalendarRange,
   BriefcaseBusiness,
   Clock3,
-  CircleSlash,
+  CircleX,
   ArchiveRestore,
   RefreshCw,
+  RotateCcw,
   Search,
   Plus,
   Trash,
   Check,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import {
@@ -47,6 +48,8 @@ import { requestPersonLabel } from './request-people';
 
 import ui from './workbench.module.css';
 import { WorkbenchSelect } from './workbench-select';
+import { DatePicker } from '@/components/ui/date-picker';
+import { tehranDay } from './calendar-model';
 import {
   canReview,
   recordWorkbenchDecision,
@@ -68,6 +71,24 @@ export function WorkbenchOwnRequests({
   const [archive, setArchive] = useState(false);
   const [withdraw, setWithdraw] = useState<WorkbenchRequest | null>(null);
   const [query, setQuery] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [filtering, setFiltering] = useState(false);
+  const rangeErrorId = useId();
+  const invalidRange = Boolean(from && to && from > to);
+  function changeDateRange(nextFrom: string, nextTo: string) {
+    if (nextFrom === from && nextTo === to) return;
+    setRows([]);
+    setError('');
+    setFiltering(!(nextFrom && nextTo && nextFrom > nextTo));
+    setFrom(nextFrom);
+    setTo(nextTo);
+  }
+  function clearFilters() {
+    setQuery('');
+    setStatus('all');
+    changeDateRange('', '');
+  }
   const [status, setStatus] = useState('all');
   const [rows, setRows] = useState<WorkbenchRequest[]>([]);
   const [selected, setSelected] = useState<WorkbenchRequest | null>(null);
@@ -123,8 +144,13 @@ export function WorkbenchOwnRequests({
   const openedRequest = useRef<string | null>(null);
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    if (invalidRange) return () => controller.abort();
     const load = () => {
-      void (archive ? loadRequests(undefined, true) : loadRequests())
+      void loadRequests(controller.signal, archive, {
+        createdFrom: from,
+        createdTo: to,
+      })
         .then(({ data: loaded }) => {
           const data = loaded;
           if (active) {
@@ -157,7 +183,10 @@ export function WorkbenchOwnRequests({
             );
         })
         .finally(() => {
-          if (active) setLoading(false);
+          if (active) {
+            setLoading(false);
+            setFiltering(false);
+          }
         });
     };
     load();
@@ -168,10 +197,11 @@ export function WorkbenchOwnRequests({
     window.addEventListener('focus', onFocus);
     return () => {
       active = false;
+      controller.abort();
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
-  }, [refresh, requestedId, loadRequests, archive]);
+  }, [refresh, requestedId, loadRequests, archive, from, to, invalidRange]);
   if (loading) return <Skeleton className="h-32" />;
   const scoped = rows.filter(
     (row) =>
@@ -187,8 +217,19 @@ export function WorkbenchOwnRequests({
         .map((row) => requestStage(row).label),
     ),
   ];
-  const activeStage = stages.includes(status) ? status : 'all';
+  if (status !== 'all' && !stages.includes(status)) stages.unshift(status);
+  const activeStage = status;
+  const hasFilters = Boolean(query || activeStage !== 'all' || from || to);
   const visibleRows = scoped
+    .filter((row) => {
+      if (!from && !to) return true;
+      const registered = row.createdAt ? tehranDay(row.createdAt) : null;
+      return Boolean(
+        registered &&
+        (!from || registered >= from) &&
+        (!to || registered <= to),
+      );
+    })
     .filter(
       (row) =>
         (activeStage === 'all' || requestStage(row).label === activeStage) &&
@@ -234,6 +275,8 @@ export function WorkbenchOwnRequests({
               setMode('outgoing');
               setStatus('all');
               setQuery('');
+              setFrom('');
+              setTo('');
             }}
           >
             {archive ? <ArchiveRestore size={16} /> : <Trash size={16} />}{' '}
@@ -314,7 +357,53 @@ export function WorkbenchOwnRequests({
             ]}
           />
         </div>
+        <div
+          className={ui.requestDates}
+          role="group"
+          aria-label="تاریخ ثبت درخواست"
+        >
+          <div className={ui.requestDate}>
+            <span>از تاریخ</span>
+            <DatePicker
+              value={from}
+              onChange={(value) => changeDateRange(value, to)}
+              calendarDirection="rtl"
+              aria-label="از تاریخ ثبت درخواست"
+              aria-invalid={invalidRange}
+              aria-describedby={invalidRange ? rangeErrorId : undefined}
+            />
+          </div>
+          <div className={ui.requestDate}>
+            <span>تا تاریخ</span>
+            <DatePicker
+              value={to}
+              onChange={(value) => changeDateRange(from, value)}
+              calendarDirection="rtl"
+              aria-label="تا تاریخ ثبت درخواست"
+              aria-invalid={invalidRange}
+              aria-describedby={invalidRange ? rangeErrorId : undefined}
+            />
+          </div>
+          {hasFilters && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11 w-11 shrink-0 p-0 text-muted-foreground"
+              aria-label="پاک‌کردن فیلترها"
+              title="پاک‌کردن فیلترها"
+              onClick={clearFilters}
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
       </div>
+      {invalidRange && (
+        <p id={rangeErrorId} role="alert" className="text-sm text-destructive">
+          تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.
+        </p>
+      )}
+      {filtering && <Skeleton className="h-32" />}
       {error ? (
         <Alert
           tone="error"
@@ -322,30 +411,24 @@ export function WorkbenchOwnRequests({
           description={error}
         />
       ) : null}
-      {!error && !visibleRows.length ? (
+      {!error && !filtering && !invalidRange && !visibleRows.length ? (
         <EmptyState
           icon={ClipboardCheck}
           title={
-            query || activeStage !== 'all'
+            hasFilters
               ? 'درخواستی با این فیلترها پیدا نشد'
               : mode === 'outgoing'
                 ? 'هنوز درخواستی ثبت نکرده‌اید'
                 : 'درخواستی در این فهرست نیست'
           }
           description={
-            query || activeStage !== 'all'
-              ? 'عبارت جست‌وجو یا وضعیت را تغییر دهید.'
+            hasFilters
+              ? 'عبارت جست‌وجو، وضعیت یا بازهٔ تاریخ را تغییر دهید.'
               : 'با «درخواست جدید» موضوع را ثبت کنید و وضعیت رسیدگی را همین‌جا ببینید.'
           }
           action={
-            query || activeStage !== 'all' ? (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setQuery('');
-                  setStatus('all');
-                }}
-              >
+            hasFilters ? (
+              <Button variant="outline" onClick={clearFilters}>
                 پاک‌کردن فیلترها
               </Button>
             ) : onNewRequest ? (
@@ -429,11 +512,7 @@ export function WorkbenchOwnRequests({
             <div
               dir="ltr"
               data-request-card-actions=""
-              className={
-                row.canWithdraw && !archive
-                  ? 'grid grid-cols-3 items-stretch gap-1.5 border-t border-border bg-muted/50 px-2 py-3 text-xs [&>button]:h-auto [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-1 [&>button]:leading-5 [&>button]:text-balance'
-                  : 'flex flex-wrap items-center justify-between gap-1.5 border-t border-border bg-muted/50 px-4 py-3 text-xs'
-              }
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-4 py-3 text-xs"
             >
               <Button
                 dir="rtl"
@@ -444,18 +523,6 @@ export function WorkbenchOwnRequests({
               >
                 جزئیات درخواست
               </Button>
-              {row.canWithdraw && row.version && (
-                <Button
-                  dir="rtl"
-                  size="sm"
-                  variant="outline"
-                  className="min-h-11 gap-1 border-amber-300 bg-amber-50 px-1 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                  onClick={() => setWithdraw(row)}
-                >
-                  <CircleSlash aria-hidden className="size-4 shrink-0" /> لغو
-                  درخواست
-                </Button>
-              )}
               {!archive && canReview(row) && (
                 <>
                   <Button
@@ -481,34 +548,37 @@ export function WorkbenchOwnRequests({
                   </Button>
                 </>
               )}
-              {!archive && (
+              {!archive && row.canWithdraw && row.version && (
                 <Button
                   dir="rtl"
                   size="sm"
-                  variant="destructive"
-                  className="min-h-11 border-destructive/60 px-2.5 font-semibold disabled:opacity-70"
-                  disabled={
-                    removing !== null ||
-                    row.source === 'hr' ||
-                    !!row.canWithdraw ||
-                    (!!row.policy &&
-                      ['NEW', 'IN_PROGRESS'].includes(row.status))
-                  }
-                  title={
-                    row.source === 'hr' ||
-                    row.canWithdraw ||
-                    (row.policy && ['NEW', 'IN_PROGRESS'].includes(row.status))
-                      ? 'حذف این درخواست از این بخش امکان‌پذیر نیست.'
-                      : undefined
-                  }
-                  onClick={() => chooseDecision(row, 'DELETE')}
+                  variant="outline"
+                  className="min-h-11 gap-2 border-amber-300 bg-amber-50 px-3 font-semibold text-amber-900 hover:border-amber-400 hover:bg-amber-100 focus-visible:ring-amber-600 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900"
+                  onClick={() => setWithdraw(row)}
                 >
-                  {!row.canWithdraw && (
-                    <Trash className="size-4" aria-hidden="true" />
-                  )}
-                  حذف درخواست
+                  <CircleX aria-hidden="true" className="size-4 shrink-0" />
+                  لغو درخواست
                 </Button>
               )}
+              {!archive &&
+                ['APPROVED', 'REJECTED', 'CANCELLED'].includes(row.status) && (
+                  <Button
+                    dir="rtl"
+                    size="sm"
+                    variant="destructive"
+                    className="min-h-11 border-destructive/60 px-2.5 font-semibold disabled:opacity-70"
+                    disabled={removing !== null || row.source === 'hr'}
+                    title={
+                      row.source === 'hr'
+                        ? 'حذف این درخواست از این بخش امکان‌پذیر نیست.'
+                        : undefined
+                    }
+                    onClick={() => chooseDecision(row, 'DELETE')}
+                  >
+                    <Trash className="size-4" aria-hidden="true" />
+                    حذف درخواست
+                  </Button>
+                )}
               {row.direction === 'outgoing' &&
                 row.policy?.applied &&
                 !row.policy.cancelledAt &&

@@ -1,3 +1,19 @@
+## WORKBENCH-REQUEST-RELEASE-1230 / PC-C — APPROVED RELEASE
+
+Owner approved push, PR to develop, resolving CI/conflicts, merge after all checks and deploying final develop. Reserve scoped request changes, their task/status notes, additive English catalogue repairs, the workspace-independent English inventory guard and the lint-only publication mapping repair exposed by the integrated CI run and generated assistant workflow/atlas fingerprints. Latest develop integrated without dropping Finance/pricing changes. Producer and consumer deploy together. Existing approved local samples remain outside production. No schema, migration or dependency changes. Preserve live overlays, mounted public assets and data services; use the existing bounded build/deploy lock and a verified encrypted rollback checkpoint.
+
+## WORKBENCH-REQUEST-DATES-1230 / PC-C — LOCAL REVIEW
+
+Owner-requested registration-date filters on the accepted localhost3121 preview. Branch codex/pc-c-workbench-request-dates-1230, base 308d3f4b1 plus owned local request actions. Reserve scoped Workbench request filter UI/CSS, Customer Affairs Web client, requests controller/service/repository and focused tests, three scoped Web English labels, status and task notes. Producer accepts optional createdFrom/createdBefore timestamps; Web consumer sends inclusive Tehran-day bounds via optional third argument. Apply date conditions before request limits, preserve branch/user/finance ordering and old unfiltered callers. No schema, migration, dependency or shared contract package changes. Preserve all earlier preview/action changes. 31 focused tests, lint, types, API/Web builds and desktop/mobile browser checks passed. Local review before push.
+
+## WORKBENCH-REQUEST-ACTIONS-1230 / PC-C — LOCAL REVIEW
+
+Owner-requested local request-card actions on the accepted preview at develop 308d3f4b1. Branch codex/pc-c-workbench-request-actions-1230. Reserve workbench-own-requests.tsx, scoped cancellation eligibility in workbench-policy.domain.ts and focused permission/side-effect tests. Cancellation replaces the hidden delete action during review, and delete is shown only for APPROVED, REJECTED and CANCELLED. Retain sender, HR and finance safeguards. No migration, dependency or shared contract changes. Preserve other preview and mobile work. Local review before any push.
+
+## WORKBENCH-DEMO-1230 / PC-C — LOCAL PREVIEW READY
+
+Owner-requested local preview of develop 308d3f4b1 with synthetic Workbench states. Branch codex/pc-c-workbench-demo-1230. Reserve isolated local runtime scripts under .worktrees/workbench-demo-runtime-1230, scoped preview fixtures only if needed, and this work item and project status. Preserve existing previews and colleague files. No production writes, migration edits, dependency or shared API contract changes. Use separate loopback API/Web/database and the existing production components.
+
 ## ERP-HANDSET-CALENDAR-1230 / PC-C — READY FOR REVIEW
 
 Integrated the new pricing workspace fingerprint and hotel pair source route from #2393, and the 11 additional English labels. Preserved the upstream fare copy implementation and #2394 manual sync change. Normalized the handoff heading spacing. File reservations released.

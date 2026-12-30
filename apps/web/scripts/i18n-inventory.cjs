@@ -48,7 +48,7 @@ function inventory() {
   function walk(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const file = path.join(directory, entry.name);
-      if (excluded.test(file)) continue;
+      if (excluded.test(path.relative(root, file))) continue;
       if (entry.isDirectory()) walk(file);
       else if (/\.(?:ts|tsx|js)$/.test(file)) {
         const source = ts.createSourceFile(

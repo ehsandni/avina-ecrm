@@ -2796,16 +2796,30 @@ export class CustomerAffairsService {
   async workbenchRequests(
     actor: AuthenticatedActor,
     own?: { trackingNumber?: string; removed?: boolean },
+    dates?: { createdFrom?: string; createdBefore?: string },
   ) {
     if (own && !canViewScreen(actor.permissions, 'workbench.tab.requests'))
       throw new ForbiddenException('WORKBENCH_REQUESTS_RESTRICTED');
-    const rows = own
+    const dateFilter = createdDateFilter(dates ?? {});
+    const createdAt =
+      'createdAt' in dateFilter ? dateFilter.createdAt : undefined;
+    const rows = createdAt
       ? await this.repository.workbenchRequests(
           actor.userId,
           actor.branchIds,
           own,
+          createdAt,
         )
-      : await this.repository.workbenchRequests(actor.userId, actor.branchIds);
+      : own
+        ? await this.repository.workbenchRequests(
+            actor.userId,
+            actor.branchIds,
+            own,
+          )
+        : await this.repository.workbenchRequests(
+            actor.userId,
+            actor.branchIds,
+          );
     const participants = rows.slice(0, 100);
     const employees =
       (await this.hr?.workbenchParticipantTitles?.(
@@ -3006,7 +3020,15 @@ export class CustomerAffairsService {
         ...(!own && this.hrConnections
           ? await this.hrConnections.inboxForwardedToUser(actor)
           : []),
-      ],
+      ].filter((row) => {
+        if (!createdAt) return true;
+        const registered = row.createdAt ? Date.parse(row.createdAt) : NaN;
+        return (
+          Number.isFinite(registered) &&
+          (!createdAt.gte || registered >= +createdAt.gte) &&
+          (!createdAt.lt || registered < +createdAt.lt)
+        );
+      }),
     };
   }
   async hrWorkbenchRequests(actor: AuthenticatedActor, id?: string) {
