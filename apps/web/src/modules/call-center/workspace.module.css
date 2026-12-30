@@ -1039,6 +1039,10 @@
   .pagination button {
     min-height: var(--phone-target);
   }
+  .rankingCount {
+    min-width: var(--phone-target);
+    min-height: var(--phone-target);
+  }
   .searchField,
   .filterSelect {
     min-inline-size: 0;

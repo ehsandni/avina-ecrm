@@ -204,6 +204,12 @@
   :where([data-erp-button]) > svg {
     flex-shrink: 0;
   }
+  /* The search icon and input form a single touch area. */
+  #main-content label:has(> svg + input.flex-1),
+  #main-content form.flex > button.border,
+  #main-content nav.flex.flex-wrap > button {
+    min-height: var(--phone-target);
+  }
   :is([data-erp-drawer], [data-erp-dialog], #main-content)
     [data-erp-button='icon'] {
     min-inline-size: var(--phone-target);
@@ -1075,5 +1081,21 @@
   [data-accounting-currencies] > div:last-child {
     flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  /* Keep the on-screen letterhead readable when the logo and address
+     cannot share a line. The printable document has its own layout. */
+  [data-letterhead-preview] {
+    margin: var(--phone-gutter);
+    padding: var(--phone-gutter);
+    overflow-wrap: anywhere;
+  }
+  [data-letterhead-preview] > div:first-child {
+    gap: var(--phone-gap);
+    flex-wrap: wrap;
+  }
+  [data-letterhead-preview] .text-end {
+    flex: 1 1 11rem;
+    min-width: 0;
   }
 }

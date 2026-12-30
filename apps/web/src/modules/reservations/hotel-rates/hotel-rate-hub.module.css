@@ -168,3 +168,17 @@
     flex-wrap: wrap;
   }
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .heading button,
+  .panel :is(button, input:not([type='checkbox']), select) {
+    min-height: var(--phone-target);
+  }
+  .card {
+    padding: var(--phone-gutter);
+  }
+  .grid {
+    gap: var(--phone-gap);
+  }
+}

@@ -844,6 +844,15 @@
   }
   .workspace .actions {
     gap: 0.5rem;
+    align-items: stretch;
+  }
+  .workspace .actions button {
+    padding-inline: 0.25rem;
+    font-size: var(--phone-label);
+    gap: 0.25rem;
+  }
+  .workspace .requestSearch {
+    min-height: var(--phone-target);
   }
   .workspace .switcher button {
     line-height: 1.6;

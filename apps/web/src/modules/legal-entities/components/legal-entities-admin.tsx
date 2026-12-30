@@ -465,6 +465,7 @@ export function LegalEntitiesAdmin() {
                 <h2 className="font-black">Preview سربرگ PDF</h2>
               </div>
               <div
+                data-letterhead-preview=""
                 className="m-5 min-h-64 rounded-xl border bg-white p-8 text-slate-900 shadow-inner"
                 style={{
                   borderTopColor: draft.primaryColor || '#123f8c',
