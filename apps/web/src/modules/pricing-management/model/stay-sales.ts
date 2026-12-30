@@ -65,7 +65,9 @@ export function updatePairSales(
   sales: StaySales,
   changed: Set<string>,
 ) {
-  const result = items.map(({ staySales: _draft, ...item }) => {
+  const result = items.map((definition) => {
+    const item = { ...definition };
+    delete item.staySales;
     const kind = item.id.slice(40);
     if (
       !changed.has(item.id.slice(0, 20) + kind) &&
