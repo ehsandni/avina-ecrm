@@ -19,6 +19,7 @@ describe('English UI completeness', () => {
   }, 120000);
 
   it('requires an English translation for every new application label or visible error', () => {
+    expect(sourceLabels.length).toBeGreaterThan(0);
     const missing = sourceLabels.filter(({ text }) => !englishUiCatalog[text]);
     expect(missing.map(({ text, files }) => ({ text, files }))).toEqual([]);
   }, 30000);

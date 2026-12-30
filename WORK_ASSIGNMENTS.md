@@ -1,6 +1,6 @@
 ## WORKBENCH-REQUEST-RELEASE-1230 / PC-C — APPROVED RELEASE
 
-Owner approved push, PR to develop, resolving CI/conflicts, merge after all checks and deploying final develop. Reserve scoped request changes, their task/status notes, additive English catalogue repairs and the lint-only publication mapping repair exposed by the integrated CI run and generated assistant workflow/atlas fingerprints. Latest develop integrated without dropping Finance/pricing changes. Producer and consumer deploy together. Existing approved local samples remain outside production. No schema, migration or dependency changes. Preserve live overlays, mounted public assets and data services; use the existing bounded build/deploy lock and a verified encrypted rollback checkpoint.
+Owner approved push, PR to develop, resolving CI/conflicts, merge after all checks and deploying final develop. Reserve scoped request changes, their task/status notes, additive English catalogue repairs, the workspace-independent English inventory guard and the lint-only publication mapping repair exposed by the integrated CI run and generated assistant workflow/atlas fingerprints. Latest develop integrated without dropping Finance/pricing changes. Producer and consumer deploy together. Existing approved local samples remain outside production. No schema, migration or dependency changes. Preserve live overlays, mounted public assets and data services; use the existing bounded build/deploy lock and a verified encrypted rollback checkpoint.
 
 ## WORKBENCH-REQUEST-DATES-1230 / PC-C — LOCAL REVIEW
 

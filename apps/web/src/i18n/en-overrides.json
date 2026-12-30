@@ -8678,5 +8678,16 @@
   "انتخاب هتل و اتاق": "Select hotel and room",
   "ترکیب خودکار نرخ هتل‌ها": "Combine hotel rates automatically",
   "ثبت دریافت جدید برای قرارداد لغوشده مجاز نیست.": "A cancelled contract cannot accept a new receipt.",
-  "نرخ مشترک با ارز یکسان وجود ندارد.": "No shared rate is available in the same currency."
+  "نرخ مشترک با ارز یکسان وجود ندارد.": "No shared rate is available in the same currency.",
+  "بدون نرخ": "No rate",
+  "برای هر مقصد، قیمت فروش هر نفر را برای کل اقامت تعیین کنید. تیک‌ها فقط برای تغییر گروهی قیمت هستند. نرخ‌ها همراه پیش‌نویس ترکیب‌های منتخب ذخیره می‌شوند.": "Set each destination’s per-person sales price for the full stay. Checkboxes apply group price changes only. Rates are saved with the draft selected combinations.",
+  "جست‌وجوی هتل یا اتاق": "Search hotels or rooms",
+  "جمع قیمت فروش دو هتل برای هر نفر نمایش داده می‌شود. فقط ترکیب‌های افزوده‌شده و انتخاب‌شده در بنر و سایت نمایش داده می‌شوند.": "The total sales price of both hotels is shown per person. Only added and selected combinations appear on the banner and website.",
+  "فروش ·": "Sale ·",
+  "قیمت خرید و فروش اتاق‌های": "Room purchase and sales prices for",
+  "قیمت فروش هتل‌ها به تفکیک مقصد": "Hotel sales prices by destination",
+  "قیمت فروش هتل‌های هر مقصد را بررسی کنید.": "Check the hotel sales prices for each destination.",
+  "قیمت هر نفر برای کل اقامت · مبلغ بالا خرید و کادر پایین فروش است.": "Per-person price for the full stay · purchase price above, sales price in the field below.",
+  "گزینهٔ اتاق": "Room option",
+  "هتل یا اتاقی پیدا نشد.": "No hotels or rooms found."
 }
