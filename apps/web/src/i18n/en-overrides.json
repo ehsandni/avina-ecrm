@@ -8672,5 +8672,11 @@
   "قالب ۲۴ساعته": "24-hour format",
   "از تاریخ ثبت درخواست": "Request registration date from",
   "تا تاریخ ثبت درخواست": "Request registration date to",
-  "عبارت جست‌وجو، وضعیت یا بازهٔ تاریخ را تغییر دهید.": "Change the search text, status, or registration date range."
+  "عبارت جست‌وجو، وضعیت یا بازهٔ تاریخ را تغییر دهید.": "Change the search text, status, or registration date range.",
+  "۷ شب اقامت · ۱ شب پرواز": "7 nights of accommodation · 1 flight night",
+  "افزودن ترکیب هتل‌ها": "Add hotel combination",
+  "انتخاب هتل و اتاق": "Select hotel and room",
+  "ترکیب خودکار نرخ هتل‌ها": "Combine hotel rates automatically",
+  "ثبت دریافت جدید برای قرارداد لغوشده مجاز نیست.": "A cancelled contract cannot accept a new receipt.",
+  "نرخ مشترک با ارز یکسان وجود ندارد.": "No shared rate is available in the same currency."
 }
