@@ -7,6 +7,7 @@ import {
   updatePairSales,
   type StaySales,
 } from '../model/stay-sales';
+import { CopySelectedPairs } from './copy-selected-pairs';
 import { wholePrice } from '../model/whole-price';
 import { useState } from 'react';
 import {
@@ -17,6 +18,7 @@ import {
   independentPairRates,
   registeredCombinedHotelDefinitions,
   type CombinedHotelPackageV1,
+  type LoginResponse,
   type HotelStayPriceKind,
   type PackageTourHotelPurchaseBatchV1,
 } from '@nora/contracts';
@@ -37,7 +39,9 @@ const compositionLabels: Record<HotelStayPriceKind, string> = {
 };
 
 export function RegisteredCombinedHotelPrices(
-  props: Parameters<typeof PriceTable>[0],
+  props: Parameters<typeof PriceTable>[0] & {
+    copyFrom?: { session: LoginResponse; tourId: string };
+  },
 ) {
   const { batch, value, onChange, disabled } = props;
   const source = batch.registeredHotelRates!;
@@ -141,7 +145,21 @@ export function RegisteredCombinedHotelPrices(
           </div>
         </details>
       ))}
-      <h3 className="border-t pt-4 font-bold">ترکیب خودکار نرخ هتل‌ها</h3>
+      <h3 className="border-t pt-4 font-bold">ترکیب‌های منتخب</h3>
+      {props.copyFrom && (
+        <CopySelectedPairs
+          {...props.copyFrom}
+          batch={batch}
+          value={value}
+          listed={pairs}
+          rateCount={rates.length}
+          disabled={disabled}
+          add={(keys, items) => {
+            setAdded([...new Set([...pairs, ...keys])]);
+            changePairs([...value, ...items]);
+          }}
+        />
+      )}
       <p className="text-sm text-muted-foreground">
         جمع قیمت فروش دو هتل برای هر نفر نمایش داده می‌شود. فقط ترکیب‌های
         افزوده‌شده و انتخاب‌شده در بنر و سایت نمایش داده می‌شوند.

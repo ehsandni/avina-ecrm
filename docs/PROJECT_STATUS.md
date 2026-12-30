@@ -479,3 +479,6 @@ Managers can refresh attendance for all authorized personnel from the work heade
 
 ## PC-A STAY-MATRIX
 One hotel/room per row and five fare columns per destination. Purchase, sale, missing and zero rates remain distinct. 16 focused tests and Chrome layout check with 47 rooms. No schema changes.
+
+## PC-A COPY-STAY-PAIRS
+Selected hotel pairs can be copied from same-branch draft and latest publication sources. The read-only endpoint returns room IDs and fare kinds, never prices. Current departure rates are used. 18 web and 10 API tests passed. No migration.
