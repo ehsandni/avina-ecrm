@@ -462,3 +462,6 @@ Pricing departure captions show stay nights in place of the short id, retaining 
 ## PC-A VISIBLE-KL-SG
 
 Keep complete independent room options through the combined sales filter before selection. 14 focused web tests passed. No migration.
+
+## PC-A STAY-SALES
+Independent destination editors support filtered bulk and individual sales. Selected pairs sum sales and retain original purchases. Optional staySales is draft-only and stripped at publication. 15 web and 9 API tests passed. No migration.

@@ -1023,3 +1023,58 @@ it('sells the second grouped departure with its own publication and stays withou
     service.assertContractSale(contract(first.id), actor, 'branch'),
   ).rejects.toThrow();
 });
+
+it('retains individual sales in the draft and only publishes the chosen pair totals', async () => {
+  const { service, grid, input } = setup();
+  const batch = grid.purchaseBatches[0]!;
+  const [first, second] = grid.purchaseBatches.map((b, i) => ({
+    key: (i ? 'b' : 'a').repeat(20),
+    rowId: b.rows[0]!.id,
+    hotelId: b.rows[0]!.hotelId,
+    hotelName: 'Hotel ' + i,
+    cityId: 'city-' + i,
+    checkIn: b.checkIn,
+    checkOut: b.checkOut,
+    roomTypeId: 'room-' + i,
+    roomTypeName: 'Room',
+    currencyCode: 'EUR',
+    prices: { DBL: i ? '425' : '132' },
+  }));
+  batch.registeredHotelRates = {
+    version: 1,
+    rates: [],
+    independent: [[first!], [second!]],
+  };
+  const id = first!.key + second!.key + '0';
+  const staySales = {
+    [first!.key + '0']: '160.50',
+    [second!.key + '0']: '450',
+  };
+  const saved = await service.save(
+    {
+      ...input,
+      hotelCombinations: [
+        {
+          id,
+          rooms: [],
+          registeredRate: { packId: batch.id, version: 1, rateId: id },
+          staySales,
+          sales: [{ amount: '610.50', currencyCode: 'EUR' }],
+        },
+      ],
+    },
+    actor,
+  );
+  expect(saved.hotelCombinations?.[0]?.staySales).toEqual(staySales);
+  const pub = await service.publish(
+    saved.id,
+    { version: 1, expectedDraftVersion: 1, reason: '' },
+    actor,
+  );
+  expect(pub.hotelCombinations).toHaveLength(1);
+  expect(pub.hotelCombinations?.[0]?.definition).not.toHaveProperty(
+    'staySales',
+  );
+  expect(pub.hotelCombinations?.[0]?.personSale?.[0]?.amount).toBe('610.50');
+  expect(pub.hotelCombinations?.[0]?.purchase[0]?.amount).toBe('1114.00');
+});

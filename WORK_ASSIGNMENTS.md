@@ -485,3 +485,7 @@ Pricing departure labels replace the short id with stay nights. No schema or dep
 
 Reserved sales grid filter and pair price regression tests.
 Completed sales filtering and selection regression checks. Released.
+
+## PC-A STAY-SALES
+Reserved independent stay sales and selected combined quotes. Web, draft storage and tests.
+Shared combined-hotel definition adds optional draft sales for pricing web and API. Release after focused coverage. Completed.
