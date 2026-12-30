@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  packageDestinationTemplate,
   excelBannerPeriods,
   excelPackageGeneratorData,
   packageGeneratorData,
@@ -19,6 +20,7 @@ import {
   type PackageGeneratorData,
   type ExcelPackageGeneratorData,
 } from '@nora/contracts';
+import { MasterTravelDirectory } from '../master-data/master-travel-directory';
 import { AuthGuard } from '../iam/auth.guard';
 import type { AuthenticatedRequest } from '../iam/iam.types';
 import { DatabaseService } from '../database/database.service';
@@ -61,6 +63,7 @@ export class DailySalesController {
     @Inject(PackagePricingService) private pricing: PackagePricingService,
     @Inject(CharterExcelPricingService)
     private excel: CharterExcelPricingService,
+    @Inject(MasterTravelDirectory) private directory: MasterTravelDirectory,
   ) {}
   @Get()
   @Header('Cache-Control', 'private, no-store')
@@ -93,7 +96,7 @@ export class DailySalesController {
           startsOn: true,
           endsOn: true,
           version: true,
-          package: { select: { name: true } },
+          package: { select: { name: true, definition: true } },
           pricingDrafts: {
             where: { branchId },
             select: {
@@ -138,7 +141,25 @@ export class DailySalesController {
         },
       }),
     ]);
+    const destinations = new Map<string, string>();
+    if (!output) {
+      const ids = tours
+        .map(
+          (t) =>
+            (t.package.definition as unknown as TourPackageV1)?.destinationId,
+        )
+        .filter(Boolean);
+      await Promise.all(
+        [...new Set(ids)].map(async (id) => {
+          const cities = await this.directory
+            .hotelRatePeriodCityNames([id])
+            .catch(() => []);
+          if (cities[0]) destinations.set(id, cities[0].name);
+        }),
+      );
+    }
     const items: {
+      antalyaBanner: boolean;
       id: string;
       title: string;
       startsOn: string;
@@ -159,7 +180,13 @@ export class DailySalesController {
         .sort((a, b) => +b.publishedAt - +a.publishedAt)[0];
       if (!last || last.publishedAt < range.gte || last.publishedAt >= range.lt)
         continue;
+      const definition = t.package.definition as unknown as TourPackageV1;
       items.push({
+        antalyaBanner:
+          !definition?.details?.isCombined &&
+          packageDestinationTemplate(
+            destinations.get(definition?.destinationId) ?? t.package.name,
+          ) === 'antalya-niyayesh',
         id: last.id,
         title: t.package.name,
         startsOn: t.startsOn.toISOString().slice(0, 10),
@@ -200,6 +227,9 @@ export class DailySalesController {
           const id = [f.packageId, f.version, kind, i].join('-');
           items.push({
             id,
+            antalyaBanner:
+              group.every((row) => row.stays.length === 1) &&
+              packageDestinationTemplate(f.package.name) === 'antalya-niyayesh',
             title: f.package.name,
             startsOn: group[0]!.startsOn ?? '',
             nights: group[0]!.nights,
