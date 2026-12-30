@@ -1,5 +1,6 @@
 'use client';
 import { wholePrice } from '../model/whole-price';
+import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 import {
   changePackageSale,
@@ -184,7 +185,19 @@ export function PackageCompositionSales({
   );
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
-  const cells = rows.flatMap((row) =>
+  const [query, setQuery] = useState('');
+  const normalize = (text: string) =>
+    text
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/ي/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .replace(/[\s\u200c]+/g, '');
+  const term = normalize(query);
+  const visible = term
+    ? rows.filter((row) => normalize(row.hotelName).includes(term))
+    : rows;
+  const cells = visible.flatMap((row) =>
     row.prices.flatMap((price) =>
       price.currencyAmounts.map((part) => ({
         hotelRateId: row.id,
@@ -195,7 +208,7 @@ export function PackageCompositionSales({
     ),
   );
   const groups = new Map<string, string[]>();
-  for (const row of rows) {
+  for (const row of visible) {
     for (const price of row.prices) {
       const group = combinationGroup(price);
       if (!groups.has(group)) groups.set(group, []);
@@ -203,7 +216,7 @@ export function PackageCompositionSales({
     }
   }
   const eventKeys = (ids: readonly string[]) =>
-    rows
+    visible
       .filter((r) => ids.includes(r.id))
       .flatMap((r) =>
         r.prices.map((p) => compositionSelectionKey(r.id, p.roomCode)),
@@ -239,6 +252,47 @@ export function PackageCompositionSales({
     );
   return (
     <section aria-label="قیمت فروش ترکیب‌های پکیج" className="grid gap-3">
+      <div className="flex h-9 w-full max-w-md items-center gap-2 rounded-xl border bg-background px-3 text-muted-foreground shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+        <Search size={16} aria-hidden="true" />
+        <input
+          aria-label="جست‌وجوی هتل"
+          placeholder="جست‌وجوی هتل"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.preventDefault();
+            if (event.key === 'Escape' && query) {
+              event.stopPropagation();
+              setQuery('');
+            }
+          }}
+          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        />
+        {query && (
+          <>
+            <span
+              role="status"
+              className="whitespace-nowrap text-xs text-primary"
+            >
+              {visible.length ? (
+                <bdi dir="ltr">
+                  {visible.length} / {rows.length}
+                </bdi>
+              ) : (
+                'نتیجه‌ای پیدا نشد'
+              )}
+            </span>
+            <button
+              type="button"
+              aria-label="پاک‌کردن جست‌وجو"
+              className="grid size-7 place-items-center rounded-full hover:bg-muted"
+              onClick={() => setQuery('')}
+            >
+              <X size={15} />
+            </button>
+          </>
+        )}
+      </div>
       <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
         <Button
           variant="outline"
@@ -247,7 +301,7 @@ export function PackageCompositionSales({
             setGroup('');
             setShare('');
             onSelect(
-              rows.flatMap((r) =>
+              visible.flatMap((r) =>
                 r.prices.map((p) => compositionSelectionKey(r.id, p.roomCode)),
               ),
             );
@@ -349,7 +403,14 @@ export function PackageCompositionSales({
         )}
 
         <Button
-          disabled={disabled || !selectedRoomKeys.length}
+          disabled={
+            disabled ||
+            !cells.some((c) =>
+              selectedRoomKeys.includes(
+                compositionSelectionKey(c.hotelRateId, c.roomCode),
+              ),
+            )
+          }
           onClick={() => {
             try {
               const changed = cells
@@ -456,8 +517,17 @@ export function PackageCompositionSales({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      <HotelPurchaseChanges rows={rows} hotelChanges={hotelChanges} />
-      {rows
+      <HotelPurchaseChanges
+        rows={visible}
+        hotelChanges={
+          term
+            ? hotelChanges.filter((change) =>
+                normalize(change.hotelName).includes(term),
+              )
+            : hotelChanges
+        }
+      />
+      {visible
         .flatMap((row) => {
           const groups = new Map<string, typeof row.prices>();
           for (const price of row.prices) {

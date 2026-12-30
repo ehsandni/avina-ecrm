@@ -607,6 +607,29 @@ it('shows only matched purchase changes before the cards, with direction and roo
   expect(summary).toMatch(/19.50 €.*کاهش/);
 });
 
+it('filters hotels without changing selection and limits bulk changes to matches', () => {
+  input('جست‌وجوی هتل', ' A ');
+  expect(
+    render().some((n) =>
+      String(n.props['aria-label']).startsWith('قیمت فروش b '),
+    ),
+  ).toBe(false);
+  input('مقدار تغییر قیمت فروش', '10');
+  click('اعمال روی ترکیب‌های منتخب');
+  expect(overrides.map((item) => item.hotelRateId)).toEqual(['a']);
+  input('جست‌وجوی هتل', 'zzz');
+  expect(render().some((n) => n.props.children === 'نتیجه‌ای پیدا نشد')).toBe(
+    true,
+  );
+  input('جست‌وجوی هتل', '');
+  expect(
+    render().some((n) =>
+      String(n.props['aria-label']).startsWith('قیمت فروش b '),
+    ),
+  ).toBe(true);
+  expect(selectedRoomKeys).toHaveLength(2);
+});
+
 it('shows added and removed hotels even when they have no selected sales card', () => {
   hooks.index = 0;
   const html = renderToStaticMarkup(

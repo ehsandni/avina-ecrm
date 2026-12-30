@@ -2,6 +2,10 @@
 
 Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.
 
+## Hotel search / PC-A 1229
+
+Compact search above package composition prices. Bulk edits target visible rows only. No schema or API changes.
+
 ## Agency activation / PC-A 1229 — READY FOR REVIEW
 
 Reserve B2B signs, agency storefront, additive OTP fields and migration. ERP provides invitation and activation-code POST, activate requires code and issues a site session. Deploy storefront with API. No new dependencies.
@@ -435,6 +439,7 @@ Implemented compact Excel entry and permission-scoped history, focused tests and
 Workbench published package feed and sale-only Excel and branded downloads. No schema changes.
 
 ## PC-A HOTEL-ALERTS-1230
+
 Hotel additions/removals in purchase comparison and persistent permission-scoped new-rate alerts. No schema or lock change.
 Implemented purchase membership comparison, atomic notifications and persistent toast acknowledgement. No schema or dependency changes.
 
