@@ -1,3 +1,7 @@
+## WORKBENCH-REQUEST-RELEASE-1230 / PC-C — APPROVED RELEASE
+
+Owner approved push, PR to develop, resolving CI/conflicts, merge after all checks and deploying final develop. Reserve scoped request changes, their task/status notes and generated assistant workflow/atlas fingerprints. Latest develop integrated without dropping Finance/pricing changes. Producer and consumer deploy together. Existing approved local samples remain outside production. No schema, migration or dependency changes. Preserve live overlays, mounted public assets and data services; use the existing bounded build/deploy lock and a verified encrypted rollback checkpoint.
+
 ## WORKBENCH-REQUEST-DATES-1230 / PC-C — LOCAL REVIEW
 
 Owner-requested registration-date filters on the accepted localhost3121 preview. Branch codex/pc-c-workbench-request-dates-1230, base 308d3f4b1 plus owned local request actions. Reserve scoped Workbench request filter UI/CSS, Customer Affairs Web client, requests controller/service/repository and focused tests, three scoped Web English labels, status and task notes. Producer accepts optional createdFrom/createdBefore timestamps; Web consumer sends inclusive Tehran-day bounds via optional third argument. Apply date conditions before request limits, preserve branch/user/finance ordering and old unfiltered callers. No schema, migration, dependency or shared contract package changes. Preserve all earlier preview/action changes. 31 focused tests, lint, types, API/Web builds and desktop/mobile browser checks passed. Local review before push.
@@ -9,7 +13,6 @@ Owner-requested local request-card actions on the accepted preview at develop 30
 ## WORKBENCH-DEMO-1230 / PC-C — LOCAL PREVIEW READY
 
 Owner-requested local preview of develop 308d3f4b1 with synthetic Workbench states. Branch codex/pc-c-workbench-demo-1230. Reserve isolated local runtime scripts under .worktrees/workbench-demo-runtime-1230, scoped preview fixtures only if needed, and this work item and project status. Preserve existing previews and colleague files. No production writes, migration edits, dependency or shared API contract changes. Use separate loopback API/Web/database and the existing production components.
-
 
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
 
@@ -483,4 +486,5 @@ Completed Antalya-only daily download UI, destination flag and unbranded rendere
 Completed combined hotel quote, pricing workspace and draft anchors for flexible KL/SG stays. Optional source field on registered rates.
 
 ## PC-A TOUR-NIGHTS-1230
+
 Pricing departure labels replace the short id with stay nights. No schema or dependency changes.
