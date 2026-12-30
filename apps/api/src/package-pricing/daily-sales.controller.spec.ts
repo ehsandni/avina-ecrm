@@ -39,21 +39,19 @@ describe('daily releases', () => {
         },
       ],
     };
-    const findMany = vi
-      .fn()
-      .mockResolvedValue([
-        { ...tour, version: 3 },
-        {
-          ...tour,
-          id: 'b',
-          package: {
-            name: 'تور آنتالیا',
-            definition: { destinationId: 'other' },
-          },
-          excelPriceVersions: [],
+    const findMany = vi.fn().mockResolvedValue([
+      { ...tour, version: 3 },
+      {
+        ...tour,
+        id: 'b',
+        package: {
+          name: 'تور آنتالیا',
+          definition: { destinationId: 'other' },
         },
-        tour,
-      ]);
+        excelPriceVersions: [],
+      },
+      tour,
+    ]);
     const controller = new DailySalesController(
       {
         client: {

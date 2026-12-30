@@ -483,6 +483,7 @@ export class HotelRatePacksService {
         },
       });
     const batch = await tx.reservationHotelRateBatch.create({
+      select: { id: true, city: { select: { name: true } } },
       data: {
         branchId: input.branchId,
         actorId: actor.userId,
@@ -513,6 +514,8 @@ export class HotelRatePacksService {
       },
     });
     if (this.rateRecipients && this.rateNotifications) {
+      const city = batch.city?.name.trim();
+      const title = 'نرخ خرید هتل به‌روز شد';
       await this.rateNotifications.createWithinTransaction(tx, {
         recipientUserIds: await this.rateRecipients.recipients(
           input.branchId,
@@ -522,7 +525,7 @@ export class HotelRatePacksService {
         actorUserId: actor.userId,
         sourceModule: 'reservations',
         eventType: 'reservations.hotel-rates.updated',
-        title: 'نرخ خرید هتل به‌روز شد',
+        title: city ? `${title} — ${city}` : title,
         message:
           'نرخ جدید هتل‌ها ثبت شد. تغییرات را در بخش بستن پکیج بررسی کنید.',
         entityType: 'ReservationHotelRatePack',
