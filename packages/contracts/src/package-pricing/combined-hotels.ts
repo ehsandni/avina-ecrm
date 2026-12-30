@@ -13,6 +13,23 @@ import {
   type HotelStayPriceKind,
 } from './combined-hotel-rate-packs';
 
+/** Only room identities and selected fares cross departure boundaries. */
+export interface HotelPairSourceV1 {
+  id: string;
+  tourDepartureId: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  publicationVersion: number | null;
+  pairs: {
+    rooms: [
+      { hotelId: string; roomTypeId: string },
+      { hotelId: string; roomTypeId: string },
+    ];
+    kinds: HotelStayPriceKind[];
+  }[];
+}
+
 export interface CombinedHotelPackageV1 {
   /** Draft only, once on the first selected pair. Option key + kind index -> person sale. */
   staySales?: Record<string, string>;

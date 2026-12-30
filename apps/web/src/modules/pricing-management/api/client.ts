@@ -19,6 +19,7 @@ import type {
   PackageListQueryV1,
   PackagePageV1,
   PackageTourCostGridV1,
+  HotelPairSourceV1,
   PackageTourDraftSaveV1,
   PackageTourDraftV1,
   PackageTourPublicationV1,
@@ -281,6 +282,12 @@ export const packagePricingApi = {
   ): Promise<PackageTourCostGridV1> =>
     request(
       `/tour-costs/${encodeURIComponent(tourDepartureId)}`,
+      activeSession,
+    ),
+  hotelPairSources: (branchId: string, activeSession: LoginResponse) =>
+    request<HotelPairSourceV1[]>(
+      '/tour-drafts/hotel-pair-sources?branchId=' +
+        encodeURIComponent(branchId),
       activeSession,
     ),
   tourDraft: (

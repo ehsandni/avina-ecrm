@@ -8,6 +8,8 @@ import type { PackageTourCostGridV1 } from '@nora/contracts';
 import { combinedSaleCompanions } from './combined-sale-companions';
 import {
   contractPassengerFares,
+  hotelStayPriceKinds,
+  type HotelPairSourceV1,
   quoteCombinedHotels,
   type CombinedHotelPackageV1,
   type CombinedHotelQuoteV1,
@@ -152,6 +154,111 @@ export class PackageTourPricingService {
     for (const { id, quote } of quotes) {
       const costs = publishedHotelCosts(quote, publications);
       if (costs) result.set(id, costs);
+    }
+    return result;
+  }
+
+  async hotelPairSources(
+    branchId: string,
+    actor: AuthenticatedActor,
+  ): Promise<HotelPairSourceV1[]> {
+    if (!actor.branchIds.includes(branchId)) throw new ForbiddenException();
+    const drafts = await this.database.client.packagePricingTourDraft.findMany({
+      where: {
+        branchId,
+        tour: { branchId, isDeleted: false },
+        hotelCombinations: { not: Prisma.DbNull },
+      },
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        id: true,
+        tourDepartureId: true,
+        hotelCombinations: true,
+        version: true,
+        tour: {
+          select: {
+            startsOn: true,
+            endsOn: true,
+            package: { select: { name: true } },
+          },
+        },
+        combinationSources: {
+          where: { publicationId: null },
+          select: {
+            hotelRateId: true,
+            hotelRate: { select: { hotelId: true } },
+          },
+        },
+        publications: {
+          orderBy: { version: 'desc' },
+          take: 1,
+          select: {
+            version: true,
+            draftVersion: true,
+            hotelCombinations: true,
+          },
+        },
+      },
+    });
+    const result: HotelPairSourceV1[] = [];
+    for (const draft of drafts) {
+      const ids = new Map(
+        draft.combinationSources.map((r) => [
+          r.hotelRateId,
+          r.hotelRate.hotelId,
+        ]),
+      );
+      const latest = draft.publications[0];
+      const collect = (rows: unknown, publicationVersion: number | null) => {
+        if (!Array.isArray(rows)) return;
+        const pairs = new Map<string, HotelPairSourceV1['pairs'][number]>();
+        for (const row of rows) {
+          const definition: CombinedHotelPackageV1 = publicationVersion
+            ? row?.definition
+            : row;
+          const kind = publicationVersion
+            ? (row as CombinedHotelQuoteV1)?.kind
+            : definition?.registeredRate &&
+                /^[a-f0-9]{40}[0-4]$/.test(definition.id)
+              ? hotelStayPriceKinds[Number(definition.id.slice(-1))]
+              : undefined;
+          if (!kind || !hotelStayPriceKinds.includes(kind)) continue;
+          const rooms = publicationVersion
+            ? (row as CombinedHotelQuoteV1).stays
+            : definition.rooms?.map((r) => ({
+                hotelId: ids.get(r.rateId),
+                roomTypeId: packageRoomIdentity(r.roomCode)?.roomTypeId,
+              }));
+          if (rooms?.length !== 2) continue;
+          const [a, b] = rooms;
+          if (!a?.hotelId || !a.roomTypeId || !b?.hotelId || !b.roomTypeId)
+            continue;
+          const keys: HotelPairSourceV1['pairs'][number]['rooms'] = [
+            { hotelId: a.hotelId, roomTypeId: a.roomTypeId },
+            { hotelId: b.hotelId, roomTypeId: b.roomTypeId },
+          ];
+          const key = JSON.stringify(keys);
+          const pair = pairs.get(key) ?? {
+            rooms: keys,
+            kinds: [] as (typeof kind)[],
+          };
+          if (!pair.kinds.includes(kind)) pair.kinds.push(kind);
+          pairs.set(key, pair);
+        }
+        if (pairs.size)
+          result.push({
+            id: draft.id + ':' + (publicationVersion ?? 'draft'),
+            tourDepartureId: draft.tourDepartureId,
+            name: draft.tour.package.name,
+            startsOn: draft.tour.startsOn.toISOString().slice(0, 10),
+            endsOn: draft.tour.endsOn.toISOString().slice(0, 10),
+            publicationVersion,
+            pairs: [...pairs.values()],
+          });
+      };
+      if (latest?.draftVersion !== draft.version)
+        collect(draft.hotelCombinations, null);
+      if (latest) collect(latest.hotelCombinations, latest.version);
     }
     return result;
   }

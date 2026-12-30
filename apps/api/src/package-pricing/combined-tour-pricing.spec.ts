@@ -1078,3 +1078,68 @@ it('retains individual sales in the draft and only publishes the chosen pair tot
   expect(pub.hotelCombinations?.[0]?.personSale?.[0]?.amount).toBe('610.50');
   expect(pub.hotelCombinations?.[0]?.purchase[0]?.amount).toBe('1114.00');
 });
+
+it('scopes copy sources to the branch and sends room identities without prices', async () => {
+  const code = packageRoomCode({
+    roomTypeId: 'std',
+    adults: 2,
+    childAges: [],
+    board: '',
+  });
+  const findMany = vi.fn(async () => [
+    {
+      id: 'source',
+      tourDepartureId: 'tour',
+      version: 2,
+      tour: {
+        package: { name: 'Example' },
+        startsOn: new Date('2027-01-02'),
+        endsOn: new Date('2027-01-10'),
+      },
+      publications: [
+        {
+          version: 1,
+          draftVersion: 1,
+          hotelCombinations: [
+            {
+              kind: 'DBL',
+              stays: ['a', 'b'].map((hotelId) => ({
+                hotelId,
+                roomTypeId: 'std',
+              })),
+            },
+          ],
+        },
+      ],
+      combinationSources: ['a', 'b'].map((hotelId) => ({
+        hotelRateId: hotelId,
+        hotelRate: { hotelId },
+      })),
+      hotelCombinations: [0, 1].map((i) => ({
+        id: 'c'.repeat(40) + i,
+        registeredRate: { packId: 'source' },
+        sales: [{ amount: '900' }],
+        rooms: ['a', 'b'].map((rateId) => ({ rateId, roomCode: code })),
+      })),
+    },
+  ]);
+  const service = new PackageTourPricingService(
+    {
+      client: { packagePricingTourDraft: { findMany } },
+    } as unknown as DatabaseService,
+    {} as PackagePricingService,
+  );
+  await expect(service.hotelPairSources('other', actor)).rejects.toThrow();
+  expect(findMany).not.toHaveBeenCalled();
+  const sources = await service.hotelPairSources('branch', actor);
+  expect(sources.map((s) => s.pairs[0]?.kinds)).toEqual([
+    ['DBL', 'SNG'],
+    ['DBL'],
+  ]);
+  expect(JSON.stringify(sources)).not.toContain('900');
+  expect(findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({ branchId: 'branch' }),
+    }),
+  );
+});

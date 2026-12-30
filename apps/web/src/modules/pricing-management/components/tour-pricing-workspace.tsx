@@ -1465,6 +1465,9 @@ export function TourPricingWorkspace() {
             {batch?.registeredHotelRates && (
               <RegisteredCombinedHotelPrices
                 key={grid.tour.id + batch.id}
+                {...(session
+                  ? { copyFrom: { session, tourId: grid.tour.id } }
+                  : {})}
                 batch={batch}
                 buyRates={purchaseSortRates}
                 value={hotelCombinations}
