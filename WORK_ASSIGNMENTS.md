@@ -456,3 +456,7 @@ Owner-requested phone layout across all ERP Web areas on `codex/pc-c-erp-mobile-
 ## PC-A UNBRANDED-1230
 
 Completed Antalya-only daily download UI, destination flag and unbranded renderer on codex/pc-a-unbranded-1230. No migration or dependency changes. Released.
+
+## PC-A AUTO-KL-SG
+
+Completed combined hotel quote, pricing workspace and draft anchors for flexible KL/SG stays. Optional source field on registered rates.

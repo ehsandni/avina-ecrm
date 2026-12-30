@@ -1572,7 +1572,8 @@ export class PackageTourPricingService {
       );
       const existing = await tx.packagePricingTourDraft.findUnique({
         where: {
-          ...(batch.registeredHotelRates
+          ...(batch.registeredHotelRates &&
+          !batch.registeredHotelRates.independent
             ? {
                 tourDepartureId_combinedPackId: {
                   tourDepartureId: input.tourDepartureId,
@@ -1698,7 +1699,8 @@ export class PackageTourPricingService {
               id: randomUUID(),
               tourDepartureId: input.tourDepartureId,
               ...(setKey ? { priceSetKey: setKey } : {}),
-              ...(batch.registeredHotelRates
+              ...(batch.registeredHotelRates &&
+              !batch.registeredHotelRates.independent
                 ? { combinedPackId: batch.id }
                 : { batchId: batch.id }),
               branchId: grid.tour.branchId,
@@ -1726,7 +1728,10 @@ export class PackageTourPricingService {
               updatedAt: now,
             },
           });
-      if (combined && !batch.registeredHotelRates) {
+      if (
+        combined &&
+        (!batch.registeredHotelRates || batch.registeredHotelRates.independent)
+      ) {
         await tx.packagePricingTourCombinationSource.deleteMany({
           where: { draftId: draft.id, publicationId: null },
         });
@@ -1823,7 +1828,8 @@ export class PackageTourPricingService {
             where: {
               branchId: peer.tour.branchId,
               tourDepartureId: peer.tour.id,
-              ...(batch.registeredHotelRates
+              ...(batch.registeredHotelRates &&
+              !batch.registeredHotelRates.independent
                 ? { combinedPackId: batch.id }
                 : { batchId: batch.id }),
             },
