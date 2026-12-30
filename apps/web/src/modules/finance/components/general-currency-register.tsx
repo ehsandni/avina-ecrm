@@ -132,7 +132,11 @@ export function GeneralCurrencyRegister({
     }
   }
   return (
-    <section dir="rtl" className="space-y-2 text-xs">
+    <section
+      dir="rtl"
+      className="space-y-2 text-xs"
+      data-accounting-currencies=""
+    >
       <h2 className="font-bold">فهرست ارز</h2>
       <div className="border bg-surface px-2 py-1 font-medium">
         لیست تمام ارزها
@@ -174,7 +178,10 @@ export function GeneralCurrencyRegister({
           ))}
         </select>
       </label>
-      <div className="flex flex-wrap items-center gap-2 border bg-surface p-1">
+      <div
+        className="flex flex-wrap items-center gap-2 border bg-surface p-1"
+        data-currency-tools=""
+      >
         <Button size="sm" disabled={!canCreate} onClick={() => onOpen()}>
           معرفی ارز
         </Button>

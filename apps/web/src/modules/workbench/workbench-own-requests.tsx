@@ -428,6 +428,7 @@ export function WorkbenchOwnRequests({
             </div>
             <div
               dir="ltr"
+              data-request-card-actions=""
               className={
                 row.canWithdraw && !archive
                   ? 'grid grid-cols-3 items-stretch gap-1.5 border-t border-border bg-muted/50 px-2 py-3 text-xs [&>button]:h-auto [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-1 [&>button]:leading-5 [&>button]:text-balance'

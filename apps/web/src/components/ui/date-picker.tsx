@@ -319,6 +319,7 @@ export function DatePicker({
       <input name={name} type="hidden" value={currentValue} />
       <button
         {...ariaProps}
+        data-erp-date=""
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         aria-haspopup="dialog"

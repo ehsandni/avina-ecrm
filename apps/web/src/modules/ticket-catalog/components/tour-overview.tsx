@@ -159,7 +159,7 @@ export function TourOverview({
           {loading ? '—' : `${number(shownPackages.length)} تور`}
         </span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div data-tour-search="" className="flex flex-wrap gap-2">
         <Input
           aria-label="جست‌وجوی تور"
           className="flex-1 sm:max-w-sm"
@@ -377,7 +377,10 @@ export function TourOverview({
   );
   return (
     <div className="space-y-5" aria-busy={loading}>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        data-erp-metrics="tours"
+        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      >
         {[
           {
             label: 'تورهای تعریف‌شده',

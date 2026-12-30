@@ -626,3 +626,17 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .queueToolbar .queueFilters {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    width: 100%;
+    gap: var(--phone-gap);
+  }
+  .queueFilters .queueClear,
+  .queue .queuePagination button,
+  .queue header .queueAction {
+    min-height: var(--phone-target);
+  }
+}

@@ -586,3 +586,41 @@
   inset: 0;
   margin: auto;
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .navigation {
+    grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)) var(
+        --phone-target
+      );
+    column-gap: 0.25rem;
+  }
+  .navigation button,
+  .popup [role='menuitem'],
+  .sidebar .search input,
+  .inputBox textarea {
+    min-height: var(--phone-target);
+  }
+  .navigation button {
+    padding-inline: 0.125rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+  }
+  .navigation:lang(en) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--phone-target);
+  }
+  .navigation:lang(en) > button:first-child {
+    grid-column: 1 / 3;
+  }
+  .navigation:lang(en) > .plus {
+    grid-area: 1 / 3 / 3 / 4;
+  }
+  .navigation .plus,
+  .icon,
+  .sendActions button {
+    width: var(--phone-target);
+    height: var(--phone-target);
+    flex-shrink: 0;
+  }
+}

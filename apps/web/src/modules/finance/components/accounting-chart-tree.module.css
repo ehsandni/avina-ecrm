@@ -125,3 +125,37 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .tree {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    font-size: var(--phone-label);
+  }
+  .searchToggle,
+  .account,
+  .rootTitle,
+  .toggle {
+    min-height: var(--phone-target);
+  }
+  .toggle {
+    width: var(--phone-target);
+  }
+  .canvas {
+    height: auto;
+    max-height: min(60dvh, 26rem);
+    padding: 0.25rem;
+  }
+  .branch {
+    margin-inline-start: 0.5rem;
+    padding-inline-start: 0.25rem;
+  }
+  .account {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .title {
+    line-height: 1.6;
+  }
+}

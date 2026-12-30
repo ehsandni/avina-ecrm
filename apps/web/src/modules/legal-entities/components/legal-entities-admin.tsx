@@ -287,7 +287,10 @@ export function LegalEntitiesAdmin() {
         <Alert description={error} title="عملیات کامل نشد" tone="error" />
       ) : null}
       {notice ? <Alert description={notice} title="ثبت موفق" /> : null}
-      <div className="grid gap-5 xl:grid-cols-[290px_minmax(0,1fr)]">
+      <div
+        data-erp-entities=""
+        className="grid gap-5 xl:grid-cols-[290px_minmax(0,1fr)]"
+      >
         <aside className="space-y-3">
           {entities.map((entity) => (
             <button
@@ -462,6 +465,7 @@ export function LegalEntitiesAdmin() {
                 <h2 className="font-black">Preview سربرگ PDF</h2>
               </div>
               <div
+                data-letterhead-preview=""
                 className="m-5 min-h-64 rounded-xl border bg-white p-8 text-slate-900 shadow-inner"
                 style={{
                   borderTopColor: draft.primaryColor || '#123f8c',

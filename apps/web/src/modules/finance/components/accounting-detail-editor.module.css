@@ -134,3 +134,39 @@
     --label-width: clamp(4rem, 7.5cqi, 6.75rem);
   }
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .panel {
+    padding: var(--phone-gutter);
+    border-radius: 0.75rem;
+  }
+  .columns > div > div,
+  .panel > div:last-child:not(.columns) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .columns > div,
+  .typePanel .columns > div {
+    gap: var(--phone-gap);
+  }
+  .typeTabs {
+    gap: 0.75rem;
+    overflow-x: auto;
+  }
+  .typeTabs button {
+    flex: 1 0 auto;
+  }
+  .typeTabs button,
+  .panel label {
+    font-size: var(--phone-label);
+  }
+  .panel.panel input:not([type='checkbox']),
+  .panel.panel button[role='combobox'],
+  .typeTabs button,
+  .parentControl {
+    min-height: var(--phone-target);
+  }
+  .panel.panel textarea {
+    min-height: 5.5rem;
+  }
+}

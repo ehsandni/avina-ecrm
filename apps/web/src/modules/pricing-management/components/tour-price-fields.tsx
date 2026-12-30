@@ -40,7 +40,7 @@ export function TourPriceFields({
   const types = tourPriceFields();
   const childNoBed = types.find((field) => field.kind === 'childNoBed')!;
   const columns =
-    'grid-cols-[minmax(0,1fr)_2.5rem] md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.4fr)_minmax(0,1fr)_2.5rem]';
+    'grid-cols-[minmax(0,1fr)_var(--phone-target,2.5rem)] md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.4fr)_minmax(0,1fr)_var(--phone-target,2.5rem)]';
   const regular = value.filter((field) => field.kind !== 'commission');
   function renderRow(field: PackageTourPriceFieldV1) {
     const index = value.indexOf(field);

@@ -467,7 +467,10 @@ function WorkspaceState({
               )}
             </div>
           </header>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div
+            data-erp-metrics="procurement"
+            className="grid gap-3 sm:grid-cols-3"
+          >
             {(
               [
                 [

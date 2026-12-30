@@ -31,9 +31,10 @@ import {
 } from '@/modules/iam/access-context';
 import { hasManagedAccess } from '@nora/contracts';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useId, useMemo, useState } from 'react';
 
 import { usePageBreadcrumbs } from '@/components/layout/page-breadcrumbs';
+import { PhoneMenuToggle } from '@/components/ui/phone-menu-toggle';
 import { AccountingButton as Button } from './accounting-operations';
 import { cn } from '@/lib/utils';
 import styles from './accounting-navigation-workspace.module.css';
@@ -336,6 +337,8 @@ function AccountingSecondaryNavigation({
     ),
   );
   const [closedLists, setClosedLists] = useState<string[]>([]);
+  const menuId = useId();
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const toggleGroup = (id: string) =>
     setClosedGroups((current) =>
       current.includes(id)
@@ -390,7 +393,21 @@ function AccountingSecondaryNavigation({
         </Button>
       </div>
 
-      <nav aria-label="منوی داخلی حسابداری" className="space-y-2 p-3">
+      <PhoneMenuToggle
+        icon={BookOpenText}
+        label="راهبری حسابداری"
+        open={phoneMenuOpen}
+        controls={menuId}
+        onToggle={() => {
+          if (collapsed && !phoneMenuOpen) onToggle();
+          setPhoneMenuOpen((open) => !open);
+        }}
+      />
+      <nav
+        id={menuId}
+        aria-label="منوی داخلی حسابداری"
+        className="space-y-2 p-3"
+      >
         {accountingNavigationGroups
           .filter(
             (group) =>
@@ -458,6 +475,7 @@ function AccountingSecondaryNavigation({
                           pathname.startsWith(item.href + '/');
                         return (
                           <Link
+                            onClick={() => setPhoneMenuOpen(false)}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
                               'group flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-cyan-300',

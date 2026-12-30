@@ -1,6 +1,7 @@
 'use client';
 import { downloadFailed, downloadStarted } from '@/components/ui/file-feedback';
 import { showToast } from '@/components/ui/toast';
+import { useVisibleTab } from '@/components/ui/use-visible-tab';
 import {
   isOutputFilterKey,
   reportFilterDisplayLabel,
@@ -1798,6 +1799,7 @@ export function ReportingWorkspace({
   const visibleWorkspaceViews = workspaceViews.filter(({ id }) =>
     screenAllowed(`reports.view.${id}`),
   );
+  const reportTabs = useVisibleTab<HTMLElement>();
   const view = visibleWorkspaceViews.some(({ id }) => id === requestedView)
     ? requestedView
     : (visibleWorkspaceViews[0]?.id ?? 'catalog');
@@ -2294,11 +2296,12 @@ export function ReportingWorkspace({
   if (!visibleWorkspaceViews.length)
     return <p role="status">نمای مجازی برای مشاهده گزارش‌ها وجود ندارد.</p>;
   return (
-    <main className="space-y-6" dir="rtl">
+    <main data-erp-reports="" className="space-y-6" dir="rtl">
       {!configurationOnly ? (
         <>
           <PageHeader title="گزارش‌ها و خروجی‌های مدیریتی" />
           <nav
+            ref={reportTabs}
             aria-label="نماهای گزارش"
             className="flex gap-2 overflow-x-auto pb-1"
           >

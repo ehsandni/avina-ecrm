@@ -60,6 +60,7 @@ import {
 } from 'react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { PhoneFilterToggle } from '@/components/ui/phone-menu-toggle';
 import {
   FormField,
   Input,
@@ -3440,6 +3441,7 @@ export function CustomerWorkspace() {
       <PageHeader title="مشتریان B2c" />
       <section
         aria-label="شاخص‌های مشتریان"
+        data-erp-metrics=""
         className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         <Card className="border-blue-300/60 bg-gradient-to-br from-blue-500/20 via-blue-100/60 to-surface p-4 dark:via-blue-950/40">
@@ -3501,7 +3503,10 @@ export function CustomerWorkspace() {
           </p>
         </Card>
       </section>
-      <Card className="flex flex-col gap-4 border-primary/25 bg-primary/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card
+        data-erp-actions=""
+        className="flex flex-col gap-4 border-primary/25 bg-primary/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div className="flex flex-wrap gap-2">
           <Button
             disabled={records.length === 0 || exporting}
@@ -3693,6 +3698,17 @@ export function CustomerWorkspace() {
             />
           </div>
         </FormField>
+        <PhoneFilterToggle
+          active={
+            [
+              acquaintanceMethodId !== 'all',
+              createdFrom,
+              createdTo,
+              sortBy !== 'updatedAt',
+              sortDirection !== 'desc',
+            ].filter(Boolean).length
+          }
+        />
         <FormField label="نحوه آشنایی">
           <Select
             onValueChange={(value) => {
@@ -3817,7 +3833,10 @@ export function CustomerWorkspace() {
         />
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full min-w-[64rem] text-sm">
+          <table
+            className="w-full min-w-[64rem] text-sm"
+            data-phone-records="customers"
+          >
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
                 <th className="p-4 text-start">مشتری یا مسافر</th>
@@ -3852,6 +3871,13 @@ export function CustomerWorkspace() {
                     </button>
                   </td>
                   <td className="p-4">
+                    <span
+                      className="hidden"
+                      data-phone-label=""
+                      aria-hidden="true"
+                    >
+                      شماره تماس
+                    </span>
                     {record.maskedPrimaryContact ? (
                       <Button
                         aria-label={
@@ -3880,6 +3906,13 @@ export function CustomerWorkspace() {
                     )}
                   </td>
                   <td className="p-4">
+                    <span
+                      className="hidden"
+                      data-phone-label=""
+                      aria-hidden="true"
+                    >
+                      وضعیت و نقش
+                    </span>
                     <Badge className="me-1">
                       {record.status === 'active' ? 'فعال' : 'غیرفعال'}
                     </Badge>
@@ -3894,6 +3927,13 @@ export function CustomerWorkspace() {
                     ))}
                   </td>
                   <td className="p-4">
+                    <span
+                      className="hidden"
+                      data-phone-label=""
+                      aria-hidden="true"
+                    >
+                      رضایت
+                    </span>
                     <Badge>
                       {record.currentConsentStatus === 'granted'
                         ? 'ثبت‌شده'
@@ -3903,6 +3943,13 @@ export function CustomerWorkspace() {
                     </Badge>
                   </td>
                   <td className="p-4">
+                    <span
+                      className="hidden"
+                      data-phone-label=""
+                      aria-hidden="true"
+                    >
+                      آخرین تغییر
+                    </span>
                     {formatCustomerDate(record.updatedAt, calendarMode)}
                   </td>
                   <td className="p-4">

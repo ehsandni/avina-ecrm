@@ -246,6 +246,7 @@ function NewRequestForm({
       }
     >
       <DialogContent
+        data-workbench-compose=""
         dir="rtl"
         className="max-h-[90dvh] max-w-2xl overflow-y-auto p-0"
       >
@@ -417,7 +418,10 @@ function NewRequestForm({
             <legend className="mb-2 text-sm font-semibold">
               نوع درخواست *
             </legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div
+              data-request-types=""
+              className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+            >
               <Button
                 className="h-auto min-h-20 flex-col gap-2 whitespace-normal px-2 py-3"
                 type="button"
