@@ -408,3 +408,7 @@ Workbench lists published prices across authorized branches, with Tehran publica
 ## PC-A HOTEL-ALERTS-1230
 
 Purchase comparison includes added and removed hotels from the preceding same-period revision. Rate-pack saves create branch-scoped Notifications in the same transaction, using IAM route access to package management. Unread rate notifications use persistent ERP toast cards with user dismissal acknowledgement, retained alongside transient action results. No migration. 61 focused API/web tests passed.
+
+## PC-A COMPACT-INFANT
+
+Align pricing cards to the start of each row so fixed commission settings do not stretch infant price controls. Design alternatives are pending selection.

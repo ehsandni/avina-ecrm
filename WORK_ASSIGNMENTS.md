@@ -437,3 +437,7 @@ Workbench published package feed and sale-only Excel and branded downloads. No s
 ## PC-A HOTEL-ALERTS-1230
 Hotel additions/removals in purchase comparison and persistent permission-scoped new-rate alerts. No schema or lock change.
 Implemented purchase membership comparison, atomic notifications and persistent toast acknowledgement. No schema or dependency changes.
+
+## PC-A COMPACT-INFANT
+
+Reserve the tour price field grid alignment only. No pricing, API or schema changes.
