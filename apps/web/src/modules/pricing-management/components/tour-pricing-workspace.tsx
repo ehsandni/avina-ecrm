@@ -1578,6 +1578,7 @@ export function TourPricingWorkspace() {
                 ))}
               </div>
               <PackageCompositionSales
+                key={batch.id}
                 rows={batch.rows
                   .filter((row) => selectedHotelRateIds.includes(row.id))
                   .map((row) => ({
