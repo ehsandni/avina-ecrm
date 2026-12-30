@@ -18,6 +18,8 @@ type Range = { from: string; to: string };
 export function syncAttendance(range?: Range) {
   return hrRequest<DeviceSyncStatus>('/attendance/device/sync', {
     method: 'POST',
+    // Let the HR proxy finish its 120-second response window before aborting.
+    timeoutMs: 125_000,
     ...(range?.from && range.to
       ? {
           headers: { 'content-type': 'application/json' },

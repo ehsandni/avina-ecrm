@@ -23,7 +23,11 @@ it('keeps global attendance sync independent of a prior filtered request', async
     from: range.from,
     to: range.to,
   });
-  expect(calls[1]).toEqual(['/attendance/device/sync', { method: 'POST' }]);
+  expect(calls[0]?.[1]?.timeoutMs).toBe(125_000);
+  expect(calls[1]).toEqual([
+    '/attendance/device/sync',
+    { method: 'POST', timeoutMs: 125_000 },
+  ]);
 });
 
 it.each([true, false])(

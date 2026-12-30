@@ -484,3 +484,6 @@ One hotel/room per row and five fare columns per destination. Purchase, sale, mi
 
 ## PC-A COPY-STAY-PAIRS
 Selected hotel pairs can be copied from same-branch draft and latest publication sources. The read-only endpoint returns room IDs and fare kinds, never prices. Current departure rates are used. 18 web and 10 API tests passed. No migration.
+
+## HR-SYNC-TIMEOUT-1230 PC-D
+Published the HR header and timeout fix on the existing production web base without a backup or migration. The initial browser test stopped at 30 seconds (499) despite eventual success on both sources. Only manual device sync now waits 125 seconds for the HR proxy's 120-second window. Verified 18 focused tests, scoped lint, full Web build including TypeScript, health and unchanged API/worker/database containers. The actual employee work header blocked concurrent synchronization during the 16:45 Tehran poll (409). A subsequent manual click disabled both controls, completed with HTTP 201 and a visible success message, and reported success at 16:46:38 and 16:46:49 on December 30. No new or corrected punches. Stored active counts remained 1044 and 290 with distinct source IDs. Web image rubi-production:hr-sync-6dab5dd0f-dd11493dc3-web.
