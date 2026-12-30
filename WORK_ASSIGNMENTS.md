@@ -478,4 +478,5 @@ Completed Antalya-only daily download UI, destination flag and unbranded rendere
 Completed combined hotel quote, pricing workspace and draft anchors for flexible KL/SG stays. Optional source field on registered rates.
 
 ## PC-A TOUR-NIGHTS-1230
+
 Pricing departure labels replace the short id with stay nights. No schema or dependency changes.
